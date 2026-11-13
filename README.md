@@ -7,11 +7,14 @@ The headline feature: **hold one button and the robot drives to the closest feas
 cell of your HIVE is tipped up, aligns on the AprilTags, and shoots every POLLEN it is holding.** It works for
 both alliances and both sides of the HIVE.
 
+**New to the robot? Start with [`docs/START_HERE.md`](docs/START_HERE.md).** It is the one guide for the robot day:
+connect, check, measure, tune, set up the camera, build the shot table, try auto-shoot, and fix problems.
+
 ## The robot at a glance
 
 | | |
 |---|---|
-| Drive | goBILDA mecanum, 17.80 × 17.80 in outline (its center of rotation is 9.77 in behind the front edge, see `docs/ARCHITECTURE.md`), 104 mm wheels, Pinpoint odometry |
+| Drive | goBILDA mecanum, 17.80 × 17.80 in outline (its center of rotation is not the middle of the outline: about 9.77 in behind the front edge until you measure it, see `docs/START_HERE.md`), 104 mm wheels, Pinpoint odometry |
 | Intake | front: roller + two corner-pulling servos |
 | Shooter | back: one flywheel (1:1 Yellow Jacket) and a feeder "windmill" servo, fixed launch angle |
 | Camera | Limelight 3A on top, facing the back with the shooter |
@@ -21,14 +24,16 @@ both alliances and both sides of the HIVE.
 
 | OpMode | What it is for |
 |---|---|
+| **00 Robot Check** (TeleOp, group "1 Start here") | A guided test of every part (battery, names, wheels, Pinpoint, intake, flywheel, feeder, camera, gamepad). Run it first, with the robot on blocks. |
 | **BioBuzzRobot** (TeleOp) | Driving. Hold **D-pad up** to auto-score. Alliance is chosen during INIT. |
 | **Limelight Diagnostic** | Check the camera, its mounting constants and the tag readings with the robot standing still. |
 | **Shooter Tuner** | Build the shot table: flywheel speed vs. distance. |
-| RedAlliance_B1 / _C1 / _LeavePark | The existing autonomous routines (Pedro paths), in `autonomous/`. |
+| **Auto Route Picker** (Autonomous, group "2 Autonomous") | **The way to run an auto.** At INIT you choose a route and the alliance (D-pad up / down picks the route, D-pad left = RED, D-pad right = BLUE). The screen shows who tips the HIVE first, the time, our points, the route check, the Limelight, the values still to measure and, in plain words, where to put the robot (measured to its edges). If it says REFUSED the robot will not move: fix it or pick another route. After PLAY the robot drives the route by itself, never fires at a cell the camera has not seen UP, stops everything when AUTO ends and keeps its position for the TeleOp. The routes have a tier word in their title: **Safe**, **Standard** or **Aggressive** (**Advanced** is for experts). |
+| RedAlliance_B1 / _C1 / _LeavePark | The three old hand-written autonomous routines (Pedro paths), in `autonomous/`. With the current numbers they start the robot 0.57 in through the wall: use the Auto Route Picker instead. |
 | PedroPathingAuto_*, AutoPath | Pedro path tests, in `autonomous/pathtests/`. |
-| Pedro tuning menu | Mecanum, Pinpoint, **Foresight** and Tests procedures (see `docs/TUNING.md`). |
+| Pedro tuners | Mecanum, Pinpoint, **Foresight** and Tests procedures. They are a web page (`http://192.168.43.1:10158`, on the Robot Controller's Wi-Fi), not a Driver Station list item. See `docs/START_HERE.md`. |
 
-### TeleOp controls (the shoot, flip, reset and alliance buttons and the stick settings are in `BioBuzzConstants.Controls`)
+### TeleOp controls (short version: every button of every OpMode is in the [Controller map](docs/START_HERE.md#controller-map); the shoot, flip, reset, alliance and jam buttons and the stick settings are in `BioBuzzConstants.Controls`)
 
 | Control | Action |
 |---|---|
@@ -40,7 +45,10 @@ both alliances and both sides of the HIVE.
 | Cross / circle | intake motor on / off |
 | Triggers | the two corner servos |
 | Triangle / square | manual launch on / off (feeds once the flywheel is fast enough) |
-| Bumpers (hold) | feeder reverse / forward |
+| Right bumper (hold) | feeder forward |
+| **Left bumper (hold)** | **clear a jam:** run the indexer (feeder) slowly backward; also cancels auto-score |
+| **D-pad right (hold, after PLAY)** | **clear a jam:** run the shooter flywheel slowly backward; also cancels auto-score |
+| **Options (hold)** | **park:** drive into your own LOADING ZONE and hold there (5 PARK points at the end); release to take over |
 
 Moving the left stick hard while the robot is driving itself cancels the automatic drive.
 
@@ -59,9 +67,11 @@ robot. Two tests enforce this, and the TeleOp lists the values still marked ADD 
 TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
   BioBuzzConstants.java        <- every tunable value
   teleop/                      <- BioBuzzRobot: the driver-controlled OpMode (wiring only)
-  autonomous/                  <- the autonomous OpModes (RedAlliance_*); pathtests/ = Pedro path tests
+  autonomous/                  <- the autonomous OpModes: AutoRoutePicker, and the old RedAlliance_*; pathtests/ = Pedro path tests
   autoshoot/core/              <- the auto-shoot logic: field model, planner, vision analysis, state machine
                                   (plain Java, unit tested)
+  autoshoot/routes/            <- autonomous routes as data: the catalog, the checker, the time and points estimate
+  autoshoot/run/               <- the route runner and the Auto Route Picker's menu logic (plain Java, unit tested)
   autoshoot/hardware/          <- the only classes that touch the Limelight / Pedro / gamepad SDKs
   diagnostics/                 <- OpModes for checking hardware: Limelight Diagnostic, Shooter Tuner,
                                   IntakeTest, LauncherTest, MecanumDriveTest
@@ -73,10 +83,10 @@ docs/                          <- guides (below)
 
 ## Guides
 
-* [`docs/DAY_ONE_CHECKLIST.md`](docs/DAY_ONE_CHECKLIST.md) — what to measure and check first on the real robot
-* [`docs/LIMELIGHT_SETUP.md`](docs/LIMELIGHT_SETUP.md) — configuring the Limelight so it matches the code
-* [`docs/TUNING.md`](docs/TUNING.md) — Pedro tuning order, the shot table, and a "robot does X → change Y" table
-* [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — how the auto-shoot sequence works and why
+* [`docs/START_HERE.md`](docs/START_HERE.md) — **read this first.** The one guide for the robot day, in order: connect, Robot Check,
+  measure, Pedro tuning, Limelight, shot table, the controller map, auto-shoot, autonomous, "if something goes wrong", and how it works
+* [`docs/AUTOS.md`](docs/AUTOS.md) — autonomous routes as data: the table of all routes, how to choose a route, where to place the robot, the rules checks
+  and how the Auto Route Picker runs a route (the pictures are in [`docs/autos/index.html`](docs/autos/index.html))
 
 ## Build and test
 

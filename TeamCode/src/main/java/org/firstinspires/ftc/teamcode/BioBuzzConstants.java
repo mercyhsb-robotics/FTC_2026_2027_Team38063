@@ -28,7 +28,7 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Side;
  *   <li><b>VERIFY</b> - believed right, but must be confirmed on the real robot or field once.</li>
  *   <li><b>TUNE</b> - a starting value that is expected to be adjusted from testing.</li>
  * </ul>
- * The symptom-to-knob table in docs/TUNING.md says which constant to reach for when the robot
+ * The "If something goes wrong" table in docs/START_HERE.md says which constant to reach for when the robot
  * misbehaves.
  */
 public final class BioBuzzConstants {
@@ -205,7 +205,7 @@ public final class BioBuzzConstants {
          * <p>THE STANDARD SHOOTING POSE IS OUTSIDE THE ZONE, ON PURPOSE. The shooter fires out of the robot's BACK, so the rear edge faces the cell:
          * at the nominal standoff (34 in from the aim point) it is about 48 in out, at the measured anchor shot (37.7 in) about 53 in. A zone that
          * reached 48 in would flag every standard shot as standing in the spill; the team has not seen that happen, and the first thing to do on
-         * day one is to look (docs/DAY_ONE_CHECKLIST.md: tip a HIVE and mark where the balls first touch the tiles, and whether any reach the
+         * day one is to look (docs/START_HERE.md: tip a HIVE and mark where the balls first touch the tiles, and whether any reach the
          * robot's rear). If they do, raise this number: the standard pose will then be flagged and the team must shoot from farther away or drive
          * off before the tip. A robot that parks CLOSER than the standard pose (a standoff under about 30 in) is inside the zone and must leave
          * within TIP_SPILL_CLEAR_SEC.
@@ -281,23 +281,91 @@ public final class BioBuzzConstants {
         public static final double INTAKE_TARGET_MATCH_RADIUS_IN = 12.0;
 
         // ---- robot and drive model for the timing estimate (all ADD: the robot is unmeasured) --
+        // The starting values come from the benchmark research (docs/AUTOS.md, "About the numbers"). They are plausible, NOT measured: the
+        // range in each comment is how far a real robot like ours could be from the starting value. Replace each by a measurement
+        // (docs/AUTOS.md, "About the numbers"), change its marker from ADD to VERIFY or TUNE and delete its name from PLACEHOLDERS.
 
-        /** ADD: cruise speed along a path. Pedro's provisional maximum in Constants.java is ~72 in/s. */
-        public static final double CRUISE_SPEED_IN_PER_SEC = 40.0;
-        /** ADD: acceleration and deceleration while following a path. */
-        public static final double ACCEL_IN_PER_SEC2 = 60.0;
-        /** ADD: how fast the robot turns (a turn overlaps the drive and costs only what is longer). */
-        public static final double TURN_RATE_DEG_PER_SEC = 180.0;
-        /** ADD: time to settle inside the end tolerance after every stop. */
-        public static final double SETTLE_SEC = 0.3;
-        /** ADD: default time to scoop POLLEN off the floor (INTAKE step data may override it). */
+        /**
+         * ADD: cruise speed along a path, in inches per second. Starting value 48 (range 40 to 56). Why: the motors (312 rpm) and wheels
+         * (104 mm) cannot go faster than 66.9 in/s with nothing to push, a loaded robot reaches about 58 to 65 in/s, and a path is driven
+         * below the top speed so the robot can still brake. Replace by 0.8 x the number the Pedro velocity tuner measures (the
+         * Forward velocity tuner's result, {@code maxAchievableForwardVelocity} in pedro/Constants.java).
+         */
+        public static final double CRUISE_SPEED_IN_PER_SEC = 48.0;
+        /**
+         * ADD: acceleration and braking along a path, in inches per second per second. Starting value 110 (range 70 to 160). Why: real
+         * Pedro robots stop from 50 to 60 in/s at about 150 in/s per second, and the wheels' grip allows about 270. Replace by 0.8 x
+         * the number the Pedro velocity tuner measures, or time a 100 in path five times (docs/AUTOS.md, "About the numbers") and choose the number
+         * that gives the same time in the route estimate (a 100 in leg is about 2.5 s of driving, plus the settle time, with the starting values).
+         */
+        public static final double ACCEL_IN_PER_SEC2 = 110.0;
+        /**
+         * ADD: how fast the robot turns, in degrees per second (a turn overlaps the drive and costs only what is longer). Starting value
+         * 150 (range 100 to 200). Why: this drivetrain could spin at 287 to 293 deg/s with no braking, practical robots reach 175 to
+         * 230, and the heading controller needs room to stop. Replace by timing a 90 degree turn.
+         */
+        public static final double TURN_RATE_DEG_PER_SEC = 150.0;
+        /**
+         * ADD: time to settle inside the end tolerance after every stop, in seconds. Starting value 0.4 (range 0.2 to 0.6). Why: another
+         * team measured 0.38 to 0.57 s between "the path is over" and "the robot is still".
+         */
+        public static final double SETTLE_SEC = 0.4;
+        /** ADD: default time to scoop POLLEN off the floor, in seconds (INTAKE step data may override it). Starting value 2.0 (range 1.5 to 3.0): another team's floor pick-ups take a median 1.5 s. */
         public static final double INTAKE_DWELL_FLOOR_SEC = 2.0;
-        /** ADD: default time to sweep up the GARDEN POLLEN line. */
-        public static final double INTAKE_DWELL_GARDEN_SEC = 2.5;
-        /** ADD: aim with the Limelight and spin the flywheel up before the first shot of a volley. */
-        public static final double AIM_SPINUP_SEC = 1.9;
-        /** ADD: feeding one POLLEN through the shooter. */
-        public static final double TIME_PER_SHOT_SEC = 0.9;
+        /**
+         * ADD: default time to sweep up the GARDEN POLLEN line, in seconds. Starting value 3.0 (range 2.0 to 5.0). Why: a team that sweeps a
+         * line like ours reports 2.6 s, another 5 s, and picking up from the floor takes a median 1.5 s. The floor value above stays at 2.0.
+         */
+        public static final double INTAKE_DWELL_GARDEN_SEC = 3.0;
+        /**
+         * ADD: aim with the Limelight and spin the flywheel up before the first shot of a volley, in seconds. Starting value 1.5 (range 0.9
+         * to 2.2) with no overlap with driving. Why: another team's launcher takes a median 1.1 s from rest to speed; physics says ours
+         * needs only 0.2 to 0.5 s, so aiming is the longer part. Replace by timing 20 spin-ups from rest to the shot speed.
+         */
+        public static final double AIM_SPINUP_SEC = 1.5;
+        /**
+         * VERIFY (vendor figures, not measured): seconds the feeder needs to push ONE POLLEN through when it runs at FULL power. The feeder
+         * is a four-vane windmill turned by a 50 rpm servo, so a quarter turn (one POLLEN) takes 0.30 s at power 1.0, and a continuous
+         * servo's speed follows its power. Used only by {@link #TIME_PER_SHOT_SEC}.
+         */
+        public static final double FEED_SEC_PER_POLLEN_AT_FULL_POWER = 0.30;
+        /**
+         * TUNE: the least time between two POLLEN of a volley, in seconds, however fast the feeder runs: the flywheel must recover and the ramp
+         * must fill the next pocket of the windmill. Starting value 0.35; another team's fastest volley is about 0.45 s per POLLEN.
+         */
+        public static final double TIME_PER_SHOT_MIN_SEC = 0.35;
+        /**
+         * ADD: feeding one POLLEN through the shooter, in seconds. It is NOT a separate guess: it is worked out from the feeder power in
+         * {@code Shooter.FEEDER_FORWARD_POWER} as {@link #FEED_SEC_PER_POLLEN_AT_FULL_POWER} divided by that power, but never less than
+         * {@link #TIME_PER_SHOT_MIN_SEC}. So 1.0 s at power 0.3 (today), 0.5 s at 0.6 and 0.35 s at 1.0. Change the feeder power and this
+         * follows. Replace by timing ten volleys of 4 at your power (docs/AUTOS.md, "About the numbers"): the time of one volley divided by 4.
+         */
+        public static final double TIME_PER_SHOT_SEC = timePerShotAt(Shooter.FEEDER_FORWARD_POWER);
+
+        /**
+         * The time between two POLLEN of a volley, in seconds, for a feeder that runs at {@code feederPower} (0 to 1): the full-power time divided
+         * by the power, never less than {@link #TIME_PER_SHOT_MIN_SEC}. {@link #TIME_PER_SHOT_SEC} is this at the shipped feeder power; it is a
+         * method so that a test (or a "what if the feeder ran at 0.6?") can ask for another power. A power of 0 or less never feeds anything: infinite.
+         */
+        public static double timePerShotAt(double feederPower) {
+            return feederPower > 0.0 ? Math.max(FEED_SEC_PER_POLLEN_AT_FULL_POWER / feederPower, TIME_PER_SHOT_MIN_SEC) : Double.POSITIVE_INFINITY;
+        }
+        /**
+         * TUNE: the chance that one POLLEN fired from a shooting pose lands in the HIVE cell, used ONLY for the "expected points" estimate of
+         * a route (never to decide what the robot does). Starting value 0.6. Why: real teams land 2 of 5 and 4 of 6 shots in a match (others
+         * 24 of 43 in practice), a range of 0.55 to 0.70, and none of those robots is a StarterBot. Replace by shooting 20 POLLEN from the
+         * measured anchor spot and counting how many land in the cell.
+         */
+        public static final double PLAN_SHOT_SUCCESS = 0.6;
+        /**
+         * TUNE: how long after the POLLEN that tips the HIVE leaves the shooter the tip is complete (the damper touches the frame), in
+         * seconds, for planning. Starting value 5.5 (range 3.4 to 6.5). Why: filmed tips settle a median 3.9 s after the last POLLEN leaves,
+         * the slowest 6.5 s. A tip that is complete before TELEOP starts counts as AUTO (manual 10.5), so a tip that settles after the
+         * 30 s buzzer is still fine if it settles before {@link #TRANSITION_SEC} later.
+         */
+        public static final double TIP_SETTLE_PLAN_SEC = 5.5;
+        /** FIXED (manual Table 9-1): the pause between the end of AUTO and the start of TELEOP lasts 8 s; no robot may move under power in it (G403). */
+        public static final double TRANSITION_SEC = 8.0;
         /**
          * VERIFY: seconds from a POLLEN leaving the shooter to landing in the HIVE cell. From the shot geometry: the ball leaves at 68.5 degrees
          * above horizontal about 8.7 in up, and must reach a mouth about 55 in up that is 37.7 in away (the measured anchor shot), which takes about
@@ -310,11 +378,11 @@ public final class BioBuzzConstants {
          * It is slow on purpose: the camera keeps reading the cell as UP until the cell has swung about half way down (the team's own simulation
          * swings it 60 degrees in 1.2 s, so about 0.6 s; nobody has measured the real swing), then the feeder pauses only after the tags have been
          * gone for {@code AutoShoot.VISION_LOSS_PAUSE_SEC} (0.15 s), and the camera frame and its processing add about 0.1 s: about 0.85 s. A POLLEN
-         * that is fed during that time is launched into a cell that is already swinging down. Next to {@link #TIME_PER_SHOT_SEC} (0.9 s between POLLEN)
+         * that is fed during that time is launched into a cell that is already swinging down. Next to {@link #TIME_PER_SHOT_SEC} (1.0 s between POLLEN at the feeder power of 0.3)
          * and {@link #BALL_FLIGHT_SEC} (0.5 s) that means the POLLEN after the one that tips is launched BEFORE the feeder can stop, so a spare
          * POLLEN in a volley is probably spent, not kept: the route plan counts it as fired and the validator warns. The spare is kept only if this number
-         * is no more than the time between POLLEN minus the flight (0.4 s with the numbers above). Measure it on day one: tip a HIVE with a volley and watch whether the
-         * next POLLEN leaves (docs/DAY_ONE_CHECKLIST.md).
+         * is no more than the time between POLLEN minus the flight (0.5 s with the numbers above). Measure it on day one: tip a HIVE with a volley and watch whether the
+         * next POLLEN leaves (docs/START_HERE.md).
          */
         public static final double TIP_STOP_LATENCY_SEC = 0.85;
 
@@ -340,6 +408,13 @@ public final class BioBuzzConstants {
          * within this much. It is numeric precision, not a safety margin.
          */
         public static final double SWEEP_RESOLUTION_IN = 0.001;
+        /**
+         * FIXED (a numeric guard, not a tuning value): how many times the validator may cut one gap between two samples in half before it gives up proving
+         * that nothing hides in it. A smooth leg is proven long before: 100 in cut in half 40 times is a gap of 1e-10 in, far below
+         * {@link #SWEEP_RESOLUTION_IN}. A leg whose heading JUMPS (a path that turns back on itself, or one that drives through the point it must face)
+         * is never proven, however small the gap, so without this limit the cutting would never end. Such a leg is reported as an ERROR instead.
+         */
+        public static final int SWEEP_MAX_CUTS = 40;
         /**
          * TUNE (G417 / G409 design guard): extra clearance, in inches, kept on EVERY side of the HIVE frame footprint.
          * The validator's keep-out is the whole frame footprint (x 45.94 to 95.41, y 51.20 to 90.15) grown by this much.
@@ -623,10 +698,11 @@ public final class BioBuzzConstants {
         /** TUNE: how strongly (0 to 1) the legal start stretches are tinted in the alliance's ink. */
         public static final double RENDER_START_BAND_OPACITY = 0.35;
         /**
-         * TUNE: true if the route gallery (docs/autos) draws the legal start stretches on every diagram. It is false for now: the gallery is a committed copy of what the
-         * code draws and a test fails when the two differ, so switching this on means running tools/render-autos.sh (or .bat) and committing docs/autos in the same change.
+         * TUNE: true if the route gallery (docs/autos) draws the legal start stretches on every diagram, so the drive team sees where the robot may be set up. The
+         * gallery is a committed copy of what the code draws and a test fails when the two differ, so changing this means running tools/render-autos.sh (or .bat)
+         * and committing docs/autos in the same change.
          */
-        public static final boolean RENDER_GALLERY_SHOWS_START_BANDS = false;
+        public static final boolean RENDER_GALLERY_SHOWS_START_BANDS = true;
     }
 
     // =========================================================================================
@@ -799,7 +875,7 @@ public final class BioBuzzConstants {
          * the robot farther forward than {@code Robot.LAUNCH_POINT_FORWARD_IN} says (the robot CAD suggests
          * 6.58 in behind the center of rotation, which would give 37.8 in). On the real robot,
          * re-measure the distance from the ball exit to the cell opening center with a tape (see
-         * docs/DAY_ONE_CHECKLIST.md) before trusting the rows next to the anchor.
+         * docs/START_HERE.md) before trusting the rows next to the anchor.
          */
         public static final double[][] SHOT_TABLE = {
                 {30.0, 1150.0},
@@ -1051,6 +1127,48 @@ public final class BioBuzzConstants {
     }
 
     // =========================================================================================
+    // PARK ASSIST (TeleOp: hold Controls.PARK_BUTTON and the robot drives itself into its own LOADING ZONE and holds there)
+    // The logic is autoshoot/core/ParkAssist. It reuses the hold-to-shoot route planner, the wall-safety check and the same
+    // driver-stick cancel rule, so those numbers are in AutoShoot above, not repeated here. It also drives with the same
+    // PedroDrive and the same Pedro speed settings as hold-to-shoot, so it can never move faster than that feature: there is
+    // deliberately NO speed setting in this group.
+    // =========================================================================================
+    public static final class Park {
+        private Park() {
+        }
+
+        /**
+         * TUNE (the same measure as {@link Auto#PARK_MIN_OVERLAP_IN}: the smaller side of the part of the robot's outline that lies
+         * inside the zone, in inches): the assist drives to a spot where the robot overlaps its LOADING ZONE by at least this much. It
+         * is bigger than the 3 in the autonomous validator calls safe, on purpose: the Pinpoint drifts a little during a match, the
+         * tape is only accurate to about 1 in, and the drive stops up to {@link #ARRIVE_IN} short. The zone is 11 in deep, so 8 in
+         * leaves the near edge of the robot within 3 in of the wall; touching the wall is allowed in TeleOp.
+         */
+        public static final double MIN_OVERLAP_IN = 8.0;
+        /**
+         * TUNE: the park spots the assist considers lie on a grid this many inches apart (smaller = a finer choice but a slower plan
+         * when the button goes down; 1 in costs a few thousand quick checks).
+         */
+        public static final double GRID_STEP_IN = 1.0;
+        /**
+         * TUNE: besides the heading the robot has now, the assist tries to park facing every this many degrees (90 = square to the
+         * walls). Turning costs {@code AutoShoot.PLAN_ROTATION_COST_IN_PER_DEG}, so it keeps its heading unless a turn makes a shorter trip.
+         */
+        public static final double HEADING_STEP_DEG = 90.0;
+        /**
+         * TUNE: the most park spots whose whole route is wall-checked before the assist gives up and says there is no safe route
+         * (the spots are tried nearest first, so a clear field needs one or two). It bounds how long the button press can take.
+         */
+        public static final int MAX_ROUTE_CHECKS = 150;
+        /** TUNE: the robot counts as arrived when it is this close to its park spot (inches) ... */
+        public static final double ARRIVE_IN = 2.0;
+        /** TUNE: ... and facing within this many degrees of it ... */
+        public static final double ARRIVE_DEG = 10.0;
+        /** TUNE: ... and slower than this (inches per second). The screen then says "Parked". */
+        public static final double ARRIVE_SPEED_IN_S = 4.0;
+    }
+
+    // =========================================================================================
     // VISION (Limelight 3A, AprilTag pipeline, mounted on top facing the REAR with the shooter)
     // =========================================================================================
     public static final class Vision {
@@ -1087,7 +1205,7 @@ public final class BioBuzzConstants {
          */
         public static final double CAMERA_PITCH_UP_DEG = 35.0;
 
-        /** FIXED by the setup checklist (docs/LIMELIGHT_SETUP.md): the AprilTag pipeline is index 0. */
+        /** FIXED by the setup checklist (docs/START_HERE.md): the AprilTag pipeline is index 0. */
         public static final int PIPELINE_INDEX = 0;
         /** FIXED by the setup checklist: hardware-configuration name of the Limelight. */
         public static final String DEVICE_NAME = "limelight";
@@ -1182,6 +1300,22 @@ public final class BioBuzzConstants {
          * the same D-pad button chooses the alliance; the two uses never overlap.)
          */
         public static final Button UNJAM_SHOOTER_BUTTON = Button.DPAD_RIGHT;
+        /**
+         * TUNE: HOLD this to park. The robot drives itself into its own LOADING ZONE (the 5 points of PARK at the end of TeleOp),
+         * stops there and holds the spot; let go and you are driving again at once. It needs a trusted pose (see
+         * {@link #RESET_POSE_BUTTON}), never runs while the robot is shooting, and holding the shoot button or a jam-clearing button
+         * cancels it. It must be a button nothing else uses ({@code ConstantsCheck} says so at INIT). OPTIONS is the small button
+         * on the right of the pad; the Driver Station calls it Start, so do not hold it together with cross or circle (that
+         * pair re-assigns the gamepad).
+         */
+        public static final Button PARK_BUTTON = Button.OPTIONS;
+        /**
+         * FIXED (the buttons {@code BioBuzzRobot.manualControls} reads directly, the ones that are not set above): intake on (cross),
+         * intake off (circle), manual launch on (triangle), manual launch off (square) and the feeder forward (right bumper).
+         * {@code ConstantsCheck} refuses a setting above that uses one of them, because two jobs on one button fire together.
+         */
+        public static final Button[] FIXED_MANUAL_BUTTONS = {
+                Button.CROSS, Button.CIRCLE, Button.TRIANGLE, Button.SQUARE, Button.RIGHT_BUMPER};
 
         /** TUNE: a trigger counts as pressed beyond this (0-1). */
         public static final double TRIGGER_THRESHOLD = 0.3;
@@ -1220,6 +1354,87 @@ public final class BioBuzzConstants {
         /** TUNE: gamepad light colors for the alliance (red, green, blue, each 0-1). */
         public static final double[] RED_LED = {1.0, 0.0, 0.0};
         public static final double[] BLUE_LED = {0.0, 0.0, 1.0};
+    }
+
+    // =========================================================================================
+    // RUNNING A ROUTE ON THE ROBOT (the "Auto Route Picker" OpMode and the route runner, autoshoot.run)
+    // The route DATA (what a route is) is in Auto above. These numbers say how the robot FOLLOWS a route: the INIT menu buttons,
+    // when a move counts as finished, how long to wait before giving up on one, and the powers of the intake while it takes POLLEN.
+    // =========================================================================================
+    public static final class Run {
+        private Run() {
+        }
+
+        // ---- the INIT menu of the Auto Route Picker (gamepad 1) --------------------------------------------
+
+        /** TUNE: during INIT, press this to go to the PREVIOUS route in the list (up the list). */
+        public static final Button MENU_PREVIOUS_ROUTE_BUTTON = Button.DPAD_UP;
+        /** TUNE: during INIT, press this to go to the NEXT route in the list (down the list). */
+        public static final Button MENU_NEXT_ROUTE_BUTTON = Button.DPAD_DOWN;
+        /** TUNE: during INIT, press this to choose the RED alliance (the same button the TeleOp uses). */
+        public static final Button MENU_RED_BUTTON = Button.DPAD_LEFT;
+        /** TUNE: during INIT, press this to choose the BLUE alliance (the same button the TeleOp uses). */
+        public static final Button MENU_BLUE_BUTTON = Button.DPAD_RIGHT;
+        /** TUNE: how many validator findings (ERROR first, then WARN) the INIT screen lists; the rest are only counted, so the screen stays readable. */
+        public static final int MENU_MAX_ISSUE_LINES = 6;
+        /** TUNE: how many of the names of the values still waiting for a measurement (marked ADD) the INIT screen spells out; the rest are only counted. */
+        public static final int MENU_MAX_PLACEHOLDER_NAMES = 5;
+
+        // ---- the clock ----------------------------------------------------------------------------------------
+
+        /**
+         * FIXED (manual 10.1, G401): the route clock, seconds since AUTO started, stops EVERYTHING at this time: the drive holds where it is, the flywheel
+         * goes to 0, the feeder and the intake switch off. It is the whole AUTO period, so a robot that is slower than the plan still ends by the rules.
+         */
+        public static final double CLOCK_STOP_SEC = Auto.AUTO_DURATION_SEC;
+
+        // ---- when a move is finished and when to give up on it -------------------------------------------------
+
+        /** TUNE: a move counts as arrived when the robot's center is within this many inches of where it was sent (Pedro's own hold is about this good). */
+        public static final double ARRIVE_POS_TOL_IN = 1.5;
+        /** TUNE: ... and it is moving slower than this (inches per second): a robot still rolling has not arrived. */
+        public static final double ARRIVE_SPEED_IN_S = 6.0;
+        /** TUNE: a turn on the spot counts as finished when the heading is within this many degrees of the wanted one. */
+        public static final double TURN_DONE_DEG = 4.0;
+        /**
+         * TUNE: a robot that has stopped within this many inches of the end of a move but not within {@link #ARRIVE_POS_TOL_IN} (a follower that
+         * stops a little short) is counted as arrived after {@link #ARRIVE_LOOSE_STILL_SEC}, so one stubborn inch cannot hold up the whole route.
+         */
+        public static final double ARRIVE_LOOSE_IN = 4.0;
+        /** TUNE: how long (seconds) the robot must stand still within {@link #ARRIVE_LOOSE_IN} of the end of a move to count as arrived. */
+        public static final double ARRIVE_LOOSE_STILL_SEC = 0.6;
+        /**
+         * TUNE: before a DRIVE leg the robot first turns on the spot to the heading the leg starts with, because that is what the route checker
+         * swept against the walls (turn first, then drive). A turn smaller than this many degrees is not worth stopping for.
+         */
+        public static final double PRE_TURN_MIN_DEG = 5.0;
+        /** TUNE: a turn on the spot gives up after this many seconds (the robot is blocked or its heading controller is not working); it then goes on. */
+        public static final double TURN_TIMEOUT_SEC = 2.5;
+        /**
+         * TUNE: a move gives up after (its length divided by this speed, in inches per second) plus {@code AutoShoot.APPROACH_TIMEOUT_EXTRA_SEC}. It is a
+         * slow, safe guess of the speed (a slow robot still arrives in time), so a robot that is blocked stops waiting at the end of it, records why and goes
+         * on with the next step.
+         */
+        public static final double MOVE_TIMEOUT_SPEED_IN_S = AutoShoot.APPROACH_TIMEOUT_SPEED_IN_S;
+
+        // ---- taking POLLEN ------------------------------------------------------------------------------------
+
+        /** VERIFY: power of the LEFT corner intake servo while the intake is on in AUTO: the same as the TeleOp's left trigger (BioBuzzRobot), -1 to 1. */
+        public static final double INTAKE_LEFT_SERVO_POWER = -1.0;
+        /** VERIFY: power of the RIGHT corner intake servo while the intake is on in AUTO: the same as the TeleOp's right trigger (BioBuzzRobot), -1 to 1. */
+        public static final double INTAKE_RIGHT_SERVO_POWER = 1.0;
+        /** TUNE: the straight approach to a FLOWER starts when the robot is within this many inches of its line-up pose. */
+        public static final double FLOWER_LINEUP_TOL_IN = 1.0;
+        /** TUNE: the wiggle starts when the straight approach has brought the robot within this many inches of the pose where the wheel is beside the ball. */
+        public static final double FLOWER_START_TOL_IN = 1.0;
+
+        // ---- shooting -----------------------------------------------------------------------------------------
+
+        /**
+         * TUNE: one SHOOT step (driving to the pose, waiting for the camera, aiming and the whole volley) gives up after this many seconds, whatever the
+         * shooting sequence says. The route clock and the sequence's own time limits come first; this is the last net, so one stuck volley cannot eat the AUTO.
+         */
+        public static final double SHOOT_STEP_TIMEOUT_SEC = 12.0;
     }
 
     // =========================================================================================
