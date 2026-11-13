@@ -132,6 +132,9 @@ public final class ConstantsCheck {
             r.warnings.add("Robot.LAUNCH_POINT_FORWARD_IN is not negative, but the shooter fires out the BACK.");
         }
 
+        // ---- the FLOWER wiggle (autoshoot.routes.FlowerWiggle)
+        checkFlowerWiggle(r);
+
         // ---- planner
         // The cone half-angle is the angle allowed either side of the opening's center line. 60 degrees is already
         // extreme: from there the opening looks only about half as wide as it does head-on.
@@ -153,6 +156,10 @@ public final class ConstantsCheck {
         }
         // A stick value is 0..1, so a threshold of 0 or less would cancel the drive on stick noise, and more
         // than 1 could never be reached.
+        checkReapproachHeading(r, BioBuzzConstants.AutoShoot.REAPPROACH_HEADING_DEG, BioBuzzConstants.AutoShoot.APPROACH_HANDOFF_DEG);
+        checkSpillZone(r, BioBuzzConstants.Auto.TIP_SPILL_REACH_IN, BioBuzzConstants.Auto.DOWN_CELL_PLAN_OUT_FAR_IN,
+                BioBuzzConstants.Auto.TIP_SPILL_MARGIN_IN, BioBuzzConstants.Auto.TIP_SPILL_CLEAR_SEC);
+        checkTipStop(r, BioBuzzConstants.Auto.BALL_FLIGHT_SEC, BioBuzzConstants.Auto.TIP_STOP_LATENCY_SEC, BioBuzzConstants.Auto.TIME_PER_SHOT_SEC);
         if (BioBuzzConstants.AutoShoot.DRIVER_OVERRIDE_STICK <= 0 || BioBuzzConstants.AutoShoot.DRIVER_OVERRIDE_STICK > 1) {
             r.errors.add("AutoShoot.DRIVER_OVERRIDE_STICK must be between 0 and 1.");
         }
@@ -281,6 +288,49 @@ public final class ConstantsCheck {
     private static final int OFFICIAL_EMPTY_CELL_TIP_POLLEN = 8;
     private static final int OFFICIAL_STAGED_CELL_NO_TIP_POLLEN = 2;
     private static final int OFFICIAL_STAGED_CELL_TIP_POLLEN = 3;
+
+    /**
+     * The G409 spill zone of a tipped cell ({@code AllianceField.spillZone} of the route checker) must be a real zone: it has to reach at least
+     * as far out as the tipped cell itself hangs ({@code downCellFarIn}, the far end of the DOWN cell's footprint measured from the pivot line), because
+     * what falls out lands beyond the cell's own mouth, the margin and the time cannot be negative. A reach that stops short of the cell would put
+     * the zone under the cell and leave the floor where the balls land unguarded, which is the first version's mistake.
+     */
+    static void checkSpillZone(Report r, double reachIn, double downCellFarIn, double marginIn, double clearSec) {
+        if (!(reachIn > downCellFarIn)) {
+            r.errors.add("Auto.TIP_SPILL_REACH_IN (" + reachIn + " in) must be more than the far end of the tipped cell (Auto.DOWN_CELL_PLAN_OUT_FAR_IN, "
+                    + downCellFarIn + " in): what falls out of a tipped cell lands beyond its own mouth, so a zone that stops at the cell guards nothing.");
+        }
+        if (marginIn < 0.0 || clearSec < 0.0) {
+            r.errors.add("Auto.TIP_SPILL_MARGIN_IN (" + marginIn + ") and TIP_SPILL_CLEAR_SEC (" + clearSec + ") cannot be negative.");
+        }
+    }
+
+    /**
+     * A robot that has just been handed over from APPROACH to ALIGN is up to {@code handoffDeg} off its hold heading. The heading at which ALIGN
+     * (and FEED) plan a NEW route for a robot that was turned ({@code reapproachDeg}) must be larger than that. If it were not, ALIGN would send
+     * the robot straight back to PLAN, and PLAN straight back to ALIGN, for ever.
+     */
+    /**
+     * The numbers that decide whether the spare POLLEN of a volley is kept or spent: how long a POLLEN is in the air, how long the camera-gated feeder
+     * takes to stop after the tipping POLLEN lands, and the time between two POLLEN. The flight and the time between POLLEN must be positive, the
+     * stop latency cannot be negative; a latency of 0 means a feeder that stops the instant the tip lands.
+     */
+    static void checkTipStop(Report r, double flightSec, double stopLatencySec, double secondsPerShot) {
+        if (!(flightSec > 0.0) || !(secondsPerShot > 0.0)) {
+            r.errors.add("Auto.BALL_FLIGHT_SEC (" + flightSec + ") and TIME_PER_SHOT_SEC (" + secondsPerShot + ") must be positive: they are the seconds a POLLEN is in the"
+                    + " air and the seconds between two POLLEN of a volley.");
+        }
+        if (stopLatencySec < 0.0) {
+            r.errors.add("Auto.TIP_STOP_LATENCY_SEC (" + stopLatencySec + ") cannot be negative: it is the time from the tipping POLLEN landing until the feeder has stopped.");
+        }
+    }
+
+    static void checkReapproachHeading(Report r, double reapproachDeg, double handoffDeg) {
+        if (reapproachDeg <= handoffDeg) {
+            r.errors.add("AutoShoot.REAPPROACH_HEADING_DEG (" + reapproachDeg + ") must be larger than APPROACH_HANDOFF_DEG (" + handoffDeg
+                    + "), or a robot handed over from APPROACH would be re-planned at once and the controller would loop between PLAN and ALIGN.");
+        }
+    }
 
     /**
      * The tip arithmetic of the route planner must agree with FIRST's calibration: with {@code staged} NECTAR a cell tips with 3 POLLEN and
@@ -440,6 +490,74 @@ public final class ConstantsCheck {
         if (Math.abs(expectedDownOut - downOut) > tolerance || Math.abs(expectedDownZ - downZ) > tolerance) {
             r.errors.add("Field.DOWN_CELL_TAG_ROW_* (" + downOut + " in out, " + downZ + " in up) is not the UP tag row turned " + tipDeg
                     + " degrees about the pivot axle (" + pivotZ + " in up): that gives " + String.format(Locale.ROOT, "%.3f out, %.3f up", expectedDownOut, expectedDownZ) + ".");
+        }
+    }
+
+    /** The FLOWER wiggle numbers of {@link BioBuzzConstants.Auto}, passed to the checker below. */
+    private static void checkFlowerWiggle(Report r) {
+        checkFlowerWiggle(r, BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN, BioBuzzConstants.Auto.POLLEN_DIAMETER_IN,
+                BioBuzzConstants.Auto.FLOWER_WHEEL_START_OFFSET_IN, BioBuzzConstants.Auto.FLOWER_WHEEL_PRESS_OFFSET_IN,
+                BioBuzzConstants.Auto.FLOWER_WIGGLE_MAX_TURN_DEG, BioBuzzConstants.Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC,
+                BioBuzzConstants.Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC, BioBuzzConstants.Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN,
+                BioBuzzConstants.Auto.FLOWER_WIGGLE_MAX_CYCLES, BioBuzzConstants.Auto.FLOWER_WIGGLE_TURN_SEC,
+                BioBuzzConstants.Auto.FLOWER_WIGGLE_TURN_TIMEOUT_SEC, BioBuzzConstants.Auto.FLOWER_WIGGLE_HEADING_TOLERANCE_DEG,
+                BioBuzzConstants.Auto.FLOWER_APPROACH_LENGTH_IN, BioBuzzConstants.Auto.FLOWER_APPROACH_SPEED_FRACTION,
+                BioBuzzConstants.Auto.FLOWER_RETREAT_LENGTH_IN, BioBuzzConstants.Auto.FLOWER_CHASSIS_CLEARANCE_IN);
+    }
+
+    /**
+     * The numbers of the FLOWER wiggle must make sense together. The two offsets are distances between the MIDDLE of the pressing wheel
+     * and the middle of the POLLEN: at the start the wheel has to pass the ball without touching it (more than the two radii added
+     * up), at the end it has to overlap the ball (less than the two radii added up) but not by so much that it is on top of it. The
+     * values are parameters (the shipped constants are passed in by {@link #run()}) so a unit test can feed in bad ones.
+     */
+    static void checkFlowerWiggle(Report r, double wheelDiameter, double pollenDiameter, double start, double press, double maxTurnDeg,
+                                  double pushHold, double releaseHold, int cyclesPerPollen, int maxCycles, double turnSec,
+                                  double turnTimeout, double headingTolDeg, double approachLen, double approachSpeed,
+                                  double retreatLen, double clearance) {
+        double touching = wheelDiameter / 2.0 + pollenDiameter / 2.0;       // centers this far apart: wheel and POLLEN just touch
+        if (!(start > 0.0) || !(press > 0.0)) {
+            r.errors.add("Auto.FLOWER_WHEEL_START_OFFSET_IN (" + start + ") and FLOWER_WHEEL_PRESS_OFFSET_IN (" + press
+                    + ") are distances between the middle of the wheel and the middle of the POLLEN and must be positive.");
+        } else {
+            if (press >= touching) {
+                r.errors.add("Auto.FLOWER_WHEEL_PRESS_OFFSET_IN (" + press + " in) is not less than the wheel radius plus the POLLEN radius ("
+                        + touching + " in): at the end of the push the wheel would only touch the ball, not press into it.");
+            }
+            if (start <= press) {
+                r.errors.add("Auto.FLOWER_WHEEL_START_OFFSET_IN (" + start + " in) must be more than FLOWER_WHEEL_PRESS_OFFSET_IN (" + press
+                        + " in): the wheel starts beside the ball and the push brings it closer.");
+            } else if (start < touching) {
+                r.warnings.add("Auto.FLOWER_WHEEL_START_OFFSET_IN (" + start + " in) is less than the wheel radius plus the POLLEN radius ("
+                        + touching + " in): the wheel would already touch the ball on the way in and could drag it out of its hole.");
+            }
+        }
+        if (!(maxTurnDeg > 0.0) || maxTurnDeg > 45.0) {
+            r.errors.add("Auto.FLOWER_WIGGLE_MAX_TURN_DEG (" + maxTurnDeg + ") must be more than 0 and at most 45 degrees: a bigger turn"
+                    + " would swing the robot's corners into the FLOWER.");
+        } else if (!(headingTolDeg > 0.0) || headingTolDeg >= maxTurnDeg) {
+            r.errors.add("Auto.FLOWER_WIGGLE_HEADING_TOLERANCE_DEG (" + headingTolDeg + ") must be more than 0 and less than the biggest turn ("
+                    + maxTurnDeg + " degrees).");
+        }
+        if (pushHold < 0.0 || releaseHold < 0.0 || !(turnSec > 0.0)) {
+            r.errors.add("Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC and RELEASE_HOLD_SEC cannot be negative and FLOWER_WIGGLE_TURN_SEC must be positive.");
+        } else if (turnTimeout <= turnSec) {
+            r.warnings.add("Auto.FLOWER_WIGGLE_TURN_TIMEOUT_SEC (" + turnTimeout + " s) is not longer than FLOWER_WIGGLE_TURN_SEC (" + turnSec
+                    + " s): a normal turn would be called stuck.");
+        }
+        if (cyclesPerPollen < 1 || maxCycles < cyclesPerPollen) {
+            r.errors.add("Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN (" + cyclesPerPollen + ") must be at least 1 and no more than FLOWER_WIGGLE_MAX_CYCLES ("
+                    + maxCycles + ").");
+        } else if (maxCycles < BioBuzzConstants.Auto.FLOWER_POLLEN * cyclesPerPollen) {
+            // The cap would cut a pick-up of a whole FLOWER short: 4 POLLEN x 2 cycles = 8 cycles, but the limit says 6, so only 3 POLLEN come out.
+            int needed = BioBuzzConstants.Auto.FLOWER_POLLEN * cyclesPerPollen;
+            r.errors.add("Auto.FLOWER_WIGGLE_MAX_CYCLES (" + maxCycles + ") is less than a whole FLOWER needs (" + BioBuzzConstants.Auto.FLOWER_POLLEN
+                    + " POLLEN x " + cyclesPerPollen + " cycles per POLLEN = " + needed + "): a pick-up of all " + BioBuzzConstants.Auto.FLOWER_POLLEN
+                    + " POLLEN would stop after " + (maxCycles / cyclesPerPollen) + ". Raise FLOWER_WIGGLE_MAX_CYCLES to at least " + needed + ".");
+        }
+        if (!(approachLen > 0.0) || !(retreatLen > 0.0) || !(approachSpeed > 0.0) || approachSpeed > 1.0 || clearance < 0.0) {
+            r.errors.add("Auto.FLOWER_APPROACH_LENGTH_IN and FLOWER_RETREAT_LENGTH_IN must be positive, FLOWER_APPROACH_SPEED_FRACTION must be"
+                    + " in (0, 1] and FLOWER_CHASSIS_CLEARANCE_IN cannot be negative.");
         }
     }
 

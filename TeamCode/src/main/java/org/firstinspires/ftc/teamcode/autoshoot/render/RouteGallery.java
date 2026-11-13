@@ -17,6 +17,7 @@ import java.util.Set;
 
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Alliance;
+import org.firstinspires.ftc.teamcode.autoshoot.core.FieldModel;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Pose2;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.FirstTip;
@@ -24,6 +25,7 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.RouteValidator;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.Step;
+import org.firstinspires.ftc.teamcode.autoshoot.routes.TimingModel;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.TipModel;
 
 /**
@@ -55,6 +57,14 @@ public final class RouteGallery {
      * part of file names, so they may only use letters, digits, '_' and '-', and must be unique.
      */
     public static Map<String, String> build(List<AutoRoute> routes) {
+        return build(routes, new TimingModel());
+    }
+
+    /**
+     * As {@link #build(List)} for a robot with other timing and wiggle numbers (for example wheels that stick out far enough for a FLOWER pick-up to
+     * work): every time, finding and diagram is worked out for that robot.
+     */
+    public static Map<String, String> build(List<AutoRoute> routes, TimingModel timing) {
         Set<String> seen = new HashSet<String>();
         List<Entry> entries = new ArrayList<Entry>();
         for (AutoRoute route : routes) {
@@ -64,22 +74,27 @@ public final class RouteGallery {
             if (!seen.add(route.id())) {
                 throw new IllegalArgumentException("two routes share the id '" + route.id() + "'");
             }
-            entries.add(new Entry(route));
+            entries.add(new Entry(route, timing));
         }
         Map<String, String> files = new LinkedHashMap<String, String>();
         files.put(INDEX_FILE, page(entries));
         for (Entry e : entries) {
-            files.put(svgFileName(e.route, Alliance.RED), RouteSvgRenderer.render(e.route, Alliance.RED, e.redIssues));
-            files.put(svgFileName(e.route, Alliance.BLUE), RouteSvgRenderer.render(e.route, Alliance.BLUE, e.blueIssues));
+            files.put(svgFileName(e.route, Alliance.RED), RouteSvgRenderer.render(e.route, Alliance.RED, e.redIssues, timing));
+            files.put(svgFileName(e.route, Alliance.BLUE), RouteSvgRenderer.render(e.route, Alliance.BLUE, e.blueIssues, timing));
         }
         return files;
     }
 
     /** The index page alone (for tests and previews); the SVG files are named as {@link #build} names them. */
     public static String indexHtml(List<AutoRoute> routes) {
+        return indexHtml(routes, new TimingModel());
+    }
+
+    /** As {@link #indexHtml(List)} for a robot with other timing and wiggle numbers. */
+    public static String indexHtml(List<AutoRoute> routes, TimingModel timing) {
         List<Entry> entries = new ArrayList<Entry>();
         for (AutoRoute route : routes) {
-            entries.add(new Entry(route));
+            entries.add(new Entry(route, timing));
         }
         return page(entries);
     }
@@ -119,13 +134,14 @@ public final class RouteGallery {
         final List<Issue> redIssues;
         final List<Issue> blueIssues;
 
-        Entry(AutoRoute route) {
+        Entry(AutoRoute route, TimingModel timing) {
             this.route = route;
             this.red = route.forAlliance(Alliance.RED);
             this.blue = route.forAlliance(Alliance.BLUE);
-            this.analysis = red.analyze();
-            this.redIssues = RouteValidator.check(red);
-            this.blueIssues = RouteValidator.check(blue);
+            this.analysis = RouteAnalysis.of(red, new FieldModel(), timing);
+            RouteValidator validator = new RouteValidator(new FieldModel(), timing);
+            this.redIssues = validator.validate(red);
+            this.blueIssues = validator.validate(blue);
         }
 
         int count(List<Issue> issues, Issue.Severity severity) {
@@ -228,7 +244,8 @@ public final class RouteGallery {
         h.append("and the small ringed dot is its center of rotation, the point every pose refers to (it is ").append(inches(BioBuzzConstants.Robot.FRONT_EXTENT_IN))
                 .append(" behind the front edge and ").append(inches(BioBuzzConstants.Robot.REAR_EXTENT_IN)).append(" in front of the back edge, so it is not in the middle). ");
         h.append("Its FRONT edge (the wheel tips) is green and its BACK edge (the shooter) is orange. A robot with an amber outline breaks a rule at that step. ");
-        h.append("A FLOWER is emptied by pressing ONE flat wheel into its bottom POLLEN: the arrow shows that straight press-in and the dotted arrow the straight retreat. ");
+        h.append("A FLOWER is emptied by a WIGGLE of ONE flat wheel (the program picks the cheaper wheel): the robot drives in off center so that the wheel is beside the bottom POLLEN, turns on the spot toward it and back, once per POLLEN, and backs out. ");
+        h.append("The diagram draws the robot where the wiggle starts, a faint second outline where it ends the push, a curved arrow for the sweep of the wheel and a label such as 'wiggle x4'; the short solid arrow is the straight final approach and the dotted arrow the straight retreat. ");
         h.append("Times use placeholder speeds that nobody has measured yet, so compare routes with them but do not trust them to the second.</p>\n");
         h.append("<p id=\"tip-rule\" class=\"muted\">How a HIVE tips: ").append(esc(TipModel.explainRule())).append(" Every route says who shoots the first tip: ")
                 .append("<code>").append(esc(FirstTip.SELF.summary(0.0))).append("</code> (our pre-loads are the first tip: ")
@@ -388,7 +405,7 @@ public final class RouteGallery {
                     .append(": ");
             if (info.targetWasUp) {
                 h.append(esc(TipModel.explainVolley(info.nectarInCellBefore, info.pollenInCellBefore, count,
-                        !((Step.Shoot) info.step).hasFixedSeconds())));
+                        !((Step.Shoot) info.step).hasFixedSeconds(), ((Step.Shoot) info.step).hasFixedSeconds() ? 0 : info.firedAfterTip)));
             } else {
                 h.append("fires ").append(count).append(" POLLEN at the ").append(info.targetSide)
                         .append(" cell, which faces down when they leave, so they count for nothing");
@@ -446,6 +463,13 @@ public final class RouteGallery {
 
     /** What a step does without repeating its kind (the page shows the kind in its own column). */
     private static String describeRest(RouteAnalysis.StepInfo info) {
+        if (info.press != null) {
+            // a FLOWER pick-up: how many POLLEN, how long, which wheel; then why that wheel, and what the wiggle does
+            return info.pickupText() + " (" + info.sourceName + "; " + info.choice.reason() + "; the robot turns "
+                    + String.format(Locale.ROOT, "%.1f", Math.abs(info.press.turnDeg())) + " deg toward the POLLEN and back, " + info.press.cycles
+                    + " time" + (info.press.cycles == 1 ? "" : "s") + ")" + (info.press.reaches() ? "" : "; THE WHEEL CANNOT REACH: "
+                    + info.press.solution.shortfallText());
+        }
         String d = info.step.describe();
         String kind = info.step.kind().name();
         return d.startsWith(kind + " ") ? d.substring(kind.length() + 1) : d;

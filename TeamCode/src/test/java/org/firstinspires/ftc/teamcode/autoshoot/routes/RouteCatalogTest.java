@@ -415,12 +415,24 @@ public class RouteCatalogTest {
 
     // ---- the two demonstration routes --------------------------------------------------------------------
 
+    /**
+     * The demonstration routes have no ERROR for either alliance. Their ONE finding is the WARN that says the 4th pre-load, the spare of the first
+     * volley, is probably launched into the cell while it swings down (the camera stops the feeder only about 0.85 s after the tipping POLLEN
+     * lands, see Auto.TIP_STOP_LATENCY_SEC, a number to be measured on day one). With a feeder that stops in time they are clean.
+     */
     @Test
-    public void theDemonstrationRoutesPassTheValidatorCleanlyForBothAlliances() {
+    public void theDemonstrationRoutesHaveNoErrorAndOnlyTheSpareWarningForBothAlliances() {
         for (String id : new String[] {"wall_shoot_park", "garden_cycle"}) {
             for (Alliance a : Alliance.values()) {
                 List<Issue> l = issues(id, a);
-                assertTrue(id + " " + a + ": " + l, l.isEmpty());
+                assertEquals(id + " " + a + ": " + l, 1, l.size());
+                assertEquals(l.toString(), Rule.SHOOT_TARGET, l.get(0).rule);
+                assertEquals(l.toString(), Severity.WARN, l.get(0).severity);
+                assertEquals("on the volley", 1, l.get(0).stepIndex);
+                assertTrue(l.get(0).message, l.get(0).message.contains("the camera cannot stop the feeder at once"));
+                assertTrue(l.get(0).message, l.get(0).message.contains("Auto.TIP_STOP_LATENCY_SEC"));
+                // the same route for a robot whose feeder stops in time is clean
+                assertTrue(id + " " + a, FastFeederRobot.check(RouteCatalog.byId(id).forAlliance(a)).isEmpty());
             }
         }
     }
@@ -430,17 +442,22 @@ public class RouteCatalogTest {
         AutoRoute r = RouteCatalog.byId("wall_shoot_park");
         assertEquals("C1", r.startTile());
         RouteAnalysis a = r.analyze();
-        assertEquals("the volley stops at the tip, on the 3rd POLLEN", 3, a.pollenShot());
+        assertEquals("the volley tips on the 3rd POLLEN and the 4th is launched before the feeder can stop", 4, a.pollenShot());
         assertEquals("3 staged NECTAR + the 3rd of the 4 pre-loads: one volley is the first tip", 1, a.tips());
-        assertEquals("the 4th pre-load is the spare", 1, a.minimumTipSpare());
+        assertEquals("the 4th pre-load is the planned spare", 1, a.minimumTipSpare());
+        assertEquals("a feeder that stops in time would keep it", 3, FastFeederRobot.analyze(r).pollenShot());
         assertTrue(a.park());
         assertTrue(a.leave());
         assertEquals(BioBuzzConstants.Auto.LEAVE_POINTS + BioBuzzConstants.Auto.PARK_POINTS + BioBuzzConstants.Auto.TIP_POINTS,
                 r.claimablePoints());
         assertTrue(a.parkOverlapIn() > 7.0);
-        // it uses the curved leg and the left corridor
-        Step.Drive curve = (Step.Drive) r.step(2);
-        assertEquals(1, curve.via().size());
+        // it slides along the wall first, STAYING LOW so that the rear edge is out of the spill zone of the tipped cell (G409), then goes up the left corridor
+        Step.Drive slide = (Step.Drive) r.step(2);
+        assertEquals("a straight slide at the shooting pose's height", 0, slide.via().size());
+        assertEquals(14.8, slide.target().y, 1e-9);
+        double rearEdgeOutIn = BioBuzzConstants.Field.CENTER_IN - (slide.target().y + BioBuzzConstants.Robot.REAR_EXTENT_IN);
+        assertTrue("the rear edge stays beyond the spill reach while the robot is beside the cell: " + rearEdgeOutIn,
+                rearEdgeOutIn > BioBuzzConstants.Auto.TIP_SPILL_REACH_IN);
         for (RouteAnalysis.StepInfo s : a.steps()) {
             double keepOutMinX = a.field().hiveKeepOut().minX;
             assertTrue("never right of the HIVE keep-out (x = " + keepOutMinX + ") in the corridor part",
@@ -454,13 +471,16 @@ public class RouteCatalogTest {
         assertEquals("B1", r.startTile());
         RouteAnalysis a = r.analyze();
         // one volley only: after the tip the UP cell is on the far side of the HIVE and holds no NECTAR, so a second
-        // volley of 4 there would not tip it (it needs 8). The first volley fires 3 and keeps the spare, so 3 GARDEN POLLEN fit.
-        assertEquals(3, a.pollenShot());
+        // volley of 4 there would not tip it (it needs 8). The first volley tips on its 3rd POLLEN and the 4th is probably launched before the
+        // feeder can stop, so the robot holds 0 and the 3 GARDEN POLLEN are what it carries (3 with the spare spent, 4 if it was kept).
+        assertEquals(4, a.pollenShot());
         assertEquals(3, a.pollenGained());
         assertEquals(1, a.tips());
         assertEquals(Side.REAR, a.step(1).upSideAfter);
         assertEquals(BioBuzzConstants.Auto.LEAVE_POINTS + BioBuzzConstants.Auto.TIP_POINTS, r.claimablePoints());
-        assertEquals("the GARDEN POLLEN are carried into TELEOP", BioBuzzConstants.Auto.GARDEN_POLLEN, a.pollenEnd());
+        assertEquals("the GARDEN POLLEN are carried into TELEOP (the spare was probably spent)", BioBuzzConstants.Auto.GARDEN_POLLEN - 1, a.pollenEnd());
+        assertEquals("with a feeder that stops in time the robot carries the most it may hold (G407)", BioBuzzConstants.Auto.POLLEN_CAPACITY,
+                FastFeederRobot.analyze(r).pollenEnd());
         assertEquals("own GARDEN", a.step(4).sourceName);
         assertTrue(a.leave());
         assertTrue(a.totalSeconds() < BioBuzzConstants.Auto.AUTO_DURATION_SEC - BioBuzzConstants.Auto.TIME_SAFETY_MARGIN_SEC);
@@ -487,6 +507,82 @@ public class RouteCatalogTest {
         assertTrue(wallErrorAt(RouteValidator.check(intakeDeeper), 3));
         // the real one is clean
         assertFalse(wallErrorAt(RouteValidator.check(r), 3) || wallErrorAt(RouteValidator.check(r), 4));
+    }
+
+    // ---- the two first-tip families -------------------------------------------------------------------
+
+    /**
+     * The catalog must hold at least one route of EACH family. The tests that loop over "every partner route of the catalog" pass on an empty list, so without
+     * this one an empty partner family (it was: "No route is in this file yet") leaves the whole suite green while the third requirement ("both first-tip
+     * families must exist") is unmet.
+     */
+    @Test
+    public void bothFirstTipFamiliesHaveARouteInTheCatalog() {
+        int self = 0;
+        int partner = 0;
+        for (AutoRoute r : RouteCatalog.all()) {
+            if (r.firstTip() == FirstTip.PARTNER) {
+                partner++;
+            } else {
+                self++;
+            }
+        }
+        assertTrue("the SELF family has routes: " + self, self >= 1);
+        assertTrue("the PARTNER family must not be empty: " + partner, partner >= 1);
+        assertFalse("PartnerTipRoutes holds the partner routes", PartnerTipRoutes.routes().isEmpty());
+    }
+
+    /**
+     * Situation: the partner route of the catalog, for both alliances.
+     * Expected: it validates with no finding at all; it waits for the tip BEFORE it shoots; it earns LEAVE and PARK (8 points, the partner's 20 are not
+     *     counted); our own volley of 4 into the empty cell that comes up does not tip it (it needs 8); the partner's assumed tip is in the plan; and the route
+     *     has at least the minimum slack for a slower partner.
+     */
+    @Test
+    public void thePartnerRouteWaitsForTheCameraThenShootsParksAndHasRoomToSpare() {
+        AutoRoute r = RouteCatalog.byId(PartnerTipRoutes.PARTNER_REAR_SHOOT_PARK);
+        assertEquals(FirstTip.PARTNER, r.firstTip());
+        assertEquals(StepKind.WAIT_FOR_TIP, r.step(1).kind());
+        assertEquals(StepKind.SHOOT, r.step(2).kind());
+        for (Alliance a : Alliance.values()) {
+            AutoRoute x = r.forAlliance(a);
+            List<Issue> l = RouteValidator.check(x);
+            assertTrue(a + ": " + l, l.isEmpty());
+            RouteAnalysis an = x.analyze();
+            assertTrue(an.partnerTipAssumed());
+            assertTrue(an.leave());
+            assertTrue(an.park());
+            assertEquals("LEAVE 3 + PARK 5; the partner's tip is not ours", BioBuzzConstants.Auto.LEAVE_POINTS + BioBuzzConstants.Auto.PARK_POINTS, x.claimablePoints());
+            assertEquals("4 POLLEN into the empty cell do not tip it", 0, an.tips());
+            assertEquals(4, an.pollenShot());
+            assertTrue("slack " + an.partnerTipSlackSec(), an.partnerTipSlackSec() >= BioBuzzConstants.Auto.PARTNER_TIP_MIN_SLACK_SEC);
+            assertTrue(an.totalSeconds() <= RouteAnalysis.timeBudgetSec());
+        }
+    }
+
+    /**
+     * Situation: the route the partner family was asked for: the partner tips (assumed at the shipped 12 s), we wait, shoot 4 into the empty cell that comes
+     *     up, take 4 from the rear FLOWER and shoot 4 again for the SECOND tip.
+     * Expected: with the shipped numbers it does not fit: the plan ends past the 30 s AUTO limit and the validator says so (G401), and even the sum of the
+     *     waits and the work alone, with NO driving, is over 30 s. It fits only for a much earlier partner tip.
+     * Why: this pins the numbers behind the decision NOT to put that route in the catalog yet (see PartnerTipRoutes and docs/AUTOS.md): 12 s is the team's own
+     *     guess and is about twice what our own first volley takes. The test says what has to change (a partner that tips by about 6 s, and wheels that reach)
+     *     instead of leaving the team to find out from a red route.
+     */
+    @Test
+    public void theSecondTipOfThePartnerFamilyDoesNotFitWithTheShippedNumbers() {
+        double[] rearFlower = BioBuzzConstants.Field.FLOWER_CENTERS_IN[1];
+        AutoRoute r = AutoRoute.builder("second_tip").partnerTipsFirst().start(61.5, SIZE - BioBuzzConstants.Robot.FRONT_EXTENT_IN, 90)
+                .waitForTip(20).shootUp(61.5, 130.0, 90, 4).intakeFlower(rearFlower[0], rearFlower[1], 4).shootUp(61.5, 130.0, 90, 4).build();
+        RouteAnalysis a = r.analyze();
+        assertTrue("ends at " + a.totalSeconds(), a.totalSeconds() > BioBuzzConstants.Auto.AUTO_DURATION_SEC);
+        assertEquals(1, count(RouteValidator.check(r), Rule.TIME_G401, Severity.ERROR));
+        double withoutDriving = BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC + BioBuzzConstants.Vision.HIVE_STABLE_SEEN_SEC
+                + 2.0 * (BioBuzzConstants.Auto.AIM_SPINUP_SEC + 4.0 * BioBuzzConstants.Auto.TIME_PER_SHOT_SEC) + a.step(3).pickupSec;
+        assertTrue("the waits and the work alone: " + withoutDriving, withoutDriving > BioBuzzConstants.Auto.AUTO_DURATION_SEC);
+        // it works for a partner that tips early: the latest tip it can use is far below the assumed one
+        assertTrue("latest partner tip " + a.latestPartnerTipSec(), a.latestPartnerTipSec() < BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC / 1.5);
+        assertTrue(RouteAnalysis.ofWithPartnerTipAt(r, 4.0).totalSeconds() <= RouteAnalysis.timeBudgetSec());
     }
 
     private static boolean wallErrorAt(List<Issue> issues, int stepIndex) {

@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Pose2;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Footprint;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.RouteCatalog;
+import org.firstinspires.ftc.teamcode.autoshoot.routes.RouteValidator;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.StepKind;
 import org.junit.Test;
 import org.w3c.dom.Document;
@@ -306,7 +307,7 @@ public class RouteSvgRendererTest {
                 assertEquals(r.id(), countSteps(r, StepKind.SHOOT), withClass(route, "g", "shoot-pose").size());
                 assertEquals(r.id(), countSteps(r, StepKind.SHOOT), withClass(route, "line", "shot").size());
                 assertEquals(r.id(), countSteps(r, StepKind.PARK), withClass(route, "g", "park-outline").size());
-                assertEquals(r.id(), countSteps(r, StepKind.WAIT), withClass(route, "g", "clock").size());
+                assertEquals(r.id(), countSteps(r, StepKind.WAIT) + countSteps(r, StepKind.WAIT_FOR_TIP), withClass(route, "g", "clock").size());
                 // badges are numbered 1..N in order
                 List<Element> badges = withClass(route, "g", "badge");
                 for (int i = 0; i < badges.size(); i++) {
@@ -402,7 +403,12 @@ public class RouteSvgRendererTest {
 
     @Test
     public void straightLegsAreLinesAndCurvedLegsAreSmoothPaths() throws Exception {
-        Document curved = parse(RouteSvgRenderer.render(RouteCatalog.byId("wall_shoot_park"), Alliance.RED));
+        // a curved leg (a via point) followed by two straight ones
+        AutoRoute curve = AutoRoute.builder("curve").title("Curve").startTile("B1").start(35, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90)
+                .driveConstant(30.0, 45.0, -90.0).via(30.0, 24.0)
+                .driveReverseTangent(30.0, 100.0)
+                .driveLinear(12.0, 108.0, 0.0).build();
+        Document curved = parse(RouteSvgRenderer.render(curve, Alliance.RED));
         List<Element> legs = withClass(byId(curved, "route"), "path", "leg");
         assertEquals(3, legs.size());
         assertTrue(legs.get(0).getAttribute("d"), legs.get(0).getAttribute("d").contains(" Q "));
@@ -501,9 +507,10 @@ public class RouteSvgRendererTest {
         assertTrue(metrics, metrics.contains("HIVE TIP 20"));
         String pollen = byId(d, "footer-pollen").getTextContent();
         assertTrue(pollen, pollen.contains("+3 taken"));
-        assertTrue(pollen, pollen.contains("-3 fired"));
-        assertTrue(pollen, pollen.contains("balance 0"));
-        assertTrue(pollen, pollen.contains("no findings"));
+        assertTrue(pollen, pollen.contains("-4 fired"));
+        assertTrue(pollen, pollen.contains("3 at the end"));
+        assertTrue(pollen, pollen.contains("balance -1"));
+        assertTrue("the spare is probably spent: one WARN, no ERROR: " + pollen, pollen.contains("0 ERROR, 1 WARN"));
         assertNotNull(byId(d, "legend"));
         assertTrue(withClass(byId(d, "legend"), "g", "legend-item").size() >= 10);
     }
@@ -584,7 +591,10 @@ public class RouteSvgRendererTest {
 
     @Test
     public void aCleanRouteHasNoIssueMarks() throws Exception {
-        Document d = parse(RouteSvgRenderer.render(RouteCatalog.byId("wall_shoot_park"), Alliance.BLUE));
+        AutoRoute clean = AutoRoute.builder("clean").title("Clean").startTile("B1").start(30, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90)
+                .driveConstant(30, 60, -90).build();
+        assertTrue(RouteValidator.check(clean).toString(), RouteValidator.check(clean).isEmpty());
+        Document d = parse(RouteSvgRenderer.render(clean, Alliance.BLUE));
         assertEquals(0, withClass(byId(d, "route"), "g", "issue-mark").size());
         assertEquals(0, withClass(byId(d, "footer"), "g", "issue-line").size());
     }

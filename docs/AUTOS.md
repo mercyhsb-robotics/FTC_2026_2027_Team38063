@@ -116,8 +116,8 @@ Every step is a method of the builder. The first step must be `start(...)`, and 
 | | `driveConstant(x, y, headingDeg)` | Turn first, then keep that heading all the way (strafing if needed). |
 | | `driveFacing(x, y, px, py)` / `driveBackFacing(...)` | Keep the front / the back pointed at the point (px, py). |
 | **INTAKE** | `intakeFloor(...)`, `intakeGarden(...)` | Take POLLEN: `(targetX, targetY, robotX, robotY, robotHeadingDeg, count)`. |
-| | `intakeFlower(targetX, targetY, IntakeWheel.LEFT, count)` | Empty a FLOWER by **pressing one flat wheel into its bottom POLLEN**. Give the FLOWER's center, which wheel presses (the robot's own `LEFT` or `RIGHT`) and the count; the line-up pose, the press pose and the retreat are worked out for you. Drive to the line-up pose first (`FlowerPress.idealLineUp`). |
-| | `intakeFlower(targetX, targetY, robotX, robotY, robotHeadingDeg, count)` | The same with your own line-up pose; the wheel is the one nearer the FLOWER's center line (or add the wheel before the count). |
+| | `intakeFlower(targetX, targetY, count)` | Empty a FLOWER by **wiggling one flat wheel into its bottom POLLEN** (see "Taking POLLEN from a FLOWER"). Give only the FLOWER's center and the count: where the robot stands, how far it turns, how many times and **which wheel** do the work are worked out for you (the cheaper wheel for the legs before and after). The robot goes to its line-up pose by a straight, checked move, so put a DRIVE before it if that straight line would hit something. |
+| | `intakeFlower(targetX, targetY, IntakeWheel.LEFT, count)` | The same, forcing the wheel: `LEFT` or `RIGHT` (the robot's own sides), or `AUTO` (the default of the form above). |
 | **SHOOT** | `shootUp(count)` | Fire at the cell that is UP; the solver picks the pose (the picture shows a nominal one). |
 | | `shootUp(x, y, headingDeg, count)` | Same, from an explicit pose. |
 | | `shootSide(Side.AUDIENCE, count)` | Fire at a fixed cell (a promise that it is UP at that moment). |
@@ -134,7 +134,7 @@ Modifiers apply to the step added **just before** them:
 | `.label("corridor")` | DRIVE | Names the leg in the picture. |
 | `.wallContact()` | DRIVE | A note that the leg touches the field wall on purpose (sweeping the GARDEN POLLEN). It gives **no** extra room: the robot may touch a wall but never push into it. |
 | `.allowUnderHive()` | DRIVE | The leg may drive **under the HIVE**, along the lane between its two foot bars (see "Driving under the HIVE"). Off by default. |
-| `.retreat(8.0)` | FLOWER INTAKE | How far the robot backs straight out after the press (default 6 in; shorter is a WARN). |
+| `.retreat(8.0)` | FLOWER INTAKE | How far the robot backs straight out after the last cycle of the wiggle (default 6 in; shorter is a WARN). |
 | `.launchSeconds(5.0)` | SHOOT | The step takes exactly this long (instead of the estimate). |
 | `.note("why")` | any | Free text for people; shown on the page. |
 
@@ -154,7 +154,7 @@ Two rules of thumb that the validator enforces:
   wall still reaches 9.5 in into it). A POLLEN squeezed between the robot and the wall does not count as the robot touching
   it (QA47), so only the robot's outline is looked at. The 3 NECTAR that sit in the UP cell at the start help: **3 POLLEN**
   tip the first HIVE (3 NECTAR + 3 POLLEN tip it, 3 NECTAR + 2 POLLEN do not: FIRST's calibration), so a volley of 4 tips it
-  with 1 spare and stops at the tip, keeping the spare in the robot. The HIVE flips after a tip and the cell that comes
+  with 1 spare (the camera stops the feeder only about 0.85 s after the tip, so that spare is probably spent, see "How a HIVE tips"). The HIVE flips after a tip and the cell that comes
   up holds no NECTAR, so the next tip at the other cell needs 8 POLLEN (two volleys of 4, plan 9). See "How a HIVE tips"
   below. The partner's assumed tip (20 points for the alliance) is shown next to the route's points but is **never
   counted** in them: it is an assumption, not something our robot does.
@@ -166,10 +166,10 @@ Two rules of thumb that the validator enforces:
 | Start | G304 | outside the field (a start whose real outline pokes through a wall: the finding says how far the pose is from the wall and where the robot's edge that faces it lies), outside the own half, not touching a wall, in the LOADING ZONE, touching a FLOWER or the HIVE | |
 | Field walls | 9.2, G412 | any part of the robot overlaps a wall by more than 0.1 in (rounding noise) at any moment: at the start, along every leg, while turning in place (the front corners sweep out to 13.22 in from the center of rotation), at an INTAKE, at the PARK pose and at the end. Touching is fine; no step, `wallContact` or not, may push in | |
 | HIVE | G417, G409 | the robot footprint comes within 3 in of the HIVE frame footprint (the two foot bars and the box between them, 49.466 x 38.944 in). By default the gaps under and inside the frame count as solid. A DRIVE that says `allowUnderHive()` is checked against the **exact solid** instead (the foot bars and the leg stubs, with 3 in to spare on both sides): it may drive along the lane, but never across a foot bar or into a leg. A DOWN cell hangs out past the frame by up to 5.66 in, but only 35.5 in up or higher, so it is not an obstacle | a DRIVE under the HIVE while the HIVE could still tip (G409/G417, next section) |
-| FLOWERS | G304.D, G415 | any part of the robot comes within 0.5 in of a FLOWER plate (4.871 x 5.95 in, its field-side edge 5.033 in from the wall; the 6.67 in long wall bracket above it counts too, see below). The only exception is the **one flat wheel** of a FLOWER INTAKE, during its press-in (next row): the chassis, the other wheel and every other step stay out | |
-| FLOWER press-in | 9.7, G415 | the chassis comes within 0.5 in of the plate; the pressing wheel goes past the **press stop line**; the wheels are too short to reach it (the finding says how many inches are missing); the line-up heading is more than 5 degrees off "facing the wall squarely"; the middle of the pressing wheel is more than 1 in from the FLOWER's center line; the final approach is shorter than 6 in | the retreat is shorter than 6 in |
+| FLOWERS | G304.D, G415 | any part of the robot comes within 0.5 in of a FLOWER plate (4.871 x 5.95 in, its field-side edge 5.033 in from the wall; the 6.67 in long wall bracket above it counts too, see below). The only exception is the **one flat wheel** of a FLOWER INTAKE, during its wiggle (next row): the chassis, the other wheel and every other step stay out | |
+| FLOWER wiggle | 9.7, G415 | at ANY pose of the straight approach, **the turn on the spot** or the retreat: the chassis comes within 0.5 in of the plate; the working wheel goes nearer the wall than the POLLEN's center line (the **press stop line**); the other wheel enters the plate; anything leaves the field. The wheel cannot REACH the POLLEN once the chassis has been stood far enough out to clear the plate through the swing (the finding says how many inches of wheel are missing). With the wheel left to `AUTO`: neither wheel is legal | the retreat is shorter than 6 in |
 | Center line | G402 | the robot center crosses into the opponent half | the body ends over the line |
-| POLLEN | G407 | more than 4 held (a volley that tips keeps its spare in the robot, so 4 pre-loads at the UP cell leave 1 and a GARDEN intake of 3 fits), firing more than held, taking from the other alliance's GARDEN or FLOWER | a source that is empty or that does not exist; a floor intake before anything was shot |
+| POLLEN | G407 | more than 4 held (a volley that tips launches its spare before the camera can stop the feeder, so 4 pre-loads at the UP cell leave 0 and a GARDEN intake of 3 fits; with a feeder that stops in time they would leave 1 and it still fits; the intake never takes a 4th), firing more than held, taking from the other alliance's GARDEN or FLOWER | a source that is empty or that does not exist; a floor intake before anything was shot |
 | Time | G401 | the estimate is over 30 s | within 2 s of the limit |
 | End pose | 10.5.4, QA21 | the route ends inside the HIVE frame | the route ends in the LOADING ZONE touching (or within 1.5 in of) a wall: PARK counts, LEAVE is lost (QA21) |
 | SHOOT | G417 | | pose off the 30-38 in standoff band, back more than 15 degrees off the cell, wrong side of the HIVE, or the target cell is DOWN at that moment |
@@ -246,64 +246,119 @@ every route goes **around** it.
 | The TeleOp planner, from the C1 start to the shooting pose in front of the red REAR cell (`PlannerLaneTest`) | 115.8 in | 148.5 in | 32.7 in |
 
 That is the loop of a partner route (the robot must get from the audience side to the cell that comes up on the rear side
-after the partner's tip): about 0.6 s at the placeholder cruise speed of 40 in/s, which is a seventh of the 4 s a FLOWER
-press-in is assumed to take. Worth having if the HIVE is known to be at rest; not worth a foul. Day one: measure the real
+after the partner's tip): about 0.6 s at the placeholder cruise speed of 40 in/s, which is a tenth of the 6 s a 3-POLLEN
+FLOWER pick-up is estimated to take. Worth having if the HIVE is known to be at rest; not worth a foul. Day one: measure the real
 lane with a tape before the first run (`docs/DAY_ONE_CHECKLIST.md`).
 
-## Taking POLLEN from a FLOWER (the press-in)
+## Taking POLLEN from a FLOWER (the wiggle)
 
 The bottom POLLEN of a FLOWER sits in the hole of a ring that is about 0.4 in tall (0.354 in in the official CAD, about
 0.43 in in the manual). The hole is 3.04 in wide in the CAD and 2.79 in in the manual: nobody has measured a real one, so
 every decision about how much room the ball has uses the **smaller** figure (a decision that works with 2.79 in also works
-with 3.04 in). To get the ball out, a wheel has to push it **up and over the edge of that ring** (the "lip"). Our two flat wheels can do that only if one of them **presses into
-the POLLEN**. So a FLOWER intake is not a drive-by and not a drive through the plate:
+with 3.04 in). To get the ball out, something has to roll it **up and over the edge of that ring** (the "lip"). Our two flat
+wheels are 12.2 in apart, so they cannot pinch a 2.8 in ball. **ONE wheel does it, with a small oscillation, a "wiggle"**:
+the spinning wheel and the push of the whole robot together roll the ball out, then the robot turns back so the next ball
+can drop down into the hole. In order:
 
-1. the robot lines up **facing the wall**, with the middle of ONE flat wheel on the FLOWER's center line (the other wheel
-   is 12.2 in away along the wall, too far to help: the two wheels cannot pinch a 2.8 in POLLEN);
-2. it drives **straight in, slowly** (30% speed) for at least 6 in until that wheel overlaps the POLLEN;
-3. it **stays pressed** with the intake running (the dwell);
-4. it **backs straight out** for 6 in.
+1. **Approach.** The robot lines up **facing the wall** and drives **straight in, slowly** (30 % speed, 6 in) standing
+   **off center**, so that one flat wheel ends up **beside** the bottom POLLEN, not on it: the middle of the wheel is
+   3.8 in from the middle of the ball along the wall (`Auto.FLOWER_WHEEL_START_OFFSET_IN`: the two radii plus 1.0 in of air),
+   with the ball between the wheel and the robot's center line (`Auto.FLOWER_WHEEL_BALL_INBOARD`).
+2. **Push.** It **turns on the spot** about its pose point (the point it spins about) **toward the ball**. The wheel is about
+   10.4 in from that point, so a turn of a few degrees swings it sideways, and a little forward, into the ball, until the
+   middle of the wheel is 1.8 in from the middle of the ball (`Auto.FLOWER_WHEEL_PRESS_OFFSET_IN`: it overlaps the ball by
+   1.0 in). It holds there for 0.25 s with the wheel spinning (`FLOWER_WIGGLE_PUSH_HOLD_SEC`).
+3. **Release.** It turns **back the same angle, never past straight**, and holds for 0.4 s so the next POLLEN can drop
+   (`FLOWER_WIGGLE_RELEASE_HOLD_SEC`).
+4. **Repeat** once per POLLEN wanted (`FLOWER_WIGGLE_CYCLES_PER_POLLEN`, at most `FLOWER_WIGGLE_MAX_CYCLES`), then **back
+   straight out** 6 in.
 
-Top view, the wall at the bottom and the robot facing it (so its left side is on the right of the page). The robot's
-LEFT wheel does the pressing, so the robot stands 6.1 in to the left of the FLOWER on the page. `##` is a flat wheel,
-`(##)` the same wheel pressed onto the POLLEN. Distances are measured from the wall:
+Top view of what the working wheel does (the wall at the bottom, the robot facing it, wheels that stick out 4 in so that the
+wiggle works; distances from the wall in inches). `(L)` is the middle of the LEFT flat wheel, `( o )` the bottom POLLEN, 2.8 in
+wide with its middle 2.634 in from the wall. Not to scale:
 
 ```
-        +-----------------------------+
-        |           CHASSIS           |      the body, 17.8 in wide: never inside the plate
-        +-----------------------------+      <- chassis front: 5.533 in from the wall (plate edge 5.033 + 0.5)
-          ##                     ##          the two flat wheels stick out 2.7 in in front of the chassis
-          ##                  +--##---+      <- plate edge: 5.033 in from the wall. Only ONE wheel goes in
-                              | (##)  |      <- wheel tip: 2.833 in from the wall = 1.201 in into the POLLEN
-  =======================================    the field wall (the POLLEN is 1.234 to 4.034 in from it)
+ 5.4 in                                  (L)    start of the wiggle: the wheel is 3.8 in to the side of the ball's middle,
+                                          :                         the robot faces the wall, the chassis is 0.5 in off the plate
+                                          :
+                                          : the robot turns about its pose point (10.4 in from the wheel),
+                                          :  17 degrees toward the ball: the wheel sweeps sideways and a little forward
+ 4.0 in                  (L)  . . . . . .'     end of the push: 1.8 in from the ball's middle, 1.0 in into the ball
+                       ( o )                   the ball rolls out over the lip toward the robot (toward the top of the page)
+ 2.6 in
+ ======================== wall ==========================================================================
 ```
 
-What the validator holds you to (the numbers are `BioBuzzConstants`, all marked **ADD** because nobody has measured
-them on the robot yet):
+You write only `intakeFlower(2.634, 47.281, 4)` (the center of the FLOWER on the red wall and the count). **Everything else is
+derived from the constants**, so nobody computes it by hand:
 
-* **The chassis never touches a plate** (it stays 0.5 in off, `Auto.FLOWER_CHASSIS_CLEARANCE_IN`), and **only the one
-  pressing wheel may go into the plate**, and only as far as the **press stop line**: the POLLEN's far edge (4.034 in from
-  the wall) minus `Auto.FLOWER_PRESS_DEPTH_IN` (1.201 in) = 2.833 in, never closer than the POLLEN's center line (2.634 in).
-* **The wheels must be long enough.** With the chassis 5.533 in from the wall, the wheel tip is at 5.533 minus the
-  reach. `Robot.INTAKE_REACH_IN` is 2.7 in, which gives exactly 2.833 in. If the real wheels reach less, the validator
-  says **how many inches are missing**.
+* **The turn angle.** The middle of the wheel is the **lever arm** from the pose point, `hypot(how far ahead of it the wheel
+  is, how far to the side)` = hypot(8.37 in, 6.1 in) = **10.36 in**, so while the robot turns in place the wheel travels
+  on a circle of that radius. The turn is where that circle first gets within the press offset of the ball: the meeting
+  point of two circles, solved exactly (`FlowerWiggle`). It always carries the wheel **toward** the ball: clockwise for the
+  left wheel, counter-clockwise for the right one. It never exceeds `Auto.FLOWER_WIGGLE_MAX_TURN_DEG` (20 degrees).
+* **The standoff (how far from the wall the robot stands).** A turning rectangle's corner moves toward the wall: when the robot turns,
+  the corner of its body nearest the plate **swings toward it**. So the robot has to stand **farther out** than a straight
+  press would need. The program finds the smallest distance for which the chassis keeps `Auto.FLOWER_CHASSIS_CLEARANCE_IN`
+  (0.5 in) off the plate at **every pose of the swing**, the working wheel never goes nearer the wall than the POLLEN's center
+  line (2.634 in, the **press stop line**), and nothing goes through the wall. With wheels that stick out 4 in that is 13.8 in
+  from the wall to the pose point; the line-up pose is 6 in farther out (19.8 in). It uses the **same rules the validator uses**
+  (`PressRules`), so the validator accepts what it derives.
+* **Whether the wheel can still reach the ball.** Standing farther out costs reach. **With the numbers of the goBILDA drawing
+  (wheels that stick out 2.7 in) the wheel falls 0.77 in short**: the validator says so as an ERROR, with the missing inches:
+  *"the flat wheels would have to stick out 3.5 in in front of the chassis, 0.8 in more than they do"*. What helps is longer wheels,
+  or a smaller `Auto.FLOWER_CHASSIS_CLEARANCE_IN`, or a smaller `Auto.FLOWER_WHEEL_START_OFFSET_IN` (a smaller swing): **measure the
+  real robot** (the day-one checklist) before believing this ERROR, it follows from placeholder numbers. (If the wheel would
+  have to turn more than 20 degrees, no length of wheel helps and the finding says so.)
+* **Which wheel.** `intakeFlower(x, y, count)` leaves the wheel to `IntakeWheel.AUTO`; `LEFT` or `RIGHT` forces it. The program
+  plans the whole pick-up for each wheel and **keeps only the legal ones** (the wheel reaches, nothing breaks a rule on the
+  move in, the approach, the swing or the retreat, nor the HIVE or the center line). Among those it takes the **cheapest**:
+  *the move from where the robot is to the line-up pose + the pick-up itself + the move from the retreat pose to the first
+  pose of the next step* (one step ahead is looked at). A tie goes to the wheel with more room, then to the LEFT one. One shared
+  function (`WheelChoice.choose`) decides, and the validator, the diagram, the timing and the robot's runner all use its answer.
+  The gallery says why: *"chosen automatically: 0.1 s shorter than the LEFT wheel"*.
+* **The time.** `approach + cycles x (turn + push hold + turn back + release hold) + retreat`: with the placeholder numbers
+  3 POLLEN take about 6.1 s (2 x 1.0 s of slow driving, 3 x 1.35 s of wiggle). The gallery text reads *"FLOWER pick-up: 3 POLLEN
+  in about 6.1 s with the RIGHT wheel"*.
+
+What the validator holds you to (the numbers are `BioBuzzConstants`, the ones in the table below are marked **ADD** because
+nobody has measured them on the robot yet):
+
+* **The chassis never comes within 0.5 in of a plate**, at any pose of the approach, the swing or the retreat, and **only the one
+  working wheel may be over the plate**, never nearer the wall than the POLLEN's center line. Every pose of the turn is swept
+  with the real footprint, not only the two ends.
+* **The wheels must be long enough** (above): ERROR, with the missing inches. With the wheel left to AUTO the ERROR comes only
+  when **neither** wheel is legal.
 * **Mind the wall bracket.** The FLOWER is held to the wall by a black bracket that sticks out 1.67 in from the wall at 11.44
   to 11.84 in above the floor. That is inside the robot's 12.13 in, so any part of the robot that is taller than 11.44 in
   and within 1.67 in of the wall can touch it. The bracket is 6.67 in long, 0.36 in longer than the plate at each end: the
   0.5 in keep-out margin around the plate covers that for driving, and a start that stands clear of the plate but over the
   end of the bracket gets a WARN (G304.D).
-* **Square and centered.** The robot faces the wall within 5 degrees (`Auto.FLOWER_HEADING_TOLERANCE_DEG`) and the
-  middle of the pressing wheel is within 1 in of the FLOWER's center line (`Auto.FLOWER_ALIGN_TOLERANCE_IN`).
-* **Straight, slow in and out.** At least 6 in of straight final approach (`Auto.FLOWER_APPROACH_LENGTH_IN`) at 30 %
-  speed (`Auto.FLOWER_APPROACH_SPEED_FRACTION`), then the dwell, then a straight retreat of at least 6 in
-  (`Auto.FLOWER_RETREAT_LENGTH_IN`, shorter is a WARN). The time estimate includes all three phases.
+* **Straight, slow in and out.** The approach is square to the wall and the retreat is straight: they are **derived**, so they
+  hold by construction (`Auto.FLOWER_APPROACH_LENGTH_IN`, `Auto.FLOWER_APPROACH_SPEED_FRACTION`, `Auto.FLOWER_RETREAT_LENGTH_IN`; a
+  retreat shorter than 6 in is a WARN). The line-up pose is reached by a planned, checked straight move.
 * **Walls and the HIVE still count in every one of these moves.** Nothing of the robot goes into a wall, and the
-  body keeps out of the HIVE keep-out, during the press-in as everywhere else.
+  body keeps out of the HIVE keep-out, during the wiggle as everywhere else.
 
-You write only `intakeFlower(2.634, 47.281, IntakeWheel.LEFT, 4)` (the center of the FLOWER on the red wall); the program works out the line-up pose, the press pose
-and the retreat pose. The step ends at the retreat pose, where the next step continues. In the diagram the robot is
-drawn **pressed in**, the pressing wheel has a green ring, a short solid arrow runs along the wheel's path into the
-POLLEN and a dotted arrow shows the retreat.
+**On the robot.** `FlowerWiggleSequence` is the script the route runner follows once the robot stands at the start pose: the
+follower HOLDS the pose point and only the **target heading** alternates between "straight at the wall" and "turned toward
+the ball". A turn ends when the heading is within `Auto.FLOWER_WIGGLE_HEADING_TOLERANCE_DEG`, the holds are timers, the POLLEN
+count comes from the cycles done (never above 4, rule G407: the intake stops at 4), and it **fails closed**: if a turn does not get
+there within `Auto.FLOWER_WIGGLE_TURN_TIMEOUT_SEC` it turns back, backs out and skips the rest of that pick-up. It is tested in a
+closed loop against a simulated heading controller (`FlowerWiggleSequenceTest`), also with an overshooting one and with a stuck one.
+
+**What that test does not see.** It simulates the heading only: the pose point is held at exactly the start pose, so a follower that lets the
+pose point slide while the robot turns (a mecanum robot turning 17 degrees may) is not noticed, and the straight approach and retreat are
+not simulated (the validator checks them as straight legs). The margin is thin at the pushed pose: with wheels that reach 3.5 in the chassis is
+0.6 in from the bare plate and touches it after 0.66 in of slide toward the wall, or 4.5 degrees more turn; with wheels that reach 4.0 in it
+is 1.1 in, 1.2 in and 8 degrees. And with the minimum standoff the wheel stands exactly on the stop line, so any slide toward the wall breaks
+it. The script reads only the heading by design (the follower holds the position, the runner only alternates the target heading); a runner
+that also reads the pose and gives up when the pose point leaves a small circle would close the gap, but there is no runner yet, so it is a
+design note and not built. Until then the day-one checklist asks to watch the pose during one wiggle, and `Auto.FLOWER_CHASSIS_CLEARANCE_IN` is the knob.
+
+In the diagram a FLOWER INTAKE draws the robot where the wiggle **starts** (the working wheel has a green ring), a faint
+second outline where the push **ends**, a **curved arrow** for the sweep of the wheel, a small label such as `wiggle x4`, a short
+solid arrow for the straight approach and a dotted arrow for the retreat.
 
 ## How a HIVE tips
 
@@ -338,10 +393,10 @@ not reproduce the table, and `TipModelTest` pins all six cases. (The first versi
 said that 3 NECTAR + 3 POLLEN do **not** tip and wanted 4 POLLEN for the first tip: that was wrong.)
 
 * **The first tip needs 3 POLLEN.** The UP cell holds 3 NECTAR when the match starts (Fig 10-2), so the 3rd POLLEN tips it. The
-  robot starts with 4 pre-loads, so **a route that fires its 4 pre-loads at the UP cell tips it with 1 spare**: the volley
-  stops at the tip (the camera sees the cell's tags vanish and the feeder pauses, G417) and the 4th POLLEN **stays in the
-  robot**, which can then take 3 more before the next volley (capacity 4, G407). A volley written for exactly
-  3 POLLEN has no spare and gets a WARN (below).
+  robot starts with 4 pre-loads, so **a route that fires its 4 pre-loads at the UP cell tips it with 1 spare**. The spare covers a field that
+  needs one more POLLEN. It is **probably not a POLLEN you keep**: the volley stops only when the camera has seen the cell's tags change and the
+  feeder has paused (G417), which takes about 0.85 s after the tipping POLLEN lands, and the 4th POLLEN is fed 0.9 s after the 3rd (see "The camera
+  stops a volley late" below). A volley written for exactly 3 POLLEN has no spare and gets a WARN (below).
 * **Every later tip needs 8 POLLEN.** After a tip the OTHER cell is the UP one, and Fig 10-2 shows NECTAR only in the cell that is
   UP at the start, so the new UP cell is **empty**: it needs 8 POLLEN, two volleys of 4, and the robot can hold only 4 POLLEN at a
   time (G407), so it has to fetch more in between. A second volley of 4 at the SAME side as the first does not tip anything: that
@@ -354,7 +409,20 @@ said that 3 NECTAR + 3 POLLEN do **not** tip and wanted 4 POLLEN for the first t
 * **A timed volley cannot stop.** A volley with `launchSeconds(...)` (an old OpMode feeds for a fixed time) cannot stop when the camera
   sees the tip, so the POLLEN still to be fired after the tip go into a cell that is already tipping down. FIRST's Q&A QA12 says elements
   may be added to a HIVE that is moving, but G417 allows launching only into an upward-facing CELL, so the validator WARNs. A volley
-  without `launchSeconds` is gated by the camera and stops at the tip.
+  without `launchSeconds` is gated by the camera and stops a moment after the tip (the next bullet).
+* **The camera stops a volley late.** The model used to say that a camera-gated volley "stops exactly at the tip" and keeps its spare. Nothing
+  supports zero delay. The tipping POLLEN is in the air for about 0.5 s (`Auto.BALL_FLIGHT_SEC`, VERIFY: from the 68.5 degree launch at the 37.7 in anchor
+  shot); the tip begins when it LANDS. The camera still reads the cell as UP until the cell has swung about half way down (0.6 s of the 1.2 s
+  swing the team's own simulation assumes; nobody has measured it), the feeder pauses only after the tags have been gone for
+  `AutoShoot.VISION_LOSS_PAUSE_SEC` (0.15 s), and the camera frame adds about 0.1 s: **`Auto.TIP_STOP_LATENCY_SEC` = 0.85 s (ADD: measure it)**.
+  The next POLLEN of a volley leaves `Auto.TIME_PER_SHOT_SEC` = 0.9 s after the last. So the j-th POLLEN after the tipping one is launched into the
+  cell, while it swings down, if `j x 0.9 < 0.5 + 0.85`: **the spare is spent** (`TipModel.launchedBeforeTheFeederStops`, `StepInfo.firedAfterTip`
+  = 1). The plan counts it as fired (the robot holds 0 after the standard first volley, not 1), the volley lasts one more feed, and the validator WARNs
+  (rule G417, QA12: elements added to a moving HIVE still count, but a launch at a rocking HIVE can spoil the tip). The feeder stops in time only if the
+  latency is under 0.9 - 0.5 = 0.4 s. Two ways out: fire exactly the POLLEN that tip (no spare), or measure the real swing on day one and set the
+  constant. The tip itself is timed from the LANDING, so the spill window and the wait for the camera's confirmation start 0.5 s later than they used to.
+  The closed-loop test `AutoShootSequenceTest.theSpareBallIsLaunchedIntoTheSwingingCellUnlessTheHiveSwingsFast` runs the real controller against a
+  ball flight and a swing: with the 1.2 s swing the 4th ball goes into the swinging cell, with a swing of 0.2 s it stays.
 * **Our tips and the partner's tip.** `RouteAnalysis.tips()` and the points count only the tips OUR volleys cause. Our volleys and
   the partner's assumed tip are tracked separately, so a plan can never claim the partner's 20 points as its own. **A HIVE belongs to
   the alliance and a TIP is defined only by what the HIVE does** (the cells swap and the damper touches the frame; no rule counts
@@ -364,12 +432,21 @@ said that 3 NECTAR + 3 POLLEN do **not** tip and wanted 4 POLLEN for the first t
   the GARDEN, the FLOWERS) is end-of-match, so our pick-ups from a GARDEN or a FLOWER in AUTO are only for feeding POLLEN into a second tip.
 * **Where the spill falls (G409).** When a HIVE tips, the cell that was UP turns down and everything in it (the 3
   NECTAR and the POLLEN launched into it) falls out of its opening onto the floor on that side of the HIVE. For the
-  red HIVE the audience cell covers x 47.4 to 68.5 in and y 50.6 to 69.1 in (the CAD hull of the whole cell) and opens toward the audience wall. G409
+  red HIVE the audience cell covers x 47.4 to 68.5 in and y 50.6 to 69.1 in (the CAD hull of the whole cell) and opens toward the audience wall. **The
+  balls do not land under the cell.** Its mouth, about 17 in out from the pivot line (y 70.7) and 32 in up, throws them outward, and by the project's
+  own kinematics (field report, hive_tags section e) the first floor contact is **31 to 35 in out** from the pivot line (37 in at the fastest
+  speed), perhaps farther because the cell is still swinging. G409
   says a robot may not catch or deflect what a tipped HIVE releases, so for `Auto.TIP_SPILL_CLEAR_SEC` (3 s) after
-  the camera has confirmed every tip the robot footprint must stay out of that cell's spill zone: the cell footprint grown by
-  `Auto.TIP_SPILL_MARGIN_IN` (6 in). The other side of the HIVE is clear: that is where a robot waiting for the
-  partner stands. On the real robot the rule is "stay out until the camera has confirmed the tip, plus those 3 s"
-  (`TipConfirmation.spillClearAtSec()`); the checker's time-based version (the tip, the 0.5 s settle time, the 3 s) is for planning only.
+  the camera has confirmed every tip the robot footprint must stay out of that cell's **spill zone**: the cell's width plus
+  `Auto.TIP_SPILL_MARGIN_IN` (6 in) on each side, from 4.4 in past the pivot line out to `Auto.TIP_SPILL_REACH_IN` (40 in: the landing
+  band plus a ball radius and a margin), for the red audience cell x 41.4 to 74.5 in and y 30.7 to 75.1 in. The other side of the HIVE is
+  clear: that is where a robot waiting for the partner stands. On the real robot the rule is "stay out until the camera has confirmed the
+  tip, plus those 3 s" (`TipConfirmation.spillClearAtSec()`); the checker's time-based version (the tip, the 0.5 s settle time, the 3 s) is for planning only.
+  **The shooter fires out of the robot's BACK**, so its rear edge is what faces the landing band. The standard shooting pose is outside the zone on
+  purpose (the rear edge is about 48 in out at the nominal 34 in standoff, 53 in at the measured anchor shot, 45 in at the closest legal
+  standoff, 30 in): a zone that reached 48 in would call every standard shot "standing in the spill". The swing of the cell is not modelled, so
+  day one looks (see the checklist) and `Auto.TIP_SPILL_REACH_IN` is the knob. So after a tip a route must not drive diagonally toward the HIVE: slide
+  along the wall at the height of the shooting pose first (the demonstration routes do), or wait the 3.5 s out.
 * **G402 (AUTO sides).** The foul is disrupting the other alliance (controlling their elements or touching their robot on
   their side); merely crossing the center line is risky, not itself a foul. The validator keeps the stricter rule (the robot
   center stays on the own side), which is a safe choice.
@@ -444,8 +521,10 @@ PARK) after the volley**, so they are done whether or not the tip comes.
 * **DRIVE legs** are solid lines or curves with arrowheads. **Dotted arrows** are the moves to a pose that a step makes
   by itself (a SHOOT pose, an INTAKE pose, a PARK pose).
 * Every step has a **numbered circle**, in route order. A red triangle on it is an ERROR, a yellow one a WARN.
-* **INTAKE** is a dashed circle around the target, labelled like `INTAKE GARDEN +4`. A FLOWER INTAKE shows the robot
-  pressed in (the pressing wheel ringed in green), a short solid arrow into the POLLEN and a dotted retreat arrow.
+* **INTAKE** is a dashed circle around the target, labelled like `INTAKE GARDEN +4`. A FLOWER INTAKE shows the robot where
+  the wiggle starts (the working wheel ringed in green), a faint second outline where the push ends, a curved arrow for the
+  sweep of the wheel, a label like `wiggle x4`, a short solid arrow for the straight approach and a dotted retreat arrow.
+  The step list on the page says `FLOWER pick-up: 4 POLLEN in about 6.1 s with the LEFT wheel` and why that wheel.
 * **SHOOT** is the robot at the shooting pose and a dashed arrow from the **ball exit** to the **aim point** in the
   cell opening, labelled `SHOOT 4`. A dashed footprint means the pose is the solver's *nominal* pose. `HIVE TIP +20`
   marks the volley that tips the HIVE.
@@ -459,8 +538,8 @@ PARK) after the volley**, so they are done whether or not the tip comes.
 * The footer shows the estimated time, the POLLEN balance, **our** AUTO points (LEAVE, PARK and our own tips), the
   partner's assumed tip "(not ours)" when the route has one, and the first findings. The gallery page has all of
   them with their full text, and works out the tip arithmetic of every volley (for example `3 NECTAR x 5/3 + 3 POLLEN = 8
-  POLLEN-equivalents, the 8 that tip a cell, so the HIVE tips on POLLEN 3 of the 4 and the volley stops there; the last 1 stays in
-  the robot as the spare`).
+  POLLEN-equivalents, the 8 that tip a cell, so the HIVE tips on POLLEN 3 of the 4 and the camera stops the volley, but only about 0.85 s after
+  the tip, so the next 1 POLLEN is probably launched into the cell while it swings down and is spent; none stays in the robot as a spare`).
 
 ## About the numbers
 
@@ -470,16 +549,19 @@ PARK) after the volley**, so they are done whether or not the tip comes.
   `INTAKE_DWELL_*_SEC`, `AIM_SPINUP_SEC`, `TIME_PER_SHOT_SEC`. Compare routes with them, but do not trust a route
   that is within a few seconds of the limit. When you measure one, replace it, change its marker to VERIFY or TUNE
   and delete its name from `BioBuzzConstants.PLACEHOLDERS`, then regenerate the pictures.
-* **The FLOWER press-in numbers are placeholders too** (marked **ADD**): how far the wheel tips stick out in front
+* **The FLOWER wiggle numbers are placeholders too** (marked **ADD**): how far the wheel tips stick out in front
   of the chassis (`Robot.INTAKE_REACH_IN`, 2.7 in from the drawing), how far each wheel is from the center line
-  (`Robot.INTAKE_WHEEL_OFFSET_IN`, 6.1 in), how deep the wheel presses (`Auto.FLOWER_PRESS_DEPTH_IN`) and how far
-  the chassis stays off the plate (`Auto.FLOWER_CHASSIS_CLEARANCE_IN`). They are on the day-one checklist
-  (section C); measure them with the real robot at a real FLOWER.
+  (`Robot.INTAKE_WHEEL_OFFSET_IN`, 6.1 in), how far beside the ball the wheel starts (`Auto.FLOWER_WHEEL_START_OFFSET_IN`) and how
+  close it gets (`Auto.FLOWER_WHEEL_PRESS_OFFSET_IN`), which side of the wheel the ball is on (`Auto.FLOWER_WHEEL_BALL_INBOARD`), the holds
+  and the cycles (`Auto.FLOWER_WIGGLE_*`), and how far the chassis stays off the plate (`Auto.FLOWER_CHASSIS_CLEARANCE_IN`). **With the
+  numbers of the drawing the validator reports that the wheel falls 0.77 in short of the ball** (see "Taking POLLEN from a
+  FLOWER"): that is the finding to check first with the real robot. They are on the day-one checklist (section C); measure
+  them with the real robot at a real FLOWER, both wheels.
 * **The tip figures** (`Auto.NECTAR_POLLEN_EQUIVALENT_NUMERATOR` / `_DENOMINATOR` = 5/3 and `Auto.TIP_POLLEN_EQUIVALENT_THRESHOLD` = 8,
   VERIFY) come from FIRST's calibration (see "How a HIVE tips"), not from the manual. `Auto.TIP_PLANNING_MARGIN_POLLEN` = 1 (TUNE) is
   the spare a route plans. `Auto.NECTAR_STAGED_IN_UP_CELL` = 3 is FIXED (Fig 10-2).
 * **The partner numbers** are guesses to be replaced: `Auto.PARTNER_FIRST_TIP_DONE_SEC` = 12 s (VERIFY: agree it with
-  the partner team), `Auto.TIP_SPILL_CLEAR_SEC` = 3 s and `Auto.TIP_SPILL_MARGIN_IN` = 6 in (VERIFY: watch a real tip),
+  the partner team), `Auto.TIP_SPILL_CLEAR_SEC` = 3 s, `Auto.TIP_SPILL_REACH_IN` = 40 in and `Auto.TIP_SPILL_MARGIN_IN` = 6 in (VERIFY: watch a real tip),
   `Auto.PARTNER_TIP_MIN_SLACK_SEC` = 3 s (TUNE). The settle time before the robot believes a tip is complete is
   `Vision.HIVE_STABLE_SEEN_SEC` = 0.5 s (TUNE), the same constant the tracker uses for "tags seen steadily".
 * **Rule limits** (30 s, 4 POLLEN, the 3/5/20 points) are FIXED from the manual. The safety margins (3 in around the
@@ -504,7 +586,8 @@ the OpMode's start y (or x) to match once the real center of rotation is measure
   earns LEAVE and PARK.
 * **`red_c1`** and **`red_b1`** feed for a fixed 5 s (`launchSeconds(5.0)`, as the old OpModes do): the HIVE tips on the 3rd of
   their 4 POLLEN and the 4th goes into a cell that is already tipping down, so each has a WARN for it. A camera-gated volley
-  (without `launchSeconds`) would stop at the tip and keep the 4th.
+  (without `launchSeconds`) stops only a moment after the tip, so its 4th POLLEN is probably launched too (see "The camera stops a
+  volley late"): better than a timed volley, not free.
 * **`red_c1`** drives its first leg, straight from (58, 9.2) to (62, 118.1), **through the HIVE frame**. The route cannot
   work as written. At y = 9.2 its shot is also 38.3 in from the aim point, just outside the 30-38 in band (placed with the
   front on the wall, 37.7 in: the measured shot).
@@ -512,12 +595,24 @@ the OpMode's start y (or x) to match once the real center of rotation is measure
   center 9.2 in out the robot needs 12.6 in to turn that far), shoots from 44 in (the good band is 30-38 in), drives so close
   to the HIVE that the robot is inside the 3 in keep-out (the numbers were written for a narrower robot), and parks only
   **2.9 in** into the LOADING ZONE.
-* **`wall_shoot_park`** and **`garden_cycle`** are new demonstration routes that pass: both start with the **front edge on the
+* **`wall_shoot_park`** and **`garden_cycle`** are new demonstration routes with no ERROR (one WARN each, see below): both start with the **front edge on the
   audience wall** (`start(x, 9.77, -90)`, written with `Robot.FRONT_EXTENT_IN`). The first shoots the pre-loads (the first
-  tip: 3 POLLEN, the 4th stays in the robot as the spare), leaves through the left corridor and parks deep in the zone, standing about
+  tip: 3 POLLEN; the 4th is the spare and is probably launched before the feeder can stop, which is the one WARN), slides along the wall and leaves through the left corridor and parks deep in the zone, standing about
 4 in off the red wall so that it keeps its LEAVE (28 points); the second shoots the pre-loads (the first tip, same spare), sweeps up
-3 of the 4 GARDEN POLLEN (the robot already holds 1; standing 0.8 in off the wall) and steps off the wall (23 points). It does not
+3 of the 4 GARDEN POLLEN (the robot holds 0, or 1 if the feeder stops in time; standing 0.8 in off the wall) and steps off the wall (23 points). It does not
 shoot the GARDEN POLLEN: the UP cell is on the far side of the HIVE after the tip and needs 8 POLLEN (plan 9).
+* **`partner_rear_shoot_park`** is the one route of the **partner family** (`PartnerTipRoutes`): it assumes the alliance partner shoots the first
+  tip (assumed at 12 s). It starts on the rear wall in tile C6 with its back toward the HIVE, WAITS until its camera has seen the REAR cell come up
+  and stay steady, shoots 4 into it (4 of the 8 the second tip needs, for TELEOP), drives off the wall and parks in the red LOADING ZONE
+  (LEAVE 3 + PARK 5 are ours; the partner's 20 is shown separately, never counted). If the tip never comes it gives up and still leaves and parks.
+  **Why it does not also make the second tip.** Partner tips (12 s) + the camera's settle (0.5 s) + a volley of 4 (1.9 + 4 x 0.9 = 5.5 s) + a
+  FLOWER pick-up of 4 (about 7.4 s) + a second volley of 4 (5.5 s) = 30.9 s with NO driving at all, over the 30 s of AUTO: the route as the team
+  asked for it cannot fit with the shipped numbers (written out as a test in `RouteCatalogTest`). It needs a partner that tips by about 6 s, and
+  wheels that really reach the POLLEN (the validator says the shipped wheels fall 0.8 in short). 12 s is the team's own "about 12 s" guess and
+  is NOT changed here: agree the real time with the partner team (day-one checklist) and measure the wheels first. Two things the timing model does
+  not know yet could win a few seconds: it charges the aim and spin-up (1.9 s) after every WAIT_FOR_TIP and after every volley, never in parallel with
+  the wait or a drive, and it does not know the partner could be faster. Even with both spin-ups free the total is about 27 s with no driving at all,
+  which leaves no room for the drives.
 
 One thing to know about a start with the front exactly on the wall: the robot cannot turn toward that wall at all, not even
 a degree, because the corner that leads would poke through (0.1 in is forgiven as measurement noise). A route that begins
@@ -531,7 +626,7 @@ catalog deliberately does not "improve" them.
 
 | Package | What is in it |
 |---|---|
-| `autoshoot.routes` | The data model (`AutoRoute`, `Step`, `DrivePath`, `HeadingMode`, `IntakeSource`, `ShootTarget`, `FirstTip`), the simulation (`RouteAnalysis`, `TimingModel`, and `TipModel` for the tip arithmetic), the checks (`RouteValidator`, `TipRules`, `Sweep`, `Issue`), what the Auto Route Picker says about the camera at INIT (`TipCameraPolicy`), the field geometry (`AllianceField`, `ShotGeometry`, `FlowerPress`) and the lists of routes: **`SelfTipRoutes`** (we shoot the first tip) and **`PartnerTipRoutes`** (the partner does), gathered by `RouteCatalog`. The robot's own shape (`RobotShape`: the four distances from the center of rotation to its edges; `Footprint`: perimeter, chassis, flat wheel discs; `IntakeWheel`) lives in `autoshoot.core`, together with the robot's camera-only decision that a HIVE has fully tipped (`TipConfirmation`, `TipWait`, `HiveTracker.cameraConfirmed()`). |
+| `autoshoot.routes` | The data model (`AutoRoute`, `Step`, `DrivePath`, `HeadingMode`, `IntakeSource`, `ShootTarget`, `FirstTip`), the simulation (`RouteAnalysis`, `TimingModel`, and `TipModel` for the tip arithmetic), the checks (`RouteValidator`, `TipRules`, `Sweep`, `LegSweeps`, `PressRules`, `Issue`), what the Auto Route Picker says about the camera at INIT (`TipCameraPolicy`), the field geometry (`AllianceField`, `ShotGeometry`), the FLOWER wiggle (`FlowerWiggle`: the derived turn, standoff and reach; `FlowerPress`: one planned pick-up; `WheelChoice`: the one function that picks the wheel; `FlowerWiggleSequence`: the robot-side script, simulated in closed loop) and the lists of routes: **`SelfTipRoutes`** (we shoot the first tip) and **`PartnerTipRoutes`** (the partner does), gathered by `RouteCatalog`. The robot's own shape (`RobotShape`: the four distances from the center of rotation to its edges; `Footprint`: perimeter, chassis, flat wheel discs; `IntakeWheel`) lives in `autoshoot.core`, together with the robot's camera-only decision that a HIVE has fully tipped (`TipConfirmation`, `TipWait`, `HiveTracker.cameraConfirmed()`). |
 | `autoshoot.render` | `RouteSvgRenderer` (one route to one SVG), `RouteGallery` (the page), `RenderRoutesMain` (the command line), `SvgWriter` (escaping and number formatting). |
 | `tools/` | `render-autos.sh` and `render-autos.bat`. |
 | `docs/autos/` | The generated page and the SVG files. |
@@ -551,6 +646,6 @@ they can never disagree with each other.
 | `javac was not found` | Install a JDK (8 or newer) or set `JAVA_HOME` to one. Android Studio's bundled JDK works. |
 | `route id '...' cannot be a file name` | Ids become file names: use only letters, digits, `_` and `-`, and no two routes with the same id. |
 | `IllegalStateException: via() applies to a DRIVE, but the last step is ...` | A modifier (`.via`, `.speed`, `.label`, `.wallContact`) must come right after a `drive...` step; `.launchSeconds` right after a `shoot...`. |
-| A unit test says `docs/autos/... is missing` | You added or renamed a route without regenerating: run the script and commit `docs/autos`. |
+| A unit test says `docs/autos/... is missing` or `... differs from what the code draws now` | You added or renamed a route, or changed a rule, a constant or a text that the page shows, without regenerating: run `tools/render-autos.sh` (or `.bat`) and commit `docs/autos` in the SAME change. The test `RouteGalleryTest.theCommittedGalleryIsExactlyWhatTheCurrentCodeDraws` compares every committed file with a fresh drawing, so a stale page cannot sit next to new code. |
 | A diagram label overlaps something | Labels avoid each other and the step circles, not every line of the field. Open the SVG in a browser and zoom; the step list on the page says what each number is. |
 | The script printed a `Note: ... belongs to no route` | You removed a route. Delete its two old SVG files by hand (the tool never deletes files). |

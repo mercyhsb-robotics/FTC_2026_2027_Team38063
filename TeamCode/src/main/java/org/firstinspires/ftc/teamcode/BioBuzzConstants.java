@@ -55,17 +55,21 @@ public final class BioBuzzConstants {
             "Auto.TURN_RATE_DEG_PER_SEC",
             "Auto.SETTLE_SEC",
             "Auto.INTAKE_DWELL_FLOOR_SEC",
-            "Auto.INTAKE_DWELL_FLOWER_SEC",
-            "Auto.FLOWER_PRESS_DEPTH_IN",
-            "Auto.FLOWER_HEADING_TOLERANCE_DEG",
-            "Auto.FLOWER_ALIGN_TOLERANCE_IN",
+            "Auto.FLOWER_WHEEL_START_OFFSET_IN",
+            "Auto.FLOWER_WHEEL_PRESS_OFFSET_IN",
+            "Auto.FLOWER_WHEEL_BALL_INBOARD",
+            "Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC",
+            "Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC",
+            "Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN",
+            "Auto.FLOWER_WIGGLE_TURN_SEC",
             "Auto.FLOWER_APPROACH_LENGTH_IN",
             "Auto.FLOWER_APPROACH_SPEED_FRACTION",
             "Auto.FLOWER_RETREAT_LENGTH_IN",
             "Auto.FLOWER_CHASSIS_CLEARANCE_IN",
             "Auto.INTAKE_DWELL_GARDEN_SEC",
             "Auto.AIM_SPINUP_SEC",
-            "Auto.TIME_PER_SHOT_SEC"};
+            "Auto.TIME_PER_SHOT_SEC",
+            "Auto.TIP_STOP_LATENCY_SEC"};
 
     // =========================================================================================
     // HARDWARE NAMES (must match the robot configuration on the Driver Station exactly)
@@ -158,8 +162,9 @@ public final class BioBuzzConstants {
          * TUNE: how many POLLEN more than the minimum a route should plan to put into a cell it wants to tip. A real field
          * drifts: FIRST's own Q&amp;A (QA46) tells of a HIVE that needed 9 POLLEN instead of 8 after 8 to 10 matches. A
          * route that puts in exactly the minimum has no spare and gets a WARN; with a spare of 1 a field that is one POLLEN
-         * stiffer still tips. A volley that tips earlier stops there, and the spare stays in the robot (it is not launched at
-         * a cell that is already tipping down).
+         * stiffer still tips. A volley that tips earlier stops there, but not at once: the camera sees the tip only about
+         * {@link #TIP_STOP_LATENCY_SEC} after the tipping POLLEN lands, so the next POLLEN is probably already on its way into the cell that is
+         * swinging down. The spare is what covers a stiff field; do not count on carrying it into TELEOP.
          */
         public static final int TIP_PLANNING_MARGIN_POLLEN = 1;
         /**
@@ -183,17 +188,35 @@ public final class BioBuzzConstants {
          * VERIFY (rule G409): when a HIVE tips, the cell that was UP tips down and everything in it (the staged
          * NECTAR and the POLLEN launched into it) falls out of its opening onto the floor on that side of the HIVE.
          * G409 says a robot may not catch or deflect what a tipped HIVE releases, so for this many seconds after a
-         * tip the robot footprint must stay out of that cell's spill zone (see TIP_SPILL_MARGIN_IN). 3 s is a first
-         * guess for the balls to land and stop rolling: watch a real tip and replace it. The route checker counts it from
-         * the planned tip time plus the settle time (Vision.HIVE_STABLE_SEEN_SEC); the robot itself counts it from the moment
-         * its camera has confirmed the tip (TipConfirmation.spillClearAtSec).
+         * tip the robot footprint must stay out of that cell's spill zone (see TIP_SPILL_REACH_IN and TIP_SPILL_MARGIN_IN).
+         * 3 s is a first guess for the balls to land and stop rolling: watch a real tip and replace it. The route checker counts
+         * it from the planned tip time plus the settle time (Vision.HIVE_STABLE_SEEN_SEC); the robot itself counts it from the
+         * moment its camera has confirmed the tip (TipConfirmation.spillClearAtSec).
          */
         public static final double TIP_SPILL_CLEAR_SEC = 3.0;
         /**
-         * VERIFY (rule G409): the spill zone is the plan footprint of the cell that tips (a 21.06 in wide box; for the red
-         * audience cell x [47.39, 68.45], y [50.61, 69.05], from the CAD) grown by this much on every side,
-         * because the balls bounce and roll a little after they land. The other cell's side of the HIVE is not part of
-         * it: a robot standing on the far side of the HIVE is clear. 6 in is a guess: POLLEN are 2.8 in balls.
+         * VERIFY (rule G409): how far OUT from the HIVE pivot line (y = Field.CENTER_IN) the spill zone of a tipped cell reaches, inches. This
+         * is WHERE THE BALLS LAND. The tipped cell hangs over the frame and its mouth is about 17 in out and about 32 in above the floor; what
+         * falls out leaves it at 1.1 to 1.5 m/s, 30 degrees below horizontal, so by the project's own kinematics (field report hive_tags,
+         * section e) the FIRST FLOOR CONTACT is 31 to 35 in out from the pivot line (37 in at 1.7 m/s). 40 in is that, plus a ball radius (1.4 in)
+         * and a margin for bounce. The swing of the cell is NOT modelled and could throw things farther: the report keeps 48 in as the far end
+         * of its uncertainty band.
+         *
+         * <p>THE STANDARD SHOOTING POSE IS OUTSIDE THE ZONE, ON PURPOSE. The shooter fires out of the robot's BACK, so the rear edge faces the cell:
+         * at the nominal standoff (34 in from the aim point) it is about 48 in out, at the measured anchor shot (37.7 in) about 53 in. A zone that
+         * reached 48 in would flag every standard shot as standing in the spill; the team has not seen that happen, and the first thing to do on
+         * day one is to look (docs/DAY_ONE_CHECKLIST.md: tip a HIVE and mark where the balls first touch the tiles, and whether any reach the
+         * robot's rear). If they do, raise this number: the standard pose will then be flagged and the team must shoot from farther away or drive
+         * off before the tip. A robot that parks CLOSER than the standard pose (a standoff under about 30 in) is inside the zone and must leave
+         * within TIP_SPILL_CLEAR_SEC.
+         */
+        public static final double TIP_SPILL_REACH_IN = 40.0;
+        /**
+         * VERIFY (rule G409): how much wider than the cell's own plan footprint (a 21.06 in wide box; the red audience cell is x [47.39, 68.45]
+         * from the CAD) the spill zone is, on each side, and how far past the pivot line toward the other cell it starts (the base of the
+         * cell hangs there): the balls spread sideways a little as they fall and bounce. The zone is then x [41.39, 74.45] for the red
+         * audience cell and runs from 4.4 in past the pivot line to TIP_SPILL_REACH_IN. The other cell's side of the HIVE is not part of it: a
+         * robot standing on the far side of the HIVE is clear. 6 in is a guess: POLLEN are 2.8 in balls.
          */
         public static final double TIP_SPILL_MARGIN_IN = 6.0;
         /** FIXED (manual Table 10-2): LEAVE is worth 3 points in AUTO. */
@@ -269,17 +292,31 @@ public final class BioBuzzConstants {
         public static final double SETTLE_SEC = 0.3;
         /** ADD: default time to scoop POLLEN off the floor (INTAKE step data may override it). */
         public static final double INTAKE_DWELL_FLOOR_SEC = 2.0;
-        /**
-         * ADD: default time the wheels stay pressed into a FLOWER's bottom POLLEN with the intake running (seconds): the
-         * dwell between the slow approach and the retreat of a FLOWER press-in.
-         */
-        public static final double INTAKE_DWELL_FLOWER_SEC = 4.0;
         /** ADD: default time to sweep up the GARDEN POLLEN line. */
         public static final double INTAKE_DWELL_GARDEN_SEC = 2.5;
         /** ADD: aim with the Limelight and spin the flywheel up before the first shot of a volley. */
         public static final double AIM_SPINUP_SEC = 1.9;
         /** ADD: feeding one POLLEN through the shooter. */
         public static final double TIME_PER_SHOT_SEC = 0.9;
+        /**
+         * VERIFY: seconds from a POLLEN leaving the shooter to landing in the HIVE cell. From the shot geometry: the ball leaves at 68.5 degrees
+         * above horizontal about 8.7 in up, and must reach a mouth about 55 in up that is 37.7 in away (the measured anchor shot), which takes about
+         * 0.5 s. The route plan counts a HIVE tip from the moment the tipping POLLEN LANDS, not from the moment it leaves, and the feeder cannot know
+         * about the tip before that. Check it with a phone video of one shot (count the frames from the shooter to the cell).
+         */
+        public static final double BALL_FLIGHT_SEC = 0.5;
+        /**
+         * ADD: seconds from the moment the POLLEN that tips the HIVE LANDS until the feeder has STOPPED feeding, because the camera has seen the tip.
+         * It is slow on purpose: the camera keeps reading the cell as UP until the cell has swung about half way down (the team's own simulation
+         * swings it 60 degrees in 1.2 s, so about 0.6 s; nobody has measured the real swing), then the feeder pauses only after the tags have been
+         * gone for {@code AutoShoot.VISION_LOSS_PAUSE_SEC} (0.15 s), and the camera frame and its processing add about 0.1 s: about 0.85 s. A POLLEN
+         * that is fed during that time is launched into a cell that is already swinging down. Next to {@link #TIME_PER_SHOT_SEC} (0.9 s between POLLEN)
+         * and {@link #BALL_FLIGHT_SEC} (0.5 s) that means the POLLEN after the one that tips is launched BEFORE the feeder can stop, so a spare
+         * POLLEN in a volley is probably spent, not kept: the route plan counts it as fired and the validator warns. The spare is kept only if this number
+         * is no more than the time between POLLEN minus the flight (0.4 s with the numbers above). Measure it on day one: tip a HIVE with a volley and watch whether the
+         * next POLLEN leaves (docs/DAY_ONE_CHECKLIST.md).
+         */
+        public static final double TIP_STOP_LATENCY_SEC = 0.85;
 
         // ---- validator limits ------------------------------------------------------------------
 
@@ -357,48 +394,100 @@ public final class BioBuzzConstants {
          */
         public static final double FLOWER_KEEPOUT_MARGIN_IN = 0.5;
 
-        // ---- FLOWER press-in (autoshoot.routes.FlowerPress) -------------------------------------------------------
-        // To take the bottom POLLEN out of a FLOWER the flat intake wheels (they spin parallel to the floor at the front
-        // corners) must PRESS INTO the POLLEN and roll it up and over the lip of the lower ring (0.35 in in the CAD, about 0.43 in
-        // in the manual: the harder number is the safe one for a ball that must be lifted). The two wheels
-        // are 12.2 in apart, too far to pinch one 2.8 in POLLEN, so ONE wheel does the pressing while the robot stands
-        // to one side of the FLOWER's center line (Robot.INTAKE_WHEEL_OFFSET_IN). The robot faces the wall, drives
-        // straight in until that wheel overlaps the POLLEN, runs the intake while it stays pressed, then backs straight
-        // out. The numbers below describe that move. All distances are measured from the field wall the FLOWER stands on.
+        // ---- FLOWER pick-up: the WIGGLE (autoshoot.routes.FlowerWiggle, FlowerPress, WheelChoice) ------------------
+        // The bottom POLLEN of a FLOWER sits in the hole of a ring about 0.4 in tall (0.35 in in the CAD, 0.43 in in the
+        // manual). To get it out, something has to roll it UP AND OVER the edge of that ring (the "lip"). Our two flat intake
+        // wheels (they spin parallel to the floor at the front corners, 12.2 in apart: too far apart to pinch one 2.8 in
+        // POLLEN) do it with a small OSCILLATION, a "wiggle":
+        //   1. APPROACH: the robot drives straight at the wall (facing it squarely) standing OFF CENTER, so that ONE flat wheel
+        //      is beside the bottom POLLEN, not on it. The CHASSIS (the robot body) stays outside the FLOWER plate.
+        //   2. PUSH: the robot turns on the spot toward the POLLEN. The wheel is far from the point the robot spins about
+        //      (about 10.4 in), so a turn of a few degrees swings the wheel sideways into the ball. The spinning wheel and the push of
+        //      the whole robot together roll the POLLEN out over the lip. The turn angle is DERIVED from the geometry, never typed in.
+        //   3. RELEASE: hold, then turn back the same angle (never past straight) so the next POLLEN can drop down into the hole.
+        //   4. REPEAT once per POLLEN wanted, then back straight out (the retreat).
+        // All the numbers below describe that move. The robot's own position, its "pose", is the point it spins about.
 
         /**
-         * ADD: how far (inches) the pressing wheel pushes into the bottom POLLEN, past the POLLEN's field-side edge (which
-         * is 2.634 + 1.4 = 4.034 in from the wall). The front tip of the wheel stops at 4.034 - this = 2.833 in from the wall and
-         * never closer than the POLLEN's center line (2.634 in). 1.201 in is what the CAD gives when the chassis stands its
-         * clearance off the plate and the wheels reach {@code Robot.INTAKE_REACH_IN}: 5.033 + 0.5 - 2.7 = 2.833 (the old 144 in
-         * numbers gave 1.25). Measure how far the wheel must overlap the ball to roll it over the lip without jamming it
-         * against the closed wall side.
+         * ADD: how far (inches) the middle of the pressing wheel stands from the middle of the bottom POLLEN, measured along
+         * the wall, when the straight approach ends and the wiggle begins. 3.8 in = the wheel's radius (1.4 in) plus the POLLEN's
+         * radius (1.4 in) plus 1.0 in of air, so the wheel passes the ball without touching it. Measure it on the real robot:
+         * close enough that a small turn reaches the ball, far enough that the wheel never drags it on the way in.
          */
-        public static final double FLOWER_PRESS_DEPTH_IN = 1.201;
+        public static final double FLOWER_WHEEL_START_OFFSET_IN = 3.8;
         /**
-         * ADD: how far (degrees) the robot's heading may be from "facing the wall squarely" when it lines up for a
-         * FLOWER. A crooked robot presses the wheel in at an angle and lets the chassis corner swing toward the plate.
+         * ADD: how close (inches) the middle of the pressing wheel comes to the middle of the POLLEN at the end of the push.
+         * 1.8 in = 1.4 + 1.4 - 1.0: the wheel overlaps the ball by 1.0 in. The turn angle is chosen so that the wheel just reaches this
+         * distance, and never gets closer (a harder push would jam the ball against the closed side of the FLOWER). Measure how far the
+         * wheel has to overlap the ball to roll it out over the lip.
          */
-        public static final double FLOWER_HEADING_TOLERANCE_DEG = 5.0;
+        public static final double FLOWER_WHEEL_PRESS_OFFSET_IN = 1.8;
         /**
-         * ADD: how far (inches) along the wall the MIDDLE OF THE PRESSING WHEEL may be from the FLOWER's center line when
-         * the robot lines up. A wheel that is off to the side presses the edge of the POLLEN instead of its middle.
+         * ADD: true if the POLLEN is on the INBOARD side of the pressing wheel at the start, that is BETWEEN the wheel and the robot's
+         * center line (the wheel is the outer one); false if the ball is on the OUTBOARD side of it (the wheel is the inner one).
+         * Inboard is believed right: turning toward the ball then also swings the wheel forward, toward the wall, so it reaches the
+         * ball. Confirm it on the real robot with BOTH wheels and write down any difference.
          */
-        public static final double FLOWER_ALIGN_TOLERANCE_IN = 1.0;
+        public static final boolean FLOWER_WHEEL_BALL_INBOARD = true;
         /**
-         * ADD: the straight final approach (inches) from the line-up pose to the press pose must be at least this long, so
-         * the robot is already straight and slow when the wheel touches the POLLEN.
+         * TUNE: the biggest angle (degrees) the push may turn the robot. The turn is derived from the geometry; if the wheel would
+         * have to turn farther than this to reach the ball, the pick-up does not work and the validator reports it.
+         * A big turn swings the robot's corners toward the plate, so keep it small.
+         */
+        public static final double FLOWER_WIGGLE_MAX_TURN_DEG = 20.0;
+        /**
+         * ADD: how long (seconds) the robot stays turned in, with the wheel pressed on the ball and spinning, before it turns back.
+         */
+        public static final double FLOWER_WIGGLE_PUSH_HOLD_SEC = 0.25;
+        /**
+         * ADD: how long (seconds) the robot stays turned back, the wheel away from the ball, so the next POLLEN can drop down the chute
+         * into the ring hole before the next push.
+         */
+        public static final double FLOWER_WIGGLE_RELEASE_HOLD_SEC = 0.4;
+        /**
+         * ADD: how many push-and-release cycles it takes to get ONE POLLEN out (1 is the guess). A FLOWER pick-up of 4 POLLEN makes
+         * 4 times this many cycles, up to {@link #FLOWER_WIGGLE_MAX_CYCLES}: the cap must be at least 4 times this number (ConstantsCheck says so
+         * at INIT), or a pick-up of a whole FLOWER stops early and delivers fewer POLLEN than it was asked for (the route plan counts only the
+         * POLLEN the cycles deliver, and the validator warns).
+         */
+        public static final int FLOWER_WIGGLE_CYCLES_PER_POLLEN = 1;
+        /**
+         * TUNE: never plan more than this many cycles for one pick-up, so a bad number cannot make a pick-up swallow the match. Keep it at least
+         * {@link #FLOWER_POLLEN} (4) times {@link #FLOWER_WIGGLE_CYCLES_PER_POLLEN}, so that a whole FLOWER can be emptied.
+         */
+        public static final int FLOWER_WIGGLE_MAX_CYCLES = 6;
+        /**
+         * ADD: how long (seconds) ONE half of a cycle's turn takes: turning in to the ball, or turning back out. (The estimate never
+         * uses less than the time the drive needs to turn that far at {@link #TURN_RATE_DEG_PER_SEC}.)
+         */
+        public static final double FLOWER_WIGGLE_TURN_SEC = 0.35;
+        /**
+         * TUNE: the robot counts a turn of the wiggle as finished when its heading is within this many degrees of the wanted heading.
+         * A turn that has NOT got there when {@link #FLOWER_WIGGLE_TURN_TIMEOUT_SEC} has passed is not finished: it is a failure (the robot is blocked or
+         * the controller is not working) and the pick-up is given up.
+         */
+        public static final double FLOWER_WIGGLE_HEADING_TOLERANCE_DEG = 2.0;
+        /**
+         * TUNE: the longest a single turn of the wiggle may take (seconds). If the heading has not got there by then, the robot gives up
+         * this pick-up: it turns back, backs out and goes on with the rest of the route (fail closed: it never keeps pushing).
+         */
+        public static final double FLOWER_WIGGLE_TURN_TIMEOUT_SEC = 1.5;
+        /**
+         * ADD: the straight final approach (inches) from the line-up pose to the pose where the wiggle starts. It must be at least this
+         * long, so the robot is already straight and slow when the wheel reaches the ball.
          */
         public static final double FLOWER_APPROACH_LENGTH_IN = 6.0;
         /** ADD: fraction (0-1) of the cruise speed used for the final approach and for the retreat. */
         public static final double FLOWER_APPROACH_SPEED_FRACTION = 0.3;
-        /** ADD: how far (inches) the robot backs straight out after the dwell. Shorter than this is a WARN. */
+        /** ADD: how far (inches) the robot backs straight out after the last cycle. */
         public static final double FLOWER_RETREAT_LENGTH_IN = 6.0;
         /**
-         * ADD: the gap (inches) the CHASSIS (the robot without its two flat wheels) keeps from the FLOWER plate while the
-         * wheel is pressed in. The plate's field-side edge is 5.033 in from the wall, so the chassis front stands at least
-         * 5.033 + this from the wall and the wheel must reach the rest of the way: see {@code Robot.INTAKE_REACH_IN}. Measure the standoff
-         * between the wall and the robot's chassis front when the wheel is properly pressed into the POLLEN.
+         * ADD: the gap (inches) the CHASSIS (the robot without its two flat wheels) keeps from the FLOWER plate during the WHOLE
+         * wiggle, the turn included: when the robot turns, the corner of the chassis nearest the plate swings toward it, so the
+         * program stands the robot farther from the wall by exactly the amount that keeps this gap at the worst moment of the swing.
+         * The plate's field-side edge is 5.033 in from the wall. Measure the standoff between the wall and the robot's chassis front
+         * when the wheel is properly pressed into the POLLEN. If the flat wheels stick out too little ({@code Robot.INTAKE_REACH_IN}),
+         * the wheel can no longer reach the ball and the validator says by how many inches.
          */
         public static final double FLOWER_CHASSIS_CLEARANCE_IN = 0.5;
         /** TUNE (G304.C): a start footprint within this distance of a perimeter wall counts as touching it. */
@@ -548,7 +637,7 @@ public final class BioBuzzConstants {
         // ---- the two flat intake wheels --------------------------------------------------------------------
         // The intake has two small wheels that lie FLAT (their discs are parallel to the floor, like coins on a table)
         // at the two front corners, one left and one right of the center line. In front of the chassis frame only these
-        // two discs exist: there is no full-width strip. To take a FLOWER's bottom POLLEN, ONE of them presses into it
+        // two discs exist: there is no full-width strip. To take a FLOWER's bottom POLLEN, ONE of them wiggles into it
         // (see autoshoot.routes.FlowerPress). The numbers below were read off the goBILDA drawing and must be measured
         // on the real robot.
 
@@ -557,10 +646,10 @@ public final class BioBuzzConstants {
          * edge of the frame (the part that must never touch a FLOWER plate) to the front tip of a wheel. 2.7 in = 68 mm
          * read off the drawing: the outer perimeter reaches 9.77 in ahead of the center of rotation and the frame 7.1 in.
          * {@link #LENGTH_IN} INCLUDES these wheels, so everything that plans with the footprint (the TeleOp auto-shoot,
-         * the route validator) sees the same rectangle. The wheels must reach at least
-         * {@code Field.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN + Auto.FLOWER_CHASSIS_CLEARANCE_IN - the press stop line} = 2.7 in to press
-         * a FLOWER's POLLEN with the chassis kept off its plate; the route validator checks it and says how many
-         * inches are missing.
+         * the route validator) sees the same rectangle. The longer the wheels stick out, the closer to the FLOWER a wheel can get
+         * while the chassis stays off the plate. During the wiggle the chassis corner swings toward the plate, so the wheels must
+         * stick out far enough to still reach the ball after that swing; the route validator works it out and, if they do not, says
+         * how many inches are missing.
          */
         public static final double INTAKE_REACH_IN = 2.7;
         /**
@@ -573,8 +662,9 @@ public final class BioBuzzConstants {
         /**
          * ADD: how far (inches) the middle of each flat wheel is from the robot's center line, to the left for the left
          * wheel and to the right for the right one. 6.1 in read off the drawing (the two wheels are 12.2 in apart, center to
-         * center, with a 9.45 in gap between them). Too far apart to straddle a 2.8 in POLLEN, so the robot stands to
-         * one side of a FLOWER and presses one wheel into the POLLEN: this number is how far to one side.
+         * center, with a 9.45 in gap between them). Too far apart to straddle a 2.8 in POLLEN, so the robot stands off center
+         * at a FLOWER and wiggles one wheel into the POLLEN. It also sets the lever arm of the wiggle: the wheel is
+         * {@code hypot(forward distance of the wheel, this)} (about 10.4 in) from the point the robot spins about.
          */
         public static final double INTAKE_WHEEL_OFFSET_IN = 6.1;
         /**
@@ -832,6 +922,14 @@ public final class BioBuzzConstants {
         public static final double ALIGN_TIMEOUT_SEC = 3.0;
         /** TUNE: if pushed this far from the scoring pose after alignment, drive back to it (inches). */
         public static final double REAPPROACH_IN = 8.0;
+        /**
+         * TUNE: if the robot is turned this far (degrees) away from its hold heading while it is aligning or feeding (a shove, a collision),
+         * the controller plans a NEW route instead of letting the drive spin it back in place. Why: turning a robot in place next to a wall
+         * swings a corner through the wall, and only a PLANNED route is checked for that (the planner checks the turn and, if there is no room,
+         * drives out to open floor first). Must be MORE than {@link #APPROACH_HANDOFF_DEG}: a robot that has just been handed over to ALIGN is
+         * up to that many degrees off, and must not be sent straight back to PLAN.
+         */
+        public static final double REAPPROACH_HEADING_DEG = 45.0;
 
         /** TUNE: let the camera nudge the hold pose (heading toward the aim point, range toward the planned range). */
         public static final boolean VISION_TRIM_ENABLED = true;

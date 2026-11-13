@@ -60,13 +60,15 @@ public final class RouteAnalysis {
         public final int pollenInCellAfter;
         /** SHOOT: route time in seconds at which the first POLLEN leaves the shooter (after the move to the pose); NaN otherwise. */
         public final double launchSec;
-        /** SHOOT that tipped the HIVE: route time in seconds of the POLLEN that tipped it; NaN otherwise. */
+        /** SHOOT that tipped the HIVE: route time in seconds at which the POLLEN that tips it LANDS (it left {@code Auto.BALL_FLIGHT_SEC} earlier); NaN otherwise. */
         public final double tipSec;
         /**
          * SHOOT that tipped the HIVE: POLLEN of the same volley that are still launched AFTER the tip, i.e. into a cell that
-         * is already tipping down. A volley that is gated by the camera (the normal one) stops at the tip and keeps the rest,
-         * so this is 0 for it; only a TIMED volley (an old OpMode that feeds for a fixed time) cannot stop and fires them
-         * all. 0 when the last POLLEN of the volley is the one that tips.
+         * is already tipping down. A TIMED volley (an old OpMode that feeds for a fixed time) cannot stop and fires them all. A volley that is
+         * gated by the camera (the normal one) stops when the camera has seen the tip, which takes about {@code Auto.TIP_STOP_LATENCY_SEC}
+         * after the tipping POLLEN lands (and that one is still in the air for {@code Auto.BALL_FLIGHT_SEC} after it left), so the POLLEN it feeds
+         * in that time are launched too ({@link TipModel#launchedBeforeTheFeederStops}) and only the rest of the spare stays in the robot.
+         * 0 when the last POLLEN of the volley is the one that tips, or when the feeder stops in time.
          */
         public final int firedAfterTip;
         /**
@@ -76,8 +78,8 @@ public final class RouteAnalysis {
         public final int tipNeeded;
         /**
          * SHOOT that tipped the HIVE: how many POLLEN the volley plans beyond what the cell needed, the route's SPARE (a
-         * field that is stiffer by that many POLLEN still tips). The camera-gated volley keeps the spare in the robot. 0
-         * means the plan has exactly the minimum; 0 also for a volley that did not tip.
+         * field that is stiffer by that many POLLEN still tips). It is the POLLEN PLANNED beyond the minimum: how many of them the robot still has
+         * afterwards is this minus {@link #firedAfterTip}. 0 means the plan has exactly the minimum; 0 also for a volley that did not tip.
          */
         public final int tipSpare;
         /** SHOOT: NECTAR sitting in the targeted cell when the volley starts (3 in the starting UP cell, else 0). */
@@ -111,13 +113,23 @@ public final class RouteAnalysis {
         public final int sourceRemainingBefore;
         /** INTAKE: true if the source belongs to the other alliance (off limits in AUTO, rule G402). */
         public final boolean sourceOffLimits;
+        /**
+         * FLOWER INTAKE: the pick-up the robot makes, with the wheel {@link WheelChoice} chose for it (see {@link FlowerPress}); null for any other
+         * step, and for a FLOWER step whose target point is near no FLOWER. The validator, the renderer and the timing all read this one object.
+         */
+        public final FlowerPress press;
+        /** FLOWER INTAKE: how the wheel was chosen (every option with its cost and legality); null when {@link #press} is null. */
+        public final WheelChoice.Choice choice;
+        /** FLOWER INTAKE: seconds of the pick-up itself (slow approach, the wiggle cycles and the slow retreat), without the move to the line-up pose; 0 otherwise. */
+        public final double pickupSec;
 
         StepInfo(int index, Step step, Pose2 from, Pose2 to, DrivePath path, DrivePath approach, double startSec,
                  double durationSec, int pollenBefore, int pollenAfter, Side upSideBefore, Side upSideAfter,
                  Side targetSide, boolean targetWasUp, Pose2 shootPose, boolean shootPoseIsNominal, boolean tipped,
                  int pollenInCellAfter, String sourceName, int sourceRemainingBefore, boolean sourceOffLimits,
                  double launchSec, double tipSec, int firedAfterTip, int nectarInCellBefore, double tipWaitSec,
-                 int pollenInCellBefore, int tipNeeded, int tipSpare, double confirmWaitSec, boolean tipDependent, boolean skipped) {
+                 int pollenInCellBefore, int tipNeeded, int tipSpare, double confirmWaitSec, boolean tipDependent, boolean skipped,
+                 FlowerPress press, WheelChoice.Choice choice, double pickupSec) {
             this.index = index;
             this.step = step;
             this.from = from;
@@ -150,6 +162,23 @@ public final class RouteAnalysis {
             this.nectarInCellBefore = nectarInCellBefore;
             this.tipWaitSec = tipWaitSec;
             this.pollenInCellBefore = pollenInCellBefore;
+            this.press = press;
+            this.choice = choice;
+            this.pickupSec = pickupSec;
+        }
+
+        /**
+         * FLOWER INTAKE in plain words for the gallery and the diagram: "FLOWER pick-up: 4 POLLEN in about 5.2 s with the LEFT wheel", and how the wheel was
+         * chosen. An empty string for any other step.
+         */
+        public String pickupText() {
+            if (press == null) {
+                return "";
+            }
+            int asked = ((Step.Intake) step).expectedCount();
+            int delivered = Math.min(asked, press.pollenDelivered());
+            return "FLOWER pick-up: " + delivered + (delivered < asked ? " POLLEN (" + asked + " asked for, the cycle limit allows only " + delivered + ")" : " POLLEN")
+                    + " in about " + String.format(java.util.Locale.ROOT, "%.1f", pickupSec) + " s with the " + press.wheel + " wheel";
         }
 
         public double endSec() {
@@ -330,7 +359,7 @@ public final class RouteAnalysis {
             if (skip != null && skip[i]) {
                 // a volley that needs a tip the robot never confirms: it stays where it is and goes on with the next step
                 out.add(new StepInfo(i, step, pose, pose, null, null, t, 0.0, held, held, hive.up, hive.up, null, false, null, false,
-                        false, hive.pollen, null, -1, false, Double.NaN, Double.NaN, 0, 0, Double.NaN, 0, 0, 0, 0.0, true, true));
+                        false, hive.pollen, null, -1, false, Double.NaN, Double.NaN, 0, 0, Double.NaN, 0, 0, 0, 0.0, true, true, null, null, 0.0));
                 continue;
             }
             Pose2 from = pose;
@@ -358,6 +387,9 @@ public final class RouteAnalysis {
             int nectarBefore = 0;
             int pollenBeforeInCell = 0;
             double tipWaitSec = Double.NaN;
+            FlowerPress press = null;
+            WheelChoice.Choice choice = null;
+            double pickupSec = 0.0;
 
             switch (step.kind()) {
                 case START:
@@ -372,15 +404,29 @@ public final class RouteAnalysis {
                 }
                 case INTAKE: {
                     Step.Intake in = (Step.Intake) step;
-                    // A FLOWER is a press-in: the robot pose is the line-up pose, then the robot presses in and backs out,
-                    // so the step ends at the retreat pose and costs the slow approach and retreat as well.
-                    FlowerPress press = FlowerPress.of(in, field);
-                    approach = approachOrNull(from, in.robotPose());
-                    duration = (approach == null ? 0.0 : timing.moveSeconds(from, in.robotPose()))
-                            + (press == null ? timing.intakeSeconds(in) : timing.flowerSeconds(in, press));
-                    to = press == null ? in.robotPose() : press.retreat;
+                    int flowerIndex = in.source() == IntakeSource.FLOWER ? field.nearestFlower(in.target()) : -1;
+                    if (flowerIndex >= 0) {
+                        // A FLOWER is a wiggle pick-up: the robot goes to a line-up pose it works out itself (the wheel is chosen by cost, looking at the legs
+                        // before and after), drives in, wiggles and backs out, so the step ends at the retreat pose.
+                        choice = WheelChoice.choose(field, timing, in, flowerIndex, from, lookahead(route, i, field, hive));
+                        press = choice.press();
+                        pickupSec = timing.flowerSeconds(press);
+                        approach = approachOrNull(from, press.lineUp);
+                        duration = (approach == null ? 0.0 : timing.moveSeconds(from, press.lineUp)) + pickupSec;
+                        to = press.retreat;
+                    } else if (in.source() == IntakeSource.FLOWER) {
+                        // the target point is near no FLOWER: there is nothing to take and nowhere to go (the validator warns)
+                        to = from;
+                    } else {
+                        approach = approachOrNull(from, in.robotPose());
+                        duration = (approach == null ? 0.0 : timing.moveSeconds(from, in.robotPose())) + timing.intakeSeconds(in);
+                        to = in.robotPose();
+                    }
+                    // A FLOWER pick-up delivers what its cycles take out, which is less than asked for when the cycles are capped
+                    // (FlowerPress.pollenDelivered: the robot-side script counts the same way); everything else delivers what the step says.
+                    int delivers = press != null ? Math.min(in.expectedCount(), press.pollenDelivered()) : in.expectedCount();
                     // in the give-up plan a volley was left out, so the robot may hold more than planned: it stops taking at 4 (G407)
-                    int taken = skip == null ? in.expectedCount() : Math.min(in.expectedCount(), Math.max(0, BioBuzzConstants.Auto.POLLEN_CAPACITY - held));
+                    int taken = skip == null ? delivers : Math.min(delivers, Math.max(0, BioBuzzConstants.Auto.POLLEN_CAPACITY - held));
                     held += taken;
                     gained += taken;
                     switch (in.source()) {
@@ -390,7 +436,7 @@ public final class RouteAnalysis {
                                 sourceName = "FLOWER " + (f + 1);
                                 sourceLeft = flowerLeft[f];
                                 offLimits = !field.isOwnFlower(f);
-                                flowerLeft[f] = Math.max(0, flowerLeft[f] - in.expectedCount());
+                                flowerLeft[f] = Math.max(0, flowerLeft[f] - delivers);
                             }
                             break;
                         }
@@ -448,9 +494,9 @@ public final class RouteAnalysis {
                         // How many POLLEN of THIS volley does the cell need? (see TipModel for the arithmetic.) At
                         // least 1: a cell cannot tip before something is launched into it.
                         int needed = Math.max(1, TipModel.pollenStillNeeded(hive.nectar, hive.pollen));
-                        // The POLLEN leave one every timePerShot after the aim and spin-up; the tip happens when the
-                        // needed one lands.
-                        double wouldTipAt = launchSec + timing.shootSeconds(sh, needed);
+                        // The POLLEN leave one every timePerShot after the aim and spin-up; the needed one then flies for the
+                        // ball flight time, and the tip happens when it LANDS.
+                        double wouldTipAt = launchSec + timing.shootSeconds(sh, needed) + timing.ballFlightSec();
                         boolean partnerFirst = hive.partnerPending && hive.partnerSec <= wouldTipAt;
                         if (sh.count() >= needed && !partnerFirst) {
                             tipped = true;
@@ -462,10 +508,15 @@ public final class RouteAnalysis {
                                 // A timed volley cannot stop: it goes on launching into the cell that is tipping down.
                                 firedAfterTip = tipSpare;
                             } else {
-                                // A camera-gated volley stops the moment the camera sees the tip (the cell's tags vanish and
-                                // the feeder pauses, G417), so only the needed POLLEN leave and the spare stays in the robot.
-                                fired = needed;
-                                shootSec = timing.shootSeconds(sh, needed);
+                                // A camera-gated volley stops when the camera has seen the tip (the cell's tags change and the feeder
+                                // pauses, G417), but that is late: the tipping POLLEN is still in the air, the cell has to swing far
+                                // enough for the tags to look different, and the pause comes after they have been gone a moment.
+                                // The POLLEN fed in that time still go into the cell that is swinging down; only the rest of the
+                                // spare stays in the robot.
+                                firedAfterTip = TipModel.launchedBeforeTheFeederStops(tipSpare, timing.timePerShotSec(), timing.ballFlightSec(),
+                                        timing.tipStopLatencySec());
+                                fired = needed + firedAfterTip;
+                                shootSec = timing.shootSeconds(sh, fired);
                             }
                             hive.events.add(new TipEvent(tipSec, hive.up, hive.up.opposite(), false, i));
                             hive.ownConfirmedSec = tipSec + timing.tipSettleSec();
@@ -512,13 +563,47 @@ public final class RouteAnalysis {
             out.add(new StepInfo(i, step, from, to, path, approach, t, duration, heldBefore, held, upBefore, hive.up,
                     targetSide, targetWasUp, shootPose, nominal, tipped, hive.pollen, sourceName, sourceLeft, offLimits,
                     launchSec, tipSec, firedAfterTip, nectarBefore, tipWaitSec, pollenBeforeInCell, tipNeeded, tipSpare, confirmWait,
-                    tipDependent, false));
+                    tipDependent, false, press, choice, pickupSec));
             t += duration;
             pose = to;
         }
         // A partner tip that is assumed after the route has ended still happens (the robot stands where it ended).
         hive.advanceTo(Double.POSITIVE_INFINITY);
         return new RouteAnalysis(route, field, timing, out, t, gained, shot, tips, hive, partnerTipSec);
+    }
+
+    /**
+     * What the robot does right after step {@code i}, for the wheel choice of a FLOWER pick-up: the next step that moves the robot (a WAIT does not). A SHOOT
+     * that leaves its pose to the solver counts with the nominal pose in front of the cell that is UP now.
+     */
+    private static WheelChoice.Lookahead lookahead(AutoRoute route, int i, AllianceField field, Hive hive) {
+        for (int j = i + 1; j < route.size(); j++) {
+            Step next = route.step(j);
+            switch (next.kind()) {
+                case WAIT:
+                case WAIT_FOR_TIP:
+                    continue;
+                case DRIVE:
+                    return WheelChoice.Lookahead.drive((Step.Drive) next);
+                case PARK:
+                    return WheelChoice.Lookahead.pose(((Step.Park) next).pose());
+                case INTAKE: {
+                    Step.Intake n = (Step.Intake) next;
+                    return n.source() == IntakeSource.FLOWER ? WheelChoice.Lookahead.flower(n) : WheelChoice.Lookahead.pose(n.robotPose());
+                }
+                case SHOOT: {
+                    Step.Shoot sh = (Step.Shoot) next;
+                    if (sh.poseOrNull() != null) {
+                        return WheelChoice.Lookahead.pose(sh.poseOrNull());
+                    }
+                    Side side = sh.target().isUpCell() ? hive.up : sh.target().fixedSideOrNull();
+                    return WheelChoice.Lookahead.pose(field.nominalShootPose(side));
+                }
+                default:
+                    return WheelChoice.Lookahead.none();
+            }
+        }
+        return WheelChoice.Lookahead.none();
     }
 
     private static DrivePath approachOrNull(Pose2 from, Pose2 to) {
@@ -681,6 +766,21 @@ public final class RouteAnalysis {
      */
     public double tipSettleSec() {
         return timing.tipSettleSec();
+    }
+
+    /** Seconds between two POLLEN of a volley, as this analysis counted them. */
+    public double timePerShotSec() {
+        return timing.timePerShotSec();
+    }
+
+    /** Seconds a POLLEN is in the air between the shooter and the cell, as this analysis counted them. */
+    public double ballFlightSec() {
+        return timing.ballFlightSec();
+    }
+
+    /** Seconds from the tipping POLLEN landing until the camera-gated feeder has stopped, as this analysis counted them. */
+    public double tipStopLatencySec() {
+        return timing.tipStopLatencySec();
     }
 
     /**
