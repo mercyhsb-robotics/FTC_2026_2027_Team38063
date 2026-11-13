@@ -41,15 +41,9 @@ public final class BioBuzzConstants {
      * marker to VERIFY or TUNE AND delete its name here; a unit test fails if this list and the markers disagree.
      */
     public static final String[] PLACEHOLDERS = {
-            "Robot.LAUNCH_POINT_FORWARD_IN",
-            "Robot.LAUNCH_POINT_LEFT_IN",
             "Robot.INTAKE_REACH_IN",
             "Robot.INTAKE_WHEEL_OFFSET_IN",
             "Shooter.SHOT_TABLE",
-            "Vision.CAMERA_FORWARD_IN",
-            "Vision.CAMERA_LEFT_IN",
-            "Vision.CAMERA_HEIGHT_IN",
-            "Vision.CAMERA_PITCH_UP_DEG",
             "Auto.CRUISE_SPEED_IN_PER_SEC",
             "Auto.ACCEL_IN_PER_SEC2",
             "Auto.TURN_RATE_DEG_PER_SEC",
@@ -203,7 +197,7 @@ public final class BioBuzzConstants {
          * of its uncertainty band.
          *
          * <p>THE STANDARD SHOOTING POSE IS OUTSIDE THE ZONE, ON PURPOSE. The shooter fires out of the robot's BACK, so the rear edge faces the cell:
-         * at the nominal standoff (34 in from the aim point) it is about 48 in out, at the measured anchor shot (37.7 in) about 53 in. A zone that
+         * at the nominal standoff (34 in from the aim point) it is about 48 in out, at the anchor shot (front on the audience wall, 39.0 in from the aim point) about 53 in. A zone that
          * reached 48 in would flag every standard shot as standing in the spill; the team has not seen that happen, and the first thing to do on
          * day one is to look (docs/START_HERE.md: tip a HIVE and mark where the balls first touch the tiles, and whether any reach the
          * robot's rear). If they do, raise this number: the standard pose will then be flagged and the team must shoot from farther away or drive
@@ -269,7 +263,7 @@ public final class BioBuzzConstants {
         /**
          * FIXED (CAD): the same for the DOWN cell, which overhangs the frame (the red rear cell DOWN is y [73.39, 95.80]). The
          * part nearest the pivot is the cell's base tube; the box of the cell itself starts 7.4 in out. The overhang beyond the
-         * frame is high up: at 35.5 in or more above the floor, so a 12.13 in tall robot passes under it.
+         * frame is high up: at 35.5 in or more above the floor, so a robot of about 15 in passes under it.
          */
         public static final double DOWN_CELL_PLAN_OUT_NEAR_IN = 2.72;
         public static final double DOWN_CELL_PLAN_OUT_FAR_IN = 25.13;
@@ -368,7 +362,7 @@ public final class BioBuzzConstants {
         public static final double TRANSITION_SEC = 8.0;
         /**
          * VERIFY: seconds from a POLLEN leaving the shooter to landing in the HIVE cell. From the shot geometry: the ball leaves at 68.5 degrees
-         * above horizontal about 8.7 in up, and must reach a mouth about 55 in up that is 37.7 in away (the measured anchor shot), which takes about
+         * above horizontal about 6.0 in up (Robot.LAUNCH_HEIGHT_IN, measured), and must reach a mouth about 55 in up that is 39.0 in away (the anchor spot, front on the audience wall), which takes about
          * 0.5 s. The route plan counts a HIVE tip from the moment the tipping POLLEN LANDS, not from the moment it leaves, and the feeder cannot know
          * about the tip before that. Check it with a phone video of one shot (count the frames from the shooter to the cell).
          */
@@ -392,7 +386,7 @@ public final class BioBuzzConstants {
         public static final double TIME_SAFETY_MARGIN_SEC = 2.0;
         /**
          * FIXED: spacing of the COARSE samples that the validator checks along every leg (inches). Between two coarse
-         * samples a corner of the robot can move up to {@code PATH_SAMPLE_STEP_IN + 13.22 in * TURN_SAMPLE_STEP_DEG in
+         * samples a corner of the robot can move up to {@code PATH_SAMPLE_STEP_IN + 13.16 in * TURN_SAMPLE_STEP_DEG in
          * radians} (2.15 in); the validator grows every obstacle by half of that and cuts a gap in two whenever it
          * cannot prove it is clear, so nothing can slip between two samples (see {@code routes/Sweep.java}).
          */
@@ -420,14 +414,14 @@ public final class BioBuzzConstants {
          * The validator's keep-out is the whole frame footprint (x 45.94 to 95.41, y 51.20 to 90.15) grown by this much.
          * (A route step that says {@code allowUnderHive} is checked against the exact solid instead, see {@link #HIVE_LANE_MARGIN_IN}.)
          *
-         * <p><b>What the 12.13 in tall robot can actually hit</b> (the official CAD, measured and checked a second time):
+         * <p><b>What the robot, about 15 in tall with the Limelight, can actually hit</b> (the official CAD, measured and checked a second time):
          * <ul>
          *   <li>The only things of the HIVE below the robot's height are in the FRAME: two foot bars on the floor along y (1.98 in wide,
-         *       2.15 in tall, x 45.94 to 47.92 and 93.42 to 95.41) and the four legs that lean inward from their ends. A leg is only 12.13
-         *       in high where it has moved about 3.2 in in along x and 5.2 in along y, so below the robot's height the legs are two short
-         *       stubs at each end of each bar, reaching in to x 50.61 (and 90.73). Nothing else of the HIVE is lower than 30.65 in.</li>
+         *       2.15 in tall, x 45.94 to 47.92 and 93.42 to 95.41) and the four legs that lean inward from their ends. A leg leans in as it
+         *       climbs, so below the 16 in the planner uses ({@link #HIVE_SOLID_HEIGHT_IN}: the robot's 15 in plus 1 in) the legs are two short
+         *       stubs at each end of each bar, reaching in to x 51.71 (and 89.64). Nothing else of the HIVE is lower than 30.65 in.</li>
          *   <li>The crossbar is 40.95 in up and the lowest point of any CELL is 30.652 in up (an UP cell's is 43.96 in). The tallest part
-         *       of the robot is 12.13 in (13.0 in with the camera), so no CELL, and no cell that is swinging up or down, can touch it.</li>
+         *       of the robot is about 15 in (the Limelight on top), so no CELL, and no cell that is swinging up or down, can touch it.</li>
          *   <li>A DOWN cell hangs out past the frame footprint by up to 5.66 in (red rear cell: y up to 95.80, the frame ends at 90.15),
          *       but only at 35.5 in up or higher, so a robot passes UNDER that overhang. That is why the overhang is not part of the
          *       keep-out.</li>
@@ -435,8 +429,8 @@ public final class BioBuzzConstants {
          *       and the loose POLLEN.</li>
          * </ul>
          *
-         * <p><b>The lane.</b> Between the feet the plan is open: 45.5 in wide between the bars and 40.1 in wide where the leg stubs narrow
-         * it (x 50.6 to 90.7), so a 17.80 in wide robot has about 11 in to spare on each side. A robot that is 12 to 13 in tall can
+         * <p><b>The lane.</b> Between the feet the plan is open: 45.5 in wide between the bars and 37.9 in wide where the leg stubs narrow
+         * it at 16 in (x 51.7 to 89.6), so a 17.62 in wide robot has about 10 in to spare on each side. A robot that is about 15 in tall can
          * therefore drive north-south UNDER the HIVE. That saves a trip of about 20 in around it (see docs/AUTOS.md), but it is a design
          * choice, not a default: G409 says a robot may not catch what a tipped HIVE releases and G417 forbids launching into a cell that is
          * tipping, and a robot under a tipping HIVE is exactly where nobody wants to be. So the default keep-out below treats the WHOLE
@@ -451,15 +445,15 @@ public final class BioBuzzConstants {
         public static final double HIVE_KEEPOUT_MARGIN_IN = 3.0;
         /**
          * TUNE: the height, in inches, below which a part of the HIVE counts as an obstacle for the robot: the tallest point of the robot, with
-         * its camera (12.13 in tall, 13.0 in with the Limelight on top). The exact HIVE solid is everything of the HIVE lower than this: the foot
+         * its camera (the Limelight on top makes it about 15 in tall: see Robot.HEIGHT_IN) plus a margin of 1 in. The exact HIVE solid is everything of the HIVE lower than this: the foot
          * bars and the stubs of the legs, which are a little longer for a taller robot (the legs lean inward as they climb). Must stay below
          * {@code Field.HIVE_LOWEST_CELL_POINT_IN}: the solid has no cells in it.
          */
-        public static final double HIVE_SOLID_HEIGHT_IN = 13.0;
+        public static final double HIVE_SOLID_HEIGHT_IN = 16.0;
         /**
          * TUNE (G409 / G417 design guard for a step that is allowed under the HIVE): the clearance, in inches, the robot keeps on BOTH sides to
-         * the foot bars and the leg stubs while it drives along the lane between them. The lane is 40.1 in wide where the stubs narrow it, the
-         * robot 17.80 in, so 3.0 in on each side leaves about 8 in of freedom to steer. It is the same size as the margin around the whole
+         * the foot bars and the leg stubs while it drives along the lane between them. The lane is 37.9 in wide where the stubs narrow it, the
+         * robot 17.62 in, so 3.0 in on each side leaves about 14 in of freedom to steer (the narrowest place is the stubs: the robot is 17.62 in wide, the lane 37.9 in). It is the same size as the margin around the whole
          * footprint on purpose: a robot is never closer to the HIVE under it than beside it.
          */
         public static final double HIVE_LANE_MARGIN_IN = 3.0;
@@ -636,8 +630,13 @@ public final class BioBuzzConstants {
         public static final double IMPLICIT_MOVE_WARN_IN = 3.0;
         /** VERIFY (hive_tags report 6d, 70-75 deg launcher): closest launch-point distance to the cell aim point. */
         public static final double SHOOT_STANDOFF_MIN_IN = 30.0;
-        /** VERIFY (hive_tags report 6d): farthest launch-point distance (the audience wall limits the near side). */
-        public static final double SHOOT_STANDOFF_MAX_IN = 38.0;
+        /**
+         * VERIFY (hive_tags report 6d): farthest launch-point distance (the audience wall limits the near side). With the
+         * MEASURED ball exit (5.38 in behind the center of rotation) a robot with its front on the audience wall and in line
+         * with the HIVE is 39.0 in from the aim point in the model, and that is the shot the team saw work, so the band must
+         * reach it: 39.5 in.
+         */
+        public static final double SHOOT_STANDOFF_MAX_IN = 39.5;
         /** TUNE: standoff used for the nominal pose that is drawn when a SHOOT leaves its pose to the solver. */
         public static final double SHOOT_STANDOFF_NOMINAL_IN = 34.0;
         /** TUNE (hive_tags report 6d: +/-13..17 deg in line): largest aim error of the back toward the cell before a WARN. */
@@ -720,12 +719,16 @@ public final class BioBuzzConstants {
          * perimeter really lies around that point. Used for the 18 in start cube (rule R102).
          */
         public static final double LENGTH_IN = 17.80;
-        /** FIXED (same drawing): overall width, side to side, 452 mm, wheels included. The robot is square, so it fits the 18 in start cube (rule R102) with 0.2 in to spare. */
-        public static final double WIDTH_IN = 17.80;
+        /**
+         * MEASURED (team, 2026-11-13): overall width, side to side, 17.62 in, the outline of the robot as the team measured it
+         * (the goBILDA drawing says 17.80 in). With the length of 17.80 in the robot fits the 18 in start cube of rule R102:
+         * 0.38 in to spare in width, 0.20 in in length.
+         */
+        public static final double WIDTH_IN = 17.62;
 
         // ---- where the perimeter lies around the center of rotation -----------------------------------------
         // The robot's POSITION is the point it spins about (the "center of rotation": for a mecanum robot, about the
-        // middle between the axles). It is NOT the middle of the 17.80 x 17.80 in perimeter, because the intake sticks
+        // middle between the axles). It is NOT the middle of the 17.80 x 17.62 in perimeter, because the intake sticks
         // out in front of the front axle and the back of the robot ends nearer to the rear axle. These four numbers say
         // how far the perimeter is from that point in each direction. Facing the audience wall front-first, the robot's
         // position is FRONT_EXTENT_IN from the wall when the front touches it.
@@ -739,35 +742,43 @@ public final class BioBuzzConstants {
          */
         public static final double FRONT_EXTENT_IN = 9.77;
         /**
-         * VERIFY: distance, in inches, from the center of rotation to the REAR edge of the perimeter (the back lip, where
-         * the ball leaves). 8.03 in from the drawing. See {@link #FRONT_EXTENT_IN}.
+         * MEASURED (team, 2026-11-13): distance, in inches, from the center of rotation to the REAR edge of the perimeter
+         * (the back of the robot frame): 8.03 in. See {@link #FRONT_EXTENT_IN}.
          */
         public static final double REAR_EXTENT_IN = 8.03;
         /**
-         * VERIFY: distance, in inches, from the center of rotation to the LEFT edge of the perimeter (the outer face of
-         * the left mecanum wheels, seen from above, with the robot facing forward). 8.90 in because the drive is symmetric
-         * left to right. Must satisfy {@code LEFT_EXTENT_IN + RIGHT_EXTENT_IN = WIDTH_IN}.
+         * MEASURED (team, 2026-11-13): distance, in inches, from the center of rotation to the LEFT edge of the perimeter (the
+         * outer face of the left mecanum wheel, seen from above, with the robot facing forward). The center of rotation is exactly
+         * half way across, so 17.62 / 2 = 8.81 in. Must satisfy {@code LEFT_EXTENT_IN + RIGHT_EXTENT_IN = WIDTH_IN}.
          */
-        public static final double LEFT_EXTENT_IN = 8.90;
-        /** VERIFY: distance, in inches, from the center of rotation to the RIGHT edge of the perimeter. See {@link #LEFT_EXTENT_IN}. */
-        public static final double RIGHT_EXTENT_IN = 8.90;
-        /** FIXED (same drawing): height of the tallest part, 308 mm. */
-        public static final double HEIGHT_IN = 12.13;
+        public static final double LEFT_EXTENT_IN = 8.81;
+        /** MEASURED (team, 2026-11-13): distance, in inches, from the center of rotation to the RIGHT edge of the perimeter: 8.81 in. See {@link #LEFT_EXTENT_IN}. */
+        public static final double RIGHT_EXTENT_IN = 8.81;
+        /**
+         * VERIFY: height of the tallest part, in inches: about 15 in (team measurement, rounded). The goBILDA drawing says 12.13 in
+         * (308 mm) without the camera, but the Limelight now sits on top and is the tallest part: its lens is 14.25 in above the
+         * floor and its case reaches a little higher. Measure the very top of the Limelight with a tape.
+         */
+        public static final double HEIGHT_IN = 15.0;
         /** FIXED (same drawing): mecanum wheel diameter, 104 mm. */
         public static final double WHEEL_DIAMETER_IN = 4.09;
 
         /**
-         * ADD: where the ball leaves the shooter, measured from the robot's center of rotation. The
-         * shooter fires out the BACK, so forward is NEGATIVE. The starting value, -8.03 in, is DERIVED FROM THE CAD
-         * DRAWING, not measured: the drawing dimensions the launch height at the REAR lip of the robot, so the ball is
-         * assumed to leave at the rear edge of the perimeter, {@link #REAR_EXTENT_IN} behind the center of rotation.
-         * Measure the real exit (from the center of rotation straight back to where the ball leaves) and replace it.
-         * With this value and the robot's front on the audience wall, the ball exit is 17.80 in from that wall, which is
-         * the situation of the measured shot (37.7 in from the aim point).
+         * MEASURED (team, 2026-11-13): where the ball leaves the shooter, measured from the robot's center of rotation. The
+         * shooter fires out the BACK, so forward is NEGATIVE. At the moment the POLLEN stops touching the flywheel, the back
+         * edge of the POLLEN is about 1.25 in in front of the back of the robot frame, so the CENTER of the 2.8 in ball is about
+         * 1.25 + 1.4 = 2.65 in in front of the back, which is {@link #REAR_EXTENT_IN} - 2.65 = 5.38 in BEHIND the center of
+         * rotation: -5.38. (The goBILDA CAD said 6.58 in behind; this is the real robot, which has a different ramp.)
          */
-        public static final double LAUNCH_POINT_FORWARD_IN = -8.03;
-        /** ADD: sideways offset of the exit from the center line (positive = robot's left). */
-        public static final double LAUNCH_POINT_LEFT_IN = 0.0;
+        public static final double LAUNCH_POINT_FORWARD_IN = -5.38;
+        /**
+         * VERIFY: sideways offset of the ball's path from the robot's center line (positive = robot's LEFT, so a ball that
+         * leaves to the right of center is NEGATIVE). MEASURED by the team on 2026-11-13: the middle of the POLLEN is about
+         * 0.16 in to the RIGHT of the center line when it leaves the flywheel, so -0.16. It is a small number: at 38 in range it
+         * turns the aim by about 0.2 degrees, but the robot aims with it, so check it once with a tape (from the center line to the
+         * middle of the ball at the moment it leaves the flywheel).
+         */
+        public static final double LAUNCH_POINT_LEFT_IN = -0.16;
 
         // ---- the two flat intake wheels --------------------------------------------------------------------
         // The intake has two small wheels that lie FLAT (their discs are parallel to the floor, like coins on a table)
@@ -809,11 +820,12 @@ public final class BioBuzzConstants {
         public static final double INTAKE_WHEEL_DIAMETER_IN = 2.8;
 
         /**
-         * VERIFY: height of the ball exit above the floor, used only for the diagnostic ballistics
-         * print-out. 7.89 in is the 200.5 mm launch-deck dimension on the goBILDA side-view drawing;
-         * measure the real exit.
+         * MEASURED (team, 2026-11-13): height of the CENTER of the ball above the floor at the moment it leaves the flywheel,
+         * used only for the diagnostic ballistics print-out: the top edge of the POLLEN is about 7.375 in above the floor and
+         * the ball is 2.8 in across, so the center is 7.375 - 1.4 = 5.975 in. (The goBILDA drawing's 7.89 in is the top of the
+         * rear motors, not the ball.)
          */
-        public static final double LAUNCH_HEIGHT_IN = 7.89;
+        public static final double LAUNCH_HEIGHT_IN = 5.975;
         /**
          * VERIFY: the fixed launch angle above horizontal, about 68.5 degrees (team measurement, 2026-11-13). The manual's
          * geometry needs roughly 67 degrees or more for a good entry into the opening from 38 in. Used only for the
@@ -859,27 +871,24 @@ public final class BioBuzzConstants {
          * ADD: flywheel speed in ticks per second for each horizontal distance from the BALL EXIT to
          * the cell aim point, in inches, sorted by distance. Each row is {distance_in, velocity_tps}.
          *
-         * <p>ONE MEASURED ANCHOR (team, 2026-11-13): with the robot's FRONT pressed against the audience
-         * wall and in line with the HIVE, the ball exit is 37.7 in from the aim point and the POLLEN
-         * passes through the center to slightly ABOVE the center of the opening, at about the manual
-         * launch speed. That is the row {37.7, 1200}. "Slightly high" means the speed that hits dead
-         * center is probably a little lower. The other rows are PLACEHOLDERS that follow a typical
-         * speed-vs-range slope; record the real speed that scores at 3-5 distances with the shooter
-         * tuner and replace them.
+         * <p>ONE ANCHOR, COMPUTED (not measured with a tape): the team saw that with the robot's FRONT pressed against the
+         * audience wall and in line with the HIVE, the POLLEN passes through the center to slightly ABOVE the center of the
+         * opening, at about the manual launch speed, 1200 ticks per second. The distance of that spot was never measured: the
+         * model works it out from the field and the robot. The aim point is 54.156 in from the audience wall, and the ball exit is
+         * {@code Robot.FRONT_EXTENT_IN} + 5.38 in (the measured exit, {@code Robot.LAUNCH_POINT_FORWARD_IN}) = 9.77 + 5.38 = 15.15 in
+         * from that wall, so the range is 54.156 - 15.15 = 39.006 in. That is the row {39.0, 1200}. "Slightly high" means the speed
+         * that hits dead center is probably a little lower. The other two rows are PLACEHOLDERS that follow a typical speed-vs-range
+         * slope; record the real speed that scores at 3-5 distances with the Shooter Tuner and replace them.
          *
-         * <p>THE ANCHOR ROW IS A MEASUREMENT, so it is NOT changed when the field numbers change. But the
-         * model computes the range of that same physical shot from the field: with the official CAD the aim
-         * point is 54.156 in from the audience wall (the old 144 in field said 55.52) and the ball exit is
-         * 17.80 in from the wall, so the model says 36.36 in for the very place where the team measured
-         * 37.7 in: 1.34 in less. Either the tape measured something slightly different, or the ball leaves
-         * the robot farther forward than {@code Robot.LAUNCH_POINT_FORWARD_IN} says (the robot CAD suggests
-         * 6.58 in behind the center of rotation, which would give 37.8 in). On the real robot,
-         * re-measure the distance from the ball exit to the cell opening center with a tape (see
-         * docs/START_HERE.md) before trusting the rows next to the anchor.
+         * <p>BECAUSE THE ANCHOR IS COMPUTED, it is only as good as the numbers it comes from: if the ball really leaves the robot
+         * somewhere else than {@code Robot.LAUNCH_POINT_FORWARD_IN} says (or the field is a little different), the real range at that
+         * spot is different by the same amount. On the real robot, re-measure the distance from the ball exit to the cell opening
+         * center with a tape (see docs/START_HERE.md) and check the row with the Shooter Tuner before trusting the rows next to it.
+         * If the tape says something else, change the range of the row and keep the speed.
          */
         public static final double[][] SHOT_TABLE = {
                 {30.0, 1150.0},
-                {37.7, 1200.0},
+                {39.0, 1200.0},
                 {44.0, 1250.0}};
 
         /** TUNE: Shooter Tuner step sizes: flywheel speed in ticks per second (normal and with the left bumper held)... */
@@ -888,8 +897,8 @@ public final class BioBuzzConstants {
         /** TUNE: ... and the recorded range in inches. */
         public static final double TUNER_RANGE_STEP_IN = 0.5;
         public static final double TUNER_RANGE_BIG_STEP_IN = 2.0;
-        /** TUNE: the range the Shooter Tuner starts at: the measured wall shot. */
-        public static final double TUNER_START_RANGE_IN = 37.7;
+        /** TUNE: the range the Shooter Tuner starts at: the spot where the team saw the shot work (front on the audience wall, in line with the HIVE), as the model computes it. */
+        public static final double TUNER_START_RANGE_IN = 39.0;
 
         /** TUNE: slack on each end of the table when choosing a shooting range, so the planner aims inside it. */
         public static final double RANGE_MARGIN_IN = 1.5;
@@ -978,8 +987,8 @@ public final class BioBuzzConstants {
         public static final double SHOOT_CONE_STEP_DEG = 2.5;
         /** TUNE: resolution of the search over range. */
         public static final double SHOOT_RANGE_STEP_IN = 1.0;
-        /** TUNE: the range the solver prefers when several poses are equally close. 37.7 in is the one measured good shot: robot front against the wall, in line with the HIVE. */
-        public static final double PREFERRED_RANGE_IN = 37.7;
+        /** TUNE: the range the solver prefers when several poses are equally close. 39.0 in is the range of the spot where the team saw a good shot (robot front against the wall, in line with the HIVE), as the model computes it. */
+        public static final double PREFERRED_RANGE_IN = 39.0;
 
         /** TUNE: planning cost of turning the robot, in inches of travel per degree. */
         public static final double PLAN_ROTATION_COST_IN_PER_DEG = 0.15;
@@ -1015,7 +1024,7 @@ public final class BioBuzzConstants {
         public static final double PATH_MIN_LEG_IN = 0.5;
 
         // ---- keeping the whole robot (not just its center) off the walls while it drives ------
-        // The route checker (core/RouteSweep) slides the robot's real 17.8 x 17.8 in outline (not centered on its position) along the route and tests it
+        // The route checker (core/RouteSweep) slides the robot's real 17.80 x 17.62 in outline (not centered on its position) along the route and tests it
         // against the walls, the HIVE frame and the FLOWER plates. It looks at least this often, and more often
         // wherever the robot is close to something.
 
@@ -1190,20 +1199,25 @@ public final class BioBuzzConstants {
         /** VERIFY: true if a positive ty means the tag is ABOVE the crosshair (the docs disagree with themselves). */
         public static final boolean TY_POSITIVE_IS_UP = true;
 
-        /** ADD: where the lens is, measured from the robot's rotation center. It sits on top and behind center, so forward is negative. */
-        public static final double CAMERA_FORWARD_IN = -6.0;
-        /** ADD: sideways offset of the lens from the center line (positive = robot's left). */
+        /**
+         * MEASURED (team, 2026-11-13): where the lens is, measured from the robot's rotation center. It sits on top and behind
+         * center, so forward is negative: the lens center is 4.375 in in front of the back of the robot, which is
+         * 8.03 - 4.375 = 3.655 in behind the center of rotation. The Limelight is mounted UPSIDE DOWN (see the
+         * Limelight setup steps in docs/START_HERE.md: the pipeline must be set to the matching orientation, or the two
+         * signs below must be flipped).
+         */
+        public static final double CAMERA_FORWARD_IN = -3.655;
+        /** MEASURED (team, 2026-11-13): sideways offset of the lens from the center line (positive = robot's left): the lens is centered, 0.0 in. */
         public static final double CAMERA_LEFT_IN = 0.0;
-        /** ADD: height of the lens above the floor. The robot is 12.13 in tall; the camera sits on top. */
-        public static final double CAMERA_HEIGHT_IN = 13.0;
+        /** MEASURED (team, 2026-11-13): height of the center of the lens above the floor: 14.25 in. */
+        public static final double CAMERA_HEIGHT_IN = 14.25;
         /** FIXED by the mounting: the camera looks out the back, 180 degrees from the robot's forward direction. */
         public static final double CAMERA_YAW_DEG = 180.0;
         /**
-         * ADD: how far the camera is tilted UP from level. The tag rows are 35-50 in up and the verified
-         * geometry says the camera needs roughly +30 to +40 degrees to keep them inside its 42 degree
-         * vertical field of view.
+         * MEASURED (team, 2026-11-13): how far the camera is tilted UP from level: about 40 degrees. The tag rows are 35-50 in up
+         * and the camera needs roughly +30 to +40 degrees to keep them inside its 42 degree vertical field of view.
          */
-        public static final double CAMERA_PITCH_UP_DEG = 35.0;
+        public static final double CAMERA_PITCH_UP_DEG = 40.0;
 
         /** FIXED by the setup checklist (docs/START_HERE.md): the AprilTag pipeline is index 0. */
         public static final int PIPELINE_INDEX = 0;
@@ -1335,7 +1349,7 @@ public final class BioBuzzConstants {
          * VERIFY: where a RED robot stands at the start of TeleOp if the pose was not carried over from
          * autonomous (RED frame; BLUE is the half-turn of it): the CENTER of tile C1 (58.924 in from the red
          * wall, 1.0 in from the HIVE axis), robot FRONT pressed against the audience wall, back toward the
-         * HIVE. This is also the one measured good shot position (37.7 in from the aim point). The robot must
+         * HIVE. This is also the spot where the team saw a good shot (39.0 in from the aim point in the model). The robot must
          * really be placed here for odometry to be right. The position is the robot's center of rotation, which is
          * {@link Robot#FRONT_EXTENT_IN} behind the front edge, so the Y value is that distance (the front edge is then
          * exactly on the wall; the start check in ConstantsCheck rejects a value that would put the robot through it).
@@ -1518,7 +1532,7 @@ public final class BioBuzzConstants {
         /** FIXED (CAD): ... and this many inches toward the center along y (so the legs of the two ends converge on the cell axles). */
         public static final double HIVE_LEG_LEAN_Y_PER_Z = 0.4452;
         /**
-         * FIXED (CAD, fitted so that the plan "shadow" of everything below 12.13 in reproduces the measured one to 0.02 in: stub tips at
+         * FIXED (CAD, fitted so that the plan "shadow" of everything below 12.13 in (the height of the robot in the drawing) reproduces the measured one to 0.02 in: stub tips at
          * x 50.61 and y 57.82 / 83.53, in the wall-corner frame): half the width of a leg as seen from above, 0.55 in. The tube is 1.19 x 1.00 in,
          * and a leaning tube looks a little wider from above.
          */
@@ -1632,7 +1646,7 @@ public final class BioBuzzConstants {
         /** Derived (the plate): FLOWER keep-out depth out from the wall, 5.033 in. */
         public static final double FLOWER_KEEPOUT_DEPTH_IN = FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN;
 
-        // ---- the rest of the FLOWER, from the CAD (what a 12.13 in tall robot can meet) ---------------------------------
+        // ---- the rest of the FLOWER, from the CAD (what a robot of about 15 in can meet) ---------------------------------
         // The FLOWER stands on the wall as a stack: the bottom ring on the tile (z 0 to 0.354 in), two supports with the retrieval
         // opening between them (z 0.354 to 3.904), the middle ring (z 3.904 to 5.254), four green pipes (z 4.25 to 21.25) and the
         // top ring (z 20.254 to 21.404, hole 3.99 in), with the backstop 1 in above it. The robot meets only the part below its own
@@ -1662,7 +1676,7 @@ public final class BioBuzzConstants {
 
         /**
          * FIXED (CAD, the black "Field Bracket" that holds the FLOWER to the wall): the bracket sticks out 1.67 in from the wall face ...
-         * It is only 0.4 in tall, at 11.437 to 11.837 in above the tile, which is INSIDE the 12.13 in the robot is tall: a part of
+         * It is only 0.4 in tall, at 11.437 to 11.837 in above the tile, which is INSIDE the 15 in the robot is tall: a part of
          * the robot that is taller than 11.44 in and within 1.67 in of the wall next to a FLOWER can touch it.
          */
         public static final double FLOWER_BRACKET_PROTRUSION_IN = 1.67;
