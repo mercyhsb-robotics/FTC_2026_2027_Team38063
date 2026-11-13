@@ -231,10 +231,13 @@ public final class RouteGallery {
         h.append("A FLOWER is emptied by pressing ONE flat wheel into its bottom POLLEN: the arrow shows that straight press-in and the dotted arrow the straight retreat. ");
         h.append("Times use placeholder speeds that nobody has measured yet, so compare routes with them but do not trust them to the second.</p>\n");
         h.append("<p id=\"tip-rule\" class=\"muted\">How a HIVE tips: ").append(esc(TipModel.explainRule())).append(" Every route says who shoots the first tip: ")
-                .append("<code>").append(esc(FirstTip.SELF.summary(0.0))).append("</code> (our 4 pre-loads are the first tip) or <code>")
+                .append("<code>").append(esc(FirstTip.SELF.summary(0.0))).append("</code> (our pre-loads are the first tip: ")
+                .append(TipModel.firstTipPollen()).append(" of the ").append(BioBuzzConstants.Auto.PRELOAD_POLLEN).append(" tip it) or <code>")
                 .append(esc(FirstTip.PARTNER.summary(BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC)))
-                .append("</code> (the alliance partner's volley is the first tip and our robot goes to the other side). The partner's ")
-                .append(BioBuzzConstants.Auto.TIP_POINTS).append(" points are shown but never counted in the points of our robot.</p>\n");
+                .append("</code> (the alliance partner's volley is the first tip and our robot goes to the other side; the HIVE belongs to the alliance, so the partner's launches count for it). The partner's ")
+                .append(BioBuzzConstants.Auto.TIP_POINTS).append(" points are shown but never counted in the points of our robot. ")
+                .append("The robot goes on after a partner's tip only when its camera has SEEN the tipped cell steady for ")
+                .append(seconds(BioBuzzConstants.Vision.HIVE_STABLE_SEEN_SEC)).append(", never because a time has passed.</p>\n");
         h.append("</header>\n<main>\n");
 
         // ---- summary table
@@ -302,11 +305,14 @@ public final class RouteGallery {
         if (a.partnerTipAssumed()) {
             row(h, "Latest partner tip that works", esc(slackText(a)));
         }
+        if (a.giveUpPlan() != null) {
+            row(h, "If the tip is never confirmed", esc(giveUpText(a)));
+        }
         row(h, "POLLEN", "hold " + BioBuzzConstants.Auto.PRELOAD_POLLEN + " at the start, +" + a.pollenGained() + " taken, -"
                 + a.pollenShot() + " fired, " + a.pollenEnd() + " at the end (balance " + signed(a.pollenBalance()) + ")");
         row(h, "Our HIVE TIPs", Integer.toString(a.tips()) + (a.tips() == 0 ? "" : " (the first needs " + TipModel.firstTipPollen()
-                + " POLLEN into the UP cell, each later one " + TipModel.laterTipPollen() + ")"));
-        row(h, "Ends", "LEAVE " + (a.leave() ? "yes" : "no") + ", PARK " + (a.park() ? "yes, " + inches(a.parkOverlapIn()) + " inside the LOADING ZONE" : "no")
+                + " POLLEN into the UP cell, each later one " + TipModel.laterTipPollen() + "; " + esc(spareText(a)) + ")"));
+        row(h, "Ends", "LEAVE " + (a.leave() ? "yes" : "no" + esc(leaveLostText(a))) + ", PARK " + (a.park() ? "yes, " + inches(a.parkOverlapIn()) + " inside the LOADING ZONE" : "no")
                 + ", at " + esc(pose(a.endPose())));
         row(h, "Validator", statusHtml(e));
         h.append("</table>\n");
@@ -323,6 +329,11 @@ public final class RouteGallery {
                     .append(oneDecimal(info.startSec)).append(" to ").append(oneDecimal(info.endSec())).append(" s</span>");
             if (info.step instanceof Step.WaitForTip) {
                 h.append("<div class=\"note waitnote\">").append(esc(waitText(a, info))).append("</div>");
+            }
+            if (info.confirmWaitSec > 0.0) {
+                h.append("<div class=\"note confirmnote\">").append(esc("The robot stands here for " + seconds(info.confirmWaitSec)
+                        + " until its camera has seen the cell that came up with its own tip steady (the settle time): a cell is shot at only after the"
+                        + " camera has confirmed it, never because a time has passed, and the volley is skipped if the camera cannot.")).append("</div>");
             }
             if (!info.step.note().isEmpty()) {
                 h.append("<div class=\"note\">").append(esc(info.step.note())).append("</div>");
@@ -356,7 +367,9 @@ public final class RouteGallery {
                 h.append("<li class=\"tipline partner\">The partner's assumed tip at ").append(seconds(tip.timeSec)).append(": the ")
                         .append(tip.releasingSide).append(" cell tips down and spills, the ").append(tip.newUpSide)
                         .append(" cell comes up with no NECTAR in it, so our robot needs ").append(TipModel.laterTipPollen())
-                        .append(" POLLEN there for the next tip. These ").append(BioBuzzConstants.Auto.TIP_POINTS)
+                        .append(" POLLEN there for the next tip (plan ").append(TipModel.planningPollen(0))
+                        .append(": a real field drifts). The robot sees it confirmed ").append(seconds(a.tipSettleSec()))
+                        .append(" after the tip, at ").append(seconds(a.partnerTipConfirmedSec())).append(". These ").append(BioBuzzConstants.Auto.TIP_POINTS)
                         .append(" points are the alliance's, not ours.</li>\n");
             }
         }
@@ -374,10 +387,8 @@ public final class RouteGallery {
             h.append("<li class=\"tipline volley\" data-step=\"").append(info.index + 1).append("\">Step ").append(info.index + 1)
                     .append(": ");
             if (info.targetWasUp) {
-                h.append(esc(TipModel.explainVolley(info.nectarInCellBefore, info.pollenInCellBefore, count)));
-                if (info.firedAfterTip > 0) {
-                    h.append("; the last ").append(info.firedAfterTip).append(" POLLEN would go into a cell that is already tipping down");
-                }
+                h.append(esc(TipModel.explainVolley(info.nectarInCellBefore, info.pollenInCellBefore, count,
+                        !((Step.Shoot) info.step).hasFixedSeconds())));
             } else {
                 h.append("fires ").append(count).append(" POLLEN at the ").append(info.targetSide)
                         .append(" cell, which faces down when they leave, so they count for nothing");
@@ -438,6 +449,49 @@ public final class RouteGallery {
         String d = info.step.describe();
         String kind = info.step.kind().name();
         return d.startsWith(kind + " ") ? d.substring(kind.length() + 1) : d;
+    }
+
+    /**
+     * Why LEAVE is lost, in words: the robot ends too close to a wall. LEAVE is judged at the END of AUTO and any touch of any
+     * perimeter wall loses it, also the wall inside the LOADING ZONE (FIRST's Q&A QA21); a robot that parks there touching the wall
+     * keeps its PARK.
+     */
+    private static String leaveLostText(RouteAnalysis a) {
+        return " (the robot ends " + inches(Math.max(0.0, a.endWallGapIn())) + " from the " + a.endNearestWall() + "; LEAVE needs "
+                + inches(BioBuzzConstants.Auto.LEAVE_WALL_MARGIN_IN) + " off every wall at the end of AUTO, and touching any wall loses it, the one in the LOADING ZONE too: QA21)";
+    }
+
+    /**
+     * How much spare the route's own tips have, in words: the smallest spare of its tipping volleys. "no spare" is the case
+     * the validator WARNs about (a field that needs one more POLLEN than FIRST's calibration would not tip).
+     */
+    private static String spareText(RouteAnalysis a) {
+        int spare = a.minimumTipSpare();
+        if (spare < 0) {
+            return "no tip, so no spare";
+        }
+        return spare == 0 ? "NO spare: exactly the minimum, a field that needs one more POLLEN would not tip"
+                : spare + " POLLEN to spare, so a field that needs " + spare + " more still tips";
+    }
+
+    /**
+     * What the robot does when the camera never confirms the tip a volley depends on (the partner is late or never tips, or the
+     * camera is dead, missing or on the wrong pipeline): it waits until its give-up time, leaves the tip-dependent volleys out ("no
+     * camera, no shot") and carries on, which should still earn the safe points (LEAVE, PARK).
+     */
+    private static String giveUpText(RouteAnalysis a) {
+        RouteAnalysis g = a.giveUpPlan();
+        int volleys = a.tipDependentSteps().size();
+        String wait = "does not wait";
+        for (RouteAnalysis.StepInfo info : a.steps()) {
+            if (info.step instanceof Step.WaitForTip && a.partnerTipAssumed()) {
+                wait = "waits until " + seconds(a.effectiveGiveUpSec(info));
+                break;
+            }
+        }
+        return "the robot " + wait + ", leaves " + volleys + " volley" + (volleys == 1 ? "" : "s") + " out (no camera, no shot) and carries on: it ends at "
+                + pose(g.endPose()) + " after " + seconds(g.totalSeconds()) + " with LEAVE " + (g.leave() ? "yes" : "no") + ", PARK "
+                + (g.park() ? "yes" : "no") + ": " + g.points() + " points";
     }
 
     /** Short: the latest partner tip that still works, for the summary table. */

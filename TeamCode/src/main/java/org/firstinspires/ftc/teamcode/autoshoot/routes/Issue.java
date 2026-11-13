@@ -41,10 +41,14 @@ public final class Issue {
         SHOOT_TARGET("G417", "shoot at an UP cell"),
         /** 10.5.4: PARK means partly inside the own LOADING ZONE. */
         PARK_ZONE("10.5.4", "PARK inside the LOADING ZONE"),
+        /** 10.5.4 and Q&A QA21: LEAVE is judged at the end of AUTO and is lost by touching any perimeter wall, also the one in the LOADING ZONE. */
+        LEAVE_QA21("10.5.4/QA21", "LEAVE needs the robot off every wall at the end"),
         /** G409: do not catch or deflect what a tipped HIVE releases. */
         SPILL_G409("G409", "stay clear of the cell that tips"),
         /** Design rule: a route that says who shoots the first tip must be consistent with it. */
         TIP_ASSUMPTION("-", "first-tip assumption"),
+        /** FIRST's calibration and Q&A QA46: a HIVE drifts, so a route plans one POLLEN more than the minimum that tips a cell. */
+        TIP_MARGIN("QA46", "plan a spare POLLEN for a HIVE that drifts"),
         /** Design rule: an explicit pose should be where the route already is. */
         IMPLICIT_MOVE("-", "pose reached by an unplanned move");
 

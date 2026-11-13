@@ -63,14 +63,41 @@ public final class RouteAnalysis {
         /** SHOOT that tipped the HIVE: route time in seconds of the POLLEN that tipped it; NaN otherwise. */
         public final double tipSec;
         /**
-         * SHOOT that tipped the HIVE: POLLEN of the same volley that are still fired AFTER the tip, i.e. into a
-         * cell that is already tipping down (0 when the last POLLEN of the volley is the one that tips).
+         * SHOOT that tipped the HIVE: POLLEN of the same volley that are still launched AFTER the tip, i.e. into a cell that
+         * is already tipping down. A volley that is gated by the camera (the normal one) stops at the tip and keeps the rest,
+         * so this is 0 for it; only a TIMED volley (an old OpMode that feeds for a fixed time) cannot stop and fires them
+         * all. 0 when the last POLLEN of the volley is the one that tips.
          */
         public final int firedAfterTip;
+        /**
+         * SHOOT that tipped the HIVE: how many POLLEN of this volley the cell needed (the one that tips it is the
+         * {@code tipNeeded}-th); 0 for a volley that did not tip. The POLLEN of earlier volleys into the same cell count.
+         */
+        public final int tipNeeded;
+        /**
+         * SHOOT that tipped the HIVE: how many POLLEN the volley plans beyond what the cell needed, the route's SPARE (a
+         * field that is stiffer by that many POLLEN still tips). The camera-gated volley keeps the spare in the robot. 0
+         * means the plan has exactly the minimum; 0 also for a volley that did not tip.
+         */
+        public final int tipSpare;
         /** SHOOT: NECTAR sitting in the targeted cell when the volley starts (3 in the starting UP cell, else 0). */
         public final int nectarInCellBefore;
         /** SHOOT: POLLEN of this route that are already in the targeted cell when the volley starts (0 for a cell that is DOWN). */
         public final int pollenInCellBefore;
+        /**
+         * SHOOT: seconds the robot stands at its pose before the first POLLEN leaves, waiting for its camera to confirm that OUR OWN
+         * earlier tip is complete (the camera must see the cell that came up steady for the settle time, {@code RouteAnalysis.tipSettleSec()});
+         * 0 if the robot was busy long enough anyway, or if the cell did not come up with a tip of ours.
+         */
+        public final double confirmWaitSec;
+        /**
+         * SHOOT: true if this volley goes into a cell that is UP only because the HIVE has tipped (ours or the partner's), or that
+         * will come up with the partner's assumed tip. On the robot such a volley needs the CAMERA to confirm the tip first and is
+         * skipped when the camera cannot ({@link #giveUpPlan()}); a volley at the cell that is UP at the start is not tip-dependent.
+         */
+        public final boolean tipDependent;
+        /** True in a {@link #giveUpPlan()} for a volley that the robot skips because the tip it depends on is never confirmed. */
+        public final boolean skipped;
         /**
          * WAIT_FOR_TIP: the route time in seconds at which the partner's tip is ASSUMED to happen (it is only a planning
          * guess: the robot goes on when its camera sees the tip); NaN when there is no tip to wait for (a route that
@@ -90,7 +117,7 @@ public final class RouteAnalysis {
                  Side targetSide, boolean targetWasUp, Pose2 shootPose, boolean shootPoseIsNominal, boolean tipped,
                  int pollenInCellAfter, String sourceName, int sourceRemainingBefore, boolean sourceOffLimits,
                  double launchSec, double tipSec, int firedAfterTip, int nectarInCellBefore, double tipWaitSec,
-                 int pollenInCellBefore) {
+                 int pollenInCellBefore, int tipNeeded, int tipSpare, double confirmWaitSec, boolean tipDependent, boolean skipped) {
             this.index = index;
             this.step = step;
             this.from = from;
@@ -115,6 +142,11 @@ public final class RouteAnalysis {
             this.launchSec = launchSec;
             this.tipSec = tipSec;
             this.firedAfterTip = firedAfterTip;
+            this.tipNeeded = tipNeeded;
+            this.tipSpare = tipSpare;
+            this.confirmWaitSec = confirmWaitSec;
+            this.tipDependent = tipDependent;
+            this.skipped = skipped;
             this.nectarInCellBefore = nectarInCellBefore;
             this.tipWaitSec = tipWaitSec;
             this.pollenInCellBefore = pollenInCellBefore;
@@ -159,6 +191,8 @@ public final class RouteAnalysis {
         final double partnerSec;
         boolean partnerPending;
         boolean partnerVoided;
+        /** Route time at which the camera has confirmed OUR latest tip (its time plus the settle time); NaN if we have not tipped it. */
+        double ownConfirmedSec = Double.NaN;
         final List<TipEvent> events = new ArrayList<TipEvent>();
 
         Hive(Side up, double partnerSec) {
@@ -173,6 +207,7 @@ public final class RouteAnalysis {
                 events.add(new TipEvent(partnerSec, up, up.opposite(), true, -1));
                 flip();
                 partnerPending = false;
+                ownConfirmedSec = Double.NaN;      // the partner's tip is confirmed by a WAIT_FOR_TIP, not by us
             }
         }
 
@@ -198,6 +233,11 @@ public final class RouteAnalysis {
     private final boolean leave;
     private final boolean park;
     private final double parkOverlapIn;
+    private final double endWallGapIn;
+    private final String endNearestWall;
+    /** The plan for "the tip is never confirmed", built the first time it is asked for (see {@link #giveUpPlan()}). */
+    private RouteAnalysis giveUp;
+    private boolean giveUpBuilt;
 
     private RouteAnalysis(AutoRoute route, AllianceField field, TimingModel timing, List<StepInfo> infos, double totalSeconds,
                           int pollenGained, int pollenShot, int tips, Hive hive, double partnerTipSec) {
@@ -219,6 +259,16 @@ public final class RouteAnalysis {
         double m = BioBuzzConstants.Auto.LEAVE_WALL_MARGIN_IN;
         double s = field.fieldRect().maxX;
         this.leave = b.minX >= m && b.minY >= m && b.maxX <= s - m && b.maxY <= s - m;
+        // how far the robot's edge is from each wall: the red (left) wall, the blue (right) wall, the audience wall, the rear wall
+        double[] gaps = {b.minX, s - b.maxX, b.minY, s - b.maxY};
+        String[] walls = {"red wall (x = 0)", "blue wall (x = " + String.format(java.util.Locale.ROOT, "%.1f", s) + ")", "audience wall (y = 0)",
+                "rear wall (y = " + String.format(java.util.Locale.ROOT, "%.1f", s) + ")"};
+        int nearest = 0;
+        for (int i = 1; i < gaps.length; i++) {
+            nearest = gaps[i] < gaps[nearest] ? i : nearest;
+        }
+        this.endWallGapIn = gaps[nearest];
+        this.endNearestWall = walls[nearest];
         Rect clipped = fp.clippedBounds(field.ownLoadingZone());
         this.park = clipped != null;
         this.parkOverlapIn = clipped == null ? 0.0 : Math.min(clipped.maxX - clipped.minX, clipped.maxY - clipped.minY);
@@ -243,6 +293,16 @@ public final class RouteAnalysis {
     }
 
     private static RouteAnalysis of(AutoRoute route, FieldModel model, TimingModel timing, double partnerTipSec) {
+        return play(route, model, timing, partnerTipSec, null, null);
+    }
+
+    /**
+     * Plays the route through. With {@code skip == null} that is the plan. With {@code skip} (and {@code waitUntil}) it is the
+     * plan for "the tip is never confirmed": a step with {@code skip[i]} is a volley the robot leaves out, a WAIT_FOR_TIP lasts until
+     * {@code waitUntil[i]} on the route clock (its give-up time), and an INTAKE takes only what fits in the robot (it stops at 4, G407).
+     */
+    private static RouteAnalysis play(AutoRoute route, FieldModel model, TimingModel timing, double partnerTipSec, boolean[] skip,
+                                      double[] waitUntil) {
         Alliance alliance = route.alliance();
         AllianceField field = new AllianceField(model, alliance);
         List<StepInfo> out = new ArrayList<StepInfo>();
@@ -267,6 +327,12 @@ public final class RouteAnalysis {
         for (int i = 0; i < route.size(); i++) {
             hive.advanceTo(t);      // the partner's tip happens when its time comes, whatever this robot is doing
             Step step = route.step(i);
+            if (skip != null && skip[i]) {
+                // a volley that needs a tip the robot never confirms: it stays where it is and goes on with the next step
+                out.add(new StepInfo(i, step, pose, pose, null, null, t, 0.0, held, held, hive.up, hive.up, null, false, null, false,
+                        false, hive.pollen, null, -1, false, Double.NaN, Double.NaN, 0, 0, Double.NaN, 0, 0, 0, 0.0, true, true));
+                continue;
+            }
             Pose2 from = pose;
             Pose2 to = pose;
             DrivePath path = null;
@@ -285,6 +351,10 @@ public final class RouteAnalysis {
             double launchSec = Double.NaN;
             double tipSec = Double.NaN;
             int firedAfterTip = 0;
+            int tipNeeded = 0;
+            int tipSpare = 0;
+            double confirmWait = 0.0;
+            boolean tipDependent = false;
             int nectarBefore = 0;
             int pollenBeforeInCell = 0;
             double tipWaitSec = Double.NaN;
@@ -309,8 +379,10 @@ public final class RouteAnalysis {
                     duration = (approach == null ? 0.0 : timing.moveSeconds(from, in.robotPose()))
                             + (press == null ? timing.intakeSeconds(in) : timing.flowerSeconds(in, press));
                     to = press == null ? in.robotPose() : press.retreat;
-                    held += in.expectedCount();
-                    gained += in.expectedCount();
+                    // in the give-up plan a volley was left out, so the robot may hold more than planned: it stops taking at 4 (G407)
+                    int taken = skip == null ? in.expectedCount() : Math.min(in.expectedCount(), Math.max(0, BioBuzzConstants.Auto.POLLEN_CAPACITY - held));
+                    held += taken;
+                    gained += taken;
                     switch (in.source()) {
                         case FLOWER: {
                             int f = field.nearestFlower(in.target());
@@ -354,29 +426,49 @@ public final class RouteAnalysis {
                     approach = approachOrNull(from, to);
                     double approachSec = approach == null ? 0.0 : timing.moveSeconds(from, to);
                     double shootSec = timing.shootSeconds(sh);
-                    duration = approachSec + shootSec;
                     launchSec = t + approachSec;
                     // Whether that cell is still UP when the first POLLEN leaves decides if the launch is legal (G417):
                     // the partner's tip may happen while the robot is still driving to the pose.
                     hive.advanceTo(launchSec);
+                    // A cell that came up with OUR own tip is shot at only after the camera has seen it steady for the settle time,
+                    // never because a time has passed: the robot stands at its pose until then.
+                    if (targetSide == hive.up && !Double.isNaN(hive.ownConfirmedSec) && launchSec < hive.ownConfirmedSec) {
+                        confirmWait = hive.ownConfirmedSec - launchSec;
+                        launchSec = hive.ownConfirmedSec;
+                        hive.advanceTo(launchSec);
+                    }
                     targetWasUp = targetSide == hive.up;
+                    // The volley needs the camera to confirm a tip when its cell is up only because the HIVE has tipped, or is the
+                    // one that comes up with the partner's tip that is still to come.
+                    tipDependent = (targetWasUp && !hive.events.isEmpty()) || (hive.partnerPending && targetSide == hive.up.opposite());
                     nectarBefore = targetWasUp ? hive.nectar : 0;
                     pollenBeforeInCell = targetWasUp ? hive.pollen : 0;
-                    held -= sh.count();
-                    shot += sh.count();
+                    int fired = sh.count();
                     if (targetWasUp) {
                         // How many POLLEN of THIS volley does the cell need? (see TipModel for the arithmetic.) At
                         // least 1: a cell cannot tip before something is launched into it.
                         int needed = Math.max(1, TipModel.pollenStillNeeded(hive.nectar, hive.pollen));
-                        // The POLLEN leave one every timePerShot; the tip happens when the needed one lands.
-                        double wouldTipAt = launchSec + shootSec * needed / sh.count();
+                        // The POLLEN leave one every timePerShot after the aim and spin-up; the tip happens when the
+                        // needed one lands.
+                        double wouldTipAt = launchSec + timing.shootSeconds(sh, needed);
                         boolean partnerFirst = hive.partnerPending && hive.partnerSec <= wouldTipAt;
                         if (sh.count() >= needed && !partnerFirst) {
                             tipped = true;
                             tips++;
                             tipSec = wouldTipAt;
-                            firedAfterTip = sh.count() - needed;
+                            tipNeeded = needed;
+                            tipSpare = sh.count() - needed;
+                            if (sh.hasFixedSeconds()) {
+                                // A timed volley cannot stop: it goes on launching into the cell that is tipping down.
+                                firedAfterTip = tipSpare;
+                            } else {
+                                // A camera-gated volley stops the moment the camera sees the tip (the cell's tags vanish and
+                                // the feeder pauses, G417), so only the needed POLLEN leave and the spare stays in the robot.
+                                fired = needed;
+                                shootSec = timing.shootSeconds(sh, needed);
+                            }
                             hive.events.add(new TipEvent(tipSec, hive.up, hive.up.opposite(), false, i));
+                            hive.ownConfirmedSec = tipSec + timing.tipSettleSec();
                             if (hive.partnerPending) {
                                 // we tipped the HIVE before the partner did: the partner's tip is no longer coming
                                 hive.partnerPending = false;
@@ -387,6 +479,9 @@ public final class RouteAnalysis {
                             hive.pollen += sh.count();
                         }
                     }
+                    duration = approachSec + confirmWait + shootSec;
+                    held -= fired;
+                    shot += fired;
                     break;
                 }
                 case WAIT:
@@ -397,6 +492,10 @@ public final class RouteAnalysis {
                     // already and the wait takes no time.
                     tipWaitSec = hive.partnerPending ? hive.partnerSec : Double.NaN;
                     duration = timing.waitForTipSeconds(t, tipWaitSec, ((Step.WaitForTip) step).giveUpSec());
+                    if (waitUntil != null && !Double.isNaN(waitUntil[i])) {
+                        // the tip never comes: the robot waits until its deadline and then goes on
+                        duration = Math.max(0.0, waitUntil[i] - t);
+                    }
                     break;
                 }
                 case PARK: {
@@ -412,7 +511,8 @@ public final class RouteAnalysis {
             hive.advanceTo(t + duration);
             out.add(new StepInfo(i, step, from, to, path, approach, t, duration, heldBefore, held, upBefore, hive.up,
                     targetSide, targetWasUp, shootPose, nominal, tipped, hive.pollen, sourceName, sourceLeft, offLimits,
-                    launchSec, tipSec, firedAfterTip, nectarBefore, tipWaitSec, pollenBeforeInCell));
+                    launchSec, tipSec, firedAfterTip, nectarBefore, tipWaitSec, pollenBeforeInCell, tipNeeded, tipSpare, confirmWait,
+                    tipDependent, false));
             t += duration;
             pose = to;
         }
@@ -533,11 +633,27 @@ public final class RouteAnalysis {
 
     /**
      * Number of HIVE TIPs the route's own volleys cause (the alliance partner's assumed tip is NOT among them, see
-     * {@link #partnerTips()}). A cell tips by the weighted rule of {@link TipModel}: the first tip needs one volley of
-     * 4 POLLEN (the 3 staged NECTAR help), every later tip needs 8 POLLEN into the cell that came up.
+     * {@link #partnerTips()}). A cell tips by the rule of {@link TipModel} (FIRST's calibration): the first tip needs 3
+     * POLLEN (the 3 staged NECTAR count as 5 POLLEN-equivalents), every later tip needs 8 POLLEN into the cell that came up.
      */
     public int tips() {
         return tips;
+    }
+
+    /**
+     * The smallest spare of the route's own tips: for every volley that tips the HIVE, how many POLLEN it plans beyond the
+     * minimum ({@link StepInfo#tipSpare}); the smallest of them, because the route is only as safe as its tightest tip.
+     * 0 means a tip with exactly the minimum (a field that needs one more POLLEN would not tip, the validator WARNs); -1
+     * if the route tips nothing itself.
+     */
+    public int minimumTipSpare() {
+        int smallest = -1;
+        for (StepInfo info : infos) {
+            if (info.tipped && (smallest < 0 || info.tipSpare < smallest)) {
+                smallest = info.tipSpare;
+            }
+        }
+        return smallest;
     }
 
     /**
@@ -558,9 +674,82 @@ public final class RouteAnalysis {
         return partnerTipSec;
     }
 
+    /**
+     * How long, in seconds, the camera must see the tipped cell's tags steadily before the robot calls the HIVE FULLY tipped
+     * ({@code Vision.HIVE_STABLE_SEEN_SEC}). A tip is complete only when the damper touches the frame, and launching at a
+     * HIVE that is still rocking can spoil it (G417), so the robot goes on this long AFTER the tip, never at it.
+     */
+    public double tipSettleSec() {
+        return timing.tipSettleSec();
+    }
+
+    /**
+     * Route time in seconds at which the robot would be SURE the partner's tip is done: the assumed tip plus the settle
+     * time. This, not the tip itself, is when a WAIT_FOR_TIP ends and the first volley at the cell that comes up may start.
+     * NaN if the route assumes SELF.
+     */
+    public double partnerTipConfirmedSec() {
+        return Double.isNaN(partnerTipSec) ? Double.NaN : timing.confirmedAtSec(partnerTipSec);
+    }
+
     /** The last moment, on the route clock, by which the route must be over: the AUTO limit minus the safety margin. */
     public static double timeBudgetSec() {
         return BioBuzzConstants.Auto.AUTO_DURATION_SEC - BioBuzzConstants.Auto.TIME_SAFETY_MARGIN_SEC;
+    }
+
+    /**
+     * The steps (0-based indexes) that are volleys which need the camera to confirm a tip first: a SHOOT at the cell that is UP only
+     * because the HIVE has tipped (the partner's assumed tip or one of ours), or at the cell that comes up with the partner's tip.
+     * On the robot each of them waits for the camera to see the cell UP and steady, and is skipped when the camera cannot.
+     */
+    public List<Integer> tipDependentSteps() {
+        List<Integer> out = new ArrayList<Integer>();
+        for (StepInfo info : infos) {
+            if (info.step instanceof Step.Shoot && info.tipDependent) {
+                out.add(info.index);
+            }
+        }
+        return out;
+    }
+
+    /** True if some volley of the route needs the camera to confirm a tip first ({@link #tipDependentSteps()} is not empty). */
+    public boolean dependsOnTipConfirmation() {
+        return !tipDependentSteps().isEmpty();
+    }
+
+    /**
+     * WAIT_FOR_TIP: the moment on the route clock at which the robot really stops waiting if the tip has not been confirmed: the
+     * give-up time of the step, or the latest time the rest of the route allows ({@link #latestGiveUpSec}) if that is earlier. The
+     * robot skips the tip-dependent volleys then and goes on with the safe steps (LEAVE, PARK). NaN for any other step.
+     */
+    public double effectiveGiveUpSec(StepInfo wait) {
+        if (!(wait.step instanceof Step.WaitForTip)) {
+            return Double.NaN;
+        }
+        return Math.min(((Step.WaitForTip) wait.step).giveUpSec(), latestGiveUpSec(wait));
+    }
+
+    /**
+     * What the route does when the tip it depends on is NEVER confirmed (the partner is too late or never tips, or the camera is dead,
+     * missing or on the wrong pipeline): every WAIT_FOR_TIP waits until {@link #effectiveGiveUpSec}, every tip-dependent volley is left
+     * out ("no camera, no shot"), and the robot carries on with the other steps (an INTAKE takes only what fits in the robot, G407),
+     * which should end with the safe steps (LEAVE, PARK). It is a worst case in time: a robot that knows its camera is dead at the
+     * start would not wait. {@code null} if no volley needs a confirmed tip.
+     */
+    public RouteAnalysis giveUpPlan() {
+        if (!giveUpBuilt) {
+            giveUpBuilt = true;
+            boolean[] skip = new boolean[infos.size()];
+            double[] waitUntil = new double[infos.size()];
+            boolean any = false;
+            for (StepInfo info : infos) {
+                skip[info.index] = info.step instanceof Step.Shoot && info.tipDependent;
+                any |= skip[info.index];
+                waitUntil[info.index] = partnerTipAssumed() ? effectiveGiveUpSec(info) : Double.NaN;
+            }
+            giveUp = any ? play(route, field.model(), timing, Double.NaN, skip, waitUntil) : null;
+        }
+        return giveUp;
     }
 
     /**
@@ -581,9 +770,10 @@ public final class RouteAnalysis {
      * volleys included) still ends inside {@link #timeBudgetSec()}. It is how much a slow partner can be tolerated.
      *
      * <p>Why a formula and not a search: the steps after a WAIT_FOR_TIP take the same time whenever the tip comes, and
-     * the wait ends at the tip (or at its give-up time), so a tip at T ends the route at {@code max(wait start, T) +
-     * the time of the rest}. That is within the budget until T = budget - rest, and the robot gives up at the
-     * deadline of the wait. The smaller of the two is the answer.
+     * the wait ends when the camera has seen the tip steadily for the settle time ({@code RouteAnalysis.tipSettleSec()}) or at its
+     * give-up time, so a tip at T ends the route at {@code max(wait start, T + settle) + the time of the rest}. That is
+     * within the budget until T + settle = budget - rest, and the robot gives up at the deadline of the wait. The
+     * smaller of the two, minus the settle time, is the answer.
      *
      * <p>{@code +infinity}: the route does not depend on the partner's tip at all (no volley at the cell that comes up,
      * no wait for it), or our own volley tipped the HIVE first. NaN: the route does not assume a partner tip. A route
@@ -614,10 +804,10 @@ public final class RouteAnalysis {
             }
         }
         if (wait == null) {
-            return dependent == null ? Double.POSITIVE_INFINITY : dependent.launchSec;
+            return dependent == null ? Double.POSITIVE_INFINITY : dependent.launchSec - timing.tipSettleSec();
         }
         double giveUp = ((Step.WaitForTip) wait.step).giveUpSec();
-        return Math.min(giveUp, latestGiveUpSec(wait));
+        return Math.min(giveUp, latestGiveUpSec(wait)) - timing.tipSettleSec();
     }
 
     /**
@@ -649,9 +839,29 @@ public final class RouteAnalysis {
         return n;
     }
 
-    /** LEAVE: the whole robot ends off every wall by the margin. */
+    /**
+     * LEAVE: the whole robot ends off every wall by {@code Auto.LEAVE_WALL_MARGIN_IN}. The manual (10.5.4) and FIRST's Q&amp;A QA21
+     * judge LEAVE at the END of AUTO: a robot that touches ANY perimeter wall then loses it, also the wall inside the LOADING
+     * ZONE. A robot that parks in the LOADING ZONE touching its wall keeps its PARK ({@link #park()}) but not its LEAVE. Only the
+     * robot counts: a POLLEN squeezed between the robot and the wall does not make the robot "touch" it (QA47), so no POLLEN is
+     * looked at here. (The manual does not say whether touching a FLOWER or the HIVE frame counts as touching "the wall"; they are
+     * not the perimeter wall, so they do not.)
+     */
     public boolean leave() {
         return leave;
+    }
+
+    /**
+     * How far, in inches, the robot's footprint is from the NEAREST perimeter wall when the route ends: 0 means touching, a negative
+     * number means through the wall. LEAVE needs at least {@code Auto.LEAVE_WALL_MARGIN_IN}.
+     */
+    public double endWallGapIn() {
+        return endWallGapIn;
+    }
+
+    /** Which wall {@link #endWallGapIn()} is measured to, in words: "red wall (x = 0)", "audience wall (y = 0)" and so on. */
+    public String endNearestWall() {
+        return endNearestWall;
     }
 
     /** PARK: the robot ends overlapping the own LOADING ZONE. */
