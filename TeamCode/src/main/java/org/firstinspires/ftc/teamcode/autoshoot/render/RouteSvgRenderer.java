@@ -11,10 +11,12 @@ import java.util.Set;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Alliance;
 import org.firstinspires.ftc.teamcode.autoshoot.core.CellSpec;
+import org.firstinspires.ftc.teamcode.autoshoot.core.ConvexPolygon;
 import org.firstinspires.ftc.teamcode.autoshoot.core.IntakeWheel;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Pose2;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Rect;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Side;
+import org.firstinspires.ftc.teamcode.autoshoot.core.TileGrid;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.AllianceField;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.DrivePath;
@@ -30,7 +32,7 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.Step;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.StepKind;
 
 /**
- * Draws an {@link AutoRoute} as a standalone SVG: a top view of the whole 144 x 144 in field with the
+ * Draws an {@link AutoRoute} as a standalone SVG: a top view of the whole 141.348 x 141.348 in field with the
  * AUDIENCE at the BOTTOM and the red alliance on the LEFT (the same picture as the manual's figures
  * and the Pedro frame), the route in the alliance's ink colour, a legend, the estimated time, POLLEN
  * balance and points, and the validator's findings.
@@ -211,7 +213,8 @@ public final class RouteSvgRenderer {
                     "font-family", FONT);
             w.element("title", route.title() + " - " + alliance + " alliance", "id", "svg-title");
             StringBuilder d = new StringBuilder();
-            d.append("Top view of the 144 by 144 inch BIOBUZZ field, audience at the bottom, red alliance on the left. ");
+            d.append("Top view of the ").append(n(f.model().size())).append(" by ").append(n(f.model().size()))
+                    .append(" inch BIOBUZZ field, audience at the bottom, red alliance on the left. ");
             d.append("Route ").append(route.id()).append(" for the ").append(alliance).append(" alliance, starting in tile ")
                     .append(route.startTile()).append(", with ").append(route.size()).append(" steps: ");
             for (int i = 0; i < route.size(); i++) {
@@ -292,11 +295,14 @@ public final class RouteSvgRenderer {
             areaLabel("RED ALLIANCE AREA", sx(-shown / 2.0), sy((yMin + yMax) / 2.0), BioBuzzConstants.Auto.RENDER_INK_RED);
             areaLabel("BLUE ALLIANCE AREA", sx(size + shown / 2.0), sy((yMin + yMax) / 2.0), BioBuzzConstants.Auto.RENDER_INK_BLUE);
 
-            for (int col = 0; col < 6; col++) {
-                for (int row = 0; row < 6; row++) {
+            // The tiles are laid with a 23.5 in pitch and the two outer rows and columns run to the walls (see TileGrid), so every
+            // tile is drawn between its own two seams, not as a 24 in square.
+            for (int col = 0; col < TileGrid.count(); col++) {
+                for (int row = 0; row < TileGrid.count(); row++) {
                     boolean light = (col + row) % 2 == 0;
-                    w.empty("rect", "class", "tile", "data-tile", "" + (char) ('A' + col) + (row + 1), "x", n(sx(24.0 * col)),
-                            "y", n(sy(24.0 * (row + 1))), "width", n(len(24)), "height", n(len(24)), "fill",
+                    Rect tile = TileGrid.tile(col, row);
+                    w.empty("rect", "class", "tile", "data-tile", TileGrid.name(col, row), "x", n(sx(tile.minX)),
+                            "y", n(sy(tile.maxY)), "width", n(len(tile.maxX - tile.minX)), "height", n(len(tile.maxY - tile.minY)), "fill",
                             light ? BioBuzzConstants.Auto.RENDER_TILE_LIGHT : BioBuzzConstants.Auto.RENDER_TILE_DARK);
                 }
             }
@@ -317,12 +323,12 @@ public final class RouteSvgRenderer {
             double half = textWidth(opponent, 9.0) / 2.0;
             labelBoxes.add(new double[] {labelX - 10.0, labelY - half, labelX + 3.0, labelY + half});   // route labels keep clear of it
             // tile labels: columns A-F along the bottom, rows 1-6 along the left
-            for (int col = 0; col < 6; col++) {
-                w.element("text", String.valueOf((char) ('A' + col)), "class", "tile-label", "x", n(sx(24.0 * col + 12)), "y",
+            for (int col = 0; col < TileGrid.count(); col++) {
+                w.element("text", String.valueOf((char) ('A' + col)), "class", "tile-label", "x", n(sx(TileGrid.centerX(col))), "y",
                         n(yBottom + 16), "font-size", "13", "font-weight", "bold", "text-anchor", "middle", "fill", MUTED_TEXT);
             }
-            for (int row = 0; row < 6; row++) {
-                w.element("text", String.valueOf(row + 1), "class", "tile-label", "x", n(x0 - 7), "y", n(sy(24.0 * row + 12) + 4.5),
+            for (int row = 0; row < TileGrid.count(); row++) {
+                w.element("text", String.valueOf(row + 1), "class", "tile-label", "x", n(x0 - 7), "y", n(sy(TileGrid.centerY(row)) + 4.5),
                         "font-size", "13", "font-weight", "bold", "text-anchor", "end", "fill", MUTED_TEXT);
             }
             w.empty("rect", "id", "field-border", "x", n(x0), "y", n(yTop), "width", n(fieldPx), "height", n(fieldPx), "fill",
@@ -347,6 +353,18 @@ public final class RouteSvgRenderer {
             w.empty("rect", "id", "hive-keepout", "x", n(sx(keep.minX)), "y", n(sy(keep.maxY)), "width", n(len(keep.maxX - keep.minX)),
                     "height", n(len(keep.maxY - keep.minY)), "fill", "none", "stroke", FRAME_STROKE, "stroke-width", "1",
                     "stroke-dasharray", "2 3");
+            // the exact solid below the robot: the two foot bars and the four leg stubs; the open lane between them is where a leg that
+            // says allowUnderHive may drive
+            w.open("g", "id", "hive-solid");
+            for (ConvexPolygon piece : f.model().hiveSolid().pieces()) {
+                StringBuilder pts = new StringBuilder();
+                for (int i = 0; i < piece.size(); i++) {
+                    pts.append(i == 0 ? "" : " ").append(pt(piece.corner(i).x, piece.corner(i).y));
+                }
+                w.empty("polygon", "class", "hive-foot", "points", pts.toString(), "fill", FRAME_STROKE, "fill-opacity", "0.55", "stroke",
+                        FRAME_STROKE, "stroke-width", "1");
+            }
+            w.close("g");
             w.element("text", "HIVE frame", "x", n(sx(f.model().center())), "y", n(sy(f.model().center()) + 4), "font-size", "10",
                     "fill", MUTED_TEXT, "text-anchor", "middle");
             for (Alliance h : Alliance.values()) {
@@ -611,7 +629,9 @@ public final class RouteSvgRenderer {
          * The robot to scale, in two tones: the whole PERIMETER as a faint outline, the CHASSIS (the body) in the ink tone and
          * the two flat intake WHEELS as dark discs at the front corners; the FRONT edge (wheel tips) is marked in the front
          * colour and the BACK edge in the back colour. {@code pressing} (or null) is the wheel that presses a FLOWER: it is
-         * ringed in the front colour. A footprint that {@code broken} a rule (an ERROR at its step) gets an amber outline.
+         * ringed in the front colour. The small ringed dot is the robot's center of rotation (see {@link #poseMarker}), drawn at its true
+         * place inside the outline: the outline is NOT centered on it. A footprint that {@code broken} a rule (an ERROR at its
+         * step) gets an amber outline.
          */
         private void footprint(Pose2 pose, double fillOpacity, boolean dashed, boolean broken, IntakeWheel pressing) {
             Footprint fp = Footprint.of(pose);
@@ -621,6 +641,23 @@ public final class RouteSvgRenderer {
             chassisBody(pose);
             frontAndBackEdges(fp);
             flatWheels(pose, pressing);
+            poseMarker(pose);
+        }
+
+        /**
+         * The robot's POSITION, its center of rotation, as a small ringed dot with a cross: the point every pose of the route
+         * refers to and the point the robot spins about. It is drawn where it really is inside the outline, which is NOT the
+         * middle of it: the front edge (the wheel tips) is farther from it than the back edge.
+         */
+        private void poseMarker(Pose2 pose) {
+            double cx = sx(pose.x);
+            double cy = sy(pose.y);
+            double r = BioBuzzConstants.Auto.RENDER_POSE_MARK_RADIUS_PX;
+            w.open("g", "class", "pose-point", "data-x", n(pose.x), "data-y", n(pose.y));
+            w.empty("circle", "cx", n(cx), "cy", n(cy), "r", n(r), "fill", "#ffffff", "fill-opacity", "0.92", "stroke", ink, "stroke-width", "1.6");
+            w.empty("line", "x1", n(cx - r), "y1", n(cy), "x2", n(cx + r), "y2", n(cy), "stroke", ink, "stroke-width", "1");
+            w.empty("line", "x1", n(cx), "y1", n(cy - r), "x2", n(cx), "y2", n(cy + r), "stroke", ink, "stroke-width", "1");
+            w.close("g");
         }
 
         /** The front edge (the wheel tips) in the front colour and the back edge (the shooter) in the back colour. */
@@ -764,6 +801,7 @@ public final class RouteSvgRenderer {
             chassisBody(p);
             frontAndBackEdges(fp);
             flatWheels(p, null);
+            poseMarker(p);
             w.close("g");
         }
 
@@ -902,6 +940,9 @@ public final class RouteSvgRenderer {
                     break;
                 case DRIVE: {
                     String name = ((Step.Drive) step).label();
+                    if (((Step.Drive) step).allowsUnderHive()) {
+                        name = name.isEmpty() ? "UNDER HIVE" : name + " (under HIVE)";
+                    }
                     if (!name.isEmpty()) {
                         label(name, p[0], p[1], true);
                     }
@@ -1002,7 +1043,7 @@ public final class RouteSvgRenderer {
             x = legendItem(x, y1, "drive", "DRIVE leg");
             x = legendItem(x, y1, "approach", "move to a pose");
             x = legendItem(x, y1, "badge", "step number");
-            x = legendItem(x, y1, "robot", "robot: body + 2 flat wheels");
+            x = legendItem(x, y1, "robot", "robot, dot = center of rotation");
             x = legendItem(x, y1, "front", "FRONT = intake");
             x = legendItem(x, y1, "back", "BACK = shooter");
             x = 24;
@@ -1039,6 +1080,8 @@ public final class RouteSvgRenderer {
                     w.empty("rect", "x", n(x), "y", n(y - 6), "width", "19", "height", "12", "fill", ink, "fill-opacity", CHASSIS_OPACITY);
                     w.empty("circle", "cx", n(x + 20.5), "cy", n(y - 3.5), "r", "2.6", "fill", WHEEL_FILL);
                     w.empty("circle", "cx", n(x + 20.5), "cy", n(y + 3.5), "r", "2.6", "fill", WHEEL_FILL);
+                    // the ringed dot is the center of rotation, a little nearer the back than the middle
+                    w.empty("circle", "cx", n(x + 11), "cy", n(y), "r", "2.2", "fill", "#ffffff", "stroke", ink, "stroke-width", "1.2");
                     break;
                 case "front":
                     w.empty("line", "x1", n(x), "y1", n(y), "x2", n(x + 24), "y2", n(y), "stroke", BioBuzzConstants.Auto.RENDER_FRONT_COLOR, "stroke-width", "4.5");

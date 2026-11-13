@@ -35,14 +35,18 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Severity;
  * </ul>
  * Every validated route is also checked for the BLUE half turn, which must give identical findings.
  *
- * <p>Numbers (defaults): plate 4.75 x 5.87 in; POLLEN 2.8 in across, its center 2.4 in from the wall, so it spans
- * 1.0 to 3.8 in; the wheels reach 2.7 in in front of the chassis and are 12.2 in apart; the chassis stands 0.5 in off
- * the plate (5.25 in from the wall), so the wheel tip stops 5.25 - 2.7 = 2.55 in from the wall, 1.25 in into the POLLEN.
+ * <p>Numbers (defaults, official CAD): plate 4.871 x 5.95 in with its field-side edge 5.033 in from the wall; POLLEN 2.8 in
+ * across, its center 2.634 in from the wall, so it spans 1.234 to 4.034 in; the wheels reach 2.7 in in front of the chassis
+ * and are 12.2 in apart; the chassis stands 0.5 in off the plate (5.533 in from the wall), so the wheel tip stops
+ * 5.533 - 2.7 = 2.833 in from the wall, 1.201 in into the POLLEN.
  */
 public class FlowerPressTest {
+    /** The robot's center of rotation is this far (9.77 in) from a wall its FRONT edge is touching; see RobotShape. */
+    private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double EPS = 1e-6;
     private static final double REACH = BioBuzzConstants.Robot.INTAKE_REACH_IN;
-    private static final double PLATE_DEPTH = BioBuzzConstants.Field.FLOWER_PLATE_DEPTH_IN;
+    /** How far the plate's field-side edge is from the wall (the plate itself is 4.871 in deep and stands 0.162 in off the wall). */
+    private static final double PLATE_DEPTH = BioBuzzConstants.Field.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN;
     private static final double CLEARANCE = BioBuzzConstants.Auto.FLOWER_CHASSIS_CLEARANCE_IN;
     private static final AllianceField RED = new AllianceField(new FieldModel(), Alliance.RED);
 
@@ -50,7 +54,7 @@ public class FlowerPressTest {
 
     private static AutoRoute.Builder base() {
         // 4 pre-loads fired first, so that a FLOWER INTAKE of 4 is legal; the drive to the FLOWER is not what these tests judge
-        return AutoRoute.builder("press").start(35, 9.2, -90).shootUp(4);
+        return AutoRoute.builder("press").start(35, FRONT, -90).shootUp(4);
     }
 
     /** A route that drives to the given line-up pose and presses with the given wheel; the INTAKE is step index 3. */
@@ -124,11 +128,11 @@ public class FlowerPressTest {
     @Test
     public void theDefaultNumbersAreConsistentWithEachOther() {
         double pollenEdge = BioBuzzConstants.Field.FLOWER_POLLEN_CENTER_FROM_WALL_IN + BioBuzzConstants.Auto.POLLEN_DIAMETER_IN / 2.0;
-        assertEquals("the POLLEN's field-side edge", 3.8, pollenEdge, EPS);
-        assertEquals("the wheel tip stops 1.25 in inside the POLLEN's edge", 2.55, RED.flowerPressStopLineIn(), EPS);
+        assertEquals("the POLLEN's field-side edge", 4.034, pollenEdge, EPS);
+        assertEquals("the wheel tip stops 1.201 in inside the POLLEN's edge", 2.833, RED.flowerPressStopLineIn(), EPS);
         assertTrue("never closer than the POLLEN's center line",
                 RED.flowerPressStopLineIn() >= BioBuzzConstants.Field.FLOWER_POLLEN_CENTER_FROM_WALL_IN - EPS);
-        assertEquals("the chassis front then stands 0.5 in off the 4.75 in plate", PLATE_DEPTH + CLEARANCE,
+        assertEquals("the chassis front then stands 0.5 in off the plate (its edge is 5.033 in from the wall)", PLATE_DEPTH + CLEARANCE,
                 RED.flowerPressStopLineIn() + REACH, EPS);
         assertTrue("so the real reach is just enough: the required reach is the default reach",
                 RED.flowerRequiredReachIn() <= REACH + EPS);
@@ -189,18 +193,19 @@ public class FlowerPressTest {
 
     @Test
     public void theRobotStandsOneWheelOffsetToTheSideAndTheOtherWheelIsTwelveInchesFromThePollen() {
-        int f = 0;                                         // left wall, center (2.4, 48): the wall direction is y
+        int f = 0;                                         // left wall, center (2.634, 47.281): the wall direction is y
+        double along = RED.flowerCenter(f).y;
         Pose2 left = FlowerPress.of(new Step.Intake(IntakeSource.FLOWER, RED.flowerCenter(f), ideal(f, IntakeWheel.LEFT), 3.0, 4,
                 6.0, IntakeWheel.LEFT, ""), RED).press;
         Pose2 right = FlowerPress.of(new Step.Intake(IntakeSource.FLOWER, RED.flowerCenter(f), ideal(f, IntakeWheel.RIGHT), 3.0, 4,
                 6.0, IntakeWheel.RIGHT, ""), RED).press;
         // facing -x (heading 180), the robot's left is -y: the LEFT wheel presses when the robot is 6.1 in toward +y
-        assertEquals(48.0 + BioBuzzConstants.Robot.INTAKE_WHEEL_OFFSET_IN, left.y, EPS);
-        assertEquals(48.0 - BioBuzzConstants.Robot.INTAKE_WHEEL_OFFSET_IN, right.y, EPS);
+        assertEquals(along + BioBuzzConstants.Robot.INTAKE_WHEEL_OFFSET_IN, left.y, EPS);
+        assertEquals(along - BioBuzzConstants.Robot.INTAKE_WHEEL_OFFSET_IN, right.y, EPS);
         assertEquals(left.x, right.x, EPS);
         // the wheel that is NOT pressing is 12.2 in along the wall from the POLLEN
         Point2 other = Footprint.wheelCenter(left, IntakeWheel.RIGHT);
-        assertEquals(2.0 * BioBuzzConstants.Robot.INTAKE_WHEEL_OFFSET_IN, Math.abs(other.y - 48.0), EPS);
+        assertEquals(2.0 * BioBuzzConstants.Robot.INTAKE_WHEEL_OFFSET_IN, Math.abs(other.y - along), EPS);
     }
 
     @Test
@@ -277,22 +282,36 @@ public class FlowerPressTest {
         } catch (IllegalArgumentException expected) {
             assertTrue(expected.getMessage(), expected.getMessage().contains("wheel"));
         }
-        AutoRoute garden = AutoRoute.builder("g").start(35, 9.2, -90).shootUp(4).intakeGarden(5.9, 1.4, 9, 9.7, -90, 4).build();
+        AutoRoute garden = AutoRoute.builder("g").start(35, FRONT, -90).shootUp(4).intakeGarden(5.9, 1.4, 9, FRONT + 0.8, -90, 4).build();
         assertNull(((Step.Intake) garden.step(2)).wheel());
         assertNull(FlowerPress.of((Step.Intake) garden.step(2), RED));
     }
 
     // ---- I4: heading, lateral, approach length, retreat ----------------------------------------------------
 
+    /**
+     * The pose with its heading crooked by {@code deltaRad} and NOTHING ELSE wrong: it is as far from the wall as before (the
+     * final approach keeps its length) and the middle of the pressing wheel is still on the FLOWER's center line. Turning the
+     * robot about its pose point (the center of rotation) swings the wheel sideways, because the wheel is 8.4 in ahead of that
+     * point and 6.1 in to the side: 8 degrees moves it 1.2 in along the wall, more than the 1.0 in alignment tolerance. So the
+     * turned robot is slid back along the wall until the wheel is on the center line again.
+     */
+    private static Pose2 crookedButOtherwiseIdeal(Pose2 pose, IntakeWheel wheel, double deltaRad) {
+        Pose2 turned = new Pose2(pose.x, pose.y, pose.heading + deltaRad);
+        Point2 n = RED.flowerInward(0);
+        double off = RED.flowerLateral(0, Footprint.wheelCenter(turned, wheel));
+        return new Pose2(turned.x + n.y * off, turned.y - n.x * off, turned.heading);
+    }
+
     @Test
     public void aCrookedLineUpIsAnErrorAndASlightlyCrookedOneIsNot() {
         Pose2 ideal = ideal(0, IntakeWheel.LEFT);
         double tol = BioBuzzConstants.Auto.FLOWER_HEADING_TOLERANCE_DEG;
-        AutoRoute crooked = lineUpRoute(0, IntakeWheel.LEFT, new Pose2(ideal.x, ideal.y, ideal.heading + Math.toRadians(tol + 3.0)));
+        AutoRoute crooked = lineUpRoute(0, IntakeWheel.LEFT, crookedButOtherwiseIdeal(ideal, IntakeWheel.LEFT, Math.toRadians(tol + 3.0)));
         List<Issue> l = intakeIssues(crooked);
         assertEquals(l.toString(), 1, count(l, Rule.FLOWER_PRESS, Severity.ERROR));
         assertTrue(first(l, Rule.FLOWER_PRESS, Severity.ERROR).message.contains("perpendicular to the wall"));
-        AutoRoute slight = lineUpRoute(0, IntakeWheel.LEFT, new Pose2(ideal.x, ideal.y, ideal.heading + Math.toRadians(tol - 1.0)));
+        AutoRoute slight = lineUpRoute(0, IntakeWheel.LEFT, crookedButOtherwiseIdeal(ideal, IntakeWheel.LEFT, Math.toRadians(tol - 1.0)));
         assertTrue(intakeIssues(slight).toString(), intakeIssues(slight).isEmpty());
         // a robot that faces AWAY from the wall is as wrong as it gets
         AutoRoute away = lineUpRoute(0, IntakeWheel.LEFT, new Pose2(ideal.x, ideal.y, ideal.heading + Math.PI));
@@ -316,7 +335,7 @@ public class FlowerPressTest {
         // side of the center line, so neither is on the POLLEN.
         Pose2 centered = FlowerPress.poseWithWheelOnCenterLine(RED, 0, IntakeWheel.LEFT, RED.flowerPressStopLineIn()
                 + BioBuzzConstants.Auto.FLOWER_APPROACH_LENGTH_IN);
-        Pose2 middle = new Pose2(centered.x, 48.0, centered.heading);
+        Pose2 middle = new Pose2(centered.x, RED.flowerCenter(0).y, centered.heading);
         for (IntakeWheel w : IntakeWheel.values()) {
             List<Issue> l = intakeIssues(lineUpRoute(0, w, middle));
             assertTrue(w + ": " + l, count(l, Rule.FLOWER_PRESS, Severity.ERROR) >= 1);
@@ -366,9 +385,9 @@ public class FlowerPressTest {
 
     @Test
     public void aLineUpThatIsAlreadyInsideThePlateRunsTheChassisIntoIt() {
-        // line-up with the wheel tip only 1 in from the wall: the chassis front is 3.7 in from it, inside the 4.75 in plate
+        // line-up with the wheel tip only 1 in from the wall: the chassis front is 3.7 in from it, inside the 5.033 in plate
         Pose2 inside = FlowerPress.poseWithWheelOnCenterLine(RED, 0, IntakeWheel.LEFT, 1.0);
-        AutoRoute r = AutoRoute.builder("x").start(35, 9.2, -90).shootUp(4)
+        AutoRoute r = AutoRoute.builder("x").start(35, FRONT, -90).shootUp(4)
                 .driveConstant(inside.x, inside.y, inside.headingDegrees())
                 .intakeFlower(2.4, 48, inside.x, inside.y, inside.headingDegrees(), IntakeWheel.LEFT, 4).build();
         List<Issue> all = RouteValidator.check(r);
@@ -486,11 +505,11 @@ public class FlowerPressTest {
 
     @Test
     public void onlyAFlowerIntakeIsAPressIn() {
-        AutoRoute garden = AutoRoute.builder("g").start(35, 9.2, -90).shootUp(4)
-                .intakeGarden(5.9, 1.4, 9, 9.7, -90, 4).build();
+        AutoRoute garden = AutoRoute.builder("g").start(35, FRONT, -90).shootUp(4)
+                .intakeGarden(5.9, 1.4, 9, FRONT + 0.8, -90, 4).build();
         assertNull(FlowerPress.of((Step.Intake) garden.step(2), RED));
         // a FLOWER intake whose target is near no FLOWER has nothing to press
-        AutoRoute nothing = AutoRoute.builder("n").start(35, 9.2, -90).shootUp(4)
+        AutoRoute nothing = AutoRoute.builder("n").start(35, FRONT, -90).shootUp(4)
                 .intakeFlower(60, 30, 30, 30, 0, IntakeWheel.LEFT, 1).build();
         assertNull(FlowerPress.of((Step.Intake) nothing.step(2), RED));
         assertFalse(RouteValidator.check(nothing).isEmpty());

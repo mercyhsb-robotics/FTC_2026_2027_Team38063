@@ -9,9 +9,11 @@ import java.util.Locale;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.autoshoot.core.CellSpec;
 import org.firstinspires.ftc.teamcode.autoshoot.core.FieldModel;
+import org.firstinspires.ftc.teamcode.autoshoot.core.HiveSolid;
 import org.firstinspires.ftc.teamcode.autoshoot.core.IntakeWheel;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Pose2;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Rect;
+import org.firstinspires.ftc.teamcode.autoshoot.core.RobotShape;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Side;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Severity;
@@ -24,10 +26,11 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Footprint;
  *
  * <p>The checks (rule numbers are the manual's):
  * <ol>
- *   <li><b>START, G304.</b> The whole robot footprint (a rotated {@code LENGTH x WIDTH} rectangle at the
+ *   <li><b>START, G304.</b> The whole robot footprint (the perimeter rectangle, NOT centered on the pose point: see {@code RobotShape}, at the
  *       start heading) is inside the field and inside the own half, touches a perimeter wall (within
  *       {@code START_WALL_CONTACT_TOLERANCE_IN}), and is not in the own LOADING ZONE (G304.E), not touching
- *       a FLOWER (G304.D) and not attached to the HIVE frame (G304.B).</li>
+ *       a FLOWER (G304.D) and not attached to the HIVE frame (G304.B). A start that stands clear of a FLOWER plate but over
+ *       the end of its wall bracket (it is 0.36 in longer than the plate, at a height the robot reaches) is a WARN.</li>
  *   <li><b>Every leg, 9.2/G412, G417/G409, G415.</b> Every DRIVE leg and every unplanned move to an INTAKE,
  *       SHOOT or PARK pose is swept by {@link Sweep}: sampled every {@code PATH_SAMPLE_STEP_IN} (and every
  *       {@code TURN_SAMPLE_STEP_DEG} while turning) and proven not to miss anything between two samples. The footprint
@@ -35,7 +38,10 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Footprint;
  *       than {@code FIELD_BOUNDS_TOLERANCE_IN}, on every step), out of the HIVE frame grown by
  *       {@code HIVE_KEEPOUT_MARGIN_IN}, and out of every FLOWER plate (grown by {@code FLOWER_KEEPOUT_MARGIN_IN}) with
  *       ONE exception: the one flat wheel that presses into the FLOWER an INTAKE step takes POLLEN from may enter that
- *       plate, see the next item.</li>
+ *       plate, see the next item. A DRIVE with {@code allowUnderHive} is the other exception: it is checked against the
+ *       exact HIVE solid (the foot bars and leg stubs, {@link HiveSolid}) with {@code HIVE_LANE_MARGIN_IN} on both sides
+ *       instead of the whole frame, so it may drive along the lane between the feet; {@link TipRules} WARNs when the HIVE
+ *       could still tip while the robot is there.</li>
  *   <li><b>FLOWER press-in, 9.7/G415 ({@link FlowerPress}).</b> A FLOWER INTAKE is a straight approach into the wall,
  *       a dwell and a straight retreat. During those legs the CHASSIS (the footprint without the front
  *       {@code Robot.INTAKE_REACH_IN}, where only the two flat wheels stick out) stays {@code FLOWER_CHASSIS_CLEARANCE_IN}
@@ -153,7 +159,8 @@ public final class RouteValidator {
 
         double outside = fp.overshootOutside(f.fieldRect());
         if (outside > tol) {
-            out.add(error(0, Rule.START_G304, at + " sticks out of the field by " + in(outside) + " (G304.A)"));
+            out.add(error(0, Rule.START_G304, at + " sticks out of the field by " + in(outside) + " (G304.A)"
+                    + wallHint(start, f.fieldRect())));
         }
         double past = 0.0;
         for (int i = 0; i < 4; i++) {
@@ -178,12 +185,53 @@ public final class RouteValidator {
             if (fp.overlaps(f.flowerPlates().get(i))) {
                 out.add(error(0, Rule.START_G304, at + " touches FLOWER " + (i + 1)
                         + "; a start may not contact a FLOWER (G304.D)"));
+            } else if (BioBuzzConstants.Robot.HEIGHT_IN > BioBuzzConstants.Field.FLOWER_BRACKET_BOTTOM_Z_IN
+                    && fp.overlaps(f.flowerBracket(i))) {
+                // The bracket is longer than the plate, so a robot can stand clear of the plate and still be over the bracket.
+                out.add(warn(0, Rule.START_G304, at + " is over the wall bracket of FLOWER " + (i + 1) + " (it sticks out "
+                        + in(BioBuzzConstants.Field.FLOWER_BRACKET_PROTRUSION_IN) + " from the wall, " + in(BioBuzzConstants.Field.FLOWER_BRACKET_ALONG_WALL_IN)
+                        + " along it, at " + in(BioBuzzConstants.Field.FLOWER_BRACKET_BOTTOM_Z_IN) + " to " + in(BioBuzzConstants.Field.FLOWER_BRACKET_TOP_Z_IN)
+                        + " above the floor): any part of the robot taller than " + in(BioBuzzConstants.Field.FLOWER_BRACKET_BOTTOM_Z_IN)
+                        + " there would be touching the FLOWER (G304.D). Slide the start along the wall"));
             }
         }
         if (fp.overlaps(f.hiveFrame())) {
             out.add(error(0, Rule.START_G304, at + " overlaps the HIVE frame " + f.hiveFrame()
                     + "; a start may not be attached to a FIELD element (G304.B)"));
         }
+    }
+
+    /**
+     * For a start that pokes through a wall: which wall it is, how far the pose point (the center of rotation) is from it,
+     * and how far it has to be for the robot's edge that faces the wall to just touch it. The robot is not centered on its
+     * pose point, so the answer depends on which way it faces: the front edge is {@code Robot.FRONT_EXTENT_IN} from the
+     * pose point, the back edge {@code REAR_EXTENT_IN}, the sides {@code LEFT_EXTENT_IN} and {@code RIGHT_EXTENT_IN}.
+     * Empty if no wall is poked through.
+     */
+    private static String wallHint(Pose2 start, Rect field) {
+        double[] direction = {Math.PI, 0.0, -Math.PI / 2.0, Math.PI / 2.0};       // toward the wall at x = min, x = max, y = min, y = max
+        double[] distance = {start.x - field.minX, field.maxX - start.x, start.y - field.minY, field.maxY - start.y};
+        double[] wallAt = {field.minX, field.maxX, field.minY, field.maxY};
+        String[] axis = {"x", "x", "y", "y"};
+        RobotShape shape = RobotShape.fromConstants();
+        int worst = -1;
+        double worstPoke = EPS;
+        for (int i = 0; i < 4; i++) {
+            double poke = shape.reachTowardIn(start.heading, direction[i]) - distance[i];
+            if (poke > worstPoke) {
+                worstPoke = poke;
+                worst = i;
+            }
+        }
+        if (worst < 0) {
+            return "";
+        }
+        double needed = shape.reachTowardIn(start.heading, direction[worst]);
+        return ": its center of rotation is " + in(distance[worst]) + " from the wall at " + axis[worst] + " = "
+                + String.format(Locale.ROOT, "%.1f", wallAt[worst])
+                + " but the robot's edge that faces that wall reaches " + in(needed) + " from the center (front " + in(shape.frontIn())
+                + ", rear " + in(shape.rearIn()) + ", sides " + in(shape.leftIn())
+                + "); place the real robot with that edge ON the wall, its center " + in(needed) + " out";
     }
 
     // ---- 2 and 3. every leg: field, HIVE, FLOWERS, sides -----------------------------------------------
@@ -213,6 +261,10 @@ public final class RouteValidator {
     private void checkLeg(RouteAnalysis a, RouteAnalysis.StepInfo info, DrivePath leg, String what, FlowerPress press,
                           List<Issue> out) {
         final AllianceField f = a.field();
+        // Only the planned path of a DRIVE that says so may use the lane under the HIVE; the implicit moves to a pose may not.
+        final boolean underHive = info.step instanceof Step.Drive && ((Step.Drive) info.step).allowsUnderHive() && leg == info.path;
+        final HiveSolid solid = f.model().hiveSolid();
+        final double laneMargin = BioBuzzConstants.Auto.HIVE_LANE_MARGIN_IN;
         // A wall may be TOUCHED, never entered: one tolerance for every step, wall-contact legs and GARDEN/FLOWER
         // intakes included (they are not allowed to poke through either).
         final double fieldTol = BioBuzzConstants.Auto.FIELD_BOUNDS_TOLERANCE_IN;
@@ -231,6 +283,10 @@ public final class RouteValidator {
         Sweep.Result hive = Sweep.run(leg, new Sweep.Depth() {
             @Override
             public double at(Pose2 p) {
+                if (underHive) {
+                    // the exact solid: the foot bars and the leg stubs, with the lane margin on both sides (the lane itself is open)
+                    return laneMargin - solid.signedGap(Footprint.of(p)) - EPS;
+                }
                 return -Footprint.of(p).signedGap(hiveKeepOut) - EPS;
             }
         });
@@ -286,10 +342,17 @@ public final class RouteValidator {
                     + in(bounds.worst + fieldTol + EPS) + " (first at " + pose(bounds.firstPose) + "); a robot cannot drive or turn through"
                     + " a wall"));
         }
-        if (hive.broken()) {
+        if (hive.broken() && underHive) {
+            out.add(error(info.index, Rule.HIVE_KEEPOUT, what + ": the robot footprint comes within " + in(laneMargin) + " of the HIVE's foot bars or"
+                    + " leg stubs (it may drive under the HIVE, along the lane between the feet, but it needs " + in(laneMargin)
+                    + " to spare on both sides) from " + in(hive.firstArc) + " to " + in(hive.lastArc) + " along the move, first at "
+                    + pose(hive.firstPose) + "; the lane is " + in(solid.narrowestLane()[1] - solid.narrowestLane()[0]) + " wide where the leg stubs"
+                    + " narrow it, x " + in(solid.narrowestLane()[0]) + " to " + in(solid.narrowestLane()[1])));
+        } else if (hive.broken()) {
             out.add(error(info.index, Rule.HIVE_KEEPOUT, what + ": the robot footprint enters the HIVE frame keep-out ("
                     + "frame + " + in(BioBuzzConstants.Auto.HIVE_KEEPOUT_MARGIN_IN) + ") from "
-                    + in(hive.firstArc) + " to " + in(hive.lastArc) + " along the move, first at " + pose(hive.firstPose)));
+                    + in(hive.firstArc) + " to " + in(hive.lastArc) + " along the move, first at " + pose(hive.firstPose)
+                    + "; a robot is kept out of the whole HIVE unless the DRIVE says allowUnderHive"));
         }
         for (int i = 0; i < flowers.length; i++) {
             if (flowers[i].broken()) {
@@ -329,11 +392,11 @@ public final class RouteValidator {
         double reach = intakeReachIn;
         if (press.reachMissingIn(reach) > EPS) {
             // with the chassis standing its clearance off the plate, the wheel tip can get no closer to the wall than this
-            double tipFromWall = BioBuzzConstants.Field.FLOWER_PLATE_DEPTH_IN + BioBuzzConstants.Auto.FLOWER_CHASSIS_CLEARANCE_IN - reach;
+            double tipFromWall = BioBuzzConstants.Field.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN + BioBuzzConstants.Auto.FLOWER_CHASSIS_CLEARANCE_IN - reach;
             double pollenEdge = BioBuzzConstants.Field.FLOWER_POLLEN_CENTER_FROM_WALL_IN + BioBuzzConstants.Auto.POLLEN_DIAMETER_IN / 2.0;
             out.add(error(info.index, Rule.FLOWER_PRESS, what + ": the flat wheels stick out only " + in(reach) + " in front of the"
                     + " chassis (Robot.INTAKE_REACH_IN), too short for the press: with the chassis "
-                    + in(BioBuzzConstants.Auto.FLOWER_CHASSIS_CLEARANCE_IN) + " off the " + in(BioBuzzConstants.Field.FLOWER_PLATE_DEPTH_IN)
+                    + in(BioBuzzConstants.Auto.FLOWER_CHASSIS_CLEARANCE_IN) + " off the " + in(BioBuzzConstants.Field.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN)
                     + " deep plate the wheel tip reaches only " + in(tipFromWall) + " from the wall, "
                     + (tipFromWall < pollenEdge ? "pressing the POLLEN in " + in(pollenEdge - tipFromWall)
                     + " instead of the " + in(BioBuzzConstants.Auto.FLOWER_PRESS_DEPTH_IN) : "which does not even touch the POLLEN (its edge is "

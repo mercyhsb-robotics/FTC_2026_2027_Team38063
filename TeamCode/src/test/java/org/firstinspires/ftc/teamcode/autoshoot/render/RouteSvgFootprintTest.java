@@ -123,7 +123,7 @@ public class RouteSvgFootprintTest {
     private static AutoRoute flowerRoute(IntakeWheel wheel) {
         AllianceField red = new AllianceField(new FieldModel(), Alliance.RED);
         Pose2 lineUp = FlowerPress.idealLineUp(red, 0, wheel);
-        return AutoRoute.builder("flower").title("FLOWER press-in").startTile("B1").start(35, 9.2, -90).shootUp(4)
+        return AutoRoute.builder("flower").title("FLOWER press-in").startTile("B1").start(35, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90).shootUp(4)
                 .driveConstant(lineUp.x, lineUp.y, lineUp.headingDegrees()).label("to the FLOWER")
                 .intakeFlower(2.4, 48, wheel, 4).build();
     }
@@ -216,14 +216,21 @@ public class RouteSvgFootprintTest {
             AllianceField red = new AllianceField(new FieldModel(), Alliance.RED);
             FlowerPress press = FlowerPress.of((Step.Intake) r.step(3), red);
             // the robot is drawn at the press pose (not at the line-up pose)
+            // (the outline is NOT centered on the pose: facing the left wall its FRONT edge is 9.77 in to the left of the pose and its
+            // BACK edge 8.03 in to the right, and the center-of-rotation dot sits at the pose itself)
             double[] outline = polygonBounds(withClass(intake, "polygon", "outline").get(0));
-            assertEquals(px(press.press.x), (outline[0] + outline[1]) / 2.0, 0.05);
+            assertEquals(px(press.press.x - BioBuzzConstants.Robot.FRONT_EXTENT_IN), outline[0], 0.05);
+            assertEquals(px(press.press.x + BioBuzzConstants.Robot.REAR_EXTENT_IN), outline[1], 0.05);
             assertEquals(py(press.press.y), (outline[2] + outline[3]) / 2.0, 0.05);
+            Element dot = all(withClass(intake, "g", "pose-point").get(0), "circle").get(0);
+            assertEquals(px(press.press.x), num(dot, "cx"), 0.05);
+            assertEquals(py(press.press.y), num(dot, "cy"), 0.05);
             // exactly one wheel is ringed: the one the step names, and it sits on the FLOWER's center line
             List<Element> pressing = withClass(intake, "circle", "pressing");
             assertEquals(1, pressing.size());
             assertEquals(wheel.name(), pressing.get(0).getAttribute("data-wheel"));
-            assertEquals("the pressing wheel is on the FLOWER's center line (the wall is at x = 0, so y = 48)", py(48.0), num(pressing.get(0), "cy"), 0.05);
+            assertEquals("the pressing wheel is on the FLOWER's center line (the wall is at x = 0, so y = the FLOWER's y)",
+                    py(BioBuzzConstants.Field.FLOWER_CENTERS_IN[0][1]), num(pressing.get(0), "cy"), 0.05);
             // a short arrow along the wheel's path: it starts at the line-up pose and ends inside the POLLEN
             Element group = withClass(intake, "g", "press-in").get(0);
             assertEquals(wheel.name(), group.getAttribute("data-wheel"));
@@ -232,7 +239,7 @@ public class RouteSvgFootprintTest {
             Element head = withClass(group, "polygon", "arrowhead").get(0);
             assertEquals("the arrowhead tip is the front tip of the wheel", tipX, Double.parseDouble(head.getAttribute("points").split("\\s+")[0].split(",")[0]), 0.05);
             double pollenEdge = px(BioBuzzConstants.Field.FLOWER_POLLEN_CENTER_FROM_WALL_IN + BioBuzzConstants.Auto.POLLEN_DIAMETER_IN / 2.0);
-            assertTrue("the arrow points into the wall and ends inside the POLLEN (1.25 in past its edge)", tipX < pollenEdge - 1.0);
+            assertTrue("the arrow points into the wall and ends inside the POLLEN (1.2 in past its edge)", tipX < pollenEdge - 1.0);
             assertTrue("it moves toward the wall (left in the picture)", num(line, "x2") < num(line, "x1"));
             assertEquals("a straight run in the direction the robot faces", num(line, "y1"), num(line, "y2"), 0.05);
             // it starts at the middle of the wheel at the line-up pose, so it is the approach plus half a wheel long
@@ -278,7 +285,7 @@ public class RouteSvgFootprintTest {
     @Test
     public void aFootprintAtAStepWithAnErrorIsOutlinedInAmberAndOthersAreNot() throws Exception {
         // the second volley fires 4 POLLEN that the robot does not hold (an ERROR at step 3); the first volley is fine
-        AutoRoute r = AutoRoute.builder("bad").startTile("B1").start(35, 9.2, -90).shootUp(4).shootUp(4).build();
+        AutoRoute r = AutoRoute.builder("bad").startTile("B1").start(35, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90).shootUp(4).shootUp(4).build();
         List<Issue> issues = RouteValidator.check(r);
         boolean errorAtStep3 = false;
         for (Issue i : issues) {
@@ -302,7 +309,7 @@ public class RouteSvgFootprintTest {
         // a FLOWER press-in with a retreat of only 2 in is a WARN at step 4 and nothing else is wrong with that step
         AllianceField red = new AllianceField(new FieldModel(), Alliance.RED);
         Pose2 lineUp = FlowerPress.idealLineUp(red, 0, IntakeWheel.LEFT);
-        AutoRoute r = AutoRoute.builder("warn").startTile("B1").start(35, 9.2, -90).shootUp(4)
+        AutoRoute r = AutoRoute.builder("warn").startTile("B1").start(35, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90).shootUp(4)
                 .driveConstant(lineUp.x, lineUp.y, lineUp.headingDegrees())
                 .intakeFlower(2.4, 48, IntakeWheel.LEFT, 4).retreat(2.0).build();
         boolean warnAtIntake = false;

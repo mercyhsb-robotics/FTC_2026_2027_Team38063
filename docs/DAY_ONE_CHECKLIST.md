@@ -22,8 +22,56 @@ TUNE and delete its name from `PLACEHOLDERS`, otherwise the TeleOp keeps listing
 
 ## C. Measurements
 
-- [ ] Ball exit position: `Robot.LAUNCH_POINT_FORWARD_IN` (negative: it is at the back), `LAUNCH_POINT_LEFT_IN`.
-- [ ] Re-measure the robot's `LENGTH_IN` and `WIDTH_IN` (the CAD says 17.80 × 17.80; it must fit the 18 in start cube).
+- [ ] **Find the robot's center of rotation, then measure from it to the four edges of the robot.** This matters more than it
+      looks. The robot's *position* (the x and y that Pedro and the Pinpoint report, and that every pose in the code means) is the
+      point the robot **spins about**, and on this robot that point is **not** in the middle of the 17.80 × 17.80 in outline,
+      because the intake sticks out in front. Every check of "does the robot fit here?" uses these four distances.
+      1. Tape a big sheet of paper to a smooth floor and set the robot on it. Tape a marker pen to the robot, pointing down, at
+         your best guess: halfway between the left and right wheels, and about halfway between the front and rear wheels.
+      2. Turn the robot slowly on the spot (right stick only). If the pen draws only a dot, you found the point. If it draws a
+         circle, the point is at the middle of that circle: move the pen there and try again until it draws only a dot. Then put a
+         strip of tape on the robot over that spot and write "center of rotation" on it.
+      3. The Pinpoint pod offsets in `pedro/Constants.java` were measured from some point of the robot. Check that it is this same
+         point. If it is not, tell a mentor before going on: the position the robot reports is that point.
+      4. With a tape measure, measure in a straight line from the tape mark to the **front edge** (the outer edge of the two flat
+         intake wheels), the **rear edge** (the back lip, where the ball leaves), the **left edge** and the **right edge** (the
+         outer faces of the wheels), in inches. Write them into `Robot.FRONT_EXTENT_IN` (the drawing says 9.77),
+         `REAR_EXTENT_IN` (8.03), `LEFT_EXTENT_IN` (8.90) and `RIGHT_EXTENT_IN` (8.90), and change their marker to FIXED if you
+         are sure. Front + rear must equal `LENGTH_IN` and left + right must equal `WIDTH_IN`; if they do not, the TeleOp refuses to
+         start at INIT and the message names the two numbers that disagree.
+      5. Measure the whole outline too: `LENGTH_IN` and `WIDTH_IN` (the CAD says 17.80 × 17.80; it must fit the 18 in start cube).
+      6. Stand the robot with its **front edge on the audience wall** (the wheel tips touching the wall, facing the wall) and
+         read the position it reports: its y should be about `FRONT_EXTENT_IN` (9.77). If it shows something else, the center of
+         rotation you marked and the point the odometry reports are not the same point. The old autonomous OpModes
+         (`RedAlliance_B1`, `RedAlliance_C1`) start at y = 9.2 and their comments say the front was about 0.3 in from the wall: that
+         would make the real front extent about 9.5 in. Your measurement decides; then change the OpModes' start y to match.
+- [ ] **Measure YOUR field once, with a tape.** Every field number in the code is the official CAD (the wall-corner frame:
+      141.348 in between the inner faces of the walls, tiles 23.5 in, see `docs/AUTOS.md`). Real fields vary by about 1 in
+      (the manual says "approximately 144 in", the CAD says 141.348 in). Measure: the distance between the red wall and the blue
+      wall, inner face to inner face, along the middle of the field; the distance from the audience wall to the **foot bar end**
+      of the HIVE frame (the CAD says 51.2 in; the old round figure was 52.5 in); the distance from the red wall to the **inner
+      face of the left foot bar** (CAD 47.9 in); and the tile seams (CAD 23.67, 47.17, 70.67, 94.17, 117.67 in from the red wall).
+      If your field is more than about 1.5 in from the CAD, change `Field.SIZE_IN` (and tell a mentor: the other numbers move with
+      it); if it matches, the 1.3 in anchor-shot difference below is the robot, not the field.
+- [ ] Ball exit position: `Robot.LAUNCH_POINT_FORWARD_IN` (negative, measured straight back from the center of rotation to where the
+      ball leaves the shooter; the starting value, -8.03, is only the rear edge from the CAD drawing) and `LAUNCH_POINT_LEFT_IN`.
+      Then redo the one measured shot (front on the audience wall, in line with the HIVE: 37.7 in from the aim point) and check
+      that the ball exit is still about 17.8 in from the wall.
+      **The model and the measurement disagree by 1.34 in, so re-measure the distance from the ball exit to the cell opening center
+      with a tape.** With the official field CAD the center of the UP cell's opening is 54.16 in from the audience wall (the old
+      144 in field said 55.52), so the code computes 54.16 - 17.80 = **36.36 in** for the very place where the team measured
+      37.7 in. Stand the robot with its front on the wall and in line with the HIVE, hold a tape from the point where the ball
+      leaves the shooter (look from the side: the lip of the ramp) horizontally to the middle of the cell's opening, and compare:
+      - If the tape says about 36.4 in, the old measurement was a little long: keep the code, and move the table row
+        `{37.7, 1200}` to the range the tape says (its speed stays 1200: it is what scored).
+      - If the tape says about 37.7 in, the ball leaves the robot about 1.3 in farther forward than `LAUNCH_POINT_FORWARD_IN`
+        says (the robot CAD puts it 6.58 in behind the center of rotation, which gives 37.8 in): measure it and fix that constant.
+      The table row is **not** changed until you know which one it is (it is a measurement, and the ranges next to it come from it).
+- [ ] **How to place the robot at the start of AUTO.** The robot must touch a wall with its outline, not its center. Set it so
+      that the edge that faces the wall is ON the wall (for the audience wall facing it: the wheel tips touching; with the back
+      to the wall: the back lip touching), measure from the field wall to the robot's EDGES with a tape measure, never to its
+      center, and check the position the robot reports against the route's start pose. A start with the front 0.5 in off the wall is
+      still legal (the check allows 0.75 in), but a start with the front *through* the wall is not.
 - [ ] **The two flat intake wheels** (the discs that lie flat at the front corners). Three numbers, with a ruler:
       `Robot.INTAKE_REACH_IN` is how far a wheel's front tip sticks out in front of the chassis frame (measure from
       the front edge of the frame, the part that must never touch a FLOWER plate, to the front tip of the wheel; the
@@ -34,17 +82,30 @@ TUNE and delete its name from `PLACEHOLDERS`, otherwise the TeleOp keeps listing
       POLLEN over the lip of its ring, and write down:
       - Which wheel touches the POLLEN, the left or the right one (the routes name it: `IntakeWheel.LEFT` or `RIGHT`),
         and how far the robot has to stand to that side of the FLOWER's center line (should equal the wheel offset).
-      - How far the wheel presses into the POLLEN: `Auto.FLOWER_PRESS_DEPTH_IN` (1.25 in is the guess: the wheel tip stops
-        1.25 in past the POLLEN's near edge). Too shallow does not roll it, too deep jams it against the closed wall.
+      - How far the wheel presses into the POLLEN: `Auto.FLOWER_PRESS_DEPTH_IN` (1.201 in is the guess: the wheel tip stops
+        1.2 in past the POLLEN's near edge, 2.83 in from the wall). Too shallow does not roll it, too deep jams it against the
+        closed wall.
       - The **standoff**: with the wheel properly pressed in, the gap between the chassis frame and the FLOWER plate,
-        `Auto.FLOWER_CHASSIS_CLEARANCE_IN` (0.5 in is the guess). The plate is 4.75 in deep, so the chassis front
-        should stand at about 5.25 in from the wall; if it is closer, the chassis touches the plate.
+        `Auto.FLOWER_CHASSIS_CLEARANCE_IN` (0.5 in is the guess). The plate's field-side edge is 5.033 in from the wall (the
+        CAD: 4.871 in deep, standing 0.162 in off the wall; the manual says 4.75), so the chassis front should stand at about
+        5.53 in from the wall; if it is closer, the chassis touches the plate.
+      - The real FLOWER, with a tape: the distance from the wall to the middle of the POLLEN stack (the CAD says 2.634 in, the
+        manual 2.4 in), the diameter of the hole the bottom POLLEN sits in (CAD 3.04 in, manual 2.79 in: the code plans with the
+        smaller one) and the height of the ring's lip (CAD 0.35 in, manual 0.43 in).
+      - The wall bracket: which parts of YOUR robot are taller than 11.44 in, and how far from the front or side edge they are. The
+        FLOWER's black bracket sticks out 1.67 in from the wall at 11.44 to 11.84 in above the floor and is 6.67 in long (0.36 in
+        longer than the plate at each end); a robot part in that height band within 1.67 in of the wall touches it.
       - How straight and how centered the robot must be for it to work: `Auto.FLOWER_HEADING_TOLERANCE_DEG` (5°)
         and `Auto.FLOWER_ALIGN_TOLERANCE_IN` (1 in), and how long the slow approach and the retreat should be
         (`FLOWER_APPROACH_LENGTH_IN`, `FLOWER_RETREAT_LENGTH_IN`, 6 in each) at what speed
         (`FLOWER_APPROACH_SPEED_FRACTION`, 0.3), plus how long it takes (`INTAKE_DWELL_FLOWER_SEC`).
-- [ ] Camera: `CAMERA_FORWARD_IN`, `CAMERA_LEFT_IN`, `CAMERA_HEIGHT_IN`, `CAMERA_PITCH_UP_DEG` (+30 to +40°).
+- [ ] Camera: `CAMERA_FORWARD_IN` and `CAMERA_LEFT_IN` (measured from the **center of rotation**, the tape mark above, not from the middle of the outline), `CAMERA_HEIGHT_IN`, `CAMERA_PITCH_UP_DEG` (+30 to +40°).
 - [ ] Launch angle `Robot.LAUNCH_ANGLE_DEG` is about 68.5° (team measurement): confirm it with a protractor or the CAD (it only feeds the physics check on the Shooter Tuner screen).
+- [ ] **The lane under the HIVE** (only if a route or `AutoShoot.ALLOW_UNDER_HIVE` will use it, see `docs/AUTOS.md`, "Driving under
+      the HIVE"). With a tape: the distance between the **inner faces of the two foot bars** (CAD 45.5 in) and between the **tips of
+      the leg stubs** at the height of your robot's tallest part, 13 in (CAD 40.1 in at 12.13 in, a little less at 13 in); and push the
+      robot up the lane by hand with its camera on: nothing may touch. A robot that touches a foot bar (a 2.15 in step) is stopped
+      by it, so test at slow speed first.
 - [ ] The real HIVE: heights of the opening and tag rows, and how many POLLEN tip it. The team's figures: 5 NECTAR,
       8 POLLEN or a mix, and 3 NECTAR are staged in the up cell at the start, so the first tip needs only 4 POLLEN.
       Check that, and check how many POLLEN the second tip needs (we assume 8). The TeleOp does not count tips (the

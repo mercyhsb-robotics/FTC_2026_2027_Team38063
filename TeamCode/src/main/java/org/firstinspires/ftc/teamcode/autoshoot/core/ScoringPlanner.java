@@ -44,10 +44,11 @@ import org.firstinspires.ftc.teamcode.BioBuzzConstants;
  * fast enough to do when the button is pressed.
  *
  * <p><b>Why the route is checked as a rectangle, not a point.</b> The road to a candidate is first found for a single
- * dot, the robot's center ({@link PathPlanner}); a dot has no corners, so that road keeps the dot only half a robot
- * width from a wall. But the robot is a 17.8 in square and it TURNS while it drives (see {@link HeadingProfile}), and a
- * square that is turned needs more room: turned 25 degrees it needs 11.8 in from its center to the wall, not 8.9 in,
- * and turned 45 degrees it needs 12.6 in. A robot that starts against a wall facing the wrong way and turns on its way
+ * dot, the robot's center of rotation ({@link PathPlanner}); a dot has no corners, so that road keeps the dot only the
+ * robot's smallest half-size (8.03 in) from a wall. But the robot is a 17.8 in rectangle that is not centered on that
+ * point, and it TURNS while it drives (see {@link HeadingProfile}), and a rectangle that is turned needs more room:
+ * facing the wall front-first it needs 9.77 in from its center to the wall, and turned 45 degrees about 13.2 in because a
+ * corner leads (see {@link RobotShape#reachTowardIn}). A robot that starts against a wall facing the wrong way and turns on its way
  * to the shooting spot can therefore push a corner through the wall, although the dot never goes near it and the
  * standing pose at the end is fine. So every candidate's road is walked with the real rotated rectangle
  * ({@link RouteSweep}) against the four walls, the HIVE frame and the FLOWER plates. A road that fails is repaired,
@@ -76,10 +77,11 @@ public final class ScoringPlanner {
         public double launchForwardIn;
         /** Ball exit position relative to the rotation center: sideways, positive = robot's left. */
         public double launchLeftIn;
-        /** Robot size front to back. */
-        public double robotLengthIn;
-        /** Robot size side to side. */
-        public double robotWidthIn;
+        /**
+         * Where the robot's edges lie around its center of rotation (front, rear, left, right; see {@link RobotShape}).
+         * The perimeter is NOT centered on the center of rotation, so the planner never uses half the length or the width.
+         */
+        public RobotShape robot;
         /** Extra clearance kept around the HIVE frame and FLOWERS beyond the robot's own size. */
         public double keepOutMarginIn;
         /** How close the robot's edge may come to a perimeter wall (0 = touching). */
@@ -106,6 +108,12 @@ public final class ScoringPlanner {
         public double sweepStepIn;
         /** ... and at least every this many degrees of turning. */
         public double sweepStepDeg;
+        /**
+         * True if the planner may drive UNDER the HIVE, along the lane between its foot bars (default {@code AutoShoot.ALLOW_UNDER_HIVE}, false).
+         * Only the exact solid (foot bars and leg stubs) is then an obstacle, and a trip whose lane route cannot be driven safely falls back to
+         * the way around the whole frame.
+         */
+        public boolean allowUnderHive;
         /** The route check forgives this many inches of squeeze, for rounding. */
         public double sweepToleranceIn;
         /** The route check never looks finer than this many inches. */
@@ -128,9 +136,9 @@ public final class ScoringPlanner {
             Config c = new Config();
             c.launchForwardIn = BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN;
             c.launchLeftIn = BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN;
-            c.robotLengthIn = BioBuzzConstants.Robot.LENGTH_IN;
-            c.robotWidthIn = BioBuzzConstants.Robot.WIDTH_IN;
+            c.robot = RobotShape.fromConstants();
             c.keepOutMarginIn = BioBuzzConstants.AutoShoot.KEEPOUT_MARGIN_IN;
+            c.allowUnderHive = BioBuzzConstants.AutoShoot.ALLOW_UNDER_HIVE;
             c.wallClearanceIn = BioBuzzConstants.AutoShoot.WALL_CLEARANCE_IN;
             c.rangeMinIn = table.minRange() + BioBuzzConstants.Shooter.RANGE_MARGIN_IN;
             c.rangeMaxIn = table.maxRange() - BioBuzzConstants.Shooter.RANGE_MARGIN_IN;
@@ -220,6 +228,9 @@ public final class ScoringPlanner {
     private final Config cfg;
     // Route finder for DRIVING (robot treated as a point, so its keep-outs are grown by the robot's size).
     private final PathPlanner travel;
+    // The same with the whole HIVE footprint as one obstacle, used when the lane under the HIVE is allowed but a trip through it cannot be
+    // driven safely; null when the lane is not allowed (then `travel` already goes around).
+    private final PathPlanner travelAround;
     // Keep-outs for STANDING (the real footprint box is tested, so they are only grown by the margin).
     private final List<Rect> standingObstacles = new ArrayList<Rect>();
     // Where the robot's footprint may be when standing: the field shrunk by the wall clearance only.
@@ -236,34 +247,51 @@ public final class ScoringPlanner {
         this.field = field;
         this.cfg = cfg;
 
-        // The route check comes first because it knows the robot's REACH: the distance from the rotation center to the
-        // farthest corner (the "circumscribed radius", the smallest circle that holds the whole robot whatever way it
-        // faces). Taking it from the same Footprint the check uses means the planner and the check cannot disagree about
-        // how big the robot is. halfMin = half of the shorter side.
+        // The route check comes first because it knows the robot's REACH: the distance from the center of rotation to
+        // the farthest corner (the "circumscribed radius", the smallest circle that holds the whole robot whatever way
+        // it faces: 13.2 in for the real robot). Taking it from the same Footprint the check uses means the planner and
+        // the check cannot disagree about how big the robot is. nearestEdge is the SMALLEST distance from the center of
+        // rotation to any edge of the perimeter (the rear, 8.03 in): the closest the center can ever be to a wall.
         RouteSweep.Settings settings = new RouteSweep.Settings();
         settings.stepIn = cfg.sweepStepIn;
         settings.stepDeg = cfg.sweepStepDeg;
         settings.toleranceIn = cfg.sweepToleranceIn;
         settings.minStepIn = cfg.sweepMinStepIn;
-        sweep = new RouteSweep(field.fieldRect(), cfg.wallClearanceIn, field.hardObstacles(), cfg.keepOutMarginIn,
-                cfg.robotLengthIn, cfg.robotWidthIn, settings);
+        // With the lane allowed the HIVE is the exact solid (foot bars and leg stubs, as polygons) and the check keeps the margin from those; the
+        // planners below can only use boxes, so they get the boxes around the pieces (a little bigger than the pieces: safe, never looser).
+        List<Rect> hardBoxes = field.hardObstacles(cfg.allowUnderHive);
+        sweep = cfg.allowUnderHive
+                ? new RouteSweep(field.fieldRect(), cfg.wallClearanceIn, field.flowerKeepOuts(), field.hardPolygons(), cfg.keepOutMarginIn,
+                        cfg.robot, settings)
+                : new RouteSweep(field.fieldRect(), cfg.wallClearanceIn, field.hardObstacles(), cfg.keepOutMarginIn, cfg.robot, settings);
         double halfDiag = sweep.reachIn();
-        double halfMin = 0.5 * Math.min(cfg.robotLengthIn, cfg.robotWidthIn);
+        double nearestEdge = cfg.robot.smallestExtentIn();
 
         // Driving: the robot is a point; obstacles grow by its circumscribed radius (it may rotate while
-        // it drives) and the field shrinks by its smallest half-extent. (Using the smaller half-size for the walls
-        // lets poses that sit flush against a wall, such as the audience-wall shot, stay reachable. The cost is that a
-        // route planned this way can squeeze a TURNING robot against a wall; that is what the route check and the
-        // repairs below are for.)
+        // it drives) and the field shrinks by its smallest edge distance. (Using the smallest distance for the walls
+        // lets every pose that sits flush against a wall stay reachable, whichever edge touches it: the audience-wall
+        // shot has the FRONT on the wall, so its center is 9.77 in out, and a robot standing with its back to a wall
+        // has its center 8.03 in out. The cost is that a route planned this way can squeeze a robot that faces a longer
+        // edge, or a TURNING robot, against a wall; that is what the route check and the repairs below are for. The
+        // standing poses are checked with the real rectangle, which knows which edge faces the wall.)
         List<Rect> inflated = new ArrayList<Rect>();
-        for (Rect o : field.hardObstacles()) {
+        for (Rect o : hardBoxes) {
             inflated.add(o.inflate(halfDiag + cfg.keepOutMarginIn));
         }
-        Rect driveBounds = field.fieldRect().inflate(-(halfMin + cfg.wallClearanceIn));
+        Rect driveBounds = field.fieldRect().inflate(-(nearestEdge + cfg.wallClearanceIn));
         travel = new PathPlanner(driveBounds, inflated);
+        if (cfg.allowUnderHive) {
+            List<Rect> aroundBoxes = new ArrayList<Rect>();
+            for (Rect o : field.hardObstacles()) {
+                aroundBoxes.add(o.inflate(halfDiag + cfg.keepOutMarginIn));
+            }
+            travelAround = new PathPlanner(driveBounds, aroundBoxes);
+        } else {
+            travelAround = null;
+        }
 
         // Standing: the exact footprint box is tested, so obstacles only grow by the margin.
-        for (Rect o : field.hardObstacles()) {
+        for (Rect o : hardBoxes) {
             standingObstacles.add(o.inflate(cfg.keepOutMarginIn));
         }
         standingBounds = field.fieldRect().inflate(-cfg.wallClearanceIn);
@@ -271,7 +299,7 @@ public final class ScoringPlanner {
         // The detour planner only uses places where the robot may face any way.
         turnSafeBounds = field.fieldRect().inflate(-(sweep.reachIn() + cfg.wallClearanceIn));
         List<Rect> turnSafeObstacles = new ArrayList<Rect>();
-        for (Rect o : field.hardObstacles()) {
+        for (Rect o : hardBoxes) {
             turnSafeObstacles.add(o.inflate(sweep.reachIn() + cfg.keepOutMarginIn));
         }
         safeTravel = new PathPlanner(turnSafeBounds, turnSafeObstacles);
@@ -282,7 +310,8 @@ public final class ScoringPlanner {
      * test one candidate pose, and by the controller before it accepts a camera nudge of the hold pose.
      */
     public boolean standingPoseFree(Pose2 pose) {
-        Rect box = ShotGeometry.footprint(pose, cfg.robotLengthIn, cfg.robotWidthIn);
+        // The real perimeter at this pose (not centered on the pose point), as the box that just holds it.
+        Rect box = ShotGeometry.footprint(pose, cfg.robot);
         // Inside the field (shrunk by the wall clearance)?
         if (box.minX < standingBounds.minX || box.maxX > standingBounds.maxX
                 || box.minY < standingBounds.minY || box.maxY > standingBounds.maxY) {
@@ -353,8 +382,19 @@ public final class ScoringPlanner {
         if (!standingPoseFree(pose)) {
             return null;
         }
-        // ... or that it cannot drive to.
-        List<double[]> waypoints = travel.plan(robot.x, robot.y, pose.x, pose.y);
+        // ... or that it cannot drive to. With the lane under the HIVE allowed the shortest way may go through it; if that way cannot be
+        // driven safely (the robot cannot turn in the lane) the way around the whole frame is tried next.
+        Solution viaLane = evaluateRoute(travel, robot, cell, pose, rangeIn, azimuthRad, best);
+        if (viaLane != null || travelAround == null) {
+            return viaLane;
+        }
+        return evaluateRoute(travelAround, robot, cell, pose, rangeIn, azimuthRad, best);
+    }
+
+    /** Plans and scores the way to one candidate pose with the given route finder; null if there is none or it is not safe. */
+    private Solution evaluateRoute(PathPlanner planner, Pose2 robot, CellSpec cell, Pose2 pose, double rangeIn, double azimuthRad,
+                                   Solution best) {
+        List<double[]> waypoints = planner.plan(robot.x, robot.y, pose.x, pose.y);
         if (waypoints == null) {
             return null;
         }

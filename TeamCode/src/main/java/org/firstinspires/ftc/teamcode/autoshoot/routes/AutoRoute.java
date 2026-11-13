@@ -23,7 +23,7 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Point2;
  * <p>Adding an auto is ONE data entry in {@link RouteCatalog}:
  * <pre>
  * AutoRoute.builder("red_b1").title("Red B1").startTile("B1")
- *     .start(35.0, 9.2, -90)
+ *     .start(35.0, 9.77, -90)         // front edge ON the audience wall: the center of rotation is 9.77 in from it
  *     .shootUp(4)
  *     .driveReverseTangent(35.8, 90, -90)
  *     .park(12, 90, 0)
@@ -114,7 +114,7 @@ public final class AutoRoute {
 
     /**
      * This route in the given alliance's frame. For the same alliance it returns this route; for the
-     * other one it returns a new route with every pose and point turned half a turn about (72, 72) and
+     * other one it returns a new route with every pose and point turned half a turn about the field center (Field.CENTER_IN, CENTER_IN) and
      * every fixed HIVE side flipped. Applying it twice gives back the original.
      */
     public AutoRoute forAlliance(Alliance target) {
@@ -177,7 +177,7 @@ public final class AutoRoute {
 
     /**
      * Fluent builder. Step methods add a step; the modifier methods ({@link #via}, {@link #speed},
-     * {@link #label}, {@link #wallContact}, {@link #launchSeconds}, {@link #note}) change the step
+     * {@link #label}, {@link #wallContact}, {@link #allowUnderHive}, {@link #launchSeconds}, {@link #note}) change the step
      * added last. {@link #build()} checks the structure (one START first, sane numbers); whether the
      * route is a good idea on the real field is the job of {@link RouteValidator}.
      */
@@ -314,6 +314,17 @@ public final class AutoRoute {
          */
         public Builder wallContact() {
             return replaceLast(lastDrive("wallContact").withWallContact(true));
+        }
+
+        /**
+         * Lets the DRIVE added last go UNDER the HIVE, along the open lane between its two foot bars (a 12 to 13 in tall robot fits under the
+         * cells; the lane saves about 20 in against going around the frame). Without this flag every leg must stay out of the whole HIVE
+         * footprint (G409 / G417: never be under a HIVE that is tipping). With it the leg is checked against the exact solid, with
+         * {@code Auto.HIVE_LANE_MARGIN_IN} on both sides, and the validator WARNs if the HIVE could still tip while the robot is under it.
+         * Put a {@link #waitForTip} (or a shot you know has not tipped it) before it so the camera has seen the HIVE at rest.
+         */
+        public Builder allowUnderHive() {
+            return replaceLast(lastDrive("allowUnderHive").withAllowUnderHive(true));
         }
 
         // ---- INTAKE ----------------------------------------------------------------------------

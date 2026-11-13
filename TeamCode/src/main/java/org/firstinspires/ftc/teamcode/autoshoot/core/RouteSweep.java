@@ -11,11 +11,12 @@ import org.firstinspires.ftc.teamcode.BioBuzzConstants;
  * FLOWER plates, at EVERY point of the route, including while the robot is turning.
  *
  * <p>Why it exists. {@link PathPlanner} plans a route for the robot's CENTER, a single dot. It keeps the dot away from
- * the walls by about half the robot's width, which is enough while the robot faces along an axis. But a 17.8 in
- * square that turns takes more room: turned 25 degrees it needs 11.8 in from its center to the wall, not 8.9 in, and
- * turned 45 degrees it needs 12.6 in. The robot does turn while it drives (see {@link HeadingProfile}), so a route that
- * is fine for a dot can push a corner of the robot THROUGH a wall. Standing poses were already tested with the real
- * rotated rectangle ({@link Footprint}); this class does the same for everything in between.
+ * the walls by about the robot's smallest half-size, which is enough while the robot faces along an axis. But a 17.8 in
+ * square-ish robot that turns takes more room: standing flush against a wall it needs its center of rotation 8.03 to
+ * 9.77 in from the wall (the rear, the sides or the front edge touching, see {@link RobotShape}), and turned 45 degrees
+ * it needs about 13.2 in, because a corner leads. The robot does turn while it drives (see {@link HeadingProfile}), so a
+ * route that is fine for a dot can push a corner of the robot THROUGH a wall. Standing poses were already tested with
+ * the real rotated rectangle ({@link Footprint}); this class does the same for everything in between.
  *
  * <p>How it works, in plain words:
  * <ol>
@@ -101,9 +102,10 @@ public final class RouteSweep {
     private final Rect field;
     private final double wallClearanceIn;
     private final List<Rect> obstacles;
+    // Obstacles that are not boxes (the exact HIVE solid: foot bars and leg stubs), judged by their true shape.
+    private final List<ConvexPolygon> solids;
     private final double obstacleMarginIn;
-    private final double lengthIn;
-    private final double widthIn;
+    private final RobotShape robot;
     private final Settings settings;
     // The farthest any point of the robot is from its rotation center (inches): the radius of the smallest circle that
     // holds the robot whatever its heading. It sets how fast a corner can move while the robot turns.
@@ -118,28 +120,39 @@ public final class RouteSweep {
      * @param wallClearanceIn  empty space kept between the robot and a wall, inches
      * @param obstacles        the REAL keep-out boxes (the HIVE frame and the FLOWER plates), not yet grown by any margin
      * @param obstacleMarginIn empty space kept between the robot and an obstacle, inches
-     * @param lengthIn         the robot's size front to back, inches
-     * @param widthIn          the robot's size side to side, inches
+     * @param robot            where the robot's edges lie around its center of rotation (see {@link RobotShape})
      * @param settings         how finely to look; see {@link Settings}
      */
     public RouteSweep(Rect field, double wallClearanceIn, List<Rect> obstacles, double obstacleMarginIn,
-                      double lengthIn, double widthIn, Settings settings) {
+                      RobotShape robot, Settings settings) {
+        this(field, wallClearanceIn, obstacles, new ArrayList<ConvexPolygon>(), obstacleMarginIn, robot, settings);
+    }
+
+    /**
+     * As the constructor above, with extra obstacles that are convex POLYGONS instead of boxes: the foot bars and leg stubs of the HIVE when
+     * the planner may drive under it ({@link HiveSolid}). Each is judged by its true shape, so the open lane between them stays open. A route
+     * must keep {@code obstacleMarginIn} from them like from a box.
+     */
+    public RouteSweep(Rect field, double wallClearanceIn, List<Rect> obstacles, List<ConvexPolygon> solids, double obstacleMarginIn,
+                      RobotShape robot, Settings settings) {
         this.field = field;
         this.wallClearanceIn = wallClearanceIn;
         this.obstacles = new ArrayList<Rect>(obstacles);
+        this.solids = new ArrayList<ConvexPolygon>(solids);
         this.obstacleMarginIn = obstacleMarginIn;
-        this.lengthIn = lengthIn;
-        this.widthIn = widthIn;
+        this.robot = robot;
         this.settings = settings;
 
-        Footprint upright = Footprint.of(new Pose2(0.0, 0.0, 0.0), lengthIn, widthIn);
+        // The farthest corner of the upright rectangle from the center of rotation. It is measured on a real Footprint
+        // (not copied from the shape) so the sweep and the checks can never disagree about how far the robot reaches.
+        Footprint upright = Footprint.of(new Pose2(0.0, 0.0, 0.0), robot);
         double reach = 0.0;
         for (int i = 0; i < 4; i++) {
             reach = Math.max(reach, Math.hypot(upright.corner(i).x, upright.corner(i).y));
         }
         this.reachIn = reach;
 
-        count = 4 + this.obstacles.size();
+        count = 4 + this.obstacles.size() + this.solids.size();
         names = new String[count];
         clearance = new double[count];
         names[0] = String.format(Locale.ROOT, "wall x = %.1f", field.minX);
@@ -152,6 +165,11 @@ public final class RouteSweep {
         for (int k = 0; k < this.obstacles.size(); k++) {
             names[4 + k] = "obstacle " + k + " " + this.obstacles.get(k);
             clearance[4 + k] = obstacleMarginIn;
+        }
+        for (int k = 0; k < this.solids.size(); k++) {
+            int at = 4 + this.obstacles.size() + k;
+            names[at] = "solid " + k + " " + this.solids.get(k);
+            clearance[at] = obstacleMarginIn;
         }
     }
 
@@ -179,12 +197,18 @@ public final class RouteSweep {
                 return false;
             }
         }
+        for (ConvexPolygon s : solids) {
+            // the same, with the box around the polygon (a little bigger than the polygon: stricter than needed, never looser)
+            if (s.bounds().inflate(reachIn + obstacleMarginIn - 1e-9).containsStrictly(x, y)) {
+                return false;
+            }
+        }
         return true;
     }
 
     /** The robot's rectangle at a pose, built exactly the way every other check builds it. */
     private Footprint footprintAt(Pose2 pose) {
-        return Footprint.of(pose, lengthIn, widthIn);
+        return Footprint.of(pose, robot);
     }
 
     /**
@@ -292,6 +316,9 @@ public final class RouteSweep {
         g[3] = field.maxY - b.maxY;
         for (int k = 0; k < obstacles.size(); k++) {
             g[4 + k] = gapToRect(f, obstacles.get(k));
+        }
+        for (int k = 0; k < solids.size(); k++) {
+            g[4 + obstacles.size() + k] = f.signedGap(solids.get(k));
         }
         return g;
     }

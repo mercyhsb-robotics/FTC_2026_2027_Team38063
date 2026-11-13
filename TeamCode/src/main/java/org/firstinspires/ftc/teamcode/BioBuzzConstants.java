@@ -14,8 +14,9 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Side;
  *
  * <p>Units are in the name or the comment: {@code _IN} inches, {@code _DEG} degrees,
  * {@code _SEC} seconds, {@code _MS} milliseconds, {@code _TPS} encoder ticks per second,
- * {@code _FRAC} a 0..1 fraction. Field coordinates are the Pedro frame: origin at the corner where
- * the audience wall meets the red wall, +x toward blue, +y away from the audience. Everything
+ * {@code _FRAC} a 0..1 fraction. Field coordinates are the Pedro frame: origin at the INNER corner where
+ * the audience wall meets the red wall (the face of the walls, 141.348 in apart in the official CAD),
+ * +x toward blue, +y away from the audience. Everything
  * field-related is written for the RED alliance and converted for BLUE by a 180 degree rotation
  * about the field center.
  *
@@ -162,8 +163,8 @@ public final class BioBuzzConstants {
          */
         public static final double TIP_SPILL_CLEAR_SEC = 3.0;
         /**
-         * VERIFY (rule G409): the spill zone is the plan footprint of the cell that tips (a 20 in wide box; for the red
-         * audience cell x [49.25, 69.25], y [52.3, 69.9], from field_layout 2.1) grown by this much on every side,
+         * VERIFY (rule G409): the spill zone is the plan footprint of the cell that tips (a 21.06 in wide box; for the red
+         * audience cell x [47.39, 68.45], y [50.61, 69.05], from the CAD) grown by this much on every side,
          * because the balls bounce and roll a little after they land. The other cell's side of the HIVE is not part of
          * it: a robot standing on the far side of the HIVE is clear. 6 in is a guess: POLLEN are 2.8 in balls.
          */
@@ -177,35 +178,51 @@ public final class BioBuzzConstants {
 
         // ---- field zones and layout used by the validator and the diagrams (RED frame) --------
 
-        /** FIXED (manual 9.3, tile A5): the red LOADING ZONE is x [0, 11] ... */
+        /**
+         * FIXED (checklist 3.2-3.4: 11 in +/- 0.125, measured from the wall to the far edge of the tape): the red LOADING ZONE
+         * is 11.0 in deep, x [0, 11] ... The CAD models the tape 0.57 in off the wall (its outer edge is at 11.574), so the
+         * physical zone is probably x 0 to 11.0; the checklist figure is the PLANNING value (a robot that overlaps the zone
+         * by the planned amount is safe whichever is true). Both numbers are known; they differ by 0.57 in.
+         */
         public static final double RED_LOADING_ZONE_X_MIN_IN = 0.0;
         public static final double RED_LOADING_ZONE_X_MAX_IN = 11.0;
-        /** FIXED (manual 9.3, tile A5): ... y [96, 120]. The blue one is its half-turn image. */
-        public static final double RED_LOADING_ZONE_Y_MIN_IN = 96.0;
-        public static final double RED_LOADING_ZONE_Y_MAX_IN = 120.0;
-
-        /** FIXED (manual 9.3): the red GARDEN is about 23 x 2 in in the corner of tile A1. */
-        public static final double RED_GARDEN_X_MIN_IN = 0.0;
-        public static final double RED_GARDEN_X_MAX_IN = 23.0;
-        public static final double RED_GARDEN_Y_MIN_IN = 0.0;
-        public static final double RED_GARDEN_Y_MAX_IN = 2.0;
-        /** VERIFY (manual Fig 9-17, +/- 0.5 in): centers of the 4 red GARDEN POLLEN along the audience wall. */
-        public static final double[] RED_GARDEN_POLLEN_X_IN = {1.4, 4.5, 7.3, 10.3};
-        /** VERIFY: y of those centers (one POLLEN radius off the wall). */
-        public static final double RED_GARDEN_POLLEN_Y_IN = 1.4;
+        /**
+         * FIXED (CAD, the outer edge of the tape; the zone is 22.69 in long and touches seam lines Y and Z within 0.41 in):
+         * ... y [94.584, 117.274]. The blue one is its half-turn image (x [130.348, 141.348], y [24.074, 46.764]).
+         */
+        public static final double RED_LOADING_ZONE_Y_MIN_IN = 94.584;
+        public static final double RED_LOADING_ZONE_Y_MAX_IN = 117.274;
 
         /**
-         * VERIFY (field report 2.1, +/- 1 in): plan footprint of the UP cell, as the distance OUT from the
-         * HIVE pivot line (y = 72) to its inner and outer ends. Red audience UP cell = y [52.3, 69.9].
+         * FIXED (CAD, the outer edge of the two 1 in tape strips, which the CAD puts 0.574 in off both walls): the red GARDEN is
+         * 22.69 x 2 in in the corner of tile A1 (the manual says about 23 x 2).
          */
-        public static final double UP_CELL_PLAN_OUT_NEAR_IN = 2.1;
-        public static final double UP_CELL_PLAN_OUT_FAR_IN = 19.7;
+        public static final double RED_GARDEN_X_MIN_IN = 0.574;
+        public static final double RED_GARDEN_X_MAX_IN = 23.264;
+        public static final double RED_GARDEN_Y_MIN_IN = 0.574;
+        public static final double RED_GARDEN_Y_MAX_IN = 2.574;
         /**
-         * VERIFY (field report 2.1, +/- 1 in): the same for the DOWN cell, which overhangs the frame
-         * (red rear DOWN cell = y [79.4, 96.9]).
+         * FIXED (CAD, spacing 2.89 in; the first POLLEN touches the red wall): centers of the 4 red GARDEN POLLEN along the audience
+         * wall, measured from the red wall.
          */
-        public static final double DOWN_CELL_PLAN_OUT_NEAR_IN = 7.4;
-        public static final double DOWN_CELL_PLAN_OUT_FAR_IN = 24.9;
+        public static final double[] RED_GARDEN_POLLEN_X_IN = {1.40, 4.29, 7.18, 10.07};
+        /** FIXED (CAD): y of those centers: one POLLEN radius (1.4 in) off the audience wall. */
+        public static final double RED_GARDEN_POLLEN_Y_IN = 1.40;
+
+        /**
+         * FIXED (CAD, the hull of the whole cell incl. cable ties, +/- 1 in on the real field): plan footprint of the UP cell, as the
+         * distance OUT from the HIVE pivot line (y = Field.CENTER_IN) to its inner and outer ends. The red audience UP cell is
+         * y [50.61, 69.05], i.e. 1.62 to 20.06 in out from the pivot line (the old report said 2.1 to 19.7).
+         */
+        public static final double UP_CELL_PLAN_OUT_NEAR_IN = 1.62;
+        public static final double UP_CELL_PLAN_OUT_FAR_IN = 20.06;
+        /**
+         * FIXED (CAD): the same for the DOWN cell, which overhangs the frame (the red rear cell DOWN is y [73.39, 95.80]). The
+         * part nearest the pivot is the cell's base tube; the box of the cell itself starts 7.4 in out. The overhang beyond the
+         * frame is high up: at 35.5 in or more above the floor, so a 12.13 in tall robot passes under it.
+         */
+        public static final double DOWN_CELL_PLAN_OUT_NEAR_IN = 2.72;
+        public static final double DOWN_CELL_PLAN_OUT_FAR_IN = 25.13;
 
         /**
          * TUNE: an INTAKE step belongs to a FLOWER or GARDEN when its target point is within this
@@ -243,8 +260,8 @@ public final class BioBuzzConstants {
         public static final double TIME_SAFETY_MARGIN_SEC = 2.0;
         /**
          * FIXED: spacing of the COARSE samples that the validator checks along every leg (inches). Between two coarse
-         * samples a corner of the robot can move up to {@code PATH_SAMPLE_STEP_IN + 12.59 in * TURN_SAMPLE_STEP_DEG in
-         * radians} (2.10 in); the validator grows every obstacle by half of that and cuts a gap in two whenever it
+         * samples a corner of the robot can move up to {@code PATH_SAMPLE_STEP_IN + 13.22 in * TURN_SAMPLE_STEP_DEG in
+         * radians} (2.15 in); the validator grows every obstacle by half of that and cuts a gap in two whenever it
          * cannot prove it is clear, so nothing can slip between two samples (see {@code routes/Sweep.java}).
          */
         public static final double PATH_SAMPLE_STEP_IN = 1.0;
@@ -261,39 +278,52 @@ public final class BioBuzzConstants {
         public static final double SWEEP_RESOLUTION_IN = 0.001;
         /**
          * TUNE (G417 / G409 design guard): extra clearance, in inches, kept on EVERY side of the HIVE frame footprint.
-         * The validator's keep-out is the whole frame footprint (x 47.27 to 96.73, y 52.53 to 91.47) grown by this much.
+         * The validator's keep-out is the whole frame footprint (x 45.94 to 95.41, y 51.20 to 90.15) grown by this much.
+         * (A route step that says {@code allowUnderHive} is checked against the exact solid instead, see {@link #HIVE_LANE_MARGIN_IN}.)
          *
-         * <p><b>What the 12.13 in tall robot can actually hit</b> (audit of field_layout.verified.md 2.1 and 2.1b):
+         * <p><b>What the 12.13 in tall robot can actually hit</b> (the official CAD, measured and checked a second time):
          * <ul>
-         *   <li>The only things of the HIVE below the robot's height are in the FRAME: two base rails on the floor along y,
-         *       at x about 47.3 to 49.3 and 94.7 to 96.7, and four legs that lean inward from the corners of those rails
-         *       up to the apexes above the HIVE axes (x 59.25 and 84.75, 43.95 in up). A leg is only 12.13 in high
-         *       where it is about 3.3 in in from the rail. A robot that stays out of the keep-out can touch neither a
-         *       rail nor a leg; one that drives into the frame hits a rail first.</li>
-         *   <li>The crossbar is 43.95 in up and the lowest point of any CELL is 30.6 in up (an UP cell's is about 46.6
-         *       in). The tallest part of the robot is 12.13 in (13.0 in with the camera), so no CELL, and no cell that
-         *       is swinging up or down, can touch it.</li>
-         *   <li>A DOWN cell hangs out past the frame footprint by up to 5.4 in (red rear cell: y up to 96.9, the frame ends at
-         *       91.47), but only at 30.6 in up or higher, so a robot passes UNDER that overhang. That is why the overhang is
-         *       not part of the keep-out. Standing under it is not forbidden by this check.</li>
-         *   <li>Nothing else on the field is lower than the robot except the FLOWER plates (4.75 in deep, handled
-         *       separately) and the loose POLLEN.</li>
+         *   <li>The only things of the HIVE below the robot's height are in the FRAME: two foot bars on the floor along y (1.98 in wide,
+         *       2.15 in tall, x 45.94 to 47.92 and 93.42 to 95.41) and the four legs that lean inward from their ends. A leg is only 12.13
+         *       in high where it has moved about 3.2 in in along x and 5.2 in along y, so below the robot's height the legs are two short
+         *       stubs at each end of each bar, reaching in to x 50.61 (and 90.73). Nothing else of the HIVE is lower than 30.65 in.</li>
+         *   <li>The crossbar is 40.95 in up and the lowest point of any CELL is 30.652 in up (an UP cell's is 43.96 in). The tallest part
+         *       of the robot is 12.13 in (13.0 in with the camera), so no CELL, and no cell that is swinging up or down, can touch it.</li>
+         *   <li>A DOWN cell hangs out past the frame footprint by up to 5.66 in (red rear cell: y up to 95.80, the frame ends at 90.15),
+         *       but only at 35.5 in up or higher, so a robot passes UNDER that overhang. That is why the overhang is not part of the
+         *       keep-out.</li>
+         *   <li>Nothing else on the field is lower than the robot except the FLOWER plates (5.033 in from the wall, handled separately)
+         *       and the loose POLLEN.</li>
          * </ul>
          *
-         * <p><b>Why the keep-out is the whole footprint and not just the rails.</b> There is an open window under the
-         * HIVE between the legs (a 17.80 in wide robot clears the legs from about x = 59.5 to 84.5 at its height), but
-         * the leg geometry was read off drawings (about +/- 1.5 in) and nobody has measured the real frame, G409 says a robot
-         * must not stand where a tipping HIVE drops things, and a wrong guess costs a match. So ANY gap under or inside
-         * the frame is treated as SOLID and a route never goes through it. (The only way to drive under it would be to
-         * measure the real frame first and then write a new rule.)
+         * <p><b>The lane.</b> Between the feet the plan is open: 45.5 in wide between the bars and 40.1 in wide where the leg stubs narrow
+         * it (x 50.6 to 90.7), so a 17.80 in wide robot has about 11 in to spare on each side. A robot that is 12 to 13 in tall can
+         * therefore drive north-south UNDER the HIVE. That saves a trip of about 20 in around it (see docs/AUTOS.md), but it is a design
+         * choice, not a default: G409 says a robot may not catch what a tipped HIVE releases and G417 forbids launching into a cell that is
+         * tipping, and a robot under a tipping HIVE is exactly where nobody wants to be. So the default keep-out below treats the WHOLE
+         * footprint as solid, a route may use the lane only with its own flag ({@code allowUnderHive}), and the checker WARNs for a route that
+         * is under the HIVE while the HIVE could still tip, i.e. before the camera has confirmed it at rest.
          *
-         * <p><b>Why 3.0 in.</b> The frame as measured in the plan view of the field report reaches up to 0.63 in beyond the
-         * nominal 49.46 x 38.95 in footprint (rail thickness and figure error), and the field is only good to about
-         * +/- 1 in; 3.0 in covers both with about 1.4 in left for odometry drift and the robot's own stopping error. The
-         * test HiveKeepOutTest checks that this is a superset of the footprint and of that measured envelope, edge by edge and
-         * corner by corner.
+         * <p><b>Why 3.0 in.</b> The frame measured in the CAD reaches at most 0.03 in beyond the foot bars at floor level (bolt heads, caps),
+         * and a real field is only good to about +/- 1 in; 3.0 in covers both with about 2 in left for odometry drift and the robot's own
+         * stopping error. The test HiveKeepOutTest checks that this is a superset of the footprint and of that measured envelope, edge by edge
+         * and corner by corner.
          */
         public static final double HIVE_KEEPOUT_MARGIN_IN = 3.0;
+        /**
+         * TUNE: the height, in inches, below which a part of the HIVE counts as an obstacle for the robot: the tallest point of the robot, with
+         * its camera (12.13 in tall, 13.0 in with the Limelight on top). The exact HIVE solid is everything of the HIVE lower than this: the foot
+         * bars and the stubs of the legs, which are a little longer for a taller robot (the legs lean inward as they climb). Must stay below
+         * {@code Field.HIVE_LOWEST_CELL_POINT_IN}: the solid has no cells in it.
+         */
+        public static final double HIVE_SOLID_HEIGHT_IN = 13.0;
+        /**
+         * TUNE (G409 / G417 design guard for a step that is allowed under the HIVE): the clearance, in inches, the robot keeps on BOTH sides to
+         * the foot bars and the leg stubs while it drives along the lane between them. The lane is 40.1 in wide where the stubs narrow it, the
+         * robot 17.80 in, so 3.0 in on each side leaves about 8 in of freedom to steer. It is the same size as the margin around the whole
+         * footprint on purpose: a robot is never closer to the HIVE under it than beside it.
+         */
+        public static final double HIVE_LANE_MARGIN_IN = 3.0;
         /**
          * TUNE: extra clearance kept around a FLOWER plate (the plate itself is {@code Field.FLOWER_PLATE_*}) by every part
          * of the robot, except the one flat wheel that is pressing into that FLOWER's POLLEN.
@@ -302,7 +332,8 @@ public final class BioBuzzConstants {
 
         // ---- FLOWER press-in (autoshoot.routes.FlowerPress) -------------------------------------------------------
         // To take the bottom POLLEN out of a FLOWER the flat intake wheels (they spin parallel to the floor at the front
-        // corners) must PRESS INTO the POLLEN and roll it up and over the 0.43 in lip of the lower ring. The two wheels
+        // corners) must PRESS INTO the POLLEN and roll it up and over the lip of the lower ring (0.35 in in the CAD, about 0.43 in
+        // in the manual: the harder number is the safe one for a ball that must be lifted). The two wheels
         // are 12.2 in apart, too far to pinch one 2.8 in POLLEN, so ONE wheel does the pressing while the robot stands
         // to one side of the FLOWER's center line (Robot.INTAKE_WHEEL_OFFSET_IN). The robot faces the wall, drives
         // straight in until that wheel overlaps the POLLEN, runs the intake while it stays pressed, then backs straight
@@ -310,13 +341,13 @@ public final class BioBuzzConstants {
 
         /**
          * ADD: how far (inches) the pressing wheel pushes into the bottom POLLEN, past the POLLEN's field-side edge (which
-         * is 2.4 + 1.4 = 3.8 in from the wall). The front tip of the wheel stops at 3.8 - this = 2.55 in from the wall and
-         * never closer than the POLLEN's center line (2.4 in). 1.25 in is what the drawing gives when the chassis stands
-         * its clearance off the plate and the wheels reach {@code Robot.INTAKE_REACH_IN}: 4.75 + 0.5 - 2.7 = 2.55. Measure
-         * how far the wheel must overlap the ball to roll it over the lip without jamming it against the closed wall
-         * side.
+         * is 2.634 + 1.4 = 4.034 in from the wall). The front tip of the wheel stops at 4.034 - this = 2.833 in from the wall and
+         * never closer than the POLLEN's center line (2.634 in). 1.201 in is what the CAD gives when the chassis stands its
+         * clearance off the plate and the wheels reach {@code Robot.INTAKE_REACH_IN}: 5.033 + 0.5 - 2.7 = 2.833 (the old 144 in
+         * numbers gave 1.25). Measure how far the wheel must overlap the ball to roll it over the lip without jamming it
+         * against the closed wall side.
          */
-        public static final double FLOWER_PRESS_DEPTH_IN = 1.25;
+        public static final double FLOWER_PRESS_DEPTH_IN = 1.201;
         /**
          * ADD: how far (degrees) the robot's heading may be from "facing the wall squarely" when it lines up for a
          * FLOWER. A crooked robot presses the wheel in at an angle and lets the chassis corner swing toward the plate.
@@ -338,8 +369,8 @@ public final class BioBuzzConstants {
         public static final double FLOWER_RETREAT_LENGTH_IN = 6.0;
         /**
          * ADD: the gap (inches) the CHASSIS (the robot without its two flat wheels) keeps from the FLOWER plate while the
-         * wheel is pressed in. The plate is 4.75 in deep, so the chassis front stands at least 4.75 + this from the
-         * wall and the wheel must reach the rest of the way: see {@code Robot.INTAKE_REACH_IN}. Measure the standoff
+         * wheel is pressed in. The plate's field-side edge is 5.033 in from the wall, so the chassis front stands at least
+         * 5.033 + this from the wall and the wheel must reach the rest of the way: see {@code Robot.INTAKE_REACH_IN}. Measure the standoff
          * between the wall and the robot's chassis front when the wheel is properly pressed into the POLLEN.
          */
         public static final double FLOWER_CHASSIS_CLEARANCE_IN = 0.5;
@@ -371,15 +402,15 @@ public final class BioBuzzConstants {
 
         /** TUNE: the SVG is this many pixels wide and tall; the diagrams must stay readable at this size. */
         public static final double RENDER_CANVAS_PX = 900.0;
-        /** TUNE: pixels per field inch. 144 in x 4.6 = 662 px leaves room for the title above and the footer below. */
+        /** TUNE: pixels per field inch. 141.348 in x 4.6 = 650 px leaves room for the title above and the footer below. */
         public static final double RENDER_FIELD_SCALE_PX_PER_IN = 4.6;
         /** TUNE: distance from the top of the SVG to the rear wall of the field. */
         public static final double RENDER_FIELD_TOP_PX = 64.0;
         /** TUNE: an ALLIANCE AREA is really 54 in deep outside the field wall (manual 9.5); only this much of it is drawn (faded out), to leave the field room in a square image. */
         public static final double RENDER_ALLIANCE_AREA_SHOWN_IN = 20.0;
-        /** VERIFY (field report D7): the ALLIANCE AREA spans y 23 to 121 along the wall. */
-        public static final double RENDER_ALLIANCE_AREA_Y_MIN_IN = 23.0;
-        public static final double RENDER_ALLIANCE_AREA_Y_MAX_IN = 121.0;
+        /** FIXED (CAD, the outer edges of the ALLIANCE AREA tape; the manual says about 97 in): the ALLIANCE AREA spans y 22.26 to 119.08 along the wall (96.82 in). */
+        public static final double RENDER_ALLIANCE_AREA_Y_MIN_IN = 22.26;
+        public static final double RENDER_ALLIANCE_AREA_Y_MAX_IN = 119.08;
         /** TUNE: ink of a RED alliance route. */
         public static final String RENDER_INK_RED = "#c62828";
         /** TUNE: ink of a BLUE alliance route. */
@@ -400,6 +431,12 @@ public final class BioBuzzConstants {
         public static final double RENDER_LABEL_CHAR_WIDTH_EM = 0.58;
         /** TUNE: radius of the numbered circle that marks each step, in SVG pixels. */
         public static final double RENDER_BADGE_RADIUS_PX = 8.5;
+        /**
+         * TUNE: radius, in SVG pixels, of the small ringed dot drawn on every robot outline at the robot's center of rotation
+         * (its position: the point the route's poses refer to). The dot is not in the middle of the outline, because the
+         * robot is not centered on it (the front edge is 9.77 in from it, the rear edge 8.03 in).
+         */
+        public static final double RENDER_POSE_MARK_RADIUS_PX = 3.4;
         /** TUNE: radius, in field inches, of the dashed ring drawn around an INTAKE target of each source. */
         public static final double RENDER_INTAKE_RING_FLOOR_IN = 5.0;
         public static final double RENDER_INTAKE_RING_FLOWER_IN = 7.5;
@@ -418,23 +455,59 @@ public final class BioBuzzConstants {
         }
 
         /**
-         * FIXED (goBILDA mecanum StarterBot drawing 3200-2627-0004): overall length, front to back, 452 mm. It is
-         * assumed to INCLUDE the flat intake wheels at the front (see {@link #INTAKE_REACH_IN}), so everything that plans
-         * with the footprint (the TeleOp auto-shoot, the route validator) sees the same rectangle.
+         * FIXED (goBILDA mecanum StarterBot drawing 3200-2627-0004): overall length, front to back, 452 mm. This is the
+         * OUTER PERIMETER: it INCLUDES the four mecanum wheels and the two flat intake wheels at the front (see
+         * {@link #INTAKE_REACH_IN}). It is NOT centered on the robot's center of rotation (the point Pedro and the
+         * odometry call the robot's position): see {@link #FRONT_EXTENT_IN} and {@link #REAR_EXTENT_IN} for where the
+         * perimeter really lies around that point. Used for the 18 in start cube (rule R102).
          */
         public static final double LENGTH_IN = 17.80;
-        /** FIXED (same drawing): overall width, side to side, 452 mm. The robot is square, so it fits the 18 in start cube (rule R102) with 0.2 in to spare. */
+        /** FIXED (same drawing): overall width, side to side, 452 mm, wheels included. The robot is square, so it fits the 18 in start cube (rule R102) with 0.2 in to spare. */
         public static final double WIDTH_IN = 17.80;
+
+        // ---- where the perimeter lies around the center of rotation -----------------------------------------
+        // The robot's POSITION is the point it spins about (the "center of rotation": for a mecanum robot, about the
+        // middle between the axles). It is NOT the middle of the 17.80 x 17.80 in perimeter, because the intake sticks
+        // out in front of the front axle and the back of the robot ends nearer to the rear axle. These four numbers say
+        // how far the perimeter is from that point in each direction. Facing the audience wall front-first, the robot's
+        // position is FRONT_EXTENT_IN from the wall when the front touches it.
+
+        /**
+         * VERIFY: distance, in inches, from the center of rotation to the FRONT edge of the perimeter (the outer edge of
+         * the two flat intake wheels). 9.77 in read off the goBILDA drawing, taking the center of rotation as the middle
+         * between the two axles (the axles are 10.39 in apart; the drawing puts the middle 8.03 in from the rear edge and
+         * 9.77 in from the front edge). Measure it on the real robot: mark the point the robot spins about, then measure
+         * to the front edge. Must satisfy {@code FRONT_EXTENT_IN + REAR_EXTENT_IN = LENGTH_IN}; ConstantsCheck checks it.
+         */
+        public static final double FRONT_EXTENT_IN = 9.77;
+        /**
+         * VERIFY: distance, in inches, from the center of rotation to the REAR edge of the perimeter (the back lip, where
+         * the ball leaves). 8.03 in from the drawing. See {@link #FRONT_EXTENT_IN}.
+         */
+        public static final double REAR_EXTENT_IN = 8.03;
+        /**
+         * VERIFY: distance, in inches, from the center of rotation to the LEFT edge of the perimeter (the outer face of
+         * the left mecanum wheels, seen from above, with the robot facing forward). 8.90 in because the drive is symmetric
+         * left to right. Must satisfy {@code LEFT_EXTENT_IN + RIGHT_EXTENT_IN = WIDTH_IN}.
+         */
+        public static final double LEFT_EXTENT_IN = 8.90;
+        /** VERIFY: distance, in inches, from the center of rotation to the RIGHT edge of the perimeter. See {@link #LEFT_EXTENT_IN}. */
+        public static final double RIGHT_EXTENT_IN = 8.90;
         /** FIXED (same drawing): height of the tallest part, 308 mm. */
         public static final double HEIGHT_IN = 12.13;
         /** FIXED (same drawing): mecanum wheel diameter, 104 mm. */
         public static final double WHEEL_DIAMETER_IN = 4.09;
 
         /**
-         * ADD: where the ball leaves the shooter, measured from the robot's rotation center. The
-         * shooter fires out the BACK, so forward is NEGATIVE. Placeholder = the rear face.
+         * ADD: where the ball leaves the shooter, measured from the robot's center of rotation. The
+         * shooter fires out the BACK, so forward is NEGATIVE. The starting value, -8.03 in, is DERIVED FROM THE CAD
+         * DRAWING, not measured: the drawing dimensions the launch height at the REAR lip of the robot, so the ball is
+         * assumed to leave at the rear edge of the perimeter, {@link #REAR_EXTENT_IN} behind the center of rotation.
+         * Measure the real exit (from the center of rotation straight back to where the ball leaves) and replace it.
+         * With this value and the robot's front on the audience wall, the ball exit is 17.80 in from that wall, which is
+         * the situation of the measured shot (37.7 in from the aim point).
          */
-        public static final double LAUNCH_POINT_FORWARD_IN = -8.90;
+        public static final double LAUNCH_POINT_FORWARD_IN = -8.03;
         /** ADD: sideways offset of the exit from the center line (positive = robot's left). */
         public static final double LAUNCH_POINT_LEFT_IN = 0.0;
 
@@ -451,11 +524,18 @@ public final class BioBuzzConstants {
          * read off the drawing: the outer perimeter reaches 9.77 in ahead of the center of rotation and the frame 7.1 in.
          * {@link #LENGTH_IN} INCLUDES these wheels, so everything that plans with the footprint (the TeleOp auto-shoot,
          * the route validator) sees the same rectangle. The wheels must reach at least
-         * {@code Field.FLOWER_PLATE_DEPTH_IN + Auto.FLOWER_CHASSIS_CLEARANCE_IN - the press stop line} = 2.7 in to press
+         * {@code Field.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN + Auto.FLOWER_CHASSIS_CLEARANCE_IN - the press stop line} = 2.7 in to press
          * a FLOWER's POLLEN with the chassis kept off its plate; the route validator checks it and says how many
          * inches are missing.
          */
         public static final double INTAKE_REACH_IN = 2.7;
+        /**
+         * Derived, not a setting: how far the chassis FRAME reaches in front of the center of rotation, in inches
+         * ({@link #FRONT_EXTENT_IN} minus {@link #INTAKE_REACH_IN}: 7.07 in, the drawing shows about 7.1). It is the
+         * perimeter without the stretch where only the two flat wheels stick out. Change the two numbers it is made of,
+         * never this one.
+         */
+        public static final double CHASSIS_FRONT_EXTENT_IN = FRONT_EXTENT_IN - INTAKE_REACH_IN;
         /**
          * ADD: how far (inches) the middle of each flat wheel is from the robot's center line, to the left for the left
          * wheel and to the right for the right one. 6.1 in read off the drawing (the two wheels are 12.2 in apart, center to
@@ -527,6 +607,16 @@ public final class BioBuzzConstants {
          * center is probably a little lower. The other rows are PLACEHOLDERS that follow a typical
          * speed-vs-range slope; record the real speed that scores at 3-5 distances with the shooter
          * tuner and replace them.
+         *
+         * <p>THE ANCHOR ROW IS A MEASUREMENT, so it is NOT changed when the field numbers change. But the
+         * model computes the range of that same physical shot from the field: with the official CAD the aim
+         * point is 54.156 in from the audience wall (the old 144 in field said 55.52) and the ball exit is
+         * 17.80 in from the wall, so the model says 36.36 in for the very place where the team measured
+         * 37.7 in: 1.34 in less. Either the tape measured something slightly different, or the ball leaves
+         * the robot farther forward than {@code Robot.LAUNCH_POINT_FORWARD_IN} says (the robot CAD suggests
+         * 6.58 in behind the center of rotation, which would give 37.8 in). On the real robot,
+         * re-measure the distance from the ball exit to the cell opening center with a tape (see
+         * docs/DAY_ONE_CHECKLIST.md) before trusting the rows next to the anchor.
          */
         public static final double[][] SHOT_TABLE = {
                 {30.0, 1150.0},
@@ -598,6 +688,15 @@ public final class BioBuzzConstants {
 
         /** TUNE: extra clearance kept between the robot and the HIVE frame / FLOWERS, beyond the robot's own size. */
         public static final double KEEPOUT_MARGIN_IN = 1.5;
+        /**
+         * TUNE (default false: G409 / G417 caution): may the planner drive UNDER the HIVE, along the lane between its two foot bars? A robot
+         * 12 to 13 in tall fits under it (the cells are 30.65 in up), and the way from the audience side to the rear side is about 20 in shorter
+         * that way than around the frame (see docs/AUTOS.md). The price is being under a HIVE that can tip: the camera-confirmed rest of the HIVE
+         * is not known to the planner, which is why this is off. With it on, the planner treats only the foot bars and the leg stubs as solid
+         * (the exact shape, grown by {@link #KEEPOUT_MARGIN_IN} and the robot's reach) and falls back to the way around when the lane
+         * cannot be driven safely. Route steps choose per step with {@code allowUnderHive()}; this flag is for the TeleOp planner.
+         */
+        public static final boolean ALLOW_UNDER_HIVE = false;
         /** TUNE: how close to a perimeter wall the edge of the robot may be placed (0 = touching). */
         public static final double WALL_CLEARANCE_IN = 0.25;
 
@@ -648,13 +747,13 @@ public final class BioBuzzConstants {
         public static final double PATH_MIN_LEG_IN = 0.5;
 
         // ---- keeping the whole robot (not just its center) off the walls while it drives ------
-        // The route checker (core/RouteSweep) slides the robot's real 17.8 in square along the route and tests it
+        // The route checker (core/RouteSweep) slides the robot's real 17.8 x 17.8 in outline (not centered on its position) along the route and tests it
         // against the walls, the HIVE frame and the FLOWER plates. It looks at least this often, and more often
         // wherever the robot is close to something.
 
         /** TUNE: the route checker looks at the robot at least every this many inches of driving (smaller = slower but finer). */
         public static final double PATH_SWEEP_STEP_IN = 1.0;
-        /** TUNE: ... and at least every this many degrees of turning (a turning square sweeps its corners through a wide arc). */
+        /** TUNE: ... and at least every this many degrees of turning (a turning rectangle sweeps its corners through a wide arc). */
         public static final double PATH_SWEEP_STEP_DEG = 3.0;
         /**
          * VERIFY: the checker forgives the robot coming this much closer than the wall clearance or keep-out margin
@@ -881,13 +980,15 @@ public final class BioBuzzConstants {
 
         /**
          * VERIFY: where a RED robot stands at the start of TeleOp if the pose was not carried over from
-         * autonomous (RED frame; BLUE is the half-turn of it): the CENTER of tile C1 (60 in from the red
-         * wall, 0.75 in from the HIVE axis), robot FRONT pressed against the audience wall, back toward the
+         * autonomous (RED frame; BLUE is the half-turn of it): the CENTER of tile C1 (58.924 in from the red
+         * wall, 1.0 in from the HIVE axis), robot FRONT pressed against the audience wall, back toward the
          * HIVE. This is also the one measured good shot position (37.7 in from the aim point). The robot must
-         * really be placed here for odometry to be right.
+         * really be placed here for odometry to be right. The position is the robot's center of rotation, which is
+         * {@link Robot#FRONT_EXTENT_IN} behind the front edge, so the Y value is that distance (the front edge is then
+         * exactly on the wall; the start check in ConstantsCheck rejects a value that would put the robot through it).
          */
-        public static final double DEFAULT_START_X_IN = 60.0;
-        public static final double DEFAULT_START_Y_IN = 8.9;
+        public static final double DEFAULT_START_X_IN = Field.CENTER_IN - Field.TILE_PITCH_IN / 2.0;
+        public static final double DEFAULT_START_Y_IN = Robot.FRONT_EXTENT_IN;
         public static final double DEFAULT_START_HEADING_DEG = -90.0;
         /** TUNE: a pose saved by an earlier OpMode is only trusted if it is newer than this (seconds). */
         public static final double POSE_CARRYOVER_MAX_AGE_SEC = 300.0;
@@ -903,41 +1004,144 @@ public final class BioBuzzConstants {
     }
 
     // =========================================================================================
-    // FIELD AND HIVE (manual TU09 sections 9.2-9.9; RED frame)
+    // FIELD AND HIVE (the official field CAD, v26-27.2, read with the manual TU09 sections 9.2-9.9; RED frame)
+    //
+    // THE FRAME. Every coordinate in this group (and in Auto below) is in the WALL-CORNER frame: the origin is the
+    // INNER corner where the red wall meets the audience wall, +x runs toward blue along the audience wall, +y runs away
+    // from the audience along the red wall, heading 0 is +x and angles grow counter-clockwise. "The wall" always means the
+    // inner face of the polycarbonate panel, the face a robot can touch. A robot pressed against a wall therefore has its
+    // edge at 0 (or SIZE_IN), and its pose point is that edge's distance (Robot.*_EXTENT_IN) from the wall.
+    // The BLUE alliance is the RED one turned half a turn about the field center (CENTER_IN, CENTER_IN):
+    // (x, y, heading) becomes (SIZE_IN - x, SIZE_IN - y, heading + 180 degrees).
     // =========================================================================================
     public static final class Field {
         private Field() {
         }
 
-        /** FIXED (manual 9.2): the field interior is 144 x 144 in. */
-        public static final double SIZE_IN = 144.0;
-
-        /** FIXED (manual 9.6.1): the HIVE frame is 49.46 in wide along x ... */
-        public static final double HIVE_FRAME_WIDTH_X_IN = 49.46;
-        /** FIXED (manual 9.6.1): ... and 38.95 in deep along y, centered on the field center. */
-        public static final double HIVE_FRAME_DEPTH_Y_IN = 38.95;
-
-        /** FIXED (manual Fig 9-10): the red HIVE axis is 12.75 in left of the field center (HIVEs are 25.5 in apart). */
-        public static final double RED_HIVE_AXIS_X_IN = 59.25;
-        /** FIXED (manual 9.6.2): a CELL opening is 20 in wide. */
-        public static final double CELL_OPENING_WIDTH_IN = 20.0;
+        /**
+         * FIXED (official field CAD, v26-27.2): the field interior, wall face to wall face, is 141.348 in square. The manual
+         * (9.2) only says "approximately 144 in" (+/- 1 in), but its own CAD is 2.65 in smaller, an older FIRST field guide
+         * says about 141 in for the same perimeter kit, and AndyMark's tiles (24.25 to 24.375 in across, laid edge to edge
+         * with a 23.5 in pitch) agree. We trust the CAD. Two small facts: a thin rail runs along the top and the bottom of
+         * every wall panel and sticks out 0.089 in past the glass (it is the first thing a robot with material at 10.5 to
+         * 11.6 in or below 0.6 in touches), and real fields vary by about +/- 1 in (tiles can drift by 3/4 in across the
+         * field), so 0.05 in digits are modelling precision, not field truth.
+         */
+        public static final double SIZE_IN = 141.348;
+        /**
+         * Derived from {@link #SIZE_IN}, not a setting: the field's middle on each axis, 70.674 in. The HIVE frame is centered on
+         * it, the half turn between the alliances is about it, and y = this splits the audience half from the rear half.
+         */
+        public static final double CENTER_IN = SIZE_IN / 2.0;
 
         /**
-         * FIXED (derived from manual Fig 9-9/9-10 and the FTC SDK AprilTagGameDatabase): distance
-         * from the HIVE pivot-axis plane (y = 72) out to the cluster ORIGIN of an UP cell. The cluster
-         * origin is the center of the CELL opening, which is the point to aim at.
+         * FIXED (CAD + AndyMark): the floor tiles are laid with a 23.5 in pitch (centre to centre), not 24 in; six of them make
+         * 141 in. The two outer tiles of each row are cut to fit the walls. So the seams (tile edges) are at
+         * {@code CENTER_IN +/- 23.5, +/- 47.0}: x or y = 23.674, 47.174, 70.674, 94.174, 117.674. {@code core/TileGrid} turns
+         * these numbers into seams and tile names.
          */
-        public static final double UP_CELL_ORIGIN_OUT_IN = 16.48;
-        /** FIXED (same derivation): height of that aim point above the floor for an UP cell. */
-        public static final double UP_CELL_ORIGIN_Z_IN = 58.31;
-        /** FIXED (same derivation): distance out from the pivot plane to the middle of the AprilTag row of an UP cell. */
-        public static final double UP_CELL_TAG_ROW_OUT_IN = 13.07;
-        /** FIXED (same derivation): height of the AprilTag row of an UP cell. */
-        public static final double UP_CELL_TAG_ROW_Z_IN = 49.85;
-        /** FIXED (same derivation): height of the AprilTag row of a DOWN cell (used to tell UP from DOWN by tag height). */
-        public static final double DOWN_CELL_TAG_ROW_Z_IN = 35.58;
+        public static final double TILE_PITCH_IN = 23.5;
+        /** FIXED (manual 9.2): the floor is 6 x 6 tiles. Columns A to F run along x from the red wall, rows 1 to 6 along y from the audience wall. */
+        public static final int TILES_PER_SIDE = 6;
 
-        /** FIXED (manual 9.9 / SDK): tag centers along the sticker, from its centerline, in tag-ID order. */
+        /**
+         * FIXED (CAD, the two foot bars of the HIVE frame, which hold the frame to the floor; manual 9.6.1 says 49.46): the HIVE frame
+         * is 49.466 in wide along x ... Two cells hang from the frame, and the red and the blue HIVE share it.
+         */
+        public static final double HIVE_FRAME_WIDTH_X_IN = 49.466;
+        /** FIXED (CAD; manual 9.6.1 says 38.95): ... and 38.944 in deep along y, centered on the field center. */
+        public static final double HIVE_FRAME_DEPTH_Y_IN = 38.944;
+
+        // ---- the exact solid of the HIVE below a robot's height (official CAD) ----------------------------------------------------
+        // Everything of the HIVE that a robot 12 to 13 in tall can touch is the FRAME: two foot bars on the floor and four legs that lean
+        // inward from the ends of the bars up to the cells' axle. The cells themselves are 30.65 in up or higher and the crossbar 40.95 in,
+        // so they pass over the robot. Between the two feet the floor is open: a lane the robot may drive along (north-south) if the HIVE
+        // cannot tip while it is there. See core/HiveSolid for how these numbers make the shape, and docs/AUTOS.md for the lane.
+
+        /**
+         * FIXED (CAD, the two foot bars, sheet metal 1.983 in wide, 38.944 in long, 2.148 in tall): half the distance between the INNER faces
+         * of the two bars, 22.75 in. The bars' outer faces are {@code HIVE_FRAME_WIDTH_X_IN / 2} = 24.733 in from the center line. The bars are
+         * a 2.15 in high step: the chassis has 0.94 in of ground clearance, so a robot cannot drive across one, only along between them.
+         */
+        public static final double HIVE_FOOT_BAR_INNER_HALF_GAP_IN = 22.75;
+        /** FIXED (CAD): the foot bars are 2.148 in tall. */
+        public static final double HIVE_FOOT_BAR_HEIGHT_IN = 2.148;
+        /**
+         * FIXED (CAD, the tube that is the leg: 45.75 in long, 1.19 x 1.00 in, leaning 27.7 degrees from vertical): where the middle of a leg
+         * stands on its foot bar, measured from the HIVE center: 23.811 in along x and 18.561 in along y (a leg at each of the four ends of the
+         * two bars) ...
+         */
+        public static final double HIVE_LEG_FOOT_HALF_SPAN_X_IN = 23.811;
+        /** FIXED (CAD): ... the y part of that, ... */
+        public static final double HIVE_LEG_FOOT_HALF_SPAN_Y_IN = 18.561;
+        /** FIXED (CAD): ... at this height above the floor (the leg starts on top of the foot cap), ... */
+        public static final double HIVE_LEG_FOOT_Z_IN = 0.533;
+        /**
+         * FIXED (CAD; a second derivation gave 0.2777, the first report 0.273): ... and the middle of the leg moves this many inches TOWARD the
+         * HIVE center along x for every inch it climbs ...
+         */
+        public static final double HIVE_LEG_LEAN_X_PER_Z = 0.2777;
+        /** FIXED (CAD): ... and this many inches toward the center along y (so the legs of the two ends converge on the cell axles). */
+        public static final double HIVE_LEG_LEAN_Y_PER_Z = 0.4452;
+        /**
+         * FIXED (CAD, fitted so that the plan "shadow" of everything below 12.13 in reproduces the measured one to 0.02 in: stub tips at
+         * x 50.61 and y 57.82 / 83.53, in the wall-corner frame): half the width of a leg as seen from above, 0.55 in. The tube is 1.19 x 1.00 in,
+         * and a leaning tube looks a little wider from above.
+         */
+        public static final double HIVE_LEG_HALF_WIDTH_IN = 0.55;
+        /** FIXED (CAD): the lowest point of any cell, the rim of a cell that is DOWN, is 30.652 in above the floor. The solid model has no cells, so it is only valid for a robot that stays below this. */
+        public static final double HIVE_LOWEST_CELL_POINT_IN = 30.652;
+
+        /**
+         * FIXED (manual Fig 9-10 and the CAD, which measures 25.500 in): the distance between the axes of the two HIVEs, 25.5 in.
+         * The red HIVE axis is half of it left of the field center and the blue one half of it right. (The CAD axles are at
+         * 57.931 and 83.431, i.e. 0.007 in right of this exact picture: its own half-turn mismatch, far below anything that matters.)
+         */
+        public static final double HIVE_AXIS_SPACING_IN = 25.5;
+        /** FIXED (the line above): the red HIVE axis, the center line of its cell openings, 12.75 in left of the field center: 57.924 in. */
+        public static final double RED_HIVE_AXIS_X_IN = CENTER_IN - HIVE_AXIS_SPACING_IN / 2.0;
+        /** FIXED (CAD: 20.03 in; manual 9.6.2 says 20): a CELL opening is 20.03 in wide (and 14.03 in tall). */
+        public static final double CELL_OPENING_WIDTH_IN = 20.03;
+        /**
+         * FIXED (CAD, the hull of a whole cell including its cable ties): a cell's PLAN outline is 21.06 in wide along x (the
+         * opening plus the cell's side walls). The spill zone and the diagrams use it; the aim point and the cone use the opening.
+         */
+        public static final double CELL_PLAN_WIDTH_X_IN = 21.06;
+
+        /**
+         * FIXED (CAD: the sticker's cluster origin, the SDK AprilTagGameDatabase's point, lies at the middle of the opening on the
+         * cell's front plane): distance from the HIVE pivot-axis plane (y = CENTER_IN) out to the cluster ORIGIN of an UP cell,
+         * 16.518 in. The cluster origin is the center of the CELL opening, which is the point to aim at.
+         */
+        public static final double UP_CELL_ORIGIN_OUT_IN = 16.518;
+        /** FIXED (CAD): height of that aim point above the floor for an UP cell, 58.254 in. */
+        public static final double UP_CELL_ORIGIN_Z_IN = 58.254;
+        /** FIXED (CAD, tag centres measured from the sticker art and the cell): distance out from the pivot plane to the middle of the AprilTag row of an UP cell, 13.104 in. */
+        public static final double UP_CELL_TAG_ROW_OUT_IN = 13.104;
+        /** FIXED (CAD): height of the AprilTag row of an UP cell, 49.791 in. */
+        public static final double UP_CELL_TAG_ROW_Z_IN = 49.791;
+        /** FIXED (CAD): height of the AprilTag row of a DOWN cell, 35.522 in (used to tell UP from DOWN by tag height). */
+        public static final double DOWN_CELL_TAG_ROW_Z_IN = 35.522;
+        /** FIXED (CAD): distance out from the pivot plane to the middle of the AprilTag row of a DOWN cell, 11.611 in (the cell swings in toward the pivot as it tips down). */
+        public static final double DOWN_CELL_TAG_ROW_OUT_IN = 11.611;
+
+        /** FIXED (CAD; the manual says 43.95): the HIVE pivot axle is 43.95 in above the floor, on the pivot plane y = {@link #CENTER_IN}. */
+        public static final double HIVE_PIVOT_Z_IN = 43.95;
+        /** FIXED (CAD, checked on the meshes to 0.001 in): a tip turns a whole cell by exactly 60 degrees about the pivot axle, so the DOWN rows above are the UP rows turned by this. */
+        public static final double HIVE_TIP_ANGLE_DEG = 60.0;
+        /**
+         * FIXED (CAD, 30.00 degrees measured): the base of a cell, the axis of its opening and its AprilTag sticker are tilted 30 degrees
+         * from horizontal. An UP cell opens 30 degrees above horizontal; its sticker is in the plane under the cell and every tag looks
+         * 60 degrees below horizontal toward its own side (red audience UP cell: toward the audience wall and the floor). The camera has
+         * to be on that side of the sticker plane to read it.
+         */
+        public static final double CELL_TILT_DEG = 30.0;
+        /** FIXED (the FTC SDK's AprilTagGameDatabase; the CAD agrees to 0.001 in): the tag row is 7.1874 in behind the front of the cell, measured along the cell's tilted base ... */
+        public static final double TAG_ROW_BEHIND_CELL_FRONT_IN = 7.1874;
+        /** FIXED (the SDK; the CAD agrees to 0.14 in): ... and the cluster origin, the aim point, is 5.622 in inside the cell from the sticker plane, perpendicular to it. */
+        public static final double CLUSTER_ORIGIN_ABOVE_STICKER_IN = 5.622;
+
+        /** FIXED (manual 9.9 / SDK, and the production art; the CAD agrees exactly): tag centers along the sticker, from its centerline, in tag-ID order. */
         public static final double[] TAG_X_OFFSETS_IN = {-6.5, -2.75, 2.75, 6.5};
         /** FIXED (manual 9.9): tags are 3.25 in square (82.55 mm). */
         public static final double TAG_SIZE_IN = 3.25;
@@ -959,29 +1163,81 @@ public final class BioBuzzConstants {
         public static final Side BLUE_UP_SIDE_AT_MATCH_START = Side.REAR;
 
         /**
-         * FIXED (manual 9.7, Fig 9-17): the four FLOWERS, as {x, y} centers of their wall plates, in
-         * the RED frame. They are obstacles for the path planner (a robot may touch one only to
-         * retrieve POLLEN).
+         * FIXED (CAD): the four FLOWERS, as {x, y} centers of the POLLEN stack, in the RED frame, each 2.634 in out from its wall (see
+         * {@link #FLOWER_POLLEN_CENTER_FROM_WALL_IN}). In order: the red (left) wall, the rear wall, the blue (right) wall, the
+         * audience wall. They are obstacles for the path planner (a robot may touch one only to retrieve POLLEN). The CAD puts
+         * every FLOWER on a tile seam to within 0.11 in, and the four are half-turn images of each other to 0.000 in.
          */
         public static final double[][] FLOWER_CENTERS_IN = {
-                {2.4, 48.0}, {48.0, 141.6}, {141.6, 96.0}, {96.0, 2.4}};
+                {2.634, 47.281}, {47.281, 138.714}, {138.714, 94.067}, {94.067, 2.634}};
         /**
-         * FIXED (manual Fig 9-12): the FLOWER base plate, 4.75 in deep (out from the wall) ...
-         * The plate is what the robot must not touch; the POLLEN stack stands in its middle.
+         * FIXED (CAD, the bottom ring "Layer X": the plate the robot must not touch; the manual's Fig 9-12 says 4.75): the FLOWER base
+         * plate is 4.871 in deep (measured out from its own back edge) ... The POLLEN stack stands in its middle. The rings above
+         * it (the middle ring is 5.013 in deep and is at 3.9 to 5.25 in up, inside the robot's height) end at about the same
+         * distance from the wall, so the plate is what a robot hits.
          */
-        public static final double FLOWER_PLATE_DEPTH_IN = 4.75;
-        /** FIXED (manual Fig 9-12): ... and 5.87 in long along the wall, centered on the FLOWER's center point. */
-        public static final double FLOWER_PLATE_ALONG_WALL_IN = 5.87;
+        public static final double FLOWER_PLATE_DEPTH_IN = 4.871;
+        /** FIXED (CAD): ... whose back edge stands 0.162 in off the wall face (a thin gap the robot cannot enter). */
+        public static final double FLOWER_PLATE_GAP_TO_WALL_IN = 0.162;
         /**
-         * FIXED (manual Fig 9-12 / 9.7): the center line of the POLLEN stack is this far (inches) out from the wall. The
-         * bottom POLLEN is 2.8 in across ({@code Auto.POLLEN_DIAMETER_IN}), so it spans 1.0 to 3.8 in from the wall.
-         * (The FLOWER centers below are on this line.)
+         * Derived, not a setting: how far the FIELD-SIDE edge of the plate is from the wall, 5.033 in
+         * ({@link #FLOWER_PLATE_GAP_TO_WALL_IN} + {@link #FLOWER_PLATE_DEPTH_IN}). Every check calls THIS "how deep the plate is",
+         * because the robot cannot reach into the gap behind it: the plate is drawn and checked as a box from the wall out to here.
          */
-        public static final double FLOWER_POLLEN_CENTER_FROM_WALL_IN = 2.4;
-        /** FIXED (manual Fig 9-12): FLOWER plate extent measured along the wall; used as a planning keep-out. */
-        public static final double FLOWER_KEEPOUT_ALONG_WALL_IN = 6.0;
-        /** FIXED (manual Fig 9-12): FLOWER plate depth out from the wall; used as a planning keep-out. */
-        public static final double FLOWER_KEEPOUT_DEPTH_IN = 5.0;
+        public static final double FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN = FLOWER_PLATE_GAP_TO_WALL_IN + FLOWER_PLATE_DEPTH_IN;
+        /** FIXED (CAD; the manual says 5.87): ... and 5.95 in long along the wall, centered on the FLOWER's center point. */
+        public static final double FLOWER_PLATE_ALONG_WALL_IN = 5.95;
+        /**
+         * FIXED (CAD; the manual's Fig 9-12 says 2.4): the center line of the POLLEN stack is this far (inches) out from the wall face.
+         * The bottom POLLEN is 2.8 in across ({@code Auto.POLLEN_DIAMETER_IN}), so it spans 1.234 to 4.034 in from the wall.
+         * (The FLOWER centers above are on this line.)
+         */
+        public static final double FLOWER_POLLEN_CENTER_FROM_WALL_IN = 2.634;
+        /** Derived (the plate): FLOWER keep-out extent measured along the wall, 5.95 in; the TeleOp planner grows it by its own margin. */
+        public static final double FLOWER_KEEPOUT_ALONG_WALL_IN = FLOWER_PLATE_ALONG_WALL_IN;
+        /** Derived (the plate): FLOWER keep-out depth out from the wall, 5.033 in. */
+        public static final double FLOWER_KEEPOUT_DEPTH_IN = FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN;
+
+        // ---- the rest of the FLOWER, from the CAD (what a 12.13 in tall robot can meet) ---------------------------------
+        // The FLOWER stands on the wall as a stack: the bottom ring on the tile (z 0 to 0.354 in), two supports with the retrieval
+        // opening between them (z 0.354 to 3.904), the middle ring (z 3.904 to 5.254), four green pipes (z 4.25 to 21.25) and the
+        // top ring (z 20.254 to 21.404, hole 3.99 in), with the backstop 1 in above it. The robot meets only the part below its own
+        // height: the plate, the supports, the middle ring, the pipes (their centers are 1.725 in either side of the POLLEN stack,
+        // 2.40 in apart, closer than a POLLEN is wide) and the wall bracket.
+
+        /** FIXED (CAD, the hole of the bottom ring; the CAD POLLEN, 2.80 in, sits on the tile inside it): 3.04 in. The manual disagrees, see below. */
+        public static final double FLOWER_BOTTOM_HOLE_CAD_IN = 3.04;
+        /** FIXED (manual 9.7, "Bottom Ring ID"): 2.79 in, 0.25 in smaller than the CAD (we could not reconcile them: the CAD researcher trusts the CAD, because a 2.80 in ball cannot sit in a 2.79 in hole). */
+        public static final double FLOWER_BOTTOM_HOLE_MANUAL_IN = 2.79;
+        /**
+         * The hole diameter used for ANY clearance decision: the SMALLER of the two figures, 2.79 in. The two sources disagree by
+         * 0.25 in and nobody has measured a real ring, so a decision that depends on how much room the bottom POLLEN has (how hard a
+         * wheel must push to roll it out, whether a part of the robot can reach into the ring) must assume the tight one: if it works
+         * with 2.79 in it works with 3.04 in too. (A POLLEN is 2.8 in, so with the manual's hole it is held, not loose.)
+         */
+        public static final double FLOWER_BOTTOM_HOLE_PLANNING_IN = FLOWER_BOTTOM_HOLE_CAD_IN < FLOWER_BOTTOM_HOLE_MANUAL_IN
+                ? FLOWER_BOTTOM_HOLE_CAD_IN : FLOWER_BOTTOM_HOLE_MANUAL_IN;
+        /** FIXED (CAD; the manual says about 0.43 in): the lip of the bottom ring stands 0.354 in above the tile; the POLLEN has to be rolled over it. Use 0.43 in when you size a lift. */
+        public static final double FLOWER_BOTTOM_RING_LIP_CAD_IN = 0.354;
+        /** FIXED (CAD, manual 9.7 agrees: 3.55): the retrieval opening, between the bottom ring and the middle ring, is 3.55 in tall ... */
+        public static final double FLOWER_RETRIEVAL_OPENING_HEIGHT_IN = 3.55;
+        /** FIXED (CAD; the manual says 3.57): ... and 3.58 in deep, measured from the supports' field-side face to the edge of the ring. The POLLEN leaves toward the field and along the wall. */
+        public static final double FLOWER_RETRIEVAL_OPENING_DEPTH_IN = 3.58;
+        /** FIXED (CAD, verified by a second derivation): the middle ring's hole is at least 3.76 in wide anywhere and about 3.86 to 3.91 in through most of its height (not 3.4 as a first reading said), so even a 3.6 in NECTAR passes it: what keeps NECTAR in is the bottom hole and the retrieval opening. */
+        public static final double FLOWER_MIDDLE_RING_HOLE_MIN_IN = 3.76;
+
+        /**
+         * FIXED (CAD, the black "Field Bracket" that holds the FLOWER to the wall): the bracket sticks out 1.67 in from the wall face ...
+         * It is only 0.4 in tall, at 11.437 to 11.837 in above the tile, which is INSIDE the 12.13 in the robot is tall: a part of
+         * the robot that is taller than 11.44 in and within 1.67 in of the wall next to a FLOWER can touch it.
+         */
+        public static final double FLOWER_BRACKET_PROTRUSION_IN = 1.67;
+        /** FIXED (CAD): ... and the bracket is 6.67 in long along the wall (the plate is 5.95), so it reaches 0.36 in past each end of the plate. */
+        public static final double FLOWER_BRACKET_ALONG_WALL_IN = 6.67;
+        /** FIXED (CAD): the bottom of the bracket, 11.437 in above the tile ... */
+        public static final double FLOWER_BRACKET_BOTTOM_Z_IN = 11.437;
+        /** FIXED (CAD): ... and its top, 11.837 in. */
+        public static final double FLOWER_BRACKET_TOP_Z_IN = 11.837;
     }
 
     // =========================================================================================

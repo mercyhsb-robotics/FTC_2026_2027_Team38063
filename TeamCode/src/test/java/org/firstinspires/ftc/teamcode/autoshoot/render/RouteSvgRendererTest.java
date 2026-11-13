@@ -150,7 +150,7 @@ public class RouteSvgRendererTest {
     @Test
     public void textWithMarkupCharactersCannotBreakTheXml() throws Exception {
         AutoRoute r = AutoRoute.builder("odd").title("A & B <fast> \"auto\" it's").startTile("B1")
-                .start(35, 9.2, -90).waitSeconds(1).note("x < y & z").build();
+                .start(35, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90).waitSeconds(1).note("x < y & z").build();
         Document d = parse(RouteSvgRenderer.render(r, Alliance.RED));
         assertTrue(byId(d, "svg-title").getTextContent().contains("A & B <fast> \"auto\" it's"));
     }
@@ -162,6 +162,39 @@ public class RouteSvgRendererTest {
     }
 
     // ---- the field ---------------------------------------------------------------------------------
+
+    /**
+     * Situation: any route diagram, and a route with a leg that may go under the HIVE.
+     * Expected: the picture draws the exact HIVE solid (the two foot bars and the four leg stubs, 6 shapes, the bars where the CAD puts them) next
+     *     to the footprint box, and the leg that is allowed under the HIVE says so in its label.
+     */
+    @Test
+    public void theExactHiveSolidIsDrawnAndAnUnderHiveLegSaysSo() throws Exception {
+        Document d = parse(RouteSvgRenderer.render(RouteCatalog.byId("red_b1"), Alliance.RED));
+        List<Element> feet = withClass(byId(d, "hive-solid"), "polygon", "hive-foot");
+        assertEquals(6, feet.size());
+        double[] left = polygonBounds(feet.get(0));
+        // the left foot bar: x 45.941 to 47.924 in the wall-corner frame, y 51.202 to 90.146
+        assertEquals(X0 + 45.941 * S, left[0], 0.02);
+        assertEquals(X0 + 47.924 * S, left[1], 0.02);
+        assertEquals(Y_BOTTOM - 90.146 * S, left[2], 0.02);
+        assertEquals(Y_BOTTOM - 51.202 * S, left[3], 0.02);
+        double bar = left[1] - left[0];
+        for (int i = 2; i < feet.size(); i++) {
+            double[] stub = polygonBounds(feet.get(i));
+            assertTrue("a stub is inside the frame footprint", stub[0] >= left[0] - 0.02 && stub[3] <= left[3] + 0.5 * S);
+            assertTrue("and is smaller than the frame", stub[1] - stub[0] < 50.0 * S);
+        }
+        assertTrue(bar > 0.0);
+        AutoRoute lane = AutoRoute.builder("lane").title("Lane").startTile("C1").start(58.0, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90)
+                .driveConstant(64.0, 38.0, -90).driveConstant(64.0, 105.0, -90).allowUnderHive().label("the lane").build();
+        Document under = parse(RouteSvgRenderer.render(lane, Alliance.RED));
+        boolean labelled = false;
+        for (Element t : withClass(byId(under, "route"), "text", "step-label")) {
+            labelled |= t.getTextContent().equals("the lane (under HIVE)");
+        }
+        assertTrue(labelled);
+    }
 
     @Test
     public void theFieldHas36TilesFourFlowersTwoGardensTwoLoadingZonesAndTwoHives() throws Exception {
@@ -243,7 +276,7 @@ public class RouteSvgRendererTest {
             }
         }
         assertTrue(redLz < blueLz);
-        assertEquals("red LOADING ZONE starts at the red wall", X0, redLz, 1e-6);
+        assertEquals("red LOADING ZONE starts at the red wall", X0, redLz, 0.006);
         double redGardenY = Double.NaN;
         double blueGardenY = Double.NaN;
         for (Element g : withClass(d, "g", "garden")) {
@@ -255,7 +288,7 @@ public class RouteSvgRendererTest {
             }
         }
         assertTrue("red GARDEN is on the audience wall (larger pixel y)", redGardenY > blueGardenY);
-        assertEquals("red POLLEN row is one radius off the audience wall", Y_BOTTOM - 1.4 * S, redGardenY, 1e-6);
+        assertEquals("red POLLEN row is one radius off the audience wall", Y_BOTTOM - 1.4 * S, redGardenY, 0.006);
     }
 
     // ---- the route ---------------------------------------------------------------------------------
@@ -320,11 +353,21 @@ public class RouteSvgRendererTest {
         assertNotNull(start);
         Element polygon = withClass(start, "polygon", "outline").get(0);
         double[] b = polygonBounds(polygon);
-        // C1 start (58, 9.2, -90): the square 17.80 in robot, its length along y and its width along x
+        // C1 start (58, 9.2, -90): the 17.80 x 17.80 in robot, its length along y and its width along x
         assertEquals(BioBuzzConstants.Robot.WIDTH_IN * S, b[1] - b[0], 0.05);
         assertEquals(BioBuzzConstants.Robot.LENGTH_IN * S, b[3] - b[2], 0.05);
         assertEquals("center x", X0 + 58.0 * S, (b[0] + b[1]) / 2.0, 0.05);
-        assertEquals("center y", Y_BOTTOM - 9.2 * S, (b[2] + b[3]) / 2.0, 0.05);
+        // The pose (58, 9.2) is the robot's center of rotation, NOT the middle of its outline: facing -90 the FRONT edge is 9.77 in
+        // below it (toward the audience wall, the bottom of the picture) and the BACK edge 8.03 in above it.
+        assertEquals("front edge", Y_BOTTOM - (9.2 - BioBuzzConstants.Robot.FRONT_EXTENT_IN) * S, b[3], 0.05);
+        assertEquals("back edge", Y_BOTTOM - (9.2 + BioBuzzConstants.Robot.REAR_EXTENT_IN) * S, b[2], 0.05);
+        assertTrue("the outline is not centered on the pose", Math.abs((b[2] + b[3]) / 2.0 - (Y_BOTTOM - 9.2 * S)) > 3.0);
+        // the center of rotation is marked, at the pose itself
+        Element mark = withClass(start, "g", "pose-point").get(0);
+        Element dot = all(mark, "circle").get(0);
+        assertEquals("pose point x", X0 + 58.0 * S, Double.parseDouble(dot.getAttribute("cx")), 0.05);
+        assertEquals("pose point y", Y_BOTTOM - 9.2 * S, Double.parseDouble(dot.getAttribute("cy")), 0.05);
+        assertEquals(58.0, Double.parseDouble(mark.getAttribute("data-x")), 1e-6);
         // FRONT at the audience wall (bottom of the image), BACK at the top, in different colours
         Element front = withClass(start, "line", "front-edge").get(0);
         Element back = withClass(start, "line", "back-edge").get(0);
@@ -344,13 +387,17 @@ public class RouteSvgRendererTest {
         Document d = parse(RouteSvgRenderer.render(r, Alliance.BLUE));
         Element polygon = withClass(byId(d, "start-footprint"), "polygon", "outline").get(0);
         double[] b = polygonBounds(polygon);
-        Pose2 blueStart = Alliance.BLUE.fromRed(r.startPose(), 144.0);
+        Pose2 blueStart = Alliance.BLUE.fromRed(r.startPose(), BioBuzzConstants.Field.SIZE_IN);
         Footprint fp = Footprint.of(blueStart);
-        assertEquals(X0 + blueStart.x * S, (b[0] + b[1]) / 2.0, 0.05);
-        assertEquals(Y_BOTTOM - blueStart.y * S, (b[2] + b[3]) / 2.0, 0.05);
+        // the outline is the real Footprint of the blue pose (not centered on it), and the pose point is marked at the pose
+        assertEquals(X0 + (fp.bounds().minX + fp.bounds().maxX) / 2.0 * S, (b[0] + b[1]) / 2.0, 0.05);
+        assertEquals(Y_BOTTOM - (fp.bounds().minY + fp.bounds().maxY) / 2.0 * S, (b[2] + b[3]) / 2.0, 0.05);
         assertEquals((fp.bounds().maxX - fp.bounds().minX) * S, b[1] - b[0], 0.05);
+        Element dot = all(withClass(byId(d, "start-footprint"), "g", "pose-point").get(0), "circle").get(0);
+        assertEquals(X0 + blueStart.x * S, Double.parseDouble(dot.getAttribute("cx")), 0.05);
+        assertEquals(Y_BOTTOM - blueStart.y * S, Double.parseDouble(dot.getAttribute("cy")), 0.05);
         // the blue robot starts at the top (rear wall) of the image: smaller pixel y than the field middle
-        assertTrue((b[2] + b[3]) / 2.0 < Y_BOTTOM - 72 * S);
+        assertTrue((b[2] + b[3]) / 2.0 < Y_BOTTOM - BioBuzzConstants.Field.CENTER_IN * S);
     }
 
     @Test
@@ -374,9 +421,9 @@ public class RouteSvgRendererTest {
         Element shoot = withClass(byId(d, "route"), "g", "shoot-pose").get(0);
         Element shot = withClass(shoot, "line", "shot").get(0);
         assertFalse("dashed", shot.getAttribute("stroke-dasharray").isEmpty());
-        // C1 (58, 9.2, -90): launch point (58, 18.1); the aim point of the red audience cell is (59.25, 55.52)
+        // C1 (58, 9.2, -90): launch point (58, 9.2 + 8.03 = 17.23), the rear edge; the aim point of the red audience cell is on the HIVE axis, 54.156 in out
         assertEquals(X0 + 58.0 * S, Double.parseDouble(shot.getAttribute("x1")), 0.05);
-        assertEquals(Y_BOTTOM - 18.1 * S, Double.parseDouble(shot.getAttribute("y1")), 0.05);
+        assertEquals(Y_BOTTOM - (9.2 - BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN) * S, Double.parseDouble(shot.getAttribute("y1")), 0.05);
         // it points up the page, toward the HIVE
         assertTrue(Double.parseDouble(shot.getAttribute("y2")) < Double.parseDouble(shot.getAttribute("y1")));
         assertFalse("an explicit pose is drawn solid", "true".equals(shoot.getAttribute("data-nominal")));
@@ -388,7 +435,7 @@ public class RouteSvgRendererTest {
     public void intakeRingSurroundsTheTargetAndIsLabelled() throws Exception {
         Document d = parse(RouteSvgRenderer.render(RouteCatalog.byId("garden_cycle"), Alliance.RED));
         Element ring = withClass(byId(d, "route"), "circle", "intake-ring").get(0);
-        assertEquals(X0 + 5.9 * S, Double.parseDouble(ring.getAttribute("cx")), 0.05);
+        assertEquals(X0 + 5.7 * S, Double.parseDouble(ring.getAttribute("cx")), 0.05);
         assertEquals(Y_BOTTOM - 1.4 * S, Double.parseDouble(ring.getAttribute("cy")), 0.05);
         assertFalse(ring.getAttribute("stroke-dasharray").isEmpty());
         boolean label = false;
@@ -414,11 +461,17 @@ public class RouteSvgRendererTest {
         Document d = parse(RouteSvgRenderer.render(r, Alliance.RED));
         Element park = withClass(byId(d, "route"), "g", "park-outline").get(0);
         double[] b = polygonBounds(all(park, "polygon").get(0));
-        // end pose (12, 108, 0): x 3.1..20.9, y 99.1..116.9, overlapping the zone x 0..11 y 96..120
-        assertEquals(X0 + (12.0 - BioBuzzConstants.Robot.LENGTH_IN / 2.0) * S, b[0], 0.1);
-        assertEquals(X0 + 3.1 * S, b[0], 0.1);
-        assertEquals(Y_BOTTOM - (108.0 + BioBuzzConstants.Robot.WIDTH_IN / 2.0) * S, b[2], 0.1);
+        // end pose (12, 108, 0) facing +x: the BACK edge is 8.03 in behind the center of rotation and the FRONT 9.77 in ahead, so the
+        // outline runs x 3.97..21.77, y 99.1..116.9, overlapping the zone x 0..11 y 96..120
+        assertEquals(X0 + (12.0 - BioBuzzConstants.Robot.REAR_EXTENT_IN) * S, b[0], 0.1);
+        assertEquals(X0 + 3.97 * S, b[0], 0.1);
+        assertEquals(X0 + (12.0 + BioBuzzConstants.Robot.FRONT_EXTENT_IN) * S, b[1], 0.1);
+        assertEquals(Y_BOTTOM - (108.0 + BioBuzzConstants.Robot.LEFT_EXTENT_IN) * S, b[2], 0.1);
         assertEquals(Y_BOTTOM - 116.9 * S, b[2], 0.1);
+        // the center of rotation is marked inside the park outline too
+        Element dot = all(withClass(park, "g", "pose-point").get(0), "circle").get(0);
+        assertEquals(X0 + 12.0 * S, Double.parseDouble(dot.getAttribute("cx")), 0.05);
+        assertEquals(Y_BOTTOM - 108.0 * S, Double.parseDouble(dot.getAttribute("cy")), 0.05);
         assertFalse(all(park, "polygon").get(0).getAttribute("stroke-dasharray").isEmpty());
         double zoneRight = X0 + 11.0 * S;
         assertTrue("part of the outline lies inside the zone", b[0] < zoneRight);
@@ -458,8 +511,8 @@ public class RouteSvgRendererTest {
     // ---- who shoots the first tip ----------------------------------------------------------------------
 
     private static AutoRoute partnerRoute() {
-        return AutoRoute.builder("partner_rear").title("Partner tips first").startTile("C6").start(61.5, 135.1, 90)
-                .partnerTipsFirst().waitForTip(20).shootUp(62.0, 132.5, 90, 4).build();
+        return AutoRoute.builder("partner_rear").title("Partner tips first").startTile("C6").start(61.5, BioBuzzConstants.Field.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN, 90)
+                .partnerTipsFirst().waitForTip(20).shootUp(61.5, 130.0, 90, 4).build();
     }
 
     @Test
@@ -477,7 +530,7 @@ public class RouteSvgRendererTest {
         assertTrue(byId(parse(RouteSvgRenderer.render(partnerRoute(), Alliance.BLUE)), "svg-desc").getTextContent()
                 .contains("First tip: partner tips first, assumed at 12.0 s; latest that works 20.0 s."));
         // a partner route that never shoots at the cell that comes up does not depend on the time at all
-        AutoRoute independent = AutoRoute.builder("partner_walk").title("t").startTile("C6").start(61.5, 135.1, 90).partnerTipsFirst()
+        AutoRoute independent = AutoRoute.builder("partner_walk").title("t").startTile("C6").start(61.5, BioBuzzConstants.Field.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN, 90).partnerTipsFirst()
                 .driveConstant(61.5, 120, 90).build();
         String walkSub = byId(parse(RouteSvgRenderer.render(independent, Alliance.RED)), "subtitle").getTextContent();
         assertTrue(walkSub, walkSub.contains("assumed at 12.0 s; any tip time works"));
@@ -513,7 +566,10 @@ public class RouteSvgRendererTest {
 
     @Test
     public void validatorFindingsAreListedAndMarkedOnTheirSteps() throws Exception {
-        Document d = parse(RouteSvgRenderer.render(RouteCatalog.byId("red_c1"), Alliance.RED));
+        // a route with exactly one finding: its only leg runs straight through the HIVE frame (a legal start, front edge on the wall)
+        AutoRoute throughTheHive = AutoRoute.builder("through_the_hive").title("Through the HIVE").startTile("C1")
+                .start(58, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90).driveConstant(58, 118, -90).build();
+        Document d = parse(RouteSvgRenderer.render(throughTheHive, Alliance.RED));
         String pollen = byId(d, "footer-pollen").getTextContent();
         assertTrue(pollen, pollen.contains("1 ERROR"));
         List<Element> lines = withClass(byId(d, "footer"), "g", "issue-line");
@@ -522,7 +578,7 @@ public class RouteSvgRendererTest {
         assertTrue(lines.get(0).getTextContent().contains("HIVE frame keep-out"));
         List<Element> marks = withClass(byId(d, "route"), "g", "issue-mark");
         assertEquals(1, marks.size());
-        assertEquals("4", marks.get(0).getAttribute("data-step"));
+        assertEquals("2", marks.get(0).getAttribute("data-step"));
         assertEquals("ERROR", marks.get(0).getAttribute("data-severity"));
     }
 
@@ -536,9 +592,9 @@ public class RouteSvgRendererTest {
     @Test
     public void manyFindingsAreCappedWithAPointerToTheGallery() throws Exception {
         // a deliberately terrible route: crosses the wall, the HIVE and the center line, then overruns the time
-        AutoRoute bad = AutoRoute.builder("bad").title("Bad").startTile("C1").start(58, 9.2, -90)
+        AutoRoute bad = AutoRoute.builder("bad").title("Bad").startTile("C1").start(58, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90)
                 .shootUp(5).shootUp(5)
-                .driveConstant(75, 9.2, -90)
+                .driveConstant(75, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90)
                 .driveConstant(30, -3, -90)
                 .driveConstant(58, 118, -90)
                 .waitSeconds(40).build();

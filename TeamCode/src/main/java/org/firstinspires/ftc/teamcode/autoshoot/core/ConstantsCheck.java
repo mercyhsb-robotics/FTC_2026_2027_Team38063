@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.autoshoot.core;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
@@ -120,12 +121,11 @@ public final class ConstantsCheck {
                     || BioBuzzConstants.Robot.HEIGHT_IN > 18.0) {
                 r.warnings.add("The robot is larger than the 18 in start cube (rule R102).");
             }
-            // Catches a mix-up of units (for example millimeters typed as inches): the ball exit cannot be farther
-            // from the robot's center than the robot is long or wide.
-            if (Math.abs(BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN) > BioBuzzConstants.Robot.LENGTH_IN
-                    || Math.abs(BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN) > BioBuzzConstants.Robot.WIDTH_IN) {
-                r.warnings.add("Robot.LAUNCH_POINT_* is far outside the robot footprint.");
-            }
+            checkRobotEdges(r, BioBuzzConstants.Robot.FRONT_EXTENT_IN, BioBuzzConstants.Robot.REAR_EXTENT_IN,
+                    BioBuzzConstants.Robot.LEFT_EXTENT_IN, BioBuzzConstants.Robot.RIGHT_EXTENT_IN,
+                    BioBuzzConstants.Robot.LENGTH_IN, BioBuzzConstants.Robot.WIDTH_IN, BioBuzzConstants.Robot.INTAKE_REACH_IN,
+                    BioBuzzConstants.Robot.INTAKE_WHEEL_OFFSET_IN, BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN,
+                    BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN, BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN);
         }
         // Forward is the intake's direction; the shooter fires out the back, so the ball exit is at negative forward.
         if (BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN >= 0) {
@@ -230,6 +230,22 @@ public final class ConstantsCheck {
             }
         }
 
+        // ---- the field numbers must fit each other (size, tiles, HIVE, FLOWERS, zones)
+        checkFieldNumbers(r, BioBuzzConstants.Field.SIZE_IN, BioBuzzConstants.Field.TILE_PITCH_IN, BioBuzzConstants.Field.TILES_PER_SIDE,
+                BioBuzzConstants.Field.HIVE_FRAME_WIDTH_X_IN, BioBuzzConstants.Field.HIVE_FRAME_DEPTH_Y_IN,
+                BioBuzzConstants.Field.RED_HIVE_AXIS_X_IN, BioBuzzConstants.Field.CELL_OPENING_WIDTH_IN,
+                BioBuzzConstants.Field.FLOWER_CENTERS_IN, BioBuzzConstants.Field.FLOWER_POLLEN_CENTER_FROM_WALL_IN,
+                BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MIN_IN, BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MAX_IN,
+                BioBuzzConstants.Auto.RED_LOADING_ZONE_Y_MIN_IN, BioBuzzConstants.Auto.RED_LOADING_ZONE_Y_MAX_IN);
+
+        checkHiveSolid(r, BioBuzzConstants.Auto.HIVE_SOLID_HEIGHT_IN, Math.max(BioBuzzConstants.Robot.HEIGHT_IN, BioBuzzConstants.Vision.CAMERA_HEIGHT_IN),
+                BioBuzzConstants.Field.HIVE_LOWEST_CELL_POINT_IN, BioBuzzConstants.Auto.HIVE_LANE_MARGIN_IN, BioBuzzConstants.Robot.WIDTH_IN);
+        checkClusterGeometry(r, BioBuzzConstants.Field.UP_CELL_TAG_ROW_OUT_IN, BioBuzzConstants.Field.UP_CELL_TAG_ROW_Z_IN,
+                BioBuzzConstants.Field.UP_CELL_ORIGIN_OUT_IN, BioBuzzConstants.Field.UP_CELL_ORIGIN_Z_IN,
+                BioBuzzConstants.Field.DOWN_CELL_TAG_ROW_OUT_IN, BioBuzzConstants.Field.DOWN_CELL_TAG_ROW_Z_IN,
+                BioBuzzConstants.Field.HIVE_PIVOT_Z_IN, BioBuzzConstants.Field.HIVE_TIP_ANGLE_DEG, BioBuzzConstants.Field.CELL_TILT_DEG,
+                BioBuzzConstants.Field.TAG_ROW_BEHIND_CELL_FRONT_IN, BioBuzzConstants.Field.CLUSTER_ORIGIN_ABOVE_STICKER_IN);
+
         // ---- the field model must hold together
         // Build the field from the constants and make sure every aim point is on the field; this catches a typo in
         // the HIVE geometry (for example a wrong sign or a missing digit) before the planner trusts it.
@@ -243,9 +259,197 @@ public final class ConstantsCheck {
                     }
                 }
             }
+            checkStartPose(r, f, "Controls.DEFAULT_START_*", Pose2.ofDegrees(BioBuzzConstants.Controls.DEFAULT_START_X_IN,
+                    BioBuzzConstants.Controls.DEFAULT_START_Y_IN, BioBuzzConstants.Controls.DEFAULT_START_HEADING_DEG));
         } catch (RuntimeException e) {
             r.errors.add("Field geometry is invalid: " + e.getMessage());
         }
         return r;
+    }
+
+    /**
+     * The field numbers must fit each other, whatever the field turns out to measure: the tiles must fit between the walls, the HIVE
+     * frame must stand inside the field with its two cells' openings between its feet, each FLOWER must stand the POLLEN-center
+     * distance from a wall, and the red LOADING ZONE must touch the red wall and lie on the red half. The values are parameters (the
+     * shipped constants are passed in by {@link #run()}) so a unit test can feed in bad ones. All lengths are inches.
+     *
+     * <p>Why: the field is one frame (the wall-corner frame of the official CAD) and every number is given in it. A number copied
+     * from the old 144 in frame (or typed in the HIVE-centered frame) breaks one of these relations at once.
+     */
+    static void checkFieldNumbers(Report r, double size, double tilePitch, int tiles, double frameWidth, double frameDepth,
+                                  double redAxisX, double openingWidth, double[][] flowerCenters, double pollenFromWall,
+                                  double zoneXMin, double zoneXMax, double zoneYMin, double zoneYMax) {
+        final double tolerance = 0.01;
+        if (size <= 0 || tilePitch <= 0 || tiles <= 0) {
+            r.errors.add("Field.SIZE_IN, TILE_PITCH_IN and TILES_PER_SIDE must be positive.");
+            return;
+        }
+        // The tiles lie edge to edge inside the walls: they can leave a sliver of the outer tiles cut away (the CAD: 141.0 of tile in a
+        // 141.348 in field) but never more than a couple of inches, and they cannot be longer than the field.
+        double tiled = tilePitch * tiles;
+        if (tiled > size + tolerance || size - tiled > 2.0) {
+            r.errors.add("Field.TILE_PITCH_IN (" + tilePitch + ") x TILES_PER_SIDE (" + tiles + ") = " + String.format(Locale.ROOT, "%.2f", tiled)
+                    + " in does not fit Field.SIZE_IN (" + size + " in): the tiles must cover the floor between the walls to within about 2 in.");
+        }
+        double center = size / 2.0;
+        // The HIVE frame stands in the middle of the field and the red HIVE hangs on the left half of it.
+        if (frameWidth <= 0 || frameDepth <= 0 || frameWidth >= size || frameDepth >= size) {
+            r.errors.add("Field.HIVE_FRAME_WIDTH_X_IN and HIVE_FRAME_DEPTH_Y_IN (" + frameWidth + " x " + frameDepth
+                    + " in) must be positive and smaller than the field.");
+        } else {
+            double frameMinX = center - frameWidth / 2.0;
+            if (redAxisX - openingWidth / 2.0 < frameMinX - tolerance || redAxisX + openingWidth / 2.0 > center + tolerance) {
+                r.errors.add("Field.RED_HIVE_AXIS_X_IN (" + redAxisX + ") puts the red cell opening (" + openingWidth + " in wide) outside the red half"
+                        + " of the HIVE frame (x " + String.format(Locale.ROOT, "%.2f", frameMinX) + " to " + String.format(Locale.ROOT, "%.2f", center)
+                        + "): was a number typed in the old 144 in frame, or measured from the field center instead of the wall corner?");
+            }
+        }
+        // Every FLOWER stands against one wall: its POLLEN center is pollenFromWall in from that wall and inside the field.
+        for (int i = 0; i < flowerCenters.length; i++) {
+            double x = flowerCenters[i][0];
+            double y = flowerCenters[i][1];
+            double[] fromWall = {x, size - x, y, size - y};
+            boolean onAWall = false;
+            for (double d : fromWall) {
+                onAWall |= Math.abs(d - pollenFromWall) < tolerance;
+            }
+            if (!onAWall || x < 0 || y < 0 || x > size || y > size) {
+                r.errors.add("Field.FLOWER_CENTERS_IN[" + i + "] = (" + x + ", " + y + ") is not " + pollenFromWall
+                        + " in (Field.FLOWER_POLLEN_CENTER_FROM_WALL_IN) from a wall of the " + size + " in field.");
+            }
+        }
+        // The red LOADING ZONE is a box against the red wall, inside the red half.
+        if (Math.abs(zoneXMin) > tolerance || zoneXMax <= zoneXMin || zoneXMax >= center || zoneYMin < 0 || zoneYMax <= zoneYMin || zoneYMax > size) {
+            r.errors.add("The red LOADING ZONE (Auto.RED_LOADING_ZONE_*: x " + zoneXMin + " to " + zoneXMax + ", y " + zoneYMin + " to " + zoneYMax
+                    + ") must touch the red wall (x = 0), lie on the red half and inside the field.");
+        }
+    }
+
+    /**
+     * The exact HIVE solid is only right for a robot that is at least as tall as its tallest part (so no leg stub is missing) and lower
+     * than the lowest cell (the solid has no cells in it); and the lane between the feet must be wide enough for the robot plus the lane margin
+     * on both sides, or a route that is allowed under the HIVE could never fit (a WARN: the default routes never go there).
+     */
+    static void checkHiveSolid(Report r, double solidHeight, double robotTallest, double lowestCell, double laneMargin, double robotWidth) {
+        if (solidHeight < robotTallest) {
+            r.errors.add("Auto.HIVE_SOLID_HEIGHT_IN (" + solidHeight + " in) is lower than the tallest part of the robot (" + robotTallest
+                    + " in, the camera included): the legs of the HIVE would look shorter than the robot can reach them.");
+        }
+        if (solidHeight >= lowestCell) {
+            r.errors.add("Auto.HIVE_SOLID_HEIGHT_IN (" + solidHeight + " in) reaches the lowest cell of the HIVE (" + lowestCell
+                    + " in): the exact solid has no cells in it.");
+            return;
+        }
+        double[] lane = HiveSolid.of(0.0, solidHeight).narrowestLane();
+        double room = lane[1] - lane[0] - robotWidth - 2.0 * laneMargin;
+        if (room <= 0.0) {
+            r.warnings.add("The lane under the HIVE (" + String.format(Locale.ROOT, "%.1f", lane[1] - lane[0]) + " in) is not wide enough for the robot ("
+                    + robotWidth + " in) with Auto.HIVE_LANE_MARGIN_IN (" + laneMargin + " in) on both sides: no route may use allowUnderHive.");
+        }
+    }
+
+    /**
+     * The AprilTag cluster numbers must follow from the HIVE's mechanics: the cluster origin (the aim point) is the tag row moved 7.1874 in
+     * up the cell's axis (tilted {@code tiltDeg} from horizontal) and 5.622 in out of the sticker plane, and a DOWN cell is its UP self turned
+     * by {@code tipDeg} about the pivot axle. All of this is in the CAD to 0.02 in, so a typo in one of the six numbers (a tag row, an origin or
+     * a DOWN row) breaks a relation and is reported here. Distances out are measured from the pivot plane toward the cell's own side.
+     */
+    static void checkClusterGeometry(Report r, double tagRowOut, double tagRowZ, double originOut, double originZ, double downOut,
+                                     double downZ, double pivotZ, double tipDeg, double tiltDeg, double rowBehindFront, double originAbove) {
+        final double tolerance = 0.02;
+        double tilt = Math.toRadians(tiltDeg);
+        double expectedOriginOut = tagRowOut + rowBehindFront * Math.cos(tilt) - originAbove * Math.sin(tilt);
+        double expectedOriginZ = tagRowZ + rowBehindFront * Math.sin(tilt) + originAbove * Math.cos(tilt);
+        if (Math.abs(expectedOriginOut - originOut) > tolerance || Math.abs(expectedOriginZ - originZ) > tolerance) {
+            r.errors.add("Field.UP_CELL_ORIGIN_* (the aim point: " + originOut + " in out, " + originZ + " in up) does not follow from the tag row ("
+                    + tagRowOut + " in out, " + tagRowZ + " in up): moving " + rowBehindFront + " in up the cell's " + tiltDeg + " degree axis and "
+                    + originAbove + " in out of the sticker plane gives " + String.format(Locale.ROOT, "%.3f out, %.3f up", expectedOriginOut, expectedOriginZ) + ".");
+        }
+        // A tip turns the cell by tipDeg about the pivot axle: the UP tag row, seen from the axle, is turned that far to the DOWN row.
+        double tip = Math.toRadians(tipDeg);
+        double up = tagRowZ - pivotZ;
+        double expectedDownOut = tagRowOut * Math.cos(tip) + up * Math.sin(tip);
+        double expectedDownZ = pivotZ - tagRowOut * Math.sin(tip) + up * Math.cos(tip);
+        if (Math.abs(expectedDownOut - downOut) > tolerance || Math.abs(expectedDownZ - downZ) > tolerance) {
+            r.errors.add("Field.DOWN_CELL_TAG_ROW_* (" + downOut + " in out, " + downZ + " in up) is not the UP tag row turned " + tipDeg
+                    + " degrees about the pivot axle (" + pivotZ + " in up): that gives " + String.format(Locale.ROOT, "%.3f out, %.3f up", expectedDownOut, expectedDownZ) + ".");
+        }
+    }
+
+    /**
+     * The robot's edges around its center of rotation (see {@link RobotShape}): the four distances must be positive and
+     * must add up to the overall size, the intake wheels must fit inside them, and the ball exit must lie on the robot.
+     * The tolerance (0.01 in) only forgives the rounding of a drawing dimension typed with two decimals. The values are
+     * parameters (the shipped constants are passed in by {@link #run()}) so a unit test can feed in bad ones.
+     */
+    static void checkRobotEdges(Report r, double front, double rear, double left, double right, double length, double width,
+                                double reach, double wheelOffset, double wheelDiameter, double lf, double ll) {
+        final double sumTolerance = 0.01;
+        if (front <= 0 || rear <= 0 || left <= 0 || right <= 0) {
+            r.errors.add("Robot.FRONT_EXTENT_IN, REAR_EXTENT_IN, LEFT_EXTENT_IN and RIGHT_EXTENT_IN (how far each edge of the"
+                    + " robot is from its center of rotation) must all be positive.");
+            return;
+        }
+        if (Math.abs(front + rear - length) > sumTolerance) {
+            r.errors.add("Robot.FRONT_EXTENT_IN (" + front + ") + REAR_EXTENT_IN (" + rear + ") = " + String.format(Locale.ROOT, "%.2f", front + rear)
+                    + " in, but Robot.LENGTH_IN is " + length + " in: the distances from the center"
+                    + " of rotation to the front and rear edges must add up to the robot's length. Re-measure the center of"
+                    + " rotation, or fix the typo.");
+        }
+        if (Math.abs(left + right - width) > sumTolerance) {
+            r.errors.add("Robot.LEFT_EXTENT_IN (" + left + ") + RIGHT_EXTENT_IN (" + right + ") = " + String.format(Locale.ROOT, "%.2f", left + right)
+                    + " in, but Robot.WIDTH_IN is " + width + " in: the distances from the center"
+                    + " of rotation to the left and right edges must add up to the robot's width. Re-measure the center of"
+                    + " rotation, or fix the typo.");
+        }
+        // The flat intake wheels sit at the front: the frame has to reach behind the wheel tips, and each wheel disc
+        // has to fit inside the side edge it sits near.
+        if (reach <= 0 || reach >= front) {
+            r.errors.add("Robot.INTAKE_REACH_IN (" + reach + ") must be more than 0 and less than FRONT_EXTENT_IN (" + front
+                    + "): it is how far the flat wheels stick out in front of the chassis frame, so the frame's front edge"
+                    + " would not be in front of the center of rotation.");
+        }
+        double wheelOuter = wheelOffset + wheelDiameter / 2.0;
+        if (wheelOuter > Math.min(left, right) + sumTolerance) {
+            r.warnings.add("A flat intake wheel (centered " + wheelOffset + " in from the center"
+                    + " line, " + wheelDiameter + " in across) would reach " + wheelOuter
+                    + " in to the side, past the robot's side edge (" + Math.min(left, right) + " in).");
+        }
+        // The ball leaves the robot, so the exit must lie on it. This also catches a mix-up of units (millimeters typed
+        // as inches) and a sign error (the shooter is at the back, which is NEGATIVE forward).
+        double eps = 1e-9;
+        if (lf < -rear - eps || lf > front + eps || ll > left + eps || ll < -right - eps) {
+            r.warnings.add("Robot.LAUNCH_POINT_* (" + lf + " in forward, " + ll + " in left) is outside the robot's perimeter"
+                    + " (" + (-rear) + " to " + front + " in forward, " + (-right) + " to " + left + " in left of the center of"
+                    + " rotation).");
+        }
+    }
+
+    /**
+     * A start pose (RED frame) must be a pose the REAL footprint can stand on: inside the field (the robot's edges,
+     * turned to its heading, may not poke through a wall) and clear of the HIVE frame and the FLOWER plates. A start
+     * whose center of rotation is closer to a wall than the robot's edge toward that wall would start the match with the
+     * robot "inside" the wall, and the odometry would be wrong from the first loop. {@link #run()} uses it for the TeleOp
+     * default start; it takes the pose as a parameter so a unit test can try bad ones.
+     *
+     * @param what the name to put in the message, for example {@code Controls.DEFAULT_START_*}
+     */
+    static void checkStartPose(Report r, FieldModel field, String what, Pose2 start) {
+        Footprint fp = Footprint.of(start);
+        double tolerance = BioBuzzConstants.Auto.FIELD_BOUNDS_TOLERANCE_IN;
+        double outside = fp.overshootOutside(field.fieldRect());
+        if (outside > tolerance) {
+            RobotShape shape = RobotShape.fromConstants();
+            r.errors.add(what + " puts the robot's real footprint " + String.format(Locale.ROOT, "%.2f", outside) + " in through a field wall (the start pose is "
+                    + start + "). The pose is the robot's center of rotation, which must be at least as far from a wall as the"
+                    + " robot's edge that faces it: front " + shape.frontIn() + " in, rear " + shape.rearIn() + " in, each side "
+                    + shape.leftIn() + " in. A robot that stands with its FRONT on the audience wall (heading -90 degrees)"
+                    + " has its center of rotation " + shape.frontIn() + " in from it.");
+        }
+        for (Rect o : field.hardObstacles()) {
+            if (fp.overlaps(o)) {
+                r.errors.add(what + " puts the robot on top of " + o + " (the HIVE frame or a FLOWER plate).");
+            }
+        }
     }
 }
