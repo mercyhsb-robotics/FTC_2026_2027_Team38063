@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Locale;
 
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
+import org.firstinspires.ftc.teamcode.autoshoot.routes.AllianceField;
+import org.firstinspires.ftc.teamcode.autoshoot.routes.StartRules;
 
 /**
  * Checks {@link BioBuzzConstants} for values that cannot work, so a typo shows up at INIT as a clear
@@ -160,6 +162,11 @@ public final class ConstantsCheck {
         checkSpillZone(r, BioBuzzConstants.Auto.TIP_SPILL_REACH_IN, BioBuzzConstants.Auto.DOWN_CELL_PLAN_OUT_FAR_IN,
                 BioBuzzConstants.Auto.TIP_SPILL_MARGIN_IN, BioBuzzConstants.Auto.TIP_SPILL_CLEAR_SEC);
         checkTipStop(r, BioBuzzConstants.Auto.BALL_FLIGHT_SEC, BioBuzzConstants.Auto.TIP_STOP_LATENCY_SEC, BioBuzzConstants.Auto.TIME_PER_SHOT_SEC);
+        checkStartSearch(r, BioBuzzConstants.Auto.START_SEARCH_STEP_IN, BioBuzzConstants.Auto.START_SEARCH_HEADING_STEP_DEG);
+        checkStartPlacementMargin(r, BioBuzzConstants.Auto.START_PLACEMENT_MARGIN_IN, BioBuzzConstants.Auto.START_PLACEMENT_MARGIN_DEG);
+        checkStartSearchLimits(r, BioBuzzConstants.Auto.START_SEARCH_MAX_VALIDATIONS, BioBuzzConstants.Auto.START_SEARCH_TIE_SEC);
+        checkPlacementWords(r, BioBuzzConstants.Auto.PLACEMENT_ALIGNED_TOLERANCE_DEG);
+        checkRenderStartBands(r, BioBuzzConstants.Auto.RENDER_START_BAND_THICKNESS_IN, BioBuzzConstants.Auto.RENDER_START_BAND_OPACITY);
         if (BioBuzzConstants.AutoShoot.DRIVER_OVERRIDE_STICK <= 0 || BioBuzzConstants.AutoShoot.DRIVER_OVERRIDE_STICK > 1) {
             r.errors.add("AutoShoot.DRIVER_OVERRIDE_STICK must be between 0 and 1.");
         }
@@ -271,8 +278,11 @@ public final class ConstantsCheck {
                     }
                 }
             }
-            checkStartPose(r, f, "Controls.DEFAULT_START_*", Pose2.ofDegrees(BioBuzzConstants.Controls.DEFAULT_START_X_IN,
-                    BioBuzzConstants.Controls.DEFAULT_START_Y_IN, BioBuzzConstants.Controls.DEFAULT_START_HEADING_DEG));
+            Pose2 defaultStart = Pose2.ofDegrees(BioBuzzConstants.Controls.DEFAULT_START_X_IN,
+                    BioBuzzConstants.Controls.DEFAULT_START_Y_IN, BioBuzzConstants.Controls.DEFAULT_START_HEADING_DEG);
+            checkStartPose(r, f, "Controls.DEFAULT_START_*", defaultStart);
+            // The TeleOp's default start is where the team puts the robot when no AUTO has run: it must be a place the rules allow a robot to be set up (G304).
+            checkLegalStart(r, f, "Controls.DEFAULT_START_*", defaultStart);
         } catch (RuntimeException e) {
             r.errors.add("Field geometry is invalid: " + e.getMessage());
         }
@@ -322,6 +332,80 @@ public final class ConstantsCheck {
         }
         if (stopLatencySec < 0.0) {
             r.errors.add("Auto.TIP_STOP_LATENCY_SEC (" + stopLatencySec + ") cannot be negative: it is the time from the tipping POLLEN landing until the feeder has stopped.");
+        }
+    }
+
+    /**
+     * The grid of the search for a legal start (rule G304): a place every {@code stepIn} inches along the walls and a heading every {@code headingStepDeg}
+     * degrees. Both must be positive, or the search would never move on; a heading step above 90 degrees would try fewer than four headings; and a heading step that
+     * does not divide 90 evenly skips the headings that point the robot straight at a wall (0, 90, 180 and -90 degrees), the ones a person can place most exactly.
+     */
+    static void checkStartSearch(Report r, double stepIn, double headingStepDeg) {
+        if (!(stepIn > 0.0)) {
+            r.errors.add("Auto.START_SEARCH_STEP_IN (" + stepIn + " in) must be positive: it is the distance between two places the search for a start tries along a wall.");
+        }
+        if (!(headingStepDeg > 0.0) || headingStepDeg > 90.0) {
+            r.errors.add("Auto.START_SEARCH_HEADING_STEP_DEG (" + headingStepDeg + " degrees) must be more than 0 and at most 90: it is the distance between two headings the search tries.");
+        } else {
+            double times = 90.0 / headingStepDeg;
+            if (Math.abs(times - Math.rint(times)) > 1e-9) {
+                r.warnings.add("Auto.START_SEARCH_HEADING_STEP_DEG (" + headingStepDeg + " degrees) does not divide 90 evenly, so the search never tries the headings"
+                        + " that point the robot straight at a wall (0, 90, 180 and -90 degrees). Use 1, 2, 3, 5, 6, 9, 10 or 15.");
+            }
+        }
+    }
+
+    /**
+     * The placement margin: how far off along the wall ({@code marginIn} inches) and how far off in heading ({@code marginDeg} degrees) a route's start may be
+     * set by hand and the route must still work. A margin cannot be negative (a margin of 0 asks for exact placement, which is allowed for a test but no
+     * person can do); a margin of more than a few inches or tens of degrees is a warning, because nothing a person could place would pass.
+     */
+    static void checkStartPlacementMargin(Report r, double marginIn, double marginDeg) {
+        if (!(marginIn >= 0.0) || !(marginDeg >= 0.0)) {
+            r.errors.add("Auto.START_PLACEMENT_MARGIN_IN (" + marginIn + " in) and START_PLACEMENT_MARGIN_DEG (" + marginDeg + " degrees) cannot be negative:"
+                    + " they are how far off a hand-placed start may be.");
+            return;
+        }
+        if (marginIn > 3.0 || marginDeg > 15.0) {
+            r.warnings.add("Auto.START_PLACEMENT_MARGIN_IN (" + marginIn + " in) or START_PLACEMENT_MARGIN_DEG (" + marginDeg + " degrees) is so large that almost no"
+                    + " start passes the placement check; a person places a robot to about 1 in and 3 degrees.");
+        }
+    }
+
+    /**
+     * The look of the legal start stretches in a route diagram: the strip along a wall must have a thickness above 0 and below the 18 in a robot is wide (a strip
+     * thicker than the robot would cover the diagram), and its tint must be more than 0 (invisible) and at most 1 (solid).
+     */
+    static void checkRenderStartBands(Report r, double thicknessIn, double opacity) {
+        if (!(thicknessIn > 0.0) || thicknessIn >= 18.0) {
+            r.errors.add("Auto.RENDER_START_BAND_THICKNESS_IN (" + thicknessIn + " in) must be more than 0 and less than 18: it is how thick the tinted legal-start strip along a wall is.");
+        }
+        if (!(opacity > 0.0) || opacity > 1.0) {
+            r.errors.add("Auto.RENDER_START_BAND_OPACITY (" + opacity + ") must be more than 0 and at most 1: it is how strongly the legal-start strips are tinted.");
+        }
+    }
+
+    /**
+     * How far from straight at a wall a start may be and still be described as straight in the placement words: 0 or more, and less than 45 degrees (at 45 every
+     * heading would count as straight and a robot turned 40 degrees would be told to face a wall).
+     */
+    static void checkPlacementWords(Report r, double alignedToleranceDeg) {
+        if (!(alignedToleranceDeg >= 0.0) || alignedToleranceDeg >= 45.0) {
+            r.errors.add("Auto.PLACEMENT_ALIGNED_TOLERANCE_DEG (" + alignedToleranceDeg + " degrees) must be at least 0 and less than 45: it is how far from straight at a wall"
+                    + " a robot may be and still be told \"Facing the audience wall\" instead of a turn.");
+        }
+    }
+
+    /**
+     * The limits of the search for the best start: it checks at least one start with the full validator ({@code maxValidations} is 1 or more), and two starts
+     * whose times differ by less than {@code tieSec} count as equal (0 or more; 0 means only exactly equal times tie).
+     */
+    static void checkStartSearchLimits(Report r, int maxValidations, double tieSec) {
+        if (maxValidations < 1) {
+            r.errors.add("Auto.START_SEARCH_MAX_VALIDATIONS (" + maxValidations + ") must be at least 1: it is how many starts the search checks with the full validator.");
+        }
+        if (!(tieSec >= 0.0)) {
+            r.errors.add("Auto.START_SEARCH_TIE_SEC (" + tieSec + " s) cannot be negative: it is how close two route times must be for the search to call them a tie.");
         }
     }
 
@@ -607,6 +691,34 @@ public final class ConstantsCheck {
             r.warnings.add("Robot.LAUNCH_POINT_* (" + lf + " in forward, " + ll + " in left) is outside the robot's perimeter"
                     + " (" + (-rear) + " to " + front + " in forward, " + (-right) + " to " + left + " in left of the center of"
                     + " rotation).");
+        }
+    }
+
+    /**
+     * A start pose (RED frame) must be a legal AUTO start by rule G304: the robot's real outline is inside the field and on its own half, touches a perimeter
+     * wall, is clear of the HIVE frame and the FLOWERS and is not in the LOADING ZONE. This is the same code as the route validator's start check
+     * ({@code StartRules}), so the TeleOp's default start and the starts of the autonomous routes are judged by one rule. (This class otherwise stays out of the
+     * routes package, which depends on it; the start rule is the one deliberate exception, because two copies of a rule can disagree.) The pose is checked for both
+     * alliances (the BLUE one is the half turn of the RED one): a problem both share is reported once. Every ERROR of the rule is an error here; the one WARN of
+     * the rule (over a FLOWER's wall bracket) is a warning.
+     *
+     * @param what the name to put in the message, for example {@code Controls.DEFAULT_START_*}
+     */
+    static void checkLegalStart(Report r, FieldModel field, String what, Pose2 redStart) {
+        java.util.Set<StartRules.Part> reported = java.util.EnumSet.noneOf(StartRules.Part.class);
+        for (Alliance alliance : Alliance.values()) {
+            AllianceField f = new AllianceField(field, alliance);
+            for (StartRules.Finding finding : StartRules.check(f, alliance.fromRed(redStart, field.size()))) {
+                if (!reported.add(finding.part)) {
+                    continue;
+                }
+                String text = what + " is not a legal start (" + finding.part.rule + ", rule G304)" + (alliance == Alliance.BLUE ? " for the BLUE alliance" : "") + ": " + finding.message;
+                if (finding.error) {
+                    r.errors.add(text);
+                } else {
+                    r.warnings.add(text);
+                }
+            }
         }
     }
 

@@ -492,6 +492,53 @@ public final class BioBuzzConstants {
         public static final double FLOWER_CHASSIS_CLEARANCE_IN = 0.5;
         /** TUNE (G304.C): a start footprint within this distance of a perimeter wall counts as touching it. */
         public static final double START_WALL_CONTACT_TOLERANCE_IN = 0.75;
+
+        // ---- where to set the robot up: the search over every legal start (rule G304; autoshoot.routes.StartPoseSearch) ------------
+        // G304 has no start lines and no required heading: the robot may stand anywhere on its own half of the field as long as it touches a perimeter
+        // wall and stays clear of the HIVE, the FLOWERS and the LOADING ZONE. So the start is a free choice, and a good one saves driving. The search
+        // tries places along the three own walls (the own side wall, the audience wall and the rear wall) with the robot pushed against the wall.
+
+        /**
+         * TUNE: the search tries a start every this many inches along each own wall (0.25 in: a student cannot place a robot more exactly than a quarter
+         * of an inch with a tape measure, so a finer step finds nothing a person could use). A smaller step makes the search slower in proportion.
+         */
+        public static final double START_SEARCH_STEP_IN = 0.25;
+        /**
+         * TUNE: ... and for every heading this many degrees apart (1 to 5 is useful: a heading is set with a protractor or by eye, never to better than a
+         * degree). It should divide 90 evenly, so that the four headings that point the robot straight at a wall (0, 90, 180 and -90) are among those
+         * tried: ConstantsCheck says so if it does not.
+         */
+        public static final double START_SEARCH_HEADING_STEP_DEG = 5.0;
+        /**
+         * TUNE (the "placement margin"): a person sets the robot down by hand, so it is never exactly where the route says. A route must still work when the
+         * robot is this many inches off along the wall (the wall itself keeps it from being off in the other direction: it is pushed against the wall, which is
+         * the rule). The field is only good to about 1 in anyway. A route that fails at this much is placed too close to the edge of what is legal
+         * (a FLOWER, the LOADING ZONE, the center line) or too tight to a wall, and the checker says which step breaks.
+         */
+        public static final double START_PLACEMENT_MARGIN_IN = 1.0;
+        /**
+         * TUNE: ... and when its heading is this many degrees off, which a person setting the robot by eye does easily (the robot turns about its contact
+         * with the wall, so a few degrees also moves its corner). Fewer than 3 degrees is more exact than a tape measure and the wall give.
+         */
+        public static final double START_PLACEMENT_MARGIN_DEG = 3.0;
+        /**
+         * TUNE: the search for the best start looks at the legal starts from the fastest route to the slowest and checks each with the full route validator and the
+         * placement margin (which costs a few milliseconds each), stopping at the first that passes. It gives up after this many such checks, so a route that no start
+         * can make valid (for example one that is too long for the 30 s whatever the start) cannot make the search run for minutes.
+         */
+        public static final int START_SEARCH_MAX_VALIDATIONS = 3000;
+        /**
+         * TUNE: two starts whose routes differ by less than this many seconds count as equally fast, and the search then prefers the one that is easier to place
+         * (a robot straight at a wall before a robot turned at an odd angle). The estimate is a plan, good to much more than a millisecond, so this only breaks ties.
+         */
+        public static final double START_SEARCH_TIE_SEC = 0.001;
+        /**
+         * TUNE: when the words that tell a student where to put the robot ({@code StartPlacement.placementText}) describe a start, a heading within this many degrees of
+         * straight at a wall (0, 90, 180 or -90) is called straight ("Facing the audience wall") and the robot is placed by its edges; a heading farther from straight is
+         * described by the angle it is turned and by the corner that touches the wall. A person cannot set a robot straighter than a degree by eye, and the placement
+         * margin is 3 degrees, so 1 degree loses nothing.
+         */
+        public static final double PLACEMENT_ALIGNED_TOLERANCE_DEG = 1.0;
         /**
          * TUNE: how far (inches) any part of the robot may overlap a field wall before the validator reports it.
          * Touching a wall is legal; pushing into it is not. This tiny value only absorbs rounding in the numbers a
@@ -568,6 +615,18 @@ public final class BioBuzzConstants {
         public static final int RENDER_MAX_ISSUE_LINES = 5;
         /** TUNE: gap between the bottom of the field (below its tile letters and the AUDIENCE label) and the legend, in SVG pixels. */
         public static final double RENDER_LEGEND_GAP_PX = 56.0;
+        /**
+         * TUNE: how thick, in field inches, the tinted strip along a wall is that shows where a start may stand (the legal start stretches of rule G304, drawn when
+         * a diagram is asked for them). Thin enough to leave the field readable, thick enough to see.
+         */
+        public static final double RENDER_START_BAND_THICKNESS_IN = 2.5;
+        /** TUNE: how strongly (0 to 1) the legal start stretches are tinted in the alliance's ink. */
+        public static final double RENDER_START_BAND_OPACITY = 0.35;
+        /**
+         * TUNE: true if the route gallery (docs/autos) draws the legal start stretches on every diagram. It is false for now: the gallery is a committed copy of what the
+         * code draws and a test fails when the two differ, so switching this on means running tools/render-autos.sh (or .bat) and committing docs/autos in the same change.
+         */
+        public static final boolean RENDER_GALLERY_SHOWS_START_BANDS = false;
     }
 
     // =========================================================================================
