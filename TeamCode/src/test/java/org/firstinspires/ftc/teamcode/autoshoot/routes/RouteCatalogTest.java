@@ -1,0 +1,451 @@
+package org.firstinspires.ftc.teamcode.autoshoot.routes;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import org.firstinspires.ftc.teamcode.BioBuzzConstants;
+import org.firstinspires.ftc.teamcode.autoshoot.core.Alliance;
+import org.firstinspires.ftc.teamcode.autoshoot.core.Angles;
+import org.firstinspires.ftc.teamcode.autoshoot.core.Pose2;
+import org.firstinspires.ftc.teamcode.autoshoot.core.Rect;
+import org.firstinspires.ftc.teamcode.autoshoot.core.Side;
+import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Rule;
+import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Severity;
+import org.firstinspires.ftc.teamcode.autoshoot.core.Footprint;
+import org.junit.Test;
+
+/** The route catalog: ids, both alliances, the faithful conversions of the old autos and their validator findings. */
+public class RouteCatalogTest {
+    private static final double SIZE = BioBuzzConstants.Field.SIZE_IN;
+
+    private static List<Issue> issues(String id, Alliance a) {
+        return RouteValidator.check(RouteCatalog.byId(id).forAlliance(a));
+    }
+
+    private static int count(List<Issue> issues, Rule rule, Severity severity) {
+        int n = 0;
+        for (Issue i : issues) {
+            if (i.rule == rule && i.severity == severity) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    @Test
+    public void idsAreUniqueStableAndFindable() {
+        Set<String> seen = new HashSet<String>();
+        for (AutoRoute r : RouteCatalog.all()) {
+            assertTrue("duplicate id " + r.id(), seen.add(r.id()));
+            assertSame(r, RouteCatalog.byId(r.id()));
+        }
+        assertTrue(seen.contains("red_b1"));
+        assertTrue(seen.contains("red_c1"));
+        assertTrue(seen.contains("red_leave_park"));
+        assertTrue(seen.contains("wall_shoot_park"));
+        assertTrue(seen.contains("garden_cycle"));
+        assertEquals("the five routes of the catalog itself plus whatever the two family files hold",
+                5 + SelfTipRoutes.routes().size() + PartnerTipRoutes.routes().size(), RouteCatalog.all().size());
+    }
+
+    @Test
+    public void theCatalogIsItsOwnRoutesThenTheSelfFamilyThenThePartnerFamily() {
+        List<String> expected = new java.util.ArrayList<String>(java.util.Arrays.asList(RouteCatalog.RED_B1, RouteCatalog.RED_C1,
+                RouteCatalog.RED_LEAVE_PARK, RouteCatalog.WALL_SHOOT_PARK, RouteCatalog.GARDEN_CYCLE));
+        for (AutoRoute r : SelfTipRoutes.routes()) {
+            expected.add(r.id());
+        }
+        for (AutoRoute r : PartnerTipRoutes.routes()) {
+            expected.add(r.id());
+        }
+        List<String> actual = new java.util.ArrayList<String>();
+        for (AutoRoute r : RouteCatalog.all()) {
+            actual.add(r.id());
+        }
+        assertEquals(expected, actual);
+        // and all of them have different ids, across the three places
+        assertEquals(actual.size(), new HashSet<String>(actual).size());
+    }
+
+    @Test
+    public void everyRouteSaysWhoShootsTheFirstTipAndEachFamilyFileKeepsItsOwnAssumption() {
+        for (AutoRoute r : RouteCatalog.all()) {
+            assertNotNull(r.id(), r.firstTip());
+            assertFalse(r.id(), r.firstTipSummary().isEmpty());
+        }
+        // the routes written in the catalog itself shoot the first tip themselves
+        for (String id : new String[] {RouteCatalog.RED_B1, RouteCatalog.RED_C1, RouteCatalog.RED_LEAVE_PARK,
+                RouteCatalog.WALL_SHOOT_PARK, RouteCatalog.GARDEN_CYCLE}) {
+            assertEquals(id, FirstTip.SELF, RouteCatalog.byId(id).firstTip());
+        }
+        assertEquals(java.util.Collections.<String>emptyList(),
+                RouteCatalog.familyProblems("SelfTipRoutes", SelfTipRoutes.routes(), FirstTip.SELF));
+        assertEquals(java.util.Collections.<String>emptyList(),
+                RouteCatalog.familyProblems("PartnerTipRoutes", PartnerTipRoutes.routes(), FirstTip.PARTNER));
+    }
+
+    @Test
+    public void noRouteOfTheCatalogBreaksTheTipRulesForEitherAlliance() {
+        // G417 (a shot at a cell that is not UP, a volley that goes on after the tip, a shot at the partner's cell without
+        // waiting for the camera to see it up) and G409 (standing where the tipped cell spills): an ERROR of these rules is
+        // a route that cannot be run as written. The routes of the two family files are checked the day they are added.
+        for (AutoRoute r : RouteCatalog.all()) {
+            for (Alliance a : Alliance.values()) {
+                List<Issue> l = RouteValidator.check(r.forAlliance(a));
+                assertEquals(r.id() + " " + a + ": " + l, 0, count(l, Rule.SHOOT_TARGET, Severity.ERROR));
+                assertEquals(r.id() + " " + a + ": " + l, 0, count(l, Rule.SPILL_G409, Severity.ERROR));
+            }
+        }
+    }
+
+    @Test
+    public void everyPartnerRouteOfTheCatalogHasAMeasurableSlackAndWaitsForTheTipBeforeShootingAtIt() {
+        for (AutoRoute r : RouteCatalog.all()) {
+            RouteAnalysis a = r.analyze();
+            if (r.firstTip() != FirstTip.PARTNER) {
+                assertTrue(r.id(), Double.isNaN(a.latestPartnerTipSec()));
+                continue;
+            }
+            assertFalse(r.id() + " has a latest partner tip", Double.isNaN(a.latestPartnerTipSec()));
+            // a partner route that fires at the cell that comes up must hold a WAIT_FOR_TIP (the validator says so too)
+            boolean waits = false;
+            for (int i = 0; i < r.size(); i++) {
+                waits |= r.step(i).kind() == StepKind.WAIT_FOR_TIP;
+            }
+            boolean dependsOnTip = !Double.isInfinite(a.latestPartnerTipSec());
+            assertTrue(r.id() + ": a route that depends on the partner's tip waits for it", !dependsOnTip || waits);
+        }
+    }
+
+    @Test
+    public void aRouteInTheWrongFamilyFileIsReportedByName() {
+        AutoRoute self = AutoRoute.builder("shoots_itself").start(58, 9.2, -90).waitSeconds(1).build();
+        AutoRoute partner = AutoRoute.builder("waits_for_partner").start(61.5, 135.1, 90).partnerTipsFirst().waitSeconds(1).build();
+        List<String> inPartnerFile = RouteCatalog.familyProblems("PartnerTipRoutes", java.util.Arrays.asList(self, partner), FirstTip.PARTNER);
+        assertEquals(inPartnerFile.toString(), 1, inPartnerFile.size());
+        assertTrue(inPartnerFile.get(0), inPartnerFile.get(0).contains("shoots_itself"));
+        assertTrue(inPartnerFile.get(0), inPartnerFile.get(0).contains("PartnerTipRoutes"));
+        assertTrue(inPartnerFile.get(0), inPartnerFile.get(0).contains("partnerTipsFirst()"));
+        List<String> inSelfFile = RouteCatalog.familyProblems("SelfTipRoutes", java.util.Arrays.asList(self, partner), FirstTip.SELF);
+        assertEquals(inSelfFile.toString(), 1, inSelfFile.size());
+        assertTrue(inSelfFile.get(0), inSelfFile.get(0).contains("waits_for_partner"));
+    }
+
+    @Test
+    public void theFamilyFilesHandOutAFreshListEveryTime() {
+        // a route list that somebody changes must not change the catalog
+        List<AutoRoute> a = SelfTipRoutes.routes();
+        a.add(AutoRoute.builder("stray").start(58, 9.2, -90).waitSeconds(1).build());
+        assertEquals(a.size() - 1, SelfTipRoutes.routes().size());
+        List<AutoRoute> b = PartnerTipRoutes.routes();
+        b.add(AutoRoute.builder("stray2").start(58, 9.2, -90).waitSeconds(1).build());
+        assertEquals(b.size() - 1, PartnerTipRoutes.routes().size());
+    }
+
+    @Test
+    public void anUnknownIdNamesTheKnownOnes() {
+        try {
+            RouteCatalog.byId("nope");
+            fail("expected IllegalArgumentException");
+        } catch (IllegalArgumentException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("red_b1"));
+        }
+    }
+
+    @Test
+    public void theCatalogListIsReadOnly() {
+        try {
+            RouteCatalog.all().clear();
+            fail("all() must be unmodifiable");
+        } catch (UnsupportedOperationException expected) {
+            // good
+        }
+    }
+
+    @Test
+    public void everyRouteHasItsMetadataAndAStartTileThatMatchesItsStartPose() {
+        for (AutoRoute r : RouteCatalog.all()) {
+            assertFalse(r.id(), r.title().isEmpty());
+            assertFalse(r.id(), r.description().isEmpty());
+            Pose2 s = r.startPose();
+            String tile = "" + (char) ('A' + (int) (s.x / 24.0)) + (1 + (int) (s.y / 24.0));
+            assertEquals("start tile of " + r.id(), tile, r.startTile());
+            assertEquals(Alliance.RED, r.alliance());
+            assertEquals(StepKind.START, r.step(0).kind());
+        }
+    }
+
+    @Test
+    public void everyRouteBuildsAnalysesAndStaysWithinTheAutoTimeForBothAlliances() {
+        for (AutoRoute r : RouteCatalog.all()) {
+            for (Alliance a : Alliance.values()) {
+                AutoRoute x = r.forAlliance(a);
+                assertEquals(a, x.alliance());
+                RouteAnalysis an = x.analyze();
+                assertEquals(r.size(), an.steps().size());
+                assertTrue(r.id() + " " + a + " time " + an.totalSeconds(),
+                        an.totalSeconds() > 0 && an.totalSeconds() <= BioBuzzConstants.Auto.AUTO_DURATION_SEC);
+                assertNotNull(RouteValidator.check(x));
+            }
+        }
+    }
+
+    @Test
+    public void blueIsTheHalfTurnOfRedForEveryStepOfEveryRoute() {
+        for (AutoRoute red : RouteCatalog.all()) {
+            AutoRoute blue = red.forAlliance(Alliance.BLUE);
+            List<Pose2> re = red.endPoses();
+            List<Pose2> be = blue.endPoses();
+            assertEquals(re.size(), be.size());
+            for (int i = 0; i < re.size(); i++) {
+                Pose2 expected = Alliance.BLUE.fromRed(re.get(i), SIZE);
+                String where = red.id() + " step " + (i + 1);
+                assertEquals(where, expected.x, be.get(i).x, 1e-6);
+                assertEquals(where, expected.y, be.get(i).y, 1e-6);
+                assertEquals(where, 0.0, Angles.distance(expected.heading, be.get(i).heading), 1e-6);
+            }
+            assertEquals(red.estimatedSeconds(), blue.estimatedSeconds(), 1e-9);
+            assertEquals(red.claimablePoints(), blue.claimablePoints());
+        }
+    }
+
+    @Test
+    public void redAndBlueGiveTheSameValidatorFindings() {
+        for (AutoRoute red : RouteCatalog.all()) {
+            List<Issue> a = issues(red.id(), Alliance.RED);
+            List<Issue> b = issues(red.id(), Alliance.BLUE);
+            assertEquals(red.id(), a.size(), b.size());
+            for (int i = 0; i < a.size(); i++) {
+                assertEquals(red.id(), a.get(i).rule, b.get(i).rule);
+                assertEquals(red.id(), a.get(i).severity, b.get(i).severity);
+                assertEquals(red.id(), a.get(i).stepIndex, b.get(i).stepIndex);
+            }
+        }
+    }
+
+    // ---- faithful conversion of the old OpModes -----------------------------------------------------
+
+    @Test
+    public void redB1MatchesTheOpModeSource() {
+        AutoRoute r = RouteCatalog.byId("red_b1");
+        assertEquals("START, SHOOT, WAIT, DRIVE, DRIVE, PARK", 6, r.size());
+        Pose2 start = r.startPose();
+        assertEquals(35.0, start.x, 1e-9);
+        assertEquals(9.2, start.y, 1e-9);
+        assertEquals(-90.0, start.headingDegrees(), 1e-9);
+        Step.Shoot shoot = (Step.Shoot) r.step(1);
+        assertEquals(-115.0, shoot.poseOrNull().headingDegrees(), 1e-9);
+        assertEquals(35.0, shoot.poseOrNull().x, 1e-9);
+        assertEquals(5.0, shoot.fixedSeconds(), 1e-9);
+        assertEquals(4, shoot.count());
+        assertEquals(4.5, ((Step.Wait) r.step(2)).seconds(), 1e-9);
+        Step.Drive p1 = (Step.Drive) r.step(3);
+        Step.Drive p2 = (Step.Drive) r.step(4);
+        assertEquals(HeadingMode.REVERSE_TANGENT, p1.mode());
+        assertEquals(HeadingMode.REVERSE_TANGENT, p2.mode());
+        assertEquals(35.8, p1.target().x, 1e-9);
+        assertEquals(90.0, p1.target().y, 1e-9);
+        assertEquals(12.0, p2.target().x, 1e-9);
+        assertEquals(90.0, p2.target().y, 1e-9);
+        assertTrue(p1.via().isEmpty() && p2.via().isEmpty());
+        // the launcher stays on for 5.0 + 4.5 s as in the source
+        assertEquals(9.5, shoot.fixedSeconds() + ((Step.Wait) r.step(2)).seconds(), 1e-9);
+    }
+
+    @Test
+    public void redC1MatchesTheOpModeSource() {
+        AutoRoute r = RouteCatalog.byId("red_c1");
+        assertEquals(58.0, r.startPose().x, 1e-9);
+        Step.Shoot shoot = (Step.Shoot) r.step(1);
+        assertEquals(-90.0, shoot.poseOrNull().headingDegrees(), 1e-9);
+        assertEquals(5.0, shoot.fixedSeconds(), 1e-9);
+        double[][] targets = {{62.0, 118.1}, {58.0, 118.1}, {12.0, 118.1}};
+        for (int i = 0; i < 3; i++) {
+            Step.Drive d = (Step.Drive) r.step(3 + i);
+            assertEquals(HeadingMode.REVERSE_TANGENT, d.mode());
+            assertEquals(targets[i][0], d.target().x, 1e-9);
+            assertEquals(targets[i][1], d.target().y, 1e-9);
+            assertEquals("path" + (i + 1), d.label());
+        }
+        // Pedro ignores the -90 deg of the pose for reverseTangent: the robot really ends facing +x
+        assertEquals(0.0, r.analyze().endPose().headingDegrees(), 1e-6);
+    }
+
+    @Test
+    public void redLeaveParkMatchesTheOpModeSource() {
+        AutoRoute r = RouteCatalog.byId("red_leave_park");
+        assertEquals(9.2112, r.startPose().x, 1e-9);
+        assertEquals(70.2702, r.startPose().y, 1e-9);
+        assertEquals(180.0, r.startPose().headingDegrees(), 1e-9);
+        Step.Drive p1 = (Step.Drive) r.step(1);
+        Step.Drive p2 = (Step.Drive) r.step(2);
+        assertEquals(HeadingMode.LINEAR, p1.mode());
+        assertEquals(24.8608, p1.target().x, 1e-9);
+        assertEquals(83.6152, p1.target().y, 1e-9);
+        assertEquals(135.0, p1.target().headingDegrees(), 1e-9);
+        assertEquals(16.0, p2.target().x, 1e-9);
+        assertEquals(91.5, p2.target().y, 1e-9);
+        for (Step s : r.steps()) {
+            assertFalse("the old LeavePark never shoots", s.kind() == StepKind.SHOOT);
+        }
+    }
+
+    /**
+     * The notes of the converted autos quote how far the final footprint reaches into the LOADING ZONE. Those numbers
+     * depend on the robot size, so they went stale once already: this keeps them honest.
+     */
+    @Test
+    public void theParkNotesQuoteTheOverlapsTheGeometryGives() {
+        for (String id : new String[] {RouteCatalog.RED_B1, RouteCatalog.RED_C1, RouteCatalog.RED_LEAVE_PARK}) {
+            AutoRoute r = RouteCatalog.byId(id);
+            RouteAnalysis a = r.analyze();
+            Rect c = Footprint.of(a.endPose()).clippedBounds(a.field().ownLoadingZone());
+            String w = String.format(java.util.Locale.ROOT, "%.1f", c.maxX - c.minX);
+            String h = String.format(java.util.Locale.ROOT, "%.1f", c.maxY - c.minY);
+            String shallow = String.format(java.util.Locale.ROOT, "%.1f", Math.min(c.maxX - c.minX, c.maxY - c.minY));
+            String note = r.step(r.size() - 1).note();
+            if (id.equals(RouteCatalog.RED_C1)) {
+                assertTrue(note, note.contains(w + " x " + h + " in"));
+            } else {
+                assertTrue(id + ": " + note, note.contains(shallow + " in"));
+            }
+        }
+    }
+
+    // ---- what the validator honestly says about them -------------------------------------------------
+
+    @Test
+    public void redC1DrivesStraightThroughTheHiveFootprintAndTheValidatorSaysSo() {
+        List<Issue> l = issues("red_c1", Alliance.RED);
+        assertEquals(1, count(l, Rule.HIVE_KEEPOUT, Severity.ERROR));
+        for (Issue i : l) {
+            if (i.rule == Rule.HIVE_KEEPOUT) {
+                assertEquals("path1", 3, i.stepIndex);
+            }
+        }
+        // the shot itself is fine (37.4 in standoff, aimed) and the park is deep
+        assertEquals(0, count(l, Rule.SHOOT_POSE, Severity.WARN));
+        assertEquals(0, count(l, Rule.PARK_ZONE, Severity.WARN));
+        assertEquals(1, l.size());
+        assertFalse(RouteValidator.isRunnable(l));
+    }
+
+    @Test
+    public void redB1TurnsThroughTheWallShootsFromTooFarAndParksShallowly() {
+        List<Issue> l = issues("red_b1", Alliance.RED);
+        // the -115 deg hold swings a corner 2.6 in through the audience wall, and so does turning back for path1
+        assertEquals(2, count(l, Rule.FIELD_BOUNDS, Severity.ERROR));
+        assertEquals(1, count(l, Rule.SHOOT_POSE, Severity.WARN));
+        assertEquals(1, count(l, Rule.PARK_ZONE, Severity.WARN));
+        // The old code drove up x = 35..35.8 for a 16.77 in wide robot. The real robot is 17.80 in wide, so its
+        // right edge is at 35.8 + 8.9 = 44.7 in, 0.43 in inside the keep-out (the HIVE frame at x = 47.27 minus the
+        // 3 in margin): path1 (step 4) enters it for the last 49 in, and path2 (step 5) turns on the spot at
+        // (35.8, 90) with a corner even closer to the frame.
+        assertEquals(2, count(l, Rule.HIVE_KEEPOUT, Severity.ERROR));
+        java.util.List<Integer> keepOutSteps = new java.util.ArrayList<Integer>();
+        for (Issue i : l) {
+            if (i.rule == Rule.HIVE_KEEPOUT) {
+                keepOutSteps.add(i.stepIndex);
+            }
+        }
+        assertEquals(java.util.Arrays.asList(3, 4), keepOutSteps);
+        assertFalse(RouteValidator.isRunnable(l));
+    }
+
+    @Test
+    public void redLeaveParkPassesAndClaimsLeaveAndPark() {
+        assertTrue("findings: " + issues("red_leave_park", Alliance.RED), issues("red_leave_park", Alliance.RED).isEmpty());
+        assertEquals(BioBuzzConstants.Auto.LEAVE_POINTS + BioBuzzConstants.Auto.PARK_POINTS,
+                RouteCatalog.byId("red_leave_park").claimablePoints());
+    }
+
+    // ---- the two demonstration routes --------------------------------------------------------------------
+
+    @Test
+    public void theDemonstrationRoutesPassTheValidatorCleanlyForBothAlliances() {
+        for (String id : new String[] {"wall_shoot_park", "garden_cycle"}) {
+            for (Alliance a : Alliance.values()) {
+                List<Issue> l = issues(id, a);
+                assertTrue(id + " " + a + ": " + l, l.isEmpty());
+            }
+        }
+    }
+
+    @Test
+    public void wallShootParkTipsTheHiveWithThePreloadsThenParksInTheCornerOfTheZone() {
+        AutoRoute r = RouteCatalog.byId("wall_shoot_park");
+        assertEquals("C1", r.startTile());
+        RouteAnalysis a = r.analyze();
+        assertEquals(4, a.pollenShot());
+        assertEquals("3 staged NECTAR + the 4 pre-loads: one volley is the first tip", 1, a.tips());
+        assertTrue(a.park());
+        assertTrue(a.leave());
+        assertEquals(BioBuzzConstants.Auto.LEAVE_POINTS + BioBuzzConstants.Auto.PARK_POINTS + BioBuzzConstants.Auto.TIP_POINTS,
+                r.claimablePoints());
+        assertTrue(a.parkOverlapIn() > 7.0);
+        // it uses the curved leg and the left corridor
+        Step.Drive curve = (Step.Drive) r.step(2);
+        assertEquals(1, curve.via().size());
+        for (RouteAnalysis.StepInfo s : a.steps()) {
+            assertTrue("never right of x = 47 in the corridor part", s.step.kind() != StepKind.DRIVE || s.to.x < 47.0);
+        }
+    }
+
+    @Test
+    public void gardenCycleTipsWithThePreloadsThenCarriesTheGardenPollenAndStepsOffTheWall() {
+        AutoRoute r = RouteCatalog.byId("garden_cycle");
+        assertEquals("B1", r.startTile());
+        RouteAnalysis a = r.analyze();
+        // one volley only: after the tip the UP cell is on the far side of the HIVE and holds no NECTAR, so a second
+        // volley of 4 there would not tip it (it needs 8)
+        assertEquals(4, a.pollenShot());
+        assertEquals(4, a.pollenGained());
+        assertEquals(1, a.tips());
+        assertEquals(Side.REAR, a.step(1).upSideAfter);
+        assertEquals(BioBuzzConstants.Auto.LEAVE_POINTS + BioBuzzConstants.Auto.TIP_POINTS, r.claimablePoints());
+        assertEquals("the GARDEN POLLEN are carried into TELEOP", BioBuzzConstants.Auto.GARDEN_POLLEN, a.pollenEnd());
+        assertEquals("own GARDEN", a.step(4).sourceName);
+        assertTrue(a.leave());
+        assertTrue(a.totalSeconds() < BioBuzzConstants.Auto.AUTO_DURATION_SEC - BioBuzzConstants.Auto.TIME_SAFETY_MARGIN_SEC);
+    }
+
+    @Test
+    public void gardenCycleTouchesTheWallsButNeverClipsThemAndTheSameSweepADeeperIsStillAnError() {
+        AutoRoute r = RouteCatalog.byId("garden_cycle");
+        Step.Intake garden = (Step.Intake) r.step(4);
+        Rect b = Footprint.of(garden.robotPose()).bounds();
+        double tol = BioBuzzConstants.Auto.FIELD_BOUNDS_TOLERANCE_IN;
+        assertTrue("the left edge is on or inside the red wall: " + b, b.minX >= -tol);
+        assertTrue("the front edge is on or inside the audience wall: " + b, b.minY >= -tol);
+        assertTrue("but it really is at the wall, on the row of GARDEN POLLEN: " + b, b.minX < 1.5 && b.minY < 1.5);
+        // wallContact() is only a note: the same sweep with the robot 0.5 in closer to the audience wall pushes the front edge
+        // 0.2 in into it, and that is an ERROR on the drive...
+        AutoRoute deeper = AutoRoute.builder("deeper").start(35.0, 9.2, -90).shootUp(4)
+                .driveConstant(9.0, 18.0, -90).driveConstant(9.0, 8.7, -90).wallContact()
+                .intakeGarden(5.9, 1.4, 9.0, 8.7, -90, 4).build();
+        assertTrue(wallErrorAt(RouteValidator.check(deeper), 3));
+        // ...and on an INTAKE that makes the move itself (here the drive stops short and the INTAKE steps into the wall)
+        AutoRoute intakeDeeper = AutoRoute.builder("intake_deeper").start(35.0, 9.2, -90).shootUp(4)
+                .driveConstant(9.0, 18.0, -90).intakeGarden(5.9, 1.4, 9.0, 8.7, -90, 4).build();
+        assertTrue(wallErrorAt(RouteValidator.check(intakeDeeper), 3));
+        // the real one is clean
+        assertFalse(wallErrorAt(RouteValidator.check(r), 3) || wallErrorAt(RouteValidator.check(r), 4));
+    }
+
+    private static boolean wallErrorAt(List<Issue> issues, int stepIndex) {
+        for (Issue i : issues) {
+            if (i.rule == Rule.FIELD_BOUNDS && i.severity == Severity.ERROR && i.stepIndex == stepIndex) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

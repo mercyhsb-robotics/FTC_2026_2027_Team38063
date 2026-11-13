@@ -42,11 +42,29 @@ public final class BioBuzzConstants {
     public static final String[] PLACEHOLDERS = {
             "Robot.LAUNCH_POINT_FORWARD_IN",
             "Robot.LAUNCH_POINT_LEFT_IN",
+            "Robot.INTAKE_REACH_IN",
+            "Robot.INTAKE_WHEEL_OFFSET_IN",
             "Shooter.SHOT_TABLE",
             "Vision.CAMERA_FORWARD_IN",
             "Vision.CAMERA_LEFT_IN",
             "Vision.CAMERA_HEIGHT_IN",
-            "Vision.CAMERA_PITCH_UP_DEG"};
+            "Vision.CAMERA_PITCH_UP_DEG",
+            "Auto.CRUISE_SPEED_IN_PER_SEC",
+            "Auto.ACCEL_IN_PER_SEC2",
+            "Auto.TURN_RATE_DEG_PER_SEC",
+            "Auto.SETTLE_SEC",
+            "Auto.INTAKE_DWELL_FLOOR_SEC",
+            "Auto.INTAKE_DWELL_FLOWER_SEC",
+            "Auto.FLOWER_PRESS_DEPTH_IN",
+            "Auto.FLOWER_HEADING_TOLERANCE_DEG",
+            "Auto.FLOWER_ALIGN_TOLERANCE_IN",
+            "Auto.FLOWER_APPROACH_LENGTH_IN",
+            "Auto.FLOWER_APPROACH_SPEED_FRACTION",
+            "Auto.FLOWER_RETREAT_LENGTH_IN",
+            "Auto.FLOWER_CHASSIS_CLEARANCE_IN",
+            "Auto.INTAKE_DWELL_GARDEN_SEC",
+            "Auto.AIM_SPINUP_SEC",
+            "Auto.TIME_PER_SHOT_SEC"};
 
     // =========================================================================================
     // HARDWARE NAMES (must match the robot configuration on the Driver Station exactly)
@@ -80,13 +98,330 @@ public final class BioBuzzConstants {
     }
 
     // =========================================================================================
+    // AUTONOMOUS ROUTE FRAMEWORK (declarative autos: data model, validator, timing, diagrams)
+    // Used by autoshoot.routes and autoshoot.render only. Field geometry is written for RED.
+    // =========================================================================================
+    public static final class Auto {
+        private Auto() {
+        }
+
+        // ---- match rules and scoring (manual TU09 sections 10.1-10.5, G304, G402, G407) -------
+
+        /** FIXED (manual 10.1, G401): the AUTONOMOUS period lasts 30 s. */
+        public static final double AUTO_DURATION_SEC = 30.0;
+        /** FIXED (G407): a robot may CONTROL at most 4 SCORING ELEMENTS at once. */
+        public static final int POLLEN_CAPACITY = 4;
+        /** FIXED (G304.G / 10.3.4): the robot starts in contact with exactly 4 POLLEN pre-loads. */
+        public static final int PRELOAD_POLLEN = 4;
+        /** FIXED (manual 10.3.1): every FLOWER starts with 4 POLLEN in it. */
+        public static final int FLOWER_POLLEN = 4;
+        /** FIXED (manual 10.3.1): every GARDEN starts with a line of 4 POLLEN. */
+        public static final int GARDEN_POLLEN = 4;
+        /** FIXED (manual 9.8): POLLEN diameter, drawn to scale by the diagrams. */
+        public static final double POLLEN_DIAMETER_IN = 2.8;
+        /**
+         * FIXED (manual Fig 10-2): NECTAR that sit in the HIVE cell that is UP when the match starts (3 of the
+         * alliance's own colour). Only that cell holds them: after the HIVE has tipped, the cell that comes up
+         * is empty, so it has no NECTAR to help the next tip.
+         */
+        public static final int NECTAR_STAGED_IN_UP_CELL = 3;
+        /**
+         * VERIFY: the team's figure for tipping a HIVE cell with NECTAR alone: 5 NECTAR. The manual gives no
+         * tip threshold at all, so this and {@link #POLLEN_TIP_THRESHOLD} are the team's figures. A cell tips
+         * when {@code nectar / NECTAR_TIP_THRESHOLD + pollen / POLLEN_TIP_THRESHOLD >= 1}: every NECTAR is worth
+         * 1/5 of a tip and every POLLEN 1/8 of a tip, so 5 NECTAR, or 8 POLLEN, or a mix tips it. The code
+         * multiplies the whole inequality out so it uses whole numbers only (see TipModel).
+         */
+        public static final int NECTAR_TIP_THRESHOLD = 5;
+        /** VERIFY: the team's figure for tipping a cell with POLLEN alone: 8 POLLEN (two volleys of 4). See {@link #NECTAR_TIP_THRESHOLD}. */
+        public static final int POLLEN_TIP_THRESHOLD = 8;
+        /**
+         * VERIFY: for a route that assumes the alliance PARTNER shoots the first tip (FirstTip.PARTNER): the route
+         * time, in seconds from the start of AUTO, at which that tip is assumed to be DONE, so the other HIVE cell is
+         * UP from then on. 12 s is a first guess (a partner that shoots its 4 pre-loads from a nearby pose). The drive
+         * team must agree the real time with the partner team before the match; until then a route that depends on
+         * it is a plan, not a promise.
+         */
+        public static final double PARTNER_FIRST_TIP_DONE_SEC = 12.0;
+        /**
+         * TUNE: the least number of seconds of SLACK a route that waits for the partner's tip should have. Slack is the
+         * time between the tip that the route ASSUMES (PARTNER_FIRST_TIP_DONE_SEC) and the latest partner tip for which
+         * the route still finishes inside the AUTO limit minus TIME_SAFETY_MARGIN_SEC. Partner teams tip at different
+         * times, so a route with little slack only works with a fast partner: the checker WARNs below this value and
+         * the gallery shows the real number for every partner route. The robot never shoots because of a TIME: it shoots
+         * after its camera has seen the cell UP, and gives the volley up when the wait runs out.
+         */
+        public static final double PARTNER_TIP_MIN_SLACK_SEC = 3.0;
+        /**
+         * VERIFY (rule G409): when a HIVE tips, the cell that was UP tips down and everything in it (the staged
+         * NECTAR and the POLLEN launched into it) falls out of its opening onto the floor on that side of the HIVE.
+         * G409 says a robot may not catch or deflect what a tipped HIVE releases, so for this many seconds after a
+         * tip the robot footprint must stay out of that cell's spill zone (see TIP_SPILL_MARGIN_IN). 3 s is a first
+         * guess for the balls to land and stop rolling: watch a real tip and replace it. The route checker counts it from
+         * the planned tip time; the robot itself counts it from the moment its camera has confirmed the tip.
+         */
+        public static final double TIP_SPILL_CLEAR_SEC = 3.0;
+        /**
+         * VERIFY (rule G409): the spill zone is the plan footprint of the cell that tips (a 20 in wide box; for the red
+         * audience cell x [49.25, 69.25], y [52.3, 69.9], from field_layout 2.1) grown by this much on every side,
+         * because the balls bounce and roll a little after they land. The other cell's side of the HIVE is not part of
+         * it: a robot standing on the far side of the HIVE is clear. 6 in is a guess: POLLEN are 2.8 in balls.
+         */
+        public static final double TIP_SPILL_MARGIN_IN = 6.0;
+        /** FIXED (manual Table 10-2): LEAVE is worth 3 points in AUTO. */
+        public static final int LEAVE_POINTS = 3;
+        /** FIXED (manual Table 10-2): PARK is worth 5 points in AUTO. */
+        public static final int PARK_POINTS = 5;
+        /** FIXED (manual Table 10-2): a HIVE TIP is worth 20 points in AUTO. */
+        public static final int TIP_POINTS = 20;
+
+        // ---- field zones and layout used by the validator and the diagrams (RED frame) --------
+
+        /** FIXED (manual 9.3, tile A5): the red LOADING ZONE is x [0, 11] ... */
+        public static final double RED_LOADING_ZONE_X_MIN_IN = 0.0;
+        public static final double RED_LOADING_ZONE_X_MAX_IN = 11.0;
+        /** FIXED (manual 9.3, tile A5): ... y [96, 120]. The blue one is its half-turn image. */
+        public static final double RED_LOADING_ZONE_Y_MIN_IN = 96.0;
+        public static final double RED_LOADING_ZONE_Y_MAX_IN = 120.0;
+
+        /** FIXED (manual 9.3): the red GARDEN is about 23 x 2 in in the corner of tile A1. */
+        public static final double RED_GARDEN_X_MIN_IN = 0.0;
+        public static final double RED_GARDEN_X_MAX_IN = 23.0;
+        public static final double RED_GARDEN_Y_MIN_IN = 0.0;
+        public static final double RED_GARDEN_Y_MAX_IN = 2.0;
+        /** VERIFY (manual Fig 9-17, +/- 0.5 in): centers of the 4 red GARDEN POLLEN along the audience wall. */
+        public static final double[] RED_GARDEN_POLLEN_X_IN = {1.4, 4.5, 7.3, 10.3};
+        /** VERIFY: y of those centers (one POLLEN radius off the wall). */
+        public static final double RED_GARDEN_POLLEN_Y_IN = 1.4;
+
+        /**
+         * VERIFY (field report 2.1, +/- 1 in): plan footprint of the UP cell, as the distance OUT from the
+         * HIVE pivot line (y = 72) to its inner and outer ends. Red audience UP cell = y [52.3, 69.9].
+         */
+        public static final double UP_CELL_PLAN_OUT_NEAR_IN = 2.1;
+        public static final double UP_CELL_PLAN_OUT_FAR_IN = 19.7;
+        /**
+         * VERIFY (field report 2.1, +/- 1 in): the same for the DOWN cell, which overhangs the frame
+         * (red rear DOWN cell = y [79.4, 96.9]).
+         */
+        public static final double DOWN_CELL_PLAN_OUT_NEAR_IN = 7.4;
+        public static final double DOWN_CELL_PLAN_OUT_FAR_IN = 24.9;
+
+        /**
+         * TUNE: an INTAKE step belongs to a FLOWER or GARDEN when its target point is within this
+         * distance of the FLOWER center / the GARDEN zone.
+         */
+        public static final double INTAKE_TARGET_MATCH_RADIUS_IN = 12.0;
+
+        // ---- robot and drive model for the timing estimate (all ADD: the robot is unmeasured) --
+
+        /** ADD: cruise speed along a path. Pedro's provisional maximum in Constants.java is ~72 in/s. */
+        public static final double CRUISE_SPEED_IN_PER_SEC = 40.0;
+        /** ADD: acceleration and deceleration while following a path. */
+        public static final double ACCEL_IN_PER_SEC2 = 60.0;
+        /** ADD: how fast the robot turns (a turn overlaps the drive and costs only what is longer). */
+        public static final double TURN_RATE_DEG_PER_SEC = 180.0;
+        /** ADD: time to settle inside the end tolerance after every stop. */
+        public static final double SETTLE_SEC = 0.3;
+        /** ADD: default time to scoop POLLEN off the floor (INTAKE step data may override it). */
+        public static final double INTAKE_DWELL_FLOOR_SEC = 2.0;
+        /**
+         * ADD: default time the wheels stay pressed into a FLOWER's bottom POLLEN with the intake running (seconds): the
+         * dwell between the slow approach and the retreat of a FLOWER press-in.
+         */
+        public static final double INTAKE_DWELL_FLOWER_SEC = 4.0;
+        /** ADD: default time to sweep up the GARDEN POLLEN line. */
+        public static final double INTAKE_DWELL_GARDEN_SEC = 2.5;
+        /** ADD: aim with the Limelight and spin the flywheel up before the first shot of a volley. */
+        public static final double AIM_SPINUP_SEC = 1.9;
+        /** ADD: feeding one POLLEN through the shooter. */
+        public static final double TIME_PER_SHOT_SEC = 0.9;
+
+        // ---- validator limits ------------------------------------------------------------------
+
+        /** TUNE: finish this long before the 30 s limit; an estimate inside the margin is a WARN. */
+        public static final double TIME_SAFETY_MARGIN_SEC = 2.0;
+        /**
+         * FIXED: spacing of the COARSE samples that the validator checks along every leg (inches). Between two coarse
+         * samples a corner of the robot can move up to {@code PATH_SAMPLE_STEP_IN + 12.59 in * TURN_SAMPLE_STEP_DEG in
+         * radians} (2.10 in); the validator grows every obstacle by half of that and cuts a gap in two whenever it
+         * cannot prove it is clear, so nothing can slip between two samples (see {@code routes/Sweep.java}).
+         */
+        public static final double PATH_SAMPLE_STEP_IN = 1.0;
+        /**
+         * FIXED: angular spacing of the coarse samples while the robot turns, whether in place or along a leg (degrees).
+         * Together with {@link #PATH_SAMPLE_STEP_IN} it sets how big the first, cheap clearance test is.
+         */
+        public static final double TURN_SAMPLE_STEP_DEG = 5.0;
+        /**
+         * FIXED: how finely the validator measures a collision once it is close to one (inches). A gap between two
+         * samples is cut in half until nothing deeper than this can hide in it, so every reported depth is right to
+         * within this much. It is numeric precision, not a safety margin.
+         */
+        public static final double SWEEP_RESOLUTION_IN = 0.001;
+        /**
+         * TUNE (G417 / G409 design guard): extra clearance, in inches, kept on EVERY side of the HIVE frame footprint.
+         * The validator's keep-out is the whole frame footprint (x 47.27 to 96.73, y 52.53 to 91.47) grown by this much.
+         *
+         * <p><b>What the 12.13 in tall robot can actually hit</b> (audit of field_layout.verified.md 2.1 and 2.1b):
+         * <ul>
+         *   <li>The only things of the HIVE below the robot's height are in the FRAME: two base rails on the floor along y,
+         *       at x about 47.3 to 49.3 and 94.7 to 96.7, and four legs that lean inward from the corners of those rails
+         *       up to the apexes above the HIVE axes (x 59.25 and 84.75, 43.95 in up). A leg is only 12.13 in high
+         *       where it is about 3.3 in in from the rail. A robot that stays out of the keep-out can touch neither a
+         *       rail nor a leg; one that drives into the frame hits a rail first.</li>
+         *   <li>The crossbar is 43.95 in up and the lowest point of any CELL is 30.6 in up (an UP cell's is about 46.6
+         *       in). The tallest part of the robot is 12.13 in (13.0 in with the camera), so no CELL, and no cell that
+         *       is swinging up or down, can touch it.</li>
+         *   <li>A DOWN cell hangs out past the frame footprint by up to 5.4 in (red rear cell: y up to 96.9, the frame ends at
+         *       91.47), but only at 30.6 in up or higher, so a robot passes UNDER that overhang. That is why the overhang is
+         *       not part of the keep-out. Standing under it is not forbidden by this check.</li>
+         *   <li>Nothing else on the field is lower than the robot except the FLOWER plates (4.75 in deep, handled
+         *       separately) and the loose POLLEN.</li>
+         * </ul>
+         *
+         * <p><b>Why the keep-out is the whole footprint and not just the rails.</b> There is an open window under the
+         * HIVE between the legs (a 17.80 in wide robot clears the legs from about x = 59.5 to 84.5 at its height), but
+         * the leg geometry was read off drawings (about +/- 1.5 in) and nobody has measured the real frame, G409 says a robot
+         * must not stand where a tipping HIVE drops things, and a wrong guess costs a match. So ANY gap under or inside
+         * the frame is treated as SOLID and a route never goes through it. (The only way to drive under it would be to
+         * measure the real frame first and then write a new rule.)
+         *
+         * <p><b>Why 3.0 in.</b> The frame as measured in the plan view of the field report reaches up to 0.63 in beyond the
+         * nominal 49.46 x 38.95 in footprint (rail thickness and figure error), and the field is only good to about
+         * +/- 1 in; 3.0 in covers both with about 1.4 in left for odometry drift and the robot's own stopping error. The
+         * test HiveKeepOutTest checks that this is a superset of the footprint and of that measured envelope, edge by edge and
+         * corner by corner.
+         */
+        public static final double HIVE_KEEPOUT_MARGIN_IN = 3.0;
+        /**
+         * TUNE: extra clearance kept around a FLOWER plate (the plate itself is {@code Field.FLOWER_PLATE_*}) by every part
+         * of the robot, except the one flat wheel that is pressing into that FLOWER's POLLEN.
+         */
+        public static final double FLOWER_KEEPOUT_MARGIN_IN = 0.5;
+
+        // ---- FLOWER press-in (autoshoot.routes.FlowerPress) -------------------------------------------------------
+        // To take the bottom POLLEN out of a FLOWER the flat intake wheels (they spin parallel to the floor at the front
+        // corners) must PRESS INTO the POLLEN and roll it up and over the 0.43 in lip of the lower ring. The two wheels
+        // are 12.2 in apart, too far to pinch one 2.8 in POLLEN, so ONE wheel does the pressing while the robot stands
+        // to one side of the FLOWER's center line (Robot.INTAKE_WHEEL_OFFSET_IN). The robot faces the wall, drives
+        // straight in until that wheel overlaps the POLLEN, runs the intake while it stays pressed, then backs straight
+        // out. The numbers below describe that move. All distances are measured from the field wall the FLOWER stands on.
+
+        /**
+         * ADD: how far (inches) the pressing wheel pushes into the bottom POLLEN, past the POLLEN's field-side edge (which
+         * is 2.4 + 1.4 = 3.8 in from the wall). The front tip of the wheel stops at 3.8 - this = 2.55 in from the wall and
+         * never closer than the POLLEN's center line (2.4 in). 1.25 in is what the drawing gives when the chassis stands
+         * its clearance off the plate and the wheels reach {@code Robot.INTAKE_REACH_IN}: 4.75 + 0.5 - 2.7 = 2.55. Measure
+         * how far the wheel must overlap the ball to roll it over the lip without jamming it against the closed wall
+         * side.
+         */
+        public static final double FLOWER_PRESS_DEPTH_IN = 1.25;
+        /**
+         * ADD: how far (degrees) the robot's heading may be from "facing the wall squarely" when it lines up for a
+         * FLOWER. A crooked robot presses the wheel in at an angle and lets the chassis corner swing toward the plate.
+         */
+        public static final double FLOWER_HEADING_TOLERANCE_DEG = 5.0;
+        /**
+         * ADD: how far (inches) along the wall the MIDDLE OF THE PRESSING WHEEL may be from the FLOWER's center line when
+         * the robot lines up. A wheel that is off to the side presses the edge of the POLLEN instead of its middle.
+         */
+        public static final double FLOWER_ALIGN_TOLERANCE_IN = 1.0;
+        /**
+         * ADD: the straight final approach (inches) from the line-up pose to the press pose must be at least this long, so
+         * the robot is already straight and slow when the wheel touches the POLLEN.
+         */
+        public static final double FLOWER_APPROACH_LENGTH_IN = 6.0;
+        /** ADD: fraction (0-1) of the cruise speed used for the final approach and for the retreat. */
+        public static final double FLOWER_APPROACH_SPEED_FRACTION = 0.3;
+        /** ADD: how far (inches) the robot backs straight out after the dwell. Shorter than this is a WARN. */
+        public static final double FLOWER_RETREAT_LENGTH_IN = 6.0;
+        /**
+         * ADD: the gap (inches) the CHASSIS (the robot without its two flat wheels) keeps from the FLOWER plate while the
+         * wheel is pressed in. The plate is 4.75 in deep, so the chassis front stands at least 4.75 + this from the
+         * wall and the wheel must reach the rest of the way: see {@code Robot.INTAKE_REACH_IN}. Measure the standoff
+         * between the wall and the robot's chassis front when the wheel is properly pressed into the POLLEN.
+         */
+        public static final double FLOWER_CHASSIS_CLEARANCE_IN = 0.5;
+        /** TUNE (G304.C): a start footprint within this distance of a perimeter wall counts as touching it. */
+        public static final double START_WALL_CONTACT_TOLERANCE_IN = 0.75;
+        /**
+         * TUNE: how far (inches) any part of the robot may overlap a field wall before the validator reports it.
+         * Touching a wall is legal; pushing into it is not. This tiny value only absorbs rounding in the numbers a
+         * route is written with, so it is NOT permission to clip a wall. It is the same for every step: the start,
+         * every DRIVE leg (marked wall-contact or not), every INTAKE, the PARK pose and the end pose.
+         */
+        public static final double FIELD_BOUNDS_TOLERANCE_IN = 0.1;
+        /** TUNE (field report 3.3): LEAVE needs the whole footprint at least this far off every wall. */
+        public static final double LEAVE_WALL_MARGIN_IN = 1.5;
+        /** TUNE (manual Fig 10-7, field tolerance +/- 1 in): a PARK overlapping the zone by less than this is a WARN. */
+        public static final double PARK_MIN_OVERLAP_IN = 3.0;
+        /** TUNE: an explicit INTAKE/SHOOT/PARK pose farther than this from where the robot is gets a WARN (add a DRIVE). */
+        public static final double IMPLICIT_MOVE_WARN_IN = 3.0;
+        /** VERIFY (hive_tags report 6d, 70-75 deg launcher): closest launch-point distance to the cell aim point. */
+        public static final double SHOOT_STANDOFF_MIN_IN = 30.0;
+        /** VERIFY (hive_tags report 6d): farthest launch-point distance (the audience wall limits the near side). */
+        public static final double SHOOT_STANDOFF_MAX_IN = 38.0;
+        /** TUNE: standoff used for the nominal pose that is drawn when a SHOOT leaves its pose to the solver. */
+        public static final double SHOOT_STANDOFF_NOMINAL_IN = 34.0;
+        /** TUNE (hive_tags report 6d: +/-13..17 deg in line): largest aim error of the back toward the cell before a WARN. */
+        public static final double SHOOT_AIM_TOLERANCE_DEG = 15.0;
+
+        // ---- route diagrams (autoshoot.render; SVG, top view, audience at the bottom) ---------------
+
+        /** TUNE: the SVG is this many pixels wide and tall; the diagrams must stay readable at this size. */
+        public static final double RENDER_CANVAS_PX = 900.0;
+        /** TUNE: pixels per field inch. 144 in x 4.6 = 662 px leaves room for the title above and the footer below. */
+        public static final double RENDER_FIELD_SCALE_PX_PER_IN = 4.6;
+        /** TUNE: distance from the top of the SVG to the rear wall of the field. */
+        public static final double RENDER_FIELD_TOP_PX = 64.0;
+        /** TUNE: an ALLIANCE AREA is really 54 in deep outside the field wall (manual 9.5); only this much of it is drawn (faded out), to leave the field room in a square image. */
+        public static final double RENDER_ALLIANCE_AREA_SHOWN_IN = 20.0;
+        /** VERIFY (field report D7): the ALLIANCE AREA spans y 23 to 121 along the wall. */
+        public static final double RENDER_ALLIANCE_AREA_Y_MIN_IN = 23.0;
+        public static final double RENDER_ALLIANCE_AREA_Y_MAX_IN = 121.0;
+        /** TUNE: ink of a RED alliance route. */
+        public static final String RENDER_INK_RED = "#c62828";
+        /** TUNE: ink of a BLUE alliance route. */
+        public static final String RENDER_INK_BLUE = "#1565c0";
+        /** TUNE: colour of the FRONT (intake) end of a robot footprint. */
+        public static final String RENDER_FRONT_COLOR = "#2e7d32";
+        /** TUNE: colour of the BACK (shooter) end of a robot footprint. */
+        public static final String RENDER_BACK_COLOR = "#ef6c00";
+        /** TUNE: light and dark floor tile fills (they alternate like the real checkerboard of tiles). */
+        public static final String RENDER_TILE_LIGHT = "#f3f1ea";
+        public static final String RENDER_TILE_DARK = "#e0ddd2";
+        /** TUNE: page background and text colour of the diagram. */
+        public static final String RENDER_BACKGROUND = "#ffffff";
+        public static final String RENDER_TEXT_COLOR = "#222222";
+        /** TUNE: base font size of labels, in SVG pixels (smaller items scale from it). */
+        public static final double RENDER_FONT_PX = 11.0;
+        /** TUNE: average glyph width as a fraction of the font size; only used to keep labels from overlapping, not to measure text. */
+        public static final double RENDER_LABEL_CHAR_WIDTH_EM = 0.58;
+        /** TUNE: radius of the numbered circle that marks each step, in SVG pixels. */
+        public static final double RENDER_BADGE_RADIUS_PX = 8.5;
+        /** TUNE: radius, in field inches, of the dashed ring drawn around an INTAKE target of each source. */
+        public static final double RENDER_INTAKE_RING_FLOOR_IN = 5.0;
+        public static final double RENDER_INTAKE_RING_FLOWER_IN = 7.5;
+        public static final double RENDER_INTAKE_RING_GARDEN_IN = 7.0;
+        /** TUNE: validator findings that fit under a diagram; with more, the last line says how many are left out. */
+        public static final int RENDER_MAX_ISSUE_LINES = 5;
+        /** TUNE: gap between the bottom of the field (below its tile letters and the AUDIENCE label) and the legend, in SVG pixels. */
+        public static final double RENDER_LEGEND_GAP_PX = 56.0;
+    }
+
+    // =========================================================================================
     // ROBOT GEOMETRY (the goBILDA StarterBot converted to mecanum)
     // =========================================================================================
     public static final class Robot {
         private Robot() {
         }
 
-        /** FIXED (goBILDA mecanum StarterBot drawing 3200-2627-0004): overall length, front to back, 452 mm. */
+        /**
+         * FIXED (goBILDA mecanum StarterBot drawing 3200-2627-0004): overall length, front to back, 452 mm. It is
+         * assumed to INCLUDE the flat intake wheels at the front (see {@link #INTAKE_REACH_IN}), so everything that plans
+         * with the footprint (the TeleOp auto-shoot, the route validator) sees the same rectangle.
+         */
         public static final double LENGTH_IN = 17.80;
         /** FIXED (same drawing): overall width, side to side, 452 mm. The robot is square, so it fits the 18 in start cube (rule R102) with 0.2 in to spare. */
         public static final double WIDTH_IN = 17.80;
@@ -102,6 +437,37 @@ public final class BioBuzzConstants {
         public static final double LAUNCH_POINT_FORWARD_IN = -8.90;
         /** ADD: sideways offset of the exit from the center line (positive = robot's left). */
         public static final double LAUNCH_POINT_LEFT_IN = 0.0;
+
+        // ---- the two flat intake wheels --------------------------------------------------------------------
+        // The intake has two small wheels that lie FLAT (their discs are parallel to the floor, like coins on a table)
+        // at the two front corners, one left and one right of the center line. In front of the chassis frame only these
+        // two discs exist: there is no full-width strip. To take a FLOWER's bottom POLLEN, ONE of them presses into it
+        // (see autoshoot.routes.FlowerPress). The numbers below were read off the goBILDA drawing and must be measured
+        // on the real robot.
+
+        /**
+         * ADD: how far (inches) the flat intake wheels stick out in FRONT of the chassis frame. Measure from the front
+         * edge of the frame (the part that must never touch a FLOWER plate) to the front tip of a wheel. 2.7 in = 68 mm
+         * read off the drawing: the outer perimeter reaches 9.77 in ahead of the center of rotation and the frame 7.1 in.
+         * {@link #LENGTH_IN} INCLUDES these wheels, so everything that plans with the footprint (the TeleOp auto-shoot,
+         * the route validator) sees the same rectangle. The wheels must reach at least
+         * {@code Field.FLOWER_PLATE_DEPTH_IN + Auto.FLOWER_CHASSIS_CLEARANCE_IN - the press stop line} = 2.7 in to press
+         * a FLOWER's POLLEN with the chassis kept off its plate; the route validator checks it and says how many
+         * inches are missing.
+         */
+        public static final double INTAKE_REACH_IN = 2.7;
+        /**
+         * ADD: how far (inches) the middle of each flat wheel is from the robot's center line, to the left for the left
+         * wheel and to the right for the right one. 6.1 in read off the drawing (the two wheels are 12.2 in apart, center to
+         * center, with a 9.45 in gap between them). Too far apart to straddle a 2.8 in POLLEN, so the robot stands to
+         * one side of a FLOWER and presses one wheel into the POLLEN: this number is how far to one side.
+         */
+        public static final double INTAKE_WHEEL_OFFSET_IN = 6.1;
+        /**
+         * VERIFY: diameter (inches) of a flat intake wheel, about 2.8 in from the drawing. It sets how big the square
+         * around a wheel is that the validator keeps out of FLOWER plates.
+         */
+        public static final double INTAKE_WHEEL_DIAMETER_IN = 2.8;
 
         /**
          * VERIFY: height of the ball exit above the floor, used only for the diagnostic ballistics
@@ -274,6 +640,49 @@ public final class BioBuzzConstants {
         public static final double APPROACH_STALL_GRACE_SEC = 0.8;
         /** TUNE: stall detection only applies while farther than this from the pose (inches). */
         public static final double APPROACH_STALL_MIN_DIST_IN = 4.0;
+        /**
+         * TUNE: when the drive turns a route into a Pedro path, a waypoint closer than this to the previous point is
+         * dropped (inches), because Pedro cannot follow a zero-length line. The route checker drops the same points,
+         * so it checks exactly the path that is driven.
+         */
+        public static final double PATH_MIN_LEG_IN = 0.5;
+
+        // ---- keeping the whole robot (not just its center) off the walls while it drives ------
+        // The route checker (core/RouteSweep) slides the robot's real 17.8 in square along the route and tests it
+        // against the walls, the HIVE frame and the FLOWER plates. It looks at least this often, and more often
+        // wherever the robot is close to something.
+
+        /** TUNE: the route checker looks at the robot at least every this many inches of driving (smaller = slower but finer). */
+        public static final double PATH_SWEEP_STEP_IN = 1.0;
+        /** TUNE: ... and at least every this many degrees of turning (a turning square sweeps its corners through a wide arc). */
+        public static final double PATH_SWEEP_STEP_DEG = 3.0;
+        /**
+         * VERIFY: the checker forgives the robot coming this much closer than the wall clearance or keep-out margin
+         * (inches). It absorbs rounding and the tiny amount the robot can start inside a margin (it starts touching a
+         * wall). Keep it well below {@code WALL_CLEARANCE_IN}, or the robot could be allowed to touch the wall.
+         */
+        public static final double PATH_SWEEP_TOLERANCE_IN = 0.05;
+        /** TUNE: the finest spacing the checker refines to when the robot is very close to something (inches). */
+        public static final double PATH_SWEEP_MIN_STEP_IN = 0.02;
+        /**
+         * TUNE: when the planner has to squeeze the robot's turn into part of a route (because the robot is against a
+         * wall and cannot turn there) it never asks for more than this many degrees of turning per inch driven.
+         * The robot cannot follow a heading that changes faster than it can spin: at a 30 in/s drive speed, 4 deg/in is
+         * 120 degrees per second.
+         */
+        public static final double PATH_MAX_TURN_DEG_PER_IN = 4.0;
+        /**
+         * TUNE: when the planner squeezes a turn into the part of a route where the robot is far from every wall, it
+         * finishes the turn this many inches before that part ends, so the real robot's heading can catch up with the
+         * planned one while it is still far from the wall (inches).
+         */
+        public static final double PATH_TURN_SETTLE_IN = 3.0;
+        /**
+         * TUNE: when a robot standing against a wall has to turn a long way, the planner sends it out to open floor and
+         * adds a bend to the trip so the turn has room to be gentle. It looks for that bend by trying points around a
+         * ring, one every this many degrees (smaller = more places tried, slower).
+         */
+        public static final double PATH_DETOUR_ANGLE_STEP_DEG = 15.0;
 
         // ---- fine alignment ---------------------------------------------------------------
         /** TUNE: alignment is settled when the position error is below this (inches). Mecanum drives rarely settle below about 1 in. */
@@ -556,9 +965,151 @@ public final class BioBuzzConstants {
          */
         public static final double[][] FLOWER_CENTERS_IN = {
                 {2.4, 48.0}, {48.0, 141.6}, {141.6, 96.0}, {96.0, 2.4}};
+        /**
+         * FIXED (manual Fig 9-12): the FLOWER base plate, 4.75 in deep (out from the wall) ...
+         * The plate is what the robot must not touch; the POLLEN stack stands in its middle.
+         */
+        public static final double FLOWER_PLATE_DEPTH_IN = 4.75;
+        /** FIXED (manual Fig 9-12): ... and 5.87 in long along the wall, centered on the FLOWER's center point. */
+        public static final double FLOWER_PLATE_ALONG_WALL_IN = 5.87;
+        /**
+         * FIXED (manual Fig 9-12 / 9.7): the center line of the POLLEN stack is this far (inches) out from the wall. The
+         * bottom POLLEN is 2.8 in across ({@code Auto.POLLEN_DIAMETER_IN}), so it spans 1.0 to 3.8 in from the wall.
+         * (The FLOWER centers below are on this line.)
+         */
+        public static final double FLOWER_POLLEN_CENTER_FROM_WALL_IN = 2.4;
         /** FIXED (manual Fig 9-12): FLOWER plate extent measured along the wall; used as a planning keep-out. */
         public static final double FLOWER_KEEPOUT_ALONG_WALL_IN = 6.0;
         /** FIXED (manual Fig 9-12): FLOWER plate depth out from the wall; used as a planning keep-out. */
         public static final double FLOWER_KEEPOUT_DEPTH_IN = 5.0;
+    }
+
+    // =========================================================================================
+    // ROBOT CHECK ("00 Robot Check": the guided test of every robot part, for people who have never run the robot)
+    // The decisions live in autoshoot/core/RobotCheck*.java; the OpMode is diagnostics/RobotCheckOpMode.java.
+    // =========================================================================================
+    public static final class RobotCheck {
+        private RobotCheck() {
+        }
+
+        // ---- gamepad 1 buttons (PlayStation names) ------------------------------------------------
+
+        /** TUNE: "yes" and "continue": the answer to a question, and the button that starts a step or goes to the next one. */
+        public static final Button YES_BUTTON = Button.CROSS;
+        /** TUNE: "no" and "there is a problem". While a motor is running it also stops the motor at once. */
+        public static final Button NO_BUTTON = Button.CIRCLE;
+        /** TUNE: skip the step you are on (the safety step can never be skipped). */
+        public static final Button SKIP_BUTTON = Button.TRIANGLE;
+        /** TUNE: do the part you are on again (spin a wheel again, or repeat a whole step from its result screen). */
+        public static final Button REPEAT_BUTTON = Button.SQUARE;
+        /** TUNE: finish the gamepad step early. It must not be one of the buttons that step asks you to press. */
+        public static final Button GAMEPAD_FINISH_BUTTON = Button.TOUCHPAD;
+        /** TUNE: scroll the summary list up and down when it is longer than the screen. */
+        public static final Button SCROLL_UP_BUTTON = Button.DPAD_UP;
+        public static final Button SCROLL_DOWN_BUTTON = Button.DPAD_DOWN;
+        /**
+         * FIXED (the buttons BioBuzzRobot uses): the buttons the gamepad step asks you to press once. The two triggers
+         * are always checked as well (they are not Buttons). The yes / no / skip / repeat buttons are in this list
+         * too: in that step they are only tested, they do not act.
+         */
+        public static final Button[] GAMEPAD_BUTTONS_TO_CHECK = {
+                Button.CROSS, Button.CIRCLE, Button.SQUARE, Button.TRIANGLE,
+                Button.DPAD_UP, Button.DPAD_DOWN, Button.DPAD_LEFT, Button.DPAD_RIGHT,
+                Button.LEFT_BUMPER, Button.RIGHT_BUMPER, Button.SHARE, Button.OPTIONS};
+        /**
+         * TUNE: a button press is ignored when it comes this soon (seconds) after the screen changed. It stops a
+         * double click from racing through two screens, and so from starting a motor by accident.
+         */
+        public static final double BUTTON_LOCKOUT_SEC = 0.4;
+
+        // ---- safety limits ---------------------------------------------------------------------------
+
+        /** FIXED: no motor or servo power in this OpMode may be above this fraction of full power (0 to 1). The logic clamps every command to it. */
+        public static final double POWER_LIMIT = 0.6;
+
+        // ---- step 1: battery (volts, read from the Control Hub) --------------------------------------
+
+        /** TUNE: this many volts or more is a PASS. A freshly charged 12 volt robot battery reads about 13 volts. */
+        public static final double BATTERY_PASS_VOLTS = 12.4;
+        /** TUNE: below this many volts is a FAIL. Between this and the PASS voltage is a WARN. */
+        public static final double BATTERY_FAIL_VOLTS = 11.0;
+
+        // ---- step 3: drive wheels ----------------------------------------------------------------------
+
+        /** TUNE: power for each wheel test, as a fraction of full power (0 to 1). Gentle on purpose. */
+        public static final double DRIVE_TEST_POWER = 0.25;
+        /** TUNE: how long each wheel spins, in seconds. */
+        public static final double DRIVE_TEST_SEC = 0.6;
+
+        // ---- step 4: Pinpoint odometry (distances in inches, angles in degrees) ------------------------
+
+        /** FIXED (a ruler is 12 inches, half a floor tile): how far the student pushes the robot forward, in inches. */
+        public static final double PINPOINT_PUSH_DISTANCE_IN = 12.0;
+        /** TUNE: the push counts as the right size when the measured forward distance is within this many inches of it. A hand push is not exact; a pod set up for the wrong wheel size is out by far more. */
+        public static final double PINPOINT_PUSH_TOLERANCE_IN = 3.0;
+        /** TUNE: more sideways drift than this many inches during the forward push is a WARN (a crooked push, or a strafe pod that reads too much). */
+        public static final double PINPOINT_PUSH_SIDEWAYS_MAX_IN = 3.0;
+        /** TUNE: the position changed by less than this many inches means "nothing moved" (the Pinpoint or its pods are not working). */
+        public static final double PINPOINT_NO_MOVEMENT_IN = 1.0;
+        /** FIXED: how far the student turns the robot counter-clockwise: a quarter turn, in degrees. */
+        public static final double PINPOINT_TURN_DEG = 90.0;
+        /** TUNE: the turn counts as a quarter turn when the heading changed by this many degrees either side of it. */
+        public static final double PINPOINT_TURN_TOLERANCE_DEG = 15.0;
+        /** TUNE: the heading changed by less than this many degrees means "the heading did not change". */
+        public static final double PINPOINT_NO_TURN_DEG = 5.0;
+        /** TUNE: during the turn the position may drift this many inches before a WARN (the robot slid, or the pod offsets in pedro/Constants.java are wrong). */
+        public static final double PINPOINT_TURN_DRIFT_WARN_IN = 3.0;
+
+        // ---- step 5: intake (power is a fraction of full power) ---------------------------------------
+
+        /** TUNE: power of the front intake roller motor during its test (0 to 1). */
+        public static final double INTAKE_MOTOR_POWER = 0.4;
+        /** TUNE: power size of each corner servo during its test (0 to 1). */
+        public static final double INTAKE_SERVO_POWER = 0.5;
+        /** FIXED (BioBuzzRobot.manualControls runs the left corner servo at power -1): sign that pulls POLLEN inward. */
+        public static final double INTAKE_LEFT_SERVO_SIGN = -1.0;
+        /** FIXED (BioBuzzRobot.manualControls runs the right corner servo at power +1): sign that pulls POLLEN inward. */
+        public static final double INTAKE_RIGHT_SERVO_SIGN = 1.0;
+        /** TUNE: how long the roller motor, and then each corner servo, runs, in seconds. */
+        public static final double INTAKE_RUN_SEC = 1.5;
+
+        // ---- step 6: flywheel (speed in encoder ticks per second; the target is Shooter.MANUAL_TARGET_TPS) --
+
+        /** FIXED: the TeleOp's own spin-up timeout (AutoShoot.SPINUP_TIMEOUT_SEC): the flywheel may take this many seconds to reach speed. */
+        public static final double FLYWHEEL_TIMEOUT_SEC = AutoShoot.SPINUP_TIMEOUT_SEC;
+        /** TUNE: a flywheel that never went faster than this many ticks per second (either way) counts as "not turning at all". */
+        public static final double FLYWHEEL_NOT_TURNING_TPS = 50.0;
+
+        // ---- step 7: feeder -------------------------------------------------------------------------------
+
+        /** TUNE: power size of the feeder servo during its test (0 to 1). */
+        public static final double FEEDER_TEST_POWER = 0.3;
+        /** TUNE: the feeder runs forward (pushing toward the flywheel) this many seconds... */
+        public static final double FEEDER_FORWARD_SEC = 1.0;
+        /** TUNE: ... and then backward this many seconds. */
+        public static final double FEEDER_REVERSE_SEC = 0.5;
+
+        // ---- step 8: Limelight camera ---------------------------------------------------------------------
+
+        /** TUNE: how long the camera is watched for new pictures, in seconds. */
+        public static final double LIMELIGHT_CHECK_SEC = 1.0;
+        /** TUNE: at least this many NEW camera pictures must arrive during the check. */
+        public static final int LIMELIGHT_MIN_NEW_FRAMES = 3;
+        /** TUNE: how long the student has to hold a HIVE tag in front of the camera, in seconds. */
+        public static final double LIMELIGHT_TAG_TIMEOUT_SEC = 20.0;
+        /** FIXED (manual 9.9, same as Field): the lowest HIVE AprilTag ID, 30. */
+        public static final int HIVE_TAG_ID_MIN = Field.RED_REAR_BASE_TAG_ID;
+        /** FIXED (manual 9.9, same as Field): the highest HIVE AprilTag ID, 45 (the last cell's base ID plus its 4 tags). */
+        public static final int HIVE_TAG_ID_MAX = Field.BLUE_REAR_BASE_TAG_ID + Field.TAGS_PER_CLUSTER - 1;
+
+        // ---- step 9: gamepad ---------------------------------------------------------------------------------
+
+        /** TUNE: the gamepad step ends by itself after this many seconds, with whatever buttons it has seen. */
+        public static final double GAMEPAD_TIMEOUT_SEC = 90.0;
+
+        // ---- step 10: summary --------------------------------------------------------------------------------
+
+        /** TUNE: lines of the summary shown at once; with more lines the scroll buttons move the list. */
+        public static final int SUMMARY_LINES_PER_PAGE = 12;
     }
 }
