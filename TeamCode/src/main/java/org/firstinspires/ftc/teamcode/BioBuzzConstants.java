@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
 import org.firstinspires.ftc.teamcode.autoshoot.core.Button;
+import org.firstinspires.ftc.teamcode.autoshoot.core.HubFacing;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Side;
 
 /**
@@ -80,8 +81,25 @@ public final class BioBuzzConstants {
 
         /** goBILDA Pinpoint odometry computer (an I2C device). */
         public static final String PINPOINT = "pinpoint";
-        /** The Control Hub's built-in IMU (used only by the legacy MecanumDrive class). */
+        /** The Control Hub's built-in IMU (used only by the legacy MecanumDrive class, for field-centric drive). */
         public static final String IMU = "imu";
+        /**
+         * VERIFY (field-centric drive): the way the REV LOGO face of the Control Hub (the big face with the "Control Hub" text) points on the robot,
+         * seen from the robot's rear looking forward. The team's hub stands on a short edge with the "Control Hub" text facing out to the robot's
+         * LEFT, so LEFT. The gyroscope needs this to know which way the robot turns: if it is wrong the field-centric heading is wrong.
+         */
+        public static final HubFacing HUB_LOGO_FACING = HubFacing.LEFT;
+        /**
+         * VERIFY (field-centric drive): the way the Control Hub's USB ports point on the robot. On the hub they are on the TOP edge when the "Control Hub"
+         * text is upright, and the motor / encoder ports are on its left edge; the team's hub has the motor / encoder ports on TOP, which turns the USB
+         * ports toward the BACK of the robot, so BACKWARD. It must be at right angles to HUB_LOGO_FACING. CHECK IT with the Manual TeleOp screen
+         * (the line "Heading / pitch / roll"): turn the robot by hand a quarter turn counter-clockwise (heading about +90), a quarter turn clockwise
+         * (about -90) and a half turn (about 180), and tip the front up (pitch changes), the left side up (roll changes): pitch and roll must stay near
+         * 0 on a level floor and the heading must follow every turn. A wrong USB direction can read +90 for the counter-clockwise quarter turn and still
+         * be wrong at the other angles, so do ALL the turns. If any is wrong, try the other directions at right angles to the logo direction: for a logo
+         * facing LEFT those are UP, DOWN, FORWARD and BACKWARD.
+         */
+        public static final HubFacing HUB_USB_FACING = HubFacing.BACKWARD;
 
         // Launcher: one flywheel motor and one continuous-rotation feeder ("windmill") servo.
         public static final String FLYWHEEL = "flywheel";
@@ -1395,6 +1413,21 @@ public final class BioBuzzConstants {
         private Manual() {
         }
 
+        /**
+         * TUNE: true = the Manual TeleOp starts in FIELD-CENTRIC drive (the sticks mean directions on the field: stick up always drives the
+         * robot away from the driver, however it is turned). False starts in robot-centric drive (stick up is the way the robot's front points).
+         * The driver can switch with DRIVE_MODE_BUTTON at any time.
+         */
+        public static final boolean FIELD_CENTRIC_START = true;
+        /** TUNE: press this to switch between field-centric and robot-centric drive (the screen says which, and the gamepad rumbles). */
+        public static final Button DRIVE_MODE_BUTTON = Button.Y;
+        /**
+         * TUNE: HOLD this while the robot faces the way the driver wants "forward" to be (away from the driver) to zero the heading used by
+         * field-centric drive. Do it at the start of the match, and again if the robot's gyroscope has drifted or the robot was turned by hand.
+         */
+        public static final Button HEADING_RESET_BUTTON = Button.BACK;
+        /** TUNE: how long HEADING_RESET_BUTTON must be held, in seconds, so a brush of the button cannot turn the controls. */
+        public static final double HEADING_RESET_HOLD_SEC = 0.5;
         /** TUNE: HOLD this to drive and turn slowly, for careful aiming. */
         public static final Button SLOW_MODE_BUTTON = Button.LEFT_BUMPER;
         /** TUNE: in slow mode every stick request is multiplied by this (0.1 to 1): 0.35 is about a third of the speed. */

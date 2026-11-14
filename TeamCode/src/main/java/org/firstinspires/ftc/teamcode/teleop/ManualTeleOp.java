@@ -22,7 +22,10 @@ import org.firstinspires.ftc.teamcode.mechanisms.mecanumdrive.MecanumDrive;
  *
  * <p><b>Controls (Xbox-style gamepad 1; gamepad 2 can press the shooter, intake, reverse and speed buttons too).</b>
  * <ul>
- *   <li><b>Left stick:</b> drive forward / back and slide left / right. <b>Right stick (left / right):</b> turn.</li>
+ *   <li><b>Left stick:</b> drive forward / back and slide left / right. <b>Right stick (left / right):</b> turn. This is
+ *       <b>field-centric</b> drive by default: stick up always drives the robot AWAY FROM YOU, however the robot is turned, and
+ *       stick right always drives it to YOUR right. <b>Y</b> switches to robot-centric drive and back (the screen says which).
+ *       <b>View (hold half a second)</b> says "the robot faces forward right now" (it zeroes the heading): do it at the start of the match.</li>
  *   <li><b>Right trigger (hold): SHOOT.</b> The flywheel spins up and the feeder pushes POLLEN in once it is fast
  *       enough, both from this one button. <b>Let go and the flywheel brakes to a stop at once.</b></li>
  *   <li><b>Left trigger (hold): INTAKE.</b> The roller and both corner servos pull POLLEN in.</li>
@@ -59,6 +62,22 @@ public class ManualTeleOp extends OpMode {
 
     // The flywheel speed used for shooting, in ticks per second. Starts at the normal speed; D-pad up / down change it.
     private double shootTps = BioBuzzConstants.Shooter.MANUAL_TARGET_TPS;
+    // True = field-centric drive (the sticks mean field directions), false = robot-centric. The mode button switches it.
+    private boolean fieldCentric = BioBuzzConstants.Manual.FIELD_CENTRIC_START;
+    // The robot's heading from the gyroscope, radians, read once per loop (for the drive and the screen).
+    private double headingRad;
+    // The pitch and roll from the same IMU read (radians): they must stay near zero on a level floor, which proves the hub mounting settings.
+    private double pitchRad;
+    private double rollRad;
+    // False if the IMU did not start: then field-centric drive is OFF (the heading would read 0 forever) and the screen says so.
+    private boolean imuOk = true;
+    // The last heading read that worked, and how many reads failed (a failed read keeps the last good heading instead of crashing the OpMode).
+    private double lastGoodHeadingRad;
+    private int imuReadFailures;
+    // Time (getRuntime clock, seconds) when the heading reset button started being held; NaN = not held. And whether it already fired for this hold.
+    private double headingResetHeldSince = Double.NaN;
+    private boolean headingResetDone;
+    private final Press modeOn1 = new Press();
     // One of these per button and per gamepad, so a press on either gamepad counts once, even if the other gamepad holds the same button.
     private final Press fasterOn1 = new Press();
     private final Press fasterOn2 = new Press();
@@ -104,6 +123,10 @@ public class ManualTeleOp extends OpMode {
         MecanumDrive legacyDrive = new MecanumDrive();
         legacyDrive.init(hardwareMap);
         drive = legacyDrive;
+        imuOk = legacyDrive.imuOk();
+        if (!imuOk) {
+            fieldCentric = false;          // without the IMU only robot-centric drive can work
+        }
     }
 
     /** Runs while waiting for PLAY: shows the checks and the buttons so nobody has to remember them. */
@@ -117,7 +140,23 @@ public class ManualTeleOp extends OpMode {
             telemetry.addData("Other constants problems (not used by this OpMode)", fullReport.errors);
         }
         telemetry.addData("Placeholders still to measure", fullReport.placeholders.size() + ": " + fullReport.placeholders);
+        // The driver can already say "forward" before PLAY: hold the heading reset button while the robot faces away from you.
+        readOrientation();
+        handleHeadingReset();
+        showOrientation();
         showButtons();
+    }
+
+    /** Runs once at PLAY: a button that is already held now does not count as a press until it has been let go. */
+    @Override
+    public void start() {
+        modeOn1.pressed(GamepadButtons.pressed(gamepad1, BioBuzzConstants.Manual.DRIVE_MODE_BUTTON));
+        fasterOn1.pressed(GamepadButtons.pressed(gamepad1, BioBuzzConstants.Manual.SPEED_UP_BUTTON));
+        fasterOn2.pressed(GamepadButtons.pressed(gamepad2, BioBuzzConstants.Manual.SPEED_UP_BUTTON));
+        slowerOn1.pressed(GamepadButtons.pressed(gamepad1, BioBuzzConstants.Manual.SPEED_DOWN_BUTTON));
+        slowerOn2.pressed(GamepadButtons.pressed(gamepad2, BioBuzzConstants.Manual.SPEED_DOWN_BUTTON));
+        normalOn1.pressed(GamepadButtons.pressed(gamepad1, BioBuzzConstants.Manual.SPEED_RESET_BUTTON));
+        normalOn2.pressed(GamepadButtons.pressed(gamepad2, BioBuzzConstants.Manual.SPEED_RESET_BUTTON));
     }
 
     /** Runs over and over after PLAY: read the sticks and buttons, drive, shoot. */
@@ -126,8 +165,29 @@ public class ManualTeleOp extends OpMode {
         // Slow mode: hold the slow button and every stick request is scaled down for careful aiming.
         boolean slow = pressedAny(BioBuzzConstants.Manual.SLOW_MODE_BUTTON);
         double scale = slow ? BioBuzzConstants.Manual.SLOW_MODE_SCALE : 1.0;
-        // MecanumDrive wants the raw stick values (see MecanumDrive.drive for the signs).
-        drive.drive(gamepad1.left_stick_y * scale, gamepad1.left_stick_x * scale, gamepad1.right_stick_x * scale);
+        readOrientation();
+        handleHeadingReset();
+        // The mode button switches between field-centric and robot-centric drive. One buzz = field-centric, two blips = robot-centric, so the
+        // driver can feel which one is on. Without a working IMU only robot-centric drive is allowed.
+        if (modeOn1.pressed(GamepadButtons.pressed(gamepad1, BioBuzzConstants.Manual.DRIVE_MODE_BUTTON))) {
+            if (!imuOk) {
+                gamepad1.rumble(BioBuzzConstants.Controls.RUMBLE_FAULT_MS);          // refused: no IMU
+            } else {
+                fieldCentric = !fieldCentric;
+                if (fieldCentric) {
+                    gamepad1.rumble(BioBuzzConstants.Controls.RUMBLE_STARTED_MS);
+                } else {
+                    gamepad1.rumbleBlips(BioBuzzConstants.Controls.RUMBLE_DONE_BLIPS);
+                }
+            }
+        }
+        if (fieldCentric) {
+            // Field-centric: the sticks mean directions on the field (the sign handling is tested in MecanumDriveFieldCentricTest).
+            drive.driveFieldCentricFromSticks(gamepad1.left_stick_x, gamepad1.left_stick_y, gamepad1.right_stick_x, scale, headingRad);
+        } else {
+            // Robot-centric: the sticks mean directions of the robot.
+            drive.driveRobotCentricFromSticks(gamepad1.left_stick_x, gamepad1.left_stick_y, gamepad1.right_stick_x, scale);
+        }
 
         // Shooting speed: each press on either gamepad counts once.
         boolean faster = fasterOn1.pressed(GamepadButtons.pressed(gamepad1, BioBuzzConstants.Manual.SPEED_UP_BUTTON))
@@ -165,6 +225,60 @@ public class ManualTeleOp extends OpMode {
         }
     }
 
+    /**
+     * Hold the heading reset button for Manual.HEADING_RESET_HOLD_SEC while the robot faces the way "forward" should be, and the gyroscope
+     * heading becomes zero. It fires once per hold, and the gamepad blips twice to confirm.
+     */
+    private void handleHeadingReset() {
+        if (!imuOk) {
+            return;
+        }
+        if (!GamepadButtons.pressed(gamepad1, BioBuzzConstants.Manual.HEADING_RESET_BUTTON)) {
+            headingResetHeldSince = Double.NaN;
+            headingResetDone = false;
+            return;
+        }
+        double now = getRuntime();
+        if (Double.isNaN(headingResetHeldSince)) {
+            headingResetHeldSince = now;
+        }
+        if (!headingResetDone && now - headingResetHeldSince >= BioBuzzConstants.Manual.HEADING_RESET_HOLD_SEC) {
+            drive.resetHeading();
+            headingRad = 0.0;
+            headingResetDone = true;
+            gamepad1.rumbleBlips(BioBuzzConstants.Controls.RUMBLE_DONE_BLIPS);
+        }
+    }
+
+    /**
+     * Reads the heading, pitch and roll from the IMU once. A read that fails keeps the last good heading (and is counted), so a hub hiccup
+     * cannot crash the OpMode in the middle of a match.
+     */
+    private void readOrientation() {
+        try {
+            double[] o = drive.orientationRad();
+            headingRad = o[0];
+            pitchRad = o[1];
+            rollRad = o[2];
+            lastGoodHeadingRad = headingRad;
+        } catch (RuntimeException e) {
+            imuReadFailures++;
+            headingRad = lastGoodHeadingRad;
+        }
+    }
+
+    /** The heading, pitch and roll lines, and the IMU warnings. */
+    private void showOrientation() {
+        telemetry.addData("Heading / pitch / roll (deg)", String.format("%.0f / %.0f / %.0f   (turning left makes the heading bigger)",
+                Math.toDegrees(headingRad), Math.toDegrees(pitchRad), Math.toDegrees(rollRad)));
+        if (!imuOk) {
+            telemetry.addLine("IMU FAILED: field-centric drive is OFF. The robot drives robot-centric only. Tell a mentor.");
+        }
+        if (imuReadFailures > 0) {
+            telemetry.addData("IMU read failures", imuReadFailures);
+        }
+    }
+
     // True if the button is held on either gamepad.
     private boolean pressedAny(Button b) {
         return GamepadButtons.pressed(gamepad1, b) || GamepadButtons.pressed(gamepad2, b);
@@ -189,7 +303,8 @@ public class ManualTeleOp extends OpMode {
         telemetry.addData("Now", doing);
         telemetry.addData("Shoot speed", String.format("%.0f ticks per second  (flywheel now %.0f, feeds above %.0f)", shootTps,
                 mechanisms.flywheelTps(), ManualMechanisms.feedAboveTps(shootTps)));
-        telemetry.addData("Drive", slow ? "SLOW MODE" : "normal");
+        telemetry.addData("Drive", (fieldCentric ? "FIELD-CENTRIC" : "robot-centric") + (slow ? ", SLOW MODE" : ""));
+        showOrientation();
         showButtons();
     }
 
@@ -200,6 +315,8 @@ public class ManualTeleOp extends OpMode {
         telemetry.addLine(RobotCheckText.button(BioBuzzConstants.Manual.SPEED_UP_BUTTON) + " / "
                 + RobotCheckText.button(BioBuzzConstants.Manual.SPEED_DOWN_BUTTON) + " = shoot speed faster / slower   "
                 + RobotCheckText.button(BioBuzzConstants.Manual.SPEED_RESET_BUTTON) + " = normal speed");
+        telemetry.addLine(RobotCheckText.button(BioBuzzConstants.Manual.DRIVE_MODE_BUTTON) + " = switch field-centric / robot-centric   "
+                + RobotCheckText.button(BioBuzzConstants.Manual.HEADING_RESET_BUTTON) + " (hold) = robot faces forward NOW (zero the heading)");
         telemetry.addLine("Reverse (hold): " + RobotCheckText.button(BioBuzzConstants.Controls.UNJAM_INDEXER_BUTTON)
                 + " = indexer   " + RobotCheckText.button(BioBuzzConstants.Controls.UNJAM_SHOOTER_BUTTON)
                 + " = shooter wheel   " + RobotCheckText.button(BioBuzzConstants.Controls.REVERSE_INTAKE_BUTTON)

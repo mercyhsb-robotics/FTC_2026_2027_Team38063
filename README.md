@@ -40,11 +40,13 @@ Gamepad 1 drives. Gamepad 2 (if you have one) can also press the shooter, intake
 
 | Control | Action |
 |---|---|
-| Left stick / right stick | drive / turn |
+| Left stick / right stick | drive / turn (the Manual TeleOp is **field-centric**: stick up drives away from the driver; the gyro gives the heading) |
 | **Right trigger (hold)** | **shoot by hand:** the flywheel spins up and the feeder pushes POLLEN in once it is fast enough; let go and the flywheel brakes to a stop |
 | **Left trigger (hold)** | **intake:** the roller and both corner servos pull POLLEN in |
 | Left bumper (hold) | slow drive, for careful aiming (Manual TeleOp only; `BioBuzzConstants.Manual`) |
 | D-pad up / down / left | shooting speed faster / slower / normal (Manual TeleOp only; `BioBuzzConstants.Manual`) |
+| Y (Manual TeleOp) | switch between field-centric and robot-centric drive |
+| View (hold 0.5 s, Manual TeleOp) | "the robot faces forward now": zero the field-centric heading |
 | **Right bumper (hold)** | reverse the **indexer** (feeder), slowly: clears a jam |
 | **B (hold)** | reverse the **shooter flywheel**, slowly: clears a jam |
 | **A (hold)** | reverse the **intake roller**: pushes a POLLEN out |

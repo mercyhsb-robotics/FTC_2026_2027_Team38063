@@ -342,9 +342,15 @@ Run them in this order: each one needs the one before it to be right.
 - [ ] **29. Run "PedroPathingAuto_Strafe".** The same, sideways: 48 in to the robot's right and back, so keep 4 ft (120 cm) of clear floor to the right.
   **You should see:** it ends within about 1 to 2 in of where it began.
 
-- [ ] **30. Drive the TeleOp.** Choose TeleOp, group "0 Competition", "Manual TeleOp", INIT, then PLAY. Drive with the sticks on the floor.
-  **You should see:** left stick forward = robot forward, left stick right = robot slides right, right stick right = robot turns clockwise. The screen lists the buttons.
-  **If not:** the Manual TeleOp uses the simple drive in `mechanisms/mecanumdrive/MecanumDrive.java` (no odometry). If the robot goes the wrong way, or twists or jerks instead of driving straight, ask a mentor. The wheel directions are in `MecanumDrive.init` and the stick signs are in the `drive.drive(...)` line of `ManualTeleOp.java`.
+- [ ] **30. Drive the TeleOp.** Choose TeleOp, group "0 Competition", "Manual TeleOp", INIT, then PLAY. Stand behind the robot, with the robot facing **away from you**, and hold **View** for half a second (the gamepad blips twice). Drive with the sticks on the floor.
+  The Manual TeleOp starts in **field-centric** drive: stick up drives the robot away from you and stick right drives it to your right, even after the robot has turned. Press **Y** to switch to robot-centric drive and back.
+  **You should see:** left stick forward = robot goes away from you, left stick right = robot goes to your right, right stick right = robot turns clockwise. Now turn the robot a quarter turn (right stick) and push the left stick forward again: it must **still go away from you**.
+  **The heading test (do it once, before PLAY or after):** the screen has a line "Heading / pitch / roll (deg)". With the robot level on the floor, turn it by hand and check **all four**:
+  a quarter turn **counter-clockwise** (to the left) reads about **+90**; a quarter turn **clockwise** reads about **-90**; a half turn reads about **180**; and **pitch and roll stay near 0** when the robot is level (tip the front up and the pitch changes; tip the left side up and the roll changes).
+  Doing only the first turn is not enough: a wrong USB setting can read +90 there and still be wrong everywhere else. If the screen says **IMU FAILED**, the Control Hub's gyro did not start: field-centric drive is off and the robot drives robot-centric only; tell a mentor.
+  You can also hold **View** before PLAY (robot facing away from you) to set "forward".
+  **If not:** if the heading changes the wrong way or when you tilt the robot, the Control Hub mounting settings are wrong. The team's hub stands on a short edge with the "Control Hub" text facing out to the robot's **left** and the motor / encoder ports on **top**. That is `Hardware.HUB_LOGO_FACING = LEFT` and `Hardware.HUB_USB_FACING = BACKWARD` (the USB ports are on the hub's top edge when the text is upright, so they point toward the back of the robot).
+  If the heading test still fails, try the other directions at right angles to the logo direction for `HUB_USB_FACING` (UP, DOWN, FORWARD), install the code (step 2) and test again; ask a mentor. If the robot goes the wrong way in **robot-centric** mode, or twists or jerks instead of driving straight, one wheel direction is wrong in `MecanumDrive.init`. The Manual TeleOp uses the simple drive in `mechanisms/mecanumdrive/MecanumDrive.java` (no odometry).
   In BioBuzzRobot: it drives with Pedro, so flip `Controls.MANUAL_FORWARD_SIGN`, `MANUAL_STRAFE_SIGN` or `MANUAL_TURN_SIGN` between `1.0` and `-1.0`, one at a time. If a wheel is wrong, redo the Mecanum Tuner (step 23). These settings and the Pedro file do not change the Manual TeleOp.
 
 - [ ] **31. Run the Robot Check again** (step 8) and check that "Drive wheels" and "Pinpoint odometry" pass.
@@ -517,13 +523,15 @@ buttons too, so one person can drive while another shoots.
 
 | Control | What it does | Setting that changes it |
 |---|---|---|
-| Left stick | Drive: forward and back, slide left and right (the directions are the robot's own). | the simple drive in `MecanumDrive` |
+| Left stick | **Field-centric drive** (the default): stick up always drives the robot **away from you**, stick right always to **your right**, however the robot is turned. In robot-centric mode (press Y) the directions are the robot's own. | `Manual.FIELD_CENTRIC_START`; the simple drive in `MecanumDrive` |
 | Right stick | Left and right: turn (right = clockwise). | the simple drive in `MecanumDrive` |
 | **Right trigger (RT)** | **Hold: SHOOT.** The flywheel spins up and the feeder pushes POLLEN in as soon as the flywheel is fast enough (about 80% of the shooting speed: 950 ticks per second at the normal 1200): both from this one button. **Let go and the flywheel brakes to a stop at once** and the feeder stops. | `Controls.TRIGGER_THRESHOLD`, `Shooter.MANUAL_TARGET_TPS` (1200), `Shooter.MANUAL_MIN_TPS` (950), `Shooter.FLYWHEEL_BRAKE_ON_STOP` (true) |
 | **Left trigger (LT)** | **Hold: INTAKE.** The front roller and both corner servos (the "feelers") pull POLLEN in. It never runs while you shoot or clear a jam (the robot may hold at most 4 POLLEN). | `Controls.TRIGGER_THRESHOLD` |
 | Left bumper (LB) | **Hold: slow mode.** Driving and turning at about a third of the speed, for careful aiming. | `Manual.SLOW_MODE_BUTTON`, `Manual.SLOW_MODE_SCALE` |
 | D-pad up, D-pad down | **Press:** the shooting speed one step faster or slower (25 ticks per second each; 800 to 1600). The screen shows the speed. | `Manual.SPEED_UP_BUTTON`, `SPEED_DOWN_BUTTON`, `SPEED_STEP_TPS`, `SPEED_MIN_TPS`, `SPEED_MAX_TPS` |
 | D-pad left | **Press:** back to the normal shooting speed. | `Manual.SPEED_RESET_BUTTON` |
+| Y | **Press:** switch between field-centric and robot-centric drive. The screen says which one is on and the gamepad rumbles. | `Manual.DRIVE_MODE_BUTTON` |
+| View (Back) | **Hold half a second:** "the robot faces forward right now". It zeroes the heading that field-centric drive uses. Do it at the start of the match with the robot facing away from you, and again if the robot was turned by hand. | `Manual.HEADING_RESET_BUTTON`, `Manual.HEADING_RESET_HOLD_SEC` |
 
 **The reverse buttons.** Every mechanism has one. Hold it and that mechanism runs backward; let go and it stops. They work together in any combination.
 
@@ -536,7 +544,7 @@ buttons too, so one person can drive while another shoots.
 
 If you hold several buttons, the order of importance is: clearing a jam, then shooting, then taking POLLEN in. Pushing POLLEN out works at any time.
 The screen says what the robot is doing now (SHOOTING, INTAKE, CLEARING A JAM, REVERSING), the shooting speed and whether slow mode is on.
-Not used: the Xbox button, View, Menu, D-pad right, the stick buttons, Y.
+Not used: the Xbox button, Menu, D-pad right, the stick buttons.
 
 ### TeleOp: "BioBuzzRobot" (automatic shooting and parking, for testing)
 

@@ -218,7 +218,7 @@ public class ManualRulesTest {
 
     /**
      * Situation: the shipped settings of the Manual TeleOp and the jam buttons.
-     * Expected: the startup check finds no error about them, and the eight buttons are all different.
+     * Expected: the startup check finds no error about them, and the ten buttons are all different.
      * Why: two jobs on one button would fire together (for example slow mode while clearing a jam).
      */
     @Test
@@ -231,7 +231,8 @@ public class ManualRulesTest {
         Button[] all = {BioBuzzConstants.Manual.SLOW_MODE_BUTTON, BioBuzzConstants.Manual.SPEED_UP_BUTTON,
                 BioBuzzConstants.Manual.SPEED_DOWN_BUTTON, BioBuzzConstants.Manual.SPEED_RESET_BUTTON,
                 BioBuzzConstants.Controls.UNJAM_INDEXER_BUTTON, BioBuzzConstants.Controls.UNJAM_SHOOTER_BUTTON,
-                BioBuzzConstants.Controls.REVERSE_INTAKE_BUTTON, BioBuzzConstants.Controls.REVERSE_FEELERS_BUTTON};
+                BioBuzzConstants.Controls.REVERSE_INTAKE_BUTTON, BioBuzzConstants.Controls.REVERSE_FEELERS_BUTTON,
+                BioBuzzConstants.Manual.DRIVE_MODE_BUTTON, BioBuzzConstants.Manual.HEADING_RESET_BUTTON};
         for (int i = 0; i < all.length; i++) {
             for (int j = i + 1; j < all.length; j++) {
                 assertNotEquals("two manual buttons are the same: " + all[i], all[i], all[j]);

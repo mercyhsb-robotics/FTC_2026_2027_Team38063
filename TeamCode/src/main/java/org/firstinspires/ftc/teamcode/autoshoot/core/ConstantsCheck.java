@@ -490,12 +490,38 @@ public final class ConstantsCheck {
                 new Button[]{BioBuzzConstants.Manual.SLOW_MODE_BUTTON, BioBuzzConstants.Manual.SPEED_UP_BUTTON,
                         BioBuzzConstants.Manual.SPEED_DOWN_BUTTON, BioBuzzConstants.Manual.SPEED_RESET_BUTTON,
                         BioBuzzConstants.Controls.UNJAM_INDEXER_BUTTON, BioBuzzConstants.Controls.UNJAM_SHOOTER_BUTTON,
-                        BioBuzzConstants.Controls.REVERSE_INTAKE_BUTTON, BioBuzzConstants.Controls.REVERSE_FEELERS_BUTTON},
+                        BioBuzzConstants.Controls.REVERSE_INTAKE_BUTTON, BioBuzzConstants.Controls.REVERSE_FEELERS_BUTTON,
+                        BioBuzzConstants.Manual.DRIVE_MODE_BUTTON, BioBuzzConstants.Manual.HEADING_RESET_BUTTON},
                 new String[]{"Manual.SLOW_MODE_BUTTON", "Manual.SPEED_UP_BUTTON", "Manual.SPEED_DOWN_BUTTON", "Manual.SPEED_RESET_BUTTON",
                         "Controls.UNJAM_INDEXER_BUTTON", "Controls.UNJAM_SHOOTER_BUTTON", "Controls.REVERSE_INTAKE_BUTTON",
-                        "Controls.REVERSE_FEELERS_BUTTON"});
+                        "Controls.REVERSE_FEELERS_BUTTON", "Manual.DRIVE_MODE_BUTTON", "Manual.HEADING_RESET_BUTTON"});
+        checkHeadingReset(r, BioBuzzConstants.Manual.HEADING_RESET_HOLD_SEC);
+        checkHubOrientation(r, BioBuzzConstants.Hardware.HUB_LOGO_FACING, BioBuzzConstants.Hardware.HUB_USB_FACING);
         checkReversePowers(r, BioBuzzConstants.Controls.INTAKE_REVERSE_POWER, BioBuzzConstants.Controls.FEELER_REVERSE_POWER);
         checkTriggerThreshold(r, BioBuzzConstants.Controls.TRIGGER_THRESHOLD);
+    }
+
+    /**
+     * The Control Hub's logo face and its USB edge are at right angles to each other on the hub, so they must point along different lines on the
+     * robot (for example logo LEFT with USB BACKWARD is fine; logo LEFT with USB RIGHT is impossible). The SDK refuses an impossible pair.
+     */
+    static void checkHubOrientation(Report r, HubFacing logo, HubFacing usb) {
+        if (logo == null || usb == null) {
+            r.errors.add("Hardware.HUB_LOGO_FACING and Hardware.HUB_USB_FACING must both be set.");
+        } else if (!HubFacing.atRightAngles(logo, usb)) {
+            r.errors.add("Hardware.HUB_LOGO_FACING (" + logo + ") and Hardware.HUB_USB_FACING (" + usb
+                    + ") point along the same line: the hub's logo face and its USB edge are at right angles, so pick two directions that are not opposites or equal.");
+        }
+    }
+
+    /**
+     * The heading reset (field-centric drive) must be held for a short, real time: zero would make it fire on a brush of the button, and a
+     * long time would make it hard to use in a match.
+     */
+    static void checkHeadingReset(Report r, double holdSec) {
+        if (!(holdSec > 0.0 && holdSec <= 5.0)) {
+            r.errors.add("Manual.HEADING_RESET_HOLD_SEC (" + holdSec + ") must be above 0 and at most 5 seconds.");
+        }
     }
 
     /**
