@@ -909,8 +909,11 @@ public final class BioBuzzConstants {
         public static final double FLYWHEEL_PIDF_I = 0.0;
         public static final double FLYWHEEL_PIDF_D = 0.0;
         public static final double FLYWHEEL_PIDF_F = 12.5;
-        /** VERIFY: true = brake when the flywheel is told to stop. False coasts, which is easier on the gearbox. */
-        public static final boolean FLYWHEEL_BRAKE_ON_STOP = false;
+        /**
+         * TUNE: true = the flywheel BRAKES to a stop the moment it is told to stop (the driver lets go of the shoot trigger). False lets it coast
+         * down for seconds, and a loose POLLEN that touches a coasting flywheel can be thrown out of the robot, so the team wants true.
+         */
+        public static final boolean FLYWHEEL_BRAKE_ON_STOP = true;
         /** TUNE: speed to hold while idle between volleys, in ticks per second. 0 = stop completely. */
         public static final double FLYWHEEL_IDLE_TPS = 0.0;
 
@@ -1283,7 +1286,7 @@ public final class BioBuzzConstants {
     }
 
     // =========================================================================================
-    // DRIVER CONTROLS (PlayStation-style gamepad 1) AND THE STARTING POSE
+    // DRIVER CONTROLS (Xbox-style gamepad 1) AND THE STARTING POSE
     // =========================================================================================
     public static final class Controls {
         private Controls() {
@@ -1294,7 +1297,7 @@ public final class BioBuzzConstants {
         /** TUNE: press this if the HIVE tipped and the robot does not know: it flips which cell it believes is up. */
         public static final Button TOGGLE_HIVE_BUTTON = Button.DPAD_DOWN;
         /** TUNE: hold this to tell the robot it is standing exactly on the default start pose (resets odometry). */
-        public static final Button RESET_POSE_BUTTON = Button.SHARE;
+        public static final Button RESET_POSE_BUTTON = Button.BACK;
         /** TUNE: ... for this long, so it cannot be hit by accident (seconds). */
         public static final double RESET_POSE_HOLD_SEC = 0.6;
         /** TUNE: during INIT, press this to choose the RED alliance. */
@@ -1305,31 +1308,44 @@ public final class BioBuzzConstants {
         public static final double UNJAM_MAX_POWER = 0.5;
         /**
          * TUNE: HOLD this to run the indexer (the feeder) slowly BACKWARD and free a jammed POLLEN (speed:
-         * Shooter.FEEDER_REVERSE_POWER). It stops when you let go, and it stops any automatic shooting.
+         * Shooter.FEEDER_REVERSE_POWER). It stops when you let go, and it stops any shooting. The right bumper is under the
+         * right index finger, so a driver can press it while still holding the sticks.
          */
-        public static final Button UNJAM_INDEXER_BUTTON = Button.LEFT_BUMPER;
+        public static final Button UNJAM_INDEXER_BUTTON = Button.RIGHT_BUMPER;
         /**
          * TUNE: HOLD this to run the shooter flywheel slowly BACKWARD and free a jammed POLLEN (speed:
-         * Shooter.FLYWHEEL_UNJAM_POWER). It stops when you let go, and it stops any automatic shooting. (During INIT
-         * the same D-pad button chooses the alliance; the two uses never overlap.)
+         * Shooter.FLYWHEEL_UNJAM_POWER). It stops when you let go (the flywheel brakes), and it stops any shooting.
          */
-        public static final Button UNJAM_SHOOTER_BUTTON = Button.DPAD_RIGHT;
+        public static final Button UNJAM_SHOOTER_BUTTON = Button.B;
+        /**
+         * TUNE: HOLD this to run the front intake ROLLER BACKWARD and push a POLLEN out of the front (speed: INTAKE_REVERSE_POWER). It stops
+         * when you let go. It beats pulling in with the intake trigger.
+         */
+        public static final Button REVERSE_INTAKE_BUTTON = Button.A;
+        /**
+         * TUNE: HOLD this to run BOTH corner servos (the "feelers") BACKWARD and push a POLLEN out (speed: FEELER_REVERSE_POWER). It stops
+         * when you let go. It beats pulling in with the intake trigger. Hold it together with REVERSE_INTAKE_BUTTON to push everything out.
+         */
+        public static final Button REVERSE_FEELERS_BUTTON = Button.X;
+        /** TUNE: power of the intake roller while REVERSE_INTAKE_BUTTON is held (0 to 1). */
+        public static final double INTAKE_REVERSE_POWER = 0.5;
+        /** TUNE: power of each corner servo while REVERSE_FEELERS_BUTTON is held (0 to 1; 1 = the full speed they pull in at). */
+        public static final double FEELER_REVERSE_POWER = 0.5;
         /**
          * TUNE: HOLD this to park. The robot drives itself into its own LOADING ZONE (the 5 points of PARK at the end of TeleOp),
          * stops there and holds the spot; let go and you are driving again at once. It needs a trusted pose (see
          * {@link #RESET_POSE_BUTTON}), never runs while the robot is shooting, and holding the shoot button or a jam-clearing button
-         * cancels it. It must be a button nothing else uses ({@code ConstantsCheck} says so at INIT). OPTIONS is the small button
-         * on the right of the pad; the Driver Station calls it Start, so do not hold it together with cross or circle (that
+         * cancels it. It must be a button nothing else uses ({@code ConstantsCheck} says so at INIT). START is the small Menu button
+         * on the right of the pad; the Driver Station calls it Start, so do not hold it together with A or B (that
          * pair re-assigns the gamepad).
          */
-        public static final Button PARK_BUTTON = Button.OPTIONS;
+        public static final Button PARK_BUTTON = Button.START;
         /**
-         * FIXED (the buttons {@code BioBuzzRobot.manualControls} reads directly, the ones that are not set above): intake on (cross),
-         * intake off (circle), manual launch on (triangle), manual launch off (square) and the feeder forward (right bumper).
-         * {@code ConstantsCheck} refuses a setting above that uses one of them, because two jobs on one button fire together.
+         * FIXED (the buttons the manual mechanism controls read directly, the ones that are not set above): none. Shoot and intake are
+         * the two triggers (they are not Buttons: see {@code ManualMechanisms}), and every button the manual controls use is a setting
+         * in {@code Controls} or {@code Manual}. The list stays so {@code ConstantsCheck} can refuse a setting that uses a fixed button.
          */
-        public static final Button[] FIXED_MANUAL_BUTTONS = {
-                Button.CROSS, Button.CIRCLE, Button.TRIANGLE, Button.SQUARE, Button.RIGHT_BUMPER};
+        public static final Button[] FIXED_MANUAL_BUTTONS = {};
 
         /** TUNE: a trigger counts as pressed beyond this (0-1). */
         public static final double TRIGGER_THRESHOLD = 0.3;
@@ -1368,6 +1384,33 @@ public final class BioBuzzConstants {
         /** TUNE: gamepad light colors for the alliance (red, green, blue, each 0-1). */
         public static final double[] RED_LED = {1.0, 0.0, 0.0};
         public static final double[] BLUE_LED = {0.0, 0.0, 1.0};
+    }
+
+    // =========================================================================================
+    // THE MANUAL TELEOP ("Manual TeleOp": the driver aims and shoots by hand, nothing automatic)
+    // Shoot is the right trigger and intake is the left trigger (fixed in the code). These are the other buttons and numbers.
+    // The jam-clearing buttons are in Controls (UNJAM_INDEXER_BUTTON, UNJAM_SHOOTER_BUTTON); the normal shooting speed is Shooter.MANUAL_TARGET_TPS.
+    // =========================================================================================
+    public static final class Manual {
+        private Manual() {
+        }
+
+        /** TUNE: HOLD this to drive and turn slowly, for careful aiming. */
+        public static final Button SLOW_MODE_BUTTON = Button.LEFT_BUMPER;
+        /** TUNE: in slow mode every stick request is multiplied by this (0.1 to 1): 0.35 is about a third of the speed. */
+        public static final double SLOW_MODE_SCALE = 0.35;
+        /** TUNE: press this to make the shooting speed one step faster (on either gamepad). */
+        public static final Button SPEED_UP_BUTTON = Button.DPAD_UP;
+        /** TUNE: press this to make the shooting speed one step slower. */
+        public static final Button SPEED_DOWN_BUTTON = Button.DPAD_DOWN;
+        /** TUNE: press this to go back to the normal shooting speed (Shooter.MANUAL_TARGET_TPS). */
+        public static final Button SPEED_RESET_BUTTON = Button.DPAD_LEFT;
+        /** TUNE: how much one press of the speed buttons changes the shooting speed, in ticks per second. */
+        public static final double SPEED_STEP_TPS = 25.0;
+        /** TUNE: the slowest shooting speed the buttons can set, in ticks per second. */
+        public static final double SPEED_MIN_TPS = 800.0;
+        /** TUNE: the fastest shooting speed the buttons can set, in ticks per second (the flywheel motor tops out near 2800). */
+        public static final double SPEED_MAX_TPS = 1600.0;
     }
 
     // =========================================================================================
@@ -1696,18 +1739,18 @@ public final class BioBuzzConstants {
         private RobotCheck() {
         }
 
-        // ---- gamepad 1 buttons (PlayStation names) ------------------------------------------------
+        // ---- gamepad 1 buttons (Xbox names) ------------------------------------------------
 
         /** TUNE: "yes" and "continue": the answer to a question, and the button that starts a step or goes to the next one. */
-        public static final Button YES_BUTTON = Button.CROSS;
+        public static final Button YES_BUTTON = Button.A;
         /** TUNE: "no" and "there is a problem". While a motor is running it also stops the motor at once. */
-        public static final Button NO_BUTTON = Button.CIRCLE;
+        public static final Button NO_BUTTON = Button.B;
         /** TUNE: skip the step you are on (the safety step can never be skipped). */
-        public static final Button SKIP_BUTTON = Button.TRIANGLE;
+        public static final Button SKIP_BUTTON = Button.Y;
         /** TUNE: do the part you are on again (spin a wheel again, or repeat a whole step from its result screen). */
-        public static final Button REPEAT_BUTTON = Button.SQUARE;
+        public static final Button REPEAT_BUTTON = Button.X;
         /** TUNE: finish the gamepad step early. It must not be one of the buttons that step asks you to press. */
-        public static final Button GAMEPAD_FINISH_BUTTON = Button.TOUCHPAD;
+        public static final Button GAMEPAD_FINISH_BUTTON = Button.RIGHT_STICK_BUTTON;
         /** TUNE: scroll the summary list up and down when it is longer than the screen. */
         public static final Button SCROLL_UP_BUTTON = Button.DPAD_UP;
         public static final Button SCROLL_DOWN_BUTTON = Button.DPAD_DOWN;
@@ -1717,9 +1760,9 @@ public final class BioBuzzConstants {
          * too: in that step they are only tested, they do not act.
          */
         public static final Button[] GAMEPAD_BUTTONS_TO_CHECK = {
-                Button.CROSS, Button.CIRCLE, Button.SQUARE, Button.TRIANGLE,
+                Button.A, Button.B, Button.X, Button.Y,
                 Button.DPAD_UP, Button.DPAD_DOWN, Button.DPAD_LEFT, Button.DPAD_RIGHT,
-                Button.LEFT_BUMPER, Button.RIGHT_BUMPER, Button.SHARE, Button.OPTIONS};
+                Button.LEFT_BUMPER, Button.RIGHT_BUMPER, Button.BACK, Button.START};
         /**
          * TUNE: a button press is ignored when it comes this soon (seconds) after the screen changed. It stops a
          * double click from racing through two screens, and so from starting a motor by accident.

@@ -4,6 +4,11 @@ This is the one guide for the robot day. You do not need to have run an FTC robo
 order, tick each box, and read the "You should see" line after every step. If you do not see it, read the
 "If not" line. If that does not help, ask a mentor before you go on.
 
+> **Competition day (automatic shooting is not ready): use "Manual TeleOp"** (TeleOp, group "0 Competition"). You aim and shoot by hand.
+> **Hold the right trigger to shoot:** the flywheel spins up and the feeder pushes POLLEN in as soon as the flywheel is fast enough, and when you let go the flywheel brakes to a stop at once.
+> **Hold the left trigger to take POLLEN in.** Hold the left bumper to drive slowly while you aim. Every mechanism has a hold-to-reverse button:
+> right bumper (indexer), B (shooter wheel), A (intake roller), X (the two corner servos, the "feelers"). All the buttons are in the [Controller map](#controller-map).
+
 **Contents**
 
 * [What this robot does and what you need](#what-this-robot-does-and-what-you-need)
@@ -36,15 +41,15 @@ POLLEN) and a **feeder** (also called the indexer: a servo that pushes one POLLE
 **Limelight** camera on top faces the back, like the shooter (it is mounted upside down: see step 36b). It finds **AprilTags** (black and white square codes
 with a number) on the HIVE.
 
-**What it can do for you.** In TeleOp (the driver-controlled part of a match), **hold D-pad up** and the robot drives
+**What it can do for you.** This is the **"BioBuzzRobot"** OpMode (a TeleOp: the driver-controlled part of a match). In it, **hold D-pad up** and the robot drives
 itself to the closest legal spot in front of the UP cell, turns its back to the cell, aims with the camera and
-shoots every POLLEN it holds. Let go and you have control again.
+shoots every POLLEN it holds. Let go and you have control again. (In the "Manual TeleOp", D-pad up makes the shooting speed faster and nothing drives itself.)
 
 **You need:**
 
 * a laptop with Android Studio and this project;
 * the Robot Controller (**RC**: the Control Hub, or a phone, on the robot) and a **Driver Station** (**DS**: the phone or tablet app you use to start programs);
-* a PlayStation-style gamepad;
+* an Xbox-style gamepad (the Xbox controller or the Logitech F310);
 * a charged robot battery, USB cables, a tape measure, painter's tape, a ruler;
 * blocks to hold the robot with its wheels in the air;
 * a big sheet of paper and a marker pen (for step 12);
@@ -57,7 +62,7 @@ shoots every POLLEN it holds. Let go and you have control again.
 * Keep hands, hair and loose sleeves away from the wheels, the front rollers and the back flywheel.
 * Take the POLLEN out of the robot before a motor test (the shot table steps need one POLLEN).
 * One person always holds the Driver Station and is ready to press **STOP**.
-* When the robot drives itself, stand clear. Let go of D-pad up to take control back.
+* When the robot drives itself (only in "BioBuzzRobot"), stand clear. Let go of D-pad up to take control back. (In the "Manual TeleOp", D-pad up only makes the shooting speed faster.)
 * Shoot only into the cell that is UP.
 
 ## How to read this guide
@@ -89,7 +94,7 @@ Above every number is a comment that starts with one word. You will see these wo
 
 1. Type the new number in the constants file.
 2. If its word was ADD, change the word in the comment to VERIFY (or TUNE), and delete the number's name from the
-   list called `PLACEHOLDERS` near the top of the file. (The TeleOp prints that list at INIT as "Placeholders still to
+   list called `PLACEHOLDERS` near the top of the file. (Both TeleOps, "Manual TeleOp" and "BioBuzzRobot", print that list at INIT as "Placeholders still to
    measure". A test checks that the list and the words agree.)
 3. Press the green Run button again (step 2) to install the new code on the robot. It takes about a minute.
 
@@ -125,7 +130,7 @@ driving library. We call it the **Pedro file**. Pedro's own tuners write its num
 | `intakeMotor` | the front roller | motor |
 | `servoLeft`, `servoRight` | the two corner intake servos | continuous-rotation servo |
 | `limelight` | the Limelight 3A camera | USB device |
-| `imu` | the Control Hub's built-in gyro (only the backup drive uses it) | built in |
+| `imu` | the Control Hub's built-in gyro; the Manual TeleOp's drive needs this name | built in |
 
   These are `BioBuzzConstants.Hardware`. A **continuous-rotation servo** spins like a motor instead of turning to an
   angle. Save the configuration and make it the active one.
@@ -133,12 +138,11 @@ driving library. We call it the **Pedro file**. Pedro's own tuners write its num
   **If not:** a name that is wrong by one letter is the usual reason. Check the capital letters.
 
 - [ ] **5. Look at the OpMode lists.**
-  **You should see:** under TeleOp: "00 Robot Check" (group "1 Start here"), "BioBuzzRobot", "Limelight Diagnostic" and "Shooter Tuner" (group "AutoShoot").
+  **You should see:** under TeleOp: "Manual TeleOp" (group "0 Competition"), "00 Robot Check" (group "1 Start here"), "BioBuzzRobot", "Limelight Diagnostic" and "Shooter Tuner" (group "AutoShoot").
   Under Autonomous: "Auto Route Picker" (group "2 Autonomous"), "RedAlliance_B1", "RedAlliance_C1", "RedAlliance_LeavePark", "PedroPathingAuto_Forward", "PedroPathingAuto_Strafe" and "AutoPath".
   **If not:** step 2 did not finish. Run again.
 
-- [ ] **6. Find your gamepad buttons.** Open the [Controller map](#controller-map) below once and look at the picture. You
-  will use "cross" (the X button) and "circle" (the O button) a lot.
+- [ ] **6. Find your gamepad buttons.** Open the [Controller map](#controller-map) below once and look at the picture. In the Robot Check you will use the A button (yes) and the B button (no) a lot.
 
 ## Run the Robot Check
 
@@ -149,12 +153,12 @@ press a button**, and every test is short and gentle.
   battery. One person holds the Driver Station ready to press STOP.
 
 - [ ] **8. Start it.** On the Driver Station choose TeleOp, group "1 Start here", "00 Robot Check". Press INIT.
-  Connect the gamepad: press **Options and cross** together (on other gamepads: Start and A). Press PLAY.
+  Connect the gamepad: press **Menu and A** together (Menu is also called Start, so this is Start and A). Press PLAY.
   **You should see:** "Step 0 of 10: Safety first".
   **If not:** the gamepad is not connected. The INIT screen says "Gamepad 1 is now:" and the gamepad type.
 
 - [ ] **9. Follow the screen, one check at a time.** The screen says "Step 3 of 10" and so on. In this guide we call those **checks**, so they are not mixed up with the numbered steps of the guide.
-  Press cross (yes, continue) to start each check. The checks are:
+  Press A (yes, continue) to start each check. The checks are:
 
   * **Check 0, Safety first:** you promise the robot is on blocks and everyone is clear.
   * **Check 1, Battery:** reads the volts. 12.4 V or more passes. Below 11.0 V fails: charge the battery.
@@ -172,11 +176,11 @@ press a button**, and every test is short and gentle.
 
   Put the robot back on the blocks for checks 5 to 7 if you took it off for check 4.
   **You should see:** a result for each check: PASS, WARN or FAIL.
-  **If not:** press circle (no) if anything looks wrong. Circle also stops a running motor at once.
+  **If not:** press B (no) if anything looks wrong. B also stops a running motor at once.
 
 - [ ] **10. Read the summary and fix every FAIL.** The last screen lists every check with PASS, WARN or FAIL, and says what
   to fix. Use the D-pad up and down buttons to scroll. Fix each FAIL (the table [If something goes wrong](#if-something-goes-wrong) helps), run the
-  check again, and repeat until there is no FAIL. If you skipped a check with triangle, run the whole Robot Check again
+  check again, and repeat until there is no FAIL. If you skipped a check with Y, run the whole Robot Check again
   without skipping before a match.
   **You should see:** a line that says "RESULT: ... 0 FAIL".
   **If not:** a wheel that turned the wrong way is fixed in step 23. A missing Limelight is fixed in steps 32 to 44. You can come back here after those steps.
@@ -221,12 +225,12 @@ at its own front distance from that wall (the file's `Robot.FRONT_EXTENT_IN` is 
   Check them once with your tape.
   Example: you measure 9.8 in to the front, so type `9.8`.
   The sums must match the size of the robot: front + rear = `Robot.LENGTH_IN` (17.80 in) and left + right = `Robot.WIDTH_IN` (17.62 in).
-  **You should see:** later, at INIT of the TeleOp, no error.
-  **If not:** if the sums do not match, the TeleOp refuses to start at INIT and the message names the two numbers that disagree.
+  **You should see:** later, at INIT of "BioBuzzRobot", no error.
+  **If not:** if the sums do not match, "BioBuzzRobot" refuses to start at INIT and the message names the two numbers that disagree. (The Manual TeleOp does not use these numbers, so it does not refuse to start for them.)
   Measure again, or fix the size in step 14.
 
 - [ ] **14. Measure the whole outline.** With the robot standing normally, measure the longest length and width in inches.
-  Write them in `Robot.LENGTH_IN` and `Robot.WIDTH_IN` (the team measured 17.80 and 17.62; the drawing says 17.80 and 17.80). The robot is 17.62 x 17.80 in, so it fits in the 18 in start cube (rule R102) with 0.38 in to spare in width and 0.20 in in length. If you add a part that sticks out, measure again: the Robot Check and the TeleOp INIT warn "larger than the 18 in start cube" if the robot grows past 18 in.
+  Write them in `Robot.LENGTH_IN` and `Robot.WIDTH_IN` (the team measured 17.80 and 17.62; the drawing says 17.80 and 17.80). The robot is 17.62 x 17.80 in, so it fits in the 18 in start cube (rule R102) with 0.38 in to spare in width and 0.20 in in length. If you add a part that sticks out, measure again: the Robot Check and the INIT screen of both TeleOps warn "larger than the 18 in start cube" if the robot grows past 18 in.
 
 - [ ] **15. ★ Measure where the ball leaves the robot.** The ball leaves the ramp at the back. Tape a measure straight
   back from the center-of-rotation mark to the point where the ball leaves the ramp. Write it as a **negative** number
@@ -272,7 +276,7 @@ at its own front distance from that wall (the file's `Robot.FRONT_EXTENT_IN` is 
   (it is 5.1875 in from the back and the back is 8.03 in behind the center, so it is 8.03 - 5.1875 = 2.8425 in behind the center, so **-2.8425**). Both are in the Pedro file (`pedro/Constants.java`) already.
 
 - [ ] **21. Finish the list.** For every ADD number you replaced in steps 13 to 17, change ADD to VERIFY in its comment and delete its name from `PLACEHOLDERS` (see "How to change a number"). Run the code again (step 2).
-  **You should see:** the TeleOp's INIT screen no longer lists the names you did. (Names that start with `Auto.` are for planning autonomous routes on a computer. Ignore them today.)
+  **You should see:** the INIT screen of the Manual TeleOp and of "BioBuzzRobot" no longer lists the names you did. (Names that start with `Auto.` are for planning autonomous routes on a computer. Ignore them today.)
   **If not:** a name still listed means it is still in `PLACEHOLDERS`.
 
 ## Tune driving with Pedro
@@ -290,7 +294,7 @@ Run them in this order: each one needs the one before it to be right.
 - [ ] **23. Mecanum Tuner** (robot on blocks). It asks for the four motor names, then spins each wheel one at a time. Enter
   `frontLeft`, `frontRight`, `backLeft` and `backRight`. After each wheel, say whether it spun **Forward** (the top of the wheel moved toward the front
   of the robot) or **Reversed**. At the end it shows a block of code. Copy only the four `Direction` lines (for example
-  `c.frontLeftDirection.set(...)`) into `drivetrainConfig` in the Pedro file.
+  `c.frontLeftDirection.set(...)`) into `drivetrainConfig` in the Pedro file. Pedro uses these directions (so do "BioBuzzRobot", the autonomous programs and the Robot Check). The Manual TeleOp does not: its wheel directions are in `MecanumDrive.init`.
   **You should see:** four lines with FORWARD or REVERSE.
   **If not:** if the wrong wheel spun, a motor is plugged into the wrong port. Fix the cable and start again.
 
@@ -338,10 +342,10 @@ Run them in this order: each one needs the one before it to be right.
 - [ ] **29. Run "PedroPathingAuto_Strafe".** The same, sideways: 48 in to the robot's right and back, so keep 4 ft (120 cm) of clear floor to the right.
   **You should see:** it ends within about 1 to 2 in of where it began.
 
-- [ ] **30. Drive the TeleOp.** Choose TeleOp, "BioBuzzRobot", INIT. Choose the alliance with D-pad left (red) or D-pad right (blue). Press PLAY. Drive with the sticks on the floor.
-  **You should see:** left stick forward = robot forward, left stick right = robot slides right, right stick right = robot turns clockwise.
-  **If not:** if the whole robot goes the opposite way, change `Controls.MANUAL_FORWARD_SIGN`, `Controls.MANUAL_STRAFE_SIGN` or `Controls.MANUAL_TURN_SIGN`
-  from `1.0` to `-1.0` (one at a time). If the robot twists or jerks instead of driving straight, one wheel direction is wrong: redo step 23.
+- [ ] **30. Drive the TeleOp.** Choose TeleOp, group "0 Competition", "Manual TeleOp", INIT, then PLAY. Drive with the sticks on the floor.
+  **You should see:** left stick forward = robot forward, left stick right = robot slides right, right stick right = robot turns clockwise. The screen lists the buttons.
+  **If not:** the Manual TeleOp uses the simple drive in `mechanisms/mecanumdrive/MecanumDrive.java` (no odometry). If the robot goes the wrong way, or twists or jerks instead of driving straight, ask a mentor. The wheel directions are in `MecanumDrive.init` and the stick signs are in the `drive.drive(...)` line of `ManualTeleOp.java`.
+  In BioBuzzRobot: it drives with Pedro, so flip `Controls.MANUAL_FORWARD_SIGN`, `MANUAL_STRAFE_SIGN` or `MANUAL_TURN_SIGN` between `1.0` and `-1.0`, one at a time. If a wheel is wrong, redo the Mecanum Tuner (step 23). These settings and the Pedro file do not change the Manual TeleOp.
 
 - [ ] **31. Run the Robot Check again** (step 8) and check that "Drive wheels" and "Pinpoint odometry" pass.
   **You should see:** PASS for both. In the Pinpoint check, turning the robot on the spot should not slide its position more than about 3 in.
@@ -459,13 +463,13 @@ in line with the HIVE, range 39.0 in (computed), speed about 1200 ticks per seco
 
 - [ ] **45. Set up.** Put the robot at a measured range from the HIVE, in line with the cell (the cell axis is the middle of the 20 in wide opening). Load one POLLEN. Everyone stands clear of the back of the robot, where the POLLEN is thrown.
 
-- [ ] **46. Run "Shooter Tuner".** TeleOp, group "AutoShoot". INIT, PLAY. Press cross to start the flywheel. D-pad up and down change the speed by 10 ticks per second (hold the left bumper for 50). Wait for `at speed: true`.
-  Hold circle to feed one POLLEN and watch where it goes.
+- [ ] **46. Run "Shooter Tuner".** TeleOp, group "AutoShoot". INIT, PLAY. Press A to start the flywheel. D-pad up and down change the speed by 10 ticks per second (hold the left bumper for 50). Wait for `at speed: true`.
+  Hold B to feed one POLLEN and watch where it goes.
   **You should see:** a screen with "Flywheel RUNNING", the target and measured speeds, "Shots counted by dip", and your recorded rows.
   **If not:** if `at speed` never becomes true, see "flywheel never at speed" in the problem table.
 
 - [ ] **47. Find the speed that scores, for at least three ranges between 30 and 44 in.** For each range, find the **lowest** speed that sends the POLLEN through the middle of the opening. Too fast flies over the cell. Hitting the outside of a cell is a
-  foul. Set the range to your tape number with D-pad left and right (0.5 in per press, 2 in with the left bumper held). Press triangle to **record a row**. The rows appear on the screen and in the robot log. (Square clears them.)
+  foul. Set the range to your tape number with D-pad left and right (0.5 in per press, 2 in with the left bumper held). Press Y to **record a row**. The rows appear on the screen and in the robot log. (X clears them.)
   A robot against the audience wall, in line, reaches at most 39.0 in. For longer ranges stand to one side of the line (no more than 20 degrees: `AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG`). For shorter ones stand closer to the HIVE.
   If step 19 told you to move the 39.0 row, do it now: use the range your tape says and keep the speed.
   **You should see:** at least three rows like `{30.0, 1150},`.
@@ -483,66 +487,92 @@ in line with the HIVE, range 39.0 in (computed), speed about 1200 ticks per seco
 
 ## Controller map
 
-All buttons use gamepad 1, a PlayStation-style gamepad. "Cross" is the X button and "circle" is the O button. (L1, R1 are the bumpers on top; L2, R2 are the triggers; L3, R3 are the stick buttons.)
+Gamepad 1 drives. Gamepad 2 (if you have one) can also press the shooter, intake, reverse and speed buttons. Use Xbox-style gamepads. A, B, X and Y are the four round buttons on the right (A bottom, B right, X left, Y top). LB and RB are the bumpers on top, LT and RT are the triggers, LS and RS are the stick buttons (push a stick straight down). **Menu** is also called **Start** and **View** is also called **Back**. (A PlayStation pad works too: cross is A, circle is B, square is X, triangle is Y, Options is Menu and Share is View.)
 
 ```
-  L2 = left trigger                      R2 = right trigger
-  L1 = left bumper                       R1 = right bumper
+  LT = left trigger                      RT = right trigger
+  LB = left bumper                       RB = right bumper
 .----------------------------------------------------------.
 |                                                          |
-|               SHARE  [ touchpad ]  OPTIONS               |
+|               VIEW      [ XBOX ]      MENU               |
 |                                                          |
-|  D-PAD                                     FACE BUTTONS  |
-|     UP                                         TRIANGLE  |
-|  LEFT  RIGHT                             SQUARE  CIRCLE  |
-|    DOWN                                           CROSS  |
-|                            PS                            |
-|                                                          |
-|    LEFT STICK                               RIGHT STICK  |
-|    (push = L3)                              (push = R3)  |
+|  LEFT STICK                                FACE BUTTONS  |
+|  (push = LS)                                          Y  |
+|                                                   X   B  |
+|  D-PAD                                                A  |
+|     UP                                                   |
+|  LEFT  RIGHT                                RIGHT STICK  |
+|    DOWN                                     (push = RS)  |
 |                                                          |
 '----------------------------------------------------------'
 ```
 
-### TeleOp: "BioBuzzRobot"
+### TeleOp: "Manual TeleOp" (use this at competition)
+
+You aim and shoot by hand. Nothing automatic runs: no camera, no odometry. It needs only the drive motors, the shooter and the intake.
+Pick TeleOp, group "0 Competition", "Manual TeleOp". A second gamepad (gamepad 2), if you have one, can press the shooter, intake, reverse and shooting-speed
+buttons too, so one person can drive while another shoots.
 
 **Hold** means: keep it pressed. **Press** means: one quick press.
 
 | Control | What it does | Setting that changes it |
 |---|---|---|
+| Left stick | Drive: forward and back, slide left and right (the directions are the robot's own). | the simple drive in `MecanumDrive` |
+| Right stick | Left and right: turn (right = clockwise). | the simple drive in `MecanumDrive` |
+| **Right trigger (RT)** | **Hold: SHOOT.** The flywheel spins up and the feeder pushes POLLEN in as soon as the flywheel is fast enough (about 80% of the shooting speed: 950 ticks per second at the normal 1200): both from this one button. **Let go and the flywheel brakes to a stop at once** and the feeder stops. | `Controls.TRIGGER_THRESHOLD`, `Shooter.MANUAL_TARGET_TPS` (1200), `Shooter.MANUAL_MIN_TPS` (950), `Shooter.FLYWHEEL_BRAKE_ON_STOP` (true) |
+| **Left trigger (LT)** | **Hold: INTAKE.** The front roller and both corner servos (the "feelers") pull POLLEN in. It never runs while you shoot or clear a jam (the robot may hold at most 4 POLLEN). | `Controls.TRIGGER_THRESHOLD` |
+| Left bumper (LB) | **Hold: slow mode.** Driving and turning at about a third of the speed, for careful aiming. | `Manual.SLOW_MODE_BUTTON`, `Manual.SLOW_MODE_SCALE` |
+| D-pad up, D-pad down | **Press:** the shooting speed one step faster or slower (25 ticks per second each; 800 to 1600). The screen shows the speed. | `Manual.SPEED_UP_BUTTON`, `SPEED_DOWN_BUTTON`, `SPEED_STEP_TPS`, `SPEED_MIN_TPS`, `SPEED_MAX_TPS` |
+| D-pad left | **Press:** back to the normal shooting speed. | `Manual.SPEED_RESET_BUTTON` |
+
+**The reverse buttons.** Every mechanism has one. Hold it and that mechanism runs backward; let go and it stops. They work together in any combination.
+
+| Control | What runs backward | Setting that changes it |
+|---|---|---|
+| Right bumper (RB) | The **indexer** (the feeder), slowly. Frees a POLLEN stuck between the feeder and the flywheel. It stops any shooting. | `Controls.UNJAM_INDEXER_BUTTON`; `Shooter.FEEDER_REVERSE_POWER` |
+| B | The **shooter flywheel**, slowly. Frees a POLLEN stuck in the flywheel. When you let go it brakes. It stops any shooting. | `Controls.UNJAM_SHOOTER_BUTTON`; `Shooter.FLYWHEEL_UNJAM_POWER` |
+| A | The **intake roller**: pushes a POLLEN out of the front. Beats pulling in with the left trigger. | `Controls.REVERSE_INTAKE_BUTTON`; `Controls.INTAKE_REVERSE_POWER` (0.5) |
+| X | **Both corner servos** (the "feelers"): push a POLLEN out. Hold A and X together to push everything out. | `Controls.REVERSE_FEELERS_BUTTON`; `Controls.FEELER_REVERSE_POWER` (0.5) |
+
+If you hold several buttons, the order of importance is: clearing a jam, then shooting, then taking POLLEN in. Pushing POLLEN out works at any time.
+The screen says what the robot is doing now (SHOOTING, INTAKE, CLEARING A JAM, REVERSING), the shooting speed and whether slow mode is on.
+Not used: the Xbox button, View, Menu, D-pad right, the stick buttons, Y.
+
+### TeleOp: "BioBuzzRobot" (automatic shooting and parking, for testing)
+
+The same shooter, intake and reverse buttons as the Manual TeleOp (right trigger = shoot, left trigger = intake, right bumper, B, A and X = reverse),
+plus the automatic features. Gamepad 2's shooter, intake and reverse buttons work here too. The right bumper or B on either gamepad cancels an auto-score.
+The D-pad is used by the automatic features here, so there is no shooting-speed trim: it shoots at `Shooter.MANUAL_TARGET_TPS`.
+It drives with Pedro and the Pinpoint, so run the Pedro tuners (steps 22 to 29) first.
+
+| Control | What it does | Setting that changes it |
+|---|---|---|
 | Left stick | Drive: forward and back, slide left and right (the directions are the robot's own). Pushing it hard (past 0.6 for 0.15 s) while the robot drives itself cancels the automatic drive. | `Controls.MANUAL_FORWARD_SIGN`, `MANUAL_STRAFE_SIGN`, `MANUAL_DRIVE_SCALE`, `STICK_DEADBAND`; `AutoShoot.DRIVER_OVERRIDE_STICK`, `DRIVER_OVERRIDE_SEC` |
-| Right stick | Left and right: turn (right = clockwise). Up and down: not used. | `Controls.MANUAL_TURN_SIGN`, `MANUAL_TURN_SCALE`, `STICK_DEADBAND` |
+| Right stick | Left and right: turn (right = clockwise). | `Controls.MANUAL_TURN_SIGN`, `MANUAL_TURN_SCALE`, `STICK_DEADBAND` |
 | D-pad up | **Hold:** auto-score. The robot drives to the scoring spot, aims and shoots. Let go to stop and take over. | `Controls.SHOOT_BUTTON` |
 | D-pad down | **Press:** "the other cell is up". Flips which cell the robot thinks is UP. | `Controls.TOGGLE_HIVE_BUTTON` |
-| D-pad left | Before PLAY (INIT) only: choose the RED alliance. After PLAY: not used. | `Controls.ALLIANCE_RED_BUTTON` |
-| D-pad right | Before PLAY (INIT): choose the BLUE alliance. After PLAY, **hold:** run the shooter flywheel slowly **backward** to free a jammed POLLEN. It stops when you let go and it cancels auto-score. | `Controls.ALLIANCE_BLUE_BUTTON` (INIT); `Controls.UNJAM_SHOOTER_BUTTON` and `Shooter.FLYWHEEL_UNJAM_POWER` (play) |
-| Cross (X) | **Press:** intake roller on. It stays on. | fixed in the code |
-| Circle (O) | **Press:** intake roller off. | fixed in the code |
-| Triangle | **Press:** manual launch on. The flywheel spins up to 1200 ticks per second and the feeder pushes POLLEN once it is above 950. | fixed in the code; speeds `Shooter.MANUAL_TARGET_TPS`, `Shooter.MANUAL_MIN_TPS` |
-| Square | **Press:** manual launch off. | fixed in the code |
-| Left bumper (L1) | **Hold:** run the indexer (the feeder) slowly **backward** to free a jammed POLLEN. It stops when you let go and it cancels auto-score. | `Controls.UNJAM_INDEXER_BUTTON`; `Shooter.FEEDER_REVERSE_POWER` |
-| Right bumper (R1) | **Hold:** run the feeder **forward** (push a POLLEN toward the flywheel). | fixed in the code; `Shooter.FEEDER_FORWARD_POWER` |
-| Left trigger (L2) | **Hold** (pull past 0.3): the left corner intake servo pulls POLLEN in. | fixed in the code; `Controls.TRIGGER_THRESHOLD` |
-| Right trigger (R2) | **Hold** (pull past 0.3): the right corner intake servo pulls POLLEN in. | fixed in the code; `Controls.TRIGGER_THRESHOLD` |
-| Share | **Hold 0.6 s:** "the robot is on the default start pose". Resets its position. Works only when it is not auto-scoring. | `Controls.RESET_POSE_BUTTON`, `Controls.RESET_POSE_HOLD_SEC` |
-| Options | **Hold:** park assist. The robot drives itself into your own LOADING ZONE by a safe road, stops there and holds. The screen says "Parked: release the button". Letting go, pushing the left stick hard, or holding the shoot or a jam button gives the sticks back at once. Do this at the end of the match for the 5 PARK points. It needs a trusted position (the start pose or the Share reset). | `Controls.PARK_BUTTON` |
-| PS, touchpad, left stick push (L3), right stick push (R3) | Not used. | none |
+| D-pad left, D-pad right | Before PLAY (INIT) only: choose the RED / BLUE alliance. After PLAY: not used. | `Controls.ALLIANCE_RED_BUTTON`, `Controls.ALLIANCE_BLUE_BUTTON` |
+| Right trigger (RT), left trigger (LT) | Hold: shoot by hand / take POLLEN in (see the Manual TeleOp above). | `Controls.TRIGGER_THRESHOLD` |
+| Right bumper (RB), B, A, X | Hold: indexer / shooter flywheel / intake roller / corner servos run backward (see the Manual TeleOp above). Right bumper and B (on gamepad 1 or gamepad 2) also cancel auto-score. | `Controls.UNJAM_INDEXER_BUTTON`, `UNJAM_SHOOTER_BUTTON`, `REVERSE_INTAKE_BUTTON`, `REVERSE_FEELERS_BUTTON` |
+| View (Back) | **Hold 0.6 s:** "the robot is on the default start pose". Resets its position. Works only when it is not auto-scoring. | `Controls.RESET_POSE_BUTTON`, `Controls.RESET_POSE_HOLD_SEC` |
+| Menu (Start) | **Hold:** park assist. The robot drives itself into your own LOADING ZONE by a safe road, stops there and holds. The screen says "Parked: release the button". Letting go, pushing the left stick hard, or holding the shoot or a jam button gives the sticks back at once. Do this at the end of the match for the 5 PARK points. It needs a trusted position (the start pose or the View reset). Do not press A or B while you hold Menu: on the Driver Station, Menu (Start) with A or B pairs the gamepad again. | `Controls.PARK_BUTTON` |
+| Xbox button, stick buttons (LS, RS), Y, LB | Not used. | none |
 
-While the robot auto-scores, the intake, the corner servos, the manual launch buttons and the right bumper are switched off, because it may hold at most 4 POLLEN. A jam button cancels the auto-score and then works as written.
+While the robot auto-scores, the right trigger, the left trigger, A and X do nothing (the intake and the corner servos are switched off), because it may hold at most 4 POLLEN. A jam button (right bumper or B, on gamepad 1 or gamepad 2) cancels the auto-score and then works as written.
 If you still hold D-pad up when you let go of a jam button, the auto-score can start again: let go of D-pad up first. The screen says **CLEARING A JAM** while you hold a jam button.
 
 ### "00 Robot Check"
 
 | Control | What it does | Setting that changes it |
 |---|---|---|
-| Cross (X) | Yes. Continue. Start the check you are on. | `RobotCheck.YES_BUTTON` |
-| Circle (O) | No, or "there is a problem". Stops a running motor at once. | `RobotCheck.NO_BUTTON` |
-| Triangle | Skip this check (the safety check cannot be skipped). | `RobotCheck.SKIP_BUTTON` |
-| Square | Do the check again. | `RobotCheck.REPEAT_BUTTON` |
-| Touchpad | In the gamepad check: finish early. | `RobotCheck.GAMEPAD_FINISH_BUTTON` |
+| A | Yes. Continue. Start the check you are on. | `RobotCheck.YES_BUTTON` |
+| B | No, or "there is a problem". Stops a running motor at once. | `RobotCheck.NO_BUTTON` |
+| Y | Skip this check (the safety check cannot be skipped). | `RobotCheck.SKIP_BUTTON` |
+| X | Do the check again. | `RobotCheck.REPEAT_BUTTON` |
+| Right stick push (RS) | In the gamepad check: finish early. | `RobotCheck.GAMEPAD_FINISH_BUTTON` |
 | D-pad up, D-pad down | Scroll the summary when it is longer than the screen. | `RobotCheck.SCROLL_UP_BUTTON`, `RobotCheck.SCROLL_DOWN_BUTTON` |
 | Every button and both triggers | In the gamepad check they are only tested, they do nothing. | `RobotCheck.GAMEPAD_BUTTONS_TO_CHECK` |
-| Sticks, L3, R3, PS | Not used. | none |
+| Sticks, left stick push (LS), Xbox button | Not used. | none |
 
 A press that comes less than 0.4 s after the screen changed is ignored (`RobotCheck.BUTTON_LOCKOUT_SEC`).
 
@@ -560,11 +590,11 @@ A press that comes less than 0.4 s after the screen changed is ignored (`RobotCh
 |---|---|---|
 | D-pad up / down | **Press:** flywheel target speed +10 / -10 ticks per second. | `Shooter.TUNER_SPEED_STEP_TPS` |
 | D-pad right / left | **Press:** recorded range +0.5 / -0.5 in. | `Shooter.TUNER_RANGE_STEP_IN` |
-| Left bumper (L1) | **Hold** while you press D-pad: big steps (50 ticks per second, 2 in). | `Shooter.TUNER_SPEED_BIG_STEP_TPS`, `Shooter.TUNER_RANGE_BIG_STEP_IN` |
-| Cross (X) | **Press:** flywheel start / stop. | fixed in the code |
-| Circle (O) | **Hold:** feed POLLEN (only while the flywheel runs). | fixed in the code; `Shooter.FEEDER_FORWARD_POWER` |
-| Triangle | **Press:** record a row with the current range and speed. | fixed in the code |
-| Square | **Press:** forget all recorded rows. | fixed in the code |
+| Left bumper (LB) | **Hold** while you press D-pad: big steps (50 ticks per second, 2 in). | `Shooter.TUNER_SPEED_BIG_STEP_TPS`, `Shooter.TUNER_RANGE_BIG_STEP_IN` |
+| A | **Press:** flywheel start / stop. | fixed in the code |
+| B | **Hold:** feed POLLEN (only while the flywheel runs). | fixed in the code; `Shooter.FEEDER_FORWARD_POWER` |
+| Y | **Press:** record a row with the current range and speed. | fixed in the code |
+| X | **Press:** forget all recorded rows. | fixed in the code |
 | Everything else | Not used. | none |
 
 ### Autonomous: "Auto Route Picker"
@@ -578,18 +608,18 @@ You use it **before PLAY** (INIT) with gamepad 1. After PLAY the robot drives by
 | D-pad left | **Press:** choose the RED alliance. | `Run.MENU_RED_BUTTON` |
 | D-pad right | **Press:** choose the BLUE alliance. | `Run.MENU_BLUE_BUTTON` |
 
-The Options button (park assist) is a TeleOp button: it is in the table of "BioBuzzRobot" above and does nothing in the Auto Route Picker.
+The Menu button (park assist) is a TeleOp button: it is in the table of "BioBuzzRobot" above and does nothing in the Auto Route Picker.
 
 ## Try auto-shoot on the field mat
 
 - [ ] **52. Place the robot** on the default start place (step 38): RED, front touching the audience wall, centered on tile C1, in line with the HIVE, facing the wall. Put in the POLLEN the way you do in a match (at most 4).
   Measure the robot's **edges**, never the tape mark, when you place it.
 
-- [ ] **53. Start the TeleOp.** "BioBuzzRobot". INIT. Choose the alliance with D-pad left (red) or D-pad right (blue). The gamepad light turns red or blue.
+- [ ] **53. Start "BioBuzzRobot".** INIT. Choose the alliance with D-pad left (red) or D-pad right (blue). The gamepad light turns red or blue.
   **You should see:** "Drive: Pedro + Pinpoint", any constants warnings, "Placeholders still to measure", the Vision line (the camera running), and "Start pose: default: center of tile C1, front against the audience wall".
-  **If not:** "LEGACY drive" means Pedro or the Pinpoint failed to start (check the name `pinpoint` and the cable). An error that names a constant means that number is wrong: fix it and run again.
+  **If not:** in BioBuzzRobot, "LEGACY drive" (the simple drive, without Pedro) means Pedro or the Pinpoint failed to start (check the name `pinpoint` and the cable). An error that names a constant means that number is wrong: fix it and run again.
 
-- [ ] **54. Press PLAY.** The robot now believes it stands on the start place. (If you restart within 5 minutes, it keeps the old position. If you moved the robot by hand, put it on the start place and **hold Share for 0.6 s**.)
+- [ ] **54. Press PLAY.** The robot now believes it stands on the start place. (If you restart within 5 minutes, it keeps the old position. If you moved the robot by hand, put it on the start place and **hold View for 0.6 s**.)
 
 - [ ] **55. Hold D-pad up.** Watch the screen and your hands.
   **You should see, in this order:** `Planning` (it may flash by), `Driving to the scoring pose` (skipped if you are already in place), `Aligning`, `Feeding`, `Done: 4 shot(s)`. The gamepad buzzes briefly when the robot arrives, and twice when it is done.
@@ -621,7 +651,7 @@ the camera has seen it), the Vision line and the Pose.
 
 | Reason | What to try |
 |---|---|
-| `POSE_UNTRUSTED` | The robot does not know where it is. Put it on the start place and hold Share 0.6 s. Check the Pinpoint cable. |
+| `POSE_UNTRUSTED` | The robot does not know where it is. Put it on the start place and hold View 0.6 s. Check the Pinpoint cable. |
 | `HIVE_UNCONFIRMED` | The camera has not seen the UP cell's tags. Do the Limelight steps. Or press D-pad down until "HIVE up side" names the cell that really is up. While you set up the camera you may set `AutoShoot.REQUIRE_HIVE_CONFIRMATION` to `false`. **Set it back to `true` before a match**: shooting into the DOWN cell is a foul. |
 | `TAGS_LOST` | The tags vanished (a tip, or something in the way). Wait. If it pauses too often, raise `AutoShoot.VISION_LOSS_PAUSE_SEC`. |
 | `OUT_OF_RANGE` | The range is outside the shot table. Add rows (steps 45 to 48). |
@@ -661,7 +691,7 @@ If the last line says **REFUSED**, the robot **will not move** after PLAY. Fix w
 
 **The routes.** Every route's title starts with a **tier** word: **Safe** (easy to set up, nothing extra: start with these), **Standard** (one extra job or a harder place to start) and **Aggressive** (more points are possible, but there is more that can go wrong and it uses nearly all of the 30 s). A title that starts with **Advanced** is for experts only. Open `docs/autos/index.html` in a browser to see every route drawn for both alliances with its start place, time and points; the table of all routes is in [`docs/AUTOS.md`](AUTOS.md).
 
-**What the robot does by itself.** It runs the route you chose, step by step. It **never fires at a cell the camera has not seen UP**: no camera, no shot. The only volley that needs no camera is the first one, at the cell that is UP from the start of the match. When AUTO ends it **stops everything** (the wheels, the shooter and the intake). It **keeps its position** (and the alliance) for the TeleOp, so you can start the TeleOp without resetting. Nobody has run the picker on the real robot yet: stay next to it with the Driver Station, ready to press **STOP**.
+**What the robot does by itself.** It runs the route you chose, step by step. It **never fires at a cell the camera has not seen UP**: no camera, no shot. The only volley that needs no camera is the first one, at the cell that is UP from the start of the match. When AUTO ends it **stops everything** (the wheels, the shooter and the intake). It **keeps its position** (and the alliance) for "BioBuzzRobot", so you can start it without resetting. Nobody has run the picker on the real robot yet: stay next to it with the Driver Station, ready to press **STOP**.
 
 - [ ] **60. Place the robot with a tape measure.** Choose the alliance and a route with the gamepad (see the controller map). Read the line **where to put the robot** on the screen. Put the side that faces the wall **on** the wall, square to it, and measure from the wall to the robot's **edge**, never to the tape mark.
   **You should see:** the distances on the screen match your tape measure.
@@ -693,17 +723,17 @@ With the front touching the wall, the center of rotation is `Robot.FRONT_EXTENT_
 
 | What you see | What to try |
 |---|---|
-| The TeleOp refuses to start at INIT, with "BioBuzzConstants has errors" | The message names the constant. Fix that number (for example front + rear distance must equal the robot length). |
+| A TeleOp refuses to start at INIT, with "BioBuzzConstants has errors" | The message names the constant. Fix that number (for example front + rear distance must equal the robot length: that one stops "BioBuzzRobot" only). The Manual TeleOp refuses to start only for errors in the settings it uses, the manual controls. |
 | The Driver Station does not list the OpModes | Run step 2 again. |
-| The robot drives the wrong way: stick forward, robot goes back (or slides or turns the wrong way) | Flip `Controls.MANUAL_FORWARD_SIGN`, `MANUAL_STRAFE_SIGN` or `MANUAL_TURN_SIGN` between `1.0` and `-1.0`, one at a time. |
-| The robot twists or jerks instead of driving straight, or the Robot Check says a wheel went backward | A wheel direction is wrong. Redo the Mecanum Tuner (step 23): the four `Direction` lines in `drivetrainConfig` in the Pedro file. Run the Robot Check again. |
+| The robot drives the wrong way: stick forward, robot goes back (or slides or turns the wrong way) | In BioBuzzRobot: flip `Controls.MANUAL_FORWARD_SIGN`, `MANUAL_STRAFE_SIGN` or `MANUAL_TURN_SIGN` between `1.0` and `-1.0`, one at a time. In the Manual TeleOp: ask a mentor. The wheel directions are in `MecanumDrive.init` and the stick signs are in the `drive.drive(...)` line of `ManualTeleOp.java`. |
+| The robot twists or jerks instead of driving straight, or the Robot Check says a wheel went backward | A wheel direction is wrong. In BioBuzzRobot: redo the Mecanum Tuner (step 23): the four `Direction` lines in `drivetrainConfig` in the Pedro file. In the Manual TeleOp: ask a mentor (its wheel directions are in `MecanumDrive.init`). Run the Robot Check again. |
 | The Pedro tuner page does not open | The laptop must be on the Robot Controller's Wi-Fi, and the Driver Station must stay connected. Try `http://192.168.43.1:10158` again. |
-| The TeleOp says "LEGACY drive" | Pedro or the Pinpoint did not start. Check the name `pinpoint`, the cable, and the Robot Check Pinpoint check. |
+| BioBuzzRobot says "LEGACY drive" | Pedro or the Pinpoint did not start. Check the name `pinpoint`, the cable, and the Robot Check Pinpoint check. (The Manual TeleOp always uses the simple drive and does not use Pedro or the Pinpoint.) |
 | The camera is not seen: "NO Limelight", or the status is `NOT_CONNECTED`, `NO_RESULT`, `STALE`, `STALLED` or `WRONG_PIPELINE` | Check the USB cable in the blue port. Wait 20 s after power-on. The configuration name must be exactly `limelight`. Pipeline 0 must be the AprilTag pipeline (step 36). Open the Limelight page (step 35). |
 | The camera sees no tags | Check pitch, exposure, marker size 82.55 mm and Full 3D (step 36). Is the HIVE in view from this spot? |
 | The flywheel never gets to speed (`FLYWHEEL_NOT_AT_SPEED`, `SPINUP_TIMEOUT`) | Use a fresh battery. The target must be below what the motor can do (about 2800 ticks per second). Check the flywheel cable and encoder (Robot Check, flywheel). `Shooter.FLYWHEEL_PIDF_P` (40) and `FLYWHEEL_PIDF_F` (12.5) are goBILDA's starting numbers. `Shooter.AT_SPEED_BELOW_FRAC`, `AT_SPEED_ABOVE_FRAC`, `AT_SPEED_RISE_SEC` widen the "at speed" window. |
 | The robot will not shoot | Read the `Waiting:` or `Stopped:` line and use the tables in "Try auto-shoot". |
-| A POLLEN is **jammed** in the indexer or the flywheel | **Let go of D-pad up first** (it can start the auto-score again). Then **hold left bumper** (the indexer runs slowly backward) or **hold D-pad right** (the flywheel runs slowly backward). They stop when you let go. If it will not free, switch the robot off, then free it by hand with a mentor. The speeds are `Shooter.FEEDER_REVERSE_POWER` and `Shooter.FLYWHEEL_UNJAM_POWER` (0.15 each). Raise one a little at a time. The TeleOp refuses numbers above 0.5 (`Controls.UNJAM_MAX_POWER`). |
+| A POLLEN is **jammed** in the indexer or the flywheel | In the Manual TeleOp: **hold the right bumper** (the indexer runs slowly backward) or **hold B** (the flywheel runs slowly backward). They stop when you let go, and the flywheel brakes. In "BioBuzzRobot", let go of D-pad up first (it can start the auto-score again). A POLLEN stuck in the front: hold **A** (roller) or **X** (corner servos). If it will not free, switch the robot off, then free it by hand with a mentor. The jam speeds are `Shooter.FEEDER_REVERSE_POWER` and `Shooter.FLYWHEEL_UNJAM_POWER` (0.15 each). Raise one a little at a time. The TeleOp refuses numbers above 0.5 (`Controls.UNJAM_MAX_POWER`). |
 | Every shot at one distance is high or short | Change that row of `Shooter.SHOT_TABLE`: a lower speed for high, a higher speed for short. |
 | Shots are wrong only beyond some distance | Add table rows out to that distance. |
 | Every shot lands to one side | `Robot.LAUNCH_POINT_LEFT_IN`: is the ball exit really on the center line? |
@@ -717,14 +747,14 @@ With the front touching the wall, the center of rotation is `Robot.FRONT_EXTENT_
 | It switches sides in the middle of a volley when nothing tipped | Raise `Vision.HIVE_LOST_SEC` (the tags were blocked for a moment). |
 | It swings wide near the wall or the HIVE | Lower `AutoShoot.KEEPOUT_MARGIN_IN` or `WALL_CLEARANCE_IN`. Check the robot size numbers. |
 | The camera says DOWN for the up cell | Step 41, and step 36b: the camera is upside down, so the signs of `tx` and `ty` may need flipping together. |
-| The position slowly drifts | Put the robot on the start place and hold Share for 0.6 s. After step 43, try drift correction (step 59). |
+| The position slowly drifts | Put the robot on the start place and hold View for 0.6 s. After step 43, try drift correction (step 59). |
 
 ## How it works, in ten lines
 
 1. The Pinpoint (two small wheels and a gyro) tracks the robot's pose. Pedro drives to a pose using it.
 2. The Limelight finds the four AprilTags of each HIVE cell. Their order and height tell the code which cell is UP.
 3. The tags are on the cells, and the cells move, so the camera cannot say where the robot is on the field. The Pinpoint does that. The camera gives alignment, and an optional small correction of drift.
-4. Hold D-pad up and the controller **plans**: it picks the closest legal spot in front of the UP cell, with the robot's back (the shooter) toward the cell and the range inside the shot table.
+4. In "BioBuzzRobot", hold D-pad up and the controller **plans**: it picks the closest legal spot in front of the UP cell, with the robot's back (the shooter) toward the cell and the range inside the shot table.
 5. It **drives** there around the walls, the HIVE frame and the FLOWERS (the POLLEN holders on the walls), checking the whole robot rectangle, not just its center.
 6. It **aligns** and holds the spot. The camera trims the heading toward the aim point.
 7. It **feeds**: the feeder runs only while every condition is true: the pose is trusted, the UP cell is confirmed, the tags are in view, the range is in the table, the robot is still, the shooter points at the cell, and the flywheel is at speed.

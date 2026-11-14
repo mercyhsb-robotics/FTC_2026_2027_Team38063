@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.BioBuzzConstants;
  * <p>The two corner-pulling servos that sit beside the roller are NOT part of this class; {@code BioBuzzRobot}
  * drives them directly from the triggers.
  *
- * <p>Who uses it: {@code BioBuzzRobot} (cross turns it on, circle turns it off; it is also switched off while the
+ * <p>Who uses it: {@code BioBuzzRobot} (A turns it on, B turns it off; it is also switched off while the
  * robot is shooting automatically, because the robot may hold at most 4 POLLEN) and the {@code IntakeTest}
  * diagnostic. The motor's name in the robot configuration is {@code BioBuzzConstants.Hardware.INTAKE_MOTOR}.
  */
@@ -22,7 +22,12 @@ public class Intake {
 
     /** Finds the roller motor in the robot configuration. Call once, from the OpMode's init(). */
     public void init (HardwareMap hardwareMap) {
-        intakeMotor = hardwareMap.get(DcMotor.class, BioBuzzConstants.Hardware.INTAKE_MOTOR);
+        configure(hardwareMap.get(DcMotor.class, BioBuzzConstants.Hardware.INTAKE_MOTOR));
+    }
+
+    /** The rest of init(), taking the motor as an argument. Public so a unit test can pass a pretend motor. */
+    public void configure(DcMotor motor) {
+        intakeMotor = motor;
         // RUN_USING_ENCODER: the motor controller uses the motor's encoder to regulate its speed, so the power we
         // give is a fraction (-1..1) of the motor's top speed.
         intakeMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
@@ -31,6 +36,11 @@ public class Intake {
     /** Runs the roller at full power (1.0 = 100 %, the direction that pulls POLLEN in) until stopIntake() is called. */
     public void startIntake() {
         intakeMotor.setPower(1.0);
+    }
+
+    /** Runs the roller BACKWARD at the given power (0 to 1), to push a POLLEN out of the front. stopIntake() stops it. */
+    public void reverseIntake(double power) {
+        intakeMotor.setPower(-Math.abs(power));
     }
 
     /** Stops the roller (power 0). */
