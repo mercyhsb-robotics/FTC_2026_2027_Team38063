@@ -1219,13 +1219,21 @@ public final class BioBuzzConstants {
         public static final boolean TX_POSITIVE_IS_RIGHT = true;
         /** VERIFY: true if a positive ty means the tag is ABOVE the crosshair (the docs disagree with themselves). */
         public static final boolean TY_POSITIVE_IS_UP = true;
+        /**
+         * VERIFY: true if the numbers the Limelight sends come from the UPSIDE-DOWN sensor, so that EVERYTHING with a left / right or an up / down in
+         * it is backwards together: tx, ty and the sideways and vertical parts of a tag's 3D position. False (the shipped value) if the pipeline's
+         * orientation setting already turns the numbers the right way up. The Limelight's own change log says its Stream Orientation setting never changes the targeting
+         * numbers, and the team's camera hangs upside down, so the code ships with TRUE. The three-move test of the guide (step 41) confirms it: if tx and ty are
+         * already correct, set this to false. (Do NOT flip the two single switches above instead: they would leave the 3D position backwards.) The Limelight
+         * Diagnostic shows the setting that is active.
+         */
+        public static final boolean CAMERA_RESULTS_ROLLED_180 = true;
 
         /**
          * MEASURED (team, 2026-11-13): where the lens is, measured from the robot's rotation center. It sits on top and behind
          * center, so forward is negative: the lens center is 4.375 in in front of the back of the robot, which is
-         * 8.03 - 4.375 = 3.655 in behind the center of rotation. The Limelight is mounted UPSIDE DOWN (see the
-         * Limelight setup steps in docs/START_HERE.md: the pipeline must be set to the matching orientation, or the two
-         * signs below must be flipped).
+         * 8.03 - 4.375 = 3.655 in behind the center of rotation. The Limelight is mounted UPSIDE DOWN (see
+         * Vision.CAMERA_RESULTS_ROLLED_180 and the Limelight setup steps in docs/START_HERE.md, step 36b).
          */
         public static final double CAMERA_FORWARD_IN = -3.655;
         /** MEASURED (team, 2026-11-13): sideways offset of the lens from the center line (positive = robot's left): the lens is centered, 0.0 in. */
@@ -1248,11 +1256,21 @@ public final class BioBuzzConstants {
         public static final int POLL_RATE_HZ = 50;
         /** VERIFY: the tag family string the Limelight reports for 36h11 tags. */
         public static final String EXPECTED_TAG_FAMILY = "36H11C";
+        /** TUNE: while the camera has not accepted pipeline 0 yet (for example it was still booting at INIT), the code asks again this often, in seconds, during INIT. */
+        public static final double PIPELINE_RETRY_SEC = 2.0;
 
         /** TUNE: a result older than this is ignored, in milliseconds. */
         public static final double MAX_FRAME_AGE_MS = 250.0;
         /** TUNE: if the camera link is up but no NEW frame has arrived for this long, vision is treated as stalled, in milliseconds. */
         public static final double FRAME_STALL_MS = 400.0;
+        /**
+         * TUNE: how the code tells that the camera made a NEW picture. Normally it watches the camera's own timestamp ("ts"). If ts is
+         * missing it watches the Control Hub's clock instead. If ts is there but does not change while the camera's capture and targeting
+         * times keep changing (so the camera is clearly making new pictures), the code stops believing ts after this many such results in
+         * a row and uses the Control Hub's clock for the rest of the run (see NewFrameDetector). Smaller = it switches sooner; keep it at
+         * least 1. The Limelight Diagnostic's "Frame clock" line shows which clue is in use.
+         */
+        public static final int TS_DISTRUST_AFTER_REPLIES = 3;
         /** TUNE: tags closer than this to the lens are ignored (inches). */
         public static final double TAG_MIN_RANGE_IN = 8.0;
         /** TUNE: tags farther than this are ignored; 3.25 in tags are hard to read beyond about 100 in (inches). */
@@ -1444,6 +1462,21 @@ public final class BioBuzzConstants {
         public static final double SPEED_MIN_TPS = 800.0;
         /** TUNE: the fastest shooting speed the buttons can set, in ticks per second (the flywheel motor tops out near 2800). */
         public static final double SPEED_MAX_TPS = 1600.0;
+    }
+
+    // =========================================================================================
+    // "PINPOINT LIVE" (diagnostics/PinpointLive: shows what the two odometry pods really count, with the motors off)
+    // =========================================================================================
+    public static final class PinpointLive {
+        private PinpointLive() {
+        }
+
+        /** FIXED (goBILDA data sheet and the SDK's GoBildaPinpointDriver): encoder ticks per millimeter of the goBILDA 4-BAR odometry pod. */
+        public static final double FOUR_BAR_TICKS_PER_MM = 19.89436789;
+        /** FIXED (goBILDA data sheet and the SDK's GoBildaPinpointDriver): encoder ticks per millimeter of the goBILDA SWINGARM odometry pod. */
+        public static final double SWINGARM_TICKS_PER_MM = 13.26291192;
+        /** TUNE: how far the student pushes the robot by hand, in inches (the same 48 in as the Pedro tuners and tests use). */
+        public static final double PUSH_DISTANCE_IN = 48.0;
     }
 
     // =========================================================================================

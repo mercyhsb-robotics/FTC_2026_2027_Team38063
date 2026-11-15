@@ -268,7 +268,11 @@ public class BioBuzzRobot extends OpMode {
         }
         telemetry.addData("Placeholders still to measure", constantsReport.placeholders.size() + ": " + constantsReport.placeholders);
         // frames = new camera frames received so far; link = whether the Control Hub can reach the camera.
-        telemetry.addData("Vision", visionNote + (vision != null ? "  frames=" + vision.framesSeen() + " link=" + vision.connected() : ""));
+        if (vision != null) {
+            vision.maintainPipeline();        // ask again for pipeline 0 if the camera was still booting at INIT
+        }
+        telemetry.addData("Vision", visionNote + (vision != null ? "  link=" + vision.connected()
+                + (vision.pipelineSelected() ? "" : "  (waiting for the camera to accept pipeline 0)") : ""));
         PoseStore.Snapshot snap = PoseStore.load(System.nanoTime(), BioBuzzConstants.Controls.POSE_CARRYOVER_MAX_AGE_SEC);
         telemetry.addData("Start pose", snap != null && snap.alliance == alliance
                 ? "carried over from the previous OpMode" : "default: center of tile C1, front against the audience wall");

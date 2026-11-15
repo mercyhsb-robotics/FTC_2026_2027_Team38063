@@ -126,6 +126,9 @@ public class AutoRoutePicker extends OpMode {
         if (picker.alliance() != shownAlliance) {
             showAllianceColor();
         }
+        if (vision != null) {
+            vision.maintainPipeline();        // ask again for pipeline 0 if the camera was still booting at INIT
+        }
         VisionFrame.Status camera = visionStatus();
         telemetry.addData("Drive", driveNote);
         telemetry.addData("Vision", visionNote);
@@ -195,6 +198,9 @@ public class AutoRoutePicker extends OpMode {
     public void stop() {
         if (hardware != null) {
             hardware.stopAll();
+        }
+        if (vision != null) {
+            vision.stop();                    // the camera's poll thread must stop even when there was no drive
         }
         if (running && executor != null && drive != null) {
             executor.saveForTeleOp(drive.pose(), System.nanoTime());

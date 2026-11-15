@@ -9,20 +9,33 @@ order, tick each box, and read the "You should see" line after every step. If yo
 > **Hold the left trigger to take POLLEN in.** Hold the left bumper to drive slowly while you aim. Every mechanism has a hold-to-reverse button:
 > right bumper (indexer), B (shooter wheel), A (intake roller), X (the two corner servos, the "feelers"). All the buttons are in the [Controller map](#controller-map).
 
+> **Which build is this?** This branch is `main` (the competition build, manual controls) **plus** field-centric drive (Y switches, hold View to zero the heading) and the Limelight fixes.
+> Neither is tested on the robot yet. On `main` the Manual TeleOp drives robot-centric and Y and View do nothing. Make any event-day change on `main`, not on this branch.
+>
+> **Competition day, only these steps:** 2 (install), 3 (pair), 5 (check the OpMode lists) and 30 (drive the Manual TeleOp).
+> **Skip until later:** the Pedro tuners (22 to 29), the Limelight (32 to 44), the shot table (45 to 51), auto-shoot (52 to 59) and autonomous (60 to 62).
+>
+> **Before every match (about 60 seconds):** fresh battery; the Driver Station shows the configuration name; "Manual TeleOp" (group "0 Competition") is selected and INIT shows no error; at most 4 POLLEN; gamepad paired.
+> Drive it once (stick forward, stick right, turn right), press each reverse button, and check that the flywheel stops when you let go of the right trigger.
+> A long "Placeholders still to measure" list at INIT is normal: those numbers are for planning autonomous routes.
+>
+> **Autonomous:** do not run "RedAlliance_C1" (it drives through the HIVE frame), "RedAlliance_B1" (it turns into the wall) or "AutoPath" (a test) in a match. After AUTO ends, choose "Manual TeleOp", then INIT and PLAY.
+
 **Contents**
 
 * [What this robot does and what you need](#what-this-robot-does-and-what-you-need)
 * [How to read this guide](#how-to-read-this-guide)
-* [Get the code onto the robot and connect](#get-the-code-onto-the-robot-and-connect) (steps 1 to 6)
+* [Get the code onto the robot and connect](#get-the-code-onto-the-robot-and-connect) (steps 1 to 6; the configuration of step 4 is done)
 * [Run the Robot Check](#run-the-robot-check) (steps 7 to 10)
-* [Measure the robot](#measure-the-robot) (steps 11 to 21)
+* [Measure the robot](#measure-the-robot) (steps 11 to 21; steps 12 to 15 and 20 are done; still open: 11, 16 (only the launch angle), 17, 18, 19 and 21)
 * [Tune driving with Pedro](#tune-driving-with-pedro) (steps 22 to 31)
-* [Set up the Limelight camera](#set-up-the-limelight-camera) (steps 32 to 44)
+* [Set up the Limelight camera](#set-up-the-limelight-camera) (steps 32 to 44; steps 32 and 33 are done)
 * [Build the shot table](#build-the-shot-table) (steps 45 to 51)
 * [Controller map](#controller-map) (every button, for every OpMode)
 * [Try auto-shoot on the field mat](#try-auto-shoot-on-the-field-mat) (steps 52 to 59)
 * [Autonomous](#autonomous) (steps 60 to 62: the Auto Route Picker)
 * [If something goes wrong](#if-something-goes-wrong)
+* [Reference: the robot configuration](#reference-the-robot-configuration) (the table of names, for the day a configuration is lost)
 * [How it works, in ten lines](#how-it-works-in-ten-lines)
 * [Measure later, for the planned autonomous routes](#measure-later-for-the-planned-autonomous-routes)
 
@@ -52,7 +65,7 @@ shoots every POLLEN it holds. Let go and you have control again. (In the "Manual
 * an Xbox-style gamepad (the Xbox controller or the Logitech F310);
 * a charged robot battery, USB cables, a tape measure, painter's tape, a ruler;
 * blocks to hold the robot with its wheels in the air;
-* a big sheet of paper and a marker pen (for step 12);
+* a big sheet of paper and a marker pen (only if you ever redo step 12);
 * a clear stretch of smooth floor, about 6 ft (180 cm) in each direction;
 * a field mat or field with a HIVE, and some POLLEN.
 
@@ -67,7 +80,7 @@ shoots every POLLEN it holds. Let go and you have control again. (In the "Manual
 
 ## How to read this guide
 
-* Steps have a box and a number: `- [ ] 12.` Numbers go from 1 to 62 without a gap.
+* Steps have a box and a number: `- [ ] 12.` Numbers go from 1 to 62; a few steps also have a letter (23b, 25b, 36b). A step ticked `- [x]` is **already done** (the robot configuration and most of the measuring): it stays as one line with its result, so every step number still means the same thing everywhere in this guide.
 * Names in `code style` are real names in the code. Units are in the name: `_IN` is inches, `_DEG` degrees, `_SEC` seconds, `_TPS`
   ticks per second. A **tick** is one count of a motor's encoder (its built-in rotation counter), so "ticks per
   second" is a speed.
@@ -89,6 +102,8 @@ Above every number is a comment that starts with one word. You will see these wo
 | ADD | A placeholder that waits for your measurement. |
 | VERIFY | Probably right. Check it once. |
 | TUNE | A start value that you will adjust by testing. |
+| MEASURED | Our own tape measurement, with its date. Measure it again if the robot changes. Do not tune it. |
+| Derived | Worked out from other numbers. Do not change it: change the numbers it is made of. |
 
 **How to change a number** (every time):
 
@@ -118,27 +133,10 @@ driving library. We call it the **Pedro file**. Pedro's own tuners write its num
   **You should see:** the Driver Station shows the robot battery voltage and a ping time (in milliseconds).
   **If not:** switch the robot off and on, and pair again.
 
-- [ ] **4. Open the robot configuration** (Driver Station, three-dot menu, Configure Robot). Make one entry for each
-  part in this table. **The names must be exactly as written.** The port does not matter, the name does.
-
-| Name | Part | Type |
-|---|---|---|
-| `frontLeft`, `backLeft`, `frontRight`, `backRight` | the four wheel motors | motor |
-| `pinpoint` | goBILDA Pinpoint (position computer) | I2C device |
-| `flywheel` | the flywheel at the back | motor |
-| `feeder` | the feeder at the back | continuous-rotation servo |
-| `intakeMotor` | the front roller | motor |
-| `servoLeft`, `servoRight` | the two corner intake servos | continuous-rotation servo |
-| `limelight` | the Limelight 3A camera | USB device |
-| `imu` | the Control Hub's built-in gyro; the Manual TeleOp's drive needs this name | built in |
-
-  These are `BioBuzzConstants.Hardware`. A **continuous-rotation servo** spins like a motor instead of turning to an
-  angle. Save the configuration and make it the active one.
-  **You should see:** the configuration name on the Driver Station main screen.
-  **If not:** a name that is wrong by one letter is the usual reason. Check the capital letters.
+- [x] **4. Open the robot configuration.** Done (2026-11-13): the configuration is saved and active on the Control Hub, and the stable code works with it. The table of names is in [Reference: the robot configuration](#reference-the-robot-configuration). Each part must be set on the port it is really plugged into (the Pinpoint is on I2C **bus 3**). If the Control Hub ever loses its configuration (the list shows only "Rookie Team"), make it again from that table.
 
 - [ ] **5. Look at the OpMode lists.**
-  **You should see:** under TeleOp: "Manual TeleOp" (group "0 Competition"), "00 Robot Check" (group "1 Start here"), "BioBuzzRobot", "Limelight Diagnostic" and "Shooter Tuner" (group "AutoShoot").
+  **You should see:** under TeleOp: "Manual TeleOp" (group "0 Competition"), "00 Robot Check" and "Pinpoint Live" (group "1 Start here"), "BioBuzzRobot", "Limelight Diagnostic" and "Shooter Tuner" (group "AutoShoot").
   Under Autonomous: "Auto Route Picker" (group "2 Autonomous"), "RedAlliance_B1", "RedAlliance_C1", "RedAlliance_LeavePark", "PedroPathingAuto_Forward", "PedroPathingAuto_Strafe" and "AutoPath".
   **If not:** step 2 did not finish. Run again.
 
@@ -162,7 +160,7 @@ press a button**, and every test is short and gentle.
 
   * **Check 0, Safety first:** you promise the robot is on blocks and everyone is clear.
   * **Check 1, Battery:** reads the volts. 12.4 V or more passes. Below 11.0 V fails: charge the battery.
-  * **Check 2, Hardware names:** checks that every name from step 4 is in the configuration.
+  * **Check 2, Hardware names:** checks that every name in the [reference table](#reference-the-robot-configuration) is in the configuration.
   * **Check 3, Drive wheels:** each wheel spins gently for 0.6 s. You say if the top of the wheel moved toward the FRONT (the intake end).
   * **Check 4, Pinpoint odometry:** **odometry** means tracking where the robot is with small wheels that roll on the
     floor. Take the robot off the blocks. Push it straight forward about 12 in (a ruler). Then turn it on the spot
@@ -204,48 +202,15 @@ at its own front distance from that wall (the file's `Robot.FRONT_EXTENT_IN` is 
 - [ ] **11. Open the constants file** (see "How to read this guide") and find the block called `Robot`.
   **You should see:** the numbers you will change, each with a comment that starts with FIXED, ADD, VERIFY or TUNE.
 
-- [ ] **12. Find the center of rotation.** Tape the big sheet of paper to a smooth floor. Set the robot on it. Tape the
-  marker pen to the robot, pointing down, at your best guess: halfway between the left and right wheels, and about halfway
-  between the front and rear wheels. Switch the robot on and turn it **slowly, by hand, on the spot** (do not drive it).
-  **You should see:** the pen draws only a dot. That dot is the center of rotation.
-  **If not:** if the pen draws a circle, the point is at the middle of that circle. Move the pen there and try again. Then put
-  a strip of painter's tape on the robot over the dot and write "center of rotation" on it.
+- [x] **12. Find the center of rotation.** Done (2026-11-13): marked on the robot with tape. It is 8.03 in from the back and exactly half way across the width.
 
-- [ ] **13. ★ Measure the four distances from that mark to the edges of the robot.** Use the tape measure, in a straight line, in inches.
-  Write the numbers in the constants file, block `Robot`:
+- [x] **13. ★ Measure the four distances from that mark to the edges of the robot.** Done (2026-11-13), in block `Robot`: `FRONT_EXTENT_IN` 9.77 (the 17.80 in length minus the rear distance, not taped separately), `REAR_EXTENT_IN` 8.03, `LEFT_EXTENT_IN` 8.81 and `RIGHT_EXTENT_IN` 8.81. The sums match the outline (front + rear = `Robot.LENGTH_IN`, left + right = `Robot.WIDTH_IN`), and "BioBuzzRobot" refuses to start at INIT if they ever stop matching. (The Manual TeleOp does not use these numbers.)
 
-  | Constant | Measure from the mark to the... | File starts at |
-  |---|---|---|
-  | `Robot.FRONT_EXTENT_IN` | front edge (the outer edge of the two flat intake wheels) | 9.77 |
-  | `Robot.REAR_EXTENT_IN` | rear edge (the back lip, where the ball leaves) | 8.03 |
-  | `Robot.LEFT_EXTENT_IN` | left edge (the outer face of the left wheels) | 8.81 |
-  | `Robot.RIGHT_EXTENT_IN` | right edge (the outer face of the right wheels) | 8.81 |
+- [x] **14. Measure the whole outline.** Done (2026-11-13): `Robot.LENGTH_IN` 17.80 and `Robot.WIDTH_IN` 17.62 (the drawing says 17.80 and 17.80). The robot fits the 18 in start cube (rule R102) with 0.38 in to spare in width and 0.20 in in length. If you add a part that sticks out, measure again: the Robot Check and the INIT screen of both TeleOps warn "larger than the 18 in start cube" if the robot grows past 18 in.
 
-  The team measured these numbers on 2026-11-13: the robot is 17.80 in long, the center of rotation is 8.03 in from the back, and it is exactly half way across the 17.62 in width, so 8.81 in to each side.
-  Check them once with your tape.
-  Example: you measure 9.8 in to the front, so type `9.8`.
-  The sums must match the size of the robot: front + rear = `Robot.LENGTH_IN` (17.80 in) and left + right = `Robot.WIDTH_IN` (17.62 in).
-  **You should see:** later, at INIT of "BioBuzzRobot", no error.
-  **If not:** if the sums do not match, "BioBuzzRobot" refuses to start at INIT and the message names the two numbers that disagree. (The Manual TeleOp does not use these numbers, so it does not refuse to start for them.)
-  Measure again, or fix the size in step 14.
+- [x] **15. ★ Measure where the ball leaves the robot.** Done (2026-11-13): `Robot.LAUNCH_POINT_FORWARD_IN` -5.38 (behind the center: the drawing's 6.58 does not fit this ramp) and `Robot.LAUNCH_POINT_LEFT_IN` -0.16 (the ball leaves about 0.16 in to the right of the center line). Taping the sideways number once more is optional: it is only about 0.2 degrees of aim at 38 in.
 
-- [ ] **14. Measure the whole outline.** With the robot standing normally, measure the longest length and width in inches.
-  Write them in `Robot.LENGTH_IN` and `Robot.WIDTH_IN` (the team measured 17.80 and 17.62; the drawing says 17.80 and 17.80). The robot is 17.62 x 17.80 in, so it fits in the 18 in start cube (rule R102) with 0.38 in to spare in width and 0.20 in in length. If you add a part that sticks out, measure again: the Robot Check and the INIT screen of both TeleOps warn "larger than the 18 in start cube" if the robot grows past 18 in.
-
-- [ ] **15. ★ Measure where the ball leaves the robot.** The ball leaves the ramp at the back. Tape a measure straight
-  back from the center-of-rotation mark to the point where the ball leaves the ramp. Write it as a **negative** number
-  (behind the center) in `Robot.LAUNCH_POINT_FORWARD_IN`. **File starts at -5.38.** The team measured it on 2026-11-13: at the moment the POLLEN stops touching the flywheel,
-  its back edge is about 1.25 in in front of the back of the robot, so the middle of the 2.8 in ball is 1.25 + 1.4 = 2.65 in in front of the back, which is 8.03 - 2.65 = 5.38 in behind the center of rotation.
-  (The robot drawing said 6.58 in; use the tape, not the drawing.)
-  The ball is not centered left to right. The team measured the middle of the ball about **0.16 in to the right of the center line**, so `Robot.LAUNCH_POINT_LEFT_IN` is `-0.16` (left is positive, right is negative).
-  Recheck it with a tape: from the center line to the middle of the ball at the moment it leaves the flywheel. It is small (about 0.2 degrees of aim at 38 in), but the robot aims with it.
-  **You should see:** a negative number, a little smaller than your rear distance in step 13 (the ball leaves inside the outline), and a sideways number near -0.16.
-  **If not:** measure again. A positive first number means you measured in front of the center.
-
-- [ ] **16. Measure how high the ball leaves.** With the tape from the floor to where the ball leaves the ramp (in
-  inches), write it in `Robot.LAUNCH_HEIGHT_IN`. The team measured 5.975 in (the top edge of the POLLEN is about 7.375 in above the floor when it leaves the flywheel, minus the 1.4 in radius of the ball); the drawing said about 8.71 in. Check the launch angle
-  `Robot.LAUNCH_ANGLE_DEG` (about 68.5 degrees) with a protractor or a phone level app. These two numbers only feed the
-  physics check on the Shooter Tuner screen.
+- [x] **16. Measure how high the ball leaves.** Done (2026-11-13): `Robot.LAUNCH_HEIGHT_IN` 5.975. One small thing is still open: check `Robot.LAUNCH_ANGLE_DEG` (68.5, from the drawing) with a protractor or a phone level app. It only feeds the physics check on the Shooter Tuner screen.
 
 - [ ] **17. Measure the two flat intake wheels** (the discs that lie flat at the front corners). Three numbers, with a ruler, in inches:
   `Robot.INTAKE_REACH_IN` (how far a wheel's front tip sticks out in front of the metal frame; the file says 2.7),
@@ -268,14 +233,9 @@ at its own front distance from that wall (the file's `Robot.FRONT_EXTENT_IN` is 
   **If not:** if they disagree, measure steps 15 and 18 again. If the sum and the tape agree with each other but say something else (for example 38 in), the computed 39.0 in was off: in step 47 change the table row `{39.0, 1200}` to the range your
   tape says. Its speed stays 1200. Check the row with the Shooter Tuner (steps 45 to 47) before you trust the rows next to it.
 
-- [ ] **20. Where the Pinpoint pods are.** The two small tracking wheels ("pods") of the Pinpoint touch the floor. The x pod measures forward
-  and backward motion. The y pod measures sideways motion. With a tape, measure from the center-of-rotation mark to each pod
-  (forward or back, left or right, in inches) and write the four numbers down. You need them in step 25.
-  The team measured them on 2026-11-13. The forward-measuring pod is about 0.42 in to the right of the center line and about 1 in in from the back of the robot. The sideways-measuring pod is about 5.1875 in from the back and about 6.34 in to the right of the center line.
-  The code wants two numbers: `xPodOffset`, how far to the **left** of the center of rotation the forward pod is (0.42 in to the right, so **-0.42**), and `yPodOffset`, how far **forward** of the center of rotation the sideways pod is
-  (it is 5.1875 in from the back and the back is 8.03 in behind the center, so it is 8.03 - 5.1875 = 2.8425 in behind the center, so **-2.8425**). Both are in the Pedro file (`pedro/Constants.java`) already.
+- [x] **20. Where the Pinpoint pods are.** Done (2026-11-13), measured from the center-of-rotation mark: the forward-measuring (x) pod is about 0.42 in to the right of the center line and about 1 in in from the back of the robot; the sideways-measuring (y) pod is about 5.1875 in from the back and about 6.34 in to the right of the center line. In the Pedro file (`pedro/Constants.java`) that is `xPodOffset` **-0.42** (left is positive, so right is negative) and `yPodOffset` **-2.8425** (the back is 8.03 in behind the center, 8.03 - 5.1875 = 2.8425 behind). Steps 25 and 25b compare the tuner with these numbers.
 
-- [ ] **21. Finish the list.** For every ADD number you replaced in steps 13 to 17, change ADD to VERIFY in its comment and delete its name from `PLACEHOLDERS` (see "How to change a number"). Run the code again (step 2).
+- [ ] **21. Finish the list.** Steps 13 to 16 are already out of `PLACEHOLDERS`. For each number of step 17 that is marked ADD (`INTAKE_REACH_IN` and `INTAKE_WHEEL_OFFSET_IN`), change ADD to VERIFY in its comment and delete its name from `PLACEHOLDERS` (see "How to change a number"). Run the code again (step 2).
   **You should see:** the INIT screen of the Manual TeleOp and of "BioBuzzRobot" no longer lists the names you did. (Names that start with `Auto.` are for planning autonomous routes on a computer. Ignore them today.)
   **If not:** a name still listed means it is still in `PLACEHOLDERS`.
 
@@ -294,11 +254,20 @@ Run them in this order: each one needs the one before it to be right.
 - [ ] **23. Mecanum Tuner** (robot on blocks). It asks for the four motor names, then spins each wheel one at a time. Enter
   `frontLeft`, `frontRight`, `backLeft` and `backRight`. After each wheel, say whether it spun **Forward** (the top of the wheel moved toward the front
   of the robot) or **Reversed**. At the end it shows a block of code. Copy only the four `Direction` lines (for example
-  `c.frontLeftDirection.set(...)`) into `drivetrainConfig` in the Pedro file. Pedro uses these directions (so do "BioBuzzRobot", the autonomous programs and the Robot Check). The Manual TeleOp does not: its wheel directions are in `MecanumDrive.init`.
+  `c.frontLeftDirection.set(...)`) into `drivetrainConfig` in the Pedro file. Pedro uses these directions (so do "BioBuzzRobot", the autonomous programs and the Robot Check). The Manual TeleOp does not: its wheel directions are in `MecanumDrive.configureMotors`.
   **You should see:** four lines with FORWARD or REVERSE.
   **If not:** if the wrong wheel spun, a motor is plugged into the wrong port. Fix the cable and start again.
 
-- [ ] **24. Pinpoint Tuner, first half: directions.** Enter the name `pinpoint` and choose your pod type (the code uses the goBILDA 4-bar pod).
+- [ ] **23b. Check that the pods count, and which kind they are ("Pinpoint Live").** TeleOp, group "1 Start here", "Pinpoint Live". Press INIT, wait for "READY", then PLAY.
+  The motors stay off. Push the robot straight **forward** exactly 48 in along a tape measure and stop. Read the screen. Then push it 48 in to the **left** and read it again.
+  **You should see:** the status READY, ticks that go up (or down) as you push, and for ONE of the two pod kinds the inches line reads about 48 (the kind you have).
+  **If not:** a FAULT status, or ticks that stay at 0, means the Pinpoint cannot see that pod: plug its encoder cable into the right Pinpoint port (forward pod = X, sideways pod = Y).
+  The team's pods are **4-bar** pods (the file says so), so the **4-bar** line must read about 48. If it reads much less (for example 32 in), the pod wheels are not turning properly: each pod wheel must touch the floor and be pressed down by its spring, must turn freely, and must not skid.
+  Lift the robot, spin each pod wheel by hand and look for rubbing; set the robot down and check that both wheels are pushed against the floor. Then try again.
+  If both pods count correctly here but the Pedro tests still drive too far, the cause is the speed numbers, not the pods: run the Foresight Tuner (step 26). (The Pedro file still has Pedro's example numbers.)
+  (If the pods were swingarm pods, the "swingarm" line would read 48 and you would set `c.podType` to `goBILDA_SWINGARM_POD`. If neither line reads 48, choose "Custom" in step 24.)
+
+- [ ] **24. Pinpoint Tuner, first half: directions.** Enter the name `pinpoint` and choose your pod type (the kind you found in step 23b; the file starts with the goBILDA 4-bar pod).
   Then push the robot straight **forward** when it asks, and straight to the **left** when it asks.
   The tuner tells you whether each pod must be Forward or Reversed.
 
@@ -350,7 +319,7 @@ Run them in this order: each one needs the one before it to be right.
   Doing only the first turn is not enough: a wrong USB setting can read +90 there and still be wrong everywhere else. If the screen says **IMU FAILED**, the Control Hub's gyro did not start: field-centric drive is off and the robot drives robot-centric only; tell a mentor.
   You can also hold **View** before PLAY (robot facing away from you) to set "forward".
   **If not:** if the heading changes the wrong way or when you tilt the robot, the Control Hub mounting settings are wrong. The team's hub stands on a short edge with the "Control Hub" text facing out to the robot's **left** and the motor / encoder ports on **top**. That is `Hardware.HUB_LOGO_FACING = LEFT` and `Hardware.HUB_USB_FACING = BACKWARD` (the USB ports are on the hub's top edge when the text is upright, so they point toward the back of the robot).
-  If the heading test still fails, try the other directions at right angles to the logo direction for `HUB_USB_FACING` (UP, DOWN, FORWARD), install the code (step 2) and test again; ask a mentor. If the robot goes the wrong way in **robot-centric** mode, or twists or jerks instead of driving straight, one wheel direction is wrong in `MecanumDrive.init`. The Manual TeleOp uses the simple drive in `mechanisms/mecanumdrive/MecanumDrive.java` (no odometry).
+  If the heading test still fails, try the other directions at right angles to the logo direction for `HUB_USB_FACING` (UP, DOWN, FORWARD), install the code (step 2) and test again; ask a mentor. If the robot goes the wrong way in **robot-centric** mode, or twists or jerks instead of driving straight, one wheel direction is wrong in `MecanumDrive.configureMotors`. The Manual TeleOp uses the simple drive in `mechanisms/mecanumdrive/MecanumDrive.java` (no odometry).
   In BioBuzzRobot: it drives with Pedro, so flip `Controls.MANUAL_FORWARD_SIGN`, `MANUAL_STRAFE_SIGN` or `MANUAL_TURN_SIGN` between `1.0` and `-1.0`, one at a time. If a wheel is wrong, redo the Mecanum Tuner (step 23). These settings and the Pedro file do not change the Manual TeleOp.
 
 - [ ] **31. Run the Robot Check again** (step 8) and check that "Drive wheels" and "Pinpoint odometry" pass.
@@ -359,96 +328,104 @@ Run them in this order: each one needs the one before it to be right.
 
 ## Set up the Limelight camera
 
-A **pipeline** is one saved set of detection settings inside the Limelight. The code uses **pipeline 0** and checks that it is selected.
+A **pipeline** is one saved set of detection settings inside the Limelight. The code uses **pipeline 0**: at INIT it switches the camera to it (see step 37).
 
-- [ ] **32. Mount the camera.** Fix it firmly, **facing the back** (the same way as the shooter), not tilted sideways, on a part that does
-  not flex. **Tilt it up** by 30 to 40 degrees: the tags are 36 to 50 in above the floor and the Limelight 3A sees only 42 degrees up and down.
-  The team's camera is mounted **upside down** and tilted about 40 degrees up (step 36b says what that changes).
-  Connect it with a USB-C cable to the Control Hub's **blue** USB 3 port, with strain relief at both ends.
-  **You should see:** the Limelight's light, about 20 s after the robot is switched on.
-  **If not:** a different cable or port. The blue USB 3 port is the right one.
+- [x] **32. Mount the camera.** Done: it faces the back (the same way as the shooter), hangs **upside down** and is tilted about 40 degrees up, on the Control Hub's **blue** USB 3 port (step 36b says what upside down changes). If the camera ever shows no green light about 20 s after power-on, check the cable and that it is in the blue port.
 
-- [ ] **33. ★ Measure the camera** from the center-of-rotation mark, and write the numbers in the block `Vision`:
+- [x] **33. ★ Measure the camera.** Done (2026-11-13), block `Vision`: `CAMERA_FORWARD_IN` -3.655 (the lens is 4.375 in in front of the back, so 8.03 - 4.375 behind the center), `CAMERA_LEFT_IN` 0.0, `CAMERA_HEIGHT_IN` 14.25 and `CAMERA_PITCH_UP_DEG` 40.0. Step 43 checks them against a tape.
 
-  | Constant | What to measure | File starts at |
-  |---|---|---|
-  | `Vision.CAMERA_FORWARD_IN` | lens position, forward is positive. The camera is behind the center, so the number is negative | -3.655 |
-  | `Vision.CAMERA_LEFT_IN` | sideways offset, left is positive | 0.0 |
-  | `Vision.CAMERA_HEIGHT_IN` | lens height above the floor | 14.25 |
-  | `Vision.CAMERA_PITCH_UP_DEG` | tilt above level (use a phone level app) | 40.0 |
-
-  The team measured these on 2026-11-13: the middle of the lens is centered left to right, about 14.25 in above the floor and about 4.375 in in front of the back of the robot, which is 8.03 - 4.375 = 3.655 in behind the center of rotation. The tilt is about 40 degrees up from level.
-  Example: the lens is 5.5 in behind the mark, so type `-5.5`.
-
-- [ ] **34. Name it in the robot configuration.** Configure Robot, scan for devices, and rename the Limelight `limelight` (it appears as a USB device). Save and activate.
+- [ ] **34. Check the Limelight is in the robot configuration.** If the configuration from step 4 already has `limelight`, tick this box and go on. If not: Configure Robot, scan for devices. The Limelight appears when you scan (it may be listed under Ethernet devices); rename it `limelight`. Save and activate.
   **You should see:** the name `limelight` in the configuration.
 
-- [ ] **35. Open the Limelight settings page.** Connect the laptop to the Limelight (USB) and open `http://limelight.local:5801` (or `http://172.28.0.1:5801`).
+- [ ] **35. Open the Limelight settings page.** The Limelight 3A has only **one** USB-C port, and that port is also its cable to the Control Hub. So unplug the camera from the Control Hub and plug it into the laptop (the laptop gives it power). Wait 20 s. Then open the page:
+  Windows laptop: `http://172.28.0.1:5801`. Mac or Linux laptop: `http://172.29.0.1:5801`. (`http://limelight.local:5801` may also work.)
+  If none of them opens, use the **Limelight Hardware Manager** app: scan, then double-click the camera.
+  When steps 36 and 37 are done, plug the camera back into the Control Hub's **blue** USB 3 port and wait 20 s.
   **You should see:** the Limelight web page with the camera picture.
-  **If not:** wait 20 s after power-on and try the second address.
+  **If not:** wait 20 s after plugging it in and try the other address. Try another USB-C cable.
 
-- [ ] **36. Set up pipeline 0** exactly like this:
+- [ ] **36. Set up pipeline 0** exactly like this. **New or reset camera: upload the team's file first (step 37), then check every row below. Camera already set up: skip the upload.** The team's pipeline 0 was set up from its saved file, so on the team's camera look at the rows once, then set the ID filter (the file's is empty) and do the exposure routine.
 
   | Tab | Setting | Value |
   |---|---|---|
   | Input | Pipeline type | Fiducial Markers |
   | Input | Resolution | 1280x960 (640x480 only if the frame rate is too low) |
+  | Input | Stream Orientation | **Upside-down** (the camera is mounted upside down: step 36b) |
   | Input | Black level | 0 |
   | Input | Sensor gain | start at 15 |
-  | Standard | Family | AprilTag Classic 36h11 (the code expects the name `36H11C`) |
+  | Standard | Family | AprilTag Classic 36h11 (the Diagnostic's tag line shows each tag's family and says when it is not `36H11C`, so a wrong family is easy to see) |
   | Standard | Marker size | **82.55 mm** (3.25 in). The default is 101.6 mm, so you MUST change it |
-  | Standard | ID filter | 30, 31, 32 ... 45 |
+  | Standard | ID filter | type exactly `30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45` (the team's file has an EMPTY filter: step 37) |
   | Standard | Detector downscale | 2 (try 1 if the range is short) |
   | Standard | Crop / area | none; keep the minimum area at its lowest |
   | Advanced | **Full 3D** | **ON** (without it the robot gets angles but no distances) |
 
-  **Exposure:** start low. Raise it until a cluster of 4 tags is detected solidly from the shooting distance. Then drive and turn the robot, lower it until detection
-  starts to fail, and back off a little. The camera pose on the Advanced tab is not used by the code. Leave it at zero.
+  **Exposure:** the team's file has an exposure of **1400**. Start there. Then do the field routine: raise it until a cluster of 4 tags is detected solidly from the shooting distance. Then drive and turn the robot, lower it until detection
+  starts to fail, and back off a little. Write the final value here: ____. The camera pose on the Advanced tab is not used by the code. Leave it at zero.
   **You should see:** a green box around each HIVE tag in the picture.
 
 - [ ] **36b. The camera is mounted upside down.** The team's Limelight hangs upside down (the lens is centered and about 14.25 in above the floor, tilted about 40 degrees up). Two things follow.
   (a) **The picture.** In the Limelight web page open pipeline 0, tab **Input**, and set **Stream Orientation** to **Upside-down** (the other choices are 90 degrees clockwise, 90 degrees counter-clockwise and the two mirrors).
   This only turns the picture you see in the browser, so the HIVE looks the right way up and you can aim and check it. The Limelight's own documents say it does **NOT** change `tx`, `ty` or any other number the camera sends:
   those still come from the upside-down sensor. (Older Limelight software had a "camera orientation" setting that did; it was removed in 2024 and the documents tell teams to flip the numbers themselves in code.)
-  (b) **The numbers.** Because the sensor is upside down, `tx` (left and right) and `ty` (up and down) come out backwards: an upside-down camera flips **both**. The code has two switches for it, `Vision.TX_POSITIVE_IS_RIGHT` and `Vision.TY_POSITIVE_IS_UP`.
-  Do the three-move test (step 41). If `tx` or `ty` is backwards, flip **both** switches together (change `true` to `false`), install the code (step 2) and test again.
+  (b) **The numbers.** The Limelight does **not** turn `tx`, `ty` or the 3D position the right way up for you. They still come from the upside-down sensor, so left and right and up and down are backwards. So the code ships with `Vision.CAMERA_RESULTS_ROLLED_180 = true`.
+  That one switch turns `tx`, `ty` **and** the sideways and up-down parts of the 3D position around together. The three-move test (step 41) confirms it: if `tx` and `ty` turn out to be already correct without it (with the switch on, both are backwards), set the switch to `false`.
+  Do **not** flip `Vision.TX_POSITIVE_IS_RIGHT` and `Vision.TY_POSITIVE_IS_UP` instead: they change the two angles only and would leave the 3D position backwards. (Those two switches are for a camera where only **one** angle is backwards.)
+  If you change a switch, install the code (step 2) and test again.
   **You should see:** the picture the right way up in the browser; after the test, `tx` goes up when the tag moves to the right of the picture and `ty` goes down when you lift the back of the robot.
-  **If not:** if the implied position of step 43 is mirrored left to right or up and down even after the three-move test passes, tell a mentor: the 3D numbers of the camera may need the same flip (`Vision.CAMERA_SPACE_CONVENTION`).
+  **If not:** if the implied position of step 43 is mirrored left to right or up and down even after the three-move test passes, tell a mentor: the 3D numbers of the camera may use the other axis order (`Vision.CAMERA_SPACE_CONVENTION`; flip it only if the last number of the "Raw" line is not the distance).
   **Run the Limelight Diagnostic again after this step** (steps 39 to 43).
 
-- [ ] **37. Back up the pipeline.** Use the download button next to the pipeline name, or run this on the laptop:
-  `curl "http://limelight.local:5807/pipeline-atindex?index=0" -o pipeline0.json`
-  Keep the file in the folder `docs/limelight/` of this project. New camera firmware erases pipelines. The code never uploads a pipeline: it only checks that pipeline 0 is selected.
+- [ ] **37. Upload the team's pipeline, and back it up.** The team's exported pipeline is in the project: `docs/limelight/AprilTagsFTC_pipeline0.vpr` (tag family 36h11, marker size 82.55 mm, Full 3D on, detector downscale 2, stream orientation set to Upside-down, exposure 1400, pipeline type `pipe_fiducial`). New camera firmware erases pipelines, so keep this file safe.
+  **To put it on a camera** (new or reset camera): on the Limelight page select pipeline 0, then click the **upload** button next to the pipeline name (the one next to the download button) and pick `docs/limelight/AprilTagsFTC_pipeline0.vpr`. Then check that the picture is the right way up (the file's stream orientation is already set) and note the exposure.
+  **One thing to set by hand.** The file has an **EMPTY** ID filter, so the camera would accept every tag. After the upload, type exactly this into the ID filter: `30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45`. Then download the pipeline again over the file (the download button next to the pipeline name), so the copy in the project has the filter too.
+  **Backup by command.** In PowerShell, in the project folder, run:
+  `curl.exe "http://limelight.local:5807/pipeline-atindex?index=0" -o docs/limelight/AprilTagsFTC_pipeline0.vpr`
+  (In PowerShell `curl` is an alias for another command, so type `curl.exe`.) If `limelight.local` does not open, use the camera's IP address instead.
+  How well the camera sees the tags depends on the room lighting, so **redo the exposure routine of step 36 under the field's lights**.
+  The code switches the camera to pipeline 0 at INIT (and retries until the camera accepts it) and never uploads a pipeline. It does **not** check that slot 0 holds an AprilTag pipeline, so look at `type=` in the Diagnostic's Limelight line (step 39): it must be an AprilTag type (the file says `pipe_fiducial`).
 
 - [ ] **38. Put the robot on the start place** (for the Limelight Diagnostic). For the RED alliance: front touching the audience wall, the robot centered on tile C1 (the third tile
   from the red wall, in the row along the audience wall), in line with the HIVE. For BLUE: the same place turned half a turn around the field center, with the front touching the wall opposite
   the audience wall, in tile D6. (The code calls this the default start pose.)
 
-- [ ] **39. Run "Limelight Diagnostic".** TeleOp, group "AutoShoot". Press INIT. Choose the alliance with D-pad left (red) or D-pad right (blue). Wait until the "Limelight" line shows the camera running.
+- [ ] **39. Run "Limelight Diagnostic".** TeleOp, group "AutoShoot". Press INIT. Choose the alliance with D-pad left (red) or D-pad right (blue). Wait until the "Limelight" line shows the camera running. That line looks like this: `connected=true pipeline=0 type=... fps=.. temp=..C cpu=..%`.
   Press PLAY. The robot does not drive. **A frame** is one result from the camera. A **tag** is one AprilTag. A **cluster** is the four tags of one HIVE cell.
   **You should see:** a "Frame" line with `OK`, and a line for every tag it sees.
   **If not:** see "If something goes wrong", the camera rows.
+  **If the Frame line says `NO_RESULT` or `STALLED`:** look at the "Frame clock" line under it (the camera's `ts`, the hub clock and which one the code uses) and tell the programmers what it says.
 
 - [ ] **40. Frame and tag checks.** (a) The Frame line says `OK`, `new=true` flickers on and off, and `tags` is more than 0. If `tags` is 0: check the pipeline, exposure and pitch, and that the camera can see the HIVE tags.
   (b) The tag numbers are 30 to 45, in the right group: red audience side 34-37, red far side 30-33, blue audience side 38-41, blue far side 42-45.
   (c) If a tag line says "no 3D", Full 3D is off (step 36).
+  (d) The tag line shows the tag's family. If it says the family is not `36H11C`, fix the Family row of step 36.
 
-- [ ] **41. The three-move test.** This takes one minute and shows the camera's directions are right. The camera looks out of the BACK, so the picture's **right** side is the robot's **left**.
+- [ ] **41. The three-move test.** This takes a few minutes and shows the camera's directions are right. **Do it with `Vision.CAMERA_RESULTS_ROLLED_180` set the way the code ships it** (the Diagnostic's "Vision switches" line shows which switches are on). The camera looks out of the BACK, so the picture's **right** side is the robot's **left**.
   Hold the robot (by hand) and point the camera straight at a tag. Look at the tag's line on the screen (`tx`, `ty` in degrees: `tx` is how far right of the middle of the picture, `ty` how far above).
-  1. **Distance.** Hold the lens about **24 in** from the tag (use the tape). One of the three numbers on the "Raw" line is about 24: it must be the **last** one (the distance straight out of the lens).
-  2. **Sideways.** Slide the robot about 6 in to **its right**. The tag moves toward the right of the picture, so `tx` goes **up**, and the `left` number of the cluster **grows**.
-     Slide the robot about 6 in to **its left** instead: `tx` goes **down**, and the cluster's `left` number **shrinks**.
+  1. **Distance** (hold the robot at 24 in for this move only). Hold the lens about **24 in** from the tag (use the tape). One of the three numbers on the "Raw" line is about 24: it must be the **last** one (the distance straight out of the lens).
+     At 24 in the height vote says DOWN and there may be no cluster `centre` line. That is normal here, so do not worry about it.
+  2. **Sideways.** Now put the robot on the start place of step 38, where the cluster reads UP about 58 in away, and do moves 2 and 3 there. Slide the robot about 6 in to **its right**. The tag moves toward the right of the picture, so `tx` goes **up**, and the `left` number of the cluster's `centre` line **grows**.
+     Slide the robot about 6 in to **its left** instead: `tx` goes **down**, and the `left` number **shrinks**.
+     If there is no `centre` line, watch the `left=` value on a tag's own line instead. It also grows when the robot moves right.
   3. **Up and down.** Lift the back of the robot (the camera end) a few inches with a block. The tag sinks in the picture, so `ty` goes **down**. Lower it: `ty` goes up.
+  **A shortcut: the Raw line.** The "Raw" numbers are exactly what the camera sends, before the code changes anything. Slide the robot to its right: if the first Raw number (x) **falls**, and when you lift the back the second Raw number (y) **falls**, then the numbers come from the upside-down sensor and the switch must be `true`. If x and y both **rise** instead, the Limelight already turned them and the switch must be `false`. (This works when the last Raw number is the distance, as in move 1.)
   **You should see:** all three moves behave as written.
-  **If not:** do not change anything yet. Ask a mentor: the settings are `Vision.CAMERA_SPACE_CONVENTION`, `Vision.TX_POSITIVE_IS_RIGHT` and `Vision.TY_POSITIVE_IS_UP`.
-  The camera is upside down (step 36b), so `tx` and `ty` are probably BOTH backwards: flip `Vision.TX_POSITIVE_IS_RIGHT` and `Vision.TY_POSITIVE_IS_UP` **together** and run the test again.
+  **If not:** the camera is upside down (step 36b). Look at what the two angles do.
+  * `tx` **and** `ty` are both backwards (moves 2 and 3 are both the other way round; the cluster's `left` number usually goes the wrong way too): change `Vision.CAMERA_RESULTS_ROLLED_180` the other way. If it is already `true`, set it to `false` (the Limelight had already turned the numbers). If it is `false`, set it to `true`. This one switch fixes the angles **and** the 3D position together. Install the code (step 2) and run the test again.
+  * Only **one** of them is backwards: flip that one single switch (`Vision.TX_POSITIVE_IS_RIGHT` or `Vision.TY_POSITIVE_IS_UP`) instead.
+  * `tx` and `ty` are fine, but the cluster's `left` number goes the wrong way: ask a mentor.
+  * The **distance** move (1) is wrong: ask a mentor. The setting is `Vision.CAMERA_SPACE_CONVENTION`: flip it only if the last number of the Raw line is not the distance.
 
 - [ ] **42. UP or DOWN.** For the cell that is tipped up toward the robot, the screen must say `UP`. At the start of a match the RED audience-side cell is UP, and the BLUE far-side cell is UP.
   **You should see:** "CLUSTER ... UP  tags=4".
-  **If not:** `DOWN` or `UNKNOWN` means the camera is not upright, or step 41 is not right.
+  **If not:**
+  * `DOWN` or `UNKNOWN`: the camera is not upright, or step 41 is not right. Do the three-move test again. Also check where the robot stands: from very close (about 24 in) the height vote says DOWN, so use the start place of step 38.
+  * No `CLUSTER` line at all, although tag lines show: the Diagnostic only shows the HIVE of the alliance you chose at INIT. Press D-pad left (red) or D-pad right (blue) at INIT, and check the tag numbers (see the row "tags are detected but no cluster line appears" in [If something goes wrong](#if-something-goes-wrong)).
+  * `UP`, but no `centre`, `range` or `IMPLIED` lines: Full 3D is off, or one of the tags has no 3D position (a tag line says "no 3D"). Fix step 36.
 
-- [ ] **43. Implied position and range.** Find the line "IMPLIED robot position ... error vs stated: dx= dy=". It should be within about **1 in**. Then hold the robot at 38, 59 and 79 in from a cluster
-  and compare the "range to aim point" with the tape.
+- [ ] **43. Implied position and range.** Find the line "IMPLIED robot position ... error vs stated: dx= dy=". It should be within about **1 in**.
+  **What is the range?** It is the distance from the **ball exit** to the aim point (read "The range" in [Build the shot table](#build-the-shot-table)). To measure it: hold the tape level with the floor from the ball exit to the **foot line** of the HIVE frame at the end you shoot into, then **add 3 in**.
+  Then hold the robot at a range of 38, 59 and 79 in from a cluster (measured that way) and compare the "range to aim point" with the tape.
   **You should see:** errors of about 1 in or less.
   **If not:** correct `Vision.CAMERA_FORWARD_IN`, `CAMERA_LEFT_IN`, `CAMERA_HEIGHT_IN` and `CAMERA_PITCH_UP_DEG` until they agree. A height error shows as a range error. A pitch error shows as
   a range error that grows with distance.
@@ -456,6 +433,23 @@ A **pipeline** is one saved set of detection settings inside the Limelight. The 
 - [ ] **44. Tidy up.** The four camera numbers are the team's measurements, so they are already out of `PLACEHOLDERS`. If you changed one, keep its marker VERIFY. Run the code again (step 2).
   **After step 36b, run the Limelight Diagnostic once more** (steps 39 to 43): the picture's orientation changes what the camera sees, so check the frame, the three-move test and the implied position again.
   The camera also corrects the robot's position when the Pinpoint drifts. That is **off** (`Vision.POSE_CORRECTION_ENABLED` is `false`) until you have checked the mount (step 59).
+
+### Limelight go / no-go (before the field test)
+
+Tick each box. If one fails, use the step in brackets.
+
+- [ ] The configuration contains the Limelight renamed `limelight` (step 34). At INIT the Diagnostic's Limelight line says `connected=true pipeline=0` with an AprilTag type (the file says `pipe_fiducial`) and an fps above 0 (about 20 is normal at 1280x960 with downscale 2; a much lower number, or a Frame line of `STALE`, means go back to downscale 2 or to 640x480).
+- [ ] Pipeline 0 is the AprilTag pipeline of `docs/limelight/AprilTagsFTC_pipeline0.vpr`, with the ID filter set to `30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45` (step 37) and Full 3D on (step 36).
+- [ ] The marker size is 82.55 mm and the Stream Orientation is Upside-down (step 36).
+- [ ] The Diagnostic's Frame line says `OK`, `new=true` flickers and `tags` is more than 0 from the shooting spot (step 40).
+- [ ] Point the camera at a blank wall: the Frame line must still say `OK`, with `new=true` flickering (no tags is a healthy answer, not an error).
+- [ ] If the Frame line says `NO_RESULT` or `STALLED` at any time, look at the "Frame clock" line under it and write down what it says (step 39).
+- [ ] The three-move test passes (step 41), with `Vision.CAMERA_RESULTS_ROLLED_180` set as the test says.
+- [ ] The cell that is tipped up toward the robot says `UP` (step 42), and the implied position agrees with the stated pose within about 1 in (step 43).
+- [ ] `Vision.POSE_CORRECTION_ENABLED` is still `false` (the camera does not move the robot's position until step 59).
+- [ ] `AutoShoot.REQUIRE_HIVE_CONFIRMATION` is still `true` (the robot never shoots at a cell the camera has not seen UP).
+- [ ] You did not update the Limelight software before the field test. (If you did, upload the pipeline again: step 37.)
+- [ ] You wrote down the exposure you used: ____.
 
 ## Build the shot table
 
@@ -515,7 +509,7 @@ Gamepad 1 drives. Gamepad 2 (if you have one) can also press the shooter, intake
 
 ### TeleOp: "Manual TeleOp" (use this at competition)
 
-You aim and shoot by hand. Nothing automatic runs: no camera, no odometry. It needs only the drive motors, the shooter and the intake.
+You aim and shoot by hand. Nothing automatic runs: no camera, no odometry. It needs only the drive motors, the shooter, the intake and the Control Hub's built-in gyro (the `imu`, for field-centric drive).
 Pick TeleOp, group "0 Competition", "Manual TeleOp". A second gamepad (gamepad 2), if you have one, can press the shooter, intake, reverse and shooting-speed
 buttons too, so one person can drive while another shoots.
 
@@ -525,7 +519,7 @@ buttons too, so one person can drive while another shoots.
 |---|---|---|
 | Left stick | **Field-centric drive** (the default): stick up always drives the robot **away from you**, stick right always to **your right**, however the robot is turned. In robot-centric mode (press Y) the directions are the robot's own. | `Manual.FIELD_CENTRIC_START`; the simple drive in `MecanumDrive` |
 | Right stick | Left and right: turn (right = clockwise). | the simple drive in `MecanumDrive` |
-| **Right trigger (RT)** | **Hold: SHOOT.** The flywheel spins up and the feeder pushes POLLEN in as soon as the flywheel is fast enough (about 80% of the shooting speed: 950 ticks per second at the normal 1200): both from this one button. **Let go and the flywheel brakes to a stop at once** and the feeder stops. | `Controls.TRIGGER_THRESHOLD`, `Shooter.MANUAL_TARGET_TPS` (1200), `Shooter.MANUAL_MIN_TPS` (950), `Shooter.FLYWHEEL_BRAKE_ON_STOP` (true) |
+| **Right trigger (RT)** | **Hold: SHOOT.** The flywheel spins up and the feeder pushes POLLEN in as soon as the flywheel is fast enough (about 80% of the shooting speed: 950 ticks per second at the normal 1200): both from this one button. **Let go and the flywheel brakes to a stop at once** and the feeder stops. | `Controls.TRIGGER_THRESHOLD`, `Shooter.MANUAL_TARGET_TPS` (1200), `Shooter.MANUAL_MIN_TPS` (950: keep it about 80 percent of the target), `Shooter.FLYWHEEL_BRAKE_ON_STOP` (true) |
 | **Left trigger (LT)** | **Hold: INTAKE.** The front roller and both corner servos (the "feelers") pull POLLEN in. It never runs while you shoot or clear a jam (the robot may hold at most 4 POLLEN). | `Controls.TRIGGER_THRESHOLD` |
 | Left bumper (LB) | **Hold: slow mode.** Driving and turning at about a third of the speed, for careful aiming. | `Manual.SLOW_MODE_BUTTON`, `Manual.SLOW_MODE_SCALE` |
 | D-pad up, D-pad down | **Press:** the shooting speed one step faster or slower (25 ticks per second each; 800 to 1600). The screen shows the speed. | `Manual.SPEED_UP_BUTTON`, `SPEED_DOWN_BUTTON`, `SPEED_STEP_TPS`, `SPEED_MIN_TPS`, `SPEED_MAX_TPS` |
@@ -733,29 +727,50 @@ With the front touching the wall, the center of rotation is `Robot.FRONT_EXTENT_
 |---|---|
 | A TeleOp refuses to start at INIT, with "BioBuzzConstants has errors" | The message names the constant. Fix that number (for example front + rear distance must equal the robot length: that one stops "BioBuzzRobot" only). The Manual TeleOp refuses to start only for errors in the settings it uses, the manual controls. |
 | The Driver Station does not list the OpModes | Run step 2 again. |
-| The robot drives the wrong way: stick forward, robot goes back (or slides or turns the wrong way) | In BioBuzzRobot: flip `Controls.MANUAL_FORWARD_SIGN`, `MANUAL_STRAFE_SIGN` or `MANUAL_TURN_SIGN` between `1.0` and `-1.0`, one at a time. In the Manual TeleOp: ask a mentor. The wheel directions are in `MecanumDrive.init` and the stick signs are in the `drive.drive(...)` line of `ManualTeleOp.java`. |
-| The robot twists or jerks instead of driving straight, or the Robot Check says a wheel went backward | A wheel direction is wrong. In BioBuzzRobot: redo the Mecanum Tuner (step 23): the four `Direction` lines in `drivetrainConfig` in the Pedro file. In the Manual TeleOp: ask a mentor (its wheel directions are in `MecanumDrive.init`). Run the Robot Check again. |
+| The robot drives the wrong way: stick forward, robot goes back (or slides or turns the wrong way) | In BioBuzzRobot: flip `Controls.MANUAL_FORWARD_SIGN`, `MANUAL_STRAFE_SIGN` or `MANUAL_TURN_SIGN` between `1.0` and `-1.0`, one at a time. In the Manual TeleOp there are no stick-sign settings: ask a mentor. Its wheel directions are in `MecanumDrive.configureMotors`. |
+| The robot twists or jerks instead of driving straight, or the Robot Check says a wheel went backward | A wheel direction is wrong. In BioBuzzRobot: redo the Mecanum Tuner (step 23): the four `Direction` lines in `drivetrainConfig` in the Pedro file. In the Manual TeleOp: ask a mentor (its wheel directions are in `MecanumDrive.configureMotors`). Run the Robot Check again. |
 | The Pedro tuner page does not open | The laptop must be on the Robot Controller's Wi-Fi, and the Driver Station must stay connected. Try `http://192.168.43.1:10158` again. |
 | BioBuzzRobot says "LEGACY drive" | Pedro or the Pinpoint did not start. Check the name `pinpoint`, the cable, and the Robot Check Pinpoint check. (The Manual TeleOp always uses the simple drive and does not use Pedro or the Pinpoint.) |
-| The camera is not seen: "NO Limelight", or the status is `NOT_CONNECTED`, `NO_RESULT`, `STALE`, `STALLED` or `WRONG_PIPELINE` | Check the USB cable in the blue port. Wait 20 s after power-on. The configuration name must be exactly `limelight`. Pipeline 0 must be the AprilTag pipeline (step 36). Open the Limelight page (step 35). |
-| The camera sees no tags | Check pitch, exposure, marker size 82.55 mm and Full 3D (step 36). Is the HIVE in view from this spot? |
+| The camera is not seen: "NO Limelight", or the status is `NOT_CONNECTED`, `NO_RESULT`, `STALE`, `STALLED` or `WRONG_PIPELINE` | Check the USB cable in the blue port. Wait 20 s after power-on. The configuration name must be exactly `limelight`. Pipeline 0 must be the AprilTag pipeline (upload the team's file, step 37, and check step 36). Open the Limelight page (step 35). |
+| The camera sees no tags | Check pitch, exposure (redo it under the field's lights, step 36), marker size 82.55 mm, the ID filter (step 37) and Full 3D (step 36). Is the HIVE in view from this spot? |
 | The flywheel never gets to speed (`FLYWHEEL_NOT_AT_SPEED`, `SPINUP_TIMEOUT`) | Use a fresh battery. The target must be below what the motor can do (about 2800 ticks per second). Check the flywheel cable and encoder (Robot Check, flywheel). `Shooter.FLYWHEEL_PIDF_P` (40) and `FLYWHEEL_PIDF_F` (12.5) are goBILDA's starting numbers. `Shooter.AT_SPEED_BELOW_FRAC`, `AT_SPEED_ABOVE_FRAC`, `AT_SPEED_RISE_SEC` widen the "at speed" window. |
 | The robot will not shoot | Read the `Waiting:` or `Stopped:` line and use the tables in "Try auto-shoot". |
 | A POLLEN is **jammed** in the indexer or the flywheel | In the Manual TeleOp: **hold the right bumper** (the indexer runs slowly backward) or **hold B** (the flywheel runs slowly backward). They stop when you let go, and the flywheel brakes. In "BioBuzzRobot", let go of D-pad up first (it can start the auto-score again). A POLLEN stuck in the front: hold **A** (roller) or **X** (corner servos). If it will not free, switch the robot off, then free it by hand with a mentor. The jam speeds are `Shooter.FEEDER_REVERSE_POWER` and `Shooter.FLYWHEEL_UNJAM_POWER` (0.15 each). Raise one a little at a time. The TeleOp refuses numbers above 0.5 (`Controls.UNJAM_MAX_POWER`). |
-| Every shot at one distance is high or short | Change that row of `Shooter.SHOT_TABLE`: a lower speed for high, a higher speed for short. |
+| Every shot at one distance is high or short | In BioBuzzRobot: change that row of `Shooter.SHOT_TABLE` (a lower speed for high, a higher speed for short). In the Manual TeleOp: press D-pad up or down until it scores, write the speed down, and after the match set `Shooter.MANUAL_TARGET_TPS` to it and `Shooter.MANUAL_MIN_TPS` to about 80 percent of it. |
 | Shots are wrong only beyond some distance | Add table rows out to that distance. |
 | Every shot lands to one side | `Robot.LAUNCH_POINT_LEFT_IN`: is the ball exit really on the center line? |
 | The volley ends with 3 or fewer although 4 were fed | `Shooter.SHOT_DIP_FRAC` is too big (shallow dips not seen), or raise `Shooter.EMPTY_AFTER_LAST_SHOT_SEC`. |
 | It counts shots that did not happen | `Shooter.SHOT_DIP_FRAC` too small, or raise `Shooter.SHOT_REFRACTORY_SEC`. |
 | It feeds two POLLEN at once, or jams | Change `Shooter.FEEDER_FORWARD_POWER`. Use `Shooter.FEED_MODE` = `GATED_PER_BALL` and check `Shooter.FEED_SECONDS_PER_SHOT`. |
 | The feeder runs the wrong way | Set `Shooter.FEEDER_INVERTED` to `true`. |
-| The robot creeps when you let go of the sticks | Raise `Controls.STICK_DEADBAND` a little. |
+| The robot creeps when you let go of the sticks | In BioBuzzRobot: raise `Controls.STICK_DEADBAND` a little. The Manual TeleOp has no deadband setting: ask a mentor. |
 | One shot, then a long pause | Lower `Shooter.AT_SPEED_RISE_SEC`, or raise `Shooter.AT_SPEED_BELOW_FRAC` a little. |
 | It goes to the wrong side after a tip | Press D-pad down. If it happens often, check the camera steps. Settings: `Vision.HIVE_CONFIRM_FRAMES`, `HIVE_CONFIRM_SEC`, `HIVE_LOST_SEC`. |
 | It switches sides in the middle of a volley when nothing tipped | Raise `Vision.HIVE_LOST_SEC` (the tags were blocked for a moment). |
 | It swings wide near the wall or the HIVE | Lower `AutoShoot.KEEPOUT_MARGIN_IN` or `WALL_CLEARANCE_IN`. Check the robot size numbers. |
-| The camera says DOWN for the up cell | Step 41, and step 36b: the camera is upside down, so the signs of `tx` and `ty` may need flipping together. |
+| The camera says DOWN for the up cell | Do the three-move test (step 41). The camera is upside down (step 36b): if `tx` **and** `ty` are both backwards, set `Vision.CAMERA_RESULTS_ROLLED_180` the other way (`true` to `false`, or `false` to `true`). Do **not** flip the two single switches instead. (From very close, about 24 in, DOWN is normal: use the start place of step 38.) |
+| Tags are detected but no cluster line appears in the Limelight Diagnostic | The Diagnostic only shows the HIVE of the alliance you chose at INIT (D-pad left = RED, D-pad right = BLUE). RED reads tags 30 to 37 (audience side 34 to 37, far side 30 to 33). BLUE reads tags 38 to 45 (audience side 38 to 41, far side 42 to 45). Check that the tag numbers on the tag lines belong to your alliance. Check that the whole cluster of four tags is in view. Check the marker size (82.55 mm) and Full 3D (step 36): without Full 3D there is no `centre` line. |
+| In the Pedro tuners or tests the robot drives much farther than 48 in (or the tuner prints offsets of exactly 0) | The Pinpoint is not measuring the real distance. Run "Pinpoint Live" (step 23b): a FAULT status or zero ticks means a pod cable or port. The team's pods are 4-bar pods, so a distance of 32 in for a real 48 in means a pod wheel is not pressed on the floor or does not turn freely (step 23b), not a wrong pod kind. |
 | The position slowly drifts | Put the robot on the start place and hold View for 0.6 s. After step 43, try drift correction (step 59). |
+
+## Reference: the robot configuration
+
+The robot configuration was made on the Control Hub on 2026-11-13 and the stable code works with it (step 4). Keep this table for the day a configuration is lost (a new Control Hub, a reset, or only "Rookie Team" in the list). On the Driver Station open the three-dot menu, then Configure Robot, and make one entry for each part in the table. **The names must be exactly as written, capital letters included.** **The port must also match the real wiring:** each part has to be set on the same motor, servo or I2C port it is plugged into on the Control Hub. A part set on the wrong port shows up as a dead part, or, for the Pinpoint, as the error "Error communicating with I2C device(s) 'pinpoint'". The Pinpoint with the odometry pods is on I2C **bus 3**; if its cable moves, change the bus here too.
+
+| Name | Part | Type |
+|---|---|---|
+| `frontLeft`, `backLeft`, `frontRight`, `backRight` | the four wheel motors | motor |
+| `pinpoint` | goBILDA Pinpoint (position computer) | I2C device |
+| `flywheel` | the flywheel at the back | motor |
+| `feeder` | the feeder at the back | continuous-rotation servo |
+| `intakeMotor` | the front roller | motor |
+| `servoLeft`, `servoRight` | the two corner intake servos | continuous-rotation servo |
+| `limelight` | the Limelight 3A camera | it appears when you scan (it may be listed under Ethernet devices); rename it `limelight` |
+| `imu` | the Control Hub's built-in gyro; the Manual TeleOp's drive needs this name | built in |
+
+These are `BioBuzzConstants.Hardware`. A **continuous-rotation servo** spins like a motor instead of turning to an angle. Save the configuration and make it the active one.
+**You should see:** the configuration name on the Driver Station main screen.
+**If not:** a name that is wrong by one letter is the usual reason. Check the capital letters.
 
 ## How it works, in ten lines
 

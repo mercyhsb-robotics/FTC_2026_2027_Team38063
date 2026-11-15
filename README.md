@@ -3,6 +3,8 @@
 Code for our goBILDA StarterBot (converted to mecanum) for the FIRST Tech Challenge game **BIOBUZZ**.
 Built on the FTC SDK 12.0, Pedro Pathing 3.x (goBILDA Pinpoint odometry) and a Limelight 3A.
 
+**Which build is this?** `main` is the competition build (manual controls). This branch is `main` plus field-centric drive and the Limelight fixes; neither is tested on the robot yet.
+
 The headline feature (in the **BioBuzzRobot** OpMode): **hold one button and the robot drives to the closest feasible scoring pose for whichever
 cell of your HIVE is tipped up, aligns on the AprilTags, and shoots every POLLEN it is holding.** It works for
 both alliances and both sides of the HIVE.
@@ -14,10 +16,10 @@ connect, check, measure, tune, set up the camera, build the shot table, try auto
 
 | | |
 |---|---|
-| Drive | goBILDA mecanum, outline 17.80 × 17.62 in (length × width, measured) (its center of rotation is not the middle of the outline: about 9.77 in behind the front edge until you measure it, see `docs/START_HERE.md`), 104 mm wheels, Pinpoint odometry |
+| Drive | goBILDA mecanum, outline 17.80 × 17.62 in (length × width, measured) (its center of rotation is not the middle of the outline: measured: 9.77 in behind the front edge and 8.03 in from the back, see `docs/START_HERE.md`), 104 mm wheels, Pinpoint odometry |
 | Intake | front: roller + two corner-pulling servos |
 | Shooter | back: one flywheel (1:1 Yellow Jacket) and a feeder "windmill" servo, fixed launch angle |
-| Camera | Limelight 3A on top, facing the back with the shooter |
+| Camera | Limelight 3A on top, facing the back with the shooter, mounted **UPSIDE DOWN** (setup and go/no-go list: [`docs/START_HERE.md`](docs/START_HERE.md#set-up-the-limelight-camera) steps 32 to 44; backup pipeline in [`docs/limelight/`](docs/limelight/)) |
 | Capacity | 4 POLLEN (rule G407) |
 
 ## OpModes (Driver Station list)
@@ -27,6 +29,7 @@ connect, check, measure, tune, set up the camera, build the shot table, try auto
 | **00 Robot Check** (TeleOp, group "1 Start here") | A guided test of every part (battery, names, wheels, Pinpoint, intake, flywheel, feeder, camera, gamepad). Run it first, with the robot on blocks. |
 | **Manual TeleOp** (TeleOp, group "0 Competition") | **Use this at competition.** You aim and shoot by hand: hold the right trigger to shoot (the flywheel spins up and the feeder pushes POLLEN in as soon as the flywheel is fast enough, and the flywheel brakes when you let go), the left trigger to intake. Its slow-mode and shooting-speed buttons are in `BioBuzzConstants.Manual`, its shoot and reverse buttons in `BioBuzzConstants.Controls`. |
 | **BioBuzzRobot** (TeleOp) | Driving with the automatic features: hold **D-pad up** to auto-score. Alliance is chosen during INIT. Same shooter, intake and reverse buttons as the Manual TeleOp (gamepad 2's work too). |
+| **Pinpoint Live** (TeleOp, group "1 Start here") | Shows what the two odometry pods really count, with the motors off. Use it when the Pedro tuners or tests drive too far (our pods are 4-bar: a pod wheel that is not pressed on the floor or does not turn freely, not a wrong pod kind) or the tuner prints zero offsets (a pod cable). |
 | **Limelight Diagnostic** | Check the camera, its mounting constants and the tag readings with the robot standing still. |
 | **Shooter Tuner** | Build the shot table: flywheel speed vs. distance. |
 | **Auto Route Picker** (Autonomous, group "2 Autonomous") | **The way to run an auto.** At INIT you choose a route and the alliance (D-pad up / down picks the route, D-pad left = RED, D-pad right = BLUE). The screen shows who tips the HIVE first, the time, our points, the route check, the Limelight, the values still to measure and, in plain words, where to put the robot (measured to its edges). If it says REFUSED the robot will not move: fix it or pick another route. After PLAY the robot drives the route by itself, never fires at a cell the camera has not seen UP, stops everything when AUTO ends and keeps its position for BioBuzzRobot. The routes have a tier word in their title: **Safe**, **Standard** or **Aggressive** (**Advanced** is for experts). |

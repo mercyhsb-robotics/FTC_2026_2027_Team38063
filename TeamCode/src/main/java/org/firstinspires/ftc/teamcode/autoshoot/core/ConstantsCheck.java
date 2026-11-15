@@ -237,6 +237,10 @@ public final class ConstantsCheck {
         if (BioBuzzConstants.Vision.HIVE_CONFIRM_FRAMES < 1) {
             r.errors.add("Vision.HIVE_CONFIRM_FRAMES must be at least 1.");
         }
+        // The camera timestamp is given up on after this many contradicting results in a row; 0 or less would mean "never trust it".
+        if (BioBuzzConstants.Vision.TS_DISTRUST_AFTER_REPLIES < 1) {
+            r.errors.add("Vision.TS_DISTRUST_AFTER_REPLIES must be at least 1.");
+        }
 
         // ---- controls
         // Compare every pair of buttons: two functions on one button would fire together.

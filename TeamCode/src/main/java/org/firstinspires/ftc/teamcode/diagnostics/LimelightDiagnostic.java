@@ -29,8 +29,10 @@ import org.firstinspires.ftc.teamcode.autoshoot.hardware.LimelightVision;
  * <ul>
  *   <li>tag IDs are 30-45, the family is 36H11C and the pipeline is the AprilTag one;</li>
  *   <li>slide the robot to the LEFT: the left value of the cluster centre must SHRINK (a tag that does not move
- *       ends up farther to the robot's right). If it grows, flip CAMERA_SPACE_CONVENTION;</li>
- *   <li>tx must be positive for a tag on the right of the image (TX_POSITIVE_IS_RIGHT);</li>
+ *       ends up farther to the robot's right). If it grows and tx and ty are also backwards, change CAMERA_RESULTS_ROLLED_180;
+ *       flip CAMERA_SPACE_CONVENTION only if the last number of the Raw line is not the distance;</li>
+ *   <li>tx must be positive for a tag on the right of the image and ty positive for a tag above the center. If BOTH are backwards (the
+ *       camera is upside down and its numbers come from the upside-down sensor), set CAMERA_RESULTS_ROLLED_180 to true;</li>
  *   <li>the UP/DOWN reading of the cluster must say UP for the cell that is tipped up toward the robot;</li>
  *   <li>the implied position must match the stated pose (fix CAMERA_FORWARD_IN, CAMERA_LEFT_IN,
  *       CAMERA_HEIGHT_IN and CAMERA_PITCH_UP_DEG until it does).</li>
@@ -58,6 +60,11 @@ import org.firstinspires.ftc.teamcode.autoshoot.hardware.LimelightVision;
  *       WRONG_PIPELINE), whether a new frame arrived this loop, the image age in milliseconds, the number of frames
  *       seen so far, the number of tags in this frame and how many were thrown away for being too near or too far
  *       (TAG_MIN_RANGE_IN / TAG_MAX_RANGE_IN).</li>
+ *   <li>"Frame clock": how the code decided that a frame is new. It shows the camera's own timestamp ({@code ts}, or "0 (missing)"
+ *       if the camera sends none), the Control Hub's clock for that result, the camera's own capture and targeting times, and the rule
+ *       that was used: "ts", or "hub clock" (with the reason: ts is missing, or ts does not change from picture to picture). Look at it
+ *       first when the Frame line says NO_RESULT (the result is empty: ts and both camera times are 0; an error would show on the
+ *       Problem line instead) or STALLED (the clock the rule watches has stopped moving).</li>
  *   <li>"Raw": each tag's position exactly as the Limelight reports it, in inches, before any conversion.</li>
  *   <li>One line per tag: its ID; tx and ty in degrees; how much of the image it covers (percent); the azimuth (the
  *       direction to the tag in degrees, counter-clockwise from the robot's forward direction); and, if known, its
@@ -96,7 +103,7 @@ public class LimelightDiagnostic extends OpMode {
             vision.start();
         } catch (RuntimeException e) {
             problem = "No Limelight: " + e.getMessage()
-                    + "  (add it in Configure Robot as a USB device named '" + BioBuzzConstants.Hardware.LIMELIGHT + "')";
+                    + "  (add it in Configure Robot: scan for devices, it may be listed under Ethernet devices, and rename it '" + BioBuzzConstants.Hardware.LIMELIGHT + "')";
         }
     }
 
@@ -112,7 +119,8 @@ public class LimelightDiagnostic extends OpMode {
                 + BioBuzzConstants.Controls.ALLIANCE_BLUE_BUTTON + ")");
         if (vision != null) {
             // The camera's own status: connected, pipeline number and type, frames per second, temperature, CPU load.
-            telemetry.addData("Limelight", vision.statusText());   // blocking call: fine in init_loop
+            vision.maintainPipeline();        // ask again for pipeline 0 if the camera was still booting at INIT (blocking: fine in init_loop)
+            telemetry.addData("Limelight", vision.statusText() + (vision.pipelineSelected() ? "" : "   (waiting for the camera to accept pipeline 0)"));   // blocking call: fine in init_loop
         } else {
             telemetry.addLine(problem);
         }
@@ -134,6 +142,10 @@ public class LimelightDiagnostic extends OpMode {
                 BioBuzzConstants.Controls.DEFAULT_START_Y_IN, BioBuzzConstants.Controls.DEFAULT_START_HEADING_DEG),
                 field.size());
         telemetry.addData("Alliance / stated pose", alliance + "  " + stated + "   (robot must be here)");
+        // The vision switches that are active, so the person testing knows what the numbers below already include.
+        telemetry.addData("Vision switches", "ROLLED_180=" + BioBuzzConstants.Vision.CAMERA_RESULTS_ROLLED_180 + "  TX_POSITIVE_IS_RIGHT="
+                + BioBuzzConstants.Vision.TX_POSITIVE_IS_RIGHT + "  TY_POSITIVE_IS_UP=" + BioBuzzConstants.Vision.TY_POSITIVE_IS_UP
+                + "  convention=" + BioBuzzConstants.Vision.CAMERA_SPACE_CONVENTION);
         if (vision == null) {
             telemetry.addLine(problem);
             return;
@@ -143,10 +155,15 @@ public class LimelightDiagnostic extends OpMode {
         VisionFrame frame = vision.read(now);
         telemetry.addData("Frame", frame.status + "  new=" + frame.newFrame + "  age=" + String.format("%.0f ms", frame.ageSec * 1000)
                 + "  frames=" + vision.framesSeen() + "  tags=" + frame.tags.size() + "  rejectedRange=" + vision.rejectedForRange());
+        // How "new frame" was decided: the camera's own timestamp (ts), the Control Hub's clock and which of the two the code used.
+        // Look here first when the Frame line says NO_RESULT or STALLED.
+        telemetry.addData("Frame clock", vision.frameClockSummary());
         if (!vision.lastProblem().isEmpty()) {
             telemetry.addData("Problem", vision.lastProblem());
         }
         telemetry.addData("Raw (camera space, as reported)", vision.rawSummary());
+        telemetry.addData("Tag family", vision.familySummary() + (vision.wrongTagFamily()
+                ? "  <-- NOT " + BioBuzzConstants.Vision.EXPECTED_TAG_FAMILY + ": set the family in the pipeline (step 36)" : ""));
 
         // One line per tag.
         for (TagObservation t : frame.tags) {
