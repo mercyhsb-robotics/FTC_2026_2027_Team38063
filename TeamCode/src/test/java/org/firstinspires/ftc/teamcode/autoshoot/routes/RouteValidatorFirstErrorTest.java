@@ -12,8 +12,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Alliance;
 import org.junit.Test;
 
 /**
- * {@link RouteValidator#firstError}: the quick yes or no that the search for a start asks hundreds of thousands of times. It must say "no ERROR" exactly when
- * {@link RouteValidator#validate} finds none, and when it finds one that one must be a real finding of the full check.
+ * Tests {@link RouteValidator#firstError}, the quick yes or no the start search asks very often: it must say "no ERROR" exactly when
+ * {@link RouteValidator#validate} finds none, and its error must be a real finding of the full check.
  */
 public class RouteValidatorFirstErrorTest {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
@@ -32,7 +32,7 @@ public class RouteValidatorFirstErrorTest {
         }
     }
 
-    /** Situation: every route of the catalog, for both alliances, and the same routes started from a start moved by the placement margin. Expected: it agrees with the full check every time. */
+    /** Situation: every catalog route, both alliances, also from moved starts. Expected: it agrees with the full check. */
     @Test
     public void itSaysTheSameAsTheFullCheckForTheCatalogAndForMovedStarts() {
         for (AutoRoute route : RouteCatalog.all()) {
@@ -48,9 +48,8 @@ public class RouteValidatorFirstErrorTest {
     }
 
     /**
-     * Situation: a route with one ERROR of each kind of check (a start through the wall, a leg through the HIVE, a volley with nothing to fire, a route that is
-     *     too long).
-     * Expected: for each, {@code firstError} finds an ERROR that the full check lists; and a legal route gives null.
+     * Situation: bad routes (start through the wall, leg through the HIVE, volley with nothing to fire, too long) and a legal route.
+     * Expected: {@code firstError} finds an ERROR that the full check lists for each bad route, and null for the legal one.
      */
     @Test
     public void itFindsAnErrorOfEveryKindAndNullForALegalRoute() {

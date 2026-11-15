@@ -34,175 +34,90 @@ import org.firstinspires.ftc.teamcode.mechanisms.mecanumdrive.MecanumDrive;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /**
- * The driver-controlled OpMode (TeleOp): the program the drivers run for the driver-controlled part of a
- * match, and the one to use for practice driving.
- *
- * <p>HOLD the shoot button (BioBuzzConstants.Controls.SHOOT_BUTTON) and the robot drives to the closest
- * feasible scoring pose for whichever cell of its HIVE is tipped up, aligns on the AprilTags, and fires
- * every POLLEN it holds; release it and you are driving again. Everything else is the manual robot.
- *
- * <p>HOLD the park button (BioBuzzConstants.Controls.PARK_BUTTON) near the end of the match and the robot drives itself into its own
- * LOADING ZONE (PARK, 5 points), stops there and holds the spot; release it and you are driving again. Shooting and the
- * jam-clearing buttons take priority over it.
- *
- * <p>Choose the alliance during INIT with the red/blue buttons. If the Pinpoint or Pedro cannot start,
- * the robot still drives with the legacy mecanum code and the automatic shooting is disabled; if the
- * Limelight is missing the robot shoots from its belief about the HIVE and the driver's word.
- *
- * <p>This class is wiring only. The behaviour lives in {@code autoshoot.core} and every tunable value in
- * {@link BioBuzzConstants}.
- *
- * <p><b>Words used in this file.</b>
- * <ul>
- *   <li><b>OpMode</b>: one program the Driver Station can run. This one is an "iterative" OpMode: the robot
- *       controller calls {@code init()} once when you press INIT, {@code init_loop()} over and over while you
- *       wait, {@code start()} once when you press PLAY, {@code loop()} over and over during the run (many times
- *       a second) and {@code stop()} once at the end.</li>
- *   <li><b>HIVE</b>: each alliance's scoring structure. It has two CELLs (openings), one toward the audience wall
- *       and one toward the far "rear" wall; exactly one is tipped UP and can be scored into. <b>POLLEN</b>: the
- *       balls the robot shoots (it may hold at most 4).</li>
- *   <li><b>Pinpoint</b>: the goBILDA odometry computer. Two small wheels ("pods") on the floor measure how far the
- *       robot has moved and the Pinpoint also tracks its heading, so the robot always knows its position on the
- *       field. <b>Pedro Pathing</b>: the library that drives the robot to a point or along a path using that
- *       position. Its main object is the <b>Follower</b>.</li>
- *   <li><b>Limelight</b>: the smart camera that finds <b>AprilTags</b> (square black-and-white codes) on the HIVE.
- *       <b>Pose</b>: where the robot is (x and y in inches) and which way it faces (heading).</li>
- *   <li><b>Mecanum</b>: wheels with angled rollers that let the robot drive in any direction without turning;
- *       moving sideways is called <b>strafing</b>.</li>
- *   <li><b>Flywheel</b>: the fast-spinning wheel at the back that throws a POLLEN out; <b>feeder</b>: the servo that
- *       pushes the next POLLEN into it. The flywheel's speed is measured in encoder <b>ticks</b> per second ("tps";
- *       a tick is one count of the motor's encoder).</li>
- * </ul>
- *
- * <p><b>When to run it.</b> Pick "BioBuzzRobot" in the Driver Station TeleOp list (the annotation has no name, so
- * the class name is shown), press INIT, choose the alliance with D-pad left / right (the gamepad light turns red or
- * blue), put the robot on the start pose, then press PLAY. The start pose is the one saved by an earlier run of
- * this OpMode if that run ended less than 5 minutes ago (BioBuzzConstants.Controls.POSE_CARRYOVER_MAX_AGE_SEC) and
- * had the same alliance, otherwise the default: the center of tile C1 with the robot's FRONT against the audience
- * wall (see BioBuzzConstants.Controls.DEFAULT_START_*). The autonomous OpModes do not save a pose yet, so after
- * an autonomous routine the robot must be put on the default start pose by hand and the pose reset button held
- * (below).
- *
- * <p><b>What you should see.</b> During INIT the Driver Station shows the alliance, which drive is in use
- * ("Pedro + Pinpoint" is the good one), any constants warnings, the placeholder values that still need measuring,
- * the Limelight status and where the start pose comes from. While driving it shows the auto-shoot state, shot count,
- * range, aim error, flywheel speed, which HIVE cell the robot thinks is up, what the camera sees and the pose.
- * The gamepad rumbles when an auto-shoot starts, arrives, finishes (two blips) or gives up (long, strong).
- *
- * <p><b>Controls (gamepad 1).</b> The shoot, "other cell is up", pose reset and alliance buttons are assigned in
- * {@code BioBuzzConstants.Controls}; the sticks' sign, scale and deadband are there too. The shooter and intake
- * (right trigger = shoot, left trigger = intake, bumper / B = clear a jam) work exactly as in the "Manual TeleOp"
- * and are explained in {@link ManualMechanisms}.
- * <ul>
- *   <li>Left stick: drive forward / back and strafe left / right, relative to the robot. Right stick, left / right:
- *       turn. Pushing the left stick hard while the robot is driving itself cancels the automatic drive.</li>
- *   <li>D-pad up (hold): drive to the scoring pose and shoot everything; release to take over again.</li>
- *   <li>Menu (hold): park. The robot drives itself into its own LOADING ZONE, stops and holds the spot (5 points); release to
- *       take over again. It needs a trusted pose, never runs while shooting, and holding the shoot or a jam-clearing button cancels it.</li>
- *   <li>D-pad down: "the other cell is up": flips which cell the robot believes is tipped up.</li>
- *   <li>View (hold about 0.6 s, only while not auto-shooting): "I am standing on the default start pose":
- *       resets the odometry position to it.</li>
- *   <li>D-pad left / right (INIT only): choose the RED / BLUE alliance.</li>
- *   <li>Right trigger (hold): SHOOT by hand. The flywheel spins up and the feeder runs once it is fast enough; let go and the flywheel brakes to a stop.</li>
- *   <li>Left trigger (hold): INTAKE (the roller and both corner servos).</li>
- *   <li>Reverse buttons (hold): right bumper = indexer (feeder) slowly backward, B = shooter flywheel slowly backward (both clear a jam),
- *       A = intake roller backward, X = the two corner servos (the 'feelers') backward (these push a POLLEN out).</li>
- * </ul>
- * While the robot is shooting automatically the intake, the corner servos and the manual shoot (right trigger), intake (left trigger),
- * A and X buttons are switched off (the robot may hold at most 4 POLLEN), so only the sticks and the buttons above work.
+ * The driver-controlled TeleOp (gamepad 1): sticks drive, hold D-pad up to auto-shoot, hold Menu to park. Logic: {@code autoshoot.core}.
+ * Buttons: {@code BioBuzzConstants.Controls}. Auto-shooting turns off the intake and manual buttons (the robot holds at most 4 POLLEN).
  */
 @TeleOp
 public class BioBuzzRobot extends OpMode {
     // ---- mechanisms
-    // The shooter: the flywheel and the feeder servo that pushes a POLLEN into it.
+    // Flywheel and the feeder servo that pushes a POLLEN into it.
     private Launcher launcher;
-    // The front intake roller motor.
     private Intake intake;
-    // The two corner-pulling intake servos. A CRServo is a continuous-rotation servo: it spins like a motor, and
-    // setPower(-1..1) sets its speed and direction instead of a position.
+    // Corner intake servos (continuous rotation: setPower(-1..1) sets speed and direction).
     private CRServo servoLeft;
     private CRServo servoRight;
-    // The rules for the manual shoot, intake and jam-clearing buttons (shared with the Manual TeleOp).
+    // Rules for the manual shoot, intake and jam buttons (shared with the Manual TeleOp).
     private ManualMechanisms mechanisms;
 
-    // ---- drive: Pedro owns the motors when it starts; otherwise the legacy class does
-    // The Pedro/Pinpoint drive. null if Pedro could not start (then auto-shoot is off).
+    // ---- drive (Pedro owns the motors; otherwise the legacy class does)
+    // Pedro/Pinpoint drive; null if Pedro could not start (then auto-shoot is off).
     private PedroDrive drive;
-    // The simple fallback drive (no odometry). Only created if Pedro failed.
+    // Fallback drive without odometry; only made if Pedro failed.
     private MecanumDrive legacyDrive;
-    // Text for the Driver Station: which drive is in use, or why the fallback was chosen.
     private String driveNote = "";
 
     // ---- vision
-    // The Limelight camera. null if it could not be found.
+    // Limelight camera; null if not found.
     private LimelightVision vision;
-    // Text for the Driver Station: whether the camera started.
     private String visionNote = "";
 
     // ---- logic
-    // The "map" of the field: HIVE cells, walls and obstacles.
+    // Field map: HIVE cells, walls, obstacles.
     private final FieldModel field = new FieldModel();
-    // The shot table: distance to the HIVE -> flywheel speed in ticks per second.
+    // Distance to the HIVE (in) -> flywheel speed (ticks/s).
     private ShotTable table;
-    // What the constants check found at INIT: errors, warnings and the values still marked ADD (placeholders).
+    // Constants check from INIT: errors, warnings and the ADD placeholders.
     private ConstantsCheck.Report constantsReport;
-    // Where the camera is mounted on the robot (from BioBuzzConstants.Vision); needed to turn what it sees into
-    // robot-relative positions.
+    // Camera mount on the robot (BioBuzzConstants.Vision).
     private final CameraModel camera = CameraModel.fromConstants();
-    // Turns the AprilTags in one camera frame into facts about each HIVE cell (up or down, range, turn needed).
+    // Turns the AprilTags in a frame into facts per HIVE cell (up/down, range, turn needed).
     private ClusterAnalyzer analyzer;
-    // Picks the closest legal place to stand and shoot from.
+    // Picks the closest legal place to shoot from.
     private ScoringPlanner planner;
-    // Which alliance we are. Starts as RED, can be changed in INIT.
+    // Our alliance; RED until changed in INIT.
     private Alliance alliance = Alliance.RED;
-    // The robot's belief about which cell of our HIVE is tipped up.
+    // Which cell of our HIVE we believe is tipped UP.
     private HiveTracker tracker;
-    // The hold-to-shoot sequence (plan, drive, align, feed). A state machine: it is always in exactly one state.
+    // Hold-to-shoot state machine (plan, drive, align, feed).
     private AutoShootController controller;
-    // The hold-to-park helper: drives into the own LOADING ZONE while the park button is held (see ParkAssist).
     private ParkAssist parkAssist;
-    // Uses the camera to correct slow odometry drift (off unless BioBuzzConstants.Vision.POSE_CORRECTION_ENABLED).
+    // Camera fix for odometry drift (off unless BioBuzzConstants.Vision.POSE_CORRECTION_ENABLED).
     private PoseCorrector corrector;
 
     // ---- state
-    // System.nanoTime() (nanoseconds) when PLAY was pressed; nowSec() counts from here.
+    // System.nanoTime() (ns) at PLAY; nowSec() counts from it.
     private long startNanos;
-    // True once the odometry has been given a start pose we believe. Auto-shoot refuses to run without it.
+    // True once odometry has a start pose we believe; auto-shoot needs it.
     private boolean poseTrusted;
-    // Text for the Driver Station: where the current pose came from.
     private String poseSource = "";
-    // Was the toggle button down on the previous loop? Used to notice a new press rather than a held button.
+    // Toggle button on the previous loop (to catch a new press).
     private boolean prevToggle;
-    // Time (seconds, nowSec clock) when the pose reset button started being held; NaN = not being held.
+    // nowSec time (s) when the pose reset button was first held; NaN = not held.
     private double resetHeldSinceSec = Double.NaN;
-    // True once the pose reset has fired for the current hold, so it happens once per press.
+    // True once the reset has fired for this hold.
     private boolean resetLatched;
-    // The auto-shoot state on the previous loop; used to notice the moment the shoot button is released.
+    // Auto-shoot state on the previous loop (to catch the shoot button release).
     private AutoShootController.State prevState = AutoShootController.State.IDLE;
-    // True while a jam-clearing button is held (shown on the screen).
+    // True while a jam-clearing button is held (shown on screen).
     private boolean unjamIndexerNow;
     private boolean unjamShooterNow;
-    // The latest auto-shoot output. Only stored; nothing reads it yet.
+    // Latest auto-shoot output (stored only).
     private AutoShootController.Outputs lastOut;
-    // The latest park-assist output (null until the first loop, or without Pedro): the screen shows its message.
+    // Latest park-assist output; null before the first loop or without Pedro.
     private ParkAssist.Outputs lastPark;
-    // The latest camera results, kept so report() can show them.
     private List<ClusterView> lastViews = Collections.emptyList();
     private VisionFrame lastFrame;
 
-    /** Runs once when INIT is pressed: checks the constants, finds the hardware and builds the logic objects. */
+    /** INIT: checks the constants, finds the hardware and builds the logic objects. */
     @Override
     public void init() {
-        // Refuse nonsense in BioBuzzConstants here, with a message that names the problem, instead of failing later.
         constantsReport = ConstantsCheck.run();
         if (!constantsReport.ok()) {
             throw new IllegalStateException("BioBuzzConstants has errors: " + constantsReport.errors);
         }
         table = ShotTable.fromConstants();
 
-        // Bulk caching: instead of one slow request to the hub for every encoder or sensor reading, the hub sends
-        // them all in one batch and the SDK reuses that batch. AUTO means the SDK refreshes the batch by itself.
-        // (A LynxModule is a Control Hub or Expansion Hub.)
+        // Bulk caching: the hub sends all encoder/sensor reads in one batch; AUTO refreshes it by itself.
         for (LynxModule hub : hardwareMap.getAll(LynxModule.class)) {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
         }
@@ -215,8 +130,7 @@ public class BioBuzzRobot extends OpMode {
         servoRight = hardwareMap.get(CRServo.class, BioBuzzConstants.Hardware.RIGHT_INTAKE_SERVO);
         mechanisms = new ManualMechanisms(launcher, intake, servoLeft, servoRight);
 
-        // Pedro builds the Pinpoint localizer first, so if that fails no drive motor has been touched yet.
-        // (Constants.create builds Pedro's Follower from the settings in pedro/Constants.java.)
+        // Pedro builds the Pinpoint localizer first, so a failure leaves the drive motors untouched.
         try {
             drive = new PedroDrive(Constants.create(hardwareMap));
             driveNote = "Pedro + Pinpoint";
@@ -227,7 +141,7 @@ public class BioBuzzRobot extends OpMode {
             legacyDrive.init(hardwareMap);
         }
 
-        // The camera is optional: without it the robot still drives and shoots, but cannot confirm which cell is up.
+        // The camera is optional: without it the robot cannot confirm which cell is up.
         try {
             vision = new LimelightVision(hardwareMap, camera);
             vision.start();
@@ -241,7 +155,7 @@ public class BioBuzzRobot extends OpMode {
         planner = new ScoringPlanner(field, ScoringPlanner.Config.fromConstants(table));
         corrector = new PoseCorrector(PoseCorrector.Config.fromConstants());
 
-        // If a recent OpMode (normally this one, run a moment ago) saved its pose, start with the same alliance.
+        // If a recent OpMode saved its pose, start with the same alliance.
         PoseStore.Snapshot snap = PoseStore.load(System.nanoTime(), BioBuzzConstants.Controls.POSE_CARRYOVER_MAX_AGE_SEC);
         if (snap != null) {
             alliance = snap.alliance;
@@ -249,10 +163,10 @@ public class BioBuzzRobot extends OpMode {
         showAllianceColor();
     }
 
-    /** Runs over and over after INIT until PLAY: lets the driver pick the alliance and shows the pre-match checks. */
+    /** INIT loop: lets the driver pick the alliance and shows the pre-match checks. */
     @Override
     public void init_loop() {
-        // Only change when the other alliance is chosen, so the light is not rewritten on every loop.
+        // Only on a change, so the light is not rewritten every loop.
         if (GamepadButtons.pressed(gamepad1, BioBuzzConstants.Controls.ALLIANCE_RED_BUTTON) && alliance != Alliance.RED) {
             alliance = Alliance.RED;
             showAllianceColor();
@@ -267,10 +181,10 @@ public class BioBuzzRobot extends OpMode {
             telemetry.addData("Constants WARNINGS", constantsReport.warnings);
         }
         telemetry.addData("Placeholders still to measure", constantsReport.placeholders.size() + ": " + constantsReport.placeholders);
-        // frames = new camera frames received so far; link = whether the Control Hub can reach the camera.
         if (vision != null) {
-            vision.maintainPipeline();        // ask again for pipeline 0 if the camera was still booting at INIT
+            vision.maintainPipeline();        // camera may still be booting: ask again for pipeline 0
         }
+        // link = whether the Control Hub can reach the camera.
         telemetry.addData("Vision", visionNote + (vision != null ? "  link=" + vision.connected()
                 + (vision.pipelineSelected() ? "" : "  (waiting for the camera to accept pipeline 0)") : ""));
         PoseStore.Snapshot snap = PoseStore.load(System.nanoTime(), BioBuzzConstants.Controls.POSE_CARRYOVER_MAX_AGE_SEC);
@@ -278,11 +192,11 @@ public class BioBuzzRobot extends OpMode {
                 ? "carried over from the previous OpMode" : "default: center of tile C1, front against the audience wall");
     }
 
-    /** Runs once when PLAY is pressed: starts the clock, builds the alliance-specific logic and sets the start pose. */
+    /** PLAY: starts the clock, builds the alliance-dependent logic and sets the start pose. */
     @Override
     public void start() {
         startNanos = System.nanoTime();
-        // These need the alliance, which is only final now that INIT is over.
+        // These need the final alliance.
         tracker = new HiveTracker(field, alliance, HiveTracker.Config.fromConstants());
         controller = new AutoShootController(alliance, field, planner, table, tracker,
                 AutoShootController.Config.fromConstants());
@@ -291,7 +205,7 @@ public class BioBuzzRobot extends OpMode {
         PoseStore.Snapshot snap = PoseStore.load(System.nanoTime(), BioBuzzConstants.Controls.POSE_CARRYOVER_MAX_AGE_SEC);
         Pose2 startPose;
         if (snap != null && snap.alliance == alliance) {
-            // Same alliance as the saved run: also keep its belief about which HIVE cell is up.
+            // Same alliance as the saved run: keep its HIVE belief too.
             startPose = snap.pose;
             tracker.reset(snap.hiveUpSide, snap.hiveConfirmed);
             poseSource = "carried over from the previous OpMode";
@@ -299,24 +213,21 @@ public class BioBuzzRobot extends OpMode {
             startPose = defaultStartPose();
             poseSource = "default start pose (tile C1, front on the audience wall)";
         }
-        // Tell the odometry where the robot is. It cannot know by itself, so the robot must really be standing there.
+        // Tell odometry where the robot is; it must really be standing there.
         if (drive != null) {
             drive.setPose(startPose);
             poseTrusted = true;
         }
     }
 
-    /**
-     * The default start pose for the chosen alliance. The constants are written for RED; the BLUE pose is the same
-     * point turned half a turn about the field center.
-     */
+    /** Default start pose for the chosen alliance. Constants are for RED; BLUE is turned half a turn about the field center. */
     private Pose2 defaultStartPose() {
         Pose2 red = Pose2.ofDegrees(BioBuzzConstants.Controls.DEFAULT_START_X_IN,
                 BioBuzzConstants.Controls.DEFAULT_START_Y_IN, BioBuzzConstants.Controls.DEFAULT_START_HEADING_DEG);
         return alliance.fromRed(red, field.size());
     }
 
-    /** Lights the gamepad's light bar in the alliance color so the driver can see the choice at a glance. */
+    /** Lights the gamepad light bar in the alliance color. */
     private void showAllianceColor() {
         double[] c = alliance == Alliance.RED ? BioBuzzConstants.Controls.RED_LED : BioBuzzConstants.Controls.BLUE_LED;
         try {
@@ -326,37 +237,30 @@ public class BioBuzzRobot extends OpMode {
         }
     }
 
-    /** Seconds since PLAY was pressed. This is the clock the auto-shoot logic uses. */
+    /** Seconds since PLAY (the auto-shoot clock). */
     private double nowSec() {
         return (System.nanoTime() - startNanos) / 1.0e9;
     }
 
-    // ---------------------------------------------------------------------------------------------
-
-    /**
-     * Runs over and over after PLAY, many times a second. Every pass does the same five things in order: sense,
-     * read the driver, decide, act, report.
-     */
+    /** After PLAY, many times a second: sense, read the driver, decide, act, report. */
     @Override
     public void loop() {
         double now = nowSec();
 
         // 1. Sense.
-        // The drive update must come first, once per loop: it reads the odometry and sends power to the motors.
+        // Drive update first, once per loop: reads odometry and powers the motors.
         if (drive != null) {
             drive.update();
         }
-        // The robot's current pose (inches, radians), or null if there is no Pedro drive.
+        // Current pose (in, rad); null without a Pedro drive.
         Pose2 pose = drive != null ? drive.pose() : null;
-        // This loop's camera snapshot. Without a Limelight an "unavailable" frame is used, so the code below
-        // does not need special cases.
+        // Camera snapshot; without a Limelight an "unavailable" frame avoids special cases.
         VisionFrame frame = vision != null ? vision.read(now)
                 : VisionFrame.unavailable(VisionFrame.Status.NOT_CONNECTED, now);
-        // What the camera says about each HIVE cell of our alliance (uses the heading from odometry).
+        // What the camera says about each cell of our HIVE (uses the odometry heading).
         List<ClusterView> views = pose != null ? analyzer.analyze(alliance, pose.heading, frame.tags)
                 : Collections.<ClusterView>emptyList();
         if (pose != null) {
-            // Update the belief about which cell is up, given what the camera sees and which end of the HIVE we are on.
             tracker.update(now, frame, views, HiveTracker.sideOf(pose, field));
             pose = correctDrift(now, pose, frame, views);
         }
@@ -366,40 +270,36 @@ public class BioBuzzRobot extends OpMode {
         // 2. Driver inputs.
         double[] sticks = readSticks();
         boolean toggle = GamepadButtons.pressed(gamepad1, BioBuzzConstants.Controls.TOGGLE_HIVE_BUTTON);
-        // Act only on the moment the button goes down (a rising edge), not on every loop it is held.
+        // Act on the press itself (rising edge), not while held.
         if (toggle && !prevToggle) {
             tracker.toggle();
             gamepad1.rumble(BioBuzzConstants.Controls.RUMBLE_STARTED_MS);
         }
         prevToggle = toggle;
-        // Holding a jam-clearing button cancels any automatic shooting (it counts as letting go of the shoot button),
-        // so the driver can free a stuck POLLEN at once and the robot never fights them.
-        // (A jam button on either gamepad counts: gamepad 2 can press them too.)
+        // A jam button (either gamepad) cancels auto-shoot, as if shoot was released, so the driver can clear a jam.
         boolean unjamRequested = ManualMechanisms.jamButtonHeld(gamepad1, gamepad2);
         boolean shootHeld = GamepadButtons.pressed(gamepad1, BioBuzzConstants.Controls.SHOOT_BUTTON) && !unjamRequested;
         handlePoseReset(now);
 
-        // 3. Decide. Hand every measurement to the auto-shoot state machine and get back what to command.
-        // Without Pedro there is no pose, so there is no auto-shoot and out stays null.
+        // 3. Decide. Without Pedro there is no pose, so no auto-shoot and out stays null.
         AutoShootController.Outputs out = null;
         if (drive != null) {
             AutoShootController.Inputs in = new AutoShootController.Inputs();
-            in.nowSec = now;                             // seconds since PLAY
+            in.nowSec = now;                             // s since PLAY
             in.shootHeld = shootHeld;
             in.pose = pose;
-            in.speedInS = drive.speedInPerSec();         // inches per second
-            in.omegaRadS = drive.omegaRadPerSec();       // radians per second
+            in.speedInS = drive.speedInPerSec();         // in/s
+            in.omegaRadS = drive.omegaRadPerSec();       // rad/s
             in.poseTrusted = poseTrusted;
-            in.flywheelTps = launcher.velocity();        // flywheel speed, encoder ticks per second
+            in.flywheelTps = launcher.velocity();        // ticks/s
             in.frame = frame;
             in.views = views;
-            in.stickMagnitude = sticks[3];               // 0..1, lets the controller see the driver taking over
+            in.stickMagnitude = sticks[3];               // 0..1; lets the controller see the driver taking over
             out = controller.update(in);
             lastOut = out;
         }
 
-        // The park assist (hold the park button: drive into the own LOADING ZONE and hold). The shoot button, the jam-clearing
-        // buttons and a running auto-shoot all have priority over it, so it is told when one of them is active and stops.
+        // Park assist (hold the park button). Shoot, jam buttons and a running auto-shoot take priority and stop it.
         ParkAssist.Outputs park = null;
         if (drive != null) {
             boolean autoShootActive = out != null && out.state != AutoShootController.State.IDLE;
@@ -417,32 +317,31 @@ public class BioBuzzRobot extends OpMode {
         }
 
         // 4. Act.
-        // "Automatic" covers every auto-shoot state except IDLE, including DONE and FAULT, which last until the
-        // shoot button is released.
+        // Any auto-shoot state except IDLE (DONE and FAULT last until the shoot button is released).
         boolean automatic = out != null && out.state != AutoShootController.State.IDLE;
-        // The park assist drives the robot while it is planning, driving or parked; after a refusal the driver has the sticks.
+        // Park assist drives while planning, driving or parked; after a refusal the driver has the sticks.
         boolean parkDriving = park != null && (park.state == ParkAssist.State.PLAN || park.state == ParkAssist.State.DRIVING
                 || park.state == ParkAssist.State.PARKED);
         if (automatic) {
-            intake.stopIntake();                    // never intake while shooting: the robot may hold at most 4
+            intake.stopIntake();                    // no intake while shooting: max 4 held
             servoLeft.setPower(0);
             servoRight.setPower(0);
-            launcher.setTargetVelocity(out.flywheelTargetTps);   // ticks per second
-            launcher.setFeederOn(out.feederOn);                  // the controller decides when a ball may be fed
-            // Carry out the controller's drive command: follow a route, hold a pose, or (FAULT) use the sticks.
+            launcher.setTargetVelocity(out.flywheelTargetTps);   // ticks/s
+            launcher.setFeederOn(out.feederOn);                  // controller decides when to feed
+            // Do the controller's drive command: follow a route, hold a pose, or (FAULT) use the sticks.
             drive.apply(out, sticks[0], sticks[1], sticks[2]);
             unjamIndexerNow = false;
             unjamShooterNow = false;
-            mechanisms.clearStatus();                // the manual buttons are not read now: do not show an old state
+            mechanisms.clearStatus();                // manual buttons are off: clear old status
         } else {
             if (prevState != AutoShootController.State.IDLE) {
-                launcher.stop();                    // the button was just released: stop the flywheel and feeder
+                launcher.stop();                    // shoot button just released
             }
             if (drive != null) {
-                // Parking drives with the very same follow / hold code as hold-to-shoot; the mechanisms stay on the manual buttons.
+                // Parking uses the same follow/hold code as shooting; the mechanisms stay manual.
                 drive.apply(parkDriving ? park.toDriveCommand() : out, sticks[0], sticks[1], sticks[2]);
             } else {
-                // Legacy drive wants the raw stick values; see MecanumDrive.drive for the sign convention.
+                // Legacy drive takes raw stick values (signs: see MecanumDrive.drive).
                 legacyDrive.drive(gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
             }
             manualControls();
@@ -459,12 +358,7 @@ public class BioBuzzRobot extends OpMode {
         report(out, pose);
     }
 
-    /**
-     * Lets a good sighting of the HIVE tags nudge the odometry position back toward the truth (see
-     * {@link PoseCorrector}). Skipped while a ball is being fed, so the robot never shifts in the middle of a shot.
-     *
-     * @return the pose to use for the rest of this loop (the corrected one if the position was moved)
-     */
+    /** Nudges odometry toward the truth after a good HIVE tag sighting (skipped while feeding). Returns the pose to use. */
     private Pose2 correctDrift(double now, Pose2 pose, VisionFrame frame, List<ClusterView> views) {
         if (controller != null && controller.state() == AutoShootController.State.FEED) {
             return pose;
@@ -472,7 +366,7 @@ public class BioBuzzRobot extends OpMode {
         PoseCorrector.Correction fix = corrector.update(now, pose, drive.speedInPerSec(), drive.omegaRadPerSec(),
                 frame, views);
         if (fix == null) {
-            return pose;                   // no correction this loop (off, robot moving, bad sighting, ...)
+            return pose;                   // no correction this loop
         }
         Pose2 corrected = new Pose2(pose.x + fix.dx, pose.y + fix.dy, pose.heading);   // heading stays with the gyro
         drive.setPose(corrected);
@@ -480,21 +374,16 @@ public class BioBuzzRobot extends OpMode {
     }
 
     /**
-     * Reads the sticks and converts them to the robot's drive convention.
-     *
-     * @return {forward, strafe, turn, translation stick magnitude}: forward / strafe / turn are ready for the drive
-     *         (each -1..1: forward positive, strafe positive to the robot's LEFT, turn positive counter-clockwise),
-     *         after the deadband and the sign and scale constants in BioBuzzConstants.Controls. The fourth value
-     *         is how far the left stick is pushed, 0..1.
+     * Reads the sticks into {forward, strafe, turn, push}: each -1..1 (forward +, strafe + = left, turn + = counter-clockwise).
+     * Push is the left stick's size, 0..1. Applies deadband and scale.
      */
     private double[] readSticks() {
-        double lx = -gamepad1.left_stick_x;       // stick right = move right = negative strafe (+strafe is LEFT)
-        double ly = -gamepad1.left_stick_y;       // stick up is negative on the SDK; forward is positive
-        double rx = -gamepad1.right_stick_x;      // stick right = clockwise = negative turn (+turn is counter-clockwise)
+        double lx = -gamepad1.left_stick_x;       // stick right = negative strafe (+ is LEFT)
+        double ly = -gamepad1.left_stick_y;       // SDK stick up is negative; forward is +
+        double rx = -gamepad1.right_stick_x;      // stick right = clockwise = negative turn
         double mag = Math.hypot(lx, ly);
         double db = BioBuzzConstants.Controls.STICK_DEADBAND;
-        // Deadband: tiny stick values (a stick that does not rest exactly at zero) count as zero. Above it the
-        // remaining range is stretched back to 0..1 so the robot does not jump when the stick leaves the deadband.
+        // Deadband: tiny stick values count as zero; the rest is stretched back to 0..1 so there is no jump.
         double scale = mag < db ? 0.0 : (mag - db) / (1.0 - db) / mag;
         double fwd = ly * scale * BioBuzzConstants.Controls.MANUAL_FORWARD_SIGN * BioBuzzConstants.Controls.MANUAL_DRIVE_SCALE;
         double str = lx * scale * BioBuzzConstants.Controls.MANUAL_STRAFE_SIGN * BioBuzzConstants.Controls.MANUAL_DRIVE_SCALE;
@@ -502,21 +391,14 @@ public class BioBuzzRobot extends OpMode {
         return new double[]{fwd, str, turn, Math.min(1.0, mag)};
     }
 
-    /**
-     * The manual shooter, intake and jam-clearing controls (right trigger = shoot, left trigger = intake, ...). Only used
-     * when the robot is not shooting automatically. The rules are in {@link ManualMechanisms}, shared with the Manual TeleOp.
-     */
+    /** Manual shoot, intake and jam controls ({@link ManualMechanisms}); used only when not auto-shooting. */
     private void manualControls() {
         mechanisms.update(gamepad1, gamepad2, BioBuzzConstants.Shooter.MANUAL_TARGET_TPS);
         unjamIndexerNow = mechanisms.unjammingIndexer();
         unjamShooterNow = mechanisms.unjammingShooter();
     }
 
-    /**
-     * Hold the reset button to declare "I am standing on the default start pose". It needs a hold of
-     * BioBuzzConstants.Controls.RESET_POSE_HOLD_SEC so it cannot happen by accident, works only while auto-shoot
-     * is idle, and fires once per hold.
-     */
+    /** Holding the reset button (Controls.RESET_POSE_HOLD_SEC) sets the default start pose. Only when idle, once per hold. */
     private void handlePoseReset(double now) {
         boolean held = GamepadButtons.pressed(gamepad1, BioBuzzConstants.Controls.RESET_POSE_BUTTON);
         boolean idle = (controller == null || controller.state() == AutoShootController.State.IDLE)
@@ -538,10 +420,7 @@ public class BioBuzzRobot extends OpMode {
         }
     }
 
-    /**
-     * Turns the controller's one-shot cue into gamepad rumble (the driver may be looking at the field, not the
-     * screen). The durations are in BioBuzzConstants.Controls.
-     */
+    /** Turns the controller's cue into gamepad rumble (the driver may be watching the field). */
     private void giveFeedback(AutoShootController.Cue cue) {
         switch (cue) {
             case STARTED:
@@ -554,7 +433,7 @@ public class BioBuzzRobot extends OpMode {
                 gamepad1.rumbleBlips(BioBuzzConstants.Controls.RUMBLE_DONE_BLIPS);
                 break;
             case FAULT:
-                // Both rumble motors at full strength (1.0 = 100 %) so a fault is hard to miss.
+                // Full strength on both motors so a fault is hard to miss.
                 gamepad1.rumble(1.0, 1.0, BioBuzzConstants.Controls.RUMBLE_FAULT_MS);
                 break;
             default:
@@ -562,7 +441,7 @@ public class BioBuzzRobot extends OpMode {
         }
     }
 
-    /** Puts the useful numbers on the Driver Station screen (docs/START_HERE.md explains the Waiting / Stopped reasons). */
+    /** Shows the key numbers on the Driver Station (docs/START_HERE.md explains the Waiting / Stopped reasons). */
     private void report(AutoShootController.Outputs out, Pose2 pose) {
         telemetry.addData("Alliance", alliance + "   Drive: " + driveNote);
         if (unjamIndexerNow || unjamShooterNow) {
@@ -576,12 +455,11 @@ public class BioBuzzRobot extends OpMode {
         if (out == null) {
             telemetry.addLine("AUTO-SHOOT DISABLED: " + driveNote);
         } else {
-            // The state in words: "Ready", "Driving to the scoring pose", "Waiting: <reason>", "Stopped: <fault>", ...
             telemetry.addData("Auto-shoot", out.message);
             if (out.state != AutoShootController.State.IDLE) {
                 telemetry.addData("  shots", out.shotsFired + " / " + BioBuzzConstants.Shooter.MAX_SHOTS_PER_VOLLEY
                         + "   target side " + out.targetSide);
-                // range: inches from the ball exit to the aim point; aim error: degrees the robot still has to turn.
+                // range = in from the ball exit to the aim point; aim error = deg still to turn.
                 telemetry.addData("  range / aim error", String.format("%.1f in / %.1f deg", out.rangeIn, out.aimErrorDeg));
                 telemetry.addData("  flywheel", String.format("%.0f / %.0f tps  feeder=%s", launcher.velocity(),
                         out.flywheelTargetTps, out.feederOn));
@@ -591,7 +469,6 @@ public class BioBuzzRobot extends OpMode {
             }
         }
         if (lastPark != null) {
-            // 'Ready', 'Parking: driving to the LOADING ZONE', 'Parked: release the button' or the reason it refused.
             telemetry.addData("Park assist", lastPark.message);
             if (lastPark.state != ParkAssist.State.IDLE && !Double.isNaN(lastPark.overlapIn)) {
                 telemetry.addData("  in the LOADING ZONE by", String.format("%.1f in", lastPark.overlapIn));
@@ -607,10 +484,10 @@ public class BioBuzzRobot extends OpMode {
         }
     }
 
-    /** Runs once at STOP: switches the mechanisms off, stops the camera and saves the pose for the next OpMode. */
+    /** STOP: switches the mechanisms off, stops the camera and saves the pose for the next OpMode. */
     @Override
     public void stop() {
-        // The mechanisms are null if init() failed (for example a wrong constant), so check before using them.
+        // null if init() failed, so check first.
         if (intake != null) {
             intake.stopIntake();
         }
@@ -621,8 +498,7 @@ public class BioBuzzRobot extends OpMode {
             vision.stop();
         }
         if (drive != null) {
-            // Save where we ended, so the next OpMode (for example a restarted TeleOp) can start from here. If STOP
-            // was pressed before START there is no HIVE belief yet (the tracker is created in start()), so skip it.
+            // Save the end pose for the next OpMode. Skipped if STOP came before START (no tracker yet).
             if (tracker != null) {
                 PoseStore.save(drive.pose(), alliance, tracker.upSide(), tracker.confirmed(), System.nanoTime());
             }

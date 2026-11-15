@@ -3,32 +3,18 @@ package org.firstinspires.ftc.teamcode.autoshoot.core;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * Flywheel speed as a function of range: the horizontal distance from the ball exit to the cell aim
- * point, in inches, mapped to flywheel ticks per second by linear interpolation between measured
- * rows. Outside the table the nearest row is used, and {@link #inRange} reports that the shot is
- * outside what has been measured (the shooter refuses to fire out of range).
- *
- * <p>Why a table: the shooter has one fixed launch angle, so the only way to reach the cell from a different
- * distance is to change how fast the flywheel spins (a farther shot needs more speed). The team measures
- * which speed scores at a few distances and writes them in {@code BioBuzzConstants.Shooter.SHOT_TABLE}. A "tick"
- * is one count of the motor's encoder, so "ticks per second" (tps) is the flywheel's speed.
- *
- * <p>Example: with rows {30 in, 1150 tps} and {39 in, 1200 tps}, a 34.5 in shot is halfway between them, so
- * {@code velocityAt(34.5)} is about 1175 tps.
- *
- * <p>Who uses it: {@link ScoringPlanner} (its minimum and maximum range define where the robot may stand),
- * {@link AutoShootController} (speed to command, and the "is the range inside the table" gate), and
- * {@link ConstantsCheck} (checks the rows at INIT).
+ * Flywheel speed (ticks/s) for a range (in) from ball exit to cell aim point; the rows are in {@code BioBuzzConstants.Shooter.SHOT_TABLE}.
+ * Straight-line interpolation between rows. Outside the table the nearest row is used and {@link #inRange} is false (no shot out of range).
  */
 public final class ShotTable {
-    // Parallel arrays: range[i] (inches) belongs with velocity[i] (ticks per second); range is strictly increasing.
+    // Parallel arrays: range[i] (in) goes with velocity[i] (ticks/s); range is strictly increasing.
     private final double[] range;
     private final double[] velocity;
 
     /**
      * @param rows each row is {range_in, velocity_tps}, with strictly increasing range
-     * @throws IllegalArgumentException if the table is empty or a row is malformed (caught at INIT by
-     *         {@link ConstantsCheck} so a typo shows as a message instead of a crash)
+     * @throws IllegalArgumentException if the table is empty or a row is malformed (checked at INIT by
+     *         {@link ConstantsCheck})
      */
     public ShotTable(double[][] rows) {
         if (rows == null || rows.length == 0) {
@@ -71,11 +57,7 @@ public final class ShotTable {
         return range[range.length - 1];
     }
 
-    /**
-     * True if the range lies between the first and last measured rows, shrunk by {@code margin} at each end.
-     * (The planner uses a margin so it aims safely inside the table; the shot gate uses none and only refuses
-     * ranges that are truly outside the measured band.)
-     */
+    /** True if the range is between the first and last rows, shrunk by {@code margin} (in) at each end. */
     public boolean inRange(double rangeIn, double margin) {
         return rangeIn >= range[0] + margin && rangeIn <= range[range.length - 1] - margin;
     }
@@ -94,12 +76,12 @@ public final class ShotTable {
         if (rangeIn >= range[last]) {
             return velocity[last];
         }
-        // Find the first row that is at or beyond this range; the answer lies between it and the row before it.
+        // First row at or beyond this range; the answer lies between it and the row before.
         int i = 1;
         while (range[i] < rangeIn) {
             i++;
         }
-        // t is how far (0..1) the range is from the lower row toward the upper row: a straight line between them.
+        // t: 0..1, how far the range is from the lower row toward the upper row.
         double t = (rangeIn - range[i - 1]) / (range[i] - range[i - 1]);
         return velocity[i - 1] + t * (velocity[i] - velocity[i - 1]);
     }

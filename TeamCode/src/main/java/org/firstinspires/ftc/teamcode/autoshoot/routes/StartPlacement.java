@@ -13,43 +13,22 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Pose2;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Rect;
 
 /**
- * Where to put the robot before an AUTO, in plain words a student can follow with a tape measure.
- *
- * <p>A start pose is a point (the robot's center of rotation, which is inside the robot and not in its middle) and a heading. Nobody can measure a point
- * inside a robot, and the pose point is not what the referee checks. So the words are about the robot's EDGES and CORNERS, the parts you can touch with a tape:
- * which side of the robot touches which wall, and how far from another wall the nearest edge is. For example, for the team's old start at the audience wall:
- * <pre>
- *   Front on the audience wall. Right edge 51.4 in from the red wall. Facing the audience wall.
- * </pre>
- * <b>Left and right are the robot's own</b>, the way you see them standing behind the robot looking where it faces (a robot facing the audience wall has its
- * left side toward the blue wall). The edge named is the one nearest the wall the distance is measured from, so there is only one right answer to measure.
- *
- * <p>Three kinds of start, three kinds of words:
- * <ul>
- *   <li><b>Straight at a wall</b> (within {@code Auto.PLACEMENT_ALIGNED_TOLERANCE_DEG} of 0, 90, 180 or -90 degrees) and touching ONE wall: which side is on
- *       the wall, the distance of the nearest edge from the own side wall (from the audience wall for a start on the side wall), and which wall it faces.</li>
- *   <li><b>Straight, in a corner</b> (touching two walls): which side is on each wall, and which way it faces. Nothing to measure: the two walls place it.</li>
- *   <li><b>Turned</b> (any other heading): the corner that touches each wall and how far along the wall that corner is from the other wall, then how many
- *       degrees the robot is turned from straight at the nearest wall, clockwise or counter-clockwise as seen from above (as in the route diagrams, with the
- *       audience wall at the bottom).</li>
- * </ul>
- * A start that touches no wall is not a legal start (G304.C); the words say how far it is from the nearest wall.
- *
- * <p>The numbers come from the real outline of the robot ({@link Footprint}), so they change with the measured center of rotation.
+ * Says where to put the robot before an AUTO, by its EDGES and CORNERS (not the rotation center). Left and right are the robot's own.
+ * Straight or turned (degrees, clockwise or counter-clockwise seen from above). A start that touches no wall is illegal (G304.C).
  */
 public final class StartPlacement {
-    /** An angle this close to a whole number of degrees is said as the whole number (35.02 is "35"). */
+    /** An angle this close (deg) to a whole number is said as that number (35.02 is "35"). */
     private static final double WHOLE_DEGREE_TOLERANCE = 0.05;
 
     private StartPlacement() {
     }
 
-    /** The words for the start of a route, in the route's own alliance frame. */
+    /** The words for the start of a route, in the route's alliance frame. */
     public static String placementText(AutoRoute route) {
         return placementText(route.startPose(), route.alliance());
     }
 
-    /** The words for a start (in {@code alliance}'s own frame). */
+    /** The words for a start, in the frame of {@code alliance}. */
     public static String placementText(Pose2 start, Alliance alliance) {
         double size = BioBuzzConstants.Field.SIZE_IN;
         Footprint fp = Footprint.of(start);
@@ -97,7 +76,7 @@ public final class StartPlacement {
         return sb.toString();
     }
 
-    // ---- helpers ------------------------------------------------------------------------------------------------------------------
+    // ---- helpers ----
 
     private static String notTouching(Rect b, double size) {
         Wall nearest = Wall.RED;
@@ -111,7 +90,7 @@ public final class StartPlacement {
         return "This is not a legal start: the robot touches no wall (rule G304.C). Its nearest edge is " + in(gap) + " from the " + nearest.plainName() + ".";
     }
 
-    /** The wall in the direction {@code rad} (a straight heading): the wall a robot facing that way has in front of it. */
+    /** The wall a robot facing {@code rad} (a straight heading) has in front of it. */
     private static Wall wallInDirection(double rad) {
         Wall best = Wall.RED;
         double bestError = Double.POSITIVE_INFINITY;
@@ -125,17 +104,14 @@ public final class StartPlacement {
         return best;
     }
 
-    /**
-     * Which of the robot's four sides faces {@code wall}: 0 front, 1 its left, 2 the back, 3 its right (counter-clockwise from the front, seen from above),
-     * for a robot that is straight or nearly so.
-     */
+    /** Which side of the robot faces {@code wall}: 0 front, 1 left, 2 back, 3 right (counter-clockwise from above). Straight robot only. */
     private static int sideIndex(Pose2 start, Wall wall) {
-        double e = Angles.error(start.heading, wall.outwardRad());          // positive: the wall is to the robot's left
+        double e = Angles.error(start.heading, wall.outwardRad());          // positive = wall on the left
         int quarters = (int) Math.rint(e / (Math.PI / 2.0));
         return ((quarters % 4) + 4) % 4;
     }
 
-    /** "Front", "Left side", "Back" or "Right side": the part of the robot that is on the wall. */
+    /** "Front", "Left side", "Back" or "Right side": the part of the robot on the wall. */
     private static String sideOn(Pose2 start, Wall wall) {
         switch (sideIndex(start, wall)) {
             case 0:
@@ -149,7 +125,7 @@ public final class StartPlacement {
         }
     }
 
-    /** "Front", "Left", "Back" or "Right": the robot's edge that is nearest {@code reference}, to measure from. */
+    /** "Front", "Left", "Back" or "Right": the robot's edge nearest {@code reference}, to measure from. */
     private static String edgeNamed(Pose2 start, Wall reference) {
         switch (sideIndex(start, reference)) {
             case 0:
@@ -179,7 +155,7 @@ public final class StartPlacement {
         return best;
     }
 
-    /** "Front-left", "Back-left", "Back-right" or "Front-right": which corner of the robot the point is (it is one of the footprint's four corners). */
+    /** "Front-left", "Back-left", "Back-right" or "Front-right": which robot corner this point is. */
     private static String cornerName(Footprint fp, Point2 corner) {
         String[] names = {"Front-left", "Back-left", "Back-right", "Front-right"};
         int best = 0;
@@ -202,7 +178,7 @@ public final class StartPlacement {
         return String.format(Locale.ROOT, "%.1f in", v);
     }
 
-    /** An angle in degrees as a person says it: whole degrees if it is whole, else one decimal ("35", "12.5"). */
+    /** An angle in degrees as a person says it: whole if whole, else one decimal ("35", "12.5"). */
     private static String degrees(double v) {
         return Math.abs(v - Math.rint(v)) < WHOLE_DEGREE_TOLERANCE ? String.format(Locale.ROOT, "%.0f", v) : String.format(Locale.ROOT, "%.1f", v);
     }

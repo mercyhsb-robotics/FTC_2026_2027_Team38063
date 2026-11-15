@@ -10,20 +10,12 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * Checks the Control Hub mounting settings (which way the hub's logo face and its USB edge point on the robot), which the gyroscope needs for
- * field-centric driving. Run with {@code ./gradlew :TeamCode:testDebugUnitTest}.
- *
- * <p>The hub, seen from the front with the "Control Hub" text upright, has its USB ports on the TOP edge, its motor / encoder ports on the
- * LEFT edge and its I2C ports on the RIGHT edge (the FTC docs say the hub's X axis points to the I2C ports and its Y axis to the USB ports).
- * The team's hub stands on a short edge with the text facing out to the robot's LEFT and the motor / encoder ports on TOP.
+ * Tests the Control Hub mount settings (logo face and USB edge direction) that the gyroscope uses for field-centric driving.
+ * The team's hub stands on a short edge: logo facing LEFT, motor / encoder ports on TOP.
  */
 public class HubOrientationTest {
 
-    /**
-     * Situation: the shipped settings.
-     * Expected: the logo faces LEFT and the USB ports face BACKWARD, and the startup check accepts the pair.
-     * Why: it is what the team told us about the hub; a typo here would turn the field-centric heading the wrong way.
-     */
+    /** Situation: the shipped settings. Expected: logo faces LEFT, USB ports face BACKWARD, and the startup check accepts the pair. */
     @Test
     public void theShippedMountIsLogoLeftUsbBackwardAndPassesTheCheck() {
         assertEquals(HubFacing.LEFT, BioBuzzConstants.Hardware.HUB_LOGO_FACING);
@@ -34,9 +26,8 @@ public class HubOrientationTest {
     }
 
     /**
-     * Situation: pairs of directions on the same line (equal or opposite) and missing settings.
-     * Expected: they are reported by name; every pair on different lines passes.
-     * Why: the hub's logo face and its USB edge are at right angles, and the SDK refuses a pair that is not.
+     * Situation: pairs of directions on the same line (equal or opposite), and missing settings.
+     * Expected: they are reported by name; every pair on different lines passes (the logo face and USB edge are at right angles).
      */
     @Test
     public void onlyPairsAtRightAnglesAreAccepted() {
@@ -59,17 +50,14 @@ public class HubOrientationTest {
     }
 
     /**
-     * Situation: the hub's own axes worked out from the shipped mount, in robot directions (x = right, y = forward, z = up).
-     * Expected: the hub's Z axis (out of the logo face) points LEFT, its Y axis (toward the USB ports) points BACKWARD, and its X axis (toward the
-     * I2C ports) points DOWN, so the motor / encoder edge (the opposite side, minus X) points UP, as the team described.
-     * Why: it documents and checks the one assumption behind the shipped mount: where the motor ports are on the hub. If a student finds a different
-     * layout on the real hub, this test and the two settings must change together.
+     * Situation: the hub axes from the shipped mount, in robot directions (x = right, y = forward, z = up).
+     * Expected: hub Z (logo) points LEFT, Y (USB) BACKWARD, X (I2C) DOWN; motor / encoder ports (-X) point UP.
      */
     @Test
     public void theMotorPortsEdgeOfTheShippedMountPointsUp() {
         double[] z = vector(BioBuzzConstants.Hardware.HUB_LOGO_FACING);
         double[] y = vector(BioBuzzConstants.Hardware.HUB_USB_FACING);
-        double[] x = cross(y, z);          // right-handed: x = y cross z
+        double[] x = cross(y, z); // right-handed: x = y cross z
         assertArrayEquals("hub Z (out of the logo face) points LEFT", vector(HubFacing.LEFT), z, 1e-9);
         assertArrayEquals("hub Y (toward the USB ports) points BACKWARD", vector(HubFacing.BACKWARD), y, 1e-9);
         assertArrayEquals("hub X (toward the I2C ports) points DOWN", vector(HubFacing.DOWN), x, 1e-9);

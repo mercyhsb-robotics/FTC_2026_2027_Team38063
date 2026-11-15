@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Button;
 import org.firstinspires.ftc.teamcode.autoshoot.core.ConstantsCheck;
 
-/** The checks of the numbers in {@code BioBuzzConstants.Run}: the shipped ones are valid, and every kind of bad number is caught with a message that names it. */
+/** Tests {@code RunSettingsCheck}: the shipped {@code BioBuzzConstants.Run} numbers pass and each kind of bad number is caught by name. */
 public class RunSettingsCheckTest {
 
     @Test

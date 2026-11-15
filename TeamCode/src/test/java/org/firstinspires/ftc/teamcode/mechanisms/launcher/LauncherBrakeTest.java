@@ -19,13 +19,8 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * Checks that the flywheel BRAKES to a stop when it is told to stop, instead of coasting. The motors are pretend ones
- * that only write down every command they receive, so the test runs on a PC. Run with
- * {@code ./gradlew :TeamCode:testDebugUnitTest}.
- *
- * <p>Why this matters: a flywheel that only has its power cut keeps spinning for seconds, and a loose POLLEN that
- * touches it was thrown out of the field. The fix is to stop with zero power in plain power mode while the motor's
- * zero-power behavior is BRAKE (the motor is shorted and stops fast). These tests pin that exact command sequence.
+ * Tests that the flywheel BRAKES on stop (a coasting flywheel can throw out a loose POLLEN): power 0 in plain power mode with BRAKE.
+ * Pretend motors record the commands, so it runs on a PC.
  */
 public class LauncherBrakeTest {
     private final List<String> flywheelLog = new ArrayList<String>();
@@ -38,12 +33,7 @@ public class LauncherBrakeTest {
         launcher.configure(pretendFlywheel(), pretendFeeder());
     }
 
-    /**
-     * Situation: the launcher has just been set up.
-     * Expected: the flywheel's zero-power behavior was set to BRAKE (the shipped setting {@code Shooter.FLYWHEEL_BRAKE_ON_STOP}
-     * is true) and the feeder was told to stand still.
-     * Why: BRAKE is what makes zero power stop the wheel instead of letting it coast.
-     */
+    /** Situation: the launcher was just set up. Expected: the flywheel is set to BRAKE and the feeder stands still. */
     @Test
     public void theShippedSettingBrakesTheFlywheel() {
         assertTrue("Shooter.FLYWHEEL_BRAKE_ON_STOP must be true: a coasting flywheel threw out a POLLEN that was not meant to be shot",
@@ -53,9 +43,8 @@ public class LauncherBrakeTest {
     }
 
     /**
-     * Situation: the flywheel is shooting at 1200 ticks per second and the driver lets go (the speed is set to zero).
-     * Expected: the commands are exactly "power 0, switch to plain power mode, power 0" and no speed command follows.
-     * Why: that sequence drops any speed target first and then applies zero power to a braking motor.
+     * Situation: shooting at 1200 ticks per second, then the speed is set to zero.
+     * Expected: exactly "power 0, plain power mode, power 0", no speed command.
      */
     @Test
     public void letGoOfShootBrakesInPlainPowerMode() {
@@ -69,9 +58,8 @@ public class LauncherBrakeTest {
     }
 
     /**
-     * Situation: the flywheel was stopped (braked) and the driver shoots again.
-     * Expected: speed control is switched back on BEFORE the speed command.
-     * Why: a speed command in plain power mode would do nothing, so the second shot would never spin up.
+     * Situation: the flywheel was braked, then the driver shoots again.
+     * Expected: speed control is switched on BEFORE the speed command (in plain power mode the speed would do nothing).
      */
     @Test
     public void shootingAgainSwitchesSpeedControlBackOn() {
@@ -84,11 +72,7 @@ public class LauncherBrakeTest {
         assertEquals(Arrays.asList("mode RUN_USING_ENCODER", "velocity 1250.0"), flywheelLog);
     }
 
-    /**
-     * Situation: the stop command is repeated every loop (as the TeleOp does while no button is held).
-     * Expected: only the first one reaches the motor.
-     * Why: a command every 20 ms would flood the hub for no reason.
-     */
+    /** Situation: the stop command repeats every loop. Expected: only the first one reaches the motor (no flood of commands to the hub). */
     @Test
     public void repeatedStopsAreNotResent() {
         launcher.setTargetVelocity(1200.0);
@@ -102,10 +86,8 @@ public class LauncherBrakeTest {
     }
 
     /**
-     * Situation: the shooter jam button is held (the flywheel runs slowly backward) and then let go.
-     * Expected: while held the reverse power is applied; on release the power goes to zero (braking) and speed control is NOT
-     * switched back on until a forward speed is asked for.
-     * Why: after clearing a jam the wheel must stop at once, not coast.
+     * Situation: the jam button is held (flywheel runs slowly backward), then released.
+     * Expected: reverse power while held; zero power (brake) on release; speed control returns with the next forward speed.
      */
     @Test
     public void clearingAJamEndsWithABrake() {
@@ -127,10 +109,8 @@ public class LauncherBrakeTest {
     }
 
     /**
-     * Situation: the flywheel is running slowly backward and a forward speed is asked for without letting go first (for example the
-     * automatic shooting starts).
-     * Expected: the reverse ends and the flywheel spins up: speed control is switched on, then the speed command is sent.
-     * Why: otherwise the flywheel could stay stuck running backward while the shooting waits for a speed it never reaches.
+     * Situation: the flywheel runs backward, then a forward speed is asked for.
+     * Expected: the reverse ends; speed control is switched on, then the speed is sent.
      */
     @Test
     public void aForwardSpeedEndsASlowReverse() {
@@ -147,11 +127,7 @@ public class LauncherBrakeTest {
         assertTrue("nothing more to undo: " + flywheelLog, flywheelLog.isEmpty());
     }
 
-    /**
-     * Situation: {@code stop()} while shooting.
-     * Expected: the flywheel brakes and the feeder power is zero.
-     * Why: STOP at the end of the match must leave nothing spinning and nothing feeding.
-     */
+    /** Situation: {@code stop()} while shooting. Expected: the flywheel brakes and the feeder power is zero. */
     @Test
     public void stopBrakesTheFlywheelAndStopsTheFeeder() {
         launcher.setTargetVelocity(1200.0);
@@ -166,14 +142,14 @@ public class LauncherBrakeTest {
         assertEquals(0.0, launcher.targetVelocity(), 0.0);
     }
 
-    // The log of the commands the flywheel received after set-up (set-up itself is checked in its own test).
+    // The flywheel commands since set-up (the set-up commands are removed).
     private List<String> flywheelLogSinceSetUp() {
         List<String> afterSetUp = new ArrayList<String>(flywheelLog);
         afterSetUp.removeAll(Arrays.asList("mode RUN_USING_ENCODER", "zeroPower BRAKE", "zeroPower FLOAT", "power 0.0"));
         return afterSetUp;
     }
 
-    // ---- pretend devices: java.lang.reflect.Proxy answers every method call; the ones that matter are written down ----
+    // ---- pretend devices: they write down the commands that matter ----
 
     private DcMotorEx pretendFlywheel() {
         return (DcMotorEx) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{DcMotorEx.class}, (proxy, method, args) -> {

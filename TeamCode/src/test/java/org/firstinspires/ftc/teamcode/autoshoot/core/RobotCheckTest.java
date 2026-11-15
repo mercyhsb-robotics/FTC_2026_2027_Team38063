@@ -19,43 +19,29 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.RobotCheck.StepId;
 import org.firstinspires.ftc.teamcode.autoshoot.core.RobotCheck.Verdict;
 
 /**
- * Tests the guided robot check ({@link RobotCheck}, {@link RobotCheckJudge}, {@link RobotCheckConfig}) with no robot:
- * a small pretend operator ({@code Run}) presses buttons, moves the clock and sets the readings, and the tests read
- * back the text and the motor commands.
- *
- * <p>What is covered: every step's PASS, WARN, FAIL and SKIPPED paths, every piece of advice text (each test checks the
- * key words of the advice: the file, the setting or the wire the student is sent to), the answer 'no', a missing
- * Limelight or missing devices, the button rules (edges, lockout, the safety step cannot be skipped), the fail-safe
- * rules (no motor before a press, motors off when a part ends, powers clamped), the summary and its 'All clear' rule,
- * and the validation of the constants.
- *
- * <p>Words used in this file. <b>Edge:</b> the moment a button goes from up to down. <b>Lockout:</b> the short pause
- * after a screen change during which presses are ignored. <b>Run:</b> the pretend operator below. A <b>tick</b> is
- * one pass of the robot loop: the pretend clock moves by 20 milliseconds each time.
- *
- * <p>Run it with {@code ./gradlew :TeamCode:testDebugUnitTest} (add {@code --tests "*RobotCheckTest"} to run only this
- * class).
+ * Tests the guided robot check ({@link RobotCheck}, {@link RobotCheckJudge}, {@link RobotCheckConfig}) with no robot.
+ * {@code Run} is the pretend operator. Edge = button down; lockout = presses ignored after a screen change; tick = 20 ms.
  */
 public class RobotCheckTest {
-    /** One tick of the pretend clock, in seconds (the real loop runs about this fast). */
+    /** One tick of the pretend clock, in seconds. */
     private static final double DT = 0.02;
 
     // =============================================================================== the pretend operator
 
-    /** Presses buttons, advances time, sets readings, and keeps a record of everything the check showed and commanded. */
+    /** Presses buttons, moves time, sets readings and records what the check showed and commanded. */
     private static final class Run {
         final RobotCheckConfig cfg;
         final RobotCheck check;
         final RobotCheck.Inputs in = new RobotCheck.Inputs();
         double t;
         RobotCheck.Outputs last;
-        /** Every line ever shown, for the "no jargon" guard. */
+        /** Every line ever shown (checked for jargon). */
         final List<String> everyLine = new ArrayList<String>();
-        /** When the yes button was last pressed: a motor may only be running soon after a press. */
+        /** Time (s) of the last yes press; a motor may only run soon after it. */
         double lastYesPress = -1000.0;
-        /** If true, the camera frame counter grows by one on every tick (a camera that is sending pictures). */
+        /** If true, the camera frame counter grows by one every tick. */
         boolean autoFrames;
-        /** The largest motor power ever commanded. */
+        /** Largest motor power ever commanded. */
         double maxPower;
 
         Run() {
@@ -85,7 +71,7 @@ public class RobotCheckTest {
             maxPower = Math.max(maxPower, biggest);
             assertTrue("a power above the limit: " + biggest, biggest <= cfg.powerLimit + 1e-9);
             if (c.anyOn()) {
-                // Fail safe: a motor may only run shortly after the student pressed the yes button (the longest run is a few seconds).
+                // Fail safe: a motor may only run shortly after a yes press.
                 assertTrue("a motor ran without a press, at t=" + t, t - lastYesPress < 6.0);
             }
             return last;
@@ -98,7 +84,7 @@ public class RobotCheckTest {
             }
         }
 
-        /** Holds a button for two ticks, then lets go (a real press: one edge). */
+        /** Holds a button for two ticks, then releases it (one edge). */
         void press(Button b) {
             if (b == cfg.yes) {
                 lastYesPress = t + DT;
@@ -136,13 +122,13 @@ public class RobotCheckTest {
             return check.currentStep();
         }
 
-        /** Confirms safety, then skips steps until the wanted step is showing. */
+        /** Confirms safety, then skips steps until the target step shows. */
         void toStep(StepId target) {
             yes();
             int guard = 0;
             while (step() != target && guard++ < 20) {
                 if (shows("Result: ")) {
-                    yes();          // a step that already finished (for example a missing device): go on
+                    yes();          // already finished (e.g. missing device): go on
                 } else {
                     skip();
                 }
@@ -189,7 +175,7 @@ public class RobotCheckTest {
         return new VisionFrame(status, true, 0.02, now, Arrays.asList(tags));
     }
 
-    /** Runs one trial of a trial step: start, run for its time, then answer. */
+    /** Starts one trial, waits {@code seconds}, then answers yes or no. */
     private static void trial(Run r, double seconds, boolean answerYes) {
         r.yes();
         r.wait(seconds);
@@ -244,7 +230,7 @@ public class RobotCheckTest {
         r.tick();
     }
 
-    /** Pushes the robot, turns it, and answers: a clean pass of the Pinpoint step. */
+    /** Pushes the robot, turns it and answers: a clean Pinpoint pass. */
     private static void passPinpoint(Run r) {
         r.in.poseXIn = 0.0;
         r.in.poseYIn = 0.0;
@@ -256,7 +242,7 @@ public class RobotCheckTest {
         r.yes();
     }
 
-    /** A complete, clean run of every step. Leaves the check at the summary. */
+    /** A clean run of every step; ends at the summary. */
     private static Run passingRun() {
         Run r = new Run();
         r.yes();                                  // safety -> battery
@@ -283,12 +269,7 @@ public class RobotCheckTest {
 
     // ============================================================================ the safety screen and buttons
 
-    /**
-     * Situation: the check has just started.
-     * Expected: the safety screen (step 0 of 10) shows the four safety rules and "Press A to start the check.",
-     *     and no motor is commanded.
-     * Why: nothing may move before the team has read the safety rules and pressed the start button.
-     */
+    /** Situation: the check just started. Expected: the safety screen (step 0 of 10) shows the four rules; no motor runs. */
     @Test
     public void startsOnTheSafetyScreenWithEverythingOff() {
         Run r = new Run();
@@ -301,12 +282,7 @@ public class RobotCheckTest {
         assertFalse(r.last.commands.anyOn());
     }
 
-    /**
-     * Situation: on the safety screen the skip button, then the no button, are pressed.
-     * Expected: the safety step stays (skipping is refused with a message; 'no' says take your time), and only the yes
-     *     button moves on, recording a PASS for the safety step.
-     * Why: the safety check is the one step that must never be skipped.
-     */
+    /** Situation: skip, then no, on the safety screen. Expected: it stays; only yes moves on (PASS). */
     @Test
     public void theSafetyStepCannotBeSkippedAndNoJustWaits() {
         Run r = new Run();
@@ -322,12 +298,7 @@ public class RobotCheckTest {
         assertEquals(Verdict.PASS, r.verdict(StepId.SAFETY));
     }
 
-    /**
-     * Situation: the yes button is held down for a whole second on the safety screen.
-     * Expected: the check goes to the battery screen once and stops there; the held button does not also start the battery
-     *     step.
-     * Why: only the moment a button goes down counts, so a held button never repeats and never skips a screen.
-     */
+    /** Situation: yes is held for a whole second. Expected: the check moves to the battery screen once and stops there. */
     @Test
     public void aHeldButtonActsOnlyOnce() {
         Run r = new Run();
@@ -339,10 +310,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: right after the safety screen the yes button is pressed again at once (a double click), then again after
-     *     the lockout.
-     * Expected: the first press is ignored (the battery step has no result), the second one reads the battery.
-     * Why: a double click must not race through two screens, and above all must not start a motor by accident.
+     * Situation: a double click of yes after the safety screen.
+     * Expected: the first press is ignored, the second reads the battery.
      */
     @Test
     public void aPressRightAfterAScreenChangeIsIgnored() {
@@ -357,10 +326,8 @@ public class RobotCheckTest {
     // ===================================================================================== 1. battery
 
     /**
-     * Situation: the battery reads 12.8, exactly the pass voltage, then 12.0, exactly the fail voltage, then 10.5 volts
-     *     (and the pass / fail limits are the ones in BioBuzzConstants.RobotCheck).
-     * Expected: PASS at or above the pass voltage, WARN from the fail voltage up to it, FAIL below the fail voltage.
-     * Why: PASS at or above a threshold, WARN lower, FAIL much lower.
+     * Situation: voltages at and around the pass and fail limits.
+     * Expected: PASS at or above the pass voltage, WARN down to the fail voltage, FAIL below.
      */
     @Test
     public void batteryPassWarnAndFail() {
@@ -377,11 +344,7 @@ public class RobotCheckTest {
         assertContains("fail advice", j.battery(10.5).advice, "fully charged battery now");
     }
 
-    /**
-     * Situation: the Control Hub reports no battery voltage (NaN, then 0).
-     * Expected: a WARN that says the voltage could not be read, and says what to do.
-     * Why: a missing reading is not a pass, but it must not stop the check either.
-     */
+    /** Situation: no battery voltage is reported (NaN, then 0). Expected: WARN saying the voltage could not be read. */
     @Test
     public void aBatteryThatCannotBeReadIsAWarning() {
         RobotCheckJudge j = new RobotCheckJudge(RobotCheckConfig.fromConstants());
@@ -392,12 +355,7 @@ public class RobotCheckTest {
         assertEquals(Verdict.WARN, j.battery(0.0).verdict);
     }
 
-    /**
-     * Situation: the battery step is run through the screens with 12.8 volts, then repeated with a weak battery.
-     * Expected: the ready screen explains the step and does not move the robot; the result screen says PASS and shows
-     *     the voltage; after the repeat button and a new reading the step shows FAIL with its advice.
-     * Why: checks the whole ready, result, repeat flow of an instant step.
-     */
+    /** Situation: 12.8 V, then repeat with a weak battery. Expected: PASS, then FAIL with advice; the robot never moves. */
     @Test
     public void theBatteryStepFlowsFromReadyToResultAndCanBeRepeated() {
         Run r = new Run();
@@ -418,11 +376,7 @@ public class RobotCheckTest {
         assertEquals(Verdict.FAIL, r.verdict(StepId.BATTERY));
     }
 
-    /**
-     * Situation: the battery step is skipped.
-     * Expected: SKIPPED with advice to run it again, and the check moves on to the hardware names.
-     * Why: skipping works on every step except safety.
-     */
+    /** Situation: the battery step is skipped. Expected: SKIPPED with 'run again' advice; the check moves on. */
     @Test
     public void skippingTheBatteryStepRecordsSkipped() {
         Run r = new Run();
@@ -435,11 +389,7 @@ public class RobotCheckTest {
 
     // ============================================================================ 2. hardware names
 
-    /**
-     * Situation: every device is in the robot configuration.
-     * Expected: PASS saying all 12 names were found.
-     * Why: the normal, healthy case.
-     */
+    /** Situation: every device is in the robot configuration. Expected: PASS saying all 12 names were found. */
     @Test
     public void allNamesFoundIsAPass() {
         Run r = new Run();
@@ -450,10 +400,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the feeder servo is not in the robot configuration.
-     * Expected: FAIL; the screen says the robot configuration has no device called 'feeder' and says to open the Driver
-     *     Station > Configure Robot; the advice names it.
-     * Why: this is the example message in the brief: plain words, and where to fix it.
+     * Situation: the feeder servo is missing.
+     * Expected: FAIL: no device called 'feeder'; open Driver Station > Configure Robot.
      */
     @Test
     public void aMissingFeederIsAFailWithPlainAdvice() {
@@ -471,9 +419,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: only the IMU, only the Limelight, and then two required devices are missing.
-     * Expected: WARN, WARN, FAIL; the FAIL lists both names.
-     * Why: the IMU (backup drive only) and the camera are optional; a missing wheel or the Pinpoint is not.
+     * Situation: IMU missing, Limelight missing, two required devices missing.
+     * Expected: WARN, WARN, FAIL (the IMU and camera are optional).
      */
     @Test
     public void missingOptionalDevicesWarnAndMissingRequiredOnesFail() {
@@ -490,11 +437,8 @@ public class RobotCheckTest {
     // ========================================================================================= 3. wheels
 
     /**
-     * Situation: a normal Pedro run of the wheel step, answering yes for each wheel.
-     * Expected: nothing moves on the ready screens; each press of A spins exactly one wheel, in the order front-left,
-     *     back-left, front-right, back-right, at the gentle power for the set time; the wheel stops by itself and the
-     *     question appears; four yes answers give PASS.
-     * Why: the brief: spin each wheel one at a time, gently, 0.6 seconds, forward.
+     * Situation: a normal Pedro wheel step, yes for each wheel.
+     * Expected: one wheel per A press (gentle, 0.6 s), in order front-left, back-left, front-right, back-right; four yes = PASS.
      */
     @Test
     public void eachWheelSpinsAloneInOrderAndStopsByItself() {
@@ -525,10 +469,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the TeleOp is on the backup drive (Pedro could not start) and the front-left wheel is tested.
-     * Expected: the screen says the backup drive is in use (with the reason) and the wheel gets NEGATIVE power, because the
-     *     backup drive drives forward with negative power.
-     * Why: "use the same direction setup the TeleOp really uses".
+     * Situation: the backup drive is in use (Pedro could not start).
+     * Expected: the wheel gets NEGATIVE power (that drive goes forward with negative power).
      */
     @Test
     public void theBackupDriveIsTestedWithNegativePower() {
@@ -542,11 +484,7 @@ public class RobotCheckTest {
         assertEquals(-r.cfg.drivePower, r.last.commands.wheelPower, 1e-9);
     }
 
-    /**
-     * Situation: the backup drive is in use and no reason was given.
-     * Expected: the screen still says the backup drive is in use, without an empty pair of brackets.
-     * Why: the text must read well whether or not the OpMode knows why Pedro could not start.
-     */
+    /** Situation: the backup drive is used, no reason given. Expected: the text still reads well (no empty brackets). */
     @Test
     public void theBackupDriveNoteWorksWithoutAReason() {
         Run r = new Run();
@@ -556,10 +494,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the front-left wheel is answered no, with Pedro in use; then with the backup drive; then two wheels fail.
-     * Expected: FAIL; the Pedro advice names pedro/Constants.java, drivetrainConfig and c.frontLeftDirection; the backup
-     *     advice names MecanumDrive.java and frontLeftMotor.setDirection; two failures give both pieces of advice.
-     * Why: on 'no' the student must be told which direction setting to flip and in which file.
+     * Situation: a wheel is answered no (Pedro, backup drive, then two wheels).
+     * Expected: FAIL; the advice names the file and direction setting to flip.
      */
     @Test
     public void aWheelAnsweredNoTellsWhichDirectionToFlipAndWhere() {
@@ -601,10 +537,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: after a wheel has spun, the repeat button is pressed on the question.
-     * Expected: the same wheel's ready screen comes back, no motor runs until A is pressed again, and the answer is
-     *     asked for that same wheel.
-     * Why: a 0.6 second spin is easy to miss; the student must be able to see it again, with a fresh press.
+     * Situation: repeat is pressed after a wheel spun.
+     * Expected: the same wheel's ready screen returns; no motor runs until A is pressed.
      */
     @Test
     public void aWheelCanBeSpunAgain() {
@@ -620,11 +554,7 @@ public class RobotCheckTest {
         assertEquals(0, r.last.commands.wheel);
     }
 
-    /**
-     * Situation: the no button is pressed while a wheel is spinning.
-     * Expected: the wheel stops at once and the question is shown.
-     * Why: a student must be able to stop a motor without reaching for the Driver Station.
-     */
+    /** Situation: no is pressed while a wheel spins. Expected: the wheel stops at once and the question shows. */
     @Test
     public void noStopsARunningWheelAtOnce() {
         Run r = new Run();
@@ -637,11 +567,7 @@ public class RobotCheckTest {
         assertShows(r, "Did the front-left wheel turn FORWARD");
     }
 
-    /**
-     * Situation: the wheel step is skipped from its ready screen, and also from a question.
-     * Expected: SKIPPED each time, and no motor runs in the first case.
-     * Why: skip works at any point of a step that has not finished.
-     */
+    /** Situation: skip from the ready screen, and from a question. Expected: SKIPPED both times; no motor runs. */
     @Test
     public void theWheelStepCanBeSkipped() {
         Run r = new Run();
@@ -660,9 +586,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: a wheel motor is missing from the robot configuration.
-     * Expected: the wheel step fails at once, without running any motor, and says to fix the missing name first.
-     * Why: the other wheels would be tested with unreliable directions, and there is nothing to test on the missing one.
+     * Situation: a wheel motor is missing from the configuration.
+     * Expected: FAIL at once, no motor runs, fix the name first.
      */
     @Test
     public void aMissingWheelMotorFailsTheWheelStepWithoutRunningAnything() {
@@ -676,11 +601,7 @@ public class RobotCheckTest {
         assertFalse(r.last.commands.anyOn());
     }
 
-    /**
-     * Situation: the test power in the settings is set far above the limit.
-     * Expected: the commanded wheel power never exceeds the limit.
-     * Why: powers must stay low even if a number is mistyped; the logic clamps every command.
-     */
+    /** Situation: the test power is set far above the limit. Expected: the commanded power never exceeds the limit. */
     @Test
     public void commandsAreClampedToThePowerLimit() {
         RobotCheckConfig c = RobotCheckConfig.fromConstants();
@@ -701,10 +622,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the robot is pushed forward 12 inches and turned a quarter turn counter-clockwise.
-     * Expected: PASS; the screens show the live pose, the live forward and sideways distances and the turn so far; the
-     *     result text says what was seen; no motor is ever commanded.
-     * Why: the happy path of the odometry check.
+     * Situation: pushed 12 inches forward, then a quarter turn counter-clockwise.
+     * Expected: PASS; the live pose and distances show; no motor runs.
      */
     @Test
     public void pinpointPassesAForwardPushAndAQuarterTurn() {
@@ -734,10 +653,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the robot starts facing +y (heading 90 degrees) and is pushed forward, so the pose's y grows; and a second
-     *     run starts at heading 170 degrees and ends at -100 degrees (a quarter turn across the +/-180 degree seam).
-     * Expected: both PASS.
-     * Why: the brief says not to hard-code the axis, and a heading that wraps round must not look like a huge turn.
+     * Situation: a forward push facing +y (90 degrees); a turn from 170 to -100 degrees (across the +/-180 degree seam).
+     * Expected: both PASS: no axis is hard-coded and a wrapped heading is not a huge turn.
      */
     @Test
     public void pinpointDoesNotCareWhichAxisIsForwardOrWhereTheHeadingWraps() {
@@ -762,11 +679,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the forward push is judged for the sizes and directions the pods can get wrong.
-     * Expected: 9 inches (the lower edge) and 15 inches PASS; the pose going backward fails with the xPodDirection advice;
-     *     sideways movement fails with the X port / Y port advice; 24 inches fails with the podType advice; 0.2 inches
-     *     fails with the 'nothing changed' advice; a crooked push is only a WARN.
-     * Why: every outcome must tell the student what to look at (pod direction, offsets, scale).
+     * Situation: pushes of different size and direction.
+     * Expected: 9 and 15 inches PASS; backward, sideways, 24 and 0.2 inches FAIL with advice; a crooked push WARNs.
      */
     @Test
     public void pinpointPushOutcomesAndAdvice() {
@@ -800,11 +714,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the quarter turn is judged for the sizes and directions the heading can get wrong.
-     * Expected: 90 degrees (and the 75 / 105 degree edges) PASS; -90 degrees fails with the 'wrong way' advice; 2 degrees
-     *     fails with the 'did not change' advice; 45 degrees fails with the 'quarter turn' advice; a quarter turn with
-     *     5 inches of drift is a WARN that names xPodOffset and yPodOffset.
-     * Why: the brief: heading must increase by about 90 degrees, tolerance from the constants, with advice for offsets.
+     * Situation: quarter turns of different size and direction.
+     * Expected: 90 degrees (and the 75 / 105 degree edges) PASS; -90, 2, 45 degrees FAIL with advice; 5 inches of drift WARNs.
      */
     @Test
     public void pinpointTurnOutcomesAndAdvice() {
@@ -830,9 +741,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: a full run where the pods count backward on the push and the turn is fine.
-     * Expected: the step ends FAIL, with the push advice kept in the summary line's advice.
-     * Why: the worst verdict of the two parts wins and its advice is kept.
+     * Situation: the pods count backward on the push; the turn is fine.
+     * Expected: FAIL with the push advice (the worst part wins).
      */
     @Test
     public void pinpointWorstPartWins() {
@@ -848,9 +758,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the problem button is pressed during part 1, and in another run during part 2 after a good push.
-     * Expected: FAIL both times; the part 2 case keeps the push result (a PASS line) and adds the heading advice.
-     * Why: the student can say "nothing changes" without finishing the motion.
+     * Situation: the problem button in part 1, and in part 2 after a good push.
+     * Expected: FAIL both times; part 2 keeps the push PASS line.
      */
     @Test
     public void reportingAProblemFailsThePinpointStep() {
@@ -871,9 +780,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the Pinpoint reports each kind of fault when the step is started.
-     * Expected: FAIL at once (no waiting for a push) with advice that names the right pod or port; READY is not a fault.
-     * Why: a faulty Pinpoint can be diagnosed without any pushing.
+     * Situation: each Pinpoint fault when the step starts.
+     * Expected: FAIL at once with advice naming the pod or port; READY is not a fault.
      */
     @Test
     public void pinpointFaultsFailImmediatelyWithTheRightAdvice() {
@@ -899,10 +807,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: Pedro could not start the Pinpoint ("no device"); and separately the 'pinpoint' name is missing from the
-     *     configuration.
-     * Expected: FAIL at once; the first says Pedro could not start the Pinpoint with the reason, the second names 'pinpoint'.
-     * Why: a robot without odometry must be reported in plain words, not crash.
+     * Situation: Pedro cannot start the Pinpoint; the 'pinpoint' name is missing.
+     * Expected: FAIL at once; the first shows the reason, the second the name.
      */
     @Test
     public void pinpointThatCannotStartOrIsMissingFails() {
@@ -923,10 +829,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the pose disappears (the Pinpoint stops answering) while the student is pushing the robot.
-     * Expected: pressing yes then fails the step with the "could not start the Pinpoint" message instead of measuring
-     *     numbers that are not there; the waiting screen says there is no pose.
-     * Why: a half-working Pinpoint must end in a clear FAIL, not a crash or a made-up PASS.
+     * Situation: the pose disappears while the robot is pushed.
+     * Expected: yes FAILs the step ("could not start the Pinpoint"); no made-up numbers.
      */
     @Test
     public void aPoseThatDisappearsMidStepFails() {
@@ -941,11 +845,7 @@ public class RobotCheckTest {
         assertShows(r, "Pedro could not start the Pinpoint, so the robot does not know where it is.");
     }
 
-    /**
-     * Situation: the Pinpoint step is skipped from its start screen and from the waiting screen.
-     * Expected: SKIPPED both times.
-     * Why: skip works anywhere in a step.
-     */
+    /** Situation: skip from the start and from the waiting screen. Expected: SKIPPED both times. */
     @Test
     public void pinpointCanBeSkipped() {
         Run r = pinpointRun();
@@ -960,11 +860,8 @@ public class RobotCheckTest {
     // ========================================================================================== 5. intake
 
     /**
-     * Situation: the three intake parts are run and answered yes.
-     * Expected: the roller motor, then the left corner servo, then the right corner servo run, each alone at the gentle
-     *     power for the set time (the left servo with a negative sign, the right with a positive one, like the TeleOp);
-     *     all yes gives PASS.
-     * Why: the brief: run the intake motor and the two corner servos for 1.5 seconds each.
+     * Situation: the three intake parts are answered yes.
+     * Expected: roller, left servo, right servo run alone in turn (left negative, right positive, like the TeleOp); PASS.
      */
     @Test
     public void intakePartsRunOneAtATimeWithTheTeleOpSigns() {
@@ -1001,10 +898,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: each intake part in turn is answered no.
-     * Expected: FAIL naming that part; the roller advice names Intake.java and setDirection; the servo advice names
-     *     BioBuzzRobot.manualControls and the matching sign constant.
-     * Why: on 'no' the student must be told what to change and where.
+     * Situation: each intake part is answered no in turn.
+     * Expected: FAIL naming it; the roller advice names Intake.java, the servo advice its sign constant.
      */
     @Test
     public void anIntakePartAnsweredNoGivesItsOwnAdvice() {
@@ -1031,10 +926,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the left corner servo is missing from the configuration; then all three devices are missing.
-     * Expected: the missing part is skipped automatically (the roller and the right servo are asked as usual) and the
-     *     result is FAIL saying it was not tested; with all three missing the step fails at once with no run at all.
-     * Why: a missing device must not crash or hang the check.
+     * Situation: the left servo is missing; then all three are missing.
+     * Expected: the part is skipped and reported (FAIL, not tested); all three missing fail at once.
      */
     @Test
     public void missingIntakeDevicesAreReportedNotRun() {
@@ -1058,11 +951,7 @@ public class RobotCheckTest {
         assertFalse(all.last.commands.anyOn());
     }
 
-    /**
-     * Situation: the intake step is skipped from the first screen.
-     * Expected: SKIPPED and nothing runs.
-     * Why: skip works.
-     */
+    /** Situation: the intake step is skipped from the first screen. Expected: SKIPPED; nothing runs. */
     @Test
     public void intakeCanBeSkipped() {
         Run r = new Run();
@@ -1075,11 +964,8 @@ public class RobotCheckTest {
     // ======================================================================================== 6. flywheel
 
     /**
-     * Situation: the flywheel is started and its measured speed climbs to the target.
-     * Expected: nothing runs before the press; the target speed (Shooter.MANUAL_TARGET_TPS) is commanded after it; once
-     *     the speed has been inside the at-speed window long enough the step PASSes with the number shown and the flywheel
-     *     command goes back to zero.
-     * Why: PASS if the measured speed gets within the at-speed window; always stop the flywheel afterwards.
+     * Situation: the speed climbs to the target.
+     * Expected: nothing runs before the press; at speed long enough = PASS, then the command is zero.
      */
     @Test
     public void flywheelPassesWhenItReachesTheWindowAndThenStops() {
@@ -1104,9 +990,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the speed touches the window for one tick and falls out again.
-     * Expected: that does not count as at speed (no PASS).
-     * Why: it uses the same debounce as the TeleOp: a speed that only passes through the window is not "at speed".
+     * Situation: the speed touches the at-speed window for one tick.
+     * Expected: no PASS: it must stay in the window, as in the TeleOp.
      */
     @Test
     public void flywheelSpeedOnlyPassingThroughTheWindowDoesNotPass() {
@@ -1121,10 +1006,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the flywheel stays too slow, does not turn at all, or turns backward, until the spin-up time is over.
-     * Expected: FAIL each time, with the matching advice: PIDF and battery; motor cable and name; direction in Launcher.java.
-     *     The flywheel command is zero afterwards in all cases.
-     * Why: "FAIL tells them to check the motor cable / direction / PIDF", and the flywheel must always stop.
+     * Situation: at the timeout the flywheel is too slow, not turning, or turning backward.
+     * Expected: FAIL with matching advice (PIDF and battery; cable and name; direction); command zero.
      */
     @Test
     public void flywheelFailuresGiveTheRightAdviceAndAlwaysStop() {
@@ -1162,11 +1045,7 @@ public class RobotCheckTest {
         assertEquals(0.0, back.last.commands.flywheelTps, 1e-9);
     }
 
-    /**
-     * Situation: the no button is pressed while the flywheel is still climbing.
-     * Expected: the flywheel stops at once and the step fails with "you stopped the flywheel before it reached speed".
-     * Why: the student can always stop the flywheel from the gamepad.
-     */
+    /** Situation: no is pressed while the flywheel climbs. Expected: it stops at once and the step FAILs. */
     @Test
     public void flywheelCanBeStoppedEarly() {
         Run r = new Run();
@@ -1181,9 +1060,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the flywheel or the feeder is missing, and in another run the step is skipped.
-     * Expected: FAIL without spinning anything (the shooter code needs both names); SKIPPED for the skip.
-     * Why: a missing device must not crash the check, and the flywheel must not start if the shooter code cannot.
+     * Situation: the flywheel or feeder is missing; separately, skip.
+     * Expected: FAIL and nothing spins (the shooter needs both names); SKIPPED.
      */
     @Test
     public void flywheelStepNeedsBothShooterNamesAndCanBeSkipped() {
@@ -1204,10 +1082,8 @@ public class RobotCheckTest {
     // ========================================================================================= 7. feeder
 
     /**
-     * Situation: the feeder step is run.
-     * Expected: the feeder runs forward (positive power) for the forward time, then backward (negative power) for the
-     *     reverse time, then stops by itself and asks the question.
-     * Why: the brief: run the feeder forward 1 second then reverse 0.5 seconds.
+     * Situation: the feeder step runs.
+     * Expected: forward (positive power), then backward (negative power), then it stops and asks.
      */
     @Test
     public void feederRunsForwardThenBackwardThenStops() {
@@ -1231,10 +1107,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the feeder answer is no, with FEEDER_INVERTED false and then true.
-     * Expected: FAIL; the advice says to change Shooter.FEEDER_INVERTED from the current value to the other one, and to
-     *     check the cable and servo type if nothing moved.
-     * Why: the fix for a feeder that turns the wrong way is one constant, so the advice names it and its value.
+     * Situation: answer no, with FEEDER_INVERTED false, then true.
+     * Expected: FAIL; the advice says to flip Shooter.FEEDER_INVERTED (and to check cable and servo type).
      */
     @Test
     public void feederNoSaysWhichConstantToFlip() {
@@ -1250,11 +1124,7 @@ public class RobotCheckTest {
         }
     }
 
-    /**
-     * Situation: the feeder is missing from the configuration, and in another run the step is skipped.
-     * Expected: FAIL without running; SKIPPED.
-     * Why: no crash, no motion.
-     */
+    /** Situation: the feeder is missing; in another run the step is skipped. Expected: FAIL without running; SKIPPED. */
     @Test
     public void feederMissingFailsAndFeederCanBeSkipped() {
         Run r = new Run();
@@ -1281,11 +1151,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the Limelight is connected, sending pictures on the right pipeline, and a HIVE tag (id 34) is held in
-     *     front of it.
-     * Expected: after the camera check the screen asks for a tag; when tag 34 appears the step PASSes and shows the id,
-     *     tx and ty with their units; no motor runs.
-     * Why: the brief: connected, frames arriving, pipeline right, then a HIVE tag.
+     * Situation: a HIVE tag (id 34) is held in front of the camera.
+     * Expected: PASS showing id, tx and ty with units; no motor runs.
      */
     @Test
     public void limelightPassesWhenAHiveTagIsSeen() {
@@ -1306,9 +1173,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: tag ids 30 and 45 (the edges), then 29 and 46 (just outside) are held in front of the camera.
-     * Expected: 30 and 45 PASS; 29 and 46 do not pass, and the failure names the wrong tag and the range 30 to 45.
-     * Why: "a tag id in that range (30 to 45) is seen".
+     * Situation: ids 30 and 45 (edges), then 29 and 46 (just outside).
+     * Expected: 30 and 45 PASS; 29 and 46 fail, naming the tag and the range.
      */
     @Test
     public void onlyHiveTagIdsCount() {
@@ -1332,11 +1198,7 @@ public class RobotCheckTest {
         }
     }
 
-    /**
-     * Situation: the tag has no 3D distance ("Full 3D" is off in the pipeline).
-     * Expected: a WARN that says there is no distance and to turn on Full 3D.
-     * Why: the robot needs the distance to the tags; the docs say Full 3D must be on.
-     */
+    /** Situation: the tag has no 3D distance (Full 3D is off). Expected: WARN telling the student to turn on Full 3D. */
     @Test
     public void aTagWithoutDistanceIsAWarning() {
         Run r = limelightRun();
@@ -1349,10 +1211,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: no tag is shown for the whole time, and in another run the problem button is pressed.
-     * Expected: FAIL both times; the first says no tag was seen in 20 seconds, the second that the student pressed the
-     *     problem button; the advice lists marker size, ID filter and exposure.
-     * Why: a camera that never sees a tag needs concrete things to check.
+     * Situation: no tag is shown; and the problem button is pressed.
+     * Expected: FAIL both times; the advice lists marker size, ID filter and exposure.
      */
     @Test
     public void noTagFailsWithCameraAdvice() {
@@ -1374,10 +1234,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the Limelight is not in the robot configuration; in another run it is configured but the hub cannot reach it.
-     * Expected: WARN both times (no crash): the first says the robot configuration has no Limelight called 'limelight' and the
-     *     robot still drives and shoots without it; the second says the hub cannot reach it and points at the USB cable.
-     * Why: "If the Limelight is missing say so in plain words and continue (WARN, not a crash)".
+     * Situation: the Limelight is missing from the configuration; or the hub cannot reach it.
+     * Expected: WARN both times, no crash (the first: the robot still works; the second: check the USB cable).
      */
     @Test
     public void aMissingLimelightIsAWarningNotACrash() {
@@ -1404,9 +1262,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the camera is connected, but no new pictures arrive (status OK, then status NO_RESULT).
-     * Expected: FAIL saying how many new pictures arrived; the NO_RESULT advice says to wait 20 seconds after switching on.
-     * Why: "frames arriving (count increasing)?"
+     * Situation: a connected camera sends no new pictures (status OK, then NO_RESULT).
+     * Expected: FAIL with the picture count; NO_RESULT advice: wait 20 seconds after switching on.
      */
     @Test
     public void aCameraWithNoNewPicturesFails() {
@@ -1428,10 +1285,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: pictures arrive, but the camera runs the wrong pipeline; and in another run the pictures are stale.
-     * Expected: FAIL; the first says pipeline 0 is not running and points at the Limelight web page; the second says
-     *     the pictures are too old.
-     * Why: "pipeline index correct?"
+     * Situation: the wrong pipeline; stale pictures.
+     * Expected: FAIL; the first points at the Limelight web page, the second says the pictures are too old.
      */
     @Test
     public void aWrongPipelineOrStalePicturesFail() {
@@ -1457,11 +1312,7 @@ public class RobotCheckTest {
         assertShows(f, "too old or frozen (status STALLED)");
     }
 
-    /**
-     * Situation: the Limelight step is skipped from the start and from the waiting screen.
-     * Expected: SKIPPED both times.
-     * Why: skip works anywhere.
-     */
+    /** Situation: skip from the start and from the waiting screen. Expected: SKIPPED both times. */
     @Test
     public void limelightCanBeSkipped() {
         Run r = limelightRun();
@@ -1477,9 +1328,7 @@ public class RobotCheckTest {
 
     /**
      * Situation: every button and both triggers are pressed once.
-     * Expected: the screen shows what is pressed right now and how many were seen; when the last one is seen the step
-     *     PASSes by itself with "All 14 controls".
-     * Why: the brief: show which buttons the gamepad is pressing so the Xbox mapping can be confirmed.
+     * Expected: the screen shows what is pressed and the count; the last one gives PASS ("All 14 controls").
      */
     @Test
     public void gamepadPassesWhenEveryControlWasSeen() {
@@ -1503,7 +1352,7 @@ public class RobotCheckTest {
         assertShows(r, "All 14 controls");
     }
 
-    /** Presses everything except the X button and the left trigger (already seen). */
+    /** Presses everything except X and the left trigger (already seen). */
     private static void passGamepadRest(Run r) {
         for (Button b : r.cfg.gamepadButtons) {
             if (b != Button.X) {
@@ -1519,9 +1368,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: while the gamepad step waits, the skip, no, yes and repeat buttons are pressed.
-     * Expected: they do nothing but get marked as seen: the step stays on the waiting screen.
-     * Why: in this step those buttons are being tested, so they must not act.
+     * Situation: skip, no, yes and repeat are pressed in the gamepad step.
+     * Expected: they are only marked as seen; the step stays.
      */
     @Test
     public void inTheGamepadStepTheAnswerButtonsOnlyGetTested() {
@@ -1537,10 +1385,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the button that started the step is still held, and the student finishes early with only some buttons seen.
-     * Expected: the starting press is not counted as a seen button (A is listed as not seen, D-pad up is not); finishing
-     *     early gives FAIL listing the controls that were not seen (in words), and advice about the gamepad mode.
-     * Why: only fresh presses count (so the press that started the step is not one), and a missing button must be named.
+     * Situation: the start button is still held; the student finishes early.
+     * Expected: the starting press is not counted; FAIL lists the missing controls in words, with advice.
      */
     @Test
     public void finishingEarlyListsTheControlsThatWereNotSeen() {
@@ -1564,11 +1410,7 @@ public class RobotCheckTest {
         assertContains("advice", r.check.advice(StepId.GAMEPAD), "Start and A");
     }
 
-    /**
-     * Situation: nothing is pressed for the whole gamepad time.
-     * Expected: the step ends by itself with FAIL.
-     * Why: the step must never get stuck, even with a controller whose finish button is broken.
-     */
+    /** Situation: nothing is pressed for the whole gamepad time. Expected: the step ends by itself with FAIL. */
     @Test
     public void theGamepadStepEndsByItselfAfterItsTime() {
         Run r = new Run();
@@ -1578,11 +1420,7 @@ public class RobotCheckTest {
         assertEquals(Verdict.FAIL, r.verdict(StepId.GAMEPAD));
     }
 
-    /**
-     * Situation: the gamepad step is skipped from its start screen.
-     * Expected: SKIPPED.
-     * Why: skip works.
-     */
+    /** Situation: the gamepad step is skipped from its start screen. Expected: SKIPPED. */
     @Test
     public void gamepadCanBeSkipped() {
         Run r = new Run();
@@ -1596,9 +1434,7 @@ public class RobotCheckTest {
 
     /**
      * Situation: every step passes.
-     * Expected: the summary lists all ten steps as PASS, counts them, and shows "All clear: you can run the TeleOp" and
-     *     the line that it stays until STOP; allClear() is true and finished() is true.
-     * Why: the closing screen of a good run.
+     * Expected: ten PASS and "All clear: you can run the TeleOp" until STOP; allClear() and finished() are true.
      */
     @Test
     public void aCleanRunEndsWithAllClear() {
@@ -1618,10 +1454,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the front-left wheel fails in an otherwise clean run.
-     * Expected: the summary says 1 FAIL, says NOT READY, lists the failing step first with a "To do:" line holding its
-     *     advice, and does NOT show the all-clear line; allClear() is false.
-     * Why: "the line 'All clear' only if nothing failed".
+     * Situation: the front-left wheel fails.
+     * Expected: 1 FAIL, NOT READY, the failing step first with a "To do:" line; no all-clear.
      */
     @Test
     public void aFailureMeansNoAllClearAndShowsWhatToFix() {
@@ -1648,11 +1482,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: everything passes except a Limelight that is missing from the configuration (a WARN in the names step and a
-     *     WARN in the Limelight step).
-     * Expected: the all-clear line still shows (a warning is not a failure) with a note to read the warnings, and each
-     *     warning is listed before the passes with its "To do:" line.
-     * Why: "All clear only if nothing failed"; the missing Limelight is a WARN by design.
+     * Situation: everything passes except a missing Limelight.
+     * Expected: all-clear still shows (a warning is not a failure); each warning has a "To do:" line.
      */
     @Test
     public void aWarningDoesNotStopAllClearButIsShown() {
@@ -1689,10 +1520,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: the whole check is skipped step by step after the safety screen.
-     * Expected: nine SKIPPED, no all-clear; the summary says "NOT FULLY CHECKED" and how many steps were skipped, and each
-     *     skipped step has its "To do:" line.
-     * Why: a team that skips everything must not be told it is all clear.
+     * Situation: every step after safety is skipped.
+     * Expected: nine SKIPPED, no all-clear, "NOT FULLY CHECKED", and a "To do:" line for each.
      */
     @Test
     public void skippedStepsAreNotAllClear() {
@@ -1704,11 +1533,7 @@ public class RobotCheckTest {
         assertFalse(r.check.allClear());
     }
 
-    /**
-     * Situation: at the summary all the buttons are pressed and a long time passes.
-     * Expected: the summary does not change and no motor is commanded.
-     * Why: "the summary stays on screen until STOP".
-     */
+    /** Situation: all buttons are pressed and a long time passes. Expected: the summary does not change; no motor runs. */
     @Test
     public void theSummaryStaysUntilStop() {
         Run r = passingRun();
@@ -1725,10 +1550,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: a summary with many failures is longer than one screen page.
-     * Expected: only one page is shown, ending with a "Lines a to b of n" hint; the scroll-down button moves the list, it
-     *     stops at the end; the scroll-up button moves back.
-     * Why: the Driver Station screen is small; nothing may be hidden without a way to see it.
+     * Situation: a summary longer than one page.
+     * Expected: one page with "Lines a to b of n"; scroll-down and scroll-up move the list and stop at the ends.
      */
     @Test
     public void aLongSummaryCanBeScrolled() {
@@ -1758,12 +1581,7 @@ public class RobotCheckTest {
 
     // ====================================================================================== text and safety
 
-    /**
-     * Situation: every line shown during a clean run and during a run full of failures is collected.
-     * Expected: no line uses the bare abbreviation "tps" or the word "rpm"; every line is plain text without a leading
-     *     or trailing blank.
-     * Why: no abbreviations like tps without saying ticks per second; the first-year students read these screens.
-     */
+    /** Situation: all lines of a clean run and a failing run. Expected: no bare "tps" or "rpm"; no blank or untrimmed line. */
     @Test
     public void screensNeverUseTheBareAbbreviationTps() {
         Pattern jargon = Pattern.compile("\\b(tps|rpm)\\b", Pattern.CASE_INSENSITIVE);
@@ -1790,10 +1608,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: a whole clean run, watched at every tick.
-     * Expected: the run harness (which fails the test on any motor command that is not soon after a press, or above the
-     *     power limit) never complains, and the highest power seen is the highest of the test powers.
-     * Why: fail safe: no motor without a press, powers stay low.
+     * Situation: a whole clean run, watched every tick.
+     * Expected: no motor without a press or above the power limit; top power = highest test power.
      */
     @Test
     public void aWholeRunNeverMovesAMotorWithoutAPressOrAboveTheLimit() {
@@ -1804,9 +1620,8 @@ public class RobotCheckTest {
     }
 
     /**
-     * Situation: all commands in the ready, asking and result phases of every motor step.
-     * Expected: no motor is commanded on any ready screen, question screen or result screen.
-     * Why: a motor may only run in the running phase, which only a press can start.
+     * Situation: the ready, question and result screens of a motor step.
+     * Expected: no motor is commanded; only a run started by a press may turn one.
      */
     @Test
     public void motorsAreOnlyCommandedWhileARunIsInProgress() {
@@ -1824,21 +1639,15 @@ public class RobotCheckTest {
 
     // ================================================================================ the constants
 
-    /**
-     * Situation: the real values in BioBuzzConstants.RobotCheck are checked.
-     * Expected: no problems.
-     * Why: the OpMode refuses to start on a problem, so the shipped values must be clean.
-     */
+    /** Situation: the real RobotCheck constants are checked. Expected: no problems (the OpMode refuses to start on one). */
     @Test
     public void theShippedConstantsAreValid() {
         assertEquals(new ArrayList<String>(), RobotCheckConfig.fromConstants().problems());
     }
 
     /**
-     * Situation: a copy of the settings is made worse in one way at a time.
-     * Expected: each way is reported: two answer buttons the same, the finish button also a tested button, a test power above
-     *     the limit, a battery fail voltage above the pass voltage, and a tolerance larger than the push.
-     * Why: a typo in the constants must be found before any motor turns.
+     * Situation: the settings are made worse one way at a time.
+     * Expected: each fault is reported (clashing buttons, power over the limit, wrong voltage order, ...).
      */
     @Test
     public void badConstantsAreReported() {
@@ -1915,11 +1724,7 @@ public class RobotCheckTest {
         assertContains("problems", c.problems().toString(), "LIMELIGHT_MIN_NEW_FRAMES");
     }
 
-    /**
-     * Situation: the real constants are read.
-     * Expected: the button choices are A = yes, B = no, Y = skip, and the HIVE tag range is 30 to 45.
-     * Why: pins the conventions the student guide describes.
-     */
+    /** Situation: the real constants are read. Expected: A = yes, B = no, Y = skip; HIVE tags are 30 to 45. */
     @Test
     public void theButtonAndTagConventionsAreTheDocumentedOnes() {
         RobotCheckConfig c = RobotCheckConfig.fromConstants();

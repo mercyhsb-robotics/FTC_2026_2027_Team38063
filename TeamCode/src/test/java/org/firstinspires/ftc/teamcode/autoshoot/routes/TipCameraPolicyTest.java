@@ -11,14 +11,13 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.VisionFrame;
 import org.junit.Test;
 
 /**
- * What the Auto Route Picker says at INIT when the Limelight is not working ({@link TipCameraPolicy}): a route that depends on a HIVE tip
- * is refused (partner family) or warned about (our own later volleys), with the reason in plain words; a route that does not depend on
- * a tip is fine. Every camera status is tried, for both alliances.
+ * Tests what the Auto Route Picker says at INIT when the Limelight is not working ({@link TipCameraPolicy}).
+ * A route that depends on a HIVE tip is refused (partner) or warned about (own later volleys); every camera status, both alliances.
  */
 public class TipCameraPolicyTest {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
 
-    /** The partner family: wait for the partner's tip at the rear wall, fire at the cell that comes up, then leave the wall. */
+    /** The partner family: wait for the partner's tip at the rear wall, shoot the cell that comes up, then leave the wall. */
     private static AutoRoute partnerRoute() {
         return AutoRoute.builder("partner").start(61.5, BioBuzzConstants.Field.SIZE_IN - FRONT, 90).partnerTipsFirst().waitForTip(20)
                 .shootUp(61.5, 130.0, 90, 4).driveConstant(61.5, 112.0, 90).build();
@@ -79,14 +78,14 @@ public class TipCameraPolicyTest {
         assertTrue(f.message, f.message.contains("leave 1 volley out"));
         assertTrue(f.message, f.message.contains("its first tip does not need the camera"));
         assertFalse("nothing of the route's own points is lost here, so no loss is claimed: " + f.message, f.message.contains("claim only"));
-        // it still earns its first tip: the give-up plan keeps the 20 points
+        // It still earns its first tip: the give-up plan keeps the 20 points.
         RouteAnalysis a = selfTwoTipsRoute().analyze();
         assertEquals(BioBuzzConstants.Auto.TIP_POINTS, a.giveUpPlan().tipPoints());
     }
 
     @Test
     public void theMessageSaysHowManyPointsAreLostWhenSomeAre() {
-        // our own second tip (8 POLLEN into the cell that comes up) is worth 20 points that a robot without a camera does not get
+        // Our second tip (8 POLLEN into the cell that comes up) is worth 20 points that a robot without a camera does not get.
         AutoRoute twoTips = AutoRoute.builder("two_tips").start(58, FRONT, -90).shootUp(58, 30, -90, 4)
                 .shootSide(Side.REAR, 58, 30, -90, 4).shootSide(Side.REAR, 58, 30, -90, 4).driveConstant(58, 20, -90).build();
         RouteAnalysis a = twoTips.analyze();
@@ -105,7 +104,7 @@ public class TipCameraPolicyTest {
             assertEquals(status.name(), TipCameraPolicy.Verdict.OK, f.verdict);
             assertTrue(f.message, f.message.contains("needs no camera for any tip"));
         }
-        // no route of the catalog depends on a tip yet, so the picker has nothing to say about any of them, with or without the camera
+        // Routes that need no tip confirmation are OK without the camera; the others are not.
         for (AutoRoute r : RouteCatalog.all()) {
             if (!r.analyze().dependsOnTipConfirmation()) {
                 assertEquals(r.id(), TipCameraPolicy.Verdict.OK, TipCameraPolicy.atInit(r, VisionFrame.Status.NOT_CONNECTED).verdict);

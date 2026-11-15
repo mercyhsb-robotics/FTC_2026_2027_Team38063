@@ -16,42 +16,26 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.ShotGeometry;
 
 /**
- * A closed-loop simulation of a partner-tips-first autonomous route: our robot waits at the rear of the HIVE (WAIT_FOR_TIP), the
- * alliance partner tips the HIVE at a time the robot does not know (4 s, 12 s, 20 s, or never), and the robot may fire its volley at
- * the cell that comes up ONLY after its camera has seen that cell's tags UP, steady, for the settle time.
- *
- * <p>What is real: the {@link HiveTracker}, the {@link TipConfirmation}, the {@link TipWait}, the {@link ClusterAnalyzer} and the
- * camera model, and the route analysis that gives the give-up deadline ({@code RouteAnalysis.effectiveGiveUpSec}) and the time the
- * safe steps take. What is simulated: the HIVE (the rear cluster comes into view while the HIVE swings up, with its tags blinking
- * in and out of view, and is steady only once the tip is complete), the camera (25 frames per second, the real geometry, optional dropouts
- * or a dead link) and the volley (aim and spin-up, then one POLLEN per feed time). The robot's driving is a delay taken from the
- * route analysis, not a physics model: the camera sees the cluster from where the robot stands, which is a simplification.
- *
- * <p>What the tests assert, for every tip time (the user's fourth constraint, point 7):
- * <ul>
- *   <li>no POLLEN leaves before the simulated camera has confirmed the tip (the cell seen UP for the settle time), so none is ever
- *       fired into a cell that still faces down (a foul, G417);</li>
- *   <li>a tip that comes too late, or never, makes the robot skip the volley, and it still finishes its safe step inside the AUTO limit;</li>
- *   <li>a dead camera means no shot at all, even though the cell really is up;</li>
- *   <li>the latest partner tip the route analysis promises ({@code latestPartnerTipSec}) really is the last one the closed loop can use.</li>
- * </ul>
+ * Closed-loop test of a partner-tips-first route: the robot waits at the HIVE rear; the partner tips at 4 s, 12 s, 20 s or never.
+ * Asserts: no POLLEN before the camera confirms the cell UP (G417); a late or no tip skips the volley but still ends in AUTO.
  */
 public class PartnerTipSimulationTest {
+    /** Time the cell must be seen UP and steady before the tip counts, in s. */
     private static final double SETTLE = BioBuzzConstants.Vision.HIVE_STABLE_SEEN_SEC;
+    /** Simulation step, in s. */
     private static final double DT = 0.02;
+    /** Time between camera frames, in s. */
     private static final double FRAME_PERIOD = 0.04;
+    /** Latest allowed end of the route, in s (AUTO length minus the safety margin). */
     private static final double BUDGET = BioBuzzConstants.Auto.AUTO_DURATION_SEC - BioBuzzConstants.Auto.TIME_SAFETY_MARGIN_SEC;
-    /** How long the HIVE takes to swing up before it is at rest: its tags blink in and out of view meanwhile. */
+    /** How long the HIVE swings up before it is at rest, in s (its tags blink in and out of view). */
     private static final double SWING_SEC = 1.2;
 
-    /** Where the route parks: its back edge 2 in off the red wall, in the middle of the LOADING ZONE, so it keeps LEAVE too (QA21). */
+    /** Park pose, in inches: back edge 2 in off the red wall, middle of the LOADING ZONE, so LEAVE is kept too (QA21). */
     private static final double PARK_X = BioBuzzConstants.Robot.REAR_EXTENT_IN + 2.0;
     private static final double PARK_Y = 106.0;
 
-    /**
-     * The route under test: wait for the partner's tip (giving up at {@code giveUp}), fire 4 at the cell that comes up, then the SAFE
-     * steps that do not depend on any tip: leave the rear wall and PARK in the LOADING ZONE.
-     */
+    /** The route under test: wait for the tip (up to {@code giveUp}, in s), fire 4 at the cell that comes up, then leave and PARK. */
     private static AutoRoute route(double giveUp) {
         return AutoRoute.builder("partner_rear").start(61.5, BioBuzzConstants.Field.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN, 90)
                 .partnerTipsFirst().waitForTip(giveUp).shootUp(61.5, 130.0, 90, 4).driveConstant(61.5, 112.0, 90).driveLinear(PARK_X, PARK_Y, 0.0)
@@ -60,25 +44,25 @@ public class PartnerTipSimulationTest {
 
     /** What a run produced. */
     private static final class Result {
-        /** Times (route clock) at which a POLLEN left the robot. */
+        /** Route-clock times at which a POLLEN left the robot, in s. */
         final List<Double> shotTimes = new ArrayList<Double>();
-        /** POLLEN fired while the HIVE was not yet at rest (the cell still facing down or still swinging): a foul. */
+        /** POLLEN fired while the HIVE was not yet at rest (a foul). */
         int firedBeforeTheTipWasDone;
-        /** The route time at which the camera confirmed the tip; NaN if it never did. */
+        /** Route time the camera confirmed the tip, in s; NaN if never. */
         double confirmedAt = Double.NaN;
         TipWait.Outcome outcome;
-        /** The route time at which the safe steps (leave the wall, PARK) were finished. */
+        /** Route time the safe steps (leave the wall, PARK) were finished, in s. */
         double safeStepDoneAt;
-        /** True if the robot ended parked in the LOADING ZONE, off every wall (the plan it followed earns LEAVE and PARK). */
+        /** True if the robot ended parked in the LOADING ZONE, off every wall (it earns LEAVE and PARK). */
         boolean parked;
     }
 
-    /** One simulated match from the start of the wait to the end of the safe step (the dropouts, if any, are drawn with a fixed seed). */
+    /** One simulated match from the start of the wait to the end of the safe step (dropouts use a fixed seed). */
     private static Result run(double tipDoneAt, boolean cameraDead, double dropoutRate, double giveUp) {
         return run(tipDoneAt, cameraDead, dropoutRate, giveUp, 5);
     }
 
-    /** The same with the seed of the random dropouts given, so that a test can try many different flaky cameras. */
+    /** Same, with the seed of the random dropouts given. */
     private static Result run(double tipDoneAt, boolean cameraDead, double dropoutRate, double giveUp, long seed) {
         FieldModel field = new FieldModel();
         CameraModel camera = CameraModel.fromConstants();
@@ -86,7 +70,7 @@ public class PartnerTipSimulationTest {
         HiveTracker tracker = new HiveTracker(field, Alliance.RED, HiveTracker.Config.fromConstants());
         TipConfirmation confirmation = new TipConfirmation(tracker, Side.REAR, TipConfirmation.Config.fromConstants());
 
-        // what the route analysis says: the deadline, the move to the volley pose, how long the safe step takes with and without the volley
+        // from the route analysis: give-up deadline, move to the volley pose, safe-step times with and without the volley
         AutoRoute route = route(giveUp);
         RouteAnalysis plan = route.analyze();
         double deadline = plan.effectiveGiveUpSec(plan.step(1));
@@ -98,7 +82,7 @@ public class PartnerTipSimulationTest {
         TipWait wait = new TipWait(confirmation, deadline);
 
         CellSpec rear = field.cell(Alliance.RED, Side.REAR);
-        Pose2 pose = ShotGeometry.nominalPose(rear);              // where the camera looks at the cluster from
+        Pose2 pose = ShotGeometry.nominalPose(rear);              // where the camera looks from
         Random rng = new Random(seed);
         Result out = new Result();
 
@@ -120,8 +104,7 @@ public class PartnerTipSimulationTest {
                     lastFrameAt = t;
                     frameIndex++;
                     boolean atRest = t >= tipDoneAt;
-                    // while it swings up, the cluster is in view for two frames of three, and not at all in the last frame before it is at
-                    // rest (so a run of frames that shows it cannot start before the tip is done); at rest it is in view all the time
+                    // swinging: in view two frames of three, never in the last one before rest (no early confirm); at rest: always in view
                     boolean swinging = !atRest && t >= tipDoneAt - SWING_SEC && t < tipDoneAt - FRAME_PERIOD;
                     boolean visible = atRest || (swinging && frameIndex % 3 != 0);
                     if (visible && rng.nextDouble() >= dropoutRate) {
@@ -140,7 +123,7 @@ public class PartnerTipSimulationTest {
             List<ClusterView> views = analyzer.analyze(Alliance.RED, pose.heading, frame.tags);
             tracker.update(t, frame, views, Side.REAR);
 
-            // ---- the robot: wait, then (only if the camera confirmed the tip in time) the volley, then the safe step
+            // ---- the robot: wait, volley only if the tip was confirmed in time, then the safe step
             if (wait.outcome() == TipWait.Outcome.WAITING) {
                 wait.update(t, frame, views);
                 if (wait.volleyMayStart()) {
@@ -169,7 +152,7 @@ public class PartnerTipSimulationTest {
             }
         }
         out.outcome = wait.outcome();
-        // the plan the robot followed: the normal one after a confirmed tip, the give-up plan (volley left out) otherwise
+        // the plan followed: normal after a confirmed tip, otherwise the give-up plan (no volley)
         RouteAnalysis followed = out.outcome == TipWait.Outcome.CONFIRMED ? plan : giveUpPlan;
         out.parked = followed.park() && followed.leave();
         return out;
@@ -177,7 +160,7 @@ public class PartnerTipSimulationTest {
 
     @Test
     public void theRouteUnderTestIsLegalAndItsSafePointsDoNotDependOnTheTip() {
-        // the route the simulation runs is a real, valid route: no ERROR, and the validator has no complaint about the tip never coming
+        // the route is valid: no ERROR, and no complaint about the tip never coming
         for (double giveUp : new double[] {16.0, 20.0}) {
             List<org.firstinspires.ftc.teamcode.autoshoot.routes.Issue> issues = org.firstinspires.ftc.teamcode.autoshoot.routes.RouteValidator.check(route(giveUp));
             assertTrue(issues.toString(), org.firstinspires.ftc.teamcode.autoshoot.routes.RouteValidator.isRunnable(issues));
@@ -190,7 +173,7 @@ public class PartnerTipSimulationTest {
         assertTrue("the give-up plan earns the same safe points: " + plan.giveUpPlan().points(), plan.giveUpPlan().points() == plan.points());
     }
 
-    // ---- the partner tips at 4 s, 12 s and 20 s, or never --------------------------------------------------------------
+    // ---- partner tips at 4 s, 12 s, 20 s or never ----
 
     @Test
     public void aTipAt4SecondsIsConfirmedAfterTheSettleTimeAndOnlyThenTheVolleyStarts() {
@@ -220,7 +203,7 @@ public class PartnerTipSimulationTest {
 
     @Test
     public void aTipAt20SecondsComesTooLateSoTheRobotSkipsTheVolleyAndStillFinishesItsSafeStep() {
-        // the deadline of the wait is a little before 20 s (the rest of the route needs time before the AUTO limit)
+        // the wait deadline is a little before 20 s (the rest of the route needs time before the AUTO limit)
         Result r = run(20.0, false, 0.0, 20.0);
         assertEquals("gave up before the late tip", TipWait.Outcome.GAVE_UP, r.outcome);
         assertEquals("no POLLEN left the robot", 0, r.shotTimes.size());
@@ -238,11 +221,11 @@ public class PartnerTipSimulationTest {
         assertTrue("the robot still parks", r.parked);
     }
 
-    // ---- no camera, no shot --------------------------------------------------------------------------------------------
+    // ---- no camera, no shot ----
 
     @Test
     public void withADeadCameraTheRobotDoesNotShootEvenThoughTheCellReallyIsUp() {
-        // the partner tips at 4 s, the cell is up from then on and nothing is wrong with the HIVE; the robot has no camera
+        // the cell is up from 4 s; only the camera is missing
         Result r = run(4.0, true, 0.0, 20.0);
         assertEquals(TipWait.Outcome.GAVE_UP, r.outcome);
         assertEquals("no camera, no shot", 0, r.shotTimes.size());
@@ -251,7 +234,7 @@ public class PartnerTipSimulationTest {
         assertTrue("it still parks", r.parked);
     }
 
-    // ---- a flaky camera: whatever happens, nothing is fired before the confirmation ----------------------------------------
+    // ---- a flaky camera: nothing is fired before the confirmation ----
 
     @Test
     public void aCameraThatDropsFramesNeverMakesTheRobotShootBeforeTheTipIsConfirmed() {
@@ -280,7 +263,7 @@ public class PartnerTipSimulationTest {
         assertTrue("some runs confirm and some give up: " + confirmed + " / " + gaveUp, confirmed > 0 && gaveUp > 0);
     }
 
-    // ---- the route analysis against the closed loop --------------------------------------------------------------------
+    // ---- route analysis against the closed loop ----
 
     @Test
     public void theLatestPartnerTipTheAnalysisPromisesIsReallyTheLastOneTheClosedLoopCanUse() {
@@ -288,15 +271,15 @@ public class PartnerTipSimulationTest {
             RouteAnalysis plan = route(giveUp).analyze();
             double latest = plan.latestPartnerTipSec();
             assertTrue(giveUp + ": " + latest, latest > 0.0 && latest < giveUp);
-            // a tip a little before the latest one: confirmed, volley fired, safe step done inside the budget
+            // a tip just before the latest: confirmed, volley fired, done inside the budget
             Result before = run(latest - 0.15, false, 0.0, giveUp);
             assertEquals("giveUp " + giveUp + ", tip " + (latest - 0.15), TipWait.Outcome.CONFIRMED, before.outcome);
             assertEquals(4, before.shotTimes.size());
             assertTrue("done at " + before.safeStepDoneAt + " of " + BUDGET, before.safeStepDoneAt <= BUDGET + 0.2);
-            // the analysis agrees with the loop on when the route ends (within the camera's frame period and the loop's step)
+            // the plan and the loop agree on when the route ends (within a frame period)
             double planned = RouteAnalysis.ofWithPartnerTipAt(route(giveUp), latest - 0.15).totalSeconds();
             assertEquals("the plan and the closed loop agree on the end of the route", planned, before.safeStepDoneAt, 0.15);
-            // a tip a little after it: the robot gives up and leaves the volley out
+            // a tip just after it: the robot gives up, no volley
             Result after = run(latest + 0.15, false, 0.0, giveUp);
             assertEquals("giveUp " + giveUp + ", tip " + (latest + 0.15), TipWait.Outcome.GAVE_UP, after.outcome);
             assertEquals(0, after.shotTimes.size());

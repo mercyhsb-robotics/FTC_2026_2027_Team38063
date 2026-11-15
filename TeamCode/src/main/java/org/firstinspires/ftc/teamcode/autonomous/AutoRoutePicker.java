@@ -24,30 +24,11 @@ import org.firstinspires.ftc.teamcode.mechanisms.launcher.Launcher;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /**
- * The autonomous OpMode that runs a ROUTE from the route catalog ({@code RouteCatalog}): the student chooses the route and the alliance with the
- * gamepad during INIT, the screen says everything that is known about the choice, and on PLAY the robot drives it with the route runner.
- *
- * <p><b>How to use it.</b> Pick "Auto Route Picker" in the Driver Station Autonomous list and press INIT. With gamepad 1: the D-pad up / down chooses
- * the route (the list wraps round), D-pad left chooses RED and D-pad right BLUE (the buttons are in {@code BioBuzzConstants.Run}). The screen
- * shows the route and what it assumes (does the partner tip the HIVE first?), how long it should take, how many points are ours, whether the route
- * checker found a problem, the words that say WHERE TO PUT THE ROBOT (measured from the field walls to the robot's EDGES), the Limelight's state and the
- * values that are still waiting for a measurement. Put the robot where it says, and press PLAY.
- *
- * <p><b>When it refuses.</b> A route with an ERROR from the route checker will not start, and neither will a route that waits for the HIVE to tip
- * while the Limelight is not working: the last line of the screen says "REFUSED" and why, and after PLAY the robot stays still.
- *
- * <p><b>What happens on PLAY.</b> {@link RouteExecutor} runs the route (plain Java, tested without a robot); {@link RouteRunnerHardware} carries its
- * commands out with Pedro, the launcher, the intake and the camera. A clock stops everything at the end of the AUTO period. When the route is over
- * and when the OpMode stops, the final pose, the alliance and what the robot believes about the HIVE are saved ({@code PoseStore}), so the TeleOp can
- * carry on from where the robot stands. This OpMode never touches the old hand-written ones (RedAlliance_B1, _C1, _LeavePark).
- *
- * <p>Words: an <b>iterative OpMode</b> is one whose {@code init_loop()} runs over and over while the drivers wait (here: the menu), then
- * {@code start()} once at PLAY and {@code loop()} over and over until the end. A <b>route</b> is a short list of steps (start, drive, intake, shoot,
- * wait, park) kept as data; see docs/AUTOS.md.
+ * Autonomous OpMode. In INIT, gamepad 1 picks the route (D-pad up/down) and alliance (left = RED, right = BLUE); PLAY runs it.
+ * A route with a checker ERROR, or one that waits for the HIVE tip while the Limelight is down, is REFUSED (the robot stays still).
  */
 @Autonomous(name = "Auto Route Picker", group = "2 Autonomous")
 public class AutoRoutePicker extends OpMode {
-    // ---- the robot
     private Launcher launcher;
     private Intake intake;
     private CRServo servoLeft;
@@ -58,7 +39,6 @@ public class AutoRoutePicker extends OpMode {
     private String visionNote = "";
     private RouteRunnerHardware hardware;
 
-    // ---- the choice and the run
     private RoutePicker picker;
     private ConstantsCheck.Report constantsReport;
     private Alliance shownAlliance;
@@ -67,7 +47,7 @@ public class AutoRoutePicker extends OpMode {
     private boolean savedAtEnd;
     private String refusedBecause = "";
 
-    // ---- clocks (nanoseconds from System.nanoTime())
+    // Clock start times, in nanoseconds (System.nanoTime()).
     private long initNanos;
     private long startNanos;
 
@@ -92,7 +72,7 @@ public class AutoRoutePicker extends OpMode {
         servoLeft = hardwareMap.get(CRServo.class, BioBuzzConstants.Hardware.LEFT_INTAKE_SERVO);
         servoRight = hardwareMap.get(CRServo.class, BioBuzzConstants.Hardware.RIGHT_INTAKE_SERVO);
 
-        // The odometry is not optional here: without it no route can be driven.
+        // Odometry is required: no route can run without it.
         try {
             drive = new PedroDrive(Constants.create(hardwareMap)).withPathSpeedLimit(Constants.foresightConfig.maxPathSpeed);
             driveNote = "Pedro + Pinpoint";
@@ -115,7 +95,7 @@ public class AutoRoutePicker extends OpMode {
         showAllianceColor();
     }
 
-    /** INIT loop: the student chooses, the screen says everything about the choice. */
+    /** INIT loop: reads the menu buttons and shows the choice on the screen. */
     @Override
     public void init_loop() {
         picker.buttons(
@@ -127,7 +107,7 @@ public class AutoRoutePicker extends OpMode {
             showAllianceColor();
         }
         if (vision != null) {
-            vision.maintainPipeline();        // ask again for pipeline 0 if the camera was still booting at INIT
+            vision.maintainPipeline();        // re-send pipeline 0 if the camera was still booting
         }
         VisionFrame.Status camera = visionStatus();
         telemetry.addData("Drive", driveNote);
@@ -200,14 +180,12 @@ public class AutoRoutePicker extends OpMode {
             hardware.stopAll();
         }
         if (vision != null) {
-            vision.stop();                    // the camera's poll thread must stop even when there was no drive
+            vision.stop();                    // stop the camera thread even without a drive
         }
         if (running && executor != null && drive != null) {
             executor.saveForTeleOp(drive.pose(), System.nanoTime());
         }
     }
-
-    // ---------------------------------------------------------------------------------------------
 
     /** What the Limelight reports right now (a missing camera reports NOT_CONNECTED). */
     private VisionFrame.Status visionStatus() {
@@ -220,7 +198,7 @@ public class AutoRoutePicker extends OpMode {
         return (System.nanoTime() - nanos) / 1.0e9;
     }
 
-    /** Lights the gamepad's light bar in the alliance color so the driver can see the choice at a glance. */
+    /** Lights the gamepad light bar in the alliance color. */
     private void showAllianceColor() {
         shownAlliance = picker.alliance();
         double[] c = shownAlliance == Alliance.RED ? BioBuzzConstants.Controls.RED_LED : BioBuzzConstants.Controls.BLUE_LED;

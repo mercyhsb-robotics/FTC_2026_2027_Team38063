@@ -22,15 +22,10 @@ import org.junit.Test;
 /** Footprint, shot geometry and the alliance-specific zones. */
 public class GeometryTest {
     private static final double EPS = 1e-6;
-    /**
-     * Where the robot's outline lies around its center of rotation (the pose): 9.77 in ahead, 8.03 in behind, 8.81 in to each
-     * side. The robot is NOT centered on its pose.
-     */
+    /** Front, rear and side extents (in) of the robot outline around its center of rotation (the pose); NOT centered on the pose. */
     private static final double F = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double B = BioBuzzConstants.Robot.REAR_EXTENT_IN;
     private static final double S = BioBuzzConstants.Robot.LEFT_EXTENT_IN;
-
-    // ---- Footprint ---------------------------------------------------------------------------------
 
     @Test
     public void footprintBoundsFollowTheHeading() {
@@ -43,7 +38,6 @@ public class GeometryTest {
         assertEquals("front edge ON the audience wall", 0.0, facingDown.minY, EPS);
         assertEquals("rear edge 17.8 in from it", F + B, facingDown.maxY, EPS);
         assertEquals(35 - S, facingDown.minX, EPS);
-        // the same pose, facing away: the rear edge is the near one
         Rect facingUp = Footprint.of(Pose2.ofDegrees(35, B, 90)).bounds();
         assertEquals(0.0, facingUp.minY, EPS);
         assertEquals(B + F, facingUp.maxY, EPS);
@@ -57,10 +51,10 @@ public class GeometryTest {
     @Test
     public void theFrontLeftCornerIsAheadAndToTheLeftOfTheRobot() {
         Footprint fp = Footprint.of(Pose2.ofDegrees(0, 0, 90));
-        // heading +y: front is +y (9.77 in), left is -x (8.90 in)
+        // heading +y: front is +y (9.77 in), left is -x (8.81 in)
         assertEquals(-S, fp.corner(0).x, EPS);
         assertEquals(F, fp.corner(0).y, EPS);
-        // the back-right corner is 8.03 in behind and 8.90 in to the right
+        // back-right corner: 8.03 in behind, 8.81 in to the right
         assertEquals(S, fp.corner(2).x, EPS);
         assertEquals(-B, fp.corner(2).y, EPS);
     }
@@ -74,7 +68,6 @@ public class GeometryTest {
         // with its back edge: the pose may be closer
         assertFalse(Footprint.of(Pose2.ofDegrees(35, B, 90)).overlaps(wall));
         assertTrue(Footprint.of(Pose2.ofDegrees(35, B - 0.01, 90)).overlaps(wall));
-        // far away never overlaps
         assertFalse(Footprint.of(Pose2.ofDegrees(35, 50, -90)).overlaps(wall));
     }
 
@@ -96,8 +89,8 @@ public class GeometryTest {
     public void overshootAndInsideRectAreMeasuredFromTheBoundingBox() {
         Rect field = new Rect(0, BioBuzzConstants.Field.SIZE_IN, 0, BioBuzzConstants.Field.SIZE_IN);
         Footprint out = Footprint.of(Pose2.ofDegrees(35, 9.2, -115));
-        // heading -115 at y = 9.2 (the old B1 shooting pose): the rotated robot reaches 9.77 * cos 25 + 8.81 * sin 25 = 12.58 in
-        // toward the audience wall from its center (the front-left corner leads), so 3.38 in through it
+        // heading -115 at y = 9.2: the rotated robot reaches 9.77 * cos 25 + 8.81 * sin 25 = 12.58 in toward the audience wall,
+        // so 3.38 in through it
         double reach = F * Math.cos(Math.toRadians(25)) + S * Math.sin(Math.toRadians(25));
         assertEquals(reach - 9.2, out.overshootOutside(field), EPS);
         assertFalse(out.insideRect(field, 0.1));
@@ -109,14 +102,13 @@ public class GeometryTest {
     @Test
     public void clippedBoundsGivesTheOverlapWithARectangle() {
         Rect zone = new Rect(0, 11, 96, 120);
-        // B1 park (12, 90, 0): the robot spans x 3.97..21.77 (rear edge 8.03 behind the pose, front 9.77 ahead) and y 81.1..98.9,
-        // so 7.03 in of it is inside the zone in x (0..11) and 2.8 in in y (96..120)
+        // B1 park (12, 90, 0): the robot spans x 3.97..21.77 and y 81.19..98.81,
+        // so 7.03 in of it is inside the zone in x (0..11) and 2.81 in in y (96..120)
         Rect c = Footprint.of(Pose2.ofDegrees(12, 90, 0)).clippedBounds(zone);
         assertNotNull(c);
         assertEquals(11.0 - (12.0 - B), c.maxX - c.minX, EPS);
         assertEquals(7.03, c.maxX - c.minX, EPS);
         assertEquals(90.0 + S - 96.0, c.maxY - c.minY, EPS);
-        // far away -> null
         assertNull(Footprint.of(Pose2.ofDegrees(60, 60, 0)).clippedBounds(zone));
         // merely touching -> null (the rear edge on the zone's far side)
         assertNull(Footprint.of(Pose2.ofDegrees(11 + B, 108, 0)).clippedBounds(zone));
@@ -124,8 +116,8 @@ public class GeometryTest {
 
     @Test
     public void clippingARotatedFootprintIsSmallerThanItsBoundingBox() {
-        // LeavePark end pose (16, 91.5, 135): only a corner reaches into the zone; the front edge runs along y = x + 89.3 and cuts
-        // the zone x 0..11, y 96..120 in a triangle 4.3 in wide and 4.3 in high
+        // LeavePark end pose (16, 91.5, 135): only a corner reaches the zone (front edge along y = x + 89.3);
+        // it cuts a triangle 4.3 in wide and 4.3 in high
         Rect zone = new Rect(0, 11, 96, 120);
         Footprint fp = Footprint.of(Pose2.ofDegrees(16, 91.5, 135));
         assertTrue(fp.overlaps(zone));
@@ -134,8 +126,6 @@ public class GeometryTest {
         assertEquals(4.32, clipped.maxX - clipped.minX, 0.01);
         assertEquals(4.32, clipped.maxY - clipped.minY, 0.01);
     }
-
-    // ---- ShotGeometry ------------------------------------------------------------------------------
 
     private final FieldModel model = new FieldModel();
 
@@ -156,7 +146,7 @@ public class GeometryTest {
         CellSpec aud = model.cell(Alliance.RED, Side.AUDIENCE);
         Pose2 c1 = Pose2.ofDegrees(58, F, -90);
         double d = ShotGeometry.standoff(c1, aud);
-        // the ball exit is the front extent plus 5.38 in from the wall, and the robot stands 0.076 in off the HIVE axis (x 58 against 57.924)
+        // the robot stands 0.076 in off the HIVE axis (x 58 against 57.924)
         double exitX = 58.0 + BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN;
         double exitY = F - BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN;
         assertEquals(Math.hypot(exitX - aud.originX, aud.originY - exitY), d, EPS);
@@ -190,8 +180,8 @@ public class GeometryTest {
                 assertEquals(cell.facingHeading, p.heading, EPS);
             }
         }
-        // red audience cell: robot south of the HIVE, heading -90, center of rotation 14.8 in from the wall (the ball exit 5.38 in behind it); the
-        // ball leaves a hair to the right of the robot's middle (facing -90 that is toward -x), so the middle of the robot is that hair to +x of the axis
+        // red audience cell: heading -90; the ball leaves a hair right of the robot's middle (toward -x),
+        // so the middle is that hair to +x of the axis
         Pose2 red = ShotGeometry.nominalPose(model.cell(Alliance.RED, Side.AUDIENCE));
         assertEquals(BioBuzzConstants.Field.RED_HIVE_AXIS_X_IN - BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN, red.x, EPS);
         assertEquals(model.cell(Alliance.RED, Side.AUDIENCE).originY - BioBuzzConstants.Auto.SHOOT_STANDOFF_NOMINAL_IN
@@ -207,8 +197,6 @@ public class GeometryTest {
         assertEquals(expected.x, blueAudience.x, EPS);
         assertEquals(expected.y, blueAudience.y, EPS);
     }
-
-    // ---- AllianceField -----------------------------------------------------------------------------
 
     @Test
     public void zonesOfTheTwoAlliancesAreHalfTurnImages() {
@@ -274,7 +262,7 @@ public class GeometryTest {
     @Test
     public void cellPlansMatchTheMeasuredFootprints() {
         AllianceField red = new AllianceField(model, Alliance.RED);
-        // the CAD hull of the red audience UP cell: x 47.39 to 68.45 (21.06 wide on the axis 57.924), y 50.61 to 69.05
+        // CAD hull of the red audience UP cell: x 47.39 to 68.45 (21.06 wide, axis 57.924), y 50.61 to 69.05
         Rect up = red.cellPlan(Alliance.RED, Side.AUDIENCE, true);
         assertEquals(47.394, up.minX, EPS);
         assertEquals(68.454, up.maxX, EPS);

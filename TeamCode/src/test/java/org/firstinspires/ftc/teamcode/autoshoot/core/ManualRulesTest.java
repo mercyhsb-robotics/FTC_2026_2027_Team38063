@@ -10,21 +10,11 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * Checks the manual controls' decisions (which of shoot, intake and clear-a-jam really happens when buttons are held
- * together) and their settings. Run with {@code ./gradlew :TeamCode:testDebugUnitTest}.
- *
- * <p>The motors themselves cannot be tested here (see {@code LauncherBrakeTest} for the flywheel stop); these tests
- * protect the rules: a jam button always works, shooting never runs together with intaking, and when nothing is held
- * nothing runs (the flywheel is told to stop, which brakes it).
+ * Tests the Manual TeleOp rules: a jam button always works, shooting never runs with intaking, nothing held means nothing runs.
  */
 public class ManualRulesTest {
 
-    /**
-     * Situation: all 64 combinations of the six inputs (shoot trigger, intake trigger, indexer jam button, shooter jam button, roller
-     * reverse button, feelers reverse button).
-     * Expected: the answer never breaks the rules below, for every combination.
-     * Why: it is the whole truth table, so no combination of held buttons can start two conflicting jobs or lose a reverse button.
-     */
+    /** Situation: all 64 combinations of the six inputs. Expected: no combination breaks the priority rules. */
     @Test
     public void everyCombinationFollowsThePriorityRules() {
         for (int bits = 0; bits < 64; bits++) {
@@ -38,7 +28,6 @@ public class ManualRulesTest {
             String what = "shoot=" + shootAsked + " intake=" + intakeAsked + " indexerJam=" + indexerJam + " shooterJam=" + shooterJam
                     + " rollerReverse=" + rollerReverse + " feelerReverse=" + feelerReverse;
             boolean clearing = indexerJam || shooterJam;
-            // Every reverse button always works, whatever else is held.
             assertEquals(what + ": the indexer reverse button always works", indexerJam, d.reverseIndexer);
             assertEquals(what + ": the shooter reverse button always works", shooterJam, d.reverseShooter);
             if (rollerReverse) {
@@ -47,13 +36,10 @@ public class ManualRulesTest {
             if (feelerReverse) {
                 assertEquals(what + ": the feelers reverse button always works", -1, d.feelerDirection);
             }
-            // Shooting needs its trigger and no jam button.
             assertEquals(what, shootAsked && !clearing, d.shoot);
-            // Never pull POLLEN in while shooting or clearing a jam.
             if (d.shoot || clearing) {
                 assertTrue(what + ": nothing pulls in while shooting or clearing a jam", d.rollerDirection <= 0 && d.feelerDirection <= 0);
             }
-            // Without the intake trigger and without a reverse button the intake is off.
             if (!intakeAsked && !rollerReverse) {
                 assertEquals(what, 0, d.rollerDirection);
             }
@@ -64,9 +50,8 @@ public class ManualRulesTest {
     }
 
     /**
-     * Situation: the driver holds the intake trigger and also the roller reverse button.
-     * Expected: the roller pushes out while the corner servos still pull in; with the feelers reverse as well, everything pushes out.
-     * Why: each reverse beats pulling in only for its own mechanism, and holding both is how to push everything out.
+     * Situation: intake trigger and roller reverse held. Expected: roller pushes out, corner servos still pull in.
+     * With the feelers reverse too, all push out.
      */
     @Test
     public void aReverseButtonBeatsPullingInForItsOwnMechanism() {
@@ -80,11 +65,7 @@ public class ManualRulesTest {
         assertFalse(both.pullingIn());
     }
 
-    /**
-     * Situation: only the intake trigger is held.
-     * Expected: the roller and both corner servos pull POLLEN in (direction 1) and nothing else runs.
-     * Why: it is the headline feature of the left trigger, and nothing else pins it.
-     */
+    /** Situation: only the intake trigger held. Expected: roller and both corner servos pull POLLEN in (direction 1), nothing else runs. */
     @Test
     public void theIntakeTriggerAlonePullsInWithBothParts() {
         ManualRules.Decision d = ManualRules.decide(false, true, false, false, false, false);
@@ -98,10 +79,8 @@ public class ManualRulesTest {
     }
 
     /**
-     * Situation: the feeder gate for different shooting speeds.
-     * Expected: at the normal speed the gate is the tested 950; it scales with the trimmed speed, so it is always below the shooting speed
-     * (the flywheel can reach it) and about 79% of it.
-     * Why: a fixed 950 would never let the feeder run at a trimmed speed of 950 or less, and would feed far too early at 1600.
+     * Situation: feeder gate (flywheel speed in ticks/s needed before feeding) at different shooting speeds.
+     * Expected: normal speed gives the tested 950; the gate scales with the trimmed speed (about 79% of it, always below it).
      */
     @Test
     public void theFeederGateFollowsTheShootingSpeed() {
@@ -117,11 +96,7 @@ public class ManualRulesTest {
         assertTrue("a trimmed-down speed lowers the gate", ManualRules.feedThresholdTps(800.0, min, normal) < min);
     }
 
-    /**
-     * Situation: the startup check for the Manual TeleOp only ({@code ConstantsCheck.runManual}) with the shipped constants.
-     * Expected: no errors.
-     * Why: the Manual TeleOp refuses to start on an error here, so the shipped settings must pass.
-     */
+    /** Situation: the Manual-only startup check with the shipped constants. Expected: no errors. */
     @Test
     public void theShippedManualSettingsPassTheManualOnlyCheck() {
         ConstantsCheck.Report report = ConstantsCheck.runManual();
@@ -129,9 +104,8 @@ public class ManualRulesTest {
     }
 
     /**
-     * Situation: the trigger threshold and the jam powers are checked with good and bad values.
-     * Expected: a threshold of 0, 1 or more, or below 0 is reported; the shipped one passes; a jam power of zero or above the limit is reported.
-     * Why: a threshold of 1 or more disables the triggers; one of 0 would shoot from a resting trigger.
+     * Situation: trigger threshold and jam powers, good and bad values.
+     * Expected: shipped values pass; a threshold of 0, 1 or more, or below 0, and a jam power of zero or above the limit are reported.
      */
     @Test
     public void theTriggerThresholdAndJamPowersAreChecked() {
@@ -151,11 +125,7 @@ public class ManualRulesTest {
         assertContains(jam.errors.toString(), "FLYWHEEL_UNJAM_POWER");
     }
 
-    /**
-     * Situation: the driver holds the shoot trigger and the two intake reverse buttons.
-     * Expected: it shoots and the intake pushes out.
-     * Why: pushing a POLLEN out never conflicts with shooting.
-     */
+    /** Situation: shoot trigger and both intake reverse buttons held. Expected: it shoots and the intake pushes out. */
     @Test
     public void pushingOutWorksWhileShooting() {
         ManualRules.Decision d = ManualRules.decide(true, false, false, false, true, true);
@@ -164,12 +134,7 @@ public class ManualRulesTest {
         assertEquals(-1, d.feelerDirection);
     }
 
-    /**
-     * Situation: nothing is held.
-     * Expected: nothing is asked for: no shooting, no intake, no jam clearing.
-     * Why: in that case the OpMode tells the flywheel to stop, and the launcher brakes it (the driver letting go of the
-     * shoot trigger is exactly this case).
-     */
+    /** Situation: nothing held. Expected: no shooting, intake or jam clearing (the flywheel is told to stop, so it brakes). */
     @Test
     public void whenNothingIsHeldNothingRuns() {
         ManualRules.Decision d = ManualRules.decide(false, false, false, false, false, false);
@@ -180,22 +145,14 @@ public class ManualRulesTest {
         assertFalse(d.reverseShooter);
     }
 
-    /**
-     * Situation: the driver holds the shoot trigger, then lets go.
-     * Expected: shoot is true while held and false the moment it is released.
-     * Why: shooting is "hold", not a switch that stays on.
-     */
+    /** Situation: shoot trigger held, then released. Expected: shoot is true while held and false as soon as it is released. */
     @Test
     public void shootingStopsTheMomentTheTriggerIsReleased() {
         assertTrue(ManualRules.decide(true, false, false, false, false, false).shoot);
         assertFalse(ManualRules.decide(false, false, false, false, false, false).shoot);
     }
 
-    /**
-     * Situation: the shooting speed is raised and lowered by the speed buttons.
-     * Expected: each press moves it by the step, and it never leaves the allowed range.
-     * Why: a driver who keeps pressing must not be able to set a speed the flywheel cannot reach or a stop-like one.
-     */
+    /** Situation: shooting speed raised and lowered with the speed buttons. Expected: one step per press, inside the allowed range. */
     @Test
     public void theShootingSpeedStepsAndStaysInsideTheRange() {
         double step = BioBuzzConstants.Manual.SPEED_STEP_TPS;
@@ -216,11 +173,7 @@ public class ManualRulesTest {
         assertEquals("a thousand presses down stop at the minimum", min, speed, 1e-9);
     }
 
-    /**
-     * Situation: the shipped settings of the Manual TeleOp and the jam buttons.
-     * Expected: the startup check finds no error about them, and the ten buttons are all different.
-     * Why: two jobs on one button would fire together (for example slow mode while clearing a jam).
-     */
+    /** Situation: shipped Manual TeleOp and jam button settings. Expected: no startup-check error, ten different buttons. */
     @Test
     public void theShippedManualSettingsPassTheStartupCheck() {
         ConstantsCheck.Report report = ConstantsCheck.run();
@@ -241,10 +194,8 @@ public class ManualRulesTest {
     }
 
     /**
-     * Situation: the startup check is given bad values (slow mode of zero, a speed range turned around, a maximum the motor cannot reach,
-     * a normal speed outside the range, a step larger than the range, two buttons the same).
-     * Expected: each mistake is reported by name.
-     * Why: the check is what stops a typo in BioBuzzConstants from reaching the robot.
+     * Situation: bad values (zero slow mode, reversed range, unreachable maximum, speed outside range, big step, same button twice).
+     * Expected: each is reported by name.
      */
     @Test
     public void badManualSettingsAreReported() {
@@ -266,9 +217,8 @@ public class ManualRulesTest {
     }
 
     /**
-     * Situation: the reverse powers of the intake roller and the feelers are checked with good and bad values.
-     * Expected: the shipped values and full power (1.0) pass; zero (does nothing), a negative number and anything above 1 are each reported by name.
-     * Why: a power of zero would make the reverse button useless, and one above 1 is a typo.
+     * Situation: roller and feeler reverse powers, good and bad.
+     * Expected: shipped values and 1.0 pass; zero, negative and above 1 are reported.
      */
     @Test
     public void theReversePowersMustBeBetweenZeroAndOne() {

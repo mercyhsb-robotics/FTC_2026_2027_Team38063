@@ -95,9 +95,8 @@ public class RouteCatalogTest {
 
     @Test
     public void noRouteOfTheCatalogBreaksTheTipRulesForEitherAlliance() {
-        // G417 (a shot at a cell that is not UP, a volley that goes on after the tip, a shot at the partner's cell without
-        // waiting for the camera to see it up) and G409 (standing where the tipped cell spills): an ERROR of these rules is
-        // a route that cannot be run as written. The routes of the two family files are checked the day they are added.
+        // G417 (shot at a cell not UP, volley after the tip, shot before the camera sees the partner's tip) and G409 (standing where the
+        // tipped cell spills): an ERROR of these rules means the route cannot be run as written.
         for (AutoRoute r : RouteCatalog.all()) {
             for (Alliance a : Alliance.values()) {
                 List<Issue> l = RouteValidator.check(r.forAlliance(a));
@@ -232,8 +231,6 @@ public class RouteCatalogTest {
         }
     }
 
-    // ---- faithful conversion of the old OpModes -----------------------------------------------------
-
     @Test
     public void redB1MatchesTheOpModeSource() {
         AutoRoute r = RouteCatalog.byId("red_b1");
@@ -299,10 +296,7 @@ public class RouteCatalogTest {
         }
     }
 
-    /**
-     * The notes of the converted autos quote how far the final footprint reaches into the LOADING ZONE. Those numbers
-     * depend on the robot size, so they went stale once already: this keeps them honest.
-     */
+    /** The converted autos' notes quote how far the final footprint reaches into the LOADING ZONE; the numbers must be right. */
     @Test
     public void theParkNotesQuoteTheOverlapsTheGeometryGives() {
         for (String id : new String[] {RouteCatalog.RED_B1, RouteCatalog.RED_C1, RouteCatalog.RED_LEAVE_PARK}) {
@@ -321,8 +315,6 @@ public class RouteCatalogTest {
         }
     }
 
-    // ---- what the validator honestly says about them -------------------------------------------------
-
     @Test
     public void redC1DrivesStraightThroughTheHiveFootprintAndTheValidatorSaysSo() {
         List<Issue> l = issues("red_c1", Alliance.RED);
@@ -332,9 +324,7 @@ public class RouteCatalogTest {
                 assertEquals("path1", 3, i.stepIndex);
             }
         }
-        // the park is deep. The shot is aimed, but the old OpMode's pose is 0.1 in too far for the band: with the CAD aim point (54.156 in from
-        // the wall) the measured ball exit (5.38 in behind the center of rotation, at y = 9.2 + 5.38) is 39.6 in from it and the band ends at 39.5 in.
-        // That is an honest finding of the copy and it is kept (the route is not changed to hide it).
+        // the old shot pose is 0.1 in too far for the band (39.6 in from the aim point, band ends at 39.5 in): kept as a finding
         assertEquals(0, count(l, Rule.PARK_ZONE, Severity.WARN));
         assertEquals(1, count(l, Rule.SHOOT_POSE, Severity.WARN));
         for (Issue i : l) {
@@ -342,22 +332,19 @@ public class RouteCatalogTest {
                 assertTrue(i.message, i.message.contains("39.6 in from the aim point") && i.message.contains("39.5 in"));
             }
         }
-        // and the old start y = 9.2 puts the front edge 0.57 in through the audience wall (the start, and the first leg that
-        // turns toward the HIVE a couple of degrees: 0.9 in)
+        // the old start y = 9.2 puts the front edge 0.57 in through the audience wall (the first leg that turns toward the HIVE: 0.9 in)
         assertEquals(1, count(l, Rule.START_G304, Severity.ERROR));
         assertEquals(1, count(l, Rule.FIELD_BOUNDS, Severity.ERROR));
-        // and the old OpMode feeds for a fixed 5 s: the HIVE tips on the 3rd of its 4 POLLEN and the 4th goes into a cell that is
-        // already tipping down (a WARN: QA12 allows it, G417 does not like it)
+        // the old OpMode feeds for a fixed 5 s: the 4th POLLEN goes into a cell already tipping down (WARN: QA12 allows it, G417 does not)
         assertEquals(1, count(l, Rule.SHOOT_TARGET, Severity.WARN));
-        // 3 ERRORs (the start, the first leg at the wall, the HIVE) and 2 WARNs (the shot 0.1 in too far, the timed volley); the list holds nothing else
+        // 3 ERRORs (the start, the first leg at the wall, the HIVE) and 2 WARNs (the shot 0.1 in too far, the timed volley); nothing else
         assertEquals(5, l.size());
         assertFalse(RouteValidator.isRunnable(l));
     }
 
     @Test
     public void theFaithfulConversionsSayThatTheRealRobotMustBePlacedWithItsFrontOnTheWall() {
-        // each old OpMode start (y 9.2, 9.2 and x 9.21) is written for a robot centered 9.2 in from its wall; the notes of the
-        // START step say so, and say where the real robot goes
+        // each old start (y 9.2, 9.2 and x 9.21) is for a robot centered 9.2 in from its wall; the START notes say where the robot goes
         for (String id : new String[] {"red_b1", "red_c1", "red_leave_park"}) {
             String note = RouteCatalog.byId(id).step(0).note();
             assertTrue(id + ": " + note, note.contains("FRONT ON the wall"));
@@ -367,8 +354,7 @@ public class RouteCatalogTest {
 
     @Test
     public void everyStartOfTheDemonstrationRoutesHasItsFrontEdgeOnTheWall() {
-        // the new demonstration routes are placed the right way: the center of rotation is the front extent from the audience wall,
-        // so the footprint touches the wall (and no more)
+        // the demonstration routes start one front extent from the audience wall, so the footprint just touches it
         for (String id : new String[] {"wall_shoot_park", "garden_cycle"}) {
             Pose2 start = RouteCatalog.byId(id).startPose();
             assertEquals(id, BioBuzzConstants.Robot.FRONT_EXTENT_IN, start.y, 1e-9);
@@ -379,16 +365,13 @@ public class RouteCatalogTest {
     @Test
     public void redB1TurnsThroughTheWallAndShootsFromTooFar() {
         List<Issue> l = issues("red_b1", Alliance.RED);
-        // the -115 deg hold swings a corner 3.4 in through the audience wall (9.2 in out, and it needs 12.6), and so does turning back for path1
+        // the -115 deg hold swings a corner 3.4 in through the audience wall (9.2 in out, it needs 12.6); so does turning back for path1
         assertEquals(2, count(l, Rule.FIELD_BOUNDS, Severity.ERROR));
         assertEquals(1, count(l, Rule.SHOOT_POSE, Severity.WARN));
-        // the park used to be a shallow WARN (2.9 in into a zone that started at y 96); the CAD tape starts the zone at y 94.58, so the
-        // same pose is now 4.3 in deep, more than the 3 in the field tolerance asks for
+        // the zone starts at y 94.58 (CAD tape), so the park is 4.3 in deep, more than the 3 in the field tolerance asks for (no WARN)
         assertEquals(0, count(l, Rule.PARK_ZONE, Severity.WARN));
-        // The old code drove up x = 35..35.8 for a 16.77 in wide robot. The real robot is 17.80 in wide, so its
-        // right edge is at 35.8 + 8.9 = 44.7 in, 1.76 in inside the keep-out (the HIVE frame at x = 45.94 minus the
-        // 3 in margin): path1 (step 4) enters it for the last 49 in, and path2 (step 5) turns on the spot at
-        // (35.8, 90) with a corner even closer to the frame.
+        // the robot's right edge (35.8 + 8.81 = 44.61 in) is 1.67 in inside the keep-out (frame x = 45.94 minus the 3 in margin):
+        // path1 (step 4) enters it, and path2 (step 5) turns at (35.8, 90) with a corner even closer.
         assertEquals(2, count(l, Rule.HIVE_KEEPOUT, Severity.ERROR));
         java.util.List<Integer> keepOutSteps = new java.util.ArrayList<Integer>();
         for (Issue i : l) {
@@ -402,8 +385,7 @@ public class RouteCatalogTest {
 
     @Test
     public void redLeaveParkClipsTheRedWallByItsOldStartNumberButStillClaimsLeaveAndPark() {
-        // the OpMode starts at x = 9.2112 facing the red wall (180 deg); the real front edge is 9.77 in from the center of
-        // rotation, so the robot would reach 0.56 in through the wall at the start and along the first leg. Nothing else is wrong.
+        // the OpMode starts at x = 9.2112 facing the red wall (180 deg); the front edge is 9.77 in out, so it is 0.56 in through the wall
         List<Issue> l = issues("red_leave_park", Alliance.RED);
         assertEquals("findings: " + l, 2, l.size());
         assertEquals(Rule.START_G304, l.get(0).rule);
@@ -419,12 +401,9 @@ public class RouteCatalogTest {
         assertTrue(RouteValidator.check(placed).toString(), RouteValidator.check(placed).isEmpty());
     }
 
-    // ---- the two demonstration routes --------------------------------------------------------------------
-
     /**
-     * The demonstration routes have no ERROR for either alliance. Their ONE finding is the WARN that says the 4th pre-load, the spare of the first
-     * volley, is probably launched into the cell while it swings down (the camera stops the feeder only about 0.85 s after the tipping POLLEN
-     * lands, see Auto.TIP_STOP_LATENCY_SEC, a number to be measured on day one). With a feeder that stops in time they are clean.
+     * Situation: the demonstration routes, both alliances.
+     * Expected: no ERROR; one WARN: the spare 4th POLLEN is probably launched into the swinging cell (feeder stops about 0.85 s late).
      */
     @Test
     public void theDemonstrationRoutesHaveNoErrorAndOnlyTheSpareWarningForBothAlliances() {
@@ -457,7 +436,7 @@ public class RouteCatalogTest {
         assertEquals(BioBuzzConstants.Auto.LEAVE_POINTS + BioBuzzConstants.Auto.PARK_POINTS + BioBuzzConstants.Auto.TIP_POINTS,
                 r.claimablePoints());
         assertTrue(a.parkOverlapIn() > 7.0);
-        // it slides along the wall first, STAYING LOW so that the rear edge is out of the spill zone of the tipped cell (G409), then goes up the left corridor
+        // it slides along the wall first, STAYING LOW so the rear edge is out of the cell's spill zone (G409), then up the left corridor
         Step.Drive slide = (Step.Drive) r.step(2);
         assertEquals("a straight slide at the shooting pose's height", 0, slide.via().size());
         assertEquals(14.8, slide.target().y, 1e-9);
@@ -476,9 +455,8 @@ public class RouteCatalogTest {
         AutoRoute r = RouteCatalog.byId("garden_cycle");
         assertEquals("B1", r.startTile());
         RouteAnalysis a = r.analyze();
-        // one volley only: after the tip the UP cell is on the far side of the HIVE and holds no NECTAR, so a second
-        // volley of 4 there would not tip it (it needs 8). The first volley tips on its 3rd POLLEN and the 4th is probably launched before the
-        // feeder can stop, so the robot holds 0 and the 3 GARDEN POLLEN are what it carries (3 with the spare spent, 4 if it was kept).
+        // one volley only (a second volley of 4 would not tip the empty cell, it needs 8); the spare is probably spent,
+        // so the robot carries the 3 GARDEN POLLEN (4 if kept)
         assertEquals(4, a.pollenShot());
         assertEquals(3, a.pollenGained());
         assertEquals(1, a.tips());
@@ -501,8 +479,7 @@ public class RouteCatalogTest {
         assertTrue("the left edge is on or inside the red wall: " + b, b.minX >= -tol);
         assertTrue("the front edge is on or inside the audience wall: " + b, b.minY >= -tol);
         assertTrue("but it really is at the wall, on the row of GARDEN POLLEN: " + b, b.minX < 1.5 && b.minY < 1.5);
-        // wallContact() is only a note: the same sweep with the robot 0.5 in closer to the audience wall pushes the front edge
-        // 0.2 in into it, and that is an ERROR on the drive...
+        // wallContact() is only a note: 0.5 in closer to the wall the front edge goes 0.2 in into it, an ERROR on the drive...
         AutoRoute deeper = AutoRoute.builder("deeper").start(35.0, 9.2, -90).shootUp(4)
                 .driveConstant(9.0, 18.0, -90).driveConstant(9.0, 8.7, -90).wallContact()
                 .intakeGarden(5.9, 1.4, 9.0, 8.7, -90, 4).build();
@@ -515,13 +492,7 @@ public class RouteCatalogTest {
         assertFalse(wallErrorAt(RouteValidator.check(r), 3) || wallErrorAt(RouteValidator.check(r), 4));
     }
 
-    // ---- the two first-tip families -------------------------------------------------------------------
-
-    /**
-     * The catalog must hold at least one route of EACH family. The tests that loop over "every partner route of the catalog" pass on an empty list, so without
-     * this one an empty partner family (it was: "No route is in this file yet") leaves the whole suite green while the third requirement ("both first-tip
-     * families must exist") is unmet.
-     */
+    /** The catalog must hold a route of EACH family: a loop over an empty family would pass without checking anything. */
     @Test
     public void bothFirstTipFamiliesHaveARouteInTheCatalog() {
         int self = 0;
@@ -539,10 +510,8 @@ public class RouteCatalogTest {
     }
 
     /**
-     * Situation: the partner route of the catalog, for both alliances.
-     * Expected: it validates with no finding at all; it waits for the tip BEFORE it shoots; it earns LEAVE and PARK (8 points, the partner's 20 are not
-     *     counted); our own volley of 4 into the empty cell that comes up does not tip it (it needs 8); the partner's assumed tip is in the plan; and the route
-     *     has at least the minimum slack for a slower partner.
+     * Situation: the catalog's partner route, both alliances.
+     * Expected: no finding; waits for the tip BEFORE it shoots; 8 points (LEAVE + PARK); our 4 POLLEN do not tip the empty cell (needs 8).
      */
     @Test
     public void thePartnerRouteWaitsForTheCameraThenShootsParksAndHasRoomToSpare() {
@@ -568,13 +537,8 @@ public class RouteCatalogTest {
     }
 
     /**
-     * Situation: the route the partner family was asked for: the partner tips (assumed at the shipped 12 s), we wait, shoot 4 into the empty cell that comes
-     *     up, take 4 from the rear FLOWER and shoot 4 again for the SECOND tip.
-     * Expected: with the shipped numbers it does not fit: the plan ends past the 30 s AUTO limit and the validator says so (G401), and even the sum of the
-     *     waits and the work alone, with NO driving, is over 30 s. It fits only for a much earlier partner tip.
-     * Why: this pins the numbers behind the decision NOT to put that route in the catalog yet (see PartnerTipRoutes and docs/AUTOS.md): 12 s is the team's own
-     *     guess and is about twice what our own first volley takes. The test says what has to change (a partner that tips by about 6 s, and wheels that reach)
-     *     instead of leaving the team to find out from a red route.
+     * Situation: partner tip (assumed at 12 s), we wait, shoot 4, take 4 from the rear FLOWER, shoot 4 again for the SECOND tip.
+     * Expected: the plan ends past the 30 s AUTO limit (G401 ERROR); it fits only for a partner that tips about 6 s earlier.
      */
     @Test
     public void theSecondTipOfThePartnerFamilyDoesNotFitWithTheShippedNumbers() {

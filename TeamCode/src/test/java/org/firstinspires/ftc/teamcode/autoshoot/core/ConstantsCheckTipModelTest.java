@@ -10,13 +10,8 @@ import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.TipModel;
 
 /**
- * {@link ConstantsCheck#checkTipModel} refuses tip constants that disagree with FIRST's own calibration of every HIVE cell: an empty cell
- * tips with the 8th POLLEN (not with 7) and a cell holding the 3 staged NECTAR tips with the 3rd POLLEN (not with 2). The shipped numbers
- * must pass it, and the earlier weighted rule of the team (a NECTAR is 1/5 of a tip, a POLLEN 1/8) must fail it, because that rule said
- * that 3 NECTAR + 3 POLLEN do not tip.
- *
- * <p>How it works: no robot. The check takes the numbers as parameters, so each test starts from the shipped numbers and changes one of
- * them; the last test shows that the check agrees with the route planner's own {@link TipModel} for a whole grid of other numbers.
+ * Tests {@link ConstantsCheck#checkTipModel}: an empty HIVE cell tips with the 8th POLLEN (not 7); with 3 staged NECTAR, the 3rd (not 2).
+ * The old weighted rule (NECTAR 1/5 of a tip, POLLEN 1/8) must fail. The last test compares the check with {@link TipModel}.
  */
 public class ConstantsCheckTipModelTest {
     private static final int STAGED = BioBuzzConstants.Auto.NECTAR_STAGED_IN_UP_CELL;
@@ -38,15 +33,15 @@ public class ConstantsCheckTipModelTest {
         ConstantsCheck.Report r = check(STAGED, NUM, DEN, THRESHOLD, MARGIN);
         assertTrue(r.errors.toString(), r.errors.isEmpty());
         assertTrue(r.warnings.toString(), r.warnings.isEmpty());
-        // and the full check that the robot runs at INIT has no finding about them either
+        // And the full INIT check has no finding about them either.
         for (String e : ConstantsCheck.run().errors) {
             assertFalse(e, e.contains("tip constants"));
         }
     }
 
     /**
-     * Situation: the old weighted rule, 1/5 of a tip per NECTAR and 1/8 per POLLEN, written as a weight of 8/5 POLLEN per NECTAR.
-     * Expected: an ERROR that says 3 NECTAR + 3 POLLEN do not tip, against FIRST's table. This is the case that fails without the change.
+     * Situation: the old weighted rule (1/5 of a tip per NECTAR, 1/8 per POLLEN), written as 8/5 POLLEN per NECTAR.
+     * Expected: an ERROR that 3 NECTAR + 3 POLLEN do not tip, against FIRST's table.
      */
     @Test
     public void theOldWeightedRuleFailsBecauseItSaidThreeNectarPlusThreePollenDoNotTip() {
@@ -107,7 +102,7 @@ public class ConstantsCheckTipModelTest {
         assertTrue(r.errors.toString(), named);
     }
 
-    /** Situation: a negative planning margin is an ERROR; one that the 4 pre-loads cannot give for the first tip is a WARNING. */
+    /** Situation: a negative planning margin is an ERROR; one the 4 pre-loads cannot give for the first tip is a WARNING. */
     @Test
     public void theMarginMustBeSomethingARouteCanReach() {
         assertEquals(1, check(STAGED, NUM, DEN, THRESHOLD, -1).errors.size());
@@ -122,9 +117,8 @@ public class ConstantsCheckTipModelTest {
     }
 
     /**
-     * Situation: every weight num/den (1/1 to 9/5) with every threshold from 5 to 10. Expected: the check reports "no error" exactly when the
-     * route planner's {@link TipModel#tips(int, int, int, int, int)} reproduces FIRST's four official rows with the same numbers.
-     * Why: the check repeats the planner's one-line test (it may not call it); this keeps the two copies from drifting apart.
+     * Situation: every weight num/den (1/1 to 9/5) with every threshold from 5 to 10.
+     * Expected: "no error" exactly when the planner's {@link TipModel#tips(int, int, int, int, int)} reproduces FIRST's four official rows.
      */
     @Test
     public void theCheckAgreesWithTheRoutePlannersOwnArithmeticForEveryWeightAndThreshold() {

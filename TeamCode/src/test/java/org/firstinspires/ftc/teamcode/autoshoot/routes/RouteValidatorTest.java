@@ -16,30 +16,22 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Severity;
 import org.junit.Test;
 
 /**
- * One test per validator rule: a tiny route that breaks that rule (and, where the field allows it,
- * only that rule), plus the matching legal route that must pass. Every route is validated for RED and for
- * its BLUE half turn and both must give the same findings, which also tests the alliance handling.
+ * One test per validator rule: a tiny route that breaks only that rule, plus the matching legal route.
+ * Each route is checked for RED and for its BLUE half turn; both must give the same findings.
  */
 public class RouteValidatorTest {
-    /**
-     * How far the robot's center of rotation (its pose point) is from a wall when the robot stands with its FRONT edge on
-     * it, 9.77 in. The robot is not centered on its pose point (rear 8.03 in, sides 8.90 in), so the start poses below
-     * are written with this number, not with half the robot's size.
-     */
+    /** Distance (in) from the center of rotation to a wall its FRONT edge touches (9.77 in); not centered: rear 8.03 in, sides 8.81 in. */
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double REAR = BioBuzzConstants.Robot.REAR_EXTENT_IN;
     private static final double SIDE = BioBuzzConstants.Robot.LEFT_EXTENT_IN;
-
-    // ---- helpers -------------------------------------------------------------------------------------
 
     private static List<Issue> validate(AutoRoute.Builder b) {
         return validate(b.build());
     }
 
     /**
-     * Validates the route for RED and for BLUE and checks both give the same rule/severity/step findings. These tests are about the geometry and the other
-     * rules, so they use {@link FastFeederRobot}, whose feeder stops the instant the camera sees the tip: the spare of a 4-POLLEN volley is kept and the
-     * validator has nothing to say about it. What the real numbers say about the spare is tested in {@code TipStopLatencyTest}.
+     * Checks the route for RED and BLUE; both must give the same findings. Uses {@link FastFeederRobot} (feeder stops at once),
+     * so the spare of a 4-POLLEN volley is kept ({@code TipStopLatencyTest} covers the real numbers).
      */
     private static List<Issue> validate(AutoRoute red) {
         List<Issue> r = FastFeederRobot.check(red);
@@ -93,14 +85,12 @@ public class RouteValidatorTest {
         return RouteAnalysisTest.corridorPark();
     }
 
-    // ---- baseline ------------------------------------------------------------------------------------
-
     @Test
     public void theLegalBaselineHasNoFindings() {
         assertClean(validate(base()));
     }
 
-    // ---- 1. START (G304) -------------------------------------------------------------------------------
+    // ---- START (G304) ----
 
     @Test
     public void theTeamStartsAreLegal() {
@@ -109,15 +99,15 @@ public class RouteValidatorTest {
         assertClean(validate(AutoRoute.builder("c1").start(58.0, FRONT, -90).waitSeconds(1)));
         assertClean(validate(AutoRoute.builder("a3").start(FRONT, 70.2702, 180).waitSeconds(1)));
         assertClean(validate(AutoRoute.builder("c6").start(61.5, BioBuzzConstants.Field.SIZE_IN - FRONT, 90).waitSeconds(1)));
-        // the BACK edge on the wall (the shooter side): 8.03 in; a SIDE on the wall: 8.90 in
+        // the BACK edge on the wall (the shooter side): 8.03 in; a SIDE on the wall: 8.81 in
         assertClean(validate(AutoRoute.builder("back").start(35.0, REAR, 90).waitSeconds(1)));
         assertClean(validate(AutoRoute.builder("side").start(35.0, SIDE, 0).waitSeconds(1)));
     }
 
     @Test
     public void theOldOpModeStartsClipTheWallByTheDifferenceBetweenTheEdgeAndTheirNumberAndTheMessageSaysHowToPlaceTheRobot() {
-        // The old OpModes put the robot's center 9.2 in from the audience wall, facing it. The real front edge is 9.77 in from the
-        // center of rotation, so a robot placed there would reach 0.57 in through the wall: an ERROR, with the way to fix it.
+        // the old OpModes put the center 9.2 in from the audience wall, facing it: the front edge (9.77 in) reaches 0.57 in through it,
+        // an ERROR that says how to fix it
         List<Issue> l = validate(AutoRoute.builder("old").start(35.0, 9.2, -90).waitSeconds(1));
         assertOnly(l, Rule.START_G304, Severity.ERROR);
         String m = first(l, Rule.START_G304).message;
@@ -125,14 +115,12 @@ public class RouteValidatorTest {
         assertTrue(m, m.contains("9.2 in from the wall at y = 0.0"));
         assertTrue(m, m.contains("reaches 9.8 in from the center"));
         assertTrue(m, m.contains("ON the wall"));
-        // the same pose facing AWAY from the wall does not poke through it: the back edge is only 8.03 in from the center (the robot
-        // is then 1.2 in off the wall, which is a different finding: G304.C, it must touch a wall)
+        // facing AWAY, the back edge (8.03 in) does not poke through, but the robot is 1.2 in off the wall: a different finding (G304.C)
         List<Issue> away = validate(AutoRoute.builder("away").start(35.0, 9.2, 90).waitSeconds(1));
         assertOnly(away, Rule.START_G304, Severity.ERROR);
         assertTrue(first(away, Rule.START_G304).message, first(away, Rule.START_G304).message.contains("must touch"));
-        // and facing away with the back edge ON the wall is clean
         assertClean(validate(AutoRoute.builder("away").start(35.0, REAR, 90).waitSeconds(1)));
-        // and a robot whose SIDE is on the wall needs 8.81 in: 8.5 in sticks out by 0.3 in, and the message names the side edge
+        // a robot with a SIDE on the wall needs 8.81 in: 8.5 in sticks out by 0.3 in, and the message names the side edge
         List<Issue> side = validate(AutoRoute.builder("side").start(35.0, 8.5, 0).waitSeconds(1));
         assertTrue(side.toString(), first(side, Rule.START_G304).message.contains(String.format(java.util.Locale.ROOT, "sticks out of the field by %.1f in", SIDE - 8.5)));
         assertTrue(first(side, Rule.START_G304).message.contains(String.format(java.util.Locale.ROOT, "reaches %.1f in from the center", SIDE)));
@@ -193,8 +181,6 @@ public class RouteValidatorTest {
         assertTrue(hive.toString(), found);
     }
 
-    // ---- 2. legs: field bounds, HIVE, FLOWERS ------------------------------------------------------------
-
     @Test
     public void aLegThatLeavesTheFieldIsAnError() {
         List<Issue> l = validate(AutoRoute.builder("x").start(58, FRONT, -90).driveConstant(30, -3, -90));
@@ -204,8 +190,7 @@ public class RouteValidatorTest {
 
     @Test
     public void aStepMarkedWallContactGetsNoExtraRoomEither() {
-        // a center 0.9 in too close puts the front edge 0.9 in through the wall: an ERROR whether or not the leg says it touches the
-        // wall on purpose (the old 1.0 in allowance is gone; WallSafetyTest has the full set of wall tests)
+        // a center 0.9 in too close puts the front edge 0.9 in through the wall: an ERROR even with wallContact (see WallSafetyTest)
         assertOnly(validate(AutoRoute.builder("x").start(58, FRONT, -90).driveConstant(30, FRONT - 0.9, -90)),
                 Rule.FIELD_BOUNDS, Severity.ERROR);
         assertOnly(validate(AutoRoute.builder("x").start(58, FRONT, -90).driveConstant(30, FRONT - 0.9, -90).wallContact()),
@@ -216,9 +201,8 @@ public class RouteValidatorTest {
 
     @Test
     public void turningInPlaceAgainstTheWallCountsToo() {
-        // the old B1 hold: -90 -> -115 degrees with the front edge on the audience wall swings a corner through it. Turned 25
-        // degrees off the wall's direction the robot reaches 9.77 * cos 25 + 8.90 * sin 25 = 12.62 in toward the wall from its
-        // center of rotation (the FRONT corner leads), 2.85 in more than the 9.77 in the wall allows
+        // the old B1 hold: -90 -> -115 degrees with the front edge on the audience wall swings a corner through it:
+        // 9.77 * cos 25 + 8.81 * sin 25 = 12.58 in toward the wall, 2.81 in more than the 9.77 in the wall allows
         List<Issue> l = validate(AutoRoute.builder("x").start(35, FRONT, -90).shootUp(35, FRONT, -115, 4));
         assertEquals(1, count(l, Rule.FIELD_BOUNDS, Severity.ERROR));
         assertEquals(1, first(l, Rule.FIELD_BOUNDS).stepIndex);
@@ -236,15 +220,14 @@ public class RouteValidatorTest {
 
     @Test
     public void theHiveKeepOutIncludesTheMargin() {
-        // Driving up the left corridor with the robot facing -y: its x reach on each side is the side extent, 8.81 in.
-        // The frame starts at x = 70.674 - 49.466 / 2 = 45.941 and the keep-out 3.0 in before it, at 42.941, so the center may
-        // be at most 42.941 - 8.81 = 34.131 in from the left wall.
+        // facing -y in the left corridor the x reach is 8.81 in each side; the keep-out starts 3.0 in before the frame (x = 45.941),
+        // at 42.941, so the center may be at most 42.941 - 8.81 = 34.131 in from the left wall
         double frameMinX = BioBuzzConstants.Field.SIZE_IN / 2.0 - BioBuzzConstants.Field.HIVE_FRAME_WIDTH_X_IN / 2.0;
         double limit = frameMinX - BioBuzzConstants.Auto.HIVE_KEEPOUT_MARGIN_IN - BioBuzzConstants.Robot.LEFT_EXTENT_IN;
         assertEquals(34.131, limit, 0.005);
         double startX = limit - 1.0;
         assertClean(validate(AutoRoute.builder("x").start(startX, FRONT, -90).driveConstant(limit - 0.07, 90, -90)));
-        // 0.13 in past the limit is inside the margin: the old B1 path1 target x = 35.8 was chosen for a narrower robot
+        // 0.13 in past the limit is inside the margin
         assertOnly(validate(AutoRoute.builder("x").start(startX, FRONT, -90).driveConstant(limit + 0.13, 90, -90)),
                 Rule.HIVE_KEEPOUT, Severity.ERROR);
         assertOnly(validate(AutoRoute.builder("x").start(startX, FRONT, -90).driveConstant(limit + 1.63, 90, -90)),
@@ -266,8 +249,7 @@ public class RouteValidatorTest {
                 .driveConstant(FRONT + 4.6, 48, 180);
         assertOnly(validate(plain), Rule.FLOWER_KEEPOUT, Severity.ERROR);
 
-        // the old validator excused the whole plate for the drive that led to a FLOWER intake. Not any more: the only part
-        // of the robot that may enter a plate is the one working flat wheel, during the wiggle (see FlowerPressTest)
+        // only the one working flat wheel may enter a plate, only during the wiggle (see FlowerPressTest); driving into it is an ERROR
         AutoRoute.Builder intake = AutoRoute.builder("x").start(FRONT, 61.5, 180).driveConstant(FRONT + 4.6, 62, 180)
                 .driveConstant(FRONT + 4.6, 48, 180)
                 .intakeFlower(2.4, 48, 4);
@@ -279,7 +261,7 @@ public class RouteValidatorTest {
         assertTrue("the DRIVE into the plate is an ERROR: " + l, driveFlagged);
     }
 
-    // ---- 3. G402 sides -----------------------------------------------------------------------------------
+    // ---- sides (G402) ----
 
     @Test
     public void theRobotCenterMustStayOnTheOwnSide() {
@@ -293,7 +275,7 @@ public class RouteValidatorTest {
         assertOnly(onLine, Rule.END_POSE, Severity.WARN);
     }
 
-    // ---- 4. POLLEN (G407 and sources) --------------------------------------------------------------------
+    // ---- POLLEN (G407) ----
 
     @Test
     public void holdingMoreThanFourPollenIsAnError() {
@@ -307,7 +289,7 @@ public class RouteValidatorTest {
 
     @Test
     public void firingPollenTheRobotDoesNotHoldIsAnError() {
-        // (the REAR cell faces down at the start, so these volleys have findings of their own: they are not what this test judges)
+        // (the REAR cell faces down at the start, so these volleys have other findings; this test ignores them)
         List<Issue> none = validate(AutoRoute.builder("x").start(58, FRONT, -90).shootSide(Side.REAR, 4).shootSide(Side.REAR, 1));
         assertEquals(1, count(none, Rule.CAPACITY_G407, Severity.ERROR));
         assertEquals(2, first(none, Rule.CAPACITY_G407).stepIndex);
@@ -376,7 +358,7 @@ public class RouteValidatorTest {
         assertEquals(0, count(validate(after), Rule.SOURCE, Severity.WARN));
     }
 
-    // ---- 5. time (G401) ----------------------------------------------------------------------------------
+    // ---- time (G401) ----
 
     @Test
     public void theTimeLimitIsAnErrorBeyond30SecondsAndAWarningInsideTheMargin() {
@@ -389,8 +371,6 @@ public class RouteValidatorTest {
         assertOnly(validate(AutoRoute.builder("x").start(58, FRONT, -90).waitSeconds(30.0)), Rule.TIME_G401, Severity.WARN);
         assertClean(validate(AutoRoute.builder("x").start(58, FRONT, -90).waitSeconds(27.9)));
     }
-
-    // ---- 6. end pose -------------------------------------------------------------------------------------
 
     @Test
     public void endingInsideTheHiveFrameIsAnError() {
@@ -409,8 +389,6 @@ public class RouteValidatorTest {
         assertOnly(l, Rule.END_POSE, Severity.WARN);
     }
 
-    // ---- 7. SHOOT pose and target ------------------------------------------------------------------------
-
     @Test
     public void aShootFromThePoseTheSolverWouldChooseIsFine() {
         assertClean(validate(AutoRoute.builder("x").start(58, FRONT, -90).shootUp(4)));
@@ -419,8 +397,7 @@ public class RouteValidatorTest {
 
     @Test
     public void aShootOutsideTheStandoffBandIsAWarning() {
-        // the old B1 hold pose is 44.6 in from the cell (ball exit 5.38 in behind the center of rotation); it also swings through
-        // the wall (a different rule)
+        // the old B1 hold pose is 44.6 in from the cell (ball exit 5.38 in behind the center of rotation); it also swings through the wall
         List<Issue> far = validate(AutoRoute.builder("x").start(35, FRONT, -90).shootUp(35, FRONT, -115, 4));
         assertEquals(1, count(far, Rule.SHOOT_POSE, Severity.WARN));
         assertTrue(first(far, Rule.SHOOT_POSE).message.contains("standoff band"));
@@ -466,8 +443,8 @@ public class RouteValidatorTest {
         // fixed AUDIENCE is right at the start...
         assertEquals(0, count(validate(AutoRoute.builder("x").start(58, FRONT, -90).shootSide(Side.AUDIENCE, 4)),
                 Rule.SHOOT_TARGET, Severity.WARN));
-        // ...but once the 4 pre-loads have tipped the HIVE (3 staged NECTAR + 4 POLLEN) the REAR cell is the UP one and
-        // AUDIENCE is down; the second volley of 4 into the empty REAR cell does not tip it again
+        // ...but after the 4 pre-loads tip the HIVE (3 staged NECTAR + 4 POLLEN) the REAR cell is UP and AUDIENCE is down;
+        // 4 more into the empty REAR cell do not tip it
         AutoRoute.Builder afterTip = AutoRoute.builder("x").start(58, FRONT, -90)
                 .shootUp(4)
                 .driveConstant(9, FRONT + 0.8, -90).wallContact()
@@ -479,8 +456,6 @@ public class RouteValidatorTest {
         assertEquals(1, count(validate(afterTip), Rule.SHOOT_TARGET, Severity.WARN));
     }
 
-    // ---- 8. PARK -----------------------------------------------------------------------------------------
-
     @Test
     public void aParkOutsideTheLoadingZoneIsAnError() {
         List<Issue> l = validate(AutoRoute.builder("x").start(58, FRONT, -90).driveConstant(30, 30, -90).park(30, 30, -90));
@@ -490,8 +465,7 @@ public class RouteValidatorTest {
 
     @Test
     public void aShallowParkIsAWarningADeepOneIsFine() {
-        // a shallow park: the robot at (12, 88.6, 0) reaches y 97.4 (8.81 in to the left), 2.8 in into the zone (the CAD tape starts at
-        // y 94.58; the old B1 park at y = 90 was this shallow only while the zone was believed to start at y 96)
+        // a shallow park: the robot at (12, 88.6, 0) reaches y 97.4 (8.81 in to the left), 2.8 in into the zone (which starts at y 94.58)
         AutoRoute.Builder shallow = AutoRoute.builder("x").start(33, FRONT + 0.5, -90)
                 .driveReverseTangent(33, 50, -90).driveReverseTangent(28, 88.6, -90).driveReverseTangent(12, 88.6, 0).park(12, 88.6, 0);
         List<Issue> l = validate(shallow);
@@ -501,8 +475,6 @@ public class RouteValidatorTest {
         assertClean(validate(AutoRoute.builder("x").start(33, FRONT + 0.5, -90)
                 .driveReverseTangent(33, 50, -90).driveReverseTangent(30, 90, -90).driveLinear(12, 108, 0).park(12, 108, 0)));
     }
-
-    // ---- 9. unplanned moves ------------------------------------------------------------------------------
 
     @Test
     public void anExplicitPoseFarFromWhereTheRobotIsWantsADriveFirst() {
@@ -516,8 +488,6 @@ public class RouteValidatorTest {
                 .driveConstant(9, 18, -90).driveConstant(9, FRONT + 0.8, -90).wallContact()
                 .intakeGarden(5.9, 1.4, 9, FRONT + 0.8, -90, 4)), Rule.IMPLICIT_MOVE, Severity.WARN));
     }
-
-    // ---- API ---------------------------------------------------------------------------------------------
 
     @Test
     public void issuesAreSortedByStepAndKnowTheirManualRule() {

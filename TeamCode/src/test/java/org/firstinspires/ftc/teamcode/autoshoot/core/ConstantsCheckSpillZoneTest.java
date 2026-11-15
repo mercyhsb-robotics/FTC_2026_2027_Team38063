@@ -9,12 +9,8 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * {@link ConstantsCheck#checkSpillZone}: the G409 spill zone of a tipped HIVE cell must reach farther out than the cell itself hangs, because what
- * falls out lands beyond the cell's own mouth. The first version of the zone stopped at the cell (plus a few inches) and a robot standing where the
- * balls land was reported clean; this check refuses a reach that would do that again.
- *
- * <p>How it works: no robot. The check takes the numbers as parameters, so one test passes the shipped ones and the others pass numbers that break the
- * rule.
+ * Tests {@link ConstantsCheck#checkSpillZone}: the G409 spill zone of a tipped HIVE cell must reach farther out than the cell hangs,
+ * because what falls out lands beyond the cell's mouth.
  */
 public class ConstantsCheckSpillZoneTest {
 
@@ -35,9 +31,8 @@ public class ConstantsCheckSpillZoneTest {
     }
 
     /**
-     * Situation: a reach that stops at, or short of, the far end of the tipped cell (25.13 in out).
-     * Expected: an ERROR that names TIP_SPILL_REACH_IN. This is the case that fails without the check: it is the first version's zone, which ended 26 in
-     * out and guarded nothing past the cell.
+     * Situation: a reach that stops at or short of the far end of the tipped cell (25.13 in out).
+     * Expected: an ERROR naming TIP_SPILL_REACH_IN.
      */
     @Test
     public void aReachThatStopsAtTheCellItselfIsAnError() {
@@ -49,7 +44,7 @@ public class ConstantsCheckSpillZoneTest {
         }
     }
 
-    /** Situation: a negative margin or a negative clear time. Expected: an ERROR that names both constants. */
+    /** Situation: a negative margin or a negative clear time. Expected: an ERROR naming both constants. */
     @Test
     public void aNegativeMarginOrTimeIsAnError() {
         for (double[] bad : new double[][] {{-1.0, 3.0}, {6.0, -0.1}}) {

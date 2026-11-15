@@ -192,7 +192,6 @@ public class RouteGalleryTest {
                 assertTrue("alt text names the route and the alliance: " + img.getAttribute("alt"),
                         img.getAttribute("alt").contains(r.title()) && img.getAttribute("alt").contains("alliance"));
             }
-            // each image is also a link to the full-size SVG
             assertEquals(r.id() + "_red.svg", all(pair.get(0), "a").get(0).getAttribute("href"));
         }
     }
@@ -214,7 +213,7 @@ public class RouteGalleryTest {
                 rowValue(garden, "Our HIVE TIPs"));
         assertEquals("the one WARN: the spare is probably spent", "1 WARN", rowValue(garden, "Validator"));
         Element c1 = section(page, "red_c1");
-        // the copy of the old OpMode keeps its honest findings: 3 ERRORs (the wall, the HIVE) and 2 WARNs (the shot 0.1 in too far for the band, the timed volley)
+        // the copy of the old OpMode keeps its honest findings: 3 ERRORs and 2 WARNs
         int c1Errors = 0;
         int c1Warns = 0;
         for (org.firstinspires.ftc.teamcode.autoshoot.routes.Issue i : org.firstinspires.ftc.teamcode.autoshoot.routes.RouteValidator.check(RouteCatalog.byId("red_c1"))) {
@@ -262,14 +261,13 @@ public class RouteGalleryTest {
     public void aPartnerRoutesPointsAreOursAndThePartnersTipIsShownSeparately() throws Exception {
         Document page = parse(RouteGallery.indexHtml(catalogAndPartner()));
         Element partner = section(page, "partner_rear");
-        // the robot ends off the rear wall (LEAVE 3) and tips nothing itself: 4 POLLEN into the empty cell are half a tip
+        // the robot ends off the rear wall (LEAVE 3) and tips nothing itself
         assertEquals("3 = LEAVE 3 + PARK 0 + our HIVE TIP 0", rowValue(partner, "Our AUTO points"));
         assertEquals("+20 for the alliance at 12.0 s: an assumption, shown here and NOT counted in our points",
                 rowValue(partner, "Assumed partner tip"));
         assertEquals("0", rowValue(partner, "Our HIVE TIPs"));
-        // a route that shoots the first tip itself has no partner row at all
         assertFalse(section(page, "garden_cycle").getTextContent().contains("Assumed partner tip"));
-        // and when our own volley tips first the partner row says the partner is not needed
+        // if our own volley tips first, the row says the partner is not needed
         AutoRoute early = AutoRoute.builder("early").title("Early").description("d").startTile("C1").start(58, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90)
                 .partnerTipsFirst().shootUp(4).build();
         String voided = rowValue(section(parse(RouteGallery.indexHtml(Collections.singletonList(early))), "early"), "Assumed partner tip");
@@ -280,12 +278,10 @@ public class RouteGalleryTest {
     public void everyPartnerRouteShowsTheLatestPartnerTipThatStillWorksAndOtherRoutesDoNot() throws Exception {
         Document page = parse(RouteGallery.indexHtml(catalogAndPartner()));
         Element partner = section(page, "partner_rear");
-        // gives up at 20 s, the tip is assumed at 12 s: 8 s of slack
         String slack = rowValue(partner, "Latest partner tip that works");
-        // the wait may give up at 20 s, and the camera needs the settle time after the tip: 19.5 s, 7.5 s of slack
+        // the wait gives up at 20 s and the camera needs the settle time after the tip: 19.5 s, 7.5 s of slack
         assertTrue(slack, slack.startsWith("19.5 s is the latest partner tip the route can still use, 7.5 s of slack after the assumed 12.0 s."));
         assertTrue(slack, slack.contains("skips the volleys that need the tip"));
-        // the summary table repeats the number next to the assumption
         boolean inSummary = false;
         for (Element row : withClass(page, "tr", "summary-row")) {
             if (row.getAttribute("data-route").equals("partner_rear")) {
@@ -293,9 +289,8 @@ public class RouteGalleryTest {
             }
         }
         assertTrue("the summary row of the partner route carries the latest tip", inSummary);
-        // routes that shoot the first tip themselves have no such row
         assertFalse(section(page, "garden_cycle").getTextContent().contains("Latest partner tip"));
-        // (the partner routes: this test's own and every one of the catalog, which are written with partnerTipsFirst())
+        // partner routes: this test's own and the catalog's partnerTipsFirst() routes
         java.util.Set<String> partnerIds = new java.util.HashSet<String>();
         partnerIds.add("partner_rear");
         for (AutoRoute r : RouteCatalog.all()) {
@@ -347,14 +342,13 @@ public class RouteGalleryTest {
         assertTrue(text, text.contains("after the camera has SEEN the HIVE tipped, never at a time"));
         assertTrue(text, text.contains("stops waiting at 20.0 s on the route clock"));
         assertTrue(text, text.contains("may wait until"));
-        // no other route has a WAIT_FOR_TIP, so none has such a note
         assertEquals(0, withClass(section(page, "garden_cycle"), "div", "waitnote").size());
     }
 
     @Test
     public void theTipArithmeticIsWorkedOutInPlainWordsPerVolley() throws Exception {
         Document page = parse(RouteGallery.indexHtml(catalogAndPartner()));
-        // the rule once, at the top of the page: FIRST's calibration, not the team's old guess
+        // the rule, once at the top of the page (FIRST's figures)
         String rule = "";
         for (Element p : all(page, "p")) {
             if (p.getTextContent().contains("A HIVE cell tips when")) {
@@ -376,7 +370,7 @@ public class RouteGalleryTest {
                 + " is probably launched into the cell while it swings down and is spent; none stays in the robot as a spare (the spare is for a field that needs"
                 + " one more POLLEN, not a POLLEN to carry on).",
                 garden.get(0).getTextContent());
-        // the partner family: the partner's tip, then our volley into the empty cell that came up
+        // partner routes: the partner's tip, then our volley into the empty cell that came up
         List<Element> partner = withClass(section(page, "partner_rear"), "li", "tipline");
         assertEquals(2, partner.size());
         String partnerTip = partner.get(0).getTextContent();
@@ -386,7 +380,6 @@ public class RouteGalleryTest {
         assertTrue(partnerTip, partnerTip.contains("The robot sees it confirmed 0.5 s after the tip, at 12.5 s."));
         assertTrue(partner.get(1).getTextContent(), partner.get(1).getTextContent().contains("0 NECTAR and 0 POLLEN"));
         assertTrue(partner.get(1).getTextContent(), partner.get(1).getTextContent().contains("0 NECTAR x 5/3 + 4 POLLEN = 4 POLLEN-equivalents, short of the 8 that tip a cell, so no tip yet"));
-        // a route without a volley says so
         assertTrue(withClass(section(page, "red_leave_park"), "li", "tipline").get(0).getTextContent().contains("launches no POLLEN"));
         // two POLLEN do not tip the first HIVE (3 NECTAR + 2 POLLEN = 7 POLLEN-equivalents, one short)
         AutoRoute two = AutoRoute.builder("two").title("Two").description("d").startTile("C1").start(58, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90).shootUp(2).build();
@@ -401,7 +394,7 @@ public class RouteGalleryTest {
         String b1 = withClass(section(page, "red_b1"), "li", "tipline").get(0).getTextContent();
         assertTrue(b1, b1.contains("so the HIVE tips on POLLEN 3 of the 4; this volley is TIMED and cannot stop, so the last 1 goes into a cell that is already tipping down."));
         assertFalse(b1, b1.contains("stays in the robot"));
-        // a camera-gated volley is better, but not instant: it stops only after the camera has seen the tip, so the spare is probably spent
+        // a camera-gated volley stops only after the camera has seen the tip, so the spare is probably spent
         String wall = withClass(section(page, "wall_shoot_park"), "li", "tipline").get(0).getTextContent();
         assertTrue(wall, wall.contains("the camera stops the volley, but only about 0.85 s after the tip, so the next 1 POLLEN is probably launched into the cell while it swings down"));
         assertFalse(wall, wall.contains("stays in the robot as the spare"));
@@ -416,13 +409,11 @@ public class RouteGalleryTest {
         Document page = parse(RouteGallery.indexHtml(java.util.Arrays.asList(exact, none)));
         String tight = rowValue(section(page, "exact"), "Our HIVE TIPs");
         assertTrue(tight, tight.contains("NO spare: exactly the minimum, a field that needs one more POLLEN would not tip"));
-        // ...and the validator says it too, as a WARN of the planning-margin rule
+        // the validator warns too (planning-margin rule)
         String findings = section(page, "exact").getTextContent();
         assertTrue(findings, findings.contains("plan a spare POLLEN for a HIVE that drifts"));
         assertTrue(findings, findings.contains("Plan 4 POLLEN"));
-        // a route that does not tip has no spare to talk about
         assertEquals("0", rowValue(section(page, "none"), "Our HIVE TIPs"));
-        // the real catalog routes that tip carry their spare
         Document catalog = parse(RouteGallery.indexHtml(RouteCatalog.all()));
         assertTrue(rowValue(section(catalog, "wall_shoot_park"), "Our HIVE TIPs").contains("1 POLLEN to spare"));
     }
@@ -446,7 +437,6 @@ public class RouteGalleryTest {
         assertTrue(kept, kept.startsWith("LEAVE yes, PARK yes"));
         assertFalse(kept, kept.contains("QA21"));
         assertEquals("8 = LEAVE 3 + PARK 5 + our HIVE TIP 0", rowValue(section(page, "off"), "Our AUTO points"));
-        // the validator's finding is listed too
         assertTrue(section(page, "touching").getTextContent().contains("LEAVE needs the robot off every wall at the end"));
     }
 
@@ -454,13 +444,12 @@ public class RouteGalleryTest {
     public void aRouteThatDependsOnATipSaysWhatItDoesWhenTheTipIsNeverConfirmed() throws Exception {
         Document page = parse(RouteGallery.indexHtml(catalogAndPartner()));
         String text = rowValue(section(page, "partner_rear"), "If the tip is never confirmed");
-        // the wait gives up at its 20 s deadline, the one volley is left out, the robot stays where it waited: no LEAVE, no PARK
+        // the wait gives up at 20 s, the volley is left out, the robot stays put: no LEAVE, no PARK
         assertTrue(text, text.startsWith("the robot waits until 20.0 s, leaves 1 volley out (no camera, no shot) and carries on: it ends at "));
         assertTrue(text, text.contains("after 20.0 s with LEAVE no, PARK no: 0 points"));
-        // routes that depend on no tip have no such row
         assertFalse(section(page, "garden_cycle").getTextContent().contains("If the tip is never confirmed"));
         assertFalse(section(page, "red_leave_park").getTextContent().contains("If the tip is never confirmed"));
-        // a route that follows its volley with the safe drive off the wall keeps its LEAVE and says so
+        // a safe drive off the wall after the volley keeps LEAVE and says so
         AutoRoute safe = AutoRoute.builder("safe").title("Safe").description("d").startTile("C6")
                 .start(61.5, BioBuzzConstants.Field.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN, 90).partnerTipsFirst().waitForTip(20)
                 .shootUp(61.5, 130.0, 90, 4).driveConstant(61.5, 112.0, 90).build();
@@ -470,17 +459,15 @@ public class RouteGalleryTest {
 
     @Test
     public void aVolleyThatWaitsForTheCameraToConfirmOurOwnTipSaysSo() throws Exception {
-        // two volleys from the same pose: the second goes into the cell that came up with OUR tip and starts only after the camera has seen it steady
-        // (the first fires exactly the 3 POLLEN that tip, so nothing of it is spent after the tip)
+        // two volleys from one pose: the second goes into the cell that came up with OUR tip and waits for the camera to see it steady
         AutoRoute two = AutoRoute.builder("two").title("Two").description("d").startTile("C1").start(58, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90)
                 .shootUp(58, 30, -90, 3).shootSide(org.firstinspires.ftc.teamcode.autoshoot.core.Side.REAR, 58, 30, -90, 2).build();
         Document page = parse(RouteGallery.indexHtml(Collections.singletonList(two)));
         List<Element> notes = withClass(section(page, "two"), "div", "confirmnote");
         assertEquals(1, notes.size());
-        // the volley ends when the 3rd POLLEN has left; the tip lands 0.5 s after that and is confirmed 0.5 s after that: the robot waits 1.0 s
+        // the tip lands 0.5 s after the 3rd POLLEN leaves and is confirmed 0.5 s later: the robot waits 1.0 s
         assertTrue(notes.get(0).getTextContent(), notes.get(0).getTextContent().contains("stands here for 1.0 s until its camera has seen the cell that came up with its own tip steady"));
         assertTrue(notes.get(0).getTextContent(), notes.get(0).getTextContent().contains("never because a time has passed"));
-        // a route with a single volley has no such wait
         assertEquals(0, withClass(section(parse(RouteGallery.indexHtml(RouteCatalog.all())), "garden_cycle"), "div", "confirmnote").size());
     }
 
@@ -518,7 +505,6 @@ public class RouteGalleryTest {
         assertEquals(0, withClass(demo, "li", "ok").size());
         assertEquals(1, withClass(demo, "li", "issue").size());
         assertEquals("WARN", withClass(demo, "li", "issue").get(0).getAttribute("data-severity"));
-        // a route with nothing to say says "ok"
         AutoRoute clean = AutoRoute.builder("clean").title("Clean").description("d").startTile("B1").start(30, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90)
                 .driveConstant(30, 60, -90).build();
         Element ok = section(parse(RouteGallery.indexHtml(Collections.singletonList(clean))), "clean");
@@ -541,7 +527,7 @@ public class RouteGalleryTest {
         assertEquals(1, all(page, "style").size());
         assertEquals(0, all(page, "link").size());
         assertEquals("charset and viewport meta", 2, all(page, "meta").size());
-        // the only images are the route diagrams, and they are siblings of the page, never absolute
+        // the only images are the route diagrams, next to the page (never absolute paths)
         for (Element img : all(page, "img")) {
             assertTrue(img.getAttribute("src"), img.getAttribute("src").matches("[A-Za-z0-9_-]+_(red|blue)\\.svg"));
         }
@@ -593,7 +579,6 @@ public class RouteGalleryTest {
         for (Map.Entry<String, String> e : expected.entrySet()) {
             assertEquals(e.getKey(), e.getValue(), read(new File(dir, e.getKey())));
         }
-        // writing again over the same folder is fine
         assertEquals(written, RouteGallery.write(dir, RouteCatalog.all()));
     }
 
@@ -617,7 +602,6 @@ public class RouteGalleryTest {
         }
         assertTrue(out, out.contains("5 ERROR, 2 WARN"));
         assertTrue(out, out.contains("1 WARN"));
-        // every route line says who is assumed to shoot the first tip
         assertTrue(out, out.contains("1st tip"));
         for (String line : out.split("\\r?\\n")) {
             for (AutoRoute r : RouteCatalog.all()) {
@@ -665,7 +649,6 @@ public class RouteGalleryTest {
         assertTrue("and what the wiggle does", html.contains("deg toward the POLLEN and back, 3 times"));
         assertFalse("a pick-up that works has no ERROR", html.contains("THE WHEEL CANNOT REACH"));
         assertTrue(html.contains("status-ok"));
-        // the diagrams of the same robot show the wiggle with its label
         Map<String, String> files = RouteGallery.build(routes, WiggleTestRobot.timing());
         assertTrue(files.get("flower_pickup_red.svg").contains("wiggle x3"));
         assertTrue(files.get("flower_pickup_blue.svg").contains("wiggle x3"));
@@ -674,19 +657,18 @@ public class RouteGalleryTest {
 
     @Test
     public void withTheShippedWheelsThePageSaysTheyFallShortAndByHowMuch() throws Exception {
-        // the numbers of the drawing: the wheel falls 0.77 in short of the ball once the chassis keeps clear of the plate through the swing
+        // the wheel falls 0.77 in short of the ball once the chassis keeps clear of the plate through the swing
         String html = RouteGallery.indexHtml(Collections.singletonList(flowerRoute()));
         assertTrue(html, html.contains("THE WHEEL CANNOT REACH"));
         assertTrue(html, html.contains("0.8 in more than they do"));
         assertTrue(html, html.contains("status-error"));
         assertTrue("the text of the step is still there, so the page is not empty", html.contains("FLOWER pick-up: 3 POLLEN in about "));
-        // and the default build is the same as asking for the default timing
         assertEquals(html, RouteGallery.indexHtml(Collections.singletonList(flowerRoute()), new org.firstinspires.ftc.teamcode.autoshoot.routes.TimingModel()));
     }
 
     // ---- the committed copy ------------------------------------------------------------------------
 
-    /** The folder with the committed gallery, whichever folder the tests were started from (Gradle starts in TeamCode, the second path covers the repository root). */
+    /** The folder with the committed gallery (Gradle starts in TeamCode; the second path covers the repository root). */
     private static File committedGalleryFolder() {
         for (String candidate : new String[] {"../docs/autos", "docs/autos"}) {
             if (new File(candidate, "index.html").isFile()) {
@@ -697,7 +679,7 @@ public class RouteGalleryTest {
                 + ": the committed gallery is part of the repository, run tools/render-autos.sh (or .bat) and commit the result");
     }
 
-    /** A text file with the line ends turned into plain line feeds: git may check the committed files out with CRLF on Windows, and that is not a difference. */
+    /** The text with CRLF turned into LF (git may check files out with CRLF on Windows; that is not a difference). */
     private static String lineFeeds(String text) {
         return text.replace("\r\n", "\n");
     }
@@ -717,14 +699,8 @@ public class RouteGalleryTest {
     }
 
     /**
-     * Situation: the page and the diagrams that the CURRENT code draws for the whole catalog, compared one file at a time with the committed copy in
-     *     docs/autos.
-     * Expected: every committed file is exactly what is drawn now (line ends aside), and the committed folder holds no route file the catalog does not have.
-     * Why: the team reads docs/autos/index.html, not the code. The committed gallery was once three commits behind the code and said the opposite about what
-     *     scores 20 points (it said 8 POLLEN are the first tip while the code needs 3), and the old check only looked that the files existed, so nothing failed.
-     *     This test fails, with the first line that differs, until the page is regenerated: run tools/render-autos.sh (or .bat) and commit docs/autos in the
-     *     SAME change as the rule, constant, route or text that moved it.
-     * Negative twin: the same comparison against a copy with one word changed reports it, so a green result means the files really are equal.
+     * Situation: the page and diagrams the CURRENT code draws for the whole catalog, compared with the committed copy in docs/autos.
+     * Expected: every file is identical (line ends aside), no extra file. If it fails: run tools/render-autos.sh and commit docs/autos.
      */
     @Test
     public void theCommittedGalleryIsExactlyWhatTheCurrentCodeDraws() throws Exception {
@@ -763,7 +739,7 @@ public class RouteGalleryTest {
         assertTrue(why, why.contains("line "));
     }
 
-    /** Null if the two texts are equal, else a sentence naming the first line that differs, with both versions of it (cut to 160 characters). */
+    /** Null if the texts are equal, else a sentence naming the first line that differs (each version cut to 160 characters). */
     private static String firstDifference(String committed, String fresh) {
         if (committed.equals(fresh)) {
             return null;

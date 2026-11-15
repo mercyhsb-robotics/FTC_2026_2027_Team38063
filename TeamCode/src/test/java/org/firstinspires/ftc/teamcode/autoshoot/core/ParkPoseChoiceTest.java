@@ -13,12 +13,8 @@ import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.AllianceField;
 
 /**
- * Unit tests of the park-spot choice ({@link ParkAssist#choose}): which spot in the LOADING ZONE the assist picks, and why.
- * No simulated robot here; the closed loop is {@code ParkAssistSimTest}.
- *
- * <p>The referee for "is the spot legal" is {@link BruteForceFootprint}, which shares no code with the planner. Words: <b>spot</b> the
- * pose the robot is sent to; <b>overlap</b> how deep the robot's outline reaches into the zone (the autonomous validator's measure);
- * <b>cost</b> the road length plus the cost of turning, in "inches of driving".
+ * Tests the park-spot choice ({@link ParkAssist#choose}): which LOADING ZONE spot the assist picks; {@link BruteForceFootprint} judges it.
+ * Spot = pose the robot is sent to; overlap = how far the outline reaches into the zone (in); cost = road length plus turning (in).
  */
 public class ParkPoseChoiceTest {
     private static final double EPS = 1e-6;
@@ -31,10 +27,8 @@ public class ParkPoseChoiceTest {
     }
 
     /**
-     * Situation: the zone the assist uses, for both alliances.
-     * Expected: exactly the zone of the route framework ({@code AllianceField.ownLoadingZone}): red x 0 to 11, y 94.584 to 117.274, and
-     *     blue its half turn.
-     * Why: two copies of the zone must never disagree.
+     * Situation: the zone the assist uses, both alliances.
+     * Expected: exactly {@code AllianceField.ownLoadingZone}: red x 0 to 11 in, y 94.584 to 117.274 in; blue is its half turn.
      */
     @Test
     public void theZoneIsTheOneTheRouteFrameworkUses() {
@@ -53,11 +47,8 @@ public class ParkPoseChoiceTest {
     }
 
     /**
-     * Situation: the overlap measure at a pose whose answer can be worked out by hand: facing +x with the BACK against the red wall
-     *     (0.25 in clearance), the center of rotation is the rear extent plus the clearance from the wall, in the middle of the zone.
-     * Expected: the outline spans x 0.25 to 0.25 + 17.80 and y 17.80 wide, inside the zone's 22.69 in length, so the overlap is the zone
-     *     depth minus the clearance: 10.75 in; the blue twin gives the same number.
-     * Why: the overlap number must be the same measure the validator uses, and the robot is not centered on its pose.
+     * Situation: facing +x, BACK against the red wall (0.25 in clearance), mid-zone, so the answer is easy to calculate.
+     * Expected: overlap = zone depth minus the clearance (10.75 in); the blue twin gives the same.
      */
     @Test
     public void theOverlapMeasureAgreesWithAHandCalculation() {
@@ -70,18 +61,14 @@ public class ParkPoseChoiceTest {
         assertEquals(depth, assist(Alliance.BLUE).overlapIn(blue), EPS);
         // the same robot in the OTHER zone counts for nothing
         assertEquals(0.0, assist(Alliance.BLUE).overlapIn(red), EPS);
-        // facing the wall the center must be farther from it (the front sticks out 9.77 in), the overlap is the same
+        // facing the wall: the center is farther from it (the front sticks out 9.77 in), same overlap
         Pose2 facing = new Pose2(clearance + ROBOT.frontIn(), centerY, Math.PI);
         assertEquals(depth, assist(Alliance.RED).overlapIn(facing), EPS);
     }
 
     /**
-     * Situation: robots on a grid over the whole field (every 12 in, four headings), both alliances; those standing on legal floor
-     *     are asked for a park spot.
-     * Expected: a spot is found from every one of them, and the spot is legal by the independent checker: the whole outline inside the
-     *     field, clear of the HIVE frame and every FLOWER plate, overlapping the own zone by at least {@code Park.MIN_OVERLAP_IN}, and the
-     *     planner agrees it fits. The road ends on the spot and the first point is not the start.
-     * Why: "from anywhere on the own half, and also from the other half" (the user's rule), and the spot must be a legal place to stand.
+     * Situation: robots on legal floor on a grid over the whole field (every 12 in, four headings), both alliances.
+     * Expected: each gets a legal spot (clear of HIVE and FLOWER, overlap at least {@code Park.MIN_OVERLAP_IN}) and a road that ends on it.
      */
     @Test
     public void everyLegalStartGetsALegalSpotFromAnywhereOnTheField() {
@@ -113,7 +100,7 @@ public class ParkPoseChoiceTest {
         assertTrue("asked " + asked, asked > 200);
     }
 
-    /** True if the robot's real outline at this pose is inside the field and clear of the HIVE frame and the FLOWER plates (so the start is not the test's own mistake). */
+    /** True if the real outline at this pose is inside the field and clear of the HIVE frame and the FLOWER plates. */
     private static boolean standsOnLegalFloor(FieldModel field, Pose2 start) {
         double margin = BioBuzzConstants.AutoShoot.KEEPOUT_MARGIN_IN;
         if (BruteForceFootprint.wallPoke(start, ROBOT, field.fieldRect()) > 0.0) {
@@ -154,10 +141,8 @@ public class ParkPoseChoiceTest {
     }
 
     /**
-     * Situation: eight starts spread over the field; the choice is made, then a test-side search tries EVERY legal spot on a grid of
-     *     2 in and 5 headings (no early stopping) and asks the planner for its road.
-     * Expected: no spot found by the exhaustive search costs less than the spot the assist chose.
-     * Why: the assist stops looking as soon as no unseen spot can be cheaper; this proves that shortcut never loses the nearest spot.
+     * Situation: eight starts; a test search tries EVERY legal spot on a grid of 2 in and 5 headings.
+     * Expected: no spot costs less than the one the assist chose.
      */
     @Test
     public void theChosenSpotIsTheCheapestOfAllLegalSpots() {
@@ -172,7 +157,7 @@ public class ParkPoseChoiceTest {
                 ParkAssist.Plan chosen = assist.choose(start);
                 assertNotNull(alliance + " " + start, chosen);
                 double cheapest = Double.POSITIVE_INFINITY;
-                // the headings in the RED frame: the one the robot has now, then the four square ones
+                // RED-frame headings: the current one, then the four square ones
                 double[] headings = {alliance.toRed(start, field.size()).headingDegrees(), 0.0, 90.0, 180.0, -90.0};
                 for (double rx = 0.0; rx <= 26.0; rx += 2.0) {
                     for (double ry = 80.0; ry <= 132.0; ry += 2.0) {
@@ -195,10 +180,8 @@ public class ParkPoseChoiceTest {
     }
 
     /**
-     * Situation: the same trips for RED and for BLUE, where each BLUE start is the half turn of the RED one.
-     * Expected: the cost of the chosen road is the same for both (to a millionth of an inch), and so are the spot's overlap and its
-     *     distance from the start.
-     * Why: the field is half-turn symmetric and the assist works in the RED frame, so the two alliances must behave as mirror images.
+     * Situation: the same trips for RED and BLUE (each BLUE start is the half turn of the RED one).
+     * Expected: same road cost, spot overlap and distance from the start.
      */
     @Test
     public void blueIsTheHalfTurnOfRed() {
@@ -223,9 +206,8 @@ public class ParkPoseChoiceTest {
     }
 
     /**
-     * Situation: a robot already deep inside its zone on legal floor (heading 30 degrees, not square to anything).
-     * Expected: the spot is exactly where the robot already stands, with no road and zero cost: it just holds.
-     * Why: pressing park when already parked must not move the robot.
+     * Situation: robot deep inside its zone on legal floor, heading 30 degrees.
+     * Expected: the spot is where it already stands, no road, zero cost (it just holds).
      */
     @Test
     public void aRobotAlreadyInTheZoneStaysWhereItIs() {
@@ -244,10 +226,8 @@ public class ParkPoseChoiceTest {
     }
 
     /**
-     * Situation: a robot out on the floor facing +x (its back toward the red wall), 23 in from the zone with nothing in the way.
-     * Expected: the chosen spot has the heading the robot has now (a turn costs, and no other heading gets deeper into the zone with less
-     *     driving) and the road is a single straight leg that needs no detour.
-     * Why: "nearest in travel time": a robot that is not asked to turn does not turn.
+     * Situation: robot facing +x (back to the red wall), 23 in from the zone, nothing in the way.
+     * Expected: the spot keeps the current heading; the road is one straight leg.
      */
     @Test
     public void itKeepsItsHeadingWhenThatIsTheNearestWay() {
@@ -260,11 +240,8 @@ public class ParkPoseChoiceTest {
     }
 
     /**
-     * Situation: a start from which the way into the zone is longer when the robot stays at its heading than when it turns the other way
-     *     (it faces the red wall, 12 in from it: staying means the front reaches the wall first).
-     * Expected: whatever heading is chosen, the chosen cost is not above the cost of the best spot at the current heading (the choice is
-     *     "total time", not "least turning").
-     * Why: it checks the cost really adds travel and turning, not just one of them.
+     * Situation: start facing the red wall, 12 in from it, where keeping the heading is the longer way in.
+     * Expected: chosen cost is not above the best same-heading spot (total time, not least turning).
      */
     @Test
     public void theChoiceWeighsTravelAndTurningTogether() {

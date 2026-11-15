@@ -15,25 +15,12 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * Closed-loop test of the hold-to-park assist: a simulated robot is started in many places, the REAL {@link ParkAssist} and
- * {@link ScoringPlanner} drive it, and at EVERY 20 ms tick the robot's real rotated outline is checked against the field walls,
- * the HIVE frame and the FLOWER plates. Only the world is fake (the same idea as {@code AutoShootWallSafetySimTest}, whose follower
- * this one copies: the robot's center stays on the planned road, it moves at up to 32 in/s and slows for the last stretch, and its
- * heading chases the heading the road asks for, with the turn window the planner checked).
- *
- * <p>What it proves: from several start poses, for RED and for BLUE (blue is the red half turn about the field center), the robot
- * ends with its real outline at least partly in its own LOADING ZONE and stays there; it never leaves the field, never touches the
- * HIVE frame or a FLOWER plate on the way; it stops when the button is released; it refuses without a trusted pose and when no safe
- * road exists; a hard stick push cancels it; and the shoot / jam-clearing priority works.
- *
- * <p>Run with {@code ./gradlew :TeamCode:testDebugUnitTest --tests "*ParkAssistSimTest"}.
- *
- * <p>Words: <b>tick</b> one 20 ms step; <b>clip</b> some part of the robot is through a wall, the HIVE frame or a FLOWER plate;
- * <b>shove</b> the test picks the robot up and puts it somewhere else.
+ * Closed-loop test of the park assist: a simulated robot starts in many places and the REAL {@link ParkAssist} and {@link ScoringPlanner}
+ * drive it. Every tick (20 ms) its outline is checked against the walls, HIVE and FLOWER plates. "Clip" = the outline goes through one.
  */
 public class ParkAssistSimTest {
 
-    /** The simulated world, with the real assist and planner wired the way the TeleOp wires them. */
+    /** The simulated world, with the real assist and planner wired as in the TeleOp. */
     private static final class Sim {
         final FieldModel field;
         final Alliance alliance;
@@ -41,24 +28,24 @@ public class ParkAssistSimTest {
         final ParkAssist assist;
         final RobotShape robot = RobotShape.fromConstants();
 
-        // world
+        // robot state: x, y in in; heading in rad; vx, vy in in/s; omega in rad/s; t in s
         double x, y, heading, vx, vy, omega, t;
-        // what the driver does
+        // driver inputs
         boolean held;
         boolean other;
         boolean trusted = true;
         double stick;
-        // what the assist said last, and everything it said
+        // last assist output and every state seen
         ParkAssist.Outputs last;
         final List<ParkAssist.State> seen = new ArrayList<ParkAssist.State>();
 
-        // checks at every tick
+        // per-tick wall checks
         int clipTicks;
         String firstClip;
         double worstWallGapIn = Double.POSITIVE_INFINITY;
         double topSpeedInS;
 
-        // the follower (what PedroDrive does)
+        // follower state (copy of what PedroDrive does)
         private List<double[]> activeRoute;
         private HeadingProfile profile;
         private double along;
@@ -83,7 +70,7 @@ public class ParkAssistSimTest {
             this.x = start.x;
             this.y = start.y;
             this.heading = start.heading;
-            step();                       // one loop with the button up, as the TeleOp does before START
+            step();                       // one loop with the button up, as before START
         }
 
         Pose2 pose() {
@@ -126,7 +113,7 @@ public class ParkAssistSimTest {
             }
         }
 
-        /** FOLLOW: the same list object is the same road; a new list is a new road built from where the robot is now. */
+        /** FOLLOW: the same list object is the same road; a new list is a new road from the current pose. */
         private void follow(ParkAssist.Outputs out) {
             if (out.waypoints != activeRoute) {
                 activeRoute = out.waypoints;
@@ -169,7 +156,7 @@ public class ParkAssistSimTest {
             heading = Angles.normalize(heading + omega * DT);
         }
 
-        /** Checks the robot's real rectangle against the walls, the HIVE frame and the FLOWER plates (independent code). */
+        /** Checks the robot's real outline against the walls, the HIVE frame and the FLOWER plates (independent code). */
         void checkWalls() {
             Pose2 p = pose();
             Rect fieldRect = field.fieldRect();
@@ -217,7 +204,7 @@ public class ParkAssistSimTest {
             }
         }
 
-        /** How far the robot's real outline reaches into its own zone (production measure), inches. */
+        /** How far the robot's real outline reaches into its own zone, in inches (production measure). */
         double overlapIn() {
             Rect clipped = Footprint.of(pose()).clippedBounds(assist.zone());
             return clipped == null ? 0.0 : Math.min(clipped.maxX - clipped.minX, clipped.maxY - clipped.minY);
@@ -229,13 +216,13 @@ public class ParkAssistSimTest {
         }
     }
 
-    /** RED-frame start poses, {x, y, heading in degrees}: open floor, the other half, walls, already parked. */
+    /** RED start poses {x in inches, y in inches, heading in degrees}. */
     private static final double[][] STARTS = {
-            {58.924, 9.77, -90.0},     // the TeleOp default start: front on the audience wall under the HIVE axis
-            {30.0, 30.0, 0.0},         // open floor on the own half
+            {58.924, 9.77, -90.0},     // TeleOp default start: front on the audience wall under the HIVE axis
+            {30.0, 30.0, 0.0},         // open floor, own half
             {35.0, 38.0, 135.0},       // near the red FLOWER and the HIVE corner, facing away from the zone
-            {100.0, 110.0, 180.0},     // the OTHER half, behind the blue side, facing the zone
-            {110.0, 30.0, 90.0},       // the other half, audience side: a long way round the HIVE
+            {100.0, 110.0, 180.0},     // other half, behind the blue side, facing the zone
+            {110.0, 30.0, 90.0},       // other half, audience side: long way round the HIVE
             {60.0, 125.0, 0.0},        // near the rear wall above the HIVE, facing away
             {70.674, 100.0, 0.0},      // right above the HIVE frame, inside its keep-out ring
             {12.0, 105.0, 0.0},        // already inside the zone
@@ -250,13 +237,8 @@ public class ParkAssistSimTest {
     }
 
     /**
-     * Situation: 12 start poses (open floor, the other half of the field, against walls, right above the HIVE, already in the zone) for
-     *     RED and for BLUE; the button is held for up to 40 simulated seconds, then 3 more seconds after "Parked".
-     * Expected: in every run the state ends PARKED; the real outline is partly in the own zone, by at least the validator's safe
-     *     minimum, and stays so; at no tick is any part of the robot through a wall, the HIVE frame or a FLOWER plate; and the robot
-     *     never moves faster than the follower's top speed (the speed the shooting feature uses).
-     * Why: this is the feature in one test. The first start is the TeleOp default, the second pair are the ordinary cases, the rest are
-     *     the awkward ones.
+     * Situation: 12 start poses, both alliances, button held.
+     * Expected: ends PARKED in the own zone, never clips anything, never exceeds the follower's top speed.
      */
     @Test
     public void fromEveryStartBothAlliancesParkInTheOwnZoneWithoutClipping() {
@@ -292,10 +274,8 @@ public class ParkAssistSimTest {
     }
 
     /**
-     * Situation: the TeleOp default start, button held until "Parked".
-     * Expected: the robot ended on its own half of the zone and the screen said "Parking: driving to the LOADING ZONE" on the way and
-     *     "Parked: release the button" at the end, and the drive went through PLAN, DRIVING and PARKED.
-     * Why: the messages are what the driver sees; they must be the plain ones.
+     * Situation: default start, button held until Parked.
+     * Expected: messages "Parking: driving to the LOADING ZONE", then "Parked: release the button".
      */
     @Test
     public void theScreenSaysParkingThenParked() {
@@ -311,10 +291,8 @@ public class ParkAssistSimTest {
     }
 
     /**
-     * Situation: the button is released while the robot is driving, and again while it is parked.
-     * Expected: in the very loop of the release the output is MANUAL drive and the state IDLE; the robot is then free (the follower
-     *     lets it coast to a stop).
-     * Why: "release returns to manual at once" is the safety rule of every hold-to-act feature.
+     * Situation: button released while driving, and while parked.
+     * Expected: that same loop gives MANUAL drive and state IDLE; the robot coasts to a stop.
      */
     @Test
     public void releasingTheButtonHandsControlBackInTheSameLoop() {
@@ -331,7 +309,7 @@ public class ParkAssistSimTest {
         assertTrue("it coasted to a stop: " + Math.hypot(s.vx, s.vy), Math.hypot(s.vx, s.vy) < 0.5);
 
         s.held = true;
-        s.step();                                  // a fresh press after the release parks again
+        s.step();                                  // a fresh press parks again
         assertEquals(ParkAssist.State.DRIVING, s.assist.state());
         s.runUntilParkedOrFault(40.0);
         assertEquals(ParkAssist.State.PARKED, s.assist.state());
@@ -342,10 +320,8 @@ public class ParkAssistSimTest {
     }
 
     /**
-     * Situation: the odometry was never told where the robot is (poseTrusted false), button pressed.
-     * Expected: the assist refuses at once: FAULT with NO_POSE, manual drive, a plain message that says how to fix it, a FAULT cue,
-     *     and the robot does not move.
-     * Why: fail closed. Driving to a place we cannot locate would be blind.
+     * Situation: no trusted pose (odometry not set), button pressed.
+     * Expected: FAULT with NO_POSE, manual drive, a fix-it message and cue; the robot does not move.
      */
     @Test
     public void withoutATrustedPoseItRefusesAndTheRobotDoesNotMove() {
@@ -365,10 +341,8 @@ public class ParkAssistSimTest {
     }
 
     /**
-     * Situation: a field where every place near the zone is blocked (the FLOWER plates are made absurdly big).
-     * Expected: the assist refuses with NO_SAFE_ROUTE and a message that says there is no safe route, hands the sticks back and does
-     *     not move the robot.
-     * Why: fail closed. If no road is safe the answer is "no", never "drive anyway".
+     * Situation: every place near the zone is blocked (huge FLOWER plates).
+     * Expected: NO_SAFE_ROUTE with a message, sticks handed back, robot does not move.
      */
     @Test
     public void whenNoSafeRouteExistsItRefusesWithAReason() {
@@ -386,10 +360,8 @@ public class ParkAssistSimTest {
     }
 
     /**
-     * Situation: while driving, the driver pushes the left stick all the way for longer than the override time.
-     * Expected: FAULT with DRIVER_OVERRIDE and manual drive; a push shorter than the time changes nothing; after a release and a new
-     *     press the park works again.
-     * Why: the same cancel rule as hold-to-shoot (a hard stick push means "I am driving").
+     * Situation: driver pushes the left stick fully past the override time.
+     * Expected: FAULT with DRIVER_OVERRIDE and manual drive; a shorter push changes nothing.
      */
     @Test
     public void aHardStickPushCancelsItButABriefBumpDoesNot() {
@@ -422,11 +394,8 @@ public class ParkAssistSimTest {
     }
 
     /**
-     * Situation: the park button is held while the shoot button, a jam-clearing button or a running auto-shoot is active.
-     * Expected: the assist is IDLE with manual drive and a message that says the other button has priority; it does not start again
-     *     when the other thing ends while the park button is still held; only a release and a new press starts it. If it was already
-     *     driving, the priority thing stops it in that same loop.
-     * Why: shooting and clearing a jam take priority, and the park assist never runs while auto-shoot is active.
+     * Situation: park button held while shoot, a jam button or auto-shoot is active.
+     * Expected: IDLE, manual drive, priority message; a running drive stops in that same loop; a restart needs release and a new press.
      */
     @Test
     public void shootingAndJamClearingHavePriorityAndNeedAFreshPress() {
@@ -458,8 +427,7 @@ public class ParkAssistSimTest {
 
     /**
      * Situation: the priority rule as the TeleOp calls it.
-     * Expected: true if the shoot button, a jam button or a running auto-shoot is active; false only when none is.
-     * Why: BioBuzzRobot cannot run on a PC, so the rule it uses is pinned here.
+     * Expected: true if shoot, a jam button or auto-shoot is active; false only when none is.
      */
     @Test
     public void thePriorityRuleCoversEveryOtherFeature() {
@@ -469,11 +437,7 @@ public class ParkAssistSimTest {
         assertTrue(ParkAssist.otherFeatureActive(false, false, true));
     }
 
-    /**
-     * Situation: the park button is already down on the very first loop (held through INIT).
-     * Expected: nothing starts, however long it is held.
-     * Why: same as hold-to-shoot: only a fresh press after a release may start a drive.
-     */
+    /** Situation: park button already down on the first loop (held through INIT). Expected: nothing starts, however long it is held. */
     @Test
     public void aButtonHeldFromTheFirstLoopNeverStarts() {
         FieldModel field = new FieldModel();
@@ -492,10 +456,8 @@ public class ParkAssistSimTest {
     }
 
     /**
-     * Situation: the robot is parked and is nudged 3 in (the hold pulls it back, no new plan), then shoved 25 in away.
-     * Expected: after the nudge it is still PARKED with the same spot; after the big shove it plans a new road from where it stands, the
-     *     robot never clips anything, and it ends PARKED again in the zone.
-     * Why: other robots push in the last seconds of a match.
+     * Situation: parked, nudged 3 in, then shoved 25 in away.
+     * Expected: nudge: still PARKED at the same spot; shove: new road, ends PARKED, nothing clipped.
      */
     @Test
     public void aShoveWhileParkedIsFoughtOrReplanned() {
@@ -525,10 +487,8 @@ public class ParkAssistSimTest {
     }
 
     /**
-     * Situation: the Outputs of a drive, turned into the command the drive class takes.
-     * Expected: the same mode, the same waypoint list INSTANCE (the drive uses the instance to tell the same road from a new one), the
-     *     same turn window and hold pose.
-     * Why: parking is driven by the very code that drives hold-to-shoot; this is the hand-off, so it cannot go faster.
+     * Situation: outputs of a drive turned into the drive class command.
+     * Expected: same mode, same waypoint list INSTANCE, turn window and hold pose.
      */
     @Test
     public void theDriveCommandIsTheOneHoldToShootUses() {
@@ -543,7 +503,7 @@ public class ParkAssistSimTest {
         assertEquals(out.turnHoldIn, drive.turnHoldIn, 0.0);
         assertEquals(out.turnSettleIn, drive.turnSettleIn, 0.0);
         assertSame(out.holdPose, drive.holdPose);
-        // and the same list again on the next loop, so the drive does not rebuild its path every loop
+        // the same list on the next loop, so the drive does not rebuild its path
         s.step();
         assertSame(out.waypoints, s.last.waypoints);
         assertNotNull(s.last.holdPose);

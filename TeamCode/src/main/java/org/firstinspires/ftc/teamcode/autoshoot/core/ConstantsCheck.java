@@ -10,24 +10,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.AllianceField;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.StartRules;
 
 /**
- * Checks {@link BioBuzzConstants} for values that cannot work, so a typo shows up at INIT as a clear
- * message instead of a crash or a strange robot later. Errors must be fixed; warnings point at values that
- * work but look suspicious; placeholders are the values still waiting for a measurement.
- *
- * <p>Pure Java: it runs on the robot at INIT and in a unit test on a PC.
- *
- * <p>Why it exists: every tunable number lives in one file, so one slipped decimal point (a negative time, a window
- * wider than 100 %, two functions on one button) can break the whole feature. This class is the "spell checker"
- * for that file. It only READS the constants; it never changes a value.
- *
- * <p>Who calls it: the TeleOp ({@code BioBuzzRobot.init}) runs it first thing and refuses to start if
- * {@link Report#ok()} is false; it shows the warnings and the placeholder list on the Driver Station screen. A unit
- * test (ConstantsDisciplineTest) runs it too and fails if the shipped constants produce any error or warning, so a
- * bad edit is caught on a PC before it reaches the robot.
- *
- * <p>To add a check: write the condition below, put a plain-language message in the matching list
- * ({@code errors} if the robot cannot work, {@code warnings} if it probably works but looks wrong), and say which
- * constant to fix in the message.
+ * Checks {@link BioBuzzConstants} for values that cannot work, so a typo shows up at INIT. It only READS the constants.
+ * Errors stop the TeleOp from starting; warnings are suspicious values (a unit test fails on them); placeholders wait for a measurement.
  */
 public final class ConstantsCheck {
 
@@ -55,7 +39,7 @@ public final class ConstantsCheck {
         r.placeholders.addAll(Arrays.asList(BioBuzzConstants.PLACEHOLDERS));
 
         // ---- the shot table and the planner band
-        // Building the table also validates its rows (positive, strictly increasing range); a bad table throws.
+        // Building the table also validates its rows; a bad table throws.
         ShotTable table = null;
         try {
             table = ShotTable.fromConstants();
@@ -63,15 +47,13 @@ public final class ConstantsCheck {
             r.errors.add("Shooter.SHOT_TABLE: " + e.getMessage());
         }
         if (table != null) {
-            // The planner only stands where the range is at least RANGE_MARGIN_IN inside both ends of the table.
-            // If the margins eat the whole table there is nowhere left to shoot from.
+            // The planner stays RANGE_MARGIN_IN inside both ends of the table; the margins must not eat the whole table.
             double lo = table.minRange() + BioBuzzConstants.Shooter.RANGE_MARGIN_IN;
             double hi = table.maxRange() - BioBuzzConstants.Shooter.RANGE_MARGIN_IN;
             if (hi <= lo) {
                 r.errors.add("Shooter.RANGE_MARGIN_IN is too large for the shot table: no range is left to shoot from.");
             }
-            // A preferred range outside the usable band is only a warning: the planner still works, it just can never
-            // pick the range it says it prefers.
+            // A preferred range outside the usable band is only a warning: the planner still works.
             double preferred = BioBuzzConstants.AutoShoot.PREFERRED_RANGE_IN;
             if (preferred < lo || preferred > hi) {
                 r.warnings.add("AutoShoot.PREFERRED_RANGE_IN (" + preferred + ") is outside the usable shot range ["
@@ -80,14 +62,12 @@ public final class ConstantsCheck {
         }
 
         // ---- shooter timing and windows
-        // The "at speed" window is a fraction of the target speed (0.06 = 6 %). It must be above 0 and below 0.5:
-        // a window of 50 % or more is far too loose to mean "at speed".
+        // The "at speed" window is a fraction of the target speed (0.06 = 6 %): above 0 and below 0.5 (50 % or more is too loose).
         if (BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC <= 0 || BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC >= 0.5
                 || BioBuzzConstants.Shooter.AT_SPEED_ABOVE_FRAC <= 0 || BioBuzzConstants.Shooter.AT_SPEED_ABOVE_FRAC >= 0.5) {
             r.errors.add("Shooter.AT_SPEED_BELOW_FRAC and AT_SPEED_ABOVE_FRAC must be between 0 and 0.5.");
         }
-        // A ball is counted when the speed dips by SHOT_DIP_FRAC. If that dip is as deep as the "at speed" window,
-        // the window closes (the feeder pauses) before the dip is seen, so shots can go uncounted.
+        // A dip as deep as the "at speed" window closes the window (the feeder pauses) before the dip is seen, so shots go uncounted.
         if (BioBuzzConstants.Shooter.SHOT_DIP_FRAC <= 0 || BioBuzzConstants.Shooter.SHOT_DIP_FRAC >= 0.5) {
             r.errors.add("Shooter.SHOT_DIP_FRAC must be between 0 and 0.5.");
         } else if (BioBuzzConstants.Shooter.SHOT_DIP_FRAC >= BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC) {
@@ -102,7 +82,6 @@ public final class ConstantsCheck {
         if (BioBuzzConstants.Shooter.MAX_SHOTS_PER_VOLLEY < 1 || BioBuzzConstants.Shooter.MAX_SHOTS_PER_VOLLEY > 4) {
             r.errors.add("Shooter.MAX_SHOTS_PER_VOLLEY must be 1 to 4 (rule G407: a robot may hold at most 4 POLLEN).");
         }
-        // The volley time limit should be long enough for every shot to be fed at the per-shot feed time.
         if (BioBuzzConstants.Shooter.FEED_SECONDS_PER_SHOT <= 0 || BioBuzzConstants.Shooter.VOLLEY_MAX_SEC <= 0) {
             r.errors.add("Shooter.FEED_SECONDS_PER_SHOT and VOLLEY_MAX_SEC must be positive.");
         } else if (BioBuzzConstants.Shooter.VOLLEY_MAX_SEC
@@ -110,14 +89,13 @@ public final class ConstantsCheck {
             r.warnings.add("Shooter.VOLLEY_MAX_SEC is shorter than FEED_SECONDS_PER_SHOT x MAX_SHOTS_PER_VOLLEY: a full"
                     + " volley may be cut short.");
         }
-        // Servo power is limited to -1..1 (full speed each way); anything larger is a typo.
+        // Servo power is -1..1; anything larger is a typo.
         if (Math.abs(BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER) > 1.0 || Math.abs(BioBuzzConstants.Shooter.FEEDER_REVERSE_POWER) > 1.0) {
             r.errors.add("Shooter.FEEDER_*_POWER must be between -1 and 1.");
         }
-        // The jam-clearing reverse must be slow (a fast reverse can throw the ball or hurt the mechanism) and must run.
+        // The jam-clearing reverse must be slow (a fast one can throw the ball or hurt the mechanism) and must run.
         checkJamPowers(r, BioBuzzConstants.Shooter.FEEDER_REVERSE_POWER, BioBuzzConstants.Shooter.FLYWHEEL_UNJAM_POWER,
                 BioBuzzConstants.Controls.UNJAM_MAX_POWER);
-        // The two jam-clearing buttons must be different from each other and from the other TeleOp buttons.
         Button indexerButton = BioBuzzConstants.Controls.UNJAM_INDEXER_BUTTON;
         Button shooterButton = BioBuzzConstants.Controls.UNJAM_SHOOTER_BUTTON;
         if (indexerButton == shooterButton) {
@@ -144,7 +122,7 @@ public final class ConstantsCheck {
                     BioBuzzConstants.Robot.INTAKE_WHEEL_OFFSET_IN, BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN,
                     BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN, BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN);
         }
-        // Forward is the intake's direction; the shooter fires out the back, so the ball exit is at negative forward.
+        // The shooter fires out the back, so the ball exit is at negative forward.
         if (BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN >= 0) {
             r.warnings.add("Robot.LAUNCH_POINT_FORWARD_IN is not negative, but the shooter fires out the BACK.");
         }
@@ -153,26 +131,19 @@ public final class ConstantsCheck {
         checkFlowerWiggle(r);
 
         // ---- planner
-        // The cone half-angle is the angle allowed either side of the opening's center line. 60 degrees is already
-        // extreme: from there the opening looks only about half as wide as it does head-on.
+        // The cone half-angle is allowed either side of the opening's center line; 60 degrees is already extreme.
         if (BioBuzzConstants.AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG < 0 || BioBuzzConstants.AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG > 60) {
             r.errors.add("AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG must be between 0 and 60.");
         }
-        // The planner searches in steps of this size; a step of zero or less would make that search run (almost)
-        // forever.
         if (BioBuzzConstants.AutoShoot.SHOOT_CONE_STEP_DEG <= 0 || BioBuzzConstants.AutoShoot.SHOOT_RANGE_STEP_IN <= 0) {
             r.errors.add("AutoShoot.SHOOT_CONE_STEP_DEG and SHOOT_RANGE_STEP_IN must be positive.");
         }
         if (BioBuzzConstants.AutoShoot.ALIGN_POS_TOL_IN <= 0 || BioBuzzConstants.AutoShoot.ALIGN_HEADING_TOL_DEG <= 0) {
             r.errors.add("AutoShoot.ALIGN_*_TOL must be positive.");
         }
-        // The robot must be allowed to stay settled for ALIGN_SETTLE_SEC before the align step times out, or it
-        // could never finish aligning.
         if (BioBuzzConstants.AutoShoot.ALIGN_TIMEOUT_SEC <= BioBuzzConstants.AutoShoot.ALIGN_SETTLE_SEC) {
             r.errors.add("AutoShoot.ALIGN_TIMEOUT_SEC must be longer than ALIGN_SETTLE_SEC.");
         }
-        // A stick value is 0..1, so a threshold of 0 or less would cancel the drive on stick noise, and more
-        // than 1 could never be reached.
         checkReapproachHeading(r, BioBuzzConstants.AutoShoot.REAPPROACH_HEADING_DEG, BioBuzzConstants.AutoShoot.APPROACH_HANDOFF_DEG);
         checkSpillZone(r, BioBuzzConstants.Auto.TIP_SPILL_REACH_IN, BioBuzzConstants.Auto.DOWN_CELL_PLAN_OUT_FAR_IN,
                 BioBuzzConstants.Auto.TIP_SPILL_MARGIN_IN, BioBuzzConstants.Auto.TIP_SPILL_CLEAR_SEC);
@@ -183,13 +154,12 @@ public final class ConstantsCheck {
         checkStartSearchLimits(r, BioBuzzConstants.Auto.START_SEARCH_MAX_VALIDATIONS, BioBuzzConstants.Auto.START_SEARCH_TIE_SEC);
         checkPlacementWords(r, BioBuzzConstants.Auto.PLACEMENT_ALIGNED_TOLERANCE_DEG);
         checkRenderStartBands(r, BioBuzzConstants.Auto.RENDER_START_BAND_THICKNESS_IN, BioBuzzConstants.Auto.RENDER_START_BAND_OPACITY);
+        // A stick value is 0..1: 0 or less would cancel the drive on stick noise, more than 1 could never be reached.
         if (BioBuzzConstants.AutoShoot.DRIVER_OVERRIDE_STICK <= 0 || BioBuzzConstants.AutoShoot.DRIVER_OVERRIDE_STICK > 1) {
             r.errors.add("AutoShoot.DRIVER_OVERRIDE_STICK must be between 0 and 1.");
         }
 
         // ---- route wall-safety check (RouteSweep): how finely the whole robot is checked along a drive
-        // A step of zero or less would make the check never finish; the finest step cannot be coarser than the
-        // ordinary step it refines.
         if (BioBuzzConstants.AutoShoot.PATH_SWEEP_STEP_IN <= 0 || BioBuzzConstants.AutoShoot.PATH_SWEEP_STEP_DEG <= 0
                 || BioBuzzConstants.AutoShoot.PATH_SWEEP_MIN_STEP_IN <= 0 || BioBuzzConstants.AutoShoot.PATH_MIN_LEG_IN <= 0) {
             r.errors.add("AutoShoot.PATH_SWEEP_STEP_IN, PATH_SWEEP_STEP_DEG, PATH_SWEEP_MIN_STEP_IN and PATH_MIN_LEG_IN"
@@ -204,7 +174,6 @@ public final class ConstantsCheck {
         if (BioBuzzConstants.AutoShoot.PATH_TURN_SETTLE_IN < 0) {
             r.errors.add("AutoShoot.PATH_TURN_SETTLE_IN cannot be negative.");
         }
-        // The detour search walks around a ring in steps of this many degrees; it must make progress and fit in a circle.
         if (BioBuzzConstants.AutoShoot.PATH_DETOUR_ANGLE_STEP_DEG <= 0
                 || BioBuzzConstants.AutoShoot.PATH_DETOUR_ANGLE_STEP_DEG > 180) {
             r.errors.add("AutoShoot.PATH_DETOUR_ANGLE_STEP_DEG must be between 0 (exclusive) and 180 degrees.");
@@ -212,8 +181,7 @@ public final class ConstantsCheck {
         if (BioBuzzConstants.AutoShoot.PATH_SWEEP_TOLERANCE_IN < 0) {
             r.errors.add("AutoShoot.PATH_SWEEP_TOLERANCE_IN cannot be negative.");
         } else if (BioBuzzConstants.AutoShoot.PATH_SWEEP_TOLERANCE_IN >= BioBuzzConstants.AutoShoot.WALL_CLEARANCE_IN) {
-            // The forgiven amount is taken off the wall clearance, so it must be smaller than it, or a route could be
-            // allowed to touch (or enter) the wall.
+            // The forgiven amount comes off the wall clearance, so it must be smaller, or a route could touch the wall.
             r.warnings.add("AutoShoot.PATH_SWEEP_TOLERANCE_IN is not smaller than WALL_CLEARANCE_IN: a route that passes"
                     + " the check may touch the wall.");
         }
@@ -222,15 +190,14 @@ public final class ConstantsCheck {
         if (BioBuzzConstants.Vision.TAG_MIN_RANGE_IN >= BioBuzzConstants.Vision.TAG_MAX_RANGE_IN) {
             r.errors.add("Vision.TAG_MIN_RANGE_IN must be smaller than TAG_MAX_RANGE_IN.");
         }
-        // Pitch is the camera's upward tilt in degrees (a negative number looks down). -20..80 is the believable
-        // range for a camera mounted on this robot; it catches typos such as 350 or -35.
+        // Pitch is the camera's upward tilt in degrees (negative looks down). -20..80 is believable and catches typos such as 350 or -35.
         if (BioBuzzConstants.Vision.CAMERA_PITCH_UP_DEG < -20 || BioBuzzConstants.Vision.CAMERA_PITCH_UP_DEG > 80) {
             r.errors.add("Vision.CAMERA_PITCH_UP_DEG is outside -20..80 degrees.");
         }
         if (BioBuzzConstants.Vision.CAMERA_HEIGHT_IN <= 0) {
             r.errors.add("Vision.CAMERA_HEIGHT_IN must be positive.");
         }
-        // The Limelight can be polled between 1 and 250 times per second.
+        // The Limelight can be polled 1 to 250 times per second.
         if (BioBuzzConstants.Vision.POLL_RATE_HZ < 1 || BioBuzzConstants.Vision.POLL_RATE_HZ > 250) {
             r.errors.add("Vision.POLL_RATE_HZ must be between 1 and 250.");
         }
@@ -243,7 +210,6 @@ public final class ConstantsCheck {
         }
 
         // ---- controls
-        // Compare every pair of buttons: two functions on one button would fire together.
         Button[] buttons = {BioBuzzConstants.Controls.SHOOT_BUTTON, BioBuzzConstants.Controls.TOGGLE_HIVE_BUTTON,
                 BioBuzzConstants.Controls.RESET_POSE_BUTTON, BioBuzzConstants.Controls.ALLIANCE_RED_BUTTON,
                 BioBuzzConstants.Controls.ALLIANCE_BLUE_BUTTON};
@@ -254,7 +220,6 @@ public final class ConstantsCheck {
                 }
             }
         }
-        // The park button must be a button nothing else uses, and the park settings must fit the zone and each other.
         java.util.List<Button> taken = new ArrayList<Button>(Arrays.asList(BioBuzzConstants.Controls.SHOOT_BUTTON,
                 BioBuzzConstants.Controls.TOGGLE_HIVE_BUTTON, BioBuzzConstants.Controls.RESET_POSE_BUTTON,
                 BioBuzzConstants.Controls.ALLIANCE_RED_BUTTON, BioBuzzConstants.Controls.ALLIANCE_BLUE_BUTTON,
@@ -268,7 +233,6 @@ public final class ConstantsCheck {
         }
         checkParkButton(r, BioBuzzConstants.Controls.PARK_BUTTON, taken.toArray(new Button[0]), takenBy.toArray(new String[0]));
         checkManualSettings(r);
-        // The park, shoot, alliance ... buttons of BioBuzzRobot must not be the intake reverse buttons either.
         checkParkButton(r, BioBuzzConstants.Controls.PARK_BUTTON, new Button[]{BioBuzzConstants.Controls.REVERSE_INTAKE_BUTTON,
                 BioBuzzConstants.Controls.REVERSE_FEELERS_BUTTON}, new String[]{"Controls.REVERSE_INTAKE_BUTTON", "Controls.REVERSE_FEELERS_BUTTON"});
         for (Button reverse : new Button[]{BioBuzzConstants.Controls.REVERSE_INTAKE_BUTTON, BioBuzzConstants.Controls.REVERSE_FEELERS_BUTTON}) {
@@ -283,7 +247,6 @@ public final class ConstantsCheck {
                 BioBuzzConstants.Park.HEADING_STEP_DEG, BioBuzzConstants.Park.MAX_ROUTE_CHECKS,
                 BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MAX_IN - BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MIN_IN,
                 BioBuzzConstants.AutoShoot.WALL_CLEARANCE_IN);
-        // The direction signs only flip a direction, so each must be exactly +1 or -1 (never 0 or 2).
         double[] signs = {BioBuzzConstants.Controls.MANUAL_FORWARD_SIGN, BioBuzzConstants.Controls.MANUAL_STRAFE_SIGN,
                 BioBuzzConstants.Controls.MANUAL_TURN_SIGN};
         for (double sgn : signs) {
@@ -315,8 +278,7 @@ public final class ConstantsCheck {
                 BioBuzzConstants.Auto.TIP_PLANNING_MARGIN_POLLEN, BioBuzzConstants.Auto.PRELOAD_POLLEN);
 
         // ---- the field model must hold together
-        // Build the field from the constants and make sure every aim point is on the field; this catches a typo in
-        // the HIVE geometry (for example a wrong sign or a missing digit) before the planner trusts it.
+        // Build the field from the constants and check every aim point is on it; this catches a typo in the HIVE geometry.
         try {
             FieldModel f = new FieldModel();
             for (Alliance a : Alliance.values()) {
@@ -330,7 +292,7 @@ public final class ConstantsCheck {
             Pose2 defaultStart = Pose2.ofDegrees(BioBuzzConstants.Controls.DEFAULT_START_X_IN,
                     BioBuzzConstants.Controls.DEFAULT_START_Y_IN, BioBuzzConstants.Controls.DEFAULT_START_HEADING_DEG);
             checkStartPose(r, f, "Controls.DEFAULT_START_*", defaultStart);
-            // The TeleOp's default start is where the team puts the robot when no AUTO has run: it must be a place the rules allow a robot to be set up (G304).
+            // The TeleOp default start must be a place the rules allow a robot to be set up (G304).
             checkLegalStart(r, f, "Controls.DEFAULT_START_*", defaultStart);
         } catch (RuntimeException e) {
             r.errors.add("Field geometry is invalid: " + e.getMessage());
@@ -338,22 +300,15 @@ public final class ConstantsCheck {
         return r;
     }
 
-    // FIRST's own calibration of every HIVE cell (Event Field Setup Guide V1.0 section 12.3, Field Acceptance Checklist 2.3 to 2.6, Field
-    // Mitigation Guide Appendix A): an EMPTY cell tips with the 8th POLLEN and not with 7, and a cell holding the 3 staged NECTAR tips with
-    // the 3rd POLLEN and not with 2. They are facts of the field, not tuning, so they are written here as the reference the tip constants
-    // are checked against.
+    // FIRST's calibration of a HIVE cell (Event Field Setup Guide V1.0, section 12.3): an EMPTY cell tips with the 8th POLLEN, not 7;
+    // a cell holding the 3 staged NECTAR tips with the 3rd, not 2. Field facts, not tuning.
     private static final int OFFICIAL_STAGED_NECTAR = 3;
     private static final int OFFICIAL_EMPTY_CELL_NO_TIP_POLLEN = 7;
     private static final int OFFICIAL_EMPTY_CELL_TIP_POLLEN = 8;
     private static final int OFFICIAL_STAGED_CELL_NO_TIP_POLLEN = 2;
     private static final int OFFICIAL_STAGED_CELL_TIP_POLLEN = 3;
 
-    /**
-     * The G409 spill zone of a tipped cell ({@code AllianceField.spillZone} of the route checker) must be a real zone: it has to reach at least
-     * as far out as the tipped cell itself hangs ({@code downCellFarIn}, the far end of the DOWN cell's footprint measured from the pivot line), because
-     * what falls out lands beyond the cell's own mouth, the margin and the time cannot be negative. A reach that stops short of the cell would put
-     * the zone under the cell and leave the floor where the balls land unguarded, which is the first version's mistake.
-     */
+    /** G409 spill zone: it must reach past the far end of the tipped cell ({@code downCellFarIn}); margin and time cannot be negative. */
     static void checkSpillZone(Report r, double reachIn, double downCellFarIn, double marginIn, double clearSec) {
         if (!(reachIn > downCellFarIn)) {
             r.errors.add("Auto.TIP_SPILL_REACH_IN (" + reachIn + " in) must be more than the far end of the tipped cell (Auto.DOWN_CELL_PLAN_OUT_FAR_IN, "
@@ -364,16 +319,7 @@ public final class ConstantsCheck {
         }
     }
 
-    /**
-     * A robot that has just been handed over from APPROACH to ALIGN is up to {@code handoffDeg} off its hold heading. The heading at which ALIGN
-     * (and FEED) plan a NEW route for a robot that was turned ({@code reapproachDeg}) must be larger than that. If it were not, ALIGN would send
-     * the robot straight back to PLAN, and PLAN straight back to ALIGN, for ever.
-     */
-    /**
-     * The numbers that decide whether the spare POLLEN of a volley is kept or spent: how long a POLLEN is in the air, how long the camera-gated feeder
-     * takes to stop after the tipping POLLEN lands, and the time between two POLLEN. The flight and the time between POLLEN must be positive, the
-     * stop latency cannot be negative; a latency of 0 means a feeder that stops the instant the tip lands.
-     */
+    /** POLLEN flight time and time between POLLEN must be positive; the feeder stop delay cannot be negative. */
     static void checkTipStop(Report r, double flightSec, double stopLatencySec, double secondsPerShot) {
         if (!(flightSec > 0.0) || !(secondsPerShot > 0.0)) {
             r.errors.add("Auto.BALL_FLIGHT_SEC (" + flightSec + ") and TIME_PER_SHOT_SEC (" + secondsPerShot + ") must be positive: they are the seconds a POLLEN is in the"
@@ -384,10 +330,7 @@ public final class ConstantsCheck {
         }
     }
 
-    /**
-     * The numbers the route estimate is worked out from: the feeder power (the time between two POLLEN is divided by it, so it must be above 0), the
-     * chance that one POLLEN lands (more than 0 and at most 1: it is a probability) and the time a tip needs to settle (not negative).
-     */
+    /** Route estimate numbers: feeder power above 0, chance one POLLEN lands above 0 and at most 1, tip settle time not negative. */
     static void checkPlanningNumbers(Report r, double feederPower, double shotSuccess, double tipSettlePlanSec) {
         if (!(feederPower > 0.0)) {
             r.errors.add("Shooter.FEEDER_FORWARD_POWER (" + feederPower + ") must be above 0: the route estimate works out the time between two POLLEN (Auto.TIME_PER_SHOT_SEC) by dividing by it.");
@@ -400,11 +343,7 @@ public final class ConstantsCheck {
         }
     }
 
-    /**
-     * The grid of the search for a legal start (rule G304): a place every {@code stepIn} inches along the walls and a heading every {@code headingStepDeg}
-     * degrees. Both must be positive, or the search would never move on; a heading step above 90 degrees would try fewer than four headings; and a heading step that
-     * does not divide 90 evenly skips the headings that point the robot straight at a wall (0, 90, 180 and -90 degrees), the ones a person can place most exactly.
-     */
+    /** Legal-start search steps (G304): both positive; the heading step is at most 90 and should divide 90 evenly. */
     static void checkStartSearch(Report r, double stepIn, double headingStepDeg) {
         if (!(stepIn > 0.0)) {
             r.errors.add("Auto.START_SEARCH_STEP_IN (" + stepIn + " in) must be positive: it is the distance between two places the search for a start tries along a wall.");
@@ -420,11 +359,7 @@ public final class ConstantsCheck {
         }
     }
 
-    /**
-     * The placement margin: how far off along the wall ({@code marginIn} inches) and how far off in heading ({@code marginDeg} degrees) a route's start may be
-     * set by hand and the route must still work. A margin cannot be negative (a margin of 0 asks for exact placement, which is allowed for a test but no
-     * person can do); a margin of more than a few inches or tens of degrees is a warning, because nothing a person could place would pass.
-     */
+    /** How far off a hand-placed start may be ({@code marginIn} along the wall, {@code marginDeg} in heading): not negative. */
     static void checkStartPlacementMargin(Report r, double marginIn, double marginDeg) {
         if (!(marginIn >= 0.0) || !(marginDeg >= 0.0)) {
             r.errors.add("Auto.START_PLACEMENT_MARGIN_IN (" + marginIn + " in) and START_PLACEMENT_MARGIN_DEG (" + marginDeg + " degrees) cannot be negative:"
@@ -437,10 +372,7 @@ public final class ConstantsCheck {
         }
     }
 
-    /**
-     * The look of the legal start stretches in a route diagram: the strip along a wall must have a thickness above 0 and below the 18 in a robot is wide (a strip
-     * thicker than the robot would cover the diagram), and its tint must be more than 0 (invisible) and at most 1 (solid).
-     */
+    /** Legal-start strips in a route diagram: thickness above 0 and below 18 in; tint above 0 (invisible) and at most 1 (solid). */
     static void checkRenderStartBands(Report r, double thicknessIn, double opacity) {
         if (!(thicknessIn > 0.0) || thicknessIn >= 18.0) {
             r.errors.add("Auto.RENDER_START_BAND_THICKNESS_IN (" + thicknessIn + " in) must be more than 0 and less than 18: it is how thick the tinted legal-start strip along a wall is.");
@@ -450,10 +382,7 @@ public final class ConstantsCheck {
         }
     }
 
-    /**
-     * How far from straight at a wall a start may be and still be described as straight in the placement words: 0 or more, and less than 45 degrees (at 45 every
-     * heading would count as straight and a robot turned 40 degrees would be told to face a wall).
-     */
+    /** How far from straight at a wall a start may be and still be called straight: 0 or more, below 45 degrees. */
     static void checkPlacementWords(Report r, double alignedToleranceDeg) {
         if (!(alignedToleranceDeg >= 0.0) || alignedToleranceDeg >= 45.0) {
             r.errors.add("Auto.PLACEMENT_ALIGNED_TOLERANCE_DEG (" + alignedToleranceDeg + " degrees) must be at least 0 and less than 45: it is how far from straight at a wall"
@@ -461,10 +390,7 @@ public final class ConstantsCheck {
         }
     }
 
-    /**
-     * The limits of the search for the best start: it checks at least one start with the full validator ({@code maxValidations} is 1 or more), and two starts
-     * whose times differ by less than {@code tieSec} count as equal (0 or more; 0 means only exactly equal times tie).
-     */
+    /** Best-start search limits: at least 1 start is fully validated, and times closer than {@code tieSec} (0 or more) count as a tie. */
     static void checkStartSearchLimits(Report r, int maxValidations, double tieSec) {
         if (maxValidations < 1) {
             r.errors.add("Auto.START_SEARCH_MAX_VALIDATIONS (" + maxValidations + ") must be at least 1: it is how many starts the search checks with the full validator.");
@@ -474,11 +400,7 @@ public final class ConstantsCheck {
         }
     }
 
-    /**
-     * Only the settings the Manual TeleOp uses: the shooting-speed and slow-mode settings, the manual buttons, the reverse powers,
-     * the jam powers and the trigger threshold. The Manual TeleOp refuses to start on an error here and ignores the rest of the constants
-     * (the camera, the field, the routes), which it does not use, so an unrelated typo cannot stop the competition OpMode.
-     */
+    /** Checks only what the Manual TeleOp uses, so a typo in other constants (camera, field, routes) cannot stop the competition OpMode. */
     public static Report runManual() {
         Report r = new Report();
         checkJamPowers(r, BioBuzzConstants.Shooter.FEEDER_REVERSE_POWER, BioBuzzConstants.Shooter.FLYWHEEL_UNJAM_POWER,
@@ -487,7 +409,7 @@ public final class ConstantsCheck {
         return r;
     }
 
-    // The manual-control checks that both run() and runManual() make, with the shipped constants.
+    // Manual-control checks shared by run() and runManual().
     private static void checkManualSettings(Report r) {
         checkManualControls(r, BioBuzzConstants.Manual.SLOW_MODE_SCALE, BioBuzzConstants.Manual.SPEED_STEP_TPS,
                 BioBuzzConstants.Manual.SPEED_MIN_TPS, BioBuzzConstants.Manual.SPEED_MAX_TPS, BioBuzzConstants.Shooter.MANUAL_TARGET_TPS,
@@ -505,10 +427,7 @@ public final class ConstantsCheck {
         checkTriggerThreshold(r, BioBuzzConstants.Controls.TRIGGER_THRESHOLD);
     }
 
-    /**
-     * The Control Hub's logo face and its USB edge are at right angles to each other on the hub, so they must point along different lines on the
-     * robot (for example logo LEFT with USB BACKWARD is fine; logo LEFT with USB RIGHT is impossible). The SDK refuses an impossible pair.
-     */
+    /** The hub's logo face and USB edge are at right angles, so they must point along different lines on the robot. */
     static void checkHubOrientation(Report r, HubFacing logo, HubFacing usb) {
         if (logo == null || usb == null) {
             r.errors.add("Hardware.HUB_LOGO_FACING and Hardware.HUB_USB_FACING must both be set.");
@@ -518,20 +437,14 @@ public final class ConstantsCheck {
         }
     }
 
-    /**
-     * The heading reset (field-centric drive) must be held for a short, real time: zero would make it fire on a brush of the button, and a
-     * long time would make it hard to use in a match.
-     */
+    /** The heading reset (field-centric drive) hold time: above 0 (else a brush fires it) and not too long for a match. */
     static void checkHeadingReset(Report r, double holdSec) {
         if (!(holdSec > 0.0 && holdSec <= 5.0)) {
             r.errors.add("Manual.HEADING_RESET_HOLD_SEC (" + holdSec + ") must be above 0 and at most 5 seconds.");
         }
     }
 
-    /**
-     * The two jam-clearing reverse powers must be above zero (or the button does nothing) and at most {@code max} (a fast reverse can throw
-     * the ball or hurt the mechanism): the reverse is meant to be slow.
-     */
+    /** Jam-clearing reverse powers: above 0 and at most {@code max} (a fast reverse can hurt the mechanism). */
     static void checkJamPowers(Report r, double feederReverse, double flywheelUnjam, double max) {
         if (feederReverse <= 0.0 || feederReverse > max) {
             r.errors.add("Shooter.FEEDER_REVERSE_POWER must be above 0 and at most " + max
@@ -543,20 +456,14 @@ public final class ConstantsCheck {
         }
     }
 
-    /**
-     * A trigger counts as pressed when it is pulled PAST the threshold, so the threshold must be between 0 and 1 (not including either):
-     * 1 or more means the trigger can never count, and 0 or less means a resting trigger that reads a little above zero would shoot.
-     */
+    /** Trigger threshold: above 0 (a resting trigger reads a little above zero) and below 1 (1 never counts). */
     static void checkTriggerThreshold(Report r, double threshold) {
         if (!(threshold > 0.0 && threshold < 1.0)) {
             r.errors.add("Controls.TRIGGER_THRESHOLD (" + threshold + ") must be above 0 and below 1: it is how far a trigger must be pulled to count as pressed.");
         }
     }
 
-    /**
-     * The intake roller and the corner servos run backward at these powers while their reverse buttons are held. A power of zero would do
-     * nothing and one above 1 is a typo (servo and motor power is -1 to 1).
-     */
+    /** Reverse powers of the intake roller and corner servos: above 0 (0 does nothing), at most 1 (power is -1 to 1). */
     static void checkReversePowers(Report r, double intakePower, double feelerPower) {
         if (!(intakePower > 0.0 && intakePower <= 1.0)) {
             r.errors.add("Controls.INTAKE_REVERSE_POWER (" + intakePower + ") must be above 0 and at most 1.");
@@ -567,10 +474,8 @@ public final class ConstantsCheck {
     }
 
     /**
-     * The settings of the Manual TeleOp. The slow-mode factor must leave the robot able to move; the shooting-speed range must be a real range
-     * the flywheel motor can reach (about 2800 ticks per second at most) and must hold the normal speed; one press must change the speed by a
-     * step that fits in the range; and no two of the buttons may be the same (two jobs on one button fire together).
-     * {@code names[i]} says which setting {@code buttons[i]} is, so the message can name it.
+     * Manual TeleOp settings: slow mode can move the robot; the speed range is reachable by the flywheel (about 2800 ticks/s at most)
+     * and holds the normal speed; the step per press fits it; no two buttons are the same. {@code names[i]} names {@code buttons[i]}.
      */
     static void checkManualControls(Report r, double slowScale, double stepTps, double minTps, double maxTps, double normalTps,
                                     Button[] buttons, String[] names) {
@@ -598,10 +503,7 @@ public final class ConstantsCheck {
         }
     }
 
-    /**
-     * The park button must not be any other button of the TeleOp: two jobs on one button fire together (holding park would also shoot, clear
-     * a jam, reset the position ...). {@code others[i]} is a button already in use and {@code names[i]} says by what, so the message can name it.
-     */
+    /** The park button must not be any other TeleOp button; {@code names[i]} says who uses {@code others[i]}. */
     static void checkParkButton(Report r, Button park, Button[] others, String[] names) {
         for (int i = 0; i < others.length; i++) {
             if (park == others[i]) {
@@ -611,11 +513,7 @@ public final class ConstantsCheck {
         }
     }
 
-    /**
-     * The park assist settings must fit each other and the zone: the robot has to be able to reach the overlap it aims for ({@code minOverlap}
-     * must be less than the zone depth minus the wall clearance), a robot that stops {@code arriveIn} short of its spot must still overlap by
-     * the validator's safe minimum ({@code safeOverlap}), and every step and limit must be positive, or the assist could never find or finish a park.
-     */
+    /** Park assist settings must fit the zone ({@code minOverlap} below zone depth minus wall clearance); every step and limit above 0. */
     static void checkParkSettings(Report r, double minOverlap, double safeOverlap, double arriveIn, double arriveDeg, double arriveSpeed,
                                   double gridStep, double headingStep, int maxChecks, double zoneDepth, double wallClearance) {
         if (!(minOverlap > 0.0) || !(safeOverlap > 0.0)) {
@@ -640,6 +538,7 @@ public final class ConstantsCheck {
         }
     }
 
+    /** {@code reapproachDeg} must be larger than {@code handoffDeg}, or PLAN and ALIGN loop for ever. */
     static void checkReapproachHeading(Report r, double reapproachDeg, double handoffDeg) {
         if (reapproachDeg <= handoffDeg) {
             r.errors.add("AutoShoot.REAPPROACH_HEADING_DEG (" + reapproachDeg + ") must be larger than APPROACH_HANDOFF_DEG (" + handoffDeg
@@ -648,16 +547,8 @@ public final class ConstantsCheck {
     }
 
     /**
-     * The tip arithmetic of the route planner must agree with FIRST's calibration: with {@code staged} NECTAR a cell tips with 3 POLLEN and
-     * not with 2, and an empty cell tips with 8 POLLEN and not with 7. One NECTAR counts as {@code numerator / denominator} POLLEN and a
-     * cell tips at {@code threshold} POLLEN-equivalents (whole numbers: {@code nectar x numerator + pollen x denominator >= threshold x
-     * denominator}, the same test as {@code TipModel.tips} of the route planner, which this class may not call because the planner depends
-     * on this package and not the other way round). {@code margin} is the spare POLLEN a route plans beyond the minimum and
-     * {@code preloads} the POLLEN the robot starts with.
-     *
-     * <p>Why: the planner decides from these numbers which routes tip the HIVE and how many POLLEN a route must fetch. A weight that
-     * does not reproduce the table (for example the old 1/5 + 1/8 rule, which said 3 NECTAR + 3 POLLEN do not tip) would make every
-     * route's points and POLLEN plan wrong, and nothing else would notice.
+     * The planner's tip maths must match FIRST: with {@code staged} NECTAR a cell tips with 3 POLLEN, not 2; an empty cell with 8, not 7.
+     * One NECTAR = numerator / denominator POLLEN; a cell tips at threshold POLLEN. margin = spare POLLEN; preloads = POLLEN at the start.
      */
     static void checkTipModel(Report r, int staged, int numerator, int denominator, int threshold, int margin, int preloads) {
         if (numerator <= 0 || denominator <= 0 || threshold <= 0) {
@@ -694,20 +585,12 @@ public final class ConstantsCheck {
         }
     }
 
-    /** The same test as {@code TipModel.tips}: whole numbers only, so a sum of exactly the threshold is never lost to rounding. */
+    /** Same test as {@code TipModel.tips}, in whole numbers so rounding never loses an exact match. */
     private static boolean cellTips(int nectar, int pollen, int numerator, int denominator, int threshold) {
         return nectar * numerator + pollen * denominator >= threshold * denominator;
     }
 
-    /**
-     * The field numbers must fit each other, whatever the field turns out to measure: the tiles must fit between the walls, the HIVE
-     * frame must stand inside the field with its two cells' openings between its feet, each FLOWER must stand the POLLEN-center
-     * distance from a wall, and the red LOADING ZONE must touch the red wall and lie on the red half. The values are parameters (the
-     * shipped constants are passed in by {@link #run()}) so a unit test can feed in bad ones. All lengths are inches.
-     *
-     * <p>Why: the field is one frame (the wall-corner frame of the official CAD) and every number is given in it. A number copied
-     * from the old 144 in frame (or typed in the HIVE-centered frame) breaks one of these relations at once.
-     */
+    /** The field numbers must fit each other (tiles, HIVE frame, FLOWER distance from a wall, red LOADING ZONE). Lengths are in inches. */
     static void checkFieldNumbers(Report r, double size, double tilePitch, int tiles, double frameWidth, double frameDepth,
                                   double redAxisX, double openingWidth, double[][] flowerCenters, double pollenFromWall,
                                   double zoneXMin, double zoneXMax, double zoneYMin, double zoneYMax) {
@@ -716,15 +599,13 @@ public final class ConstantsCheck {
             r.errors.add("Field.SIZE_IN, TILE_PITCH_IN and TILES_PER_SIDE must be positive.");
             return;
         }
-        // The tiles lie edge to edge inside the walls: they can leave a sliver of the outer tiles cut away (the CAD: 141.0 of tile in a
-        // 141.348 in field) but never more than a couple of inches, and they cannot be longer than the field.
+        // Tiles may leave a sliver of the field uncovered (never more than a couple of inches) but cannot be longer than the field.
         double tiled = tilePitch * tiles;
         if (tiled > size + tolerance || size - tiled > 2.0) {
             r.errors.add("Field.TILE_PITCH_IN (" + tilePitch + ") x TILES_PER_SIDE (" + tiles + ") = " + String.format(Locale.ROOT, "%.2f", tiled)
                     + " in does not fit Field.SIZE_IN (" + size + " in): the tiles must cover the floor between the walls to within about 2 in.");
         }
         double center = size / 2.0;
-        // The HIVE frame stands in the middle of the field and the red HIVE hangs on the left half of it.
         if (frameWidth <= 0 || frameDepth <= 0 || frameWidth >= size || frameDepth >= size) {
             r.errors.add("Field.HIVE_FRAME_WIDTH_X_IN and HIVE_FRAME_DEPTH_Y_IN (" + frameWidth + " x " + frameDepth
                     + " in) must be positive and smaller than the field.");
@@ -736,7 +617,7 @@ public final class ConstantsCheck {
                         + "): was a number typed in the old 144 in frame, or measured from the field center instead of the wall corner?");
             }
         }
-        // Every FLOWER stands against one wall: its POLLEN center is pollenFromWall in from that wall and inside the field.
+        // Every FLOWER stands against one wall: its POLLEN center is pollenFromWall in from that wall.
         for (int i = 0; i < flowerCenters.length; i++) {
             double x = flowerCenters[i][0];
             double y = flowerCenters[i][1];
@@ -750,7 +631,6 @@ public final class ConstantsCheck {
                         + " in (Field.FLOWER_POLLEN_CENTER_FROM_WALL_IN) from a wall of the " + size + " in field.");
             }
         }
-        // The red LOADING ZONE is a box against the red wall, inside the red half.
         if (Math.abs(zoneXMin) > tolerance || zoneXMax <= zoneXMin || zoneXMax >= center || zoneYMin < 0 || zoneYMax <= zoneYMin || zoneYMax > size) {
             r.errors.add("The red LOADING ZONE (Auto.RED_LOADING_ZONE_*: x " + zoneXMin + " to " + zoneXMax + ", y " + zoneYMin + " to " + zoneYMax
                     + ") must touch the red wall (x = 0), lie on the red half and inside the field.");
@@ -758,9 +638,8 @@ public final class ConstantsCheck {
     }
 
     /**
-     * The exact HIVE solid is only right for a robot that is at least as tall as its tallest part (so no leg stub is missing) and lower
-     * than the lowest cell (the solid has no cells in it); and the lane between the feet must be wide enough for the robot plus the lane margin
-     * on both sides, or a route that is allowed under the HIVE could never fit (a WARN: the default routes never go there).
+     * The solid height must be at least the robot's tallest part and below the lowest cell. The lane between the feet must fit the robot
+     * plus the lane margin on both sides (a warning only).
      */
     static void checkHiveSolid(Report r, double solidHeight, double robotTallest, double lowestCell, double laneMargin, double robotWidth) {
         if (solidHeight < robotTallest) {
@@ -781,10 +660,8 @@ public final class ConstantsCheck {
     }
 
     /**
-     * The AprilTag cluster numbers must follow from the HIVE's mechanics: the cluster origin (the aim point) is the tag row moved 7.1874 in
-     * up the cell's axis (tilted {@code tiltDeg} from horizontal) and 5.622 in out of the sticker plane, and a DOWN cell is its UP self turned
-     * by {@code tipDeg} about the pivot axle. All of this is in the CAD to 0.02 in, so a typo in one of the six numbers (a tag row, an origin or
-     * a DOWN row) breaks a relation and is reported here. Distances out are measured from the pivot plane toward the cell's own side.
+     * Cluster numbers must follow the HIVE: aim point = tag row moved up the cell axis (tilted {@code tiltDeg}) and out of the sticker;
+     * a DOWN cell = the UP cell turned by {@code tipDeg} about the pivot axle. "Out" is measured from the pivot plane.
      */
     static void checkClusterGeometry(Report r, double tagRowOut, double tagRowZ, double originOut, double originZ, double downOut,
                                      double downZ, double pivotZ, double tipDeg, double tiltDeg, double rowBehindFront, double originAbove) {
@@ -797,7 +674,7 @@ public final class ConstantsCheck {
                     + tagRowOut + " in out, " + tagRowZ + " in up): moving " + rowBehindFront + " in up the cell's " + tiltDeg + " degree axis and "
                     + originAbove + " in out of the sticker plane gives " + String.format(Locale.ROOT, "%.3f out, %.3f up", expectedOriginOut, expectedOriginZ) + ".");
         }
-        // A tip turns the cell by tipDeg about the pivot axle: the UP tag row, seen from the axle, is turned that far to the DOWN row.
+        // A tip turns the UP tag row by tipDeg about the pivot axle onto the DOWN row.
         double tip = Math.toRadians(tipDeg);
         double up = tagRowZ - pivotZ;
         double expectedDownOut = tagRowOut * Math.cos(tip) + up * Math.sin(tip);
@@ -808,7 +685,7 @@ public final class ConstantsCheck {
         }
     }
 
-    /** The FLOWER wiggle numbers of {@link BioBuzzConstants.Auto}, passed to the checker below. */
+    /** Checks the FLOWER wiggle numbers of {@link BioBuzzConstants.Auto}. */
     private static void checkFlowerWiggle(Report r) {
         checkFlowerWiggle(r, BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN, BioBuzzConstants.Auto.POLLEN_DIAMETER_IN,
                 BioBuzzConstants.Auto.FLOWER_WHEEL_START_OFFSET_IN, BioBuzzConstants.Auto.FLOWER_WHEEL_PRESS_OFFSET_IN,
@@ -821,10 +698,8 @@ public final class ConstantsCheck {
     }
 
     /**
-     * The numbers of the FLOWER wiggle must make sense together. The two offsets are distances between the MIDDLE of the pressing wheel
-     * and the middle of the POLLEN: at the start the wheel has to pass the ball without touching it (more than the two radii added
-     * up), at the end it has to overlap the ball (less than the two radii added up) but not by so much that it is on top of it. The
-     * values are parameters (the shipped constants are passed in by {@link #run()}) so a unit test can feed in bad ones.
+     * The FLOWER wiggle numbers must make sense together: the wheel-middle to POLLEN-middle offset is more than the two radii at the start,
+     * less at the end, but not on top of the ball.
      */
     static void checkFlowerWiggle(Report r, double wheelDiameter, double pollenDiameter, double start, double press, double maxTurnDeg,
                                   double pushHold, double releaseHold, int cyclesPerPollen, int maxCycles, double turnSec,
@@ -864,7 +739,7 @@ public final class ConstantsCheck {
             r.errors.add("Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN (" + cyclesPerPollen + ") must be at least 1 and no more than FLOWER_WIGGLE_MAX_CYCLES ("
                     + maxCycles + ").");
         } else if (maxCycles < BioBuzzConstants.Auto.FLOWER_POLLEN * cyclesPerPollen) {
-            // The cap would cut a pick-up of a whole FLOWER short: 4 POLLEN x 2 cycles = 8 cycles, but the limit says 6, so only 3 POLLEN come out.
+            // The cap would cut a whole-FLOWER pick-up short: not enough cycles for every POLLEN.
             int needed = BioBuzzConstants.Auto.FLOWER_POLLEN * cyclesPerPollen;
             r.errors.add("Auto.FLOWER_WIGGLE_MAX_CYCLES (" + maxCycles + ") is less than a whole FLOWER needs (" + BioBuzzConstants.Auto.FLOWER_POLLEN
                     + " POLLEN x " + cyclesPerPollen + " cycles per POLLEN = " + needed + "): a pick-up of all " + BioBuzzConstants.Auto.FLOWER_POLLEN
@@ -877,10 +752,8 @@ public final class ConstantsCheck {
     }
 
     /**
-     * The robot's edges around its center of rotation (see {@link RobotShape}): the four distances must be positive and
-     * must add up to the overall size, the intake wheels must fit inside them, and the ball exit must lie on the robot.
-     * The tolerance (0.01 in) only forgives the rounding of a drawing dimension typed with two decimals. The values are
-     * parameters (the shipped constants are passed in by {@link #run()}) so a unit test can feed in bad ones.
+     * Robot edges around the center of rotation (see {@link RobotShape}): the four distances are positive and add up to the overall size,
+     * the intake wheels fit inside them and the ball exit lies on the robot.
      */
     static void checkRobotEdges(Report r, double front, double rear, double left, double right, double length, double width,
                                 double reach, double wheelOffset, double wheelDiameter, double lf, double ll) {
@@ -902,8 +775,7 @@ public final class ConstantsCheck {
                     + " of rotation to the left and right edges must add up to the robot's width. Re-measure the center of"
                     + " rotation, or fix the typo.");
         }
-        // The flat intake wheels sit at the front: the frame has to reach behind the wheel tips, and each wheel disc
-        // has to fit inside the side edge it sits near.
+        // The flat intake wheels sit at the front: the frame must end behind the wheel tips, and each wheel must fit inside its side edge.
         if (reach <= 0 || reach >= front) {
             r.errors.add("Robot.INTAKE_REACH_IN (" + reach + ") must be more than 0 and less than FRONT_EXTENT_IN (" + front
                     + "): it is how far the flat wheels stick out in front of the chassis frame, so the frame's front edge"
@@ -915,8 +787,8 @@ public final class ConstantsCheck {
                     + " line, " + wheelDiameter + " in across) would reach " + wheelOuter
                     + " in to the side, past the robot's side edge (" + Math.min(left, right) + " in).");
         }
-        // The ball leaves the robot, so the exit must lie on it. This also catches a mix-up of units (millimeters typed
-        // as inches) and a sign error (the shooter is at the back, which is NEGATIVE forward).
+        // The ball exit must lie on the robot. This also catches wrong units (mm typed as inches)
+        // and a sign error (the shooter is at the back = NEGATIVE forward).
         double eps = 1e-9;
         if (lf < -rear - eps || lf > front + eps || ll > left + eps || ll < -right - eps) {
             r.warnings.add("Robot.LAUNCH_POINT_* (" + lf + " in forward, " + ll + " in left) is outside the robot's perimeter"
@@ -926,14 +798,8 @@ public final class ConstantsCheck {
     }
 
     /**
-     * A start pose (RED frame) must be a legal AUTO start by rule G304: the robot's real outline is inside the field and on its own half, touches a perimeter
-     * wall, is clear of the HIVE frame and the FLOWERS and is not in the LOADING ZONE. This is the same code as the route validator's start check
-     * ({@code StartRules}), so the TeleOp's default start and the starts of the autonomous routes are judged by one rule. (This class otherwise stays out of the
-     * routes package, which depends on it; the start rule is the one deliberate exception, because two copies of a rule can disagree.) The pose is checked for both
-     * alliances (the BLUE one is the half turn of the RED one): a problem both share is reported once. Every ERROR of the rule is an error here; the one WARN of
-     * the rule (over a FLOWER's wall bracket) is a warning.
-     *
-     * @param what the name to put in the message, for example {@code Controls.DEFAULT_START_*}
+     * A start pose (RED frame) must be a legal AUTO start (G304): inside the field on its own half, touching a wall, clear of the HIVE
+     * frame, the FLOWERS and the LOADING ZONE. Uses {@code StartRules}; checks both alliances. {@code what} names the pose in the message.
      */
     static void checkLegalStart(Report r, FieldModel field, String what, Pose2 redStart) {
         java.util.Set<StartRules.Part> reported = java.util.EnumSet.noneOf(StartRules.Part.class);
@@ -954,13 +820,8 @@ public final class ConstantsCheck {
     }
 
     /**
-     * A start pose (RED frame) must be a pose the REAL footprint can stand on: inside the field (the robot's edges,
-     * turned to its heading, may not poke through a wall) and clear of the HIVE frame and the FLOWER plates. A start
-     * whose center of rotation is closer to a wall than the robot's edge toward that wall would start the match with the
-     * robot "inside" the wall, and the odometry would be wrong from the first loop. {@link #run()} uses it for the TeleOp
-     * default start; it takes the pose as a parameter so a unit test can try bad ones.
-     *
-     * @param what the name to put in the message, for example {@code Controls.DEFAULT_START_*}
+     * A start pose (RED frame) must be one the REAL footprint can stand on: inside the field at its heading, clear of the HIVE frame and
+     * FLOWER plates. {@code what} names the pose in the message.
      */
     static void checkStartPose(Report r, FieldModel field, String what, Pose2 start) {
         Footprint fp = Footprint.of(start);

@@ -35,47 +35,19 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.StepKind;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.TimingModel;
 
 /**
- * Draws an {@link AutoRoute} as a standalone SVG: a top view of the whole 141.348 x 141.348 in field with the
- * AUDIENCE at the BOTTOM and the red alliance on the LEFT (the same picture as the manual's figures
- * and the Pedro frame), the route in the alliance's ink colour, a legend, the estimated time, POLLEN
- * balance and points, and the validator's findings.
- *
- * <p>Only things that exist are drawn: the field from {@link BioBuzzConstants}, the route from its
- * steps and the simulation in {@link RouteAnalysis}. Scale, size, layout numbers and the main colours come from
- * {@link BioBuzzConstants.Auto}; the small style details (stroke widths, muted greys) are private constants and
- * literals in this file. Pure Java (no libraries), so a PC can run it; the output is plain ASCII.
- *
- * <p>SVG structure (ids and classes are used by the tests and the gallery): {@code #field} (tiles, border, alliance
- * areas, {@code #opponent-label}), {@code #structures} (HIVE, FLOWERS, GARDENS, LOADING ZONES, {@code #audience-label}),
- * {@code #route[data-ink]} containing {@code #start-footprint}, one {@code g.drive-leg[data-step]} per DRIVE,
- * {@code g.approach} for the implicit moves, {@code g.intake}, {@code g.shoot-pose}, {@code g.park-outline} (or
- * {@code g.end-outline} when the route ends on a DRIVE), {@code #badges} with one {@code g.badge} per step,
- * {@code #step-labels} and {@code #issue-marks}; then {@code #legend} and {@code #footer}. The text of every step is
- * also in a {@code <title>} child, which browsers show as a tooltip.
- *
- * <p>Every robot footprint (start, INTAKE, SHOOT, PARK, end) is drawn in two tones: {@code polygon.outline} is the
- * whole perimeter, {@code polygon.chassis} the body and {@code circle.wheel} the two flat intake wheels (the one that
- * works a FLOWER also has the class {@code pressing}); a footprint at a step with an ERROR gets the extra class
- * {@code error} on its outline and is drawn in amber. A FLOWER INTAKE draws the robot where the wiggle starts and also contains
- * {@code g.wiggle}: the PUSHED pose (a faint second outline, {@code polygon.pushed-outline}, with {@code polygon.pushed-chassis} and
- * {@code circle.pushed-wheel}), a curved arrow ({@code path.wiggle-arc}) along the circle the pressing wheel travels on while the robot turns
- * about its pose point, a label {@code text.wiggle-label} such as "wiggle x4", a short arrow ({@code line.press-arrow}) for the straight final
- * approach and a dotted one ({@code line.retreat-arrow}) for the retreat.
- *
- * <p>When asked for ({@link #render(AutoRoute, Alliance, List, TimingModel, boolean)}) the diagram also has {@code g#start-bands}, between the structures and the
- * route, so the route's start footprint lies on top of it: one {@code rect.start-band} for every stretch of an own wall where a robot facing the start's heading may
- * be set up (rule G304).
+ * Draws an {@link AutoRoute} as an SVG: top view of the 141.348 x 141.348 in field, AUDIENCE at the BOTTOM, red alliance on the LEFT.
+ * SVG ids and classes ({@code #field}, {@code #route}, {@code g.drive-leg}, {@code #legend}, ...) are used by tests: do not rename them.
  */
 public final class RouteSvgRenderer {
     private RouteSvgRenderer() {
     }
 
-    /** The ink colour of routes of this alliance (red ink for RED, blue ink for BLUE). */
+    /** The ink colour of routes of this alliance. */
     public static String inkFor(Alliance alliance) {
         return alliance == Alliance.RED ? BioBuzzConstants.Auto.RENDER_INK_RED : BioBuzzConstants.Auto.RENDER_INK_BLUE;
     }
 
-    /** Renders the route for the alliance (a RED-authored route is half-turned for BLUE). */
+    /** Renders the route for the alliance (a RED route is turned half a turn for BLUE). */
     public static String render(AutoRoute route, Alliance alliance) {
         AutoRoute own = route.forAlliance(alliance);
         return new Drawing(own, own.analyze(), new RouteValidator().validate(own)).draw();
@@ -87,35 +59,28 @@ public final class RouteSvgRenderer {
         return new Drawing(own, own.analyze(), issues).draw();
     }
 
-    /** As {@link #render(AutoRoute, Alliance, List)} for a robot with other timing and wiggle numbers: the route is analysed with {@code timing}. */
+    /** As {@link #render(AutoRoute, Alliance, List)}, analysing the route with the given {@code timing}. */
     public static String render(AutoRoute route, Alliance alliance, List<Issue> issues, TimingModel timing) {
         AutoRoute own = route.forAlliance(alliance);
         return new Drawing(own, RouteAnalysis.of(own, new FieldModel(), timing), issues).draw();
     }
 
-    /**
-     * As {@link #render(AutoRoute, Alliance)} for a robot with other timing and wiggle numbers (for example wheels that stick out farther): the route is
-     * analysed and checked with {@code timing}, so the drawing, the findings and the times all describe the same robot.
-     */
+    /** As {@link #render(AutoRoute, Alliance)}, with the given {@code timing} for the route, findings and times. */
     public static String render(AutoRoute route, Alliance alliance, TimingModel timing) {
         AutoRoute own = route.forAlliance(alliance);
         return new Drawing(own, RouteAnalysis.of(own, new FieldModel(), timing), new RouteValidator(new FieldModel(), timing).validate(own)).draw();
     }
 
     /**
-     * As {@link #render(AutoRoute, Alliance, List, TimingModel)}, and with {@code startBands} also the LEGAL START STRETCHES (rule G304): the parts of the own walls where a
-     * robot facing the way this route's start faces may be set up, tinted in the alliance's ink along each wall (see {@link StartPoseSearch#legalIntervals}), with the chosen
-     * start's footprint drawn on top of them. The gaps are what G304 keeps clear: a FLOWER and its bracket, the LOADING ZONE, the corners the robot cannot fit in and the
-     * center line. With {@code startBands == false} the picture is exactly the one without them.
+     * As {@link #render(AutoRoute, Alliance, List, TimingModel)}; with {@code startBands} it also tints the legal start stretches
+     * (G304) along the own walls ({@link StartPoseSearch#legalIntervals}).
      */
     public static String render(AutoRoute route, Alliance alliance, List<Issue> issues, TimingModel timing, boolean startBands) {
         AutoRoute own = route.forAlliance(alliance);
         return new Drawing(own, RouteAnalysis.of(own, new FieldModel(), timing), issues, startBands).draw();
     }
 
-    // =============================================================================================
-    // STYLE: small details that are not worth a constant in BioBuzzConstants
-    // =============================================================================================
+    // small style details that are not worth a constant in BioBuzzConstants
     private static final String FONT = "Helvetica, Arial, sans-serif";
     private static final String BORDER_COLOR = "#333333";
     private static final String MUTED_TEXT = "#555555";
@@ -128,19 +93,17 @@ public final class RouteSvgRenderer {
     private static final String ERROR_COLOR = "#b71c1c";
     private static final String WARN_COLOR = "#f9a825";
     private static final String HIGHLIGHT = "#ffffff";
-    /** The flat intake wheels: dark discs, so that they read as the second tone of the robot next to the body in ink. */
+    /** The flat intake wheels: dark discs, the second tone of the robot next to the body in ink. */
     private static final String WHEEL_FILL = "#37474f";
     private static final String CHASSIS_OPACITY = "0.2";
     private static final double BROKEN_FILL_OPACITY = 0.3;
-    /** Space kept free at the left and the right edge of the image for the title, subtitle and footer lines. */
+    /** Space kept free (px) at the left and right edge of the image for the title, subtitle and footer. */
     private static final double LEFT_MARGIN_PX = 24.0;
     private static final double LEGEND_ROW_SPACING_PX = 17.0;
     private static final double FOOTER_GAP_PX = 22.0;
     private static final double ISSUE_LINE_SPACING_PX = 11.2;
     private static final int ISSUE_LINE_MAX_CHARS = 158;
     private static final double SAME_POSE_IN = 0.5;
-
-    // =============================================================================================
 
     private static final class Drawing {
         private final AutoRoute route;
@@ -185,8 +148,6 @@ public final class RouteSvgRenderer {
             this.legendTop = yBottom + BioBuzzConstants.Auto.RENDER_LEGEND_GAP_PX;
         }
 
-        // ---- coordinates ------------------------------------------------------------------------
-
         private double sx(double x) {
             return x0 + x * s;
         }
@@ -222,20 +183,13 @@ public final class RouteSvgRenderer {
             return text.length() * size * BioBuzzConstants.Auto.RENDER_LABEL_CHAR_WIDTH_EM;
         }
 
-        /**
-         * The font size for a line that starts at the left margin: {@code basePx}, or smaller if the line would run off the
-         * right edge of the image at that size (a long route id plus the first-tip words can). Text in an SVG is never
-         * wrapped, so a line that is too long would simply be cut off.
-         */
+        /** Font size (px) for a line at the left margin: {@code basePx}, or smaller so it fits (SVG text is never wrapped). */
         private double fitFontPx(String text, double basePx) {
             double room = canvas - 2.0 * LEFT_MARGIN_PX;
             double fitting = room / (text.length() * BioBuzzConstants.Auto.RENDER_LABEL_CHAR_WIDTH_EM);
-            // rounded DOWN to a tenth of a pixel: the number is written into the SVG with few digits, and rounding it up
-            // could push the line a hair past the margin
+            // rounded DOWN to a tenth of a pixel so the line never goes past the margin
             return Math.min(basePx, Math.floor(fitting * 10.0) / 10.0);
         }
-
-        // ---- the whole drawing ------------------------------------------------------------------
 
         String draw() {
             header();
@@ -301,10 +255,7 @@ public final class RouteSvgRenderer {
             return c;
         }
 
-        /**
-         * Who shoots the first tip, and for a partner route also the latest partner tip that still works (so the drive team
-         * sees how slow a partner the route can stand).
-         */
+        /** Who shoots the first tip; for a partner route also the latest partner tip that still works. */
         private String firstTipText() {
             if (!a.partnerTipAssumed()) {
                 return route.firstTipSummary();
@@ -318,15 +269,11 @@ public final class RouteSvgRenderer {
             double size = Math.min(20.0, 852.0 / (text.length() * 0.56));
             w.element("text", text, "id", "title", "x", "24", "y", "27", "font-size", n(size), "font-weight", "bold",
                     "fill", BioBuzzConstants.Auto.RENDER_TEXT_COLOR);
-            // The first-tip assumption is part of what the route IS: the drive team picks the auto that matches the partner's.
             String sub = "id " + route.id() + "  |  start tile " + route.startTile() + "  |  " + route.size() + " steps  |  "
                     + (alliance == Alliance.RED ? "red" : "blue") + " ink  |  first tip: " + firstTipText();
             w.element("text", sub, "id", "subtitle", "x", "24", "y", "45", "font-size", n(fitFontPx(sub, 12.0)), "fill", MUTED_TEXT);
-            // ink swatch so the colour is explained once
             w.empty("rect", "x", "24", "y", "52", "width", "40", "height", "4", "fill", ink);
         }
-
-        // ---- floor, tiles, border ---------------------------------------------------------------
 
         private void floor() {
             w.open("g", "id", "field");
@@ -334,7 +281,6 @@ public final class RouteSvgRenderer {
             double yMin = BioBuzzConstants.Auto.RENDER_ALLIANCE_AREA_Y_MIN_IN;
             double yMax = BioBuzzConstants.Auto.RENDER_ALLIANCE_AREA_Y_MAX_IN;
             double size = f.model().size();
-            // faint ALLIANCE AREAs outside the walls (only the first part of their 54 in depth is shown)
             w.empty("rect", "class", "alliance-area", "data-alliance", "RED", "x", n(sx(-shown)), "y", n(sy(yMax)), "width",
                     n(len(shown)), "height", n(len(yMax - yMin)), "fill", "url(#area-red)");
             w.empty("rect", "class", "alliance-area", "data-alliance", "BLUE", "x", n(sx(size)), "y", n(sy(yMax)), "width",
@@ -342,8 +288,7 @@ public final class RouteSvgRenderer {
             areaLabel("RED ALLIANCE AREA", sx(-shown / 2.0), sy((yMin + yMax) / 2.0), BioBuzzConstants.Auto.RENDER_INK_RED);
             areaLabel("BLUE ALLIANCE AREA", sx(size + shown / 2.0), sy((yMin + yMax) / 2.0), BioBuzzConstants.Auto.RENDER_INK_BLUE);
 
-            // The tiles are laid with a 23.5 in pitch and the two outer rows and columns run to the walls (see TileGrid), so every
-            // tile is drawn between its own two seams, not as a 24 in square.
+            // tile pitch is 23.5 in and the outer tiles run to the walls (see TileGrid): draw each tile between its own seams
             for (int col = 0; col < TileGrid.count(); col++) {
                 for (int row = 0; row < TileGrid.count(); row++) {
                     boolean light = (col + row) % 2 == 0;
@@ -353,15 +298,14 @@ public final class RouteSvgRenderer {
                             light ? BioBuzzConstants.Auto.RENDER_TILE_LIGHT : BioBuzzConstants.Auto.RENDER_TILE_DARK);
                 }
             }
-            // the opponent half of the field, off limits to the robot center in AUTO (G402)
+            // the opponent half of the field: off limits to the robot center in AUTO (G402)
             Rect own = f.ownHalf();
             double ox = own.minX < 1.0 ? f.model().center() : 0.0;
             w.empty("rect", "id", "opponent-side", "x", n(sx(ox)), "y", n(sy(size)), "width", n(len(size / 2.0)), "height",
                     n(len(size)), "fill", "url(#opponent-hatch)");
             w.empty("line", "id", "side-line", "x1", n(sx(f.model().center())), "y1", n(sy(0)), "x2", n(sx(f.model().center())),
                     "y2", n(sy(size)), "stroke", MUTED_TEXT, "stroke-width", "1", "stroke-dasharray", "6 4");
-            // The label reads upward beside the center line, on the opponent side, in the strip between the
-            // HIVE keep-out and the rear wall, where no FLOWER, cell or legal route is.
+            // label beside the center line on the opponent side, in the empty strip between the HIVE keep-out and the rear wall
             double labelX = sx(f.model().center()) + (alliance == Alliance.RED ? 12.0 : -3.0);
             double labelY = sy((f.hiveKeepOut().maxY + size) / 2.0);
             String opponent = "opponent side in AUTO (G402)";
@@ -369,7 +313,6 @@ public final class RouteSvgRenderer {
                     "fill", MUTED_TEXT, "text-anchor", "middle", "transform", "rotate(-90 " + n(labelX) + " " + n(labelY) + ")");
             double half = textWidth(opponent, 9.0) / 2.0;
             labelBoxes.add(new double[] {labelX - 10.0, labelY - half, labelX + 3.0, labelY + half});   // route labels keep clear of it
-            // tile labels: columns A-F along the bottom, rows 1-6 along the left
             for (int col = 0; col < TileGrid.count(); col++) {
                 w.element("text", String.valueOf((char) ('A' + col)), "class", "tile-label", "x", n(sx(TileGrid.centerX(col))), "y",
                         n(yBottom + 16), "font-size", "13", "font-weight", "bold", "text-anchor", "middle", "fill", MUTED_TEXT);
@@ -388,8 +331,6 @@ public final class RouteSvgRenderer {
                     "transform", "rotate(-90 " + n(cx) + " " + n(cy) + ")");
         }
 
-        // ---- HIVE, FLOWERS, GARDENS, LOADING ZONES ----------------------------------------------
-
         private void structures() {
             w.open("g", "id", "structures");
             Rect frame = f.hiveFrame();
@@ -400,8 +341,7 @@ public final class RouteSvgRenderer {
             w.empty("rect", "id", "hive-keepout", "x", n(sx(keep.minX)), "y", n(sy(keep.maxY)), "width", n(len(keep.maxX - keep.minX)),
                     "height", n(len(keep.maxY - keep.minY)), "fill", "none", "stroke", FRAME_STROKE, "stroke-width", "1",
                     "stroke-dasharray", "2 3");
-            // the exact solid below the robot: the two foot bars and the four leg stubs; the open lane between them is where a leg that
-            // says allowUnderHive may drive
+            // The solid part under the HIVE: two foot bars and four leg stubs; the open lane is where allowUnderHive may drive.
             w.open("g", "id", "hive-solid");
             for (ConvexPolygon piece : f.model().hiveSolid().pieces()) {
                 StringBuilder pts = new StringBuilder();
@@ -437,7 +377,7 @@ public final class RouteSvgRenderer {
             w.close("g");
         }
 
-        /** One HIVE: its DOWN cell (dashed) and its UP cell (filled) at match start, with tag ID ranges. */
+        /** One HIVE: its DOWN cell (dashed) and UP cell (filled) at match start, with tag ID ranges. */
         private void hive(Alliance h) {
             Side up = f.model().initialUpSide(h);
             String color = inkOf(h);
@@ -455,7 +395,6 @@ public final class RouteSvgRenderer {
                     double lipY = side == Side.AUDIENCE ? plan.minY : plan.maxY;
                     w.empty("line", "class", "cell-opening", "x1", n(sx(plan.minX)), "y1", n(sy(lipY)), "x2", n(sx(plan.maxX)), "y2",
                             n(sy(lipY)), "stroke", color, "stroke-width", "5");
-                    // the aim point at the center of the opening
                     w.empty("circle", "class", "aim-point", "cx", n(sx(cell.originX)), "cy", n(sy(cell.originY)), "r", "3.5", "fill",
                             "#ffffff", "stroke", color, "stroke-width", "1.5");
                 } else {
@@ -468,8 +407,7 @@ public final class RouteSvgRenderer {
                 w.element("text", (isUp ? "UP " : "DOWN ") + tags, "x", n(sx((plan.minX + plan.maxX) / 2.0)), "y", n(sy(labelY) + 3.5),
                         "font-size", "9.5", "font-weight", "bold", "fill", color, "text-anchor", "middle");
                 if (!isUp && comesUpForTheRoute(h, side)) {
-                    // The picture shows the state at the START of the match, so a route that shoots into this cell after a tip would look like it launches into a
-                    // DOWN cell (a G417 violation). The cue says that this is the cell that comes up with the tip.
+                    // at match start this cell is DOWN; the cue says it comes up with the tip (else the route looks like a G417 violation)
                     w.element("text", "UP after the tip", "class", "cell-cue", "x", n(sx((plan.minX + plan.maxX) / 2.0)), "y", n(sy(labelY) + 17.0),
                             "font-size", n(fontPx), "font-weight", "bold", "fill", color, "text-anchor", "middle");
                 }
@@ -478,10 +416,7 @@ public final class RouteSvgRenderer {
             w.close("g");
         }
 
-        /**
-         * True if the route fires, while this cell is UP, at a cell that is DOWN when the match starts: the cell that comes up with a tip (the partner's, or the
-         * route's own). Only the route's own alliance has such a cell.
-         */
+        /** True if the route fires, while this cell is UP, at a cell that is DOWN at match start. Only the route's own alliance has one. */
         private boolean comesUpForTheRoute(Alliance h, Side side) {
             if (h != alliance) {
                 return false;
@@ -502,7 +437,6 @@ public final class RouteSvgRenderer {
                     n(len(plate.maxY - plate.minY)), "fill", FLOWER_FILL, "stroke", FLOWER_STROKE, "stroke-width", "1.5");
             w.empty("circle", "cx", n(sx(c.x)), "cy", n(sy(c.y)), "r", n(len(1.4)), "fill", POLLEN_FILL, "stroke", POLLEN_STROKE,
                     "stroke-width", "1");
-            // label on the field side of the plate
             double size = f.model().size();
             double lx = c.x;
             double ly = c.y;
@@ -558,14 +492,7 @@ public final class RouteSvgRenderer {
             w.close("g");
         }
 
-        // ---- the legal start stretches (rule G304) ---------------------------------------------------
-
-        /**
-         * The legal start stretches for the heading this route starts with, tinted along the own walls: a thin strip hugging each wall, from where along the wall
-         * the robot's position may start to where it may end. The strip is drawn under the route, so the start footprint of the route lies on top. Each strip is a
-         * {@code rect.start-band} with the wall and the stretch (inches along the wall: x for the audience and rear walls, y for the side wall) in {@code data-wall},
-         * {@code data-from} and {@code data-to}.
-         */
+        /** Legal start stretches (G304): one {@code rect.start-band} per own wall (inches in {@code data-from}, {@code data-to}). */
         private void startBands() {
             double heading = route.startPose().headingDegrees();
             double thickness = BioBuzzConstants.Auto.RENDER_START_BAND_THICKNESS_IN;
@@ -574,7 +501,6 @@ public final class RouteSvgRenderer {
             w.element("title", "Where a robot facing " + n(heading) + " degrees may be set up (rule G304): the tinted stretches of the own walls. The gaps are the FLOWERS, the LOADING ZONE,"
                     + " the corners and the center line.");
             for (StartPoseSearch.Interval in : StartPoseSearch.legalIntervals(alliance, heading)) {
-                // the strip as a box in field inches: along the wall from..to, thickness deep into the field
                 Rect box;
                 switch (in.wall) {
                     case RED:
@@ -596,8 +522,6 @@ public final class RouteSvgRenderer {
             w.element("text", "tinted: where this start may stand (G304)", "class", "start-band-label", "x", n(x0), "y", n(yTop - 6), "font-size", "9", "fill", MUTED_TEXT);
             w.close("g");
         }
-
-        // ---- the route --------------------------------------------------------------------------
 
         private void route() {
             w.open("g", "id", "route", "data-ink", ink, "data-alliance", alliance.name(), "data-route", route.id());
@@ -637,10 +561,7 @@ public final class RouteSvgRenderer {
             w.close("g");
         }
 
-        /**
-         * The tooltip of a step. The notes of a route are written in RED words (audience wall, left corridor, red wall, tile B1), so the BLUE picture
-         * leaves them out rather than print words that describe the other half of the field: the gallery shows them with the key for reading them as BLUE.
-         */
+        /** The tooltip of a step. Route notes are written in RED words, so the BLUE picture leaves them out. */
         private String stepTitle(RouteAnalysis.StepInfo info) {
             boolean note = alliance == Alliance.RED && !info.step.note().isEmpty();
             return "step " + (info.index + 1) + ": " + info.step.describe() + String.format(Locale.ROOT, " (t = %.1f to %.1f s)",
@@ -684,7 +605,7 @@ public final class RouteSvgRenderer {
             return d.toString();
         }
 
-        /** An arrowhead on the path at arc length s, pointing in the direction of travel. */
+        /** An arrowhead on the path at arc length {@code arc} (inches), pointing the way of travel. */
         private void arrowAt(DrivePath path, double arc) {
             double ahead = Math.min(path.length(), arc + 0.5);
             double behind = Math.max(0.0, arc - 0.5);
@@ -700,7 +621,7 @@ public final class RouteSvgRenderer {
             arrowhead(sx(p.x), sy(p.y), dx / norm, dy / norm, 10.0, ink, "arrowhead");
         }
 
-        /** A filled triangle whose tip is at (px, py) and which points along the pixel direction (ux, uy). */
+        /** A filled triangle with its tip at (px, py), pointing along the pixel direction (ux, uy). */
         private void arrowhead(double px, double py, double ux, double uy, double size, String fill, String cls) {
             double bx = px - ux * size;
             double by = py - uy * size;
@@ -726,9 +647,7 @@ public final class RouteSvgRenderer {
             w.close("g");
         }
 
-        // ---- robot footprints -------------------------------------------------------------------
-
-        /** True if the validator found an ERROR at this step: the robot drawn there breaks a rule and is drawn in the warning colour. */
+        /** True if the validator found an ERROR at this step (the robot there is drawn in the warning colour). */
         private boolean broken(RouteAnalysis.StepInfo info) {
             for (Issue i : issues) {
                 if (i.stepIndex == info.index && i.isError()) {
@@ -739,12 +658,8 @@ public final class RouteSvgRenderer {
         }
 
         /**
-         * The robot to scale, in two tones: the whole PERIMETER as a faint outline, the CHASSIS (the body) in the ink tone and
-         * the two flat intake WHEELS as dark discs at the front corners; the FRONT edge (wheel tips) is marked in the front
-         * colour and the BACK edge in the back colour. {@code pressing} (or null) is the wheel that presses a FLOWER: it is
-         * ringed in the front colour. The small ringed dot is the robot's center of rotation (see {@link #poseMarker}), drawn at its true
-         * place inside the outline: the outline is NOT centered on it. A footprint that {@code broken} a rule (an ERROR at its
-         * step) gets an amber outline.
+         * The robot to scale: PERIMETER, CHASSIS body, intake WHEELS, FRONT and BACK edges. {@code pressing} (or null) = the FLOWER wheel.
+         * The ringed dot is the center of rotation ({@link #poseMarker}), NOT the outline center. {@code broken} (an ERROR) is amber.
          */
         private void footprint(Pose2 pose, double fillOpacity, boolean dashed, boolean broken, IntakeWheel pressing) {
             Footprint fp = Footprint.of(pose);
@@ -757,11 +672,7 @@ public final class RouteSvgRenderer {
             poseMarker(pose);
         }
 
-        /**
-         * The robot's POSITION, its center of rotation, as a small ringed dot with a cross: the point every pose of the route
-         * refers to and the point the robot spins about. It is drawn where it really is inside the outline, which is NOT the
-         * middle of it: the front edge (the wheel tips) is farther from it than the back edge.
-         */
+        /** The robot's POSITION: its center of rotation (ringed dot with a cross), not the middle of the outline. */
         private void poseMarker(Pose2 pose) {
             double cx = sx(pose.x);
             double cy = sy(pose.y);
@@ -773,7 +684,7 @@ public final class RouteSvgRenderer {
             w.close("g");
         }
 
-        /** The front edge (the wheel tips) in the front colour and the back edge (the shooter) in the back colour. */
+        /** Front edge (wheel tips) in the front colour, back edge (shooter) in the back colour. */
         private void frontAndBackEdges(Footprint fp) {
             w.empty("line", "class", "front-edge", "x1", n(sx(fp.corner(0).x)), "y1", n(sy(fp.corner(0).y)), "x2", n(sx(fp.corner(3).x)),
                     "y2", n(sy(fp.corner(3).y)), "stroke", BioBuzzConstants.Auto.RENDER_FRONT_COLOR, "stroke-width", "4.5");
@@ -803,7 +714,6 @@ public final class RouteSvgRenderer {
             w.open("g", "id", "start-footprint", "class", "footprint start", "data-step", "1");
             w.element("title", stepTitle(info));
             footprint(p, 0.14, false, broken(info), null);
-            // heading arrow from the center out past the front edge
             double dirX = Math.cos(p.heading);
             double dirY = -Math.sin(p.heading);
             double cx = sx(p.x);
@@ -823,7 +733,7 @@ public final class RouteSvgRenderer {
             FlowerPress press = info.press;
             w.open("g", "class", "intake", "data-step", Integer.toString(info.index + 1), "data-source", in.source().name());
             w.element("title", stepTitle(info) + (press == null ? "" : " - " + info.pickupText() + " (" + info.choice.reason() + ")"));
-            // a FLOWER pick-up is drawn where the wiggle starts: the robot off center, one wheel beside the ball; the pushed pose is drawn beside it
+            // a FLOWER pick-up is drawn where the wiggle starts; the pushed pose is drawn beside it
             Pose2 shown = press != null ? press.start : in.robotPose();
             if (shown != null) {
                 footprint(shown, 0.07, true, broken(info), press == null ? null : press.wheel);
@@ -837,10 +747,8 @@ public final class RouteSvgRenderer {
         }
 
         /**
-         * The wiggle of a FLOWER pick-up. The robot at the START of the swing is drawn as for any step; here come the other three things: the PUSHED pose (the
-         * same robot turned toward the ball, drawn as a faint second outline), a CURVED ARROW along the circle the pressing wheel travels on while the robot
-         * turns about its pose point (from the wheel at the start to the wheel pushed against the ball), and a small label {@code wiggle xN} (N cycles). The
-         * straight final approach to the start pose and the straight retreat are drawn as short arrows as before.
+         * The wiggle of a FLOWER pick-up: adds the PUSHED pose (faint outline), a CURVED ARROW along the pressing wheel's circle
+         * and a label {@code wiggle xN} (N cycles).
          */
         private void wiggle(RouteAnalysis.StepInfo info, FlowerPress press) {
             Point2 from = Footprint.wheelCenter(press.lineUp, press.wheel);
@@ -852,7 +760,6 @@ public final class RouteSvgRenderer {
             w.element("title", "wiggle: the " + press.wheel + " flat wheel waits beside the bottom POLLEN of FLOWER " + (press.flower + 1) + ", the robot turns "
                     + String.format(Locale.ROOT, "%.1f", Math.abs(press.turnDeg())) + " deg on the spot toward it and back " + press.cycles
                     + " time" + (press.cycles == 1 ? "" : "s") + ", then backs straight out " + String.format(Locale.ROOT, "%.0f", press.retreatLengthIn) + " in");
-            // the pushed pose: a faint second outline of the whole robot turned by the derived angle, its body and the two wheels
             Footprint pushed = Footprint.of(press.pushed);
             w.empty("polygon", "class", "pushed-outline", "points", points(pushed), "fill", ink, "fill-opacity", "0.05", "stroke", ink, "stroke-width", "1.2",
                     "stroke-opacity", "0.55", "stroke-dasharray", "3 3", "stroke-linejoin", "round");
@@ -865,15 +772,14 @@ public final class RouteSvgRenderer {
                         "r", n(len(BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN / 2.0)), "fill", WHEEL_FILL, "fill-opacity", "0.35", "stroke",
                         presses ? BioBuzzConstants.Auto.RENDER_FRONT_COLOR : WHEEL_FILL, "stroke-width", presses ? "1.8" : "0.6", "stroke-opacity", "0.8");
             }
-            // the curved arrow: the pressing wheel's middle travels on a circle about the pose point, radius = the lever arm
+            // curved arrow: the pressing wheel's middle travels on a circle about the pose point, radius = the lever arm
             double lever = press.leverArmIn();
             double r = len(lever);
-            boolean counterClockwise = press.turnRad() > 0.0;      // seen from above; the picture keeps up as up, so the sense is the same on screen
+            boolean counterClockwise = press.turnRad() > 0.0;      // seen from above (the same sense on screen)
             if (Math.abs(press.turnRad()) > 1e-6 && r > 1.0) {
                 w.empty("path", "class", "wiggle-arc", "d", "M " + n(sx(wheel0.x)) + " " + n(sy(wheel0.y)) + " A " + n(r) + " " + n(r) + " 0 0 "
                                 + (counterClockwise ? "0" : "1") + " " + n(sx(wheel1.x)) + " " + n(sy(wheel1.y)),
                         "fill", "none", "stroke", ink, "stroke-width", "2.6", "stroke-linecap", "round");
-                // the arrowhead follows the arc: it points along the direction the wheel is moving when it arrives
                 Pose2 nearEnd = new Pose2(press.start.x, press.start.y, press.start.heading + press.turnRad() * 0.9);
                 Point2 before = Footprint.wheelCenter(nearEnd, press.wheel);
                 double dx = sx(wheel1.x) - sx(before.x);
@@ -883,7 +789,6 @@ public final class RouteSvgRenderer {
                     arrowhead(sx(wheel1.x), sy(wheel1.y), dx / norm, dy / norm, 8.0, ink, "arrowhead");
                 }
             }
-            // the straight final approach (from the line-up pose to the start of the wiggle) and the straight retreat
             double ux = sx(wheel0.x) - sx(from.x);
             double uy = sy(wheel0.y) - sy(from.y);
             double norm = Math.hypot(ux, uy);
@@ -900,7 +805,6 @@ public final class RouteSvgRenderer {
                         "y2", n(sy(press.retreat.y) - ry / rn * 5.0), "stroke", ink, "stroke-width", "2", "stroke-dasharray", "2 4", "stroke-linecap", "round");
                 arrowhead(sx(press.retreat.x), sy(press.retreat.y), rx / rn, ry / rn, 7.0, ink, "arrowhead");
             }
-            // the small label next to the pushed wheel: how many cycles
             double[] at = placeLabel("wiggle x" + press.cycles, fontPx - 1.0, sx(wheel1.x), sy(wheel1.y));
             w.element("text", "wiggle x" + press.cycles, "class", "wiggle-label", "x", n(at[0]), "y", n(at[1]), "font-size", n(fontPx - 1.0), "font-weight", "bold",
                     "fill", ink, "text-anchor", at[2] == 0 ? "start" : at[2] == 1 ? "middle" : "end", "stroke", "#ffffff", "stroke-width", "3",
@@ -938,12 +842,12 @@ public final class RouteSvgRenderer {
             finalOutline("park-outline", info, ((Step.Park) info.step).pose());
         }
 
-        /** The robot's last pose when the route ends on a DRIVE, so that LEAVE can be judged by eye. */
+        /** The robot's last pose when the route ends on a DRIVE, so LEAVE can be judged by eye. */
         private void endOutline(RouteAnalysis.StepInfo info) {
             finalOutline("end-outline", info, info.to);
         }
 
-        /** The final footprint of the route: a bold dashed outline (PARK: inside the LOADING ZONE) with the front and back edges. */
+        /** The final footprint: a bold dashed outline (PARK: inside the LOADING ZONE) with the front and back edges. */
         private void finalOutline(String cls, RouteAnalysis.StepInfo info, Pose2 p) {
             Footprint fp = Footprint.of(p);
             boolean broken = broken(info);
@@ -958,8 +862,6 @@ public final class RouteSvgRenderer {
             poseMarker(p);
             w.close("g");
         }
-
-        // ---- badges, labels, issue marks --------------------------------------------------------
 
         /** Where a step's number circle wants to sit: on its leg, or at its pose. */
         private double[] badgeAnchor(RouteAnalysis.StepInfo info) {
@@ -976,7 +878,7 @@ public final class RouteSvgRenderer {
             return new double[] {sx(info.to.x), sy(info.to.y)};
         }
 
-        /** The first free spot around the wanted one, so that badges of steps at the same place fan out. */
+        /** The first free spot around the wanted one, so badges of steps at the same place fan out. */
         private double[] placeBadge(double[] want) {
             double minGap = badgeR * 2 + 1.5;
             for (int ring = 0; ring < 6; ring++) {
@@ -1127,7 +1029,6 @@ public final class RouteSvgRenderer {
                             ? "WAIT FOR TIP (give up at " + n(((Step.WaitForTip) step).giveUpSec()) + " s)"
                             : "WAIT " + n(((Step.Wait) step).seconds()) + " s";
                     double[] pos = placeLabel(text, fontPx, p[0], p[1]);
-                    // a small clock in front of the text
                     double cx = pos[2] == 2 ? pos[0] - textWidth(text, fontPx) - 9 : pos[2] == 1 ? pos[0] - textWidth(text, fontPx) / 2 - 9 : pos[0] - 9;
                     double cy = pos[1] - 4;
                     w.open("g", "class", "clock");
@@ -1184,8 +1085,6 @@ public final class RouteSvgRenderer {
             w.close("g");
         }
 
-        // ---- legend and footer ------------------------------------------------------------------
-
         private void legend() {
             w.open("g", "id", "legend");
             double y1 = legendTop;
@@ -1226,12 +1125,11 @@ public final class RouteSvgRenderer {
                     w.element("text", "1", "x", n(x + 12), "y", n(y + 3.5), "font-size", "10", "font-weight", "bold", "text-anchor", "middle", "fill", col);
                     break;
                 case "robot":
-                    // the outline, the body in the ink tone and the two flat wheels at the front (the right-hand end)
                     w.empty("rect", "x", n(x), "y", n(y - 6), "width", "24", "height", "12", "fill", ink, "fill-opacity", "0.14", "stroke", ink, "stroke-width", "1.4");
                     w.empty("rect", "x", n(x), "y", n(y - 6), "width", "19", "height", "12", "fill", ink, "fill-opacity", CHASSIS_OPACITY);
                     w.empty("circle", "cx", n(x + 20.5), "cy", n(y - 3.5), "r", "2.6", "fill", WHEEL_FILL);
                     w.empty("circle", "cx", n(x + 20.5), "cy", n(y + 3.5), "r", "2.6", "fill", WHEEL_FILL);
-                    // the ringed dot is the center of rotation, a little nearer the back than the middle
+                    // ringed dot = center of rotation, a little nearer the back than the middle
                     w.empty("circle", "cx", n(x + 11), "cy", n(y), "r", "2.2", "fill", "#ffffff", "stroke", ink, "stroke-width", "1.2");
                     break;
                 case "front":
@@ -1264,7 +1162,6 @@ public final class RouteSvgRenderer {
                             "stroke-width", "1.4", "stroke-dasharray", "5 3");
                     break;
                 case "issue":
-                    // the amber triangle (the same amber outlines a robot that breaks a rule)
                     w.empty("polygon", "points", n(x + 12) + "," + n(y - 8) + " " + n(x + 20) + "," + n(y + 6) + " " + n(x + 4) + "," + n(y + 6), "fill", WARN_COLOR);
                     w.element("text", "!", "x", n(x + 12), "y", n(y + 4.6), "font-size", "10", "font-weight", "bold", "text-anchor", "middle", "fill", "#222222");
                     break;
@@ -1289,7 +1186,7 @@ public final class RouteSvgRenderer {
             String line2 = "POLLEN: hold " + BioBuzzConstants.Auto.PRELOAD_POLLEN + " at start, +" + a.pollenGained() + " taken, -"
                     + a.pollenShot() + " fired, " + a.pollenEnd() + " at the end (balance " + signed(a.pollenBalance()) + ")   |   Validator: "
                     + (errors + warns == 0 ? "no findings" : errors + " ERROR, " + warns + " WARN")
-                    // the partner's assumed tip is shown, but it is never part of our points
+                    // the partner's assumed tip is shown, but never part of our points
                     + (a.partnerTips() > 0 ? "   |   Partner tip +" + a.partnerTipPoints() + " (not ours)" : "");
             w.element("text", line2, "id", "footer-pollen", "x", "24", "y", n(y + 16), "font-size", n(fitFontPx(line2, 12.0)), "fill",
                     errors > 0 ? ERROR_COLOR : BioBuzzConstants.Auto.RENDER_TEXT_COLOR);
@@ -1314,8 +1211,6 @@ public final class RouteSvgRenderer {
             }
             w.close("g");
         }
-
-        // ---- text helpers -----------------------------------------------------------------------
 
         private static String sec(double v) {
             return String.format(Locale.ROOT, "%.1f s", v);

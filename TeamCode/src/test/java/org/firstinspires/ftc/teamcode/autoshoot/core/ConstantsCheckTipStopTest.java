@@ -9,11 +9,8 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * {@link ConstantsCheck#checkTipStop}: the numbers that decide whether the spare POLLEN of a volley is kept or spent (the ball flight, the feeder's stop
- * latency and the time between POLLEN) must make sense. The shipped ones pass; a flight or a time between POLLEN that is not positive, or a negative
- * latency, is an error (a latency of 0 is allowed: a feeder that stops at once).
- *
- * <p>How it works: no robot. The check takes the numbers as parameters.
+ * Tests {@link ConstantsCheck#checkTipStop}: the numbers that decide if the spare POLLEN of a volley is kept or spent (ball flight, feeder
+ * stop latency, time between POLLEN). A flight or time that is not positive, or a negative latency, is an error; a latency of 0 is allowed.
  */
 public class ConstantsCheckTipStopTest {
 
@@ -34,7 +31,7 @@ public class ConstantsCheckTipStopTest {
         }
     }
 
-    /** Situation: a flight of 0, a time between POLLEN of 0 or a negative latency. Expected: an ERROR that names the constants. */
+    /** Situation: a flight of 0, a time between POLLEN of 0 or a negative latency. Expected: an ERROR naming the constants. */
     @Test
     public void numbersThatCannotBeRightAreErrors() {
         ConstantsCheck.Report noFlight = check(0.0, 0.85, 0.9);

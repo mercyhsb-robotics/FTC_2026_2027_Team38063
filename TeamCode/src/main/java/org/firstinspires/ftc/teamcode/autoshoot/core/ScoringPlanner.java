@@ -6,89 +6,29 @@ import java.util.List;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * Finds the closest feasible place to shoot into a given UP cell from the robot's current pose.
- *
- * <p>A candidate shooting pose has its ball exit on the side the opening faces, inside a cone around
- * the opening's centre line, at a range inside the measured shot-table band, with the shooter (the
- * robot's back) pointed straight at the aim point. A candidate is feasible if the robot's footprint at
- * that pose is inside the field and clear of the HIVE frame and the FLOWERS, and a route to it exists that the
- * whole robot can drive without touching a wall or an obstacle. Among the feasible candidates the cheapest (travel +
- * turning + small preferences) wins.
- *
- * <p>Where it sits in the data flow: when the driver holds the shoot button, the PLAN state of
- * {@link AutoShootController} calls {@link #solve} with the robot's pose (from odometry) and the cell the
- * {@link HiveTracker} says is UP. The answer is a {@link Solution}: the pose to drive to and the route. The
- * controller later also calls {@link #standingPoseFree} to check small camera nudges stay legal. The planner is
- * built once at INIT from the {@link FieldModel} and a {@link Config}.
- *
- * <p>Vocabulary used below:
- * <ul>
- *   <li><b>Aim point</b>: the center of the cell's opening ({@link CellSpec#originX}, {@link CellSpec#originY}).</li>
- *   <li><b>Ball exit</b>: where the POLLEN leaves the shooter, a fixed spot behind the robot's center.</li>
- *   <li><b>Range</b>: horizontal distance from the ball exit to the aim point, in inches. The shot table only has
- *       flywheel speeds for a band of ranges, so only those are searched.</li>
- *   <li><b>Cone</b> and <b>azimuth</b>: the opening is a 20 in wide slot, so it looks narrower the farther you
- *       stand to the side. The robot may stand anywhere inside a fan (cone) around the line that runs straight out
- *       from the opening. Azimuth is the angle around the aim point from that line, in degrees, counter-clockwise
- *       positive; 0 is dead in front of the opening.</li>
- *   <li><b>Footprint</b>: the robot's rectangle on the floor. <b>Keep-out</b>: a box the robot must not touch.
- *       <b>Margin</b>: extra empty space kept around a keep-out, beyond the robot's own size.</li>
- *   <li><b>Cost</b>: one number that lets the search compare candidates. It is measured in "inches of driving":
- *       real driving distance plus small penalties for turning, for a range away from the preferred one, and for
- *       standing off the center line. The lowest cost wins.</li>
- * </ul>
- *
- * <p>How it searches: a plain brute-force grid. For every range from the lower to the upper end of the band (in
- * steps) and every azimuth in the cone (in steps) it builds one candidate pose, throws it away if the robot would
- * not fit or cannot get there, and keeps the cheapest survivor. That is only a few hundred candidates, which is
- * fast enough to do when the button is pressed.
- *
- * <p><b>Why the route is checked as a rectangle, not a point.</b> The road to a candidate is first found for a single
- * dot, the robot's center of rotation ({@link PathPlanner}); a dot has no corners, so that road keeps the dot only the
- * robot's smallest half-size (8.03 in) from a wall. But the robot is a 17.8 in rectangle that is not centered on that
- * point, and it TURNS while it drives (see {@link HeadingProfile}), and a rectangle that is turned needs more room:
- * facing the wall front-first it needs 9.77 in from its center to the wall, and turned 45 degrees about 13.2 in because a
- * corner leads (see {@link RobotShape#reachTowardIn}). A robot that starts against a wall facing the wrong way and turns on its way
- * to the shooting spot can therefore push a corner through the wall, although the dot never goes near it and the
- * standing pose at the end is fine. So every candidate's road is walked with the real rotated rectangle
- * ({@link RouteSweep}) against the four walls, the HIVE frame and the FLOWER plates. A road that fails is repaired,
- * cheapest fix first:
- * <ol>
- *   <li>turn only where there is room: keep the starting heading while the robot is still close to the wall, do the
- *       whole turn on the stretch of the road where the robot could spin on the spot, and be finished before the road
- *       gets close to a wall again;</li>
- *   <li>a detour: drive straight out to open floor, turn on the way across, and come back in (a bend is added to the
- *       trip if the turn needs a longer road to stay gentle enough for the robot to follow);</li>
- *   <li>if neither is safe the candidate is thrown away exactly like a pose that is blocked. If every candidate is
- *       thrown away the answer is {@link Status#NO_FEASIBLE_POSE} and the controller stops instead of driving.</li>
- * </ol>
- * The repaired turn window travels in the {@link Solution} so the drive follows exactly what was checked.
- *
- * <p>Frame: Pedro field frame, inches and radians (0 = +x, counter-clockwise positive).
+ * Finds the closest feasible pose to shoot into a given UP cell: shooter (robot back) aimed at the opening, in a cone, in table range.
+ * It must fit the field, clear the HIVE and FLOWERS, and be drivable. Cheapest (inches driven) wins, else {@link Status#NO_FEASIBLE_POSE}.
  */
 public final class ScoringPlanner {
 
     /**
-     * Everything the planner needs that is not field geometry. The fields are public so unit tests can change
-     * them; the robot uses {@link #fromConstants}. Lengths are inches, angles degrees unless the name says otherwise.
+     * Planner settings that are not field geometry; public so tests can change them. Lengths are inches, angles degrees
+     * unless the name says otherwise.
      */
     public static final class Config {
-        /** Ball exit position relative to the robot's rotation center: forward (negative = toward the back). */
+        /** Ball exit position forward of the rotation center, in inches (negative = toward the back). */
         public double launchForwardIn;
-        /** Ball exit position relative to the rotation center: sideways, positive = robot's left. */
+        /** Ball exit position sideways of the rotation center, in inches (positive = robot's left). */
         public double launchLeftIn;
-        /**
-         * Where the robot's edges lie around its center of rotation (front, rear, left, right; see {@link RobotShape}).
-         * The perimeter is NOT centered on the center of rotation, so the planner never uses half the length or the width.
-         */
+        /** Where the robot's edges lie around its center of rotation (see {@link RobotShape}). Never use half the length or width. */
         public RobotShape robot;
         /** Extra clearance kept around the HIVE frame and FLOWERS beyond the robot's own size. */
         public double keepOutMarginIn;
         /** How close the robot's edge may come to a perimeter wall (0 = touching). */
         public double wallClearanceIn;
-        /** Shortest range the search tries (the shot table's shortest row plus a safety margin). */
+        /** Shortest range the search tries (the shortest shot-table row plus a safety margin). */
         public double rangeMinIn;
-        /** Longest range the search tries (the shot table's longest row minus a safety margin). */
+        /** Longest range the search tries (the longest shot-table row minus a safety margin). */
         public double rangeMaxIn;
         /** The range preferred when several poses are about equally good. */
         public double preferredRangeIn;
@@ -104,14 +44,13 @@ public final class ScoringPlanner {
         public double rangeCostPerIn;
         /** Cost of standing off the opening's center line, in inches of driving per degree of azimuth. */
         public double azimuthCostPerDeg;
-        /** The route check looks at the robot at least every this many inches of driving (see {@link RouteSweep}). */
+        /** The route check samples at least every this many inches of driving (see {@link RouteSweep}). */
         public double sweepStepIn;
-        /** ... and at least every this many degrees of turning. */
+        /** The route check also samples at least every this many degrees of turning. */
         public double sweepStepDeg;
         /**
-         * True if the planner may drive UNDER the HIVE, along the lane between its foot bars (default {@code AutoShoot.ALLOW_UNDER_HIVE}, false).
-         * Only the exact solid (foot bars and leg stubs) is then an obstacle, and a trip whose lane route cannot be driven safely falls back to
-         * the way around the whole frame.
+         * True if the planner may drive UNDER the HIVE, between its foot bars ({@code AutoShoot.ALLOW_UNDER_HIVE}, default false).
+         * If the lane route is not safe, it goes around the whole frame.
          */
         public boolean allowUnderHive;
         /** The route check forgives this many inches of squeeze, for rounding. */
@@ -128,9 +67,8 @@ public final class ScoringPlanner {
         public double detourAngleStepDeg;
 
         /**
-         * The configuration the robot runs with, from {@link BioBuzzConstants} and the shot table. The usable range
-         * band is the table's range shrunk by {@code RANGE_MARGIN_IN} at each end, so the planner never picks a
-         * pose right at the edge of what has been measured.
+         * The configuration the robot runs with. The range band is the shot table's range shrunk by
+         * {@code RANGE_MARGIN_IN} at each end.
          */
         public static Config fromConstants(ShotTable table) {
             Config c = new Config();
@@ -174,10 +112,7 @@ public final class ScoringPlanner {
         public final Status status;
         /** The cell this answer is for. */
         public final CellSpec cell;
-        /**
-         * Where to put the robot's rotation center and which way to face (field inches / radians). The ball exit
-         * is then at the chosen range and azimuth and the shooter points at the aim point. Null if not OK.
-         */
+        /** Where to put the robot's rotation center and which way to face (field inches, radians). Null if not OK. */
         public final Pose2 pose;
         /** Distance from the ball exit to the aim point at that pose, in inches. */
         public final double rangeIn;
@@ -190,9 +125,8 @@ public final class ScoringPlanner {
         /** Points to drive through, ending at pose.x, pose.y (the start is not included). Each is {x, y} in inches. */
         public final List<double[]> waypoints;
         /**
-         * How the robot must turn along the route (see {@link HeadingProfile}): keep the heading it has now for this
-         * many inches of the route before turning. 0 means "start turning at once", which is the ordinary rule. The
-         * route was checked against the walls with exactly this turn, so the drive has to use it.
+         * Keep the heading it has now for this many inches of the route before turning (0 = turn at once). The route was checked
+         * with exactly this turn, so the drive has to use it.
          */
         public final double turnHoldIn;
         /** Be finished turning to the final heading this many inches before the route ends (0 = turn right up to the end). */
@@ -226,39 +160,35 @@ public final class ScoringPlanner {
 
     private final FieldModel field;
     private final Config cfg;
-    // Route finder for DRIVING (robot treated as a point, so its keep-outs are grown by the robot's size).
+    // Route finder for DRIVING (the robot is a point, so keep-outs are grown by its size).
     private final PathPlanner travel;
-    // The same with the whole HIVE footprint as one obstacle, used when the lane under the HIVE is allowed but a trip through it cannot be
-    // driven safely; null when the lane is not allowed (then `travel` already goes around).
+    // Same, with the whole HIVE footprint as one obstacle; used when a trip through the lane cannot be driven safely.
+    // Null when the lane is not allowed.
     private final PathPlanner travelAround;
-    // Keep-outs for STANDING (the real footprint box is tested, so they are only grown by the margin).
+    // Keep-outs for STANDING (the real footprint box is tested, so only the margin is added).
     private final List<Rect> standingObstacles = new ArrayList<Rect>();
-    // Where the robot's footprint may be when standing: the field shrunk by the wall clearance only.
+    // Where the footprint may be when standing: the field shrunk by the wall clearance.
     private final Rect standingBounds;
-    // The wall-safety check of a whole route: the real rotated footprint against the walls, HIVE frame and FLOWERS.
+    // Wall-safety check of a whole route with the real rotated footprint.
     private final RouteSweep sweep;
-    // Route finder used when a route has to detour: the robot's center may only be where it can turn freely (the
-    // field shrunk by its full reach, not just half its width).
+    // Route finder for detours: the center may only be where the robot can turn freely (field shrunk by its full reach).
     private final PathPlanner safeTravel;
     private final Rect turnSafeBounds;
 
-    /** Builds the planner once; the two "inflate" blocks below prepare the driving and standing keep-outs. */
+    /** Builds the planner once. */
     public ScoringPlanner(FieldModel field, Config cfg) {
         this.field = field;
         this.cfg = cfg;
 
-        // The route check comes first because it knows the robot's REACH: the distance from the center of rotation to
-        // the farthest corner (the "circumscribed radius", the smallest circle that holds the whole robot whatever way
-        // it faces: 13.2 in for the real robot). Taking it from the same Footprint the check uses means the planner and
-        // the check cannot disagree about how big the robot is. nearestEdge is the SMALLEST distance from the center of
-        // rotation to any edge of the perimeter (the rear, 8.03 in): the closest the center can ever be to a wall.
+        // The route check comes first because it knows the robot's REACH (radius of the smallest circle that holds the robot: 13.2 in).
+        // nearestEdge = smallest distance from the center of rotation to any edge (the rear, 8.03 in).
         RouteSweep.Settings settings = new RouteSweep.Settings();
         settings.stepIn = cfg.sweepStepIn;
         settings.stepDeg = cfg.sweepStepDeg;
         settings.toleranceIn = cfg.sweepToleranceIn;
         settings.minStepIn = cfg.sweepMinStepIn;
-        // With the lane allowed the HIVE is the exact solid (foot bars and leg stubs, as polygons) and the check keeps the margin from those; the
-        // planners below can only use boxes, so they get the boxes around the pieces (a little bigger than the pieces: safe, never looser).
+        // With the lane allowed the HIVE is the exact solid (polygons); the planners below only take boxes, so they get
+        // the boxes around the pieces (a bit bigger: safe).
         List<Rect> hardBoxes = field.hardObstacles(cfg.allowUnderHive);
         sweep = cfg.allowUnderHive
                 ? new RouteSweep(field.fieldRect(), cfg.wallClearanceIn, field.flowerKeepOuts(), field.hardPolygons(), cfg.keepOutMarginIn,
@@ -267,13 +197,9 @@ public final class ScoringPlanner {
         double halfDiag = sweep.reachIn();
         double nearestEdge = cfg.robot.smallestExtentIn();
 
-        // Driving: the robot is a point; obstacles grow by its circumscribed radius (it may rotate while
-        // it drives) and the field shrinks by its smallest edge distance. (Using the smallest distance for the walls
-        // lets every pose that sits flush against a wall stay reachable, whichever edge touches it: the audience-wall
-        // shot has the FRONT on the wall, so its center is 9.77 in out, and a robot standing with its back to a wall
-        // has its center 8.03 in out. The cost is that a route planned this way can squeeze a robot that faces a longer
-        // edge, or a TURNING robot, against a wall; that is what the route check and the repairs below are for. The
-        // standing poses are checked with the real rectangle, which knows which edge faces the wall.)
+        // Driving: the robot is a point. Obstacles grow by its reach (it may turn while driving); the field shrinks by its
+        // smallest edge distance so every pose flush against a wall stays reachable. The route check and repairs below
+        // catch squeezes; standing poses use the real rectangle.
         List<Rect> inflated = new ArrayList<Rect>();
         for (Rect o : hardBoxes) {
             inflated.add(o.inflate(halfDiag + cfg.keepOutMarginIn));
@@ -306,11 +232,11 @@ public final class ScoringPlanner {
     }
 
     /**
-     * True if the robot, standing at this pose, is inside the field and clear of the fixed obstacles. Used to
-     * test one candidate pose, and by the controller before it accepts a camera nudge of the hold pose.
+     * True if the robot, standing at this pose, is inside the field and clear of the fixed obstacles. Also used before
+     * the controller accepts a camera nudge.
      */
     public boolean standingPoseFree(Pose2 pose) {
-        // The real perimeter at this pose (not centered on the pose point), as the box that just holds it.
+        // The real perimeter at this pose, as the box that just holds it.
         Rect box = ShotGeometry.footprint(pose, cfg.robot);
         // Inside the field (shrunk by the wall clearance)?
         if (box.minX < standingBounds.minX || box.maxX > standingBounds.maxX
@@ -334,11 +260,10 @@ public final class ScoringPlanner {
      */
     public Solution solve(Pose2 robot, CellSpec cell) {
         Solution best = null;
-        // How many cone steps fit on each side of the center line (the 1e-9 forgives floating-point rounding).
+        // Cone steps on each side of the center line (1e-9 forgives rounding).
         int coneSteps = (int) Math.floor(cfg.coneHalfAngleDeg / cfg.coneStepDeg + 1e-9);
         for (double r = cfg.rangeMinIn; r <= cfg.rangeMaxIn + 1e-9; r += cfg.rangeStepIn) {
-            // Azimuth order 0, -step, +step, -2 step, +2 step ...: a strict "cheaper" test then keeps the
-            // earliest candidate (smallest range, then most central) on ties, which makes the result deterministic.
+            // Azimuth order 0, -step, +step, -2 step ...: a strict "cheaper" test keeps the earliest candidate on ties (deterministic).
             best = better(best, evaluate(robot, cell, r, 0.0, best));
             for (int k = 1; k <= coneSteps; k++) {
                 double az = Math.toRadians(cfg.coneStepDeg * k);
@@ -353,7 +278,7 @@ public final class ScoringPlanner {
         return best;
     }
 
-    /** Keeps whichever of the two is cheaper; a candidate must win by more than a hair (1e-9) to replace the best. */
+    /** Keeps the cheaper of the two; a candidate must win by more than 1e-9 to replace the best. */
     private static Solution better(Solution best, Solution candidate) {
         if (candidate != null && (best == null || candidate.cost < best.cost - 1e-9)) {
             return candidate;
@@ -366,24 +291,22 @@ public final class ScoringPlanner {
      *
      * @param rangeIn    horizontal distance from the ball exit to the aim point, in inches
      * @param azimuthRad angle around the aim point from the opening's center line, radians, counter-clockwise positive
-     * @param best       the cheapest feasible answer found so far (or null); a candidate that cannot beat it is not
-     *                   worth the (slower) wall-safety check and is dropped at once
+     * @param best       cheapest feasible answer so far (or null); a candidate that cannot beat it is dropped before the
+     *                   slower wall check
      */
     private Solution evaluate(Pose2 robot, CellSpec cell, double rangeIn, double azimuthRad, Solution best) {
-        // 1. Where would the ball exit be? Start at the aim point and step "range" out along the direction
-        //    the opening faces, swung sideways by the azimuth.
+        // Ball exit: start at the aim point and step "range" out along the opening direction, swung sideways by the azimuth.
         double dir = cell.facingHeading + azimuthRad;
         double lx = cell.originX + rangeIn * Math.cos(dir);
         double ly = cell.originY + rangeIn * Math.sin(dir);
-        // 2. Which pose of the robot's center and heading puts the exit there, with the back pointing at the aim point?
+        // Robot pose that puts the exit there with the back pointing at the aim point.
         Pose2 pose = ShotGeometry.poseForLaunchPoint(lx, ly, cell.originX, cell.originY,
                 cfg.launchForwardIn, cfg.launchLeftIn);
-        // 3. Reject poses where the robot would not fit (walls, HIVE frame, FLOWERS) ...
+        // Reject poses where the robot would not fit (walls, HIVE frame, FLOWERS) ...
         if (!standingPoseFree(pose)) {
             return null;
         }
-        // ... or that it cannot drive to. With the lane under the HIVE allowed the shortest way may go through it; if that way cannot be
-        // driven safely (the robot cannot turn in the lane) the way around the whole frame is tried next.
+        // ... or cannot drive to. If the lane under the HIVE cannot be driven safely, try the way around the whole frame.
         Solution viaLane = evaluateRoute(travel, robot, cell, pose, rangeIn, azimuthRad, best);
         if (viaLane != null || travelAround == null) {
             return viaLane;
@@ -391,14 +314,14 @@ public final class ScoringPlanner {
         return evaluateRoute(travelAround, robot, cell, pose, rangeIn, azimuthRad, best);
     }
 
-    /** Plans and scores the way to one candidate pose with the given route finder; null if there is none or it is not safe. */
+    /** Plans and scores the way to one candidate pose; null if there is none or it is not safe. */
     private Solution evaluateRoute(PathPlanner planner, Pose2 robot, CellSpec cell, Pose2 pose, double rangeIn, double azimuthRad,
                                    Solution best) {
         List<double[]> waypoints = planner.plan(robot.x, robot.y, pose.x, pose.y);
         if (waypoints == null) {
             return null;
         }
-        // 4. Score it: driving distance, plus small penalties (see the Config cost fields) that break near-ties.
+        // Score: driving distance plus small penalties (see the Config cost fields).
         double travelIn = PathPlanner.length(robot.x, robot.y, waypoints);
         double turnDeg = Math.toDegrees(Angles.distance(robot.heading, pose.heading));
         double azDeg = Math.toDegrees(Math.abs(azimuthRad));
@@ -406,12 +329,12 @@ public final class ScoringPlanner {
                 + cfg.rangeCostPerIn * Math.abs(rangeIn - cfg.preferredRangeIn)
                 + cfg.azimuthCostPerDeg * azDeg;
         double cost = travelIn + extraCost;
-        // Cannot beat the answer we already have (by more than the tie hair that "better" uses): no need to check it.
+        // Cannot beat the best answer so far: skip the wall check.
         if (best != null && cost >= best.cost - 1e-9) {
             return null;
         }
-        // 5. The route so far treats the robot as a dot. Check the real turning rectangle along the whole route, and
-        //    repair the route if it fails; if no repair is safe the candidate is dropped like any blocked pose.
+        // The route so far treats the robot as a dot: check the real turning rectangle along the route and repair it if needed.
+        // If no repair is safe, drop the candidate.
         SafeRoute safe = makeSafe(robot, pose, waypoints);
         if (safe == null) {
             return null;
@@ -439,16 +362,8 @@ public final class ScoringPlanner {
     }
 
     /**
-     * Turns the dot route into a route the real robot can drive without touching a wall or an obstacle, or returns null
-     * if none is found. It tries, in order, the cheapest fix that works:
-     * <ol>
-     *   <li>The route as it is, with the ordinary rule (turn evenly over the whole way). Most routes pass.</li>
-     *   <li>The same route, but turning only where there is room: keep the starting heading while the robot is still
-     *       close to a wall, turn where the robot is far enough from everything that it could spin on the spot, and
-     *       arrive already facing the final way.</li>
-     *   <li>A detour: first move to the nearest spot with room to turn, turn on the way across, and move in to the
-     *       pose at the end.</li>
-     * </ol>
+     * Turns the dot route into one the real robot can drive without touching a wall or obstacle; null if none.
+     * Tries: (1) the route as it is, (2) turn only where there is room, (3) a detour to where the robot can turn.
      */
     private SafeRoute makeSafe(Pose2 robot, Pose2 pose, List<double[]> route) {
         if (sweep.isSafe(HeadingProfile.build(robot, route, pose.heading))) {
@@ -462,20 +377,18 @@ public final class ScoringPlanner {
     }
 
     /**
-     * Repair 2: keep the route, but give the turn a window. The route is walked in {@code sweepStepIn} steps and each
-     * step marked "free" if the robot could face any way there (see {@link RouteSweep#anyHeadingIsSafeAt}). The turn is
-     * then done inside a run of free steps, longest run first, and checked; the first run that works wins. A run that
-     * is too short for the turn (more than {@code maxTurnDegPerIn} degrees per inch) is skipped.
+     * Repair 2: keep the route but do the turn inside a run of "free" steps (the robot could face any way there; see
+     * {@link RouteSweep#anyHeadingIsSafeAt}), longest run first. A run too short for {@code maxTurnDegPerIn} is skipped.
      */
     private SafeRoute turnWhereThereIsRoom(Pose2 robot, Pose2 pose, List<double[]> route) {
         double turnDeg = Math.toDegrees(Angles.distance(robot.heading, pose.heading));
         HeadingProfile plain = HeadingProfile.build(robot, route, pose.heading);
-        // No turn to hide (or no route): choosing when to turn cannot help.
+        // No turn to hide (or no route): nothing to gain.
         if (turnDeg <= 1e-9 || plain.isEmpty()) {
             return null;
         }
         double length = plain.length();
-        // Walk the route and collect the runs of free steps as {from, to} distances.
+        // Collect the runs of free steps as {from, to} distances.
         List<double[]> runs = new ArrayList<double[]>();
         double runFrom = Double.NaN;
         double lastFree = Double.NaN;
@@ -496,7 +409,7 @@ public final class ScoringPlanner {
         if (!Double.isNaN(runFrom)) {
             runs.add(new double[]{runFrom, lastFree});
         }
-        // Try the longest run first (the longest run turns the robot most gently).
+        // Longest run first (it turns the robot most gently).
         while (!runs.isEmpty()) {
             int longest = 0;
             for (int i = 1; i < runs.size(); i++) {
@@ -514,17 +427,14 @@ public final class ScoringPlanner {
     }
 
     /**
-     * Checks one turn window on a route. The robot keeps its heading for {@code holdIn} inches, then turns, and the turn
-     * must be finished {@code turnSettleIn} inches before {@code freeEndIn}, the distance at which the robot's free
-     * stretch ends (the extra inches let the real robot's heading catch up with the planned one while it is still far
-     * from the wall). Returns null if there is no room for the turn, if the turn would be faster than
-     * {@code maxTurnDegPerIn}, or if the route then fails the wall check.
+     * Checks one turn window: keep the heading for {@code holdIn} inches, then turn, finishing {@code turnSettleIn} inches before
+     * {@code freeEndIn}. Null if there is no room, the turn is faster than {@code maxTurnDegPerIn}, or the wall check fails.
      */
     private SafeRoute tryWindow(Pose2 robot, Pose2 pose, List<double[]> route, double holdIn, double freeEndIn,
                                 double turnDeg) {
         HeadingProfile plain = HeadingProfile.build(robot, route, pose.heading);
         if (turnDeg <= 1e-9) {
-            // Nothing to turn: the heading is the same everywhere, so only the route itself needs checking.
+            // Nothing to turn: only the route needs checking.
             return sweep.isSafe(plain) ? new SafeRoute(route, 0.0, 0.0) : null;
         }
         double turnEndIn = freeEndIn - cfg.turnSettleIn;
@@ -533,7 +443,7 @@ public final class ScoringPlanner {
         }
         double settleIn = plain.length() - turnEndIn;
         HeadingProfile windowed = HeadingProfile.build(robot, route, pose.heading, holdIn, settleIn);
-        // The robot cannot turn faster than it can spin, so a window that squeezes the turn too hard is no use.
+        // A window that squeezes the turn faster than the robot can spin is no use.
         if (windowed.maxTurnRateDegPerIn() > cfg.maxTurnDegPerIn) {
             return null;
         }
@@ -541,11 +451,8 @@ public final class ScoringPlanner {
     }
 
     /**
-     * Repair 3: a detour. Walk straight to the nearest spot where the robot may face any way (the field shrunk by the
-     * robot's full reach), find a route from there to the matching spot near the pose that avoids the keep-outs
-     * grown by the same reach, turn on the way, and finish with a straight move in to the pose. The turn window is the
-     * middle stretch, where there is room by construction. If that stretch is too short for a turn that is gentle
-     * enough, a bend is added to make it longer (see {@link #lengthened}).
+     * Repair 3: a detour. Go straight to the nearest spot with room to turn, route to the matching spot near the pose (keep-outs
+     * grown by the full reach), turn on the way, then move in. A short middle stretch gets a bend ({@link #lengthened}).
      */
     private SafeRoute detourToWhereTheRobotCanTurn(Pose2 robot, Pose2 pose) {
         double[] leaveAt = nearestTurnSafePoint(robot.x, robot.y);
@@ -555,9 +462,8 @@ public final class ScoringPlanner {
             return null;
         }
         double turnDeg = Math.toDegrees(Angles.distance(robot.heading, pose.heading));
-        // Room the turn needs: the turn at the fastest allowed rate, plus the settle distance after it, plus one
-        // short-leg limit at each end of the turn (HeadingProfile moves a turn edge that falls that close to a corner of
-        // the route onto the corner, which can shorten the turn by that much).
+        // Room needed: the turn at the fastest allowed rate, plus the settle distance, plus one short-leg limit at each end
+        // (HeadingProfile may move a turn edge onto a nearby corner).
         double needIn = turnDeg / cfg.maxTurnDegPerIn + cfg.turnSettleIn + 2.0 * cfg.minLegIn;
         double haveIn = PathPlanner.length(leaveAt[0], leaveAt[1], middle);
         if (haveIn < needIn) {
@@ -571,7 +477,7 @@ public final class ScoringPlanner {
         route.addAll(middle);
         double[] last = route.get(route.size() - 1);
         if (Math.hypot(pose.x - last[0], pose.y - last[1]) > 1e-9) {
-            // (Skipped when the pose is itself a place with room to turn: the route already ends on it.)
+            // Skipped when the route already ends on the pose.
             route.add(new double[]{pose.x, pose.y});
         }
         double holdIn = Math.hypot(leaveAt[0] - robot.x, leaveAt[1] - robot.y);
@@ -581,27 +487,18 @@ public final class ScoringPlanner {
     }
 
     /**
-     * Makes the route {@code from -> middle} about {@code extraIn} inches longer by putting one bend into its longest
-     * straight leg (two sides of a triangle are longer than the third). It is used when a robot pressed against a wall
-     * has to turn a long way but the two places with room to turn are close together, so a gentle turn needs a longer
-     * trip.
+     * Makes the route {@code from -> middle} about {@code extraIn} inches longer with one bend in its longest leg (for a robot pressed
+     * against a wall that must turn). The bend point is the allowed one closest to the field center (away from the wall).
      *
-     * <p>Which bend: the leg from A to B becomes A to P to B. The points P for which the trip has exactly the length
-     * wanted (|AP| + |PB| = |AB| + extra) lie on an ellipse around A and B (an "ellipse" is a squashed circle; when A
-     * and B are the same point it is a plain circle). The planner tries points around it, one every
-     * {@code detourAngleStepDeg} degrees, throws away those that are outside the area where the robot may turn freely or
-     * whose two new legs hit a keep-out, and keeps the one closest to the middle of the field, which is away from the
-     * wall the robot is leaning on.
-     *
-     * @param from    where the route starts (a place with room to turn)
-     * @param middle  the rest of the route after {@code from}
-     * @return the new rest of the route (it has one more point), or null if no bend fits
+     * @param from   where the route starts (a place with room to turn)
+     * @param middle the rest of the route after {@code from}
+     * @return the new rest of the route (one more point), or null if no bend fits
      */
     private List<double[]> lengthened(double[] from, List<double[]> middle, double extraIn) {
         List<double[]> pts = new ArrayList<double[]>();
         pts.add(from);
         pts.addAll(middle);
-        // The longest leg is the one most likely to have room for a bend.
+        // The longest leg is the most likely to have room for a bend.
         int leg = 0;
         double longest = -1.0;
         for (int i = 0; i + 1 < pts.size(); i++) {
@@ -614,8 +511,7 @@ public final class ScoringPlanner {
         double[] a = pts.get(leg);
         double[] b = pts.get(leg + 1);
         double chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        // The ellipse: centered on the middle of the leg, long axis along the leg (any direction when the leg has no
-        // length), half-length halfSide along it and "minor" across it.
+        // The ellipse: centered on the middle of the leg, long axis along the leg, half-length halfSide, "minor" across it.
         double ux = chord > 1e-9 ? (b[0] - a[0]) / chord : 1.0;
         double uy = chord > 1e-9 ? (b[1] - a[1]) / chord : 0.0;
         double midX = 0.5 * (a[0] + b[0]);
@@ -652,18 +548,18 @@ public final class ScoringPlanner {
         return out;
     }
 
-    /** The closest point to (x, y) inside the area where the robot's center leaves room to turn (see turnSafeBounds). */
+    /** The closest point to (x, y) inside the area where the robot's center has room to turn (turnSafeBounds). */
     private double[] nearestTurnSafePoint(double x, double y) {
         return new double[]{Math.max(turnSafeBounds.minX, Math.min(turnSafeBounds.maxX, x)),
                 Math.max(turnSafeBounds.minY, Math.min(turnSafeBounds.maxY, y))};
     }
 
     /**
-     * A wall-checked road to a pose that is not a shooting pose (the park assist uses it). It carries the same three things as a
-     * {@link Solution}: the points to drive through, and the turn window the road was checked with, which the drive has to use.
+     * A wall-checked road to any pose (used by the park assist): points to drive through plus the turn window it was
+     * checked with.
      */
     public static final class Route {
-        /** Points to drive through, ending at the target position (the start is not included). Each is {x, y} in inches. */
+        /** Points to drive through, ending at the target (the start is not included). Each is {x, y} in inches. */
         public final List<double[]> waypoints;
         /** Length of the road from where the robot was, in inches. */
         public final double travelIn;
@@ -681,9 +577,7 @@ public final class ScoringPlanner {
     }
 
     /**
-     * The same safe road {@link #solve} drives to a shooting pose, but to ANY pose: the cheapest road around the HIVE frame and the
-     * FLOWERS that the whole turning robot can drive without touching a wall or an obstacle, repaired the same ways (turn only where
-     * there is room, or a detour). It is the one place the park assist gets its roads, so it can never use a looser check than shooting.
+     * The same safe road {@link #solve} uses, but to ANY pose (the park assist uses it, so it never checks less than shooting).
      *
      * @param robot  where the robot is now
      * @param target where it should end (position and heading)
@@ -713,12 +607,10 @@ public final class ScoringPlanner {
         return new Route(safe.waypoints, PathPlanner.length(robot.x, robot.y, safe.waypoints), safe.holdIn, safe.settleIn);
     }
 
-    /** The field model this planner was built with. */
     public FieldModel field() {
         return field;
     }
 
-    /** The configuration this planner was built with. */
     public Config config() {
         return cfg;
     }

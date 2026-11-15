@@ -8,49 +8,18 @@ import static org.junit.Assert.fail;
 import org.junit.Test;
 
 /**
- * Checks the shooter's decision logic, without a real flywheel: {@link ShotTable} (which flywheel speed to use for a
- * given distance), {@link Debounce} and {@link FlywheelReady} (is the flywheel 'at speed' yet?), and
- * {@link ShotCounter} (did a ball just leave?).
- *
- * <p>How it works: plain unit tests with no robot. The first groups call one small class with hand-made numbers. The
- * ShotCounter group uses a tiny simulated flywheel, {@code playVolley} below, that spins up, then gets knocked down by
- * each ball, stepped 10 ms at a time. The real FlywheelReady and ShotCounter classes watch that fake speed exactly as
- * they would watch the real encoder.
- *
- * <p>Run it with {@code ./gradlew :TeamCode:testDebugUnitTest} (add {@code --tests "*ShooterLogicTest"} to run only
- * this class).
- *
- * <p>Words used in this file:
- * <ul>
- *   <li><b>tps (ticks per second):</b> the flywheel's speed unit. The motor encoder counts 'ticks' as it turns, so
- *       ticks per second is its speed. The robot's manual launch speed is about 1200 tps.</li>
- *   <li><b>Range:</b> the horizontal distance in inches from the ball exit to the HIVE cell's aim point.</li>
- *   <li><b>Window:</b> the allowed band of speeds around the target in which the flywheel counts as 'at
- *       speed'.</li>
- *   <li><b>Debounce:</b> ignoring flicker. The output only changes after the input has stayed changed for a set
- *       time, so one noisy reading cannot flip it. Here switching on is slow and switching off is fast (a simple kind
- *       of hysteresis: the on and off rules differ on purpose).</li>
- *   <li><b>Dip:</b> the sudden drop in flywheel speed when a ball is squeezed through it. Counting dips is how the
- *       robot counts shots.</li>
- *   <li><b>Refractory time:</b> a short quiet period after a counted shot, during which no new shot is
- *       counted.</li>
- *   <li><b>Tolerance / EPS (epsilon):</b> how far two decimal numbers may differ and still count as equal, to allow
- *       for rounding. Here one billionth.</li>
- * </ul>
+ * Tests the shooter logic: {@link ShotTable} (speed for a range), {@link Debounce} (ignores flicker), {@link FlywheelReady} (at speed?),
+ * {@link ShotCounter} (counts a ball when the speed dips). tps = flywheel ticks/s; range = distance (in) from ball exit to aim point.
  */
 public class ShooterLogicTest {
-    /** Allowed rounding error when comparing two decimal numbers: one billionth. */
+    /** Allowed rounding error when comparing decimals. */
     private static final double EPS = 1e-9;
 
     // ---------------------------------------------------------------- ShotTable
 
     /**
-     * Situation: a table with rows 30 in -> 1000 tps, 40 in -> 1200 tps and 50 in -> 1250 tps, asked for ranges below,
-     *     on, between and above its rows.
-     * Expected: exact speeds on the rows, a straight-line blend between them (35 in -> 1100, 45 in -> 1225), and the
-     *     nearest row's speed outside the table (10 in -> 1000, 500 in -> 1250).
-     * Why: the shooter looks its flywheel speed up in a measured table. Outside what was measured we must not
-     *     extrapolate to a made-up speed.
+     * Situation: rows 30 in -> 1000 tps, 40 in -> 1200 tps, 50 in -> 1250 tps; ranges below, on, between and above them.
+     * Expected: exact speed on a row, a straight-line blend between rows, the nearest row's speed outside (no extrapolation).
      */
     @Test
     public void tableInterpolatesLinearlyAndClampsOutsideItsRows() {
@@ -64,11 +33,8 @@ public class ShooterLogicTest {
     }
 
     /**
-     * Situation: a table that covers 30 to 50 in.
-     * Expected: inRange is true from 30 up to and including 50. With a 1.5 in margin the usable band shrinks to
-     *     31.5-48.5: 32 is in, 30.5 and 49 are out. minRange and maxRange report 30 and 50.
-     * Why: the planner keeps a margin so it never aims at the very edge of what was measured, and the controller
-     *     refuses to fire when the range is outside the table.
+     * Situation: a table covering 30 to 50 in, with a 1.5 in margin.
+     * Expected: inRange is true from 30 to 50; with the margin only 31.5-48.5 counts; minRange and maxRange report 30 and 50.
      */
     @Test
     public void tableRangeChecksUseTheMarginAtBothEnds() {
@@ -85,11 +51,8 @@ public class ShooterLogicTest {
     }
 
     /**
-     * Situation: tables that make no sense: empty, a repeated range, ranges that go down, a speed of 0, a negative
-     *     range, and a row with three numbers.
-     * Expected: each one is rejected with an IllegalArgumentException.
-     * Why: a typo in BioBuzzConstants.Shooter.SHOT_TABLE should fail loudly at INIT instead of sending the flywheel to
-     *     a nonsense speed.
+     * Situation: bad tables: empty, repeated range, ranges going down, speed 0, negative range, a row with three numbers.
+     * Expected: each throws IllegalArgumentException (a typo in SHOT_TABLE must fail loudly at INIT).
      */
     @Test
     public void tableRejectsBadRows() {
@@ -101,7 +64,7 @@ public class ShooterLogicTest {
         expectBad(new double[][]{{30, 1000, 5}});
     }
 
-    /** Fails the test unless building a ShotTable from these rows throws IllegalArgumentException. */
+    /** Fails unless building a ShotTable from these rows throws IllegalArgumentException. */
     private static void expectBad(double[][] rows) {
         try {
             new ShotTable(rows);
@@ -111,11 +74,7 @@ public class ShooterLogicTest {
         }
     }
 
-    /**
-     * Situation: the real SHOT_TABLE from BioBuzzConstants.
-     * Expected: it builds, has at least 2 rows, and its smallest range is below its largest.
-     * Why: interpolation needs two points. This is a quick guard against someone leaving a one-row table when retuning.
-     */
+    /** Situation: the real SHOT_TABLE. Expected: it builds, has at least 2 rows, and its smallest range is below its largest. */
     @Test
     public void theShippedConstantsFormAValidTable() {
         ShotTable t = ShotTable.fromConstants();
@@ -126,12 +85,8 @@ public class ShooterLogicTest {
     // ---------------------------------------------------------------- Debounce / FlywheelReady
 
     /**
-     * Situation: a Debounce that needs 0.10 s of 'true' to switch on and 0.03 s of 'false' to switch off, fed a noisy
-     *     on/off signal at the times shown.
-     * Expected: a glitch restarts the 'on' timer; it switches on only after an unbroken 0.10 s (exactly 0.10 s counts);
-     *     once on, a single 'false' sample does not switch it off, but 0.03 s of 'false' in a row does.
-     * Why: the shooter's 'at speed' flag must not flicker on one noisy speed reading, yet must drop quickly when a ball
-     *     slows the flywheel.
+     * Situation: Debounce needing 0.10 s of true to switch on and 0.03 s of false to switch off, fed a noisy signal.
+     * Expected: a glitch restarts the timer; 0.10 s unbroken turns on; once on, one false sample is ignored, 0.03 s of false turns off.
      */
     @Test
     public void debounceNeedsAContinuousRunInEitherDirection() {
@@ -149,17 +104,12 @@ public class ShooterLogicTest {
     }
 
     /**
-     * Situation: a FlywheelReady with a window of 5% below and 5% above the target plus 20 tps of slack, 0.10 s to rise
-     *     and 0.02 s to fall, a target of 1000 tps, updated every 0.02 s.
-     * Expected: the window is 930 to 1070 tps; speeds that only pass through the window during spin-up are not 'ready';
-     *     staying inside for 0.10 s is; a drop to 800 tps un-readies it after about 0.02 s.
-     * Why: the feeder may only run while the flywheel is truly at speed, and must stop quickly after a ball slows it.
-     *     The 20 tps slack covers encoder rounding noise.
+     * Situation: FlywheelReady with a window of 5% each side of the target plus 20 tps slack, target 1000 tps.
+     * Expected: window 930 to 1070 tps; passing through is not ready; staying 0.10 s is; a drop to 800 tps un-readies it in about 0.02 s.
      */
     @Test
     public void flywheelReadyUsesAWindowAndRisesSlowlyButFallsFast() {
         FlywheelReady r = new FlywheelReady(0.05, 0.05, 20, 0.10, 0.02);
-        // Window: 1000 x (1 - 0.05) - 20 = 930 tps at the bottom and 1000 x (1 + 0.05) + 20 = 1070 tps at the top.
         double target = 1000;
         assertEquals(930, r.lowerBound(target), EPS);
         assertEquals(1070, r.upperBound(target), EPS);
@@ -184,20 +134,11 @@ public class ShooterLogicTest {
     // ---------------------------------------------------------------- ShotCounter
 
     /**
-     * Plays a four-ball volley through the real ready/counter pair and returns what the counter saw.
+     * Runs a scripted fake flywheel (spin-up to 1200 tps, first ball at 1.5 s, then one every 0.45 s) through the real FlywheelReady and ShotCounter.
      *
-     * <p>A tiny scripted simulation of a flywheel: each 10 ms step the fake flywheel speed {@code v} moves 8% of the
-     * way to the 1200 tps target (spin-up). The first ball arrives at 1.5 s and the others every 0.45 s; a ball knocks
-     * the speed down at once to {@code target x (1 - dip depth)}. Then the real FlywheelReady and ShotCounter are
-     * updated with that speed, as the robot's loop does, for 600 steps (6 s). It is not 'closed-loop': the balls arrive
-     * on schedule whatever the logic decides (the full closed-loop simulation is in AutoShootSequenceTest).
-     *
-     * <p>It simplifies: the dip is instant and its recovery is the same smooth curve as the spin-up, and there is no
-     * motor or encoder noise unless a test asks for a small dip to stand in for it.
-     *
-     * @param dipDepthFrac one entry per ball: how deep its dip is as a fraction of the target (0.12 = 12% drop)
-     * @param feeding whether the feeder is running; the counter ignores dips while it is off
-     * @return the number of shots the counter counted
+     * @param dipDepthFrac one entry per ball: dip depth as a fraction of the target (0.12 = 12% drop)
+     * @param feeding whether the feeder runs (the counter ignores dips while it is off)
+     * @return the number of shots counted
      */
     private int playVolley(double[] dipDepthFrac, boolean feeding) {
         double target = 1200;
@@ -206,18 +147,17 @@ public class ShooterLogicTest {
         double dt = 0.01;
         double t = 0;
         double v = 0;
-        // The counter starts disarmed; it arms only after the flywheel has been at speed (so spin-up is never counted).
+        // Starts disarmed; arms only after the flywheel was at speed, so spin-up is never counted.
         counter.start(t);
         int ball = 0;
         double dipUntil = -1;
         double nextBallAt = 1.5;
         for (int step = 0; step < 600; step++) {
             t += dt;
-            // First-order spin-up toward the target.
             v += (target - v) * 0.08;
             if (ball < dipDepthFrac.length && t >= nextBallAt) {
                 v = target * (1.0 - dipDepthFrac[ball]);
-                // (dipUntil is set but never read: a leftover. The dip simply recovers through the spin-up line above.)
+                // The dip recovers through the spin-up line above.
                 dipUntil = t + 0.05;
                 ball++;
                 nextBallAt = t + 0.45;
@@ -229,10 +169,8 @@ public class ShooterLogicTest {
     }
 
     /**
-     * Situation: four balls fed 0.45 s apart, each knocking the flywheel down by 12% (a realistic dip), feeder on.
-     * Expected: the counter reports exactly 4 shots.
-     * Why: the shot count ends the volley (rule G407: at most 4 POLLEN). Counting a ball twice, or missing one, would
-     *     end it too early or too late.
+     * Situation: four balls 0.45 s apart, each dipping the flywheel 12%, feeder on.
+     * Expected: exactly 4 shots (G407: at most 4 POLLEN).
      */
     @Test
     public void fourRealisticBallDipsAreCountedExactlyOnce() {
@@ -240,11 +178,8 @@ public class ShooterLogicTest {
     }
 
     /**
-     * Situation: (a) no balls at all, just the flywheel spinning up with the feeder on; (b) two tiny wiggles of 2% and
-     *     3%.
-     * Expected: 0 shots both times.
-     * Why: spin-up and encoder noise change the speed but are not balls. A counted dip must be deeper than the dip
-     *     threshold, 1200 x 0.05 + 20 = 80 tps below the target, so 24 and 36 tps wiggles do not count.
+     * Situation: (a) no balls, only spin-up; (b) two small wiggles of 2% and 3%; feeder on.
+     * Expected: 0 shots both times (a counted dip must be deeper than 80 tps below the target).
      */
     @Test
     public void spinUpAndNoiseAreNeverCounted() {
@@ -254,8 +189,7 @@ public class ShooterLogicTest {
 
     /**
      * Situation: two big 15% dips while the feeder is NOT running.
-     * Expected: 0 shots.
-     * Why: only a feeder pushing a ball through can launch one, so any other speed change is not a shot.
+     * Expected: 0 shots (only the feeder launches balls).
      */
     @Test
     public void dipsWhileTheFeederIsOffAreIgnored() {
@@ -263,13 +197,8 @@ public class ShooterLogicTest {
     }
 
     /**
-     * Situation: a counter with a 0.50 s refractory time, a target of 1000 tps (dip threshold 1000 x 0.95 - 20 =
-     *     930 tps) and 'at speed' always true.
-     * Expected: 900 tps at 0.2 s counts as shot 1; a dip to 850 tps at 0.30 s, inside the quiet period, is ignored; the
-     *     counter re-arms once 0.50 s have passed (0.80 s) and a dip at 0.90 s is shot 2. The total is 2 and
-     *     secondsSinceLastShot is 0 right after a shot.
-     * Why: while the flywheel recovers its speed can wobble through the threshold more than once for the same ball. It
-     *     must still count once.
+     * Situation: a counter with a 0.50 s refractory time (quiet period after a shot), target 1000 tps, 'at speed' always true.
+     * Expected: a dip at 0.2 s is shot 1; a dip at 0.30 s is ignored; a dip at 0.90 s is shot 2. Total 2 (one ball counts once).
      */
     @Test
     public void aSecondDipInsideTheRefractoryWindowIsNotCounted() {

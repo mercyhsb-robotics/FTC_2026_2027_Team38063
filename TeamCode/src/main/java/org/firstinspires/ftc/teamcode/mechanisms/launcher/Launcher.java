@@ -10,47 +10,24 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * The launcher: one flywheel motor run in closed-loop velocity mode and one continuous-rotation
- * feeder servo that pushes POLLEN into it. All speeds, powers and the PIDF come from
- * {@link BioBuzzConstants.Shooter}.
- *
- * <p>The class only commands and measures; it never writes telemetry and never decides when to feed.
- * The auto-shoot controller (and the manual TeleOp buttons) make those decisions.
- *
- * <p><b>How the shooter works.</b> The shooter is at the BACK of the robot and fires out the back. The
- * <b>flywheel</b> is a wheel spun very fast; a POLLEN pushed against it is squeezed and thrown. The <b>feeder</b>
- * (also called the "windmill") is a continuous-rotation servo, a servo that spins like a motor
- * (power -1..1 sets speed and direction) instead of turning to a position. Running it pushes the next POLLEN into the
- * flywheel. The launch angle is fixed, so distance is controlled only by flywheel speed (see the shot table,
- * {@code BioBuzzConstants.Shooter.SHOT_TABLE}).
- *
- * <p><b>Units.</b> Flywheel speed is in encoder TICKS PER SECOND ("tps"). A tick is one count of the motor's
- * built-in encoder (a sensor that counts shaft rotation). With our 6000 rpm motor the top speed is about 2800 tps.
- * Positive speed means the motor's FORWARD direction; the code never reverses the flywheel.
- *
- * <p>Who uses it: {@code BioBuzzRobot} (TeleOp), the {@code RedAlliance_*} autonomous routines, the
- * {@code LauncherTest} and {@code ShooterTuner} diagnostics.
+ * The launcher: a flywheel (closed-loop speed in ticks/s, "tps", positive = FORWARD, max near 2800) and a feeder servo (power -1..1).
+ * It fires out the BACK. The angle is fixed, so flywheel speed sets the distance ({@code SHOT_TABLE}). It only commands and measures.
  */
 public class Launcher {
 
-    // The flywheel motor. DcMotorEx is the SDK motor type that also offers velocity (speed) control.
+    // The flywheel motor (DcMotorEx: the SDK motor type with velocity control).
     private DcMotorEx flywheel;
-    // The feeder servo. Positive power pushes a POLLEN toward the flywheel (BioBuzzConstants.Shooter.FEEDER_INVERTED
-    // flips this if the servo is mounted the other way).
+    // The feeder servo. Positive power pushes a POLLEN toward the flywheel (Shooter.FEEDER_INVERTED flips this).
     private CRServo feeder;
 
-    // The speed last commanded, in ticks per second (0 = flywheel off). Not the measured speed: see velocity().
+    // Last commanded flywheel speed, ticks per second (0 = off). Not the measured speed: see velocity().
     private double targetTps;
-    // The power last given to the feeder: positive = forward (toward the flywheel), negative = backward, 0 = stopped.
-    // Remembering the power (not just on/off) is what lets setFeederOn(true) turn a backward feeder around.
+    // Last feeder power: positive = toward the flywheel, negative = backward, 0 = stopped.
     private double feederPower;
-    // System.nanoTime() (nanoseconds) when targetTps last changed; used by secondsSinceTargetChange().
     private long targetSetAtNanos;
-    // True while the flywheel is being run BACKWARD by hand to clear a jam (see reverseFlywheel).
     private boolean flywheelReversing;
-    // True while the flywheel motor is in plain power mode (RUN_WITHOUT_ENCODER). That is how it is stopped: with zero power and
-    // BRAKE the motor is shorted and the flywheel stops fast instead of coasting. Speed control (RUN_USING_ENCODER) is switched
-    // back on the next time a forward speed is asked for.
+    // True while the flywheel motor is in plain power mode (RUN_WITHOUT_ENCODER), how it is stopped: zero power with BRAKE
+    // stops it fast. Speed control returns with the next forward speed request.
     private boolean openLoop;
 
     /** @param telemetry unused; kept so existing callers keep compiling. */
@@ -58,27 +35,22 @@ public class Launcher {
         init(hardwareMap);
     }
 
-    /**
-     * Finds the flywheel and feeder in the robot configuration (names in BioBuzzConstants.Hardware) and sets them up.
-     * Call once, from the OpMode's init(). Leaves both stopped.
-     */
+    /** Finds the flywheel and feeder (names in BioBuzzConstants.Hardware) and sets them up; leaves both stopped. Call once, from init(). */
     public void init(HardwareMap hardwareMap) {
         configure(hardwareMap.get(DcMotorEx.class, BioBuzzConstants.Hardware.FLYWHEEL),
                 hardwareMap.get(CRServo.class, BioBuzzConstants.Hardware.FEEDER));
     }
 
-    // The rest of init(), taking the two devices as arguments. Public so a unit test can pass pretend motors.
+    // The rest of init(). Public so a unit test can pass pretend motors.
     public void configure(DcMotorEx flywheelMotor, CRServo feederServo) {
         flywheel = flywheelMotor;
-        // RUN_USING_ENCODER: the motor controller uses the encoder to hold the speed we ask for (closed loop),
-        // which is what setVelocity() needs.
+        // RUN_USING_ENCODER: closed loop, the controller holds the speed we ask for (setVelocity() needs it).
         flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         // What the motor does when told to stop: BRAKE resists turning, FLOAT lets the flywheel coast down.
         flywheel.setZeroPowerBehavior(BioBuzzConstants.Shooter.FLYWHEEL_BRAKE_ON_STOP
                 ? DcMotor.ZeroPowerBehavior.BRAKE : DcMotor.ZeroPowerBehavior.FLOAT);
-        // PIDF is the speed controller inside the motor controller: P pushes harder the farther the speed is from the
-        // target, I corrects a steady error, D damps changes, and F is the base power that a given speed needs
-        // before the error terms add anything. (In the current constants I and D are 0.)
+        // PIDF = the motor's speed controller: P reacts to the error, I fixes a steady error, D damps changes,
+        // F is the base power a speed needs.
         if (BioBuzzConstants.Shooter.FLYWHEEL_APPLY_PIDF) {
             flywheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(
                     BioBuzzConstants.Shooter.FLYWHEEL_PIDF_P, BioBuzzConstants.Shooter.FLYWHEEL_PIDF_I,
@@ -86,8 +58,7 @@ public class Launcher {
         }
 
         feeder = feederServo;
-        // The direction is set ONCE; reversing is done with the sign of the power, so a command is never
-        // sent with the old direction.
+        // Direction is set ONCE; reversing uses the sign of the power.
         feeder.setDirection(BioBuzzConstants.Shooter.FEEDER_INVERTED
                 ? CRServo.Direction.REVERSE : CRServo.Direction.FORWARD);
         feeder.setPower(0.0);
@@ -101,14 +72,8 @@ public class Launcher {
     // ------------------------------------------------------------------------------------ flywheel
 
     /**
-     * Sets the flywheel speed in ticks per second; zero or less STOPS it (it never spins backward here). Only talks to the
-     * hub when the target changes, so it is safe to call every loop.
-     *
-     * <p><b>Stopping brakes the wheel.</b> A flywheel that is only "switched off" keeps spinning for seconds, and a loose
-     * POLLEN that touches it can be thrown out of the robot. So a zero target puts the motor in plain power mode at zero power
-     * with BRAKE (when {@code Shooter.FLYWHEEL_BRAKE_ON_STOP} is true, the shipped setting), which stops the wheel quickly.
-     * Asking for a forward speed again switches speed control back on, and also ends a slow reverse by hand (see reverseFlywheel):
-     * a forward speed request always wins here, and the caller (ManualMechanisms) decides the priorities between buttons.
+     * Sets the flywheel speed in ticks/s; zero or less STOPS it. Talks to the hub only when the target changes: safe every loop.
+     * Stopping BRAKES the wheel (if {@code Shooter.FLYWHEEL_BRAKE_ON_STOP}): a coasting flywheel can throw out a loose POLLEN.
      */
     public void setTargetVelocity(double tps) {
         double wanted = Math.max(0.0, tps);
@@ -118,20 +83,20 @@ public class Launcher {
         targetTps = wanted;
         targetSetAtNanos = System.nanoTime();
         if (wanted > 0.0) {
-            flywheelReversing = false;      // a forward speed ends any slow reverse
+            flywheelReversing = false;
             if (openLoop) {
                 flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
                 openLoop = false;
             }
-            // Closed-loop speed command: the motor controller works to hold this many ticks per second.
+            // Closed loop: hold this many ticks per second.
             flywheel.setVelocity(wanted);
         } else {
             stopFlywheelPower();
         }
     }
 
-    // Zero power in plain power mode: the motor brakes (or floats, if FLYWHEEL_BRAKE_ON_STOP is false) instead of holding a
-    // speed target. The power is set to zero before AND after the mode change so no old speed command is ever applied.
+    // Zero power in plain power mode: brakes (or floats, if FLYWHEEL_BRAKE_ON_STOP is false). Power is zeroed before AND
+    // after the mode change so no old speed command is applied.
     private void stopFlywheelPower() {
         flywheel.setPower(0.0);
         if (!openLoop) {
@@ -142,16 +107,13 @@ public class Launcher {
     }
 
     /**
-     * Runs the flywheel slowly BACKWARD (or stops that) to free a jammed POLLEN. While {@code on} is true the motor gets
-     * a small steady reverse power (BioBuzzConstants.Shooter.FLYWHEEL_UNJAM_POWER) with no speed control; the moment it
-     * is false the motor brakes to a stop and stays ready for the next shot (speed control comes back with the next speed
-     * request, which also ends the reverse). Safe to call every loop. Call it only when the flywheel is not being used to shoot.
+     * Runs the flywheel slowly BACKWARD (true) to free a jammed POLLEN, or brakes to a stop (false). Never while shooting.
+     * Power is {@code Shooter.FLYWHEEL_UNJAM_POWER}, no speed control. Safe to call every loop.
      */
     public void reverseFlywheel(boolean on) {
         if (on) {
             if (!flywheelReversing) {
-                // Forget any forward speed target, then leave speed-control mode: a speed controller would fight a
-                // plain reverse power.
+                // Forget the forward target and leave speed control: a speed controller would fight a plain reverse power.
                 targetTps = 0.0;
                 targetSetAtNanos = System.nanoTime();
                 stopFlywheelPower();
@@ -164,12 +126,12 @@ public class Launcher {
         }
     }
 
-    /** True while the flywheel is being run backward by hand (see reverseFlywheel). */
+    /** True while the flywheel is run backward by hand. */
     public boolean flywheelReversing() {
         return flywheelReversing;
     }
 
-    /** The last commanded flywheel speed in ticks per second (0 = stopped). For the measured speed use velocity(). */
+    /** Last commanded flywheel speed, ticks per second (0 = stopped). Measured speed: velocity(). */
     public double targetVelocity() {
         return targetTps;
     }
@@ -186,11 +148,7 @@ public class Launcher {
 
     // -------------------------------------------------------------------------------------- feeder
 
-    /**
-     * Runs the feeder forward at the configured power, or stops it. Does nothing if the feeder is already doing that
-     * (so it is safe to call every loop). A feeder that is running backward (feederReverse) is turned around to
-     * forward, or stopped, as asked.
-     */
+    /** Runs the feeder forward at the configured power, or stops it. Safe to call every loop. */
     public void setFeederOn(boolean on) {
         double wanted = on ? BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER : 0.0;
         if (wanted == feederPower) {
@@ -200,7 +158,7 @@ public class Launcher {
         feeder.setPower(wanted);
     }
 
-    /** Runs the feeder forward (pushing a POLLEN into the flywheel) at FEEDER_FORWARD_POWER, whatever it was doing. */
+    /** Runs the feeder forward (pushes a POLLEN into the flywheel) at FEEDER_FORWARD_POWER. */
     public void feederForward() {
         feederPower = BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER;
         feeder.setPower(feederPower);
@@ -218,26 +176,21 @@ public class Launcher {
         feeder.setPower(0.0);
     }
 
-    /** True if the feeder has been told to run (in either direction). */
+    /** True if the feeder has been told to run (either direction). */
     public boolean feederRunning() {
         return feederPower != 0.0;
     }
 
     // ------------------------------------------------------------------- simple (manual / autonomous) use
 
-    /**
-     * Spins the flywheel up to the given speed. Despite the name, the unit is TICKS PER SECOND, not rpm; it is the
-     * same as {@link #setTargetVelocity}. The old name is kept so existing callers (the autonomous routines and
-     * LauncherTest) keep compiling.
-     */
+    /** Same as {@link #setTargetVelocity}. Despite the name, the unit is TICKS PER SECOND, not rpm (old name kept for existing callers). */
     public void increaseRpm(long rpm) {
         setTargetVelocity(rpm);
     }
 
     /**
-     * Manual launch: with {@code true} the flywheel runs at the manual speed
-     * ({@code BioBuzzConstants.Shooter.MANUAL_TARGET_TPS}) and the feeder runs once it
-     * is fast enough (faster than {@code MANUAL_MIN_TPS}); with {@code false} both stop. Safe to call every loop.
+     * Manual launch: true = flywheel at {@code Shooter.MANUAL_TARGET_TPS} and the feeder runs once faster than {@code MANUAL_MIN_TPS};
+     * false = both stop. Safe to call every loop.
      */
     public void launch(boolean isLaunch) {
         if (isLaunch) {
@@ -250,11 +203,8 @@ public class Launcher {
     }
 
     /**
-     * True once the flywheel has reached the LOWER edge of its speed window for the current target (the target
-     * minus AT_SPEED_BELOW_FRAC, minus AT_SPEED_FLOOR_TPS); the upper edge is not checked, so a flywheel that is
-     * running fast also counts. Also true if it has been trying for longer than the spin-up timeout (so a routine
-     * waiting on this can never hang), and always true when the target is zero. The name says "rpm", but the unit is
-     * ticks per second.
+     * True once the flywheel reaches the LOWER edge of its speed window (target minus AT_SPEED_BELOW_FRAC and AT_SPEED_FLOOR_TPS).
+     * Also true after the spin-up timeout (a routine never hangs) and when the target is zero. Unit: ticks/s, despite the name.
      */
     public boolean isAtTargetRpm() {
         if (targetTps <= 0.0) {

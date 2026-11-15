@@ -24,74 +24,56 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.Step;
 
 /**
- * The closed-loop world for the route runner's tests: {@link ShootWorld} (the HIVE that tips, the camera that sees the real tags, the flywheel
- * and the balls, shared with the hold-to-shoot tests) driven by the REAL {@link RouteExecutor} instead of the shooting controller, plus what a
- * route needs on top of it:
- * <ul>
- *   <li>a robot that follows the runner's three kinds of drive command the way Pedro does: it HOLDs a pose (a pull toward it, the heading
- *       chasing the target heading), follows a list of WAYPOINTS by the {@link HeadingProfile} rule, and follows a DRIVE LEG
- *       ({@link DrivePath}) along its curve with the leg's own heading rule; the heading lags what it is told, the speed lags what it wants;</li>
- *   <li>the alliance PARTNER: it tips the HIVE at {@link #partnerTipAt} (never, if infinity), and the cell that comes up holds nothing;</li>
- *   <li>POLLEN sources: a flat intake wheel that is pressed on a FLOWER's bottom POLLEN while the intake runs takes one POLLEN per press (and
- *       needs a release before the next), the GARDEN gives one POLLEN every {@link #gardenSecPerPollen} seconds while the robot stands at it
- *       with the intake on. The number the robot holds can go above 4 here, so a test can SEE a runner that breaks G407;</li>
- *   <li>a referee that checks the robot's true rectangle at every 20 ms tick: inside the field, outside the HIVE frame, the chassis outside
- *       every FLOWER plate (only a flat wheel may be over one). It shares no code with the route checker ({@link BruteForceFootprint}).</li>
- * </ul>
- * Odometry is perfect and there are no collisions or wheel slip: a pass shows the LOGIC is right, not that the robot will behave.
+ * Closed-loop test world: {@link ShootWorld} driven by the real {@link RouteExecutor}, plus a path-following robot, a partner,
+ * FLOWER and GARDEN POLLEN and a field-rule referee. Odometry is perfect: a pass proves the logic, not the robot.
  */
 public final class RouteWorld extends ShootWorld {
-    /** The route as the runner is given it. */
+    /** The route being played. */
     public final RouteAnalysis plan;
     /** The real runner under test. */
     public final RouteExecutor executor;
     private final AllianceField allianceField;
     private final RobotShape perimeter = RobotShape.fromConstants();
     private RobotShape chassis;
-    /** The robot is stuck: it does not move at all, whatever it is told (a wall, another robot). */
+    /** True = the robot cannot move, whatever it is told (like a wall or another robot). */
     public boolean frozen;
-    /** The heading controller is dead: the robot cannot turn, whatever it is told (the wiggle's turns never get there). */
+    /** True = the robot cannot turn, whatever it is told. */
     public boolean headingFrozen;
 
-    /** The route time at which the alliance partner's tip is done (the HIVE flips); infinity = it never tips. */
+    /** Route time (s) at which the alliance partner's tip is done and the HIVE flips; infinity = never. */
     public double partnerTipAt = Double.POSITIVE_INFINITY;
     private boolean partnerTipped;
-    /**
-     * Seconds the robot must stand at the GARDEN with the intake on for one POLLEN. The constructor sets it from the plan: the plan's pace for
-     * the GARDEN pick-up is its dwell divided by the POLLEN it expects ({@code Auto.INTAKE_DWELL_GARDEN_SEC}, 3.0 s), and the simulated robot is 4 percent
-     * quicker than that, so the dwell always brings in what the plan expects (the old numbers were the same: 0.8 s against 2.5 s for 3 POLLEN) and never
-     * a POLLEN more than the plan's count in the runner's time. A test may set another value after the constructor.
-     */
+    /** Seconds at the GARDEN with the intake on per POLLEN; 4 percent quicker than the plan, so it never takes extra POLLEN. */
     public double gardenSecPerPollen = GARDEN_PACE_OF_THE_SIMULATION * BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC / BioBuzzConstants.Auto.GARDEN_POLLEN;
     private static final double GARDEN_PACE_OF_THE_SIMULATION = 0.96;
-    /** How near the robot's center must be to the middle of the GARDEN POLLEN line to take from it, inches. */
+    /** Largest distance (in) from the robot's center to the middle of the GARDEN POLLEN line for taking POLLEN. */
     public double gardenReachIn = 14.0;
 
     // what the world counted
-    /** Route times at which a POLLEN left the robot. */
+    /** Route times (s) at which a POLLEN left the robot. */
     public final List<Double> shotTimes = new ArrayList<Double>();
-    /** The side of the HIVE the robot stood on (so the cell its ball was aimed at) for each POLLEN that left, in the same order as {@link #shotTimes}. */
+    /** The HIVE side (the cell aimed at) for each POLLEN that left, in the same order as {@link #shotTimes}. */
     public final List<Side> shotSides = new ArrayList<Side>();
-    /** The most POLLEN the robot held at one moment (the hopper count of the simulation). */
+    /** The most POLLEN the robot held at one moment. */
     public int maxHeld = 4;
     /** POLLEN the robot took from FLOWERs and from the GARDEN. */
     public int takenFromFlowers;
     public int takenFromGarden;
-    /** Seconds the intake motor was on while the robot held 4 or more POLLEN (it must be 0: G407). */
+    /** Seconds the intake ran while the robot held 4 or more POLLEN (must be 0: G407). */
     public double intakeOnWhenFullSec;
-    /** Ticks on which the robot's rectangle broke a rule of the field (walls, HIVE frame, a FLOWER plate hit by the chassis). */
+    /** Ticks on which the robot's rectangle broke a field rule (wall, HIVE frame, chassis over a FLOWER plate). */
     public int clipTicks;
-    /** The first such moment in words, null if there was none. */
+    /** The first such moment in words, or null if none. */
     public String firstClip;
-    /** The smallest gap between any corner of the robot and a wall during the run, inches (negative = through the wall). */
+    /** Smallest gap (in) between a robot corner and a wall during the run; negative = through the wall. */
     public double worstWallGapIn = Double.POSITIVE_INFINITY;
-    /** Every heading the robot's pose had while the FLOWER wiggle ran, for tests that look at the alternating heading targets. */
+    /** Every heading target (rad) the runner gave while the FLOWER wiggle ran. */
     public final List<Double> wiggleTargets = new ArrayList<Double>();
-    /** Every DRIVE leg the runner handed to the drive (each distinct leg once, in order). */
+    /** Every DRIVE leg the runner gave to the drive, each once, in order. */
     public final List<DrivePath> legsFollowed = new ArrayList<DrivePath>();
     /** The last outputs the runner gave. */
     public RouteExecutor.Outputs lastOut;
-    /** Every distinct phase the runner went through, in order. */
+    /** Every phase the runner went through, in order. */
     public final List<RouteExecutor.Phase> phases = new ArrayList<RouteExecutor.Phase>();
 
     // the FLOWER and GARDEN sources
@@ -108,15 +90,15 @@ public final class RouteWorld extends ShootWorld {
     private double pathSpeed;
     private double legSpeedFraction = 1.0;
 
-    /** Heading gain, speed lag and the like: the same numbers as the wall-safety simulation of the hold-to-shoot feature. */
+    /** Follower numbers: turn limit (rad/s), slow-down (in/s per inch left), speed lag (s). */
     private static final double HEADING_GAIN = 10.0;
     private static final double TURN_LIMIT = 6.0;
     private static final double SLOW_DOWN_PER_SEC = 4.0;
     private static final double SPEED_LAG_SEC = 0.12;
-    /** The follower's top speed along a path, inches per second (the sim's, below the 40 in/s of the plan, so a route runs a little slower than planned). */
+    /** The follower's top speed along a path (in/s), below the plan's 40 in/s so a route runs a little slower than planned. */
     private static final double TOP_SPEED = 32.0;
 
-    /** @param plan the route played through, in the frame of its alliance; the world puts the robot ON the route's start pose */
+    /** @param plan the route played, in its alliance's frame; the robot starts ON its start pose */
     public RouteWorld(RouteAnalysis plan) {
         super(plan.route().alliance(), plan.route().startPose(), false);
         this.plan = plan;
@@ -133,25 +115,20 @@ public final class RouteWorld extends ShootWorld {
         for (int i = 0; i < flowerBalls.length; i++) {
             flowerBalls[i] = BioBuzzConstants.Auto.FLOWER_POLLEN;
         }
-        // The real tips: the cell that is UP at the start holds the 3 staged NECTAR, so the 3rd POLLEN tips it; the cell that comes up after a
-        // tip is empty and needs 8. A ball flies for half a second and the HIVE then takes over a second to swing, like the plan says. The feeder keeps the fast pace of the
-        // hold-to-shoot tests (0.45 s a ball): a slower pace opens the gate for the flywheel to recover between balls and the shooting sequence then reads a
-        // pause of more than a second as an empty hopper, which is a question for the shooter tuning, not for the runner.
+        // The UP cell holds 3 staged NECTAR (the 3rd POLLEN tips it); the next cell is empty and needs 8.
+        // A ball flies half a second, the HIVE swings over a second.
         this.tipAfterHits = BioBuzzConstants.Auto.NECTAR_STAGED_IN_UP_CELL;
         this.tipAfterHitsLater = BioBuzzConstants.Auto.TIP_POLLEN_EQUIVALENT_THRESHOLD;
         this.flightSec = BioBuzzConstants.Auto.BALL_FLIGHT_SEC;
         this.swingSec = 1.2;
     }
 
-    /**
-     * How far the flat wheels stick out in front of the chassis in THIS world's robot (the referee's chassis is the perimeter without that stretch). A test
-     * of the FLOWER wiggle with {@code WiggleTestRobot} (wheels that reach 4 in) says so here, so the referee judges the robot the plan was made for.
-     */
+    /** Sets how far (in) the flat wheels stick out in front of the chassis; the referee's chassis is the perimeter without that stretch. */
     public void setIntakeReach(double reachIn) {
         this.chassis = new RobotShape(perimeter.frontIn() - reachIn, perimeter.rearIn(), perimeter.leftIn(), perimeter.rightIn());
     }
 
-    // ---- one tick -----------------------------------------------------------------------------------------------------
+    // ---- one tick ----
 
     /** Runs one 20 ms tick: the world measures, the runner decides, the world moves. */
     public void tick() {
@@ -200,14 +177,14 @@ public final class RouteWorld extends ShootWorld {
         }
     }
 
-    /** Runs until the runner says it is over, or {@code maxSec} of simulated time has passed. */
+    /** Runs until the runner is finished or {@code maxSec} (s) of simulated time has passed. */
     public void runUntilFinished(double maxSec) {
         while (t < maxSec && !executor.finished()) {
             tick();
         }
     }
 
-    /** Runs for exactly {@code seconds} more of simulated time (the runner may finish earlier and then only holds). */
+    /** Runs {@code seconds} (s) more of simulated time; a finished runner only holds. */
     public void runFor(double seconds) {
         double end = t + seconds;
         while (t < end) {
@@ -222,7 +199,7 @@ public final class RouteWorld extends ShootWorld {
         super.fire(out);
     }
 
-    // ---- the robot follows the command ----------------------------------------------------------------------------------
+    // ---- the robot follows the command ----
 
     private void drive(DriveCommand cmd) {
         switch (cmd.kind) {
@@ -261,7 +238,7 @@ public final class RouteWorld extends ShootWorld {
         }
     }
 
-    /** Moves along the active path: a speed that rises to the top speed and slows for the last inches, and a heading that chases the path's. */
+    /** Moves along the active path: speeds up to the top speed, slows for the last inches, and turns toward the path's heading. */
     private void followPath(double length) {
         double wanted = Math.min(TOP_SPEED * legSpeedFraction, SLOW_DOWN_PER_SEC * (length - along));
         pathSpeed += (wanted - pathSpeed) * Math.min(1.0, DT / SPEED_LAG_SEC);
@@ -291,7 +268,7 @@ public final class RouteWorld extends ShootWorld {
         heading = Angles.normalize(heading + omega * DT);
     }
 
-    // ---- taking POLLEN --------------------------------------------------------------------------------------------------
+    // ---- taking POLLEN ----
 
     private void intake(boolean on) {
         if (!on) {
@@ -302,8 +279,7 @@ public final class RouteWorld extends ShootWorld {
             return;
         }
         if (balls >= BioBuzzConstants.Auto.POLLEN_CAPACITY) {
-            // A robot that stands at the GARDEN after its last POLLEN is in (a route that takes all 4 of them, with a robot a little quicker than the plan) can take
-            // nothing more by running the intake a moment longer, so that is no risk for G407; anywhere else, or with a POLLEN left in reach, it counts.
+            // At the emptied GARDEN, running the intake longer takes nothing more, so it is no G407 risk; anywhere else it counts.
             Point2 g = allianceField.ownGardenPollenCenter();
             boolean emptiedGarden = gardenBalls == 0 && Math.hypot(x - g.x, y - g.y) <= gardenReachIn;
             if (!emptiedGarden) {
@@ -338,7 +314,7 @@ public final class RouteWorld extends ShootWorld {
         maxHeld = Math.max(maxHeld, balls);
     }
 
-    // ---- the referee ----------------------------------------------------------------------------------------------------
+    // ---- the referee ----
 
     private void referee() {
         Pose2 p = pose();

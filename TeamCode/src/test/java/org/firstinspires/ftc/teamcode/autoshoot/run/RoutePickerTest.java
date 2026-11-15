@@ -18,11 +18,7 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.VisionFrame;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.RouteCatalog;
 
-/**
- * The INIT screen of the Auto Route Picker, without a robot: the four buttons choose a route and an alliance, the screen says what is known about
- * the choice, and a choice that cannot be run is REFUSED with a reason (a route with an ERROR; a route that waits for the HIVE to tip while the
- * Limelight is not working).
- */
+/** Tests the Auto Route Picker INIT screen: buttons choose a route and alliance; a choice that cannot run is REFUSED with a reason. */
 public class RoutePickerTest {
     private static final VisionFrame.Status OK = VisionFrame.Status.OK;
 
@@ -53,8 +49,6 @@ public class RoutePickerTest {
         }
         return sb.toString();
     }
-
-    // ---- choosing -----------------------------------------------------------------------------------------------------------
 
     @Test
     public void theButtonsGoThroughTheListOfRoutesAndWrapRoundAndChooseTheAlliance() {
@@ -106,8 +100,6 @@ public class RoutePickerTest {
         assertTrue("back to RED: the kept choice, not a new one", red == p.choice());
     }
 
-    // ---- what the screen says -------------------------------------------------------------------------------------------------
-
     @Test
     public void theScreenShowsTheRouteTheAssumptionTheTimeThePointsThePlacementTheFindingsAndWhatIsStillToMeasure() {
         RoutePicker p = picker();
@@ -130,7 +122,7 @@ public class RoutePickerTest {
         assertTrue(screen, screen.contains("STILL TO MEASURE (" + placeholders.size() + ")"));
         assertTrue("only the first few names are spelled out", screen.contains("more"));
         assertTrue(screen, screen.contains("READY"));
-        // a WARN of the checker is listed with its step
+        // A WARN of the checker is listed with its step.
         assertTrue(screen, c.warnings == 0 || screen.contains("WARN step"));
     }
 
@@ -160,7 +152,6 @@ public class RoutePickerTest {
             }
         }
         assertEquals(Math.min(c.issues.size(), BioBuzzConstants.Run.MENU_MAX_ISSUE_LINES), listed);
-        // ERRORs come before WARNs
         boolean seenWarn = false;
         for (String l : lines) {
             if (l.startsWith("  WARN")) {
@@ -169,8 +160,6 @@ public class RoutePickerTest {
             assertFalse("an ERROR after a WARN: " + l, seenWarn && l.startsWith("  ERROR"));
         }
     }
-
-    // ---- refusing -------------------------------------------------------------------------------------------------------------------
 
     @Test
     public void aRouteWithAnErrorRefusesToStartAndSaysWhy() {
@@ -188,7 +177,6 @@ public class RoutePickerTest {
         assertTrue(r.refusal, r.refusal.contains("ERROR") && r.refusal.contains("step"));
         String screen = joined(p.screen(OK, new ArrayList<String>()));
         assertTrue(screen, screen.contains("REFUSED"));
-        // the same for blue
         press(p, false, false, false, true);
         assertFalse(p.readiness(OK).canStart());
     }
@@ -224,9 +212,8 @@ public class RoutePickerTest {
             assertTrue(status + ": " + r.refusal, r.refusal.toLowerCase().contains("limelight") || r.refusal.toLowerCase().contains("camera"));
             assertTrue("the screen says so too", joined(p.screen(status, new ArrayList<String>())).contains("REFUSED"));
         }
-        // not connected: the plain words say the cable and the name in the configuration
+        // Not connected: the words mention the cable and the name in the configuration.
         assertTrue(p.readiness(VisionFrame.Status.NOT_CONNECTED).refusal.contains("cable"));
-        // the same for blue
         press(p, false, false, false, true);
         assertFalse(p.readiness(VisionFrame.Status.NOT_CONNECTED).canStart());
         assertTrue(p.readiness(OK).canStart());
@@ -246,14 +233,13 @@ public class RoutePickerTest {
 
     @Test
     public void aRouteThatHasAnErrorAndNeedsTheCameraGivesBothReasons() {
-        // the start is 5 in from the wall, so the front edge (9.77 in) would be through it: an ERROR; and the route waits for the tip
+        // The start is 5 in from the wall, so the front edge (9.77 in) would be through it: an ERROR; and the route waits for the tip.
         RoutePicker p = new RoutePicker(Arrays.asList(AutoRoute.builder("bad_partner").partnerTipsFirst()
                 .start(35, 5.0, -90).waitForTip(20.0).shootUp(4).build()), Alliance.RED);
         assertTrue(p.choice().errors > 0);
         RoutePicker.Readiness r = p.readiness(VisionFrame.Status.NOT_CONNECTED);
         assertFalse(r.canStart());
         assertTrue(r.refusal, r.refusal.contains("ERROR") && r.refusal.contains("ALSO") && r.refusal.toLowerCase().contains("limelight"));
-        // with a working camera only the ERROR is left
         RoutePicker.Readiness withCamera = p.readiness(OK);
         assertFalse(withCamera.canStart());
         assertFalse(withCamera.refusal, withCamera.refusal.contains("ALSO"));

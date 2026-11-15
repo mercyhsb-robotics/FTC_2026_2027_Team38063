@@ -6,29 +6,8 @@ import java.util.List;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * The robot's floor footprint at a pose: a rectangle turned to the pose's heading about the robot's POSITION, which is
- * its center of rotation. The rectangle is NOT centered on that point: a {@link RobotShape} says how far it reaches in
- * front of, behind, left of and right of it (9.77, 8.03, 8.81 and 8.81 in for the real robot). The corners run
- * counter-clockwise starting at the front-left one.
- *
- * <p>Three shapes come out of this class, all rectangles that turn with the robot:
- * <ul>
- *   <li>{@link #of(Pose2)}: the whole PERIMETER (every wheel included). Walls, the HIVE keep-out, the center line, the
- *       start rule and the TeleOp planning checks are judged with this one. It is the conservative shape.</li>
- *   <li>{@link #chassis(Pose2)}: the BODY, the perimeter without the front {@code Robot.INTAKE_REACH_IN} where only the
- *       two flat intake wheels stick out (its front edge is {@code Robot.CHASSIS_FRONT_EXTENT_IN} from the position). A
- *       FLOWER plate must never touch it, not even while the wheels press in.</li>
- *   <li>{@link #wheelDisc(Pose2, IntakeWheel)}: one of the two flat intake WHEELS, a small square around the wheel's
- *       disc. It is the only part of the robot that may enter a FLOWER plate, and only to press the POLLEN.</li>
- * </ul>
- *
- * <p>Where the perimeter lies around the position is written in ONE place, {@link RobotShape} (fed by the four
- * {@code Robot.*_EXTENT_IN} constants); {@link #frontExtentIn()} and its three siblings read it. Nobody writes
- * {@code LENGTH_IN / 2} anywhere else, so the day the real center of rotation is measured those four constants are all
- * that change.
- *
- * <p>All overlap tests treat touching as NOT overlapping (a robot may stand against a wall or a
- * keep-out edge); a penetration of more than a nanoinch counts.
+ * Robot floor footprint at a pose: a rectangle turned about the pose point (the center of rotation, NOT the rectangle's center).
+ * PERIMETER {@link #of}; BODY {@link #chassis} (a FLOWER must never touch it); WHEEL {@link #wheelDisc} (only part allowed in a FLOWER).
  */
 public final class Footprint {
     private static final double EPS = 1e-9;
@@ -60,46 +39,39 @@ public final class Footprint {
 
     // ---- where the perimeter lies around the pose point (the one place that knows is RobotShape) -----------
 
-    /**
-     * How far the perimeter reaches IN FRONT of the pose point (the robot's center of rotation), in inches: the tips of
-     * the flat intake wheels, 9.77 in for the real robot.
-     */
+    /** How far the perimeter reaches IN FRONT of the pose point (the center of rotation), in inches: the tips of the intake wheels. */
     public static double frontExtentIn() {
         return ROBOT.frontIn();
     }
 
-    /** How far the perimeter reaches BEHIND the pose point, in inches (the back of the robot frame; 8.03 in). */
+    /** How far the perimeter reaches BEHIND the pose point, in inches. */
     public static double rearExtentIn() {
         return ROBOT.rearIn();
     }
 
-    /** How far the perimeter reaches to the robot's LEFT of the pose point, in inches (8.81 in). */
+    /** How far the perimeter reaches to the robot's LEFT of the pose point, in inches. */
     public static double leftExtentIn() {
         return ROBOT.leftIn();
     }
 
-    /** How far the perimeter reaches to the robot's RIGHT of the pose point, in inches (8.81 in). */
+    /** How far the perimeter reaches to the robot's RIGHT of the pose point, in inches. */
     public static double rightExtentIn() {
         return ROBOT.rightIn();
     }
 
     // ---- the three shapes -------------------------------------------------------------------------------
 
-    /** The whole footprint of the real robot (its perimeter, wheels included) at a pose. */
+    /** The perimeter of the real robot (wheels included) at a pose. */
     public static Footprint of(Pose2 pose) {
         return of(pose, ROBOT);
     }
 
-    /** The perimeter of a robot with the given edges (the tests use this to try other shapes) at a pose. */
+    /** The perimeter of a robot with the given edges (tests use other shapes) at a pose. */
     public static Footprint of(Pose2 pose, RobotShape shape) {
         return new Footprint(pose, -shape.rearIn(), shape.frontIn(), -shape.rightIn(), shape.leftIn());
     }
 
-    /**
-     * The chassis at a pose: the perimeter WITHOUT its front {@code intakeReach} inches, the stretch where only the two
-     * flat intake wheels stick out in front of the frame. Its front edge is {@code intakeReach} behind the front of the
-     * {@link #of(Pose2) footprint}; the other three edges are the footprint's.
-     */
+    /** The chassis at a pose: the perimeter without its front {@code intakeReach} inches, where only the intake wheels stick out. */
     public static Footprint chassis(Pose2 pose, double intakeReach) {
         return new Footprint(pose, -rearExtentIn(), frontExtentIn() - intakeReach, -rightExtentIn(), leftExtentIn());
     }
@@ -109,12 +81,7 @@ public final class Footprint {
         return chassis(pose, BioBuzzConstants.Robot.INTAKE_REACH_IN);
     }
 
-    /**
-     * One flat intake wheel at a pose: the smallest square that holds the wheel's disc (side
-     * {@code Robot.INTAKE_WHEEL_DIAMETER_IN}), centered {@code Robot.INTAKE_WHEEL_OFFSET_IN} to the side of the robot's
-     * center line, with its front edge on the front of the perimeter. A square is a little bigger than the round disc, so
-     * a robot that passes the check with the square is certainly clear with the real wheel.
-     */
+    /** One intake wheel at a pose: the smallest square around its disc (a little bigger than the disc, so a pass is safe). */
     public static Footprint wheelDisc(Pose2 pose, IntakeWheel wheel) {
         double d = BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN;
         double side = wheel.sign() * BioBuzzConstants.Robot.INTAKE_WHEEL_OFFSET_IN;
@@ -122,9 +89,8 @@ public final class Footprint {
     }
 
     /**
-     * Where the middle of a flat intake wheel is, in field inches: {@code Robot.INTAKE_WHEEL_OFFSET_IN} to the side of the
-     * center line and half a wheel diameter behind the front of the perimeter. This is the point that has to be on the
-     * POLLEN when a FLOWER is pressed.
+     * Middle of an intake wheel (field inches): half a wheel diameter behind the front, {@code INTAKE_WHEEL_OFFSET_IN} off center.
+     * It must be on the POLLEN when a FLOWER is pressed.
      */
     public static Point2 wheelCenter(Pose2 pose, IntakeWheel wheel) {
         double forward = frontExtentIn() - BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN / 2.0;
@@ -133,12 +99,8 @@ public final class Footprint {
     }
 
     /**
-     * The signed gap between one flat intake wheel, as the TRUE ROUND DISC it is (not the square of {@link #wheelDisc}), and a
-     * rectangle: POSITIVE = that many inches apart, 0 = just touching, NEGATIVE = overlapping, and how deep (how far the disc
-     * would have to slide to get free of the rectangle). A round disc matters for the FLOWER wiggle, where the wheel is turned
-     * toward a line it must not cross: a square turned by 15 degrees has corners that stick out 0.3 in past the real wheel and would
-     * report a collision that is not there. Like every gap here it is a true distance, so moving the wheel by m inches changes it by
-     * at most m (the property the route sweep relies on).
+     * Signed gap in inches between an intake wheel (the TRUE ROUND DISC, not the {@link #wheelDisc} square) and a rectangle:
+     * positive = apart, 0 = just touching, negative = overlap depth. A turned square would report a FLOWER hit that is not there.
      */
     public static double wheelDiscGap(Pose2 pose, IntakeWheel wheel, Rect r) {
         Point2 c = wheelCenter(pose, wheel);
@@ -149,7 +111,7 @@ public final class Footprint {
         if (outside > 0.0) {
             return outside - radius;
         }
-        // the middle of the wheel is inside the rectangle: the disc has to slide out through the nearest side
+        // the middle of the wheel is inside the rectangle: the disc slides out through the nearest side
         double toSide = Math.min(Math.min(c.x - r.minX, r.maxX - c.x), Math.min(c.y - r.minY, r.maxY - c.y));
         return -toSide - radius;
     }
@@ -178,13 +140,13 @@ public final class Footprint {
         return new Rect(minX, maxX, minY, maxY);
     }
 
-    /** True if the footprint and the rectangle share more than a boundary (separating-axis test). */
+    /** True if the footprint and the rectangle share more than a boundary. */
     public boolean overlaps(Rect r) {
         Rect b = bounds();
         if (b.maxX <= r.minX + EPS || b.minX >= r.maxX - EPS || b.maxY <= r.minY + EPS || b.minY >= r.maxY - EPS) {
             return false;
         }
-        // the two edge normals of the robot rectangle are the remaining separating-axis candidates
+        // separating-axis test on the robot's two edge normals
         double c = Math.cos(pose.heading);
         double s = Math.sin(pose.heading);
         double[][] axes = {{c, s}, {-s, c}};
@@ -227,22 +189,16 @@ public final class Footprint {
     }
 
     /**
-     * The distance from the robot's center of rotation to its farthest corner, in inches: the circumscribed radius,
-     * {@code hypot(max(front, rear), max(left, right))}, 13.16 in for the real robot (a centered 17.80 x 17.62 in rectangle would
-     * be 12.52 in). Every point of the robot, the chassis and the wheel discs included, is at most this far from the
-     * center of rotation, so turning the robot by an angle t moves no point of it by more than
-     * {@code circumscribedRadiusIn * t}. The route validator relies on this to prove that its samples cannot miss a
-     * collision (see {@code Sweep}).
+     * Distance from the center of rotation to the farthest corner of the robot, in inches. Turning by t radians moves no point
+     * more than {@code circumscribedRadiusIn * t}; the route validator uses this to prove its samples cannot miss a collision.
      */
     public static double circumscribedRadiusIn() {
         return ROBOT.reachIn();
     }
 
     /**
-     * How far the footprint is outside the rectangle, with a sign: POSITIVE = the worst corner is that many inches
-     * outside (past a wall), NEGATIVE = every corner is inside and the nearest one is that many inches from the
-     * nearest wall, 0 = touching. Unlike {@link #overshootOutside} it does not stop at 0, which is what lets the
-     * sweep check measure "how far from trouble" while the robot is still clear.
+     * Signed distance outside the rectangle, in inches: positive = worst corner is outside by that much, 0 = touching, negative = inside.
+     * Unlike {@link #overshootOutside} it does not stop at 0.
      */
     public double signedOvershoot(Rect r) {
         Rect b = bounds();
@@ -250,14 +206,11 @@ public final class Footprint {
     }
 
     /**
-     * The signed gap between the footprint and a rectangle: POSITIVE = they are that many inches apart (the shortest
-     * distance between the two shapes), 0 = they just touch, NEGATIVE = they overlap and this is how deep (the
-     * smallest distance the footprint would have to slide to get free). It is a true distance, so if every point of the
-     * robot moves by at most m inches the gap changes by at most m: the property the sweep guarantee is built on.
+     * Signed gap between the footprint and a rectangle, in inches: positive = apart, 0 = just touching, negative = overlap depth.
+     * A true distance (moving the robot m inches changes the gap by at most m inches); the sweep guarantee relies on it.
      */
     public double signedGap(Rect r) {
-        // Separating-axis test. For convex shapes, the best (largest) separation over the four edge directions is
-        // negative exactly when they overlap, and then it is minus the depth of the overlap.
+        // Separating axes: the best separation is negative exactly when the shapes overlap (minus the depth).
         double c = Math.cos(pose.heading);
         double s = Math.sin(pose.heading);
         double[][] axes = {{1.0, 0.0}, {0.0, 1.0}, {c, s}, {-s, c}};
@@ -297,24 +250,20 @@ public final class Footprint {
         return nearest;
     }
 
-    /** The footprint as a convex polygon (its four corners), for comparing it with shapes that are not plain boxes. */
+    /** The footprint as a convex polygon (its four corners). */
     public ConvexPolygon asPolygon() {
         return ConvexPolygon.of(xs[0], ys[0], xs[1], ys[1], xs[2], ys[2], xs[3], ys[3]);
     }
 
     /**
-     * The signed gap between the footprint and a convex polygon, with the same meaning as {@link #signedGap(Rect)}: POSITIVE = that many
-     * inches apart (the true shortest distance), 0 = just touching, NEGATIVE = overlapping, and how deep. It is how the exact HIVE solid
-     * (the foot bars and the slanted leg stubs, see {@link HiveSolid}) is told apart from the lane between its feet.
+     * Signed gap between the footprint and a convex polygon, same meaning as {@link #signedGap(Rect)}. Tells the exact HIVE solid
+     * ({@link HiveSolid}) from the lane between its feet.
      */
     public double signedGap(ConvexPolygon p) {
         return asPolygon().signedGap(p);
     }
 
-    /**
-     * The bounding box of the part of the footprint that lies inside the rectangle (convex polygon
-     * clipping), or null if they do not overlap.
-     */
+    /** The bounding box of the part of the footprint inside the rectangle, or null if they do not overlap. */
     public Rect clippedBounds(Rect r) {
         List<double[]> poly = new ArrayList<double[]>();
         for (int i = 0; i < 4; i++) {

@@ -18,67 +18,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Severity;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Footprint;
 
 /**
- * Checks a route against the real field geometry and the AUTO rules of the BIOBUZZ manual (TU09),
- * and reports every finding as an {@link Issue}. It answers "can this route work, and does it break a
- * rule?" before a robot ever drives it. It never throws for a bad route; it reports.
- *
- * <p>The checks (rule numbers are the manual's):
- * <ol>
- *   <li><b>START, G304.</b> The whole robot footprint (the perimeter rectangle, NOT centered on the pose point: see {@code RobotShape}, at the
- *       start heading) is inside the field and inside the own half, touches a perimeter wall (within
- *       {@code START_WALL_CONTACT_TOLERANCE_IN}), and is not in the own LOADING ZONE (G304.E), not touching
- *       a FLOWER (G304.D) and not attached to the HIVE frame (G304.B). A start that stands clear of a FLOWER plate but over
- *       the end of its wall bracket (it is 0.36 in longer than the plate, at a height the robot reaches) is a WARN. This check is {@link StartRules},
- *       the one piece of code that also decides which starts {@link StartPoseSearch} may propose.</li>
- *   <li><b>Every leg, 9.2/G412, G417/G409, G415.</b> Every DRIVE leg and every unplanned move to an INTAKE,
- *       SHOOT or PARK pose is swept by {@link Sweep}: sampled every {@code PATH_SAMPLE_STEP_IN} (and every
- *       {@code TURN_SAMPLE_STEP_DEG} while turning) and proven not to miss anything between two samples. The footprint
- *       (a rectangle: the corners count) must stay inside the field (it may touch a wall but never overlap it by more
- *       than {@code FIELD_BOUNDS_TOLERANCE_IN}, on every step), out of the HIVE frame grown by
- *       {@code HIVE_KEEPOUT_MARGIN_IN}, and out of every FLOWER plate (grown by {@code FLOWER_KEEPOUT_MARGIN_IN}) with
- *       ONE exception: the one flat wheel that presses into the FLOWER an INTAKE step takes POLLEN from may enter that
- *       plate, see the next item. A DRIVE with {@code allowUnderHive} is the other exception: it is checked against the
- *       exact HIVE solid (the foot bars and leg stubs, {@link HiveSolid}) with {@code HIVE_LANE_MARGIN_IN} on both sides
- *       instead of the whole frame, so it may drive along the lane between the feet; {@link TipRules} WARNs when the HIVE
- *       could still tip while the robot is there.</li>
- *   <li><b>FLOWER wiggle, 9.7/G415 ({@link FlowerPress}, {@link FlowerWiggle}).</b> A FLOWER INTAKE is a straight approach to the wall
- *       with one flat wheel beside the ball, a turn on the spot toward the ball and back (once per POLLEN) and a straight retreat. The poses
- *       are derived, so the approach is square to the wall and the retreat is straight by construction; what is checked is every pose of every
- *       leg, the TURN included, swept with the real footprint: the CHASSIS (the footprint without the front
- *       {@code Robot.INTAKE_REACH_IN}, where only the two flat wheels stick out) stays {@code FLOWER_CHASSIS_CLEARANCE_IN}
- *       off the plate at every pose of the swing, the pressing wheel's disc may be over the plate but never nearer the wall than the POLLEN's center line,
- *       the other wheel stays out of it, and nothing leaves the field. The wheel must be able to REACH the ball once the chassis has been stood far
- *       enough out to clear the plate through the swing (ERROR with the missing inches of wheel reach); with the wheel left to AUTO the choice
- *       ({@link WheelChoice}) must find a legal wheel, else it is an ERROR; a retreat shorter than {@code FLOWER_RETREAT_LENGTH_IN} is a WARN.</li>
- *   <li><b>AUTO sides, G402.</b> The robot center stays on the own side of the center line at all times.</li>
- *   <li><b>POLLEN, G407 and 10.3.1.</b> The robot starts with 4 pre-loads; an INTAKE adds, a SHOOT removes;
- *       more than 4 held, or firing more than is held, is an ERROR. Every FLOWER and GARDEN holds 4; taking
- *       from one that is empty is a WARN; taking from the other alliance's GARDEN or a FLOWER on the other
- *       half is an ERROR (G402).</li>
- *   <li><b>Time, G401.</b> The estimated total must fit in 30 s minus {@code TIME_SAFETY_MARGIN_SEC}: an ERROR
- *       beyond 30 s, a WARN inside the margin.</li>
- *   <li><b>End pose, 10.5.4/G402.</b> The robot ends outside the HIVE frame footprint (ERROR) and wholly on
- *       the own side (WARN if the footprint reaches over the center line). A robot that ends in the LOADING ZONE touching a wall
- *       (or within {@code LEAVE_WALL_MARGIN_IN} of it) keeps its PARK but loses its LEAVE (FIRST's Q&amp;A QA21: any touch of
- *       any perimeter wall at the end of AUTO, the one inside the zone too): WARN.</li>
- *   <li><b>SHOOT pose, G417.</b> An explicit shooting pose is a WARN unless the launch point is on the open
- *       side of the target cell, {@code SHOOT_STANDOFF_MIN_IN}..{@code SHOOT_STANDOFF_MAX_IN} from its aim
- *       point, with the back within {@code SHOOT_AIM_TOLERANCE_DEG} of it. A fixed-side SHOOT at a cell that is
- *       DOWN at that moment is a WARN (only an upward-facing CELL may be launched into). Which cell is UP is
- *       simulated: it starts per Fig 10-2 and flips after every TIP.</li>
- *   <li><b>PARK, 10.5.4.</b> A PARK step must end overlapping the own LOADING ZONE (ERROR), and overlapping
- *       it by less than {@code PARK_MIN_OVERLAP_IN} is a WARN.</li>
- *   <li><b>Unplanned moves.</b> An explicit INTAKE/SHOOT/PARK pose farther than {@code IMPLICIT_MOVE_WARN_IN}
- *       from where the robot is gets a WARN: add a DRIVE so the path is planned and checked.</li>
- *   <li><b>HIVE tips, G417 and G409.</b> A SHOOT must aim at a cell that faces UP when the POLLEN leave (a WARN for
- *       a cell that is DOWN; in a route that assumes the partner shoots the first tip, a SHOOT at the cell that comes
- *       up with the partner's tip is an ERROR unless a WAIT_FOR_TIP before it lasts until that tip is confirmed (the tip plus
- *       the settle time the camera needs), because the robot shoots only after its camera has SEEN the cell UP), a timed
- *       volley that goes on firing after the tip is a WARN, a tip with no POLLEN to spare is a WARN (QA46: plan one POLLEN more
- *       than FIRST's calibration needs), and for {@code TIP_SPILL_CLEAR_SEC} after every tip the robot stays out of the spill
- *       zone of the cell that tipped. A partner route with little slack (the latest partner tip that still works is close to
- *       the assumed one) gets a WARN. These live in {@link TipRules}.</li>
- * </ol>
+ * Checks a route against the field geometry and the AUTO rules (TU09) and reports every finding as an {@link Issue}. Never throws.
+ * One numbered section per check below. Legs are swept by {@link Sweep}; HIVE tips (G417, G409) are checked in {@link TipRules}.
  */
 public final class RouteValidator {
     private static final double EPS = 1e-9;
@@ -95,17 +36,12 @@ public final class RouteValidator {
         this.timing = timing;
     }
 
-    /**
-     * As {@link #RouteValidator(FieldModel, TimingModel)} for a robot whose flat intake wheels stick out
-     * {@code intakeReachIn} inches in front of the chassis instead of {@code Robot.INTAKE_REACH_IN}. Used to ask "what if
-     * the wheels are shorter (or longer) than hoped?" and by the tests. The wiggle of every FLOWER pick-up is derived for that reach
-     * ({@link FlowerWiggle}), so the analysis, the wheel choice and the findings all see the same robot.
-     */
+    /** Like the constructor above, but the wheels stick out {@code intakeReachIn} (in) in front of the chassis. */
     public RouteValidator(FieldModel model, TimingModel timing, double intakeReachIn) {
         this(model, timing.withFlowerSpec(timing.flowerSpec().withIntakeReach(intakeReachIn)));
     }
 
-    /** Validates a route in the frame of its own alliance. */
+    /** Validates a route in its own alliance frame. */
     public List<Issue> validate(AutoRoute route) {
         RouteAnalysis a = RouteAnalysis.of(route, model, timing);
         List<Issue> out = new ArrayList<Issue>();
@@ -134,11 +70,7 @@ public final class RouteValidator {
         return Collections.unmodifiableList(out);
     }
 
-    /**
-     * The first ERROR of the route, or null if it has none: the same checks as {@link #validate}, but it stops at the first ERROR it finds, which makes it much
-     * quicker for a route that is not valid (the search for a start asks it hundreds of thousands of times). It says only WHETHER the route is runnable and what
-     * the first problem found is, not the most important one: use {@link #validate} for the whole list.
-     */
+    /** The first ERROR of the route, or null. Stops early, so it is much quicker than {@link #validate}. */
     public Issue firstError(AutoRoute route) {
         RouteAnalysis a = RouteAnalysis.of(route, model, timing);
         List<Issue> out = new ArrayList<Issue>();
@@ -173,7 +105,7 @@ public final class RouteValidator {
         return null;
     }
 
-    /** Convenience: validate with the default field and timing model. */
+    /** Validates with the default field and timing model. */
     public static List<Issue> check(AutoRoute route) {
         return new RouteValidator().validate(route);
     }
@@ -188,30 +120,29 @@ public final class RouteValidator {
         return true;
     }
 
-    // ---- 1. START (G304) ---------------------------------------------------------------------------
+    // ---- 1. START (G304) ----
+    // Footprint in the field and own half, touching a wall. Not in own LOADING ZONE (G304.E), a FLOWER (G304.D) or the HIVE frame (G304.B).
 
-    /**
-     * Rule G304 is {@link StartRules}: the same code the search for a start and the TeleOp start check use, so what the validator calls legal is exactly
-     * what {@link StartPoseSearch} proposes. This only turns its findings into issues of step 1 (the START).
-     */
+    /** Turns the {@link StartRules} findings (rule G304) into issues of step 1, the START. */
     private void checkStart(RouteAnalysis a, List<Issue> out) {
         for (StartRules.Finding finding : StartRules.check(a.field(), a.route().startPose())) {
             out.add(finding.error ? error(0, Rule.START_G304, finding.message) : warn(0, Rule.START_G304, finding.message));
         }
     }
 
-    // ---- 2 and 3. every leg: field, HIVE, FLOWERS, sides -----------------------------------------------
+    // ---- 2 and 3. every leg: field, HIVE, FLOWERS, sides ----
+    // Footprint stays in the field, out of the HIVE frame and FLOWER plates (9.2, G412, G415, G417, G409). Center stays on own side (G402).
+    // Exceptions: the wheel pressing a FLOWER (9.7, G415; see checkPress) and a DRIVE with allowUnderHive (HIVE_LANE_MARGIN_IN to spare).
 
     private void checkMotion(RouteAnalysis a, RouteAnalysis.StepInfo info, List<Issue> out) {
         FlowerPress press = info.press;
         DrivePath leg = info.path != null ? info.path : info.approach;
         if (leg != null) {
-            // a DRIVE, or the implicit move to a pose (for a FLOWER: to its line-up pose): the WHOLE robot is checked
+            // a DRIVE or the implicit move to a pose: the whole robot is checked
             checkLeg(a, info, leg, describe(info), null, out);
         }
         if (press != null) {
-            // the pick-up itself: here, and only here, the plate of this one FLOWER is judged by the pick-up rules (the chassis keeps its clearance, only the
-            // pressing wheel may be over the plate) instead of "stay out"; the SWING is a leg like the others, swept at every pose of the turn
+            // the pick-up: only here does this FLOWER's plate follow the pick-up rules; the swing is a leg swept at every pose of the turn
             String pickup = describeStep(info);
             checkLeg(a, info, press.approach, pickup + ", the straight approach to the FLOWER", press, out);
             checkLeg(a, info, press.swing, pickup + ", the wiggle (the turn on the spot toward the POLLEN)", press, out);
@@ -220,24 +151,18 @@ public final class RouteValidator {
         }
     }
 
-    /**
-     * Sweeps every rule over one leg ({@link LegSweeps}) and reports what it finds. With {@code press == null} the whole footprint must stay out of every
-     * FLOWER plate. With a press, the plate of THAT FLOWER is treated by the pick-up rules instead: the chassis may not come within
-     * {@code FLOWER_CHASSIS_CLEARANCE_IN} of it at ANY pose of the leg, the swing included (I2), the pressing wheel disc may be over it but never nearer the
-     * wall than the POLLEN's center line (I3) and the other wheel disc may not enter it at all. The walls, the HIVE keep-out, the other plates and the
-     * center line apply to the whole robot as always.
-     */
+    /** Sweeps every rule over one leg ({@link LegSweeps}). With a {@code press}, that FLOWER's plate follows the pick-up rules. */
     private void checkLeg(RouteAnalysis a, RouteAnalysis.StepInfo info, DrivePath leg, String what, FlowerPress press,
                           List<Issue> out) {
         final AllianceField f = a.field();
-        // Only the planned path of a DRIVE that says so may use the lane under the HIVE; the implicit moves to a pose may not.
+        // only the planned path of a DRIVE may use the lane under the HIVE
         final boolean underHive = info.step instanceof Step.Drive && ((Step.Drive) info.step).allowsUnderHive() && leg == info.path;
         final HiveSolid solid = f.model().hiveSolid();
         final double laneMargin = BioBuzzConstants.Auto.HIVE_LANE_MARGIN_IN;
         final double fieldTol = BioBuzzConstants.Auto.FIELD_BOUNDS_TOLERANCE_IN;
         double jumpArc = leg.headingJumpArc();
         if (!Double.isNaN(jumpArc)) {
-            // no sweep can follow a heading that jumps, and the leg is wrong anyway: report that and nothing else about this leg
+            // a heading jump cannot be swept: report only that
             out.add(pathShapeError(info, what, leg.poseAt(jumpArc)));
             return;
         }
@@ -252,7 +177,7 @@ public final class RouteValidator {
 
         Pose2 unprovable = sweeps.unprovablePose();
         if (unprovable != null) {
-            out.add(pathShapeError(info, what, unprovable));       // the safety net of the sweep: a gap that could not be proven clear
+            out.add(pathShapeError(info, what, unprovable));       // a gap that could not be proven clear
         }
         if (bounds.broken()) {
             out.add(error(info.index, Rule.FIELD_BOUNDS, what + ": the robot footprint leaves the field by up to "
@@ -303,7 +228,7 @@ public final class RouteValidator {
         }
     }
 
-    /** The ERROR for a leg whose heading jumps near {@code at}: nothing can follow it, and no check can say where the robot is inside the jump. */
+    /** The ERROR for a leg whose heading jumps near {@code at}: no robot can follow it. */
     private Issue pathShapeError(RouteAnalysis.StepInfo info, String what, Pose2 at) {
         return error(info.index, Rule.PATH_SHAPE, what + ": the robot's heading JUMPS near " + pose(at) + ", so the robot cannot follow this path and no check can say"
                 + " where it is during the jump. A path that turns back on itself does this (a via point past the target, or in a line with it, in a tangent"
@@ -312,8 +237,8 @@ public final class RouteValidator {
     }
 
     /**
-     * What a FLOWER pick-up needs besides the geometry of its legs: that the wheel can actually REACH the ball (ERROR, with the missing inches of wheel
-     * reach), that the wheel was chosen (ERROR if AUTO finds neither wheel legal) and a retreat that is long enough (WARN).
+     * FLOWER pick-up checks besides geometry: the wheel reaches the ball (ERROR), a legal wheel exists (ERROR),
+     * the retreat is at least FLOWER_RETREAT_LENGTH_IN (WARN).
      */
     private void checkPress(RouteAnalysis a, RouteAnalysis.StepInfo info, FlowerPress press, List<Issue> out) {
         String what = describeStep(info) + " at FLOWER " + (press.flower + 1);
@@ -325,7 +250,7 @@ public final class RouteValidator {
         }
         int asked = ((Step.Intake) info.step).expectedCount();
         if (press.pollenDelivered() < asked) {
-            // The plan counts only what the cycles deliver (RouteAnalysis), so everything after this step is honest; the route author must still be told.
+            // the plan counts only what the cycles deliver; tell the author
             int needed = asked * press.spec.cyclesPerPollen;
             out.add(warn(info.index, Rule.FLOWER_PRESS, what + ": asks for " + asked + " POLLEN, but " + press.spec.cyclesPerPollen + " wiggle cycle"
                     + (press.spec.cyclesPerPollen == 1 ? "" : "s") + " per POLLEN needs " + needed + " cycles and the limit is " + press.spec.maxCycles
@@ -339,7 +264,9 @@ public final class RouteValidator {
         }
     }
 
-    // ---- 4. POLLEN (G407, 10.3.1, G402) ----------------------------------------------------------------
+    // ---- 4. POLLEN (G407, 10.3.1, G402) ----
+    // Start with 4; each FLOWER and GARDEN holds 4. Holding more than 4 or firing more than held is an ERROR. An empty source is a WARN;
+    // taking from the other alliance's GARDEN or a FLOWER on the other half is an ERROR (G402).
 
     private void checkPollen(RouteAnalysis a, RouteAnalysis.StepInfo info, List<Issue> out) {
         if (info.step instanceof Step.Intake) {
@@ -384,16 +311,18 @@ public final class RouteValidator {
         }
     }
 
-    // ---- 7. SHOOT pose and target ------------------------------------------------------------------------
+    // ---- 7. SHOOT pose and target ----
+    // WARN unless the launch point is on the open side of the cell, SHOOT_STANDOFF_MIN_IN to SHOOT_STANDOFF_MAX_IN from its aim point,
+    // with the back within SHOOT_AIM_TOLERANCE_DEG of it (G417). Whether the cell is UP is checked in TipRules.
 
     private void checkShoot(RouteAnalysis a, RouteAnalysis.StepInfo info, List<Issue> out) {
         if (!(info.step instanceof Step.Shoot)) {
             return;
         }
         Step.Shoot sh = (Step.Shoot) info.step;
-        // (Whether the target cell faces UP when the POLLEN leave is checked with the other tip rules, in TipRules.)
+        // whether the cell is UP is checked in TipRules
         if (sh.isAutoPose()) {
-            return;     // the solver picks a pose on the standoff band by construction
+            return;     // the solver picks a pose inside the standoff band
         }
         CellSpec cell = a.field().cell(info.targetSide);
         Pose2 p = info.shootPose;
@@ -416,7 +345,8 @@ public final class RouteValidator {
         }
     }
 
-    // ---- 8. PARK -------------------------------------------------------------------------------------------
+    // ---- 8. PARK ----
+    // Must overlap the own LOADING ZONE (ERROR); less than PARK_MIN_OVERLAP_IN is a WARN (10.5.4).
 
     private void checkPark(RouteAnalysis a, RouteAnalysis.StepInfo info, List<Issue> out) {
         if (!(info.step instanceof Step.Park)) {
@@ -438,13 +368,14 @@ public final class RouteValidator {
         }
     }
 
-    // ---- 9. unplanned moves --------------------------------------------------------------------------------
+    // ---- 9. unplanned moves ----
+    // An explicit INTAKE/SHOOT/PARK pose farther than IMPLICIT_MOVE_WARN_IN from the robot's position is a WARN: add a DRIVE.
 
     private void checkUnplannedMove(RouteAnalysis.StepInfo info, List<Issue> out) {
         if (info.approach == null) {
             return;
         }
-        // A FLOWER pick-up has no authored pose: its line-up pose is derived, and the move to it is a planned, swept leg like any other.
+        // a FLOWER pick-up has a derived pose and a planned leg, so it is not an unplanned move
         boolean explicit = (info.step instanceof Step.Intake && info.press == null) || info.step instanceof Step.Park
                 || (info.step instanceof Step.Shoot && !info.shootPoseIsNominal);
         Pose2 target = info.approach.end();
@@ -456,7 +387,8 @@ public final class RouteValidator {
         }
     }
 
-    // ---- 5. time (G401) ------------------------------------------------------------------------------------
+    // ---- 5. time (G401) ----
+    // The estimate must fit in 30 s minus TIME_SAFETY_MARGIN_SEC: ERROR beyond 30 s, WARN inside the margin.
 
     private void checkTime(RouteAnalysis a, List<Issue> out) {
         double total = a.totalSeconds();
@@ -471,7 +403,9 @@ public final class RouteValidator {
         }
     }
 
-    // ---- 6. end pose -----------------------------------------------------------------------------------------
+    // ---- 6. end pose ----
+    // Ending inside the HIVE frame is an ERROR; reaching over the center line is a WARN (10.5.4, G402).
+    // In the LOADING ZONE within LEAVE_WALL_MARGIN_IN of a wall: PARK counts but LEAVE is lost (QA21), a WARN.
 
     private void checkEnd(RouteAnalysis a, List<Issue> out) {
         AllianceField f = a.field();
@@ -483,7 +417,7 @@ public final class RouteValidator {
                     + f.hiveFrame() + "; TELEOP would start with the robot caught under the HIVE (G409/G417)"));
         }
         if (a.park() && !a.leave()) {
-            // QA21: LEAVE is judged at the end of AUTO and any touch of the perimeter wall loses it, also the wall in the LOADING ZONE
+            // QA21: touching any perimeter wall at the end (also in the LOADING ZONE) loses LEAVE
             double margin = BioBuzzConstants.Auto.LEAVE_WALL_MARGIN_IN;
             out.add(warn(last, Rule.LEAVE_QA21, "the robot ends at " + pose(end) + " in the LOADING ZONE but only " + in(Math.max(0.0, a.endWallGapIn()))
                     + " from the " + a.endNearestWall() + ": PARK (" + BioBuzzConstants.Auto.PARK_POINTS + ") still counts, but a robot that touches ANY wall at the end of AUTO,"
@@ -502,9 +436,9 @@ public final class RouteValidator {
         }
     }
 
-    // ---- helpers ---------------------------------------------------------------------------------------------
+    // ---- helpers ----
 
-    /** "step 3 (INTAKE)": the step by itself, whatever leg of it is being talked about. */
+    /** "step 3 (INTAKE)": the step by itself. */
     static String describeStep(RouteAnalysis.StepInfo info) {
         return "step " + (info.index + 1) + " (" + info.step.kind() + ")";
     }

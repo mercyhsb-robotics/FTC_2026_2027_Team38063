@@ -12,11 +12,8 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * {@link RobotShape}: where the robot's edges lie around its center of rotation. The numbers to remember: the front edge is
- * 9.77 in from the center of rotation, the back edge 8.03 in, each side edge 8.81 in (together 17.80 x 17.62 in). The tests take the numbers from BioBuzzConstants, so a new measurement does not break them.
- *
- * <p>Words used: <b>center of rotation</b> is the point the robot spins about, the position Pedro reports; <b>reach toward a
- * direction</b> is how far the outline extends from that point in a direction on the field while the robot faces some way.
+ * Tests {@link RobotShape}: where the robot's edges lie around its center of rotation (the point it spins about), for a given heading.
+ * Numbers come from BioBuzzConstants, so a new measurement does not break the tests.
  */
 public class RobotShapeTest {
     private static final double EPS = 1e-9;
@@ -34,7 +31,7 @@ public class RobotShapeTest {
         assertEquals(BioBuzzConstants.Robot.RIGHT_EXTENT_IN, s.rightIn(), EPS);
         assertEquals(BioBuzzConstants.Robot.LENGTH_IN, s.lengthIn(), 0.005);
         assertEquals(BioBuzzConstants.Robot.WIDTH_IN, s.widthIn(), 0.005);
-        // the robot is NOT centered on its center of rotation: that is the whole point of the class
+        // The robot is NOT centered on its center of rotation.
         assertTrue(s.frontIn() > s.rearIn() + 1.0);
     }
 
@@ -63,9 +60,8 @@ public class RobotShapeTest {
     }
 
     /**
-     * Situation: the circumscribed radius and the smallest extent of the real robot.
-     * Expected: the farthest corner is a FRONT corner, hypot(front, side) = 13.16 in (not the 12.52 in of a centered rectangle); the
-     *     nearest edge is the back, 8.03 in.
+     * Situation: the reach (distance to the farthest corner) and the smallest extent of the real robot.
+     * Expected: the farthest corner is a FRONT corner, and the nearest edge is the back.
      */
     @Test
     public void theReachIsTheFarthestCornerAndTheSmallestExtentIsTheBack() {
@@ -77,7 +73,7 @@ public class RobotShapeTest {
         assertEquals(Math.hypot(front, side), s.reachIn(), EPS);
         assertTrue(s.reachIn() > Math.hypot(BioBuzzConstants.Robot.LENGTH_IN / 2.0, BioBuzzConstants.Robot.WIDTH_IN / 2.0) + 0.5);
         assertEquals(rear, s.smallestExtentIn(), EPS);
-        // an independent brute force over the four corners
+        // Brute-force check over the four corners.
         double far = 0.0;
         for (double f : new double[] {s.frontIn(), -s.rearIn()}) {
             for (double l : new double[] {s.leftIn(), -s.rightIn()}) {
@@ -89,22 +85,22 @@ public class RobotShapeTest {
 
     /**
      * Situation: the reach toward each wall with the robot facing the four axis directions.
-     * Expected: facing the wall front-first it is the front extent; facing away, the rear extent; sideways, a side extent.
+     * Expected: facing the wall: the front extent; facing away: the rear extent; sideways: a side extent.
      */
     @Test
     public void theReachTowardAWallIsTheEdgeThatFacesIt() {
         RobotShape s = RobotShape.fromConstants();
-        double toAudienceWall = Math.toRadians(-90);     // the audience wall is at y = 0, in the direction -90 degrees
+        double toAudienceWall = Math.toRadians(-90);     // audience wall: y = 0, direction -90 degrees
         double front = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
         double rear = BioBuzzConstants.Robot.REAR_EXTENT_IN;
         double left = BioBuzzConstants.Robot.LEFT_EXTENT_IN;
         double right = BioBuzzConstants.Robot.RIGHT_EXTENT_IN;
-        // facing 0 degrees (toward +x) with the wall at -y: the robot's RIGHT side is toward the wall; facing 180 the LEFT side is
+        // Facing 0 degrees (+x), the RIGHT side is toward the wall; facing 180 degrees, the LEFT side.
         assertEquals("facing the wall: the front", front, s.reachTowardIn(Math.toRadians(-90), toAudienceWall), EPS);
         assertEquals("facing away from it: the back", rear, s.reachTowardIn(Math.toRadians(90), toAudienceWall), EPS);
         assertEquals("sideways: a side", right, s.reachTowardIn(Math.toRadians(0), toAudienceWall), EPS);
         assertEquals("sideways the other way: the other side", left, s.reachTowardIn(Math.toRadians(180), toAudienceWall), EPS);
-        // the same four facings against the red wall (x = 0, direction 180 degrees)
+        // Same four facings against the red wall (x = 0, direction 180 degrees).
         double toRedWall = Math.PI;
         assertEquals(front, s.reachTowardIn(Math.PI, toRedWall), EPS);
         assertEquals(rear, s.reachTowardIn(0.0, toRedWall), EPS);
@@ -114,8 +110,7 @@ public class RobotShapeTest {
 
     /**
      * Situation: 20000 random headings and directions.
-     * Expected: the reach toward a direction equals the largest projection of the four corners onto that direction, worked out here
-     *     with plain trigonometry (no use of the class under test).
+     * Expected: the reach equals the largest projection of the four corners (computed here with plain trigonometry).
      */
     @Test
     public void theReachTowardAnyDirectionIsTheFarthestCornerAlongIt() {

@@ -12,21 +12,14 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * {@link Footprint#wheelDiscGap}: the signed gap between a flat intake wheel, as the ROUND disc it is, and a rectangle; and the two real wheels of
- * {@link IntakeWheel}, which AUTO is not one of.
- *
- * <p>Why a round disc: the FLOWER wiggle turns the robot by up to 20 degrees with a wheel close to a line it must not cross. The square that
- * {@link Footprint#wheelDisc} puts around a wheel has corners that stick out about 0.3 in beyond the real disc when it is turned, and would report a
- * collision that is not there. The gap here is a TRUE distance, so it can be trusted by the route sweep ({@code Sweep}), which relies on a gap never
- * changing by more than the wheel moves.
- *
- * <p>How it works: the answer is compared with a brute-force measurement, the distance from the rectangle to a thousand points around the rim of the disc.
+ * Tests {@link Footprint#wheelDiscGap}: gap (in) from a ROUND {@link IntakeWheel} disc to a box; positive = apart, negative = overlap.
+ * The disc is round: the square around a wheel sticks out about 0.3 in at its corners and would report a false collision.
  */
 public class WheelDiscGapTest {
     private static final double RADIUS = BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN / 2.0;
     private static final Rect BOX = new Rect(10.0, 16.0, 20.0, 30.0);
 
-    /** The distance from the disc (center and radius) to the box found the slow way: the nearest rim point, or minus the depth if the middle is inside. */
+    /** Brute-force gap: distance from the nearest rim point to the box; NaN if the disc touches or is inside it (checked separately). */
     private static double bruteForce(Pose2 pose, IntakeWheel w) {
         Point2 c = Footprint.wheelCenter(pose, w);
         double nearest = Double.POSITIVE_INFINITY;
@@ -41,9 +34,9 @@ public class WheelDiscGapTest {
         double centerDx = Math.max(Math.max(BOX.minX - c.x, 0.0), c.x - BOX.maxX);
         double centerDy = Math.max(Math.max(BOX.minY - c.y, 0.0), c.y - BOX.maxY);
         if (Math.hypot(centerDx, centerDy) > RADIUS) {
-            return nearest;                                  // clear of the box: the nearest rim point is the answer
+            return nearest;
         }
-        return Double.NaN;                                   // touching or inside: the formula is checked separately
+        return Double.NaN;
     }
 
     @Test
@@ -68,8 +61,7 @@ public class WheelDiscGapTest {
 
     @Test
     public void aDiscThatJustTouchesTheBoxHasGapZeroAndOneThatOverlapsHasNegativeGap() {
-        // facing +x with the pose point at (x, 25): the wheel's middle is 8.37 in ahead and 6.1 in to the left, so at y = 31.1 - the middle is level with the box's top... use the left wheel
-        // placed so that its disc's near edge touches the box's left side x = 10: middle x = 10 - 1.4
+        // left wheel placed so its disc's near edge touches the box's left side (x = 10)
         double forward = BioBuzzConstants.Robot.FRONT_EXTENT_IN - RADIUS;
         double side = BioBuzzConstants.Robot.INTAKE_WHEEL_OFFSET_IN;
         Pose2 touching = new Pose2(10.0 - RADIUS - forward, 25.0 - side, 0.0);          // wheel middle at (8.6, 25.0), box starts at x = 10
@@ -78,14 +70,14 @@ public class WheelDiscGapTest {
         assertEquals("0.3 in into the box", -0.3, Footprint.wheelDiscGap(inside, IntakeWheel.LEFT, BOX), 1e-9);
         Pose2 apart = new Pose2(touching.x - 0.7, touching.y, 0.0);
         assertEquals("0.7 in away", 0.7, Footprint.wheelDiscGap(apart, IntakeWheel.LEFT, BOX), 1e-9);
-        // with the middle of the wheel inside the box the disc has to slide out through the nearest side: middle 1 in from the left side, radius 1.4
+        // wheel middle inside the box, 1 in from its left side: the disc must slide out through the nearest side
         Pose2 deep = new Pose2(11.0 - forward, 25.0 - side, 0.0);
         assertEquals(-(1.0 + RADIUS), Footprint.wheelDiscGap(deep, IntakeWheel.LEFT, BOX), 1e-9);
     }
 
     @Test
     public void aRoundDiscIsClearWhereASquareAroundItIsNot() {
-        // turned 45 degrees the square around the wheel has a corner sticking out 0.58 in past the disc: that corner pokes into a box the real disc misses
+        // turned 45 deg, the square around the wheel sticks out 0.58 in past the disc and pokes into a box the real disc misses
         double forward = BioBuzzConstants.Robot.FRONT_EXTENT_IN - RADIUS;
         double side = BioBuzzConstants.Robot.INTAKE_WHEEL_OFFSET_IN;
         Pose2 pose = Pose2.ofDegrees(0.0, 0.0, 45.0);
@@ -99,7 +91,7 @@ public class WheelDiscGapTest {
 
     @Test
     public void movingTheWheelChangesTheGapByNoMoreThanTheWheelMoves() {
-        // the property the sweep relies on: a gap is 1-Lipschitz
+        // the sweep relies on this: moving the wheel changes the gap by no more than the move
         Pose2 a = Pose2.ofDegrees(3.0, 22.0, 0.0);
         double last = Footprint.wheelDiscGap(a, IntakeWheel.RIGHT, BOX);
         for (double dx = 0.05; dx <= 6.0; dx += 0.05) {
@@ -142,7 +134,7 @@ public class WheelDiscGapTest {
         assertEquals(-1.0, IntakeWheel.RIGHT.sign(), 0.0);
         assertEquals(IntakeWheel.RIGHT, IntakeWheel.LEFT.other());
         assertEquals(IntakeWheel.LEFT, IntakeWheel.RIGHT.other());
-        // AUTO is the default value of a request: asking for the footprint of a wheel it does not name is refused
+        // AUTO names no wheel, so asking for a wheel position with it is refused
         try {
             Footprint.wheelCenter(Pose2.ofDegrees(0, 0, 0), IntakeWheel.AUTO);
             fail("a wheel position needs a real wheel");

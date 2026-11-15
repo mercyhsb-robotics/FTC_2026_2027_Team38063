@@ -5,61 +5,32 @@ import java.util.List;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * Uses the camera to pull the odometry position back toward the truth.
- *
- * <p>Odometry (the Pinpoint) is very good over a short distance but slowly drifts: wheels slip, the
- * heading creeps. Every time the Limelight sees the HIVE's AprilTags, {@link ClusterAnalyzer} works out where the
- * robot must be for the tags to look that way (using the robot's heading from odometry). If that disagrees a little
- * with where odometry says the robot is, the difference is mostly drift, so this class returns a small step toward the
- * camera's answer.
- *
- * <p>It is deliberately cautious:
- * <ul>
- *   <li>It only corrects the POSITION. The heading is left to the Pinpoint's gyro.</li>
- *   <li>A sighting that disagrees by more than a gate distance is thrown away as an obvious mistake.</li>
- *   <li>Each correction is only a fraction of the disagreement, limited in size, so one bad reading cannot move
- *       the robot much.</li>
- *   <li>It only works while the robot is nearly still (the picture is slightly old), with a fresh frame, at least a
- *       few of the four tags visible, and not more often than a few times a second.</li>
- *   <li>It is off unless {@code BioBuzzConstants.Vision.POSE_CORRECTION_ENABLED} is true.</li>
- * </ul>
- *
- * <p>Words used here: "odometry" is the robot working out where it is by counting wheel/encoder movement; the
- * "Pinpoint" is the goBILDA odometry computer that does this for us; "drift" is the small error that builds up
- * the longer the robot drives; the "implied position" is the robot position that {@link ClusterAnalyzer}
- * computed from the tags (see {@link ClusterView#impliedX}). "Gate" means a limit beyond which a reading is
- * rejected instead of used.
- *
- * <p>Data flow: the TeleOp calls {@link #update} once per loop with the Pinpoint pose, the robot's speed, the
- * newest {@link VisionFrame} and the {@link ClusterView}s. If it gets a {@link Correction} back it writes the new
- * position into the odometry ({@code PedroDrive.setPose}). The TeleOp skips this class while a ball is being fed,
- * so the robot's position never jumps in the middle of a shot. Only after the camera mount constants have been
- * checked on the robot is it safe to turn on; see docs/START_HERE.md, "Set up the Limelight camera" and "Try drift correction".
+ * Uses the Limelight to pull the odometry (Pinpoint) position toward the truth and cancel drift. Position only; the gyro keeps heading.
+ * Off unless {@code BioBuzzConstants.Vision.POSE_CORRECTION_ENABLED} is true; check the camera mount constants first (docs/START_HERE.md).
  */
 public final class PoseCorrector {
 
-    /** The settings; the defaults come from {@link BioBuzzConstants}. */
+    /** The settings; defaults come from {@link BioBuzzConstants}. */
     public static final class Config {
         /** Master switch. When false {@link #update} always returns null. */
         public boolean enabled;
         /** Fraction (0-1) of the disagreement corrected each time. */
         public double gain;
-        /** Largest single correction, in inches. */
+        /** Largest single correction (in). */
         public double maxStepIn;
-        /** A sighting disagreeing with odometry by more than this (inches) is assumed wrong and ignored. */
+        /** Sightings off from odometry by more than this (in) are ignored as wrong. */
         public double gateIn;
-        /** Only correct while the robot moves slower than this (inches per second). */
+        /** Correct only while the robot moves slower than this (in/s)... */
         public double maxSpeedInS;
-        /** ... and turns slower than this (degrees per second). */
+        /** ... and turns slower than this (deg/s). */
         public double maxOmegaDegS;
-        /** ... and the camera image is no older than this (seconds). */
+        /** ... and the camera image is no older than this (s). */
         public double maxFrameAgeSec;
         /** At least this many of the cluster's four tags must be in view. */
         public int minTags;
-        /** At least this long (seconds) between two corrections. */
+        /** At least this long (s) between two corrections. */
         public double minIntervalSec;
 
-        /** The values in {@code BioBuzzConstants.Vision.POSE_CORRECTION_*}. */
         public static Config fromConstants() {
             Config c = new Config();
             c.enabled = BioBuzzConstants.Vision.POSE_CORRECTION_ENABLED;
@@ -75,13 +46,13 @@ public final class PoseCorrector {
         }
     }
 
-    /** A step to add to the odometry position, in inches. */
+    /** A step to add to the odometry position (in). */
     public static final class Correction {
-        /** Amount to ADD to the odometry x, inches (field frame: +x toward the blue wall). */
+        /** Amount to ADD to odometry x (in; +x toward the blue wall). */
         public final double dx;
-        /** Amount to ADD to the odometry y, inches (field frame: +y away from the audience). */
+        /** Amount to ADD to odometry y (in; +y away from the audience). */
         public final double dy;
-        /** How far odometry and the camera disagreed before this step, in inches. */
+        /** Disagreement between odometry and camera before this step (in). */
         public final double disagreementIn;
 
         Correction(double dx, double dy, double disagreementIn) {
@@ -92,9 +63,9 @@ public final class PoseCorrector {
     }
 
     private final Config cfg;
-    // When we last applied a correction (the logic clock, seconds); -infinity so the first one is never blocked.
+    // Logic-clock time (s) of the last correction; -infinity so the first is never blocked.
     private double lastAppliedSec = Double.NEGATIVE_INFINITY;
-    // Counters and the last reason, kept only so the driver's screen can show what the corrector is doing.
+    // Counters and last reason, only for the driver's screen.
     private int applied;
     private int rejectedTooFar;
     private double lastDisagreementIn = Double.NaN;
@@ -105,19 +76,12 @@ public final class PoseCorrector {
     }
 
     /**
-     * Call once per loop.
-     *
-     * @param nowSec    the logic clock, seconds
-     * @param pose      where odometry says the robot is now (field frame: inches, radians)
-     * @param speedInS  the robot's translation speed, inches per second
-     * @param omegaRadS the robot's turn rate, radians per second (the sign does not matter)
-     * @param frame     this loop's camera snapshot
-     * @param views     {@link ClusterAnalyzer} output for that frame
-     * @return the step to add to the odometry position, or null if no correction should be made now
+     * Call once per loop, but not while a ball is being fed (the position must not jump mid-shot). Units: {@code nowSec} s, {@code pose}
+     * field frame (in, rad), {@code speedInS} in/s, {@code omegaRadS} rad/s (sign ignored). Returns the step to add to odometry, or null.
      */
     public Correction update(double nowSec, Pose2 pose, double speedInS, double omegaRadS,
                              VisionFrame frame, List<ClusterView> views) {
-        // Each check below is a reason to do nothing this loop; the reason is kept for the driver's screen.
+        // Each check below is a reason to do nothing; the reason is shown on the driver's screen.
         if (!cfg.enabled) {
             lastReason = "off (POSE_CORRECTION_ENABLED is false)";
             return null;
@@ -127,10 +91,9 @@ public final class PoseCorrector {
             return null;
         }
         if (!frame.newFrame) {
-            return null;                                   // the same image as last loop: nothing new to learn from
+            return null;                                   // same image as last loop
         }
-        // The camera image is a little old by the time we read it; if the robot is still moving, that old
-        // picture shows where the robot WAS, so we only trust it when the image is fresh and the robot is slow.
+        // The image is a little old, so trust it only when it is fresh and the robot is slow.
         if (frame.ageSec > cfg.maxFrameAgeSec) {
             lastReason = "image too old";
             return null;
@@ -139,7 +102,7 @@ public final class PoseCorrector {
             lastReason = "robot moving";
             return null;
         }
-        // Writing a new position to the odometry costs an I2C transaction, so do not do it every loop.
+        // Writing the odometry position costs an I2C transaction, so not every loop.
         if (nowSec - lastAppliedSec < cfg.minIntervalSec) {
             return null;
         }
@@ -149,19 +112,17 @@ public final class PoseCorrector {
             return null;
         }
 
-        // How far (and in which direction, field x/y inches) the camera's answer is from odometry's.
         double ex = best.impliedX - pose.x;
         double ey = best.impliedY - pose.y;
         double disagreement = Math.hypot(ex, ey);
         lastDisagreementIn = disagreement;
-        // A big disagreement is more likely a bad reading (or a wrong camera mount) than real drift: ignore it
-        // rather than drag the robot across the field.
+        // A big disagreement is more likely a bad reading or camera mount than drift: ignore it.
         if (disagreement > cfg.gateIn) {
             rejectedTooFar++;
             lastReason = "ignored: camera disagrees by " + Math.round(disagreement) + " in";
             return null;
         }
-        // Move only a fraction of the way (gain), capped at maxStepIn; scale the (ex, ey) arrow to that length.
+        // Move only a fraction (gain) of the way, capped at maxStepIn.
         double step = Math.min(cfg.maxStepIn, cfg.gain * disagreement);
         double scale = disagreement > 1e-9 ? step / disagreement : 0.0;
         lastAppliedSec = nowSec;
@@ -170,7 +131,7 @@ public final class PoseCorrector {
         return new Correction(ex * scale, ey * scale, disagreement);
     }
 
-    /** The cluster with the most tags among those that are UP and have a full position estimate, or null. */
+    /** The UP cluster with the most tags and a full position estimate, or null. */
     private ClusterView bestView(List<ClusterView> views) {
         ClusterView best = null;
         for (ClusterView v : views) {
@@ -182,17 +143,15 @@ public final class PoseCorrector {
         return best;
     }
 
-    /** How many corrections have been handed out so far (for the driver's screen). */
     public int appliedCount() {
         return applied;
     }
 
-    /** How many sightings were thrown away for disagreeing by more than the gate. */
+    /** Sightings thrown away for disagreeing by more than the gate. */
     public int rejectedCount() {
         return rejectedTooFar;
     }
 
-    /** A short sentence for the driver's screen. */
     public String status() {
         return lastReason + "  (applied " + applied + ", last disagreement "
                 + (Double.isNaN(lastDisagreementIn) ? "-" : String.format("%.1f in", lastDisagreementIn)) + ")";

@@ -21,8 +21,8 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 /**
- * What a student reads off a diagram and off the page: the cell that a partner route shoots into must not look like a DOWN cell with nothing said (the picture is the
- * state at the START of the match), and the page must show a diagram at a size where its small labels can be read.
+ * Tests what a student reads off the diagrams: the partner route's target cell is not drawn as a plain DOWN cell
+ * (the picture is the match start); the page shows diagrams large enough to read their labels.
  */
 public class DiagramReadabilityTest {
     private static Document parse(String xml) throws Exception {
@@ -52,8 +52,8 @@ public class DiagramReadabilityTest {
     }
 
     /**
-     * Situation: the partner route, whose volley goes into the cell that is DOWN when the match starts and comes up with the partner's tip.
-     * Expected: that cell (the REAR cell of the red HIVE, the AUDIENCE cell of the blue one) says "UP after the tip" under its DOWN label, and no other cell does.
+     * Situation: the partner route, whose volley goes into the cell that is DOWN at match start and comes up with the partner's tip.
+     * Expected: that cell (REAR of the red HIVE, AUDIENCE of the blue) says "UP after the tip" under its DOWN label; no other cell does.
      */
     @Test
     public void theCellThatComesUpWithThePartnersTipSaysSo() throws Exception {
@@ -62,7 +62,7 @@ public class DiagramReadabilityTest {
         assertEquals("[BLUE AUDIENCE: UP after the tip]", cues(RouteSvgRenderer.render(partner, Alliance.BLUE)).toString());
     }
 
-    /** Negative twin: a route that only shoots at the cell that is UP from the start has nothing to explain. */
+    /** Situation: a route that shoots only at the cell that is UP from the start. Expected: no cue (nothing to explain). */
     @Test
     public void aRouteThatShootsAtTheCellThatIsUpFromTheStartHasNoCue() throws Exception {
         for (Alliance a : Alliance.values()) {
@@ -73,8 +73,7 @@ public class DiagramReadabilityTest {
 
     /**
      * Situation: the gallery page.
-     * Expected: the two diagrams of a route are one under the other, not two to a row: on a laptop two to a row shrank the 9 px labels of the 900 px picture to
-     *     about 6 px. The click-through to the full size file stays.
+     * Expected: a route's two diagrams sit one under the other (side by side shrank 9 px labels to about 6 px); the full-size link stays.
      */
     @Test
     public void thePageShowsOneDiagramPerRow() {

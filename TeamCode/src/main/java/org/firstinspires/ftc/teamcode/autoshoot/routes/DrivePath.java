@@ -10,19 +10,14 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Pose2;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Point2;
 
 /**
- * The geometry of one DRIVE leg: a straight line or a Bezier curve (the via points are its control
- * points) plus the heading the robot has at every point of it, following the leg's
- * {@link HeadingMode}. The validator samples it, the timing model measures it, the renderer draws it.
- *
- * <p>The path starts at {@code from}, the pose where the robot is when the leg begins (the end pose
- * of the previous step). That pose's heading matters: LINEAR turns away from it, and the difference
- * between it and the heading the leg wants at its first point is a turn in place before the leg.
+ * One DRIVE leg: a line or Bezier curve (via points = control points) plus the robot heading at every point ({@link HeadingMode}).
+ * Starts at {@code from} (end pose of the previous step); a different heading there means a turn in place first.
  */
 public final class DrivePath {
     private static final double TINY = 1e-9;
-    /** A numeric guard, not a tuning value: the heading cut loop never halves one interval more often than this. */
+    /** Numeric guard: the heading cut loop never halves one interval more often than this. */
     private static final int MAX_CUT_DEPTH = 24;
-    /** Rounding noise when two headings are compared with the heading step, radians (a numeric guard). */
+    /** Numeric guard: rounding noise when two headings are compared, radians. */
     private static final double TINY_ANGLE = 1e-6;
 
     private final Pose2 from;
@@ -32,17 +27,16 @@ public final class DrivePath {
     private final Point2 facePoint;
     private final boolean faceWithBack;
 
-    // How dense the table of the curve is: this many nodes per inch of its control polygon, but never fewer than the smallest or more than the
-    // largest table. This is numeric resolution (a node every quarter inch measures a curve to well under a thousandth), not a tuning knob.
+    // Curve table: nodes per inch of the control polygon (within the min and max table size). Numeric resolution, not a tuning knob.
     private static final double TABLE_NODES_PER_IN = 4.0;
     private static final int TABLE_MIN_NODES = 64;
     private static final int TABLE_MAX_NODES = 4000;
 
-    // dense table of the curve: parameter t and cumulative arc length s at each node
+    // curve table: parameter t and arc length s (inches) at each node
     private final double[] tTable;
     private final double[] sTable;
     private final double length;
-    /** {@link #headingJumpArc()}, worked out the first time it is asked for. */
+    /** {@link #headingJumpArc()}, worked out on first use. */
     private boolean jumpKnown;
     private double jumpArc = Double.NaN;
 
@@ -82,10 +76,7 @@ public final class DrivePath {
         return new DrivePath(from, pts, step.mode(), step.target(), step.facePoint(), step.faceWithBack());
     }
 
-    /**
-     * A straight move from one pose to another with the heading turning evenly. This is the implicit
-     * move the solver or the hold command makes to reach an INTAKE, SHOOT or PARK pose.
-     */
+    /** A straight move with the heading turning evenly: the implicit move to reach an INTAKE, SHOOT or PARK pose. */
     public static DrivePath straight(Pose2 from, Pose2 to) {
         List<Point2> pts = new ArrayList<Point2>();
         pts.add(new Point2(from.x, from.y));
@@ -98,12 +89,12 @@ public final class DrivePath {
         return length;
     }
 
-    /** FACE_POINT only: the field point the robot keeps facing (null for the other heading modes). */
+    /** FACE_POINT only: the field point the robot keeps facing (null for other modes). */
     public Point2 facePoint() {
         return facePoint;
     }
 
-    /** FACE_POINT only: true when the robot's BACK (the shooter), not its front, keeps pointing at {@link #facePoint()}. */
+    /** FACE_POINT only: true if the robot's BACK (the shooter), not its front, faces {@link #facePoint()}. */
     public boolean facesWithBack() {
         return faceWithBack;
     }
@@ -117,12 +108,10 @@ public final class DrivePath {
         return control;
     }
 
-    /** 1 for a straight line, 2 for a quadratic Bezier (one via point), 3 for a cubic, ... */
+    /** Degree: 1 = straight line, 2 = quadratic Bezier (one via point), 3 = cubic, ... */
     public int degree() {
         return control.size() - 1;
     }
-
-    // ---- geometry ----------------------------------------------------------------------------------
 
     private Point2 bezier(double t) {
         int n = control.size();
@@ -189,7 +178,7 @@ public final class DrivePath {
         return bezier(tAt(s));
     }
 
-    /** Direction of travel at arc length s, in radians; the previous heading if the path has no length. */
+    /** Direction of travel at arc length s (radians); the previous heading if the path has no length. */
     private double travelDirection(double s) {
         if (length < TINY) {
             return from.heading;
@@ -197,7 +186,7 @@ public final class DrivePath {
         double t = tAt(s);
         Point2 d = derivative(t);
         if (Math.hypot(d.x, d.y) < 1e-6) {
-            // the control points coincide at this end: use a point slightly further along instead
+            // control points coincide at this end: use a point slightly further along
             double back = Math.max(0.0, s - 0.5);
             double fwd = Math.min(length, s + 0.5);
             Point2 a = bezier(tAt(back));
@@ -210,7 +199,7 @@ public final class DrivePath {
         return Math.atan2(d.y, d.x);
     }
 
-    /** The robot heading, in radians, at arc length s. */
+    /** The robot heading (radians) at arc length s. */
     public double headingAt(double s) {
         double frac = length < TINY ? 1.0 : Math.max(0.0, Math.min(1.0, s / length));
         switch (mode) {
@@ -240,19 +229,17 @@ public final class DrivePath {
         return new Pose2(p.x, p.y, headingAt(s));
     }
 
-    /** The pose the leg starts at: the start point with the heading the leg wants there. */
+    /** The start pose of the leg: the start point with the heading the leg wants there. */
     public Pose2 start() {
         return poseAt(0.0);
     }
 
-    /** The pose the robot ends the leg in (the effective end heading follows from the heading mode). */
+    /** The pose at the end of the leg (the end heading follows from the heading mode). */
     public Pose2 end() {
         return poseAt(length);
     }
 
-    // ---- turning -----------------------------------------------------------------------------------
-
-    /** How far the robot turns in place before the leg starts moving: previous heading -> heading at s = 0. */
+    /** Size of the turn in place before the leg starts moving (radians, no sign): previous heading to heading at s = 0. */
     public double preTurnRadians() {
         return Math.abs(Angles.error(from.heading, headingAt(0.0)));
     }
@@ -273,22 +260,19 @@ public final class DrivePath {
         return out;
     }
 
-    /**
-     * The signed turn in place before the leg starts moving, in radians (positive = counter-clockwise): from the
-     * heading the robot has to {@link #headingAt headingAt(0)}. Zero if the robot already faces the right way.
-     */
+    /** Turn in place before the leg (radians, positive = counter-clockwise). Zero if the robot already faces the right way. */
     public double preTurnSignedRadians() {
         return Angles.error(from.heading, headingAt(0.0));
     }
 
-    /** The pose at the start point after the robot has turned {@code turned} radians of the pre-turn (0 = not yet). */
+    /** The pose at the start point after {@code turned} radians of the pre-turn (0 = not yet). */
     public Pose2 turnPoseAt(double turned) {
         Point2 p0 = pointAt(0.0);
         double total = preTurnSignedRadians();
         return new Pose2(p0.x, p0.y, from.heading + Math.copySign(turned, total));
     }
 
-    /** All the turning of the leg: the turn in place at the start plus every heading change along the way. */
+    /** All the turning of the leg (radians): the turn in place plus every heading change along the way. */
     public double totalTurnRadians() {
         double total = preTurnRadians();
         double prev = headingAt(0.0);
@@ -300,12 +284,7 @@ public final class DrivePath {
         return total;
     }
 
-    // ---- sampling ----------------------------------------------------------------------------------
-
-    /**
-     * Poses along the path every {@code stepIn} inches of arc length, always including the start and the
-     * end. A path of length 0 yields a single pose.
-     */
+    /** Poses along the path every {@code stepIn} inches of arc length, including the start and end. A zero-length path gives one pose. */
     public List<Pose2> sample(double stepIn) {
         if (!(stepIn > 0.0)) {
             throw new IllegalArgumentException("sample step must be > 0");
@@ -325,7 +304,7 @@ public final class DrivePath {
         return out;
     }
 
-    /** Arc lengths belonging to {@link #sample}, same order. */
+    /** Arc lengths (inches) belonging to {@link #sample}, same order. */
     public List<Double> sampleArcLengths(double stepIn) {
         List<Double> out = new ArrayList<Double>();
         if (length < TINY) {
@@ -343,12 +322,8 @@ public final class DrivePath {
     }
 
     /**
-     * As {@link #sampleArcLengths(double)}, and ALSO cut the path wherever the heading would change by more than
-     * {@code maxHeadingStepRad} between two neighbouring samples. A leg that turns a lot over a short distance would
-     * otherwise be checked only at its two ends while the robot's corners swing through a big arc in between. After
-     * this call the neighbouring samples are at most {@code stepIn} apart along the path AND at most
-     * {@code maxHeadingStepRad} apart in heading, and the heading does not go one way and come back inside one gap:
-     * the two facts the sweep guarantee in {@code Sweep} needs. The start and the end are always included.
+     * As {@link #sampleArcLengths(double)}, and ALSO cut wherever the heading changes by more than {@code maxHeadingStepRad} (radians).
+     * Neighbours are at most {@code stepIn} apart and at most {@code maxHeadingStepRad} apart in heading. Start and end are included.
      */
     public List<Double> sampleArcLengths(double stepIn, double maxHeadingStepRad) {
         if (!(maxHeadingStepRad > 0.0)) {
@@ -365,10 +340,8 @@ public final class DrivePath {
     }
 
     /**
-     * The distance along the path at which the heading JUMPS, or NaN if it never does. A smooth path can always be cut into pieces that each turn by at most
-     * {@code TURN_SAMPLE_STEP_DEG}; a heading that jumps (a cusp of a tangent leg, where the path turns back on itself, or a leg that drives through the point it
-     * must face) cannot, however finely it is cut, so the cutting of {@link #sampleArcLengths(double, double)} ends with two neighbours that turn by more.
-     * Nothing can follow such a path: the robot would have to turn by a large angle in no distance at all.
+     * The arc length (inches) where the heading JUMPS, or NaN if it never does. Cutting cannot fix a jump (a tangent cusp, or driving
+     * through the point it must face): nothing can follow such a path.
      */
     public double headingJumpArc() {
         if (!jumpKnown) {
@@ -395,7 +368,7 @@ public final class DrivePath {
         return out;
     }
 
-    /** Adds the arc lengths strictly between a and b that make every gap turn by at most {@code maxStep}. */
+    /** Adds the arc lengths strictly between a and b so that every gap turns by at most {@code maxStep}. */
     private void cut(double a, double b, double maxStep, List<Double> out, int depth) {
         if (depth >= MAX_CUT_DEPTH || b - a < TINY) {
             return;
@@ -404,7 +377,7 @@ public final class DrivePath {
         double first = Angles.error(headingAt(a), headingAt(m));
         double second = Angles.error(headingAt(m), headingAt(b));
         boolean tooBig = Math.abs(first + second) > maxStep || Math.abs(first) > maxStep || Math.abs(second) > maxStep;
-        // the heading went one way and came back inside the gap: the two ends alone would hide the swing
+        // the heading went one way and came back inside the gap: the ends alone would hide the swing
         boolean wiggle = first * second < 0.0 && Math.abs(first) + Math.abs(second) > maxStep;
         if (!tooBig && !wiggle) {
             return;

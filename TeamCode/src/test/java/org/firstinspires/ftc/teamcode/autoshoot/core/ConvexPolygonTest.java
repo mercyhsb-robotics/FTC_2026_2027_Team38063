@@ -14,13 +14,8 @@ import java.util.Random;
 import org.junit.Test;
 
 /**
- * {@link ConvexPolygon}: the shape the exact HIVE solid is made of. These tests check that a polygon is built right (corner order,
- * dents refused), that the convex hull holds every point, and above all that {@link ConvexPolygon#signedGap} is a true distance: it
- * matches the distance worked out by brute force (many points along both boundaries), it is the minus the overlap depth when the shapes overlap,
- * and moving one shape by m inches never changes it by more than m (the property the route check's proof stands on).
- *
- * <p>How it works: no robot. Small shapes with obvious answers (unit squares two inches apart) and a seeded random test (the same shapes on
- * every run) compared with a slow referee.
+ * Tests {@link ConvexPolygon}, the shape the exact HIVE solid is made of: corner order, dents refused, the hull holds every point,
+ * and {@link ConvexPolygon#signedGap} is a true distance: matches a slow referee, negative when overlapping, moves at most m per m moved.
  */
 public class ConvexPolygonTest {
     private static final double EPS = 1e-9;
@@ -39,13 +34,13 @@ public class ConvexPolygonTest {
         assertEquals(0.0, b.minX, EPS);
         assertEquals(1.0, b.maxX, EPS);
         assertEquals(1.0, ConvexPolygon.of(new Rect(0, 1, 0, 1)).area(), EPS);
-        // a repeated closing corner is ignored
+        // A repeated closing corner is ignored.
         assertEquals(3, ConvexPolygon.of(0, 0, 2, 0, 0, 2, 0, 0).size());
     }
 
     /**
      * Situation: an L shape (a dent), two points, a line of three points.
-     * Expected: each is refused with an IllegalArgumentException that says why.
+     * Expected: each throws an IllegalArgumentException that says why.
      */
     @Test
     public void shapesThatAreNotConvexAreRefused() {
@@ -93,9 +88,8 @@ public class ConvexPolygonTest {
     }
 
     /**
-     * Situation: two unit squares: 2 in apart along x, diagonal (2 in apart in x and y), touching along an edge, touching at a corner, overlapping
-     *     by 0.5 in in x and 0.25 in in y.
-     * Expected: the gaps are 2, 2.828 (the diagonal), 0, 0 and -0.25 (the SMALLER overlap: the shortest slide that frees them).
+     * Situation: unit squares 2 in apart, diagonal (2 in each way), edge to edge, corner to corner, overlapping 0.5 in (x) and 0.25 in (y).
+     * Expected: gaps 2, 2.828 (the diagonal), 0, 0 and -0.25 (the SMALLER overlap: the shortest slide that frees them).
      */
     @Test
     public void theGapIsTheDistanceWhenApartZeroWhenTouchingAndMinusTheDepthWhenOverlapping() {
@@ -106,7 +100,7 @@ public class ConvexPolygonTest {
         assertEquals(0.0, a.signedGap(square(1, 1, 1)), EPS);
         assertEquals(-0.25, a.signedGap(square(0.5, 0.75, 1)), EPS);
         assertEquals("symmetric", square(0.5, 0.75, 1).signedGap(a), a.signedGap(square(0.5, 0.75, 1)), EPS);
-        // a triangle with a slanted side against a square: the nearest points are a corner and the middle of the slanted side
+        // A triangle with a slanted side against a square: the nearest points are a corner and the middle of that side.
         ConvexPolygon triangle = ConvexPolygon.of(3, 0, 5, 0, 3, 2);
         assertEquals(Math.hypot(1.0, 0.0) + 0.0, a.signedGap(ConvexPolygon.of(2, 0, 4, 0, 2, 2)), EPS);
         assertTrue(a.signedGap(triangle) > 1.9);
@@ -147,10 +141,8 @@ public class ConvexPolygonTest {
     }
 
     /**
-     * Situation: 150 pairs of random convex polygons (seeded), placed 0 to 7 in apart.
-     * Expected: when apart, the gap equals the referee's sampled distance to within the sampling error (0.02 in); when overlapping it is
-     *     negative, and sliding one polygon by its own depth along the shortest way makes the gap about zero.
-     * Why: the route check relies on the gap being a TRUE distance, not a lower bound.
+     * Situation: 150 seeded random pairs of convex polygons, 0 to 7 in apart.
+     * Expected: apart, the gap equals the referee's distance within 0.02 in; overlapping, it is negative.
      */
     @Test
     public void theGapMatchesABruteForceDistanceForRandomShapes() {
@@ -174,8 +166,7 @@ public class ConvexPolygonTest {
 
     /**
      * Situation: a polygon moved by a random step of m inches against a fixed one, 300 times, apart and overlapping.
-     * Expected: the gap never changes by more than m (it is 1-Lipschitz).
-     * Why: {@code Sweep} proves that no pose between two samples breaks a rule by this property of the gap.
+     * Expected: the gap never changes by more than m (the route check {@code Sweep} relies on this).
      */
     @Test
     public void movingAShapeByMInchesChangesTheGapByAtMostM() {
@@ -194,10 +185,8 @@ public class ConvexPolygonTest {
     }
 
     /**
-     * Situation: robot footprints at random poses against a box, compared two ways: the footprint's own gap to the box ({@link Footprint#signedGap(Rect)})
-     *     and its gap to the same box as a polygon.
+     * Situation: random robot poses against a box: {@link Footprint#signedGap(Rect)} versus the gap to the same box as a polygon.
      * Expected: the two agree to 1e-9 for every pose, apart or overlapping.
-     * Why: the lane check replaces the box by polygons; for a plain box it must give exactly the answer the old check gave.
      */
     @Test
     public void aBoxAsAPolygonGivesTheSameGapAsTheBoxItself() {
@@ -212,9 +201,8 @@ public class ConvexPolygonTest {
     }
 
     /**
-     * Situation: where a polygon is and is not, the x range it covers in a row, and its half-turn image.
-     * Expected: points inside and on the edge are contained, points outside are not; a trapezoid's x range is wider at its base than at its top;
-     *     a row that misses it gives null; the half turn about (5, 5) maps the corners to (10 - x, 10 - y).
+     * Situation: a trapezoid: points inside, on the edge and outside; its x range in a row; its half turn about (5, 5).
+     * Expected: inside and edge points are contained; x range wider at the base, null if the row misses; half turn: (10 - x, 10 - y).
      */
     @Test
     public void containsRowRangeAndHalfTurn() {

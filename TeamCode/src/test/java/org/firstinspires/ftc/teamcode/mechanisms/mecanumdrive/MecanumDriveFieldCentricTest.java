@@ -10,12 +10,8 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * Checks that {@code MecanumDrive.driveFieldCentric} ends in the right WHEEL powers, using pretend motors that only remember the last
- * power they were given. Run with {@code ./gradlew :TeamCode:testDebugUnitTest}.
- *
- * <p>{@code FieldCentricTest} checks the maths of turning a push; this checks the wiring to the wheels: that the sign handling of
- * {@code drive()} (a NEGATIVE forward value drives forward; a positive strafe goes right) is respected. The reference pattern is the
- * robot-centric drive, which is what the robot already drives well with.
+ * Tests the WHEEL powers of {@code MecanumDrive.driveFieldCentric}, using pretend motors that remember their last power.
+ * Signs of {@code drive()}: a NEGATIVE forward value drives forward, a positive strafe goes right.
  */
 public class MecanumDriveFieldCentricTest {
     private static final double TOL = 1e-9;
@@ -29,9 +25,8 @@ public class MecanumDriveFieldCentricTest {
     }
 
     /**
-     * Situation: the robot has not turned (heading 0) and the driver pushes the stick forward.
-     * Expected: the wheel powers equal the robot-centric "forward" request ({@code drive(-1, 0, 0)}: all four wheels -1).
-     * Why: at heading 0 field-centric must feel exactly like the drive the robot already has.
+     * Situation: heading 0, stick pushed forward.
+     * Expected: same powers as robot-centric forward ({@code drive(-1, 0, 0)}: all four wheels -1).
      */
     @Test
     public void atHeadingZeroItIsTheSameAsRobotCentric() {
@@ -45,9 +40,8 @@ public class MecanumDriveFieldCentricTest {
     }
 
     /**
-     * Situation: the robot has turned 90 degrees counter-clockwise (it faces the field's left) and the driver pushes the stick forward.
-     * Expected: the wheel powers equal the robot-centric "strafe right" request ({@code drive(0, 1, 0)}).
-     * Why: field-forward is to the robot's right, so the wheels must strafe right.
+     * Situation: robot turned 90 degrees counter-clockwise, stick forward.
+     * Expected: same powers as robot-centric "strafe right" ({@code drive(0, 1, 0)}): field-forward is now the robot's right.
      */
     @Test
     public void turnedLeftTheForwardStickStrafesRight() {
@@ -58,9 +52,8 @@ public class MecanumDriveFieldCentricTest {
     }
 
     /**
-     * Situation: the driver turns the right stick while the robot is at an odd heading.
-     * Expected: the turn is the same as in robot-centric drive: the heading does not change a turn request.
-     * Why: only the translation is turned into the robot's frame; spinning is the same in every frame.
+     * Situation: the right stick turns the robot at an odd heading.
+     * Expected: same powers as robot-centric turning (heading does not change a turn).
      */
     @Test
     public void turningDoesNotDependOnTheHeading() {
@@ -71,9 +64,8 @@ public class MecanumDriveFieldCentricTest {
     }
 
     /**
-     * Situation: the RAW gamepad values for "left stick pushed all the way up" (the SDK gives -1 for up), robot not turned.
-     * Expected: all four wheels get -1, the same as the robot-centric forward request.
-     * Why: this is the line of the OpMode that turns stick values into a field-centric request; dropping its minus sign would drive the robot backward.
+     * Situation: RAW left stick all the way up (the SDK gives -1), robot not turned.
+     * Expected: all four wheels -1 (a dropped minus sign would drive backward).
      */
     @Test
     public void theRawStickUpDrivesForwardWhenNotTurned() {
@@ -84,9 +76,8 @@ public class MecanumDriveFieldCentricTest {
     }
 
     /**
-     * Situation: the raw stick pushed up while the robot has turned 90 degrees counter-clockwise (+90) or clockwise (-90).
-     * Expected: +90 gives the "strafe right" wheel pattern (front-left -1, back-left +1, front-right +1, back-right -1); -90 gives its mirror.
-     * Why: it pins the sign of the heading (negating it would swap the two) and the order of right and forward.
+     * Situation: raw stick up, robot turned 90 degrees counter-clockwise (+90), then clockwise (-90).
+     * Expected: +90 gives the "strafe right" pattern (front-left -1, back-left +1, front-right +1, back-right -1); -90 gives its mirror.
      */
     @Test
     public void theRawStickUpFollowsTheHeading() {
@@ -97,10 +88,8 @@ public class MecanumDriveFieldCentricTest {
     }
 
     /**
-     * Situation: the raw stick pushed to the right, robot not turned; then the right stick turned clockwise.
-     * Expected: stick right gives the strafe-right pattern; stick right on the turn stick gives the clockwise-turn pattern (left wheels -1,
-     * right wheels +1), and neither depends on the heading.
-     * Why: the other two stick axes must keep their meaning.
+     * Situation: raw stick right, then the turn stick right.
+     * Expected: strafe right, then a clockwise turn (left wheels -1, right +1); heading does not matter.
      */
     @Test
     public void theOtherStickAxesKeepTheirMeaning() {
@@ -111,9 +100,8 @@ public class MecanumDriveFieldCentricTest {
     }
 
     /**
-     * Situation: the robot-centric raw-stick drive (the mode the driver can switch to), with and without the slow-mode scale.
-     * Expected: stick up = all wheels -1, scaled to -0.35 in slow mode; it equals the old {@code drive(rawY, rawX, rawTurn)}.
-     * Why: robot-centric mode must be exactly the drive the robot already had.
+     * Situation: robot-centric raw-stick drive, with and without slow mode.
+     * Expected: stick up = all wheels -1 (-0.35 in slow mode), same as {@code drive(rawY, rawX, rawTurn)}.
      */
     @Test
     public void theRobotCentricRawStickDriveIsTheOldDrive() {

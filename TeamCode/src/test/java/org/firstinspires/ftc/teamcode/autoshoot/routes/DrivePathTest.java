@@ -60,7 +60,7 @@ public class DrivePathTest {
         DrivePath p = path(Pose2.ofDegrees(0, 0, 0),
                 AutoRoute.builder("a").start(0, 0, 0).driveTangent(10, 10).via(10, 0));
         assertEquals(2, p.degree());
-        // numeric length of B(t) = (1-t)^2 P0 + 2(1-t)t P1 + t^2 P2
+        // length by summing many tiny steps
         double len = 0;
         double px = 0;
         double py = 0;
@@ -73,13 +73,12 @@ public class DrivePathTest {
             py = y;
         }
         assertEquals(len, p.length(), 1e-3);
-        // the curve passes through B(0.5) = (7.5, 2.5) at its arc-length middle (symmetric curve)
+        // the middle of the symmetric curve is (7.5, 2.5)
         Pose2 mid = p.poseAt(p.length() / 2.0);
         assertEquals(7.5, mid.x, 1e-2);
         assertEquals(2.5, mid.y, 1e-2);
-        // and does not pass through the control point itself
         assertTrue(mid.distanceTo(10, 0) > 2.0);
-        // the tangent heading swings from along +x to along +y
+        // heading swings from +x to +y
         assertHeadingDeg(0.0, p.poseAt(0).heading);
         assertHeadingDeg(90.0, p.end().heading);
     }
@@ -90,7 +89,7 @@ public class DrivePathTest {
         assertHeadingDeg(90.0, path(from, AutoRoute.builder("a").start(0, 0, 0).driveTangent(0, 10)).end().heading);
         assertHeadingDeg(-90.0,
                 path(from, AutoRoute.builder("a").start(0, 0, 0).driveReverseTangent(0, 10)).end().heading);
-        // driving toward -x backwards leaves the robot facing +x: the B1 and C1 park legs end at heading 0
+        // driving toward -x backwards leaves the robot facing +x (the B1 and C1 park legs)
         assertHeadingDeg(0.0,
                 path(Pose2.ofDegrees(35.8, 90, -90), AutoRoute.builder("a").start(0, 0, 0).driveReverseTangent(12, 90, 0))
                         .end().heading);
@@ -148,7 +147,7 @@ public class DrivePathTest {
         DrivePath b1 = path(Pose2.ofDegrees(35, 9.2, -115),
                 AutoRoute.builder("a").start(0, 0, 0).driveReverseTangent(35.8, 90, -90));
         assertEquals(25.0, Math.toDegrees(b1.preTurnRadians()), 0.6);
-        // C1 path2: after path1 the robot faces about -91 and path2 wants 0: a 91 degree turn inside a 4 in leg
+        // C1 path2: the robot faces about -91 deg and wants 0: a 91 deg turn inside a 4 in leg
         DrivePath c1 = path(Pose2.ofDegrees(62, 118.1, -91.1),
                 AutoRoute.builder("a").start(0, 0, 0).driveReverseTangent(58, 118.1, -90));
         assertEquals(4.0, c1.length(), 1e-9);

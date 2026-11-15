@@ -31,16 +31,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.TimingModel;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.TipModel;
 
 /**
- * Builds the route gallery: one {@code <id>_red.svg} and one {@code <id>_blue.svg} per route and an
- * {@code index.html} that lists every route with both diagrams side by side, a table of its numbers and
- * the validator's findings. The page is self-contained (its style is inline, no scripts, no fonts or
- * images from the internet) and follows the reader's light or dark setting through CSS variables and
- * {@code prefers-color-scheme}. The SVG files carry their own white background, so they read the same in
- * both themes.
- *
- * <p>The output depends only on the routes and {@link BioBuzzConstants}: no dates, no machine names, so
- * regenerating it without a change gives byte-identical files and a unit test can tell when the committed
- * copy is out of date. Pure Java (java.io only), so a PC can run it; see {@link RenderRoutesMain}.
+ * Builds the route gallery: an {@code index.html} plus {@code <id>_red.svg} and {@code <id>_blue.svg} per route. Self-contained page.
+ * Output depends only on the routes and {@link BioBuzzConstants} (no dates), so a test can spot an old copy. See {@link RenderRoutesMain}.
  */
 public final class RouteGallery {
     /** The page that lists everything. */
@@ -54,18 +46,12 @@ public final class RouteGallery {
         return route.id() + "_" + alliance.name().toLowerCase(Locale.ROOT) + ".svg";
     }
 
-    /**
-     * Every file of the gallery by file name, {@code index.html} first, in a stable order. Route ids become
-     * part of file names, so they may only use letters, digits, '_' and '-', and must be unique.
-     */
+    /** Every gallery file by file name, {@code index.html} first. Route ids become file names: letters, digits, '_' and '-', unique. */
     public static Map<String, String> build(List<AutoRoute> routes) {
         return build(routes, new TimingModel());
     }
 
-    /**
-     * As {@link #build(List)} for a robot with other timing and wiggle numbers (for example wheels that stick out far enough for a FLOWER pick-up to
-     * work): every time, finding and diagram is worked out for that robot.
-     */
+    /** As {@link #build(List)} for a robot with other timing and wiggle numbers: all times, findings and diagrams use them. */
     public static Map<String, String> build(List<AutoRoute> routes, TimingModel timing) {
         Set<String> seen = new HashSet<String>();
         List<Entry> entries = new ArrayList<Entry>();
@@ -87,7 +73,7 @@ public final class RouteGallery {
         return files;
     }
 
-    /** The index page alone (for tests and previews); the SVG files are named as {@link #build} names them. */
+    /** The index page alone, for tests and previews. */
     public static String indexHtml(List<AutoRoute> routes) {
         return indexHtml(routes, new TimingModel());
     }
@@ -102,9 +88,7 @@ public final class RouteGallery {
     }
 
     /**
-     * Writes the gallery into {@code dir} (created if needed), replacing files of the same name. Files that
-     * were written for routes that no longer exist are left alone; {@link RenderRoutesMain} reports them.
-     *
+     * Writes the gallery into {@code dir} (created if needed), replacing files of the same name. Old files of removed routes stay.
      * @return the names of the files written, in the order of {@link #build}
      */
     public static List<String> write(File dir, List<AutoRoute> routes) throws IOException {
@@ -124,8 +108,6 @@ public final class RouteGallery {
         }
         return written;
     }
-
-    // ---------------------------------------------------------------------------------------------
 
     /** A route with everything the page says about it, worked out once. */
     private static final class Entry {
@@ -171,8 +153,6 @@ public final class RouteGallery {
         }
     }
 
-    // ---- the page ----------------------------------------------------------------------------------
-
     private static final String CSS =
             ":root { color-scheme: light dark; --bg: #f6f5f1; --fg: #1d1d1b; --muted: #5d5d57; --card: #ffffff; --border: #d6d3c8;"
             + " --link: #0b57d0; --red: " + BioBuzzConstants.Auto.RENDER_INK_RED + "; --blue: " + BioBuzzConstants.Auto.RENDER_INK_BLUE + ";"
@@ -200,7 +180,7 @@ public final class RouteGallery {
             + "thead th { color: var(--muted); font-weight: 600; font-size: 0.85rem; }\n"
             + "table.meta { max-width: 780px; margin: 10px 0; }\n"
             + "table.meta th { width: 15rem; color: var(--muted); font-weight: 600; }\n"
-            // one diagram per row, as wide as the page allows (up to 1000 px): two to a row on a laptop shrank the 9 px labels of the 900 px picture to about 6 px
+            // one diagram per row, as wide as the page allows (up to 1000 px)
             + ".pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 14px 0; max-width: 1000px; }\n"
             + "figure { margin: 0; }\n"
             + "figcaption { font-weight: 600; margin-bottom: 4px; }\n"
@@ -262,7 +242,6 @@ public final class RouteGallery {
                 .append(seconds(BioBuzzConstants.Vision.HIVE_STABLE_SEEN_SEC)).append(", never because a time has passed.</p>\n");
         h.append("</header>\n<main>\n");
 
-        // ---- summary table
         h.append("<section id=\"summary\">\n<h2>All routes</h2>\n<div class=\"tablewrap\">\n<table class=\"summary\">\n<thead><tr>");
         for (String col : new String[] {"Route", "Start tile (RED / BLUE)", "First tip", "Steps", "Estimated time", "Our AUTO points", "Expected points (estimate)", "POLLEN balance", "Validator"}) {
             h.append("<th>").append(esc(col)).append("</th>");
@@ -289,7 +268,6 @@ public final class RouteGallery {
         }
         h.append("</tbody>\n</table>\n</div>\n</section>\n");
 
-        // ---- one section per route
         for (Entry e : entries) {
             route(h, e);
         }
@@ -314,7 +292,7 @@ public final class RouteGallery {
         row(h, "Start tile", "RED " + esc(tileOf(e.red)) + ", BLUE " + esc(tileOf(e.blue)));
         row(h, "Start pose, RED", esc(pose(e.red.startPose())));
         row(h, "Start pose, BLUE", esc(pose(e.blue.startPose())));
-        // the pose is the center of rotation, a point inside the robot that nobody can measure to: these are the words for a tape measure, to the robot's EDGES
+        // the pose point is inside the robot: these words say where to put the robot by its EDGES, with a tape measure
         row(h, "Place the robot, RED", esc(StartPlacement.placementText(e.red)));
         row(h, "Place the robot, BLUE", esc(StartPlacement.placementText(e.blue)));
         row(h, "Steps", Integer.toString(route.size()));
@@ -385,10 +363,7 @@ public final class RouteGallery {
         h.append("</section>\n");
     }
 
-    /**
-     * The tip arithmetic of THIS route in plain words: the partner's assumed tip (if the route assumes one) and every
-     * volley with what the UP cell held and whether the HIVE tipped. The rule itself is at the top of the page.
-     */
+    /** The tip arithmetic of THIS route in words: the partner's assumed tip (if any) and each volley. */
     private static void tipArithmetic(StringBuilder h, RouteAnalysis a) {
         h.append("<h3>HIVE tips</h3>\n<ul class=\"tips\">\n");
         boolean any = false;
@@ -461,8 +436,6 @@ public final class RouteGallery {
         h.append("<tr><th>").append(esc(name)).append("</th><td>").append(htmlValue).append("</td></tr>\n");
     }
 
-    // ---- small formatters ----------------------------------------------------------------------------
-
     private static String statusHtml(Entry e) {
         int errors = e.count(e.redIssues, Issue.Severity.ERROR);
         int warns = e.count(e.redIssues, Issue.Severity.WARN);
@@ -478,7 +451,7 @@ public final class RouteGallery {
     /** What a step does without repeating its kind (the page shows the kind in its own column). */
     private static String describeRest(RouteAnalysis.StepInfo info) {
         if (info.press != null) {
-            // a FLOWER pick-up: how many POLLEN, how long, which wheel; then why that wheel, and what the wiggle does
+            // a FLOWER pick-up: POLLEN count, time, wheel, why that wheel, what the wiggle does
             return info.pickupText() + " (" + info.sourceName + "; " + info.choice.reason() + "; the robot turns "
                     + String.format(Locale.ROOT, "%.1f", Math.abs(info.press.turnDeg())) + " deg toward the POLLEN and back, " + info.press.cycles
                     + " time" + (info.press.cycles == 1 ? "" : "s") + ")" + (info.press.reaches() ? "" : "; THE WHEEL CANNOT REACH: "
@@ -490,19 +463,15 @@ public final class RouteGallery {
     }
 
     /**
-     * Why LEAVE is lost, in words: the robot ends too close to a wall. LEAVE is judged at the END of AUTO and any touch of any
-     * perimeter wall loses it, also the wall inside the LOADING ZONE (FIRST's Q&A QA21); a robot that parks there touching the wall
-     * keeps its PARK.
+     * Why LEAVE is lost: the robot ends too close to a wall. Touching any wall at the END of AUTO loses it, even the
+     * LOADING ZONE wall (QA21); PARK is kept there.
      */
     private static String leaveLostText(RouteAnalysis a) {
         return " (the robot ends " + inches(Math.max(0.0, a.endWallGapIn())) + " from the " + a.endNearestWall() + "; LEAVE needs "
                 + inches(BioBuzzConstants.Auto.LEAVE_WALL_MARGIN_IN) + " off every wall at the end of AUTO, and touching any wall loses it, the one in the LOADING ZONE too: QA21)";
     }
 
-    /**
-     * How much spare the route's own tips have, in words: the smallest spare of its tipping volleys. "no spare" is the case
-     * the validator WARNs about (a field that needs one more POLLEN than FIRST's calibration would not tip).
-     */
+    /** How much spare the route's tips have (smallest spare of its tipping volleys). "No spare" is a validator WARN. */
     private static String spareText(RouteAnalysis a) {
         int spare = a.minimumTipSpare();
         if (spare < 0) {
@@ -513,9 +482,8 @@ public final class RouteGallery {
     }
 
     /**
-     * What the robot does when the camera never confirms the tip a volley depends on (the partner is late or never tips, or the
-     * camera is dead, missing or on the wrong pipeline): it waits until its give-up time, leaves the tip-dependent volleys out ("no
-     * camera, no shot") and carries on, which should still earn the safe points (LEAVE, PARK).
+     * What the robot does when the camera never confirms a needed tip: it waits until its give-up time, skips the tip-dependent
+     * volleys and carries on for the safe points (LEAVE, PARK).
      */
     private static String giveUpText(RouteAnalysis a) {
         RouteAnalysis g = a.giveUpPlan();
@@ -538,11 +506,7 @@ public final class RouteGallery {
         return Double.isInfinite(latest) ? "works with any partner tip time" : "latest tip that works: " + seconds(latest);
     }
 
-    /**
-     * The slack of a partner route in plain words: how late the partner may tip and the route still does everything it
-     * plans, and why that is the limit. The robot never shoots because of a time; the numbers only tell the drive team
-     * which partner routes are safe to pick.
-     */
+    /** How late the partner may tip and the route still does all it plans. A guide only: the robot never shoots because of a time. */
     private static String slackText(RouteAnalysis a) {
         double latest = a.latestPartnerTipSec();
         if (Double.isInfinite(latest)) {
@@ -570,15 +534,12 @@ public final class RouteGallery {
                 + ", so it may wait until " + seconds(a.latestGiveUpSec(info)) + " at the latest.";
     }
 
-    /** The name of the tile the route's start pose is in, worked out from the pose (the authored name is only a label for people). */
+    /** The name of the tile the start pose is in, worked out from the pose (the authored name is only a label). */
     private static String tileOf(AutoRoute r) {
         return TileGrid.nameAt(r.startPose().x, r.startPose().y);
     }
 
-    /**
-     * How to read the words of a route for the BLUE alliance. The title, description and notes are written once, for RED; the BLUE route is the same route
-     * turned half a turn about the field center, so every word that names a place turns with it. The tile names are worked out for this route.
-     */
+    /** How to read the words of a route for BLUE: written once for RED; BLUE is the route turned half a turn about the field center. */
     private static String readingKey(Entry e) {
         return "How to read this for BLUE: the title, description and step notes are written for the RED alliance (the left picture). For BLUE turn them half a turn"
                 + " about the field center: the audience wall and the rear wall swap, left and right of the field swap, red and blue swap, and tile names turn too"

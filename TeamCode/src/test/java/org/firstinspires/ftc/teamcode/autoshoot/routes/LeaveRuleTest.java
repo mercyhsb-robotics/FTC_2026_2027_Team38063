@@ -16,25 +16,17 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Severity;
 import org.junit.Test;
 
 /**
- * The LEAVE rule as FIRST's Q&amp;A QA21 settles it: LEAVE is judged at the END of AUTO and is lost by a robot that touches ANY perimeter
- * wall then, also the wall inside the LOADING ZONE. A robot that parks in the LOADING ZONE touching its wall keeps its PARK (5) but not
- * its LEAVE (3); to claim both it must end standing off the wall (the zone is 11 in deep, so there is room). A POLLEN squeezed between
- * the robot and the wall does not count as the robot touching the wall (QA47).
- *
- * <p>How it works: every test builds a small route that ends in the red LOADING ZONE (or at the GARDEN) at a chosen distance from the
- * wall and reads the analysis (the same simulation the validator, the points and the gallery use), for RED and for the BLUE half turn.
+ * Tests the LEAVE rule (Q&amp;A QA21): touching ANY perimeter wall at the END of AUTO loses LEAVE (3), also in the LOADING ZONE.
+ * End off the wall (the zone is 11 in deep) to keep PARK (5) and LEAVE. A POLLEN squeezed on the wall does not count (QA47).
  */
 public class LeaveRuleTest {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double REAR = BioBuzzConstants.Robot.REAR_EXTENT_IN;
     private static final double MARGIN = BioBuzzConstants.Auto.LEAVE_WALL_MARGIN_IN;
-    /** y of the middle of the red LOADING ZONE (y 94.6 to 117.3). */
+    /** y (in) of the middle of the red LOADING ZONE (y 94.6 to 117.3). */
     private static final double ZONE_Y = 106.0;
 
-    /**
-     * A route that starts legally on the red wall and drives to the LOADING ZONE, facing +x (the shooter toward the wall) with the
-     * BACK edge {@code backEdgeOffWallIn} inches off the red wall: 0 is touching the wall.
-     */
+    /** Route that parks in the LOADING ZONE facing +x with the BACK edge {@code backEdgeOffWallIn} (in) off the red wall (0 = touching). */
     private static AutoRoute parkWithBackEdgeOffWall(double backEdgeOffWallIn) {
         double x = REAR + backEdgeOffWallIn;
         return AutoRoute.builder("park").start(FRONT, 70.2702, 180).driveLinear(x, ZONE_Y, 0).park(x, ZONE_Y, 0).build();
@@ -49,8 +41,6 @@ public class LeaveRuleTest {
         }
         return n;
     }
-
-    // ---- QA21: touching the wall in the LOADING ZONE loses LEAVE, not PARK ---------------------------------
 
     @Test
     public void aRobotParkedInTheZoneTouchingTheWallKeepsParkButLosesLeave() {
@@ -114,24 +104,21 @@ public class LeaveRuleTest {
 
     @Test
     public void everyWallCountsNotOnlyTheOneOfTheZone() {
-        // The audience wall: a robot that ends facing it with its front edge on it touches it and loses LEAVE, whatever else it does.
+        // audience wall: a robot ending with its front edge on it loses LEAVE
         RouteAnalysis onAudienceWall = AutoRoute.builder("audience").start(35, FRONT, -90).waitSeconds(1).build().analyze();
         assertFalse(onAudienceWall.leave());
         assertEquals("audience wall (y = 0)", onAudienceWall.endNearestWall());
-        // ... but it is not in the zone, so the WARN about a PARK that loses LEAVE does not apply
+        // not in the zone, so the PARK-loses-LEAVE WARN does not apply
         assertEquals(0, count(RouteValidator.check(AutoRoute.builder("audience").start(35, FRONT, -90).waitSeconds(1).build()), Rule.LEAVE_QA21, Severity.WARN));
         // a robot 2 in off the audience wall keeps LEAVE
         assertTrue(AutoRoute.builder("off").start(35, FRONT, -90).driveConstant(35, FRONT + 2.0, -90).build().analyze().leave());
     }
 
-    // ---- QA47: a POLLEN between the robot and the wall is not the robot touching it ----------------------------
-
     @Test
     public void aPollenSqueezedBetweenTheRobotAndTheWallDoesNotCostLeave() {
-        // The GARDEN POLLEN lie along the audience wall (centers 1.4 in off it, 2.8 in across). A robot whose front edge is 1.6 in off the
-        // wall, over a POLLEN, is not touching the wall: LEAVE stays, with the POLLEN taken or not.
+        // GARDEN POLLEN lie along the audience wall (1.4 in off it): a robot 1.6 in off the wall over one is not touching, so LEAVE stays.
         double y = FRONT + MARGIN + 0.1;
-        double x = BioBuzzConstants.Robot.LEFT_EXTENT_IN + MARGIN + 0.1;          // also off the red wall, which the GARDEN corner is next to
+        double x = BioBuzzConstants.Robot.LEFT_EXTENT_IN + MARGIN + 0.1;  // also off the red wall (next to the GARDEN corner)
         AutoRoute withPollen = AutoRoute.builder("pollen").start(35, FRONT, -90).driveConstant(x, y, -90)
                 .intakeGarden(5.7, 1.4, x, y, -90, 3).build();
         AutoRoute without = AutoRoute.builder("without").start(35, FRONT, -90).driveConstant(x, y, -90).build();
@@ -145,8 +132,6 @@ public class LeaveRuleTest {
         assertFalse(tooClose.analyze().leave());
     }
 
-    // ---- the manual does not call a FLOWER or the HIVE "the wall" -------------------------------------------------
-
     @Test
     public void touchingAFlowerDoesNotCostLeaveBecauseItIsNotThePerimeterWall() {
         // face the red-wall FLOWER with the front edge on its plate: the robot is 5 in off the wall, so LEAVE stays
@@ -159,8 +144,6 @@ public class LeaveRuleTest {
         assertTrue(a.leave());
         assertTrue(a.endWallGapIn() > MARGIN);
     }
-
-    // ---- the routes of the catalog ------------------------------------------------------------------------------
 
     @Test
     public void noRouteOfTheCatalogParksInTheZoneAndLosesItsLeave() {

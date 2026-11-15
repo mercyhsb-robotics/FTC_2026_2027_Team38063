@@ -17,19 +17,19 @@ import org.junit.Test;
 
 /** The route simulation: effective poses, time, POLLEN, HIVE state and the points a route can claim. */
 public class RouteAnalysisTest {
-    /** The robot's center of rotation is this far (9.77 in) from a wall its FRONT edge is touching; see RobotShape. */
+    /** Distance (in) from the center of rotation to a wall its FRONT edge touches (9.77 in); see RobotShape. */
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double EPS = 1e-9;
-    /** How long the camera must see a tipped cell steady before the robot calls the HIVE fully tipped. */
+    /** Time (s) the camera must see a tipped cell steady before the HIVE counts as fully tipped. */
     private static final double SETTLE = BioBuzzConstants.Vision.HIVE_STABLE_SEEN_SEC;
 
     /** C1 start, shoot the pre-loads, drive up the left corridor and park in the red LOADING ZONE. */
     static AutoRoute.Builder corridorPark() {
         return AutoRoute.builder("corridor_park").start(58, FRONT, -90)
                 .shootUp(4)
-                .driveConstant(30, 14.8, -90)    // slides sideways along the wall, staying low (the rear edge 47.8 in out is clear of the spill
-                                                 // zone of the tipped cell, which reaches 40 in) with the front toward the wall: at the nominal
-                                                 // shooting pose the center is only 12.1 in from the wall, too close to turn on the spot there
+                // slide along the wall, low (clear of the 40 in spill zone);
+                // at the shooting pose the center is 12.1 in off the wall, too close to turn
+                .driveConstant(30, 14.8, -90)
                 .driveReverseTangent(30, 100)
                 .driveLinear(12, 108, 0)
                 .park(12, 108, 0);
@@ -40,7 +40,7 @@ public class RouteAnalysisTest {
         RouteAnalysis a = corridorPark().build().analyze();
         assertTrue(a.leave());
         assertTrue(a.park());
-        // the 3rd of the 4 pre-loads, on top of the 3 staged NECTAR, is the first tip; the camera stops the feeder only after the 4th has left too
+        // the 3rd of the 4 pre-loads, on top of the 3 staged NECTAR, is the first tip; the feeder stops only after the 4th has left too
         assertEquals(1, a.tips());
         assertEquals(BioBuzzConstants.Auto.LEAVE_POINTS + BioBuzzConstants.Auto.PARK_POINTS + BioBuzzConstants.Auto.TIP_POINTS,
                 a.points());
@@ -49,7 +49,6 @@ public class RouteAnalysisTest {
         assertEquals(4, a.pollenShot());
         assertEquals(0, a.pollenGained());
         assertTrue(a.parkOverlapIn() > 7.0);
-        // a feeder that stopped in time would keep it
         RouteAnalysis fast = FastFeederRobot.analyze(corridorPark().build());
         assertEquals(1, fast.pollenEnd());
         assertEquals(3, fast.pollenShot());
@@ -64,12 +63,11 @@ public class RouteAnalysisTest {
         // the shoot step has no pose of its own: the robot is at the nominal standoff pose
         RouteAnalysis.StepInfo shoot = a.step(1);
         assertTrue(shoot.shootPoseIsNominal);
-        // the ball leaves a hair to the right of the robot's middle, so the middle of the robot stands that hair to the other side of the axis
+        // the ball leaves a hair right of the robot's middle, so the middle stands that hair to the other side of the axis
         assertEquals(BioBuzzConstants.Field.RED_HIVE_AXIS_X_IN - BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN, shoot.to.x, 1e-6);
         assertEquals(-90.0, shoot.to.headingDegrees(), 1e-6);
         // reverse tangent up +y leaves the robot facing -y
         assertEquals(0.0, Math.abs(Angles.error(Math.toRadians(-90), a.step(3).to.heading)), 1e-6);
-        // and the linear leg ends exactly at its target heading
         assertEquals(0.0, a.step(4).to.headingDegrees(), 1e-6);
         assertEquals(a.endPose().x, r.endPoses().get(r.size() - 1).x, EPS);
     }
@@ -89,8 +87,6 @@ public class RouteAnalysisTest {
         assertTrue(a.totalSeconds() > 5 && a.totalSeconds() < 25);
     }
 
-    // ---- the HIVE tip: the staged NECTAR make the first tip need only 3 POLLEN (FIRST's calibration) -------------
-
     @Test
     public void aVolleyOfFourTipsTheFirstHiveOnItsThirdPollenAndTheFourthIsLaunchedBeforeTheFeederCanStop() {
         RouteAnalysis a = AutoRoute.builder("tip").start(35, FRONT, -90).shootUp(4).build().analyze();
@@ -108,7 +104,7 @@ public class RouteAnalysisTest {
                 + BioBuzzConstants.Auto.AIM_SPINUP_SEC + 3 * BioBuzzConstants.Auto.TIME_PER_SHOT_SEC + BioBuzzConstants.Auto.BALL_FLIGHT_SEC, shoot.tipSec, 1e-9);
         assertEquals("3 POLLEN tip the cell that holds the staged NECTAR", 3, shoot.tipNeeded);
         assertEquals("one pre-load is planned as the spare", 1, shoot.tipSpare);
-        // the 4th leaves 1.0 s after the 3rd, the camera stops the feeder 0.85 s after the 3rd LANDS (0.5 s after it left): 1.35 s after it left
+        // the 4th leaves 1.0 s after the 3rd; the feeder stops 0.85 s after the 3rd LANDS, 1.35 s after it left
         assertEquals("the 4th POLLEN is launched into the cell that is swinging down", 1, shoot.firedAfterTip);
         assertEquals("all 4 left the robot", 4, shoot.pollenBefore - shoot.pollenAfter);
         assertEquals("nothing is left as a spare", 0, shoot.pollenAfter);
@@ -117,11 +113,7 @@ public class RouteAnalysisTest {
         assertEquals("the plan still had a spare of 1", 1, a.minimumTipSpare());
     }
 
-    /**
-     * Situation: the same volley of 4 for a robot whose feeder stops the instant the camera sees the tip ({@link FastFeederRobot}).
-     * Expected: the volley fires only the 3 that tip, keeps the 4th, ends when the 3rd has left (the 3rd is then still in the air) and the tip lands
-     *     one flight time later. This is the old model, kept for the tests about other rules.
-     */
+    /** Situation: same volley, instant-stop feeder ({@link FastFeederRobot}). Expected: only the 3 that tip fire; the 4th is kept. */
     @Test
     public void aFeederThatStopsInTimeKeepsTheFourthPollenAsTheSpare() {
         RouteAnalysis a = FastFeederRobot.analyze(AutoRoute.builder("tip").start(35, FRONT, -90).shootUp(4).build());
@@ -143,7 +135,7 @@ public class RouteAnalysisTest {
         assertEquals("3 of 3: exactly the minimum, no spare", 0, three.step(1).tipSpare);
         assertEquals(0, three.minimumTipSpare());
         assertEquals(Side.REAR, three.step(1).upSideAfter);
-        // 3 NECTAR + 2 POLLEN = 21 thirds, one POLLEN short: no tip (the case the old weighted rule got wrong the other way round)
+        // 3 NECTAR + 2 POLLEN = 21 thirds, one POLLEN short: no tip
         RouteAnalysis two = AutoRoute.builder("two").start(35, FRONT, -90).shootUp(2).build().analyze();
         assertEquals(0, two.tips());
         assertFalse(two.step(1).tipped);
@@ -190,7 +182,7 @@ public class RouteAnalysisTest {
 
     @Test
     public void nineIntoAnEmptyCellLeavesOneSpare() {
-        // 4 + 3 + 2: the 8th POLLEN tips an empty cell, the 9th is the spare for a field that is one POLLEN stiffer
+        // 4 + 3 + 2: the 8th POLLEN tips an empty cell, the 9th is the spare
         RouteAnalysis a = AutoRoute.builder("nine").start(35, FRONT, -90)
                 .shootUp(4).shootSide(Side.REAR, 4).shootSide(Side.REAR, 3).shootSide(Side.REAR, 2).build().analyze();
         assertTrue("the first tip", a.step(1).tipped);
@@ -211,15 +203,13 @@ public class RouteAnalysisTest {
         assertTrue(volley.tipped);
         assertEquals(1, volley.tipNeeded);
         assertEquals("3 of the 4 are the spare", 3, volley.tipSpare);
-        // the 1st POLLEN lands 0.5 s after it left; the feeder stops 0.85 s after that, 1.35 s after the 1st left: the 2nd (1.0 s after the 1st) is launched,
-        // the 3rd (2.0 s) is not
+        // the feeder stops 1.35 s after the 1st POLLEN left: the 2nd (1.0 s after the 1st) is launched, the 3rd (2.0 s) is not
         assertEquals("the 2nd POLLEN is launched into the tipping cell, the 3rd and 4th are not", 1, volley.firedAfterTip);
         assertEquals("two POLLEN left the robot, two stayed", 2, volley.pollenBefore - volley.pollenAfter);
         assertEquals(volley.launchSec + BioBuzzConstants.Auto.AIM_SPINUP_SEC + BioBuzzConstants.Auto.TIME_PER_SHOT_SEC
                 + BioBuzzConstants.Auto.BALL_FLIGHT_SEC, volley.tipSec, 1e-9);
         assertEquals("the volley ends when the 2nd has left", volley.launchSec + BioBuzzConstants.Auto.AIM_SPINUP_SEC
                 + 2 * BioBuzzConstants.Auto.TIME_PER_SHOT_SEC, volley.endSec(), 1e-9);
-        // with a feeder that stops in time: nothing is launched into the tipping cell
         RouteAnalysis.StepInfo fast = FastFeederRobot.analyze(r).step(3);
         assertEquals(0, fast.firedAfterTip);
         assertEquals(1, fast.pollenBefore - fast.pollenAfter);
@@ -228,8 +218,7 @@ public class RouteAnalysisTest {
 
     @Test
     public void aTimedVolleyCannotStopAndLaunchesItsLastPollenAfterTheTip() {
-        // an old OpMode feeds for a fixed 8 s whatever happens: the 3rd of its 4 POLLEN tips the HIVE and the 4th goes into a cell
-        // that is already tipping down
+        // a timed OpMode feeds for a fixed 8 s: the 3rd of 4 POLLEN tips the HIVE; the 4th goes into a cell already tipping down
         AutoRoute r = AutoRoute.builder("timed").start(35, FRONT, -90).shootUp(35, FRONT, -90, 4).launchSeconds(8.0).build();
         RouteAnalysis.StepInfo volley = r.analyze().step(1);
         assertTrue(volley.tipped);
@@ -250,7 +239,6 @@ public class RouteAnalysisTest {
         assertFalse(a.step(1).targetWasUp);
         assertEquals(Side.REAR, a.step(1).targetSide);
         assertEquals(Side.AUDIENCE, a.step(1).upSideAfter);
-        // ...so a later volley at the UP cell still needs only 4 POLLEN
         RouteAnalysis later = AutoRoute.builder("b2").start(35, FRONT, -90).shootSide(Side.REAR, 2).shootUp(2).shootUp(2)
                 .build().analyze();
         assertEquals(1, later.tips());
@@ -286,8 +274,6 @@ public class RouteAnalysisTest {
         assertEquals(0, down.step(1).pollenInCellBefore);
         assertEquals(0, down.step(1).nectarInCellBefore);
     }
-
-    // ---- the partner shoots the first tip ----------------------------------------------------------------------
 
     private static final double PARTNER_SEC = BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC;
 
@@ -369,16 +355,14 @@ public class RouteAnalysisTest {
 
     @Test
     public void theSettleTimeIsRequiredBeforeTheRobotGoesOn() {
-        // Without the settle time the robot would go on at the very moment of the tip, while the HIVE is still rocking (a TIP is
-        // complete only when the damper touches the frame, and launching at a rocking HIVE can spoil it, G417).
+        // the robot must not go on at the very moment of the tip: the HIVE is still rocking and launching at it can spoil the tip (G417)
         assertTrue("the settle time is a real, positive time", SETTLE > 0.0);
         RouteAnalysis a = AutoRoute.builder("wft").start(61.5, BioBuzzConstants.Field.SIZE_IN - FRONT, 90).partnerTipsFirst()
                 .waitForTip(30.0).build().analyze();
         assertTrue("the wait does not end at the tip", a.step(1).endSec() > PARTNER_SEC + EPS);
         assertEquals(PARTNER_SEC + SETTLE, a.step(1).endSec(), EPS);
-        // the same settle time is the constant the camera tracker uses for "seen steadily"
+        // the same constant the camera tracker uses for "seen steadily"
         assertEquals(BioBuzzConstants.Vision.HIVE_STABLE_SEEN_SEC, a.tipSettleSec(), 0.0);
-        // a self route has no partner tip to confirm
         assertTrue(Double.isNaN(AutoRoute.builder("self").start(58, FRONT, -90).shootUp(4).build().analyze().partnerTipConfirmedSec()));
     }
 
@@ -395,13 +379,10 @@ public class RouteAnalysisTest {
         assertEquals(3.0, later.step(2).startSec, EPS);
         assertEquals(2.0, later.step(2).durationSec, EPS);
         assertEquals(5.0, later.step(2).endSec(), EPS);
-        // a deadline that has passed already means no waiting at all
         RouteAnalysis passed = AutoRoute.builder("wft3").start(61.5, BioBuzzConstants.Field.SIZE_IN - FRONT, 90).partnerTipsFirst().waitSeconds(8.0).waitForTip(5.0)
                 .build().analyze();
         assertEquals(0.0, passed.step(2).durationSec, EPS);
     }
-
-    // ---- how late may the partner be? ---------------------------------------------------------------------------
 
     private static final double BUDGET = BioBuzzConstants.Auto.AUTO_DURATION_SEC - BioBuzzConstants.Auto.TIME_SAFETY_MARGIN_SEC;
 
@@ -448,18 +429,16 @@ public class RouteAnalysisTest {
 
     @Test
     public void theLatestPartnerTipIsReallyTheLastOneForWhichTheWholeRouteStillWorks() {
-        // Check the formula against the simulation itself: put the partner's tip at the latest time, then 0.3 s later.
+        // check the formula against the simulation: the partner's tip at the latest time, then 0.3 s later
         for (double giveUp : new double[] {15.0, 18.0, 28.0}) {
             AutoRoute route = waitThenFire(giveUp).build();
             double latest = route.analyze().latestPartnerTipSec();
-            // at the latest time: the wait ends at the tip, the volley follows it and the route ends inside the budget
             RouteAnalysis atLatest = RouteAnalysis.ofWithPartnerTipAt(route, latest);
             assertTrue("giveUp " + giveUp, atLatest.totalSeconds() <= BUDGET + 1e-6);
             RouteAnalysis.StepInfo shoot = atLatest.step(2);
             assertTrue(shoot.targetWasUp);
             assertTrue("the volley starts at or after the CONFIRMED tip", shoot.launchSec >= latest + SETTLE - 1e-6);
-            // 0.3 s later it does not: the robot gives up waiting (the volley would go into a cell that faces down), or the route
-            // runs past the budget
+            // 0.3 s later it does not: the robot gives up waiting, or the route runs past the budget
             RouteAnalysis tooLate = RouteAnalysis.ofWithPartnerTipAt(route, latest + 0.3);
             boolean gaveUp = tooLate.step(1).endSec() < latest + 0.3 + SETTLE - 1e-9;
             boolean overran = tooLate.totalSeconds() > BUDGET + 1e-6;
@@ -497,7 +476,7 @@ public class RouteAnalysisTest {
 
     @Test
     public void withoutAWaitTheLatestTipIsTheMomentTheVolleyStarts() {
-        // (the checker calls such a route an ERROR; the number is still defined: the tip must be done when the volley starts)
+        // the validator calls such a route an ERROR, but the number is still defined: the tip must be done when the volley starts
         RouteAnalysis a = AutoRoute.builder("nowait").start(61.5, BioBuzzConstants.Field.SIZE_IN - FRONT, 90).partnerTipsFirst().waitSeconds(13.0)
                 .shootUp(61.5, 130.0, 90, 4).build().analyze();
         assertEquals("the tip must be confirmed (done plus the settle time) when the volley starts", a.step(2).launchSec - SETTLE,
@@ -519,7 +498,6 @@ public class RouteAnalysisTest {
         RouteAnalysis.StepInfo done = late.step(4);
         assertEquals(0.0, done.durationSec, EPS);
         assertTrue(Double.isNaN(done.tipWaitSec));
-        // a SELF route has no partner tip at all
         RouteAnalysis self = AutoRoute.builder("self").start(61.5, BioBuzzConstants.Field.SIZE_IN - FRONT, 90).waitForTip(20.0).build().analyze();
         assertEquals(0.0, self.step(1).durationSec, EPS);
         assertTrue(Double.isNaN(self.step(1).tipWaitSec));
@@ -598,11 +576,9 @@ public class RouteAnalysisTest {
         assertEquals(Side.AUDIENCE, a.step(4).upSideAfter);
     }
 
-    // ---- where is the robot at a given time? -----------------------------------------------------------------
-
     @Test
     public void posesDuringADriveFollowTheSpeedProfileAndEndAtTheTargetOnceTheMoveIsOver() {
-        // a straight 100 in leg along +y with the heading held at -90: speeds up at the acceleration of the constants from rest
+        // a straight 100 in leg along +y, heading held at -90, speeding up from rest at the constant acceleration
         RouteAnalysis a = AutoRoute.builder("drive").start(58, 9.2, -90).driveConstant(58, 109.2, -90).waitSeconds(5).build()
                 .analyze();
         RouteAnalysis.StepInfo drive = a.step(1);
@@ -619,7 +595,6 @@ public class RouteAnalysisTest {
             assertTrue("moves along +y only", p.y >= previous - 1e-9);
             previous = p.y;
         }
-        // the whole step reaches the target and ends there
         List<Pose2> all = a.posesDuring(drive, 0.0, 100.0);
         assertEquals(109.2, all.get(all.size() - 1).y, 1e-9);
         // after the movement but before the settle time is over the robot stands at the target

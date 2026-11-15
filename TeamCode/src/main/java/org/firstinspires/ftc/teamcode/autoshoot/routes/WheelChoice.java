@@ -12,49 +12,23 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.IntakeWheel;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Pose2;
 
 /**
- * The ONE function that decides which flat wheel does a FLOWER pick-up: {@link #choose}. The validator, the diagram renderer, the timing model and
- * (later) the robot's route runner all get their answer from here (through {@code RouteAnalysis}, which calls it once per step), so they can never
- * disagree about the wheel, the poses or the time.
- *
- * <p><b>Why a choice.</b> Either flat wheel can do the wiggle: the robot stands off center with the wheel beside the ball. The two options are mirror images
- * of each other along the wall, so which is better depends on where the robot comes from and where it goes next: coming from the left, standing off
- * to the left saves driving across the FLOWER. A route does not have to say; {@link IntakeWheel#AUTO}, the default, picks, and LEFT or RIGHT forces it.
- *
- * <p><b>How it chooses.</b> For each wheel it plans the whole pick-up ({@link FlowerPress}) and then
- * <ol>
- *   <li>keeps it only if it is LEGAL: the wheel can reach the ball, and no rule is broken at any pose of the move to the line-up pose, the approach,
- *       the swing (the chassis keeps its clearance off the plate, the wheel stays short of the stop line, nothing leaves the field), the retreat, or by
- *       the HIVE keep-out and the center line (G402). This uses the same {@link LegSweeps} the validator uses;</li>
- *   <li>among the legal ones prefers the cheapest: <b>cost = the move from where the robot is to the line-up pose + the pick-up itself (approach, wiggle,
- *       retreat) + the move from the retreat pose to the first pose of the next step</b> (the one step after it is looked at, see {@link Lookahead});</li>
- *   <li>on a tie (the same time to within a millionth of a second) prefers the one with more room (the smallest gap to a wall, the HIVE keep-out or the
- *       center line over the whole pick-up), and then the LEFT wheel, so the answer never depends on luck.</li>
- * </ol>
- * If neither wheel is legal it still returns the cheapest one, marked not legal, so that the validator can report exactly what is wrong with it.
- *
- * <p>Pure Java (no FTC or Pedro imports), so a PC can run it, and so the runner on the robot can call the same function with the robot's real pose.
+ * The ONE function that picks the flat wheel for a FLOWER pick-up ({@link #choose}); the validator, diagrams and timing all use its answer.
+ * AUTO tries both wheels, keeps the LEGAL ones (G402), then the quickest, then the roomiest, then LEFT. None legal: the quickest.
  */
 public final class WheelChoice {
-    /** Two costs closer than this (seconds) are the same cost: a rounding guard, not a tuning value. */
+    /** Costs closer than this, s, are equal (a rounding guard, not a tuning value). */
     private static final double TIE_SEC = 1e-6;
-    /** Two clearances closer than this (inches) are the same clearance. */
+    /** Clearances closer than this, in, are equal. */
     private static final double TIE_IN = 1e-6;
-    /** Positions closer than this (inches) are the same place. */
+    /** Positions closer than this, in, are the same place. */
     private static final double SAME_SPOT_IN = 1e-6;
-    /** Headings closer than this (radians) are the same heading. */
+    /** Headings closer than this, rad, are the same. */
     private static final double SAME_HEADING_RAD = 1e-9;
 
     private WheelChoice() {
     }
 
-    // ---------------------------------------------------------------------------------------------------------------
-    // what happens after the pick-up
-    // ---------------------------------------------------------------------------------------------------------------
-
-    /**
-     * What the robot does right after the pick-up, as far as the cost of the wheel choice is concerned: the leg from the retreat pose to the first pose of
-     * the next step. Only that next step is looked at, not the whole rest of the route.
-     */
+    /** What happens right after the pick-up, for the wheel cost: the leg to the first pose of the next step only. */
     public static final class Lookahead {
         private enum Kind { NONE, DRIVE, POSE, FLOWER }
 
@@ -70,12 +44,12 @@ public final class WheelChoice {
             this.flower = flower;
         }
 
-        /** There is no next step that moves the robot: the retreat pose costs nothing more. */
+        /** No next step that moves the robot: the retreat pose costs nothing more. */
         public static Lookahead none() {
             return new Lookahead(Kind.NONE, null, null, null);
         }
 
-        /** The next step is a DRIVE: its path starts at the retreat pose, so its length and turning depend on the wheel chosen. */
+        /** The next step is a DRIVE: its path starts at the retreat pose, so the wheel changes its length and turning. */
         public static Lookahead drive(Step.Drive next) {
             return new Lookahead(Kind.DRIVE, next, null, null);
         }
@@ -85,15 +59,12 @@ public final class WheelChoice {
             return new Lookahead(Kind.POSE, null, next, null);
         }
 
-        /**
-         * The next step is another FLOWER pick-up: the robot goes to its line-up pose, and when that step may choose its wheel the nearer one is used
-         * (no deeper look-ahead: it would only be a guess about a guess).
-         */
+        /** The next step is another FLOWER pick-up: the robot goes to its line-up pose (no deeper look-ahead). */
         public static Lookahead flower(Step.Intake next) {
             return new Lookahead(Kind.FLOWER, null, null, next);
         }
 
-        /** Seconds the leg from {@code retreat} to the next step's first pose takes. */
+        /** Seconds for the leg from {@code retreat} to the next step's first pose. */
         double seconds(Pose2 retreat, AllianceField field, TimingModel timing) {
             switch (kind) {
                 case DRIVE:
@@ -119,27 +90,23 @@ public final class WheelChoice {
         }
     }
 
-    // ---------------------------------------------------------------------------------------------------------------
-    // the answer
-    // ---------------------------------------------------------------------------------------------------------------
-
-    /** One wheel considered: its pick-up, whether it is legal and what it would cost. */
+    /** One wheel considered: its pick-up, whether it is legal and what it costs. */
     public static final class Option {
         /** LEFT or RIGHT. */
         public final IntakeWheel wheel;
         /** The whole pick-up planned for this wheel. */
         public final FlowerPress press;
-        /** True if the wheel reaches the ball and no rule is broken anywhere on the move, approach, swing or retreat. */
+        /** True if the wheel reaches the ball and no rule is broken on any leg. */
         public final boolean legal;
-        /** If not legal: the first thing wrong, in plain words. Empty when legal. */
+        /** If not legal: the first problem in plain words; empty when legal. */
         public final String problem;
-        /** Seconds from the robot's pose to the line-up pose (0 if the pose is not known or the robot is already there). */
+        /** Seconds from the robot's pose to the line-up pose (0 if unknown or already there). */
         public final double moveInSec;
-        /** Seconds of the pick-up itself: the slow approach, the wiggle and the slow retreat. */
+        /** Seconds of the pick-up itself: slow approach, wiggle, slow retreat. */
         public final double pickupSec;
         /** Seconds from the retreat pose to the first pose of the next step. */
         public final double moveOutSec;
-        /** The smallest gap to a wall, the HIVE keep-out or the center line over the whole pick-up, in inches (bigger is roomier). */
+        /** Smallest gap, in, to a wall, the HIVE keep-out or the center line over the whole pick-up (bigger = roomier). */
         public final double clearanceIn;
 
         Option(IntakeWheel wheel, FlowerPress press, boolean legal, String problem, double moveInSec, double pickupSec, double moveOutSec,
@@ -154,7 +121,7 @@ public final class WheelChoice {
             this.clearanceIn = clearanceIn;
         }
 
-        /** The cost the choice compares: the move in, the pick-up and the move out, in seconds. */
+        /** The cost the choice compares: move in + pick-up + move out, s. */
         public double costSec() {
             return moveInSec + pickupSec + moveOutSec;
         }
@@ -173,27 +140,25 @@ public final class WheelChoice {
             this.chosen = chosen;
         }
 
-        /** The options considered, LEFT first: both wheels for AUTO, the one wheel that was asked for otherwise. */
+        /** The options considered, LEFT first: both wheels for AUTO, else the one asked for. */
         public List<Option> options() {
             return options;
         }
 
-        /** The option picked (the best legal one; if none is legal, the cheapest, which {@link Option#legal} says is not legal). */
+        /** The option picked: the best legal one, or if none is legal the cheapest ({@link Option#legal} is false). */
         public Option chosen() {
             return chosen;
         }
 
-        /** The pick-up of the chosen wheel. */
         public FlowerPress press() {
             return chosen.press;
         }
 
-        /** The wheel picked: LEFT or RIGHT. */
         public IntakeWheel wheel() {
             return chosen.wheel;
         }
 
-        /** True if at least one option is legal. When this is false the route cannot pick up from this FLOWER with the numbers it has. */
+        /** True if at least one option is legal (if not, the route cannot pick up from this FLOWER). */
         public boolean anyLegal() {
             for (Option o : options) {
                 if (o.legal) {
@@ -203,7 +168,7 @@ public final class WheelChoice {
             return false;
         }
 
-        /** The other legal option, or null if there is none (only one wheel was asked for, or the other is not legal). */
+        /** The other legal option, or null (only one wheel asked for, or the other is not legal). */
         public Option otherLegal() {
             for (Option o : options) {
                 if (o != chosen && o.legal) {
@@ -223,25 +188,19 @@ public final class WheelChoice {
             return null;
         }
 
-        /**
-         * How many seconds cheaper the chosen wheel is than the other legal one, or NaN if there is no other legal wheel to compare with. Zero or
-         * tiny when the two cost the same.
-         */
+        /** Seconds the chosen wheel saves against the other legal one (NaN if there is none to compare). */
         public double savedSec() {
             Option o = otherLegal();
             return o == null || !chosen.legal ? Double.NaN : o.costSec() - chosen.costSec();
         }
 
-        /**
-         * Why this wheel, in plain words for the gallery: "chosen automatically: 1.4 s shorter than the RIGHT wheel", "the only legal wheel (...)",
-         * "asked for by the route", or why neither wheel is legal.
-         */
+        /** Why this wheel, in plain words for the gallery. */
         public String reason() {
             if (!requested.isAuto()) {
                 return "the route asked for the " + chosen.wheel + " wheel" + (chosen.legal ? "" : ", but it is not legal: " + chosen.problem);
             }
             if (!anyLegal()) {
-                // the two wheels are mirror images, so usually they fail for the same reason: say it once
+                // the two wheels are mirror images, so they usually fail for the same reason: say it once
                 boolean same = true;
                 for (Option o : options) {
                     same &= o.problem.replace(o.wheel.name(), "flat").equals(options.get(0).problem.replace(options.get(0).wheel.name(), "flat"));
@@ -273,7 +232,7 @@ public final class WheelChoice {
         }
     }
 
-    /** The wheels a request stands for: LEFT then RIGHT for AUTO, the one wheel otherwise. */
+    /** The wheels a request stands for: LEFT then RIGHT for AUTO, else the one wheel. */
     static IntakeWheel[] wheelsToTry(IntakeWheel requested) {
         if (requested == null || requested.isAuto()) {
             return IntakeWheel.physical();
@@ -281,16 +240,9 @@ public final class WheelChoice {
         return new IntakeWheel[] {requested};
     }
 
-    // ---------------------------------------------------------------------------------------------------------------
-    // choosing
-    // ---------------------------------------------------------------------------------------------------------------
-
     /**
-     * Chooses the wheel for the FLOWER pick-up {@code step} at FLOWER {@code flower}, for a robot that is at {@code from} (null: not known, so the move to the
-     * line-up pose costs nothing and is not checked) and whose next step is {@code next}. See the class comment for the rules.
-     *
-     * @param field  the field of the alliance the route is for (its sides and keep-outs)
-     * @param timing the timing numbers (and the wiggle numbers, {@link TimingModel#flowerSpec()})
+     * Picks the wheel for the pick-up {@code step} at FLOWER number {@code flower}, for a robot at {@code from} (null = unknown: no
+     * move-in cost) whose next step is {@code next}. {@code timing} also gives the wiggle numbers ({@link TimingModel#flowerSpec()}).
      */
     public static Choice choose(AllianceField field, TimingModel timing, Step.Intake step, int flower, Pose2 from, Lookahead next) {
         IntakeWheel requested = step.wheel() == null ? IntakeWheel.AUTO : step.wheel();
@@ -307,7 +259,7 @@ public final class WheelChoice {
         return new Choice(requested, options, best);
     }
 
-    /** True if option a beats option b: legal beats not legal, then cheaper, then roomier; an exact tie keeps b (the one tried first, the LEFT wheel). */
+    /** True if option a beats b: legal first, then cheaper, then roomier; an exact tie keeps b (tried first, the LEFT wheel). */
     private static boolean better(Option a, Option b) {
         if (a.legal != b.legal) {
             return a.legal;
@@ -328,7 +280,7 @@ public final class WheelChoice {
         if (!press.reaches()) {
             problem = "the wheel cannot reach the POLLEN: " + press.solution.shortfallText();
         }
-        // every leg of the pick-up, with the plate of THIS FLOWER judged by the pick-up rules; the move in is the whole robot against every plate
+        // every leg of the pick-up; the move in is checked against every plate
         List<LegSweeps> sweeps = new ArrayList<LegSweeps>();
         DrivePath moveIn = from == null ? null : moveBetween(from, press.lineUp);
         if (moveIn != null) {
@@ -347,17 +299,14 @@ public final class WheelChoice {
                 next.seconds(press.retreat, field, timing), clearance(field, press));
     }
 
-    /** The straight move from one pose to another, or null if the robot is already there (same spot, same heading). */
+    /** The straight move from one pose to another, or null if the robot is already there. */
     static DrivePath moveBetween(Pose2 from, Pose2 to) {
         boolean sameSpot = from.distanceTo(to) < SAME_SPOT_IN;
         boolean sameHeading = Math.abs(Angles.error(from.heading, to.heading)) < SAME_HEADING_RAD;
         return sameSpot && sameHeading ? null : DrivePath.straight(from, to);
     }
 
-    /**
-     * How much room the pick-up leaves around the robot: the smallest gap, over the poses of the approach, the swing and the retreat, between the whole
-     * footprint and the nearest of a wall, the HIVE keep-out and the center line (G402). Bigger is roomier; below 0 would be a collision.
-     */
+    /** Room the pick-up leaves, in: smallest gap to a wall, the HIVE keep-out or the center line (G402). Below 0 = collision. */
     private static double clearance(AllianceField field, FlowerPress press) {
         double least = Double.POSITIVE_INFINITY;
         List<Pose2> poses = new ArrayList<Pose2>();

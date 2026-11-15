@@ -5,22 +5,17 @@ import java.util.List;
 import org.firstinspires.ftc.teamcode.autoshoot.core.FieldModel;
 
 /**
- * A robot for the tests of the FLOWER wiggle whose flat wheels stick out far enough for it to work.
- *
- * <p>With the numbers of the goBILDA drawing (the flat wheels stick out 2.7 in in front of the chassis, which keeps 0.5 in off the FLOWER plate) the
- * wiggle does NOT reach the ball: the turn swings the chassis corner toward the plate, so the robot has to stand farther out, and the wheel then
- * falls 0.77 in short. The validator reports exactly that (see {@code FlowerWiggleTest}). A test about something else (the wheel choice, the timing, the
- * drawing, the HIVE tips) needs a pick-up that works, so it asks for this robot: the same everything, with wheels that stick out
- * {@link #REACH_IN} inches. Nothing here changes {@code BioBuzzConstants}.
+ * Test robot for the FLOWER wiggle tests: the real robot, but its flat wheels stick out {@link #REACH_IN} in.
+ * The real wheels (2.7 in) fall 0.77 in short, as the validator reports. Nothing here changes {@code BioBuzzConstants}.
  */
 public final class WiggleTestRobot {
-    /** How far the flat wheels stick out in front of the chassis for a robot whose wiggle works (the drawing says 2.7 in; 3.5 in is the least that works with 0.5 in of clearance). */
+    /** How far the flat wheels stick out in front of the chassis (in); 3.5 in is the least that works. */
     public static final double REACH_IN = 4.0;
 
     private WiggleTestRobot() {
     }
 
-    /** The wiggle numbers of the real robot, with wheels that reach {@link #REACH_IN}. */
+    /** The real wiggle numbers with wheels that reach {@link #REACH_IN}. */
     public static FlowerWiggle.Spec spec() {
         return FlowerWiggle.Spec.fromConstants().withIntakeReach(REACH_IN);
     }
@@ -35,12 +30,12 @@ public final class WiggleTestRobot {
         return new RouteValidator(new FieldModel(), timing());
     }
 
-    /** The findings for a route, as seen by a robot whose wheels reach {@link #REACH_IN}. */
+    /** The findings for a route, as seen by this robot. */
     public static List<Issue> check(AutoRoute route) {
         return validator().validate(route);
     }
 
-    /** The analysis of a route, as seen by a robot whose wheels reach {@link #REACH_IN}. */
+    /** The analysis of a route, as seen by this robot. */
     public static RouteAnalysis analyze(AutoRoute route) {
         return RouteAnalysis.of(route, new FieldModel(), timing());
     }

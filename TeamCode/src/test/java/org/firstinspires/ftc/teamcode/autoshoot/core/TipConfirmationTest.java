@@ -13,29 +13,23 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * The camera-only confirmation that a HIVE has FULLY tipped ({@link TipConfirmation}) and the deadline wrapper the WAIT_FOR_TIP step
- * uses ({@link TipWait}): the robot shoots at the cell that comes up after a tip only when its camera has seen that cell's tags UP,
- * steady, for the settle time, and never because a time has passed. No camera means no confirmation, and then the volley is skipped.
- *
- * <p>How it works: no robot and no physics. A tiny driver feeds hand-made camera frames (25 per second, like the Limelight) and
- * hand-made cluster views into the REAL {@link HiveTracker}, {@link TipConfirmation} and {@link TipWait}. The red alliance's HIVE
- * starts with its AUDIENCE cell up, so the cell that comes up with the partner's tip, and the one these tests wait for, is REAR.
- * The closed-loop version with a simulated HIVE and the real camera model is {@code PartnerTipSimulationTest}.
+ * Tests {@link TipConfirmation} (the camera has seen the new cell UP, steady for the settle time) and the deadline wrapper {@link TipWait}.
+ * A timer or a missing camera never confirms. Hand-made frames (25 per second) feed the real tracker; the red HIVE starts AUDIENCE up.
  */
 public class TipConfirmationTest {
     private static final double SETTLE = BioBuzzConstants.Vision.HIVE_STABLE_SEEN_SEC;
-    /** Time between two new camera frames: 25 frames per second. */
+    /** Time between new camera frames (s): 25 frames per second. */
     private static final double FRAME = 0.04;
 
     private final FieldModel field = new FieldModel();
 
-    /** The tracker, the confirmation of the REAR cell and a clock, wired the way the autonomous loop wires them. */
+    /** The tracker, the confirmation of the REAR cell and a clock, wired as the autonomous loop wires them. */
     private final class Rig {
         final HiveTracker tracker = new HiveTracker(field, Alliance.RED, HiveTracker.Config.fromConstants());
         final TipConfirmation confirmation = new TipConfirmation(tracker, Side.REAR, TipConfirmation.Config.fromConstants());
         double t;
 
-        /** One loop with a usable camera frame that is new and shows the given views. */
+        /** One loop with a new, usable camera frame showing the given views. */
         TipConfirmation.State frame(List<ClusterView> views) {
             t += FRAME;
             VisionFrame f = new VisionFrame(VisionFrame.Status.OK, true, 0.05, t, Collections.<TagObservation>emptyList());
@@ -43,7 +37,7 @@ public class TipConfirmationTest {
             return confirmation.update(t, f, views);
         }
 
-        /** One loop in which the camera delivers the given status instead of a picture. */
+        /** One loop where the camera delivers the given status instead of a picture. */
         TipConfirmation.State camera(VisionFrame.Status status) {
             t += FRAME;
             VisionFrame f = VisionFrame.unavailable(status, t);
@@ -75,14 +69,12 @@ public class TipConfirmationTest {
     @Test
     public void upEvidenceForLessThanTheSettleTimeIsNotEnough() {
         Rig r = new Rig();
-        // just under the settle time (0.5 s) of a steady cluster: not confirmed, however clear the picture is
         assertEquals(TipConfirmation.State.WAITING, r.run(SETTLE - 2 * FRAME, rearUp()));
         assertFalse(r.confirmation.confirmed());
         assertTrue(Double.isNaN(r.confirmation.confirmedAtSec()));
-        // a few frames later the settle time is over and the tip counts as complete
         assertEquals(TipConfirmation.State.CONFIRMED, r.run(3 * FRAME, rearUp()));
         assertTrue(r.confirmation.confirmed());
-        // and not before: the confirmation came SETTLE after the first frame of the run (one frame of slack for the 25 Hz clock)
+        // confirmed SETTLE after the first frame (one frame of slack for the 25 Hz clock)
         assertEquals(SETTLE, r.confirmation.confirmedAtSec() - FRAME, FRAME + 1e-9);
         assertTrue("confirmed no earlier than the settle time after the first sighting", r.confirmation.confirmedAtSec() - FRAME >= SETTLE - 1e-9);
     }
@@ -107,13 +99,12 @@ public class TipConfirmationTest {
     public void aSingleMissingFrameStartsTheSettleTimeAgain() {
         Rig r = new Rig();
         assertEquals(TipConfirmation.State.WAITING, r.run(SETTLE - 3 * FRAME, rearUp()));
-        // the HIVE rocks: one frame without the cluster
+        // one frame without the cluster (the HIVE rocks)
         assertEquals(TipConfirmation.State.WAITING, r.frame(Collections.<ClusterView>emptyList()));
         assertEquals("the run is broken", 0.0, r.confirmation.seenSteadySec(r.t), 1e-9);
-        // another stretch just under the settle time is still not enough, although the total since the first sighting is more than 0.5 s
+        // another stretch just under the settle time is still not enough
         assertEquals(TipConfirmation.State.WAITING, r.run(SETTLE - 3 * FRAME, rearUp()));
         assertFalse(r.confirmation.confirmed());
-        // a full settle time after the blink it is
         assertEquals(TipConfirmation.State.CONFIRMED, r.run(4 * FRAME, rearUp()));
     }
 
@@ -122,7 +113,7 @@ public class TipConfirmationTest {
         Rig r = new Rig();
         r.run(0.2, rearUp());
         double steady = r.confirmation.seenSteadySec(r.t);
-        // the loop runs faster than the camera: a repeat of the old frame (newFrame false) changes nothing
+        // a repeat of the old frame (newFrame false) changes nothing
         r.t += 0.01;
         VisionFrame repeat = new VisionFrame(VisionFrame.Status.OK, false, 0.06, r.t, Collections.<TagObservation>emptyList());
         r.tracker.update(r.t, repeat, Collections.<ClusterView>emptyList(), Side.REAR);
@@ -138,7 +129,7 @@ public class TipConfirmationTest {
         assertEquals(TipConfirmation.State.WAITING, down.run(3.0, Collections.singletonList(cluster(Side.REAR, ClusterView.Orientation.DOWN, true))));
         Rig unknown = new Rig();
         assertEquals(TipConfirmation.State.WAITING, unknown.run(3.0, Collections.singletonList(cluster(Side.REAR, ClusterView.Orientation.UNKNOWN, false))));
-        // UP but only a bearing, no range or position (a cluster seen from too far or with too few tags): not "a full geometry"
+        // UP but only a bearing, no range or position: not a full geometry
         Rig partial = new Rig();
         assertEquals(TipConfirmation.State.WAITING, partial.run(3.0, Collections.singletonList(cluster(Side.REAR, ClusterView.Orientation.UP, false))));
         assertTrue(partial.confirmation.why(partial.t), partial.confirmation.why(partial.t).contains("has not yet seen"));
@@ -146,7 +137,7 @@ public class TipConfirmationTest {
 
     @Test
     public void theOtherCellsClusterDoesNotCount() {
-        // the old cell (AUDIENCE) still reads UP: that is the cell that is about to tip, not the one the robot waits for
+        // the old cell (AUDIENCE) reading UP is not the cell the robot waits for
         Rig r = new Rig();
         assertEquals(TipConfirmation.State.WAITING, r.run(3.0, Collections.singletonList(cluster(Side.AUDIENCE, ClusterView.Orientation.UP, true))));
     }
@@ -177,7 +168,7 @@ public class TipConfirmationTest {
         assertEquals(TipConfirmation.State.NO_CAMERA, r.camera(VisionFrame.Status.STALLED));
         assertEquals(0.0, r.confirmation.seenSteadySec(r.t), 1e-9);
         assertTrue(r.confirmation.why(r.t), r.confirmation.why(r.t).contains("stopped delivering frames"));
-        // it comes back: the old sighting does not count towards the settle time
+        // the old sighting does not count towards the settle time
         assertEquals(TipConfirmation.State.WAITING, r.run(SETTLE - 3 * FRAME, rearUp()));
         assertEquals(TipConfirmation.State.CONFIRMED, r.run(4 * FRAME, rearUp()));
     }
@@ -186,16 +177,15 @@ public class TipConfirmationTest {
 
     @Test
     public void theDriversButtonAndTheAssumeTheOtherSideFlipDoNotCountInAuto() {
-        // the driver says REAR is up: the tracker is "confirmed" for the TeleOp, but not by the camera
+        // the driver's word confirms the tracker for TeleOp, but not by the camera
         Rig driver = new Rig();
         driver.tracker.forceUp(Side.REAR);
         assertTrue(driver.tracker.confirmed());
         assertFalse(driver.tracker.cameraConfirmed());
-        // the camera sees nothing at all for a long time: nothing is confirmed
         assertEquals(TipConfirmation.State.WAITING, driver.run(10.0, Collections.<ClusterView>emptyList()));
         assertFalse(driver.confirmation.confirmed());
         assertFalse(driver.tracker.cameraConfirmed());
-        // "the tags were never seen, assume the other side": a guess, unconfirmed
+        // a guess ("tags never seen, assume the other side") is unconfirmed
         Rig guess = new Rig();
         guess.tracker.flipBecauseUnseen();
         assertEquals(Side.REAR, guess.tracker.upSide());
@@ -208,7 +198,7 @@ public class TipConfirmationTest {
 
     @Test
     public void theCameraAgreeingWithTheDriverIsConfirmationByTheCamera() {
-        // the driver forced the right side AND the camera then sees the cluster steady: that is camera evidence
+        // the driver forced the right side AND the camera sees the cluster steady: that is camera evidence
         Rig r = new Rig();
         r.tracker.forceUp(Side.REAR);
         assertEquals(TipConfirmation.State.CONFIRMED, r.run(SETTLE + 3 * FRAME, rearUp()));
@@ -217,10 +207,8 @@ public class TipConfirmationTest {
 
     @Test
     public void aDriversWordPlusAContradictoryPictureIsNotCameraEvidence() {
-        // The driver forced REAR, and the camera shows the REAR cluster UP but ALSO the AUDIENCE cluster UP: both cells cannot be up,
-        // so the tracker gets no usable evidence and the belief stays the driver's word, not the camera's. The REAR cluster alone
-        // reads UP with a full geometry for as long as you like, and still nothing is confirmed: without the "from the camera"
-        // condition this robot would shoot on the driver's word (nobody drives in AUTO, and a guess is not a tip).
+        // Driver forced REAR; the camera shows BOTH clusters UP. Both cannot be up, so there is no camera evidence and nothing is confirmed
+        // (nobody drives in AUTO, and a driver's word is not a tip).
         List<ClusterView> contradictory = new ArrayList<ClusterView>();
         contradictory.add(cluster(Side.REAR, ClusterView.Orientation.UP, true));
         contradictory.add(cluster(Side.AUDIENCE, ClusterView.Orientation.UP, true));
@@ -231,7 +219,6 @@ public class TipConfirmationTest {
         assertFalse(r.tracker.cameraConfirmed());
         assertFalse(r.confirmation.confirmed());
         assertTrue(r.confirmation.why(r.t), r.confirmation.why(r.t).contains("does not yet believe, from the camera"));
-        // as soon as the picture is clear the camera agrees and the settle time starts counting
         assertEquals(TipConfirmation.State.CONFIRMED, r.run(SETTLE + 3 * FRAME, rearUp()));
     }
 
@@ -239,22 +226,21 @@ public class TipConfirmationTest {
     public void theTrackerKnowsWhenItsBeliefCameFromTheCamera() {
         Rig r = new Rig();
         assertFalse("the match-start belief has not been seen yet", r.tracker.cameraConfirmed());
-        // the camera shows the REAR cluster UP: after a few frames the belief changes by vision and is camera-confirmed
+        // the camera shows REAR UP: the belief changes by vision and is camera-confirmed
         r.run(0.5, rearUp());
         assertEquals(Side.REAR, r.tracker.upSide());
         assertTrue(r.tracker.cameraConfirmed());
         assertTrue(r.tracker.confirmed());
-        // the driver's toggle clears it again, the camera has to see it again
         r.tracker.toggle();
         assertFalse(r.tracker.cameraConfirmed());
-        // and a belief restored from a saved state (reset unconfirmed) is not camera-confirmed either
+        // a belief restored from a saved state is not camera-confirmed either
         r.tracker.reset(Side.REAR, true);
         assertFalse(r.tracker.cameraConfirmed());
     }
 
     @Test
     public void tagsThatVanishAfterASteadySightingClearTheCameraConfirmation() {
-        // the cluster is seen steady and then all its tags vanish with a healthy camera: the tracker suspects a tip and flips, unconfirmed
+        // tags vanish after a steady sighting: the tracker suspects a tip and flips, unconfirmed
         Rig r = new Rig();
         r.run(1.0, rearUp());
         assertTrue(r.tracker.cameraConfirmed());
@@ -264,7 +250,7 @@ public class TipConfirmationTest {
         assertFalse(r.tracker.confirmed());
     }
 
-    // ---- latching and the spill rule ---------------------------------------------------------------------------
+    // ---- latching, and the spill zone (where balls roll after a tip) -----------------------------------------
 
     @Test
     public void onceConfirmedItStaysConfirmed() {
@@ -272,7 +258,7 @@ public class TipConfirmationTest {
         r.run(SETTLE + 3 * FRAME, rearUp());
         double at = r.confirmation.confirmedAtSec();
         assertTrue(r.confirmation.confirmed());
-        // the volley's own shot gate watches the cluster while it fires; this class does not un-confirm
+        // the volley's shot gate watches the cluster; this class never un-confirms
         r.run(2.0, Collections.<ClusterView>emptyList());
         r.camera(VisionFrame.Status.NOT_CONNECTED);
         assertTrue(r.confirmation.confirmed());
@@ -288,7 +274,7 @@ public class TipConfirmationTest {
         assertEquals(r.confirmation.confirmedAtSec() + BioBuzzConstants.Auto.TIP_SPILL_CLEAR_SEC, r.confirmation.spillClearAtSec(), 1e-9);
     }
 
-    // ---- the WAIT_FOR_TIP wrapper: a deadline can only END the wait, never allow a shot ----------------------------------
+    // ---- TipWait: a deadline only ENDS the wait, never allows a shot ----------------------------------
 
     private TipWait wait(Rig r, double giveUpSec) {
         return new TipWait(r.confirmation, giveUpSec);
@@ -318,7 +304,6 @@ public class TipConfirmationTest {
         assertFalse(w.gaveUp());
         assertEquals(w.endedAtSec(), r.confirmation.confirmedAtSec(), 1e-9);
         assertEquals("", w.why(r.t));
-        // latched
         assertEquals(TipWait.Outcome.CONFIRMED, loop(r, w, Collections.<ClusterView>emptyList()));
     }
 
@@ -344,7 +329,7 @@ public class TipConfirmationTest {
 
     @Test
     public void aTipConfirmedAfterTheDeadlineDoesNotCount() {
-        // the cluster only appears at 12 s but the robot has to give up at 12.2 s: the settle time does not fit, so it gives up
+        // the cluster appears at 12 s but the deadline is 12.2 s: the settle time does not fit
         Rig r = new Rig();
         TipWait w = wait(r, 12.2);
         while (r.t < 12.0) {

@@ -5,24 +5,16 @@ import com.qualcomm.robotcore.hardware.Gamepad;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Button;
 
 /**
- * Reads a {@link Button} from the SDK's Gamepad, so the button assignments can live in constants.
- *
- * <p>This is the only place that maps the project's own {@link Button} enum to the FTC SDK's
- * {@code Gamepad} fields (the SDK calls them {@code dpad_up}, {@code a} and so on). Everything else asks
- * "is the shoot button held?" using {@code BioBuzzConstants.Controls}, and this class answers. Callers:
- * {@code BioBuzzRobot} and the Limelight Diagnostic OpMode.
+ * Reads a {@link Button} from the SDK's Gamepad, so button assignments can live in constants
+ * ({@code BioBuzzConstants.Controls}). The only place that maps the {@link Button} enum to SDK fields like {@code dpad_up}.
  */
 public final class GamepadButtons {
     private GamepadButtons() {
     }
 
     /**
-     * True for as long as the button is held down. It is a level, not an "edge": it does NOT tell you the
-     * button was just pressed this loop. A caller that wants "pressed once" remembers the previous loop's
-     * value and compares (the TeleOp does this with {@code prevToggle}).
-     *
-     * @param g the gamepad to read (for example {@code gamepad1})
-     * @param b which button to look at
+     * True for as long as the button is held (a level, not a "just pressed" edge). To detect a press, compare with the
+     * previous loop.
      */
     public static boolean pressed(Gamepad g, Button b) {
         switch (b) {
@@ -57,7 +49,7 @@ public final class GamepadButtons {
             case GUIDE:
                 return g.guide;
             default:
-                // Not reachable for the current Button values; "not pressed" is the safe answer for a new one.
+                // Unknown button: "not pressed" is the safe answer.
                 return false;
         }
     }

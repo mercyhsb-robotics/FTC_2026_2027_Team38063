@@ -15,36 +15,13 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Rect;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Side;
 
 /**
- * Every autonomous route the team has, as data. Each route is written ONCE, for the RED alliance;
- * the BLUE version is {@link AutoRoute#forAlliance} (a half turn about the field center).
- *
- * <p>The catalog is the routes written here (the three conversions and the two demonstrations), then the routes of
- * {@link SelfTipRoutes} (we shoot the first tip) and {@link PartnerTipRoutes} (the partner shoots it), in that order.
- * Every route says in its data which of the two it assumes ({@link AutoRoute#firstTip()}).
- *
- * <p><b>To add an auto, add one entry to {@link #build()}</b> and re-run {@code tools/render-autos.sh}
- * (or {@code .bat}): the validator checks it, the timing model estimates it and the diagram of
- * it appears in {@code docs/autos/}. See {@code docs/AUTOS.md}.
- *
- * <p>The first three entries are faithful conversions of the existing OpModes
- * ({@code RedAlliance_B1}, {@code RedAlliance_C1}, {@code RedAlliance_LeavePark}); the numbers
- * are copied from their source, including the headings that Pedro ignores for reverse-tangent legs.
- * They are NOT improved here, so the validator reports their real problems honestly. The last two are
- * small demonstration routes that pass the validator. Every route here assumes that OUR robot shoots the first
- * tip of the HIVE: the 3 NECTAR staged in the UP cell mean the 3rd POLLEN tips it (FIRST's calibration, see
- * {@link TipModel}), so the 4 pre-loads tip it with 1 spare, and a volley that tips stops there and keeps the rest.
- *
- * <p><b>Where the robot stands at the start.</b> A pose is the robot's CENTER OF ROTATION, which is not the middle of
- * its 17.80 x 17.62 in outline: the front edge is 9.77 in ahead of it, the back edge 8.03 in behind it
- * ({@code Robot.FRONT_EXTENT_IN} and {@code REAR_EXTENT_IN}, measured by the team). So a robot that faces the
- * audience wall with its FRONT edge on the wall has its pose 9.77 in from it ({@link #FRONT_ON_WALL_IN}); the old OpModes
- * wrote 9.2 in, a number from before the center of rotation was known, and the validator reports honestly that the real
- * footprint would then reach 0.57 in through the wall. Place the real robot with its front edge ON the wall.
+ * Every auto route as data, written once for RED ({@link AutoRoute#forAlliance} gives BLUE): the five here and {@link SelfTipRoutes}
+ * (WE shoot the first tip), then {@link PartnerTipRoutes}. To add one: add it to {@link #build()}, run {@code tools/render-autos.sh}.
  */
 public final class RouteCatalog {
     /**
-     * How far the robot's center of rotation is from a wall that its FRONT edge is touching, inches: the robot faces the wall.
-     * The new demonstration routes start (and stand at the GARDEN) at this distance.
+     * Distance (in) from the center of rotation to a wall that the FRONT edge touches (robot facing the wall).
+     * A pose is the center of rotation: the front edge is 9.77 in ahead of it, the back edge 8.03 in behind it.
      */
     static final double FRONT_ON_WALL_IN = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
 
@@ -64,7 +41,7 @@ public final class RouteCatalog {
         return ALL;
     }
 
-    /** The route with this id. Throws IllegalArgumentException (naming the known ids) if there is none. */
+    /** The route with this id; throws IllegalArgumentException (naming the known ids) if there is none. */
     public static AutoRoute byId(String id) {
         for (AutoRoute r : ALL) {
             if (r.id().equals(id)) {
@@ -81,9 +58,7 @@ public final class RouteCatalog {
     private static List<AutoRoute> build() {
         List<AutoRoute> routes = new ArrayList<AutoRoute>();
 
-        // -----------------------------------------------------------------------------------------
         // RedAlliance_B1.java
-        // -----------------------------------------------------------------------------------------
         routes.add(AutoRoute.builder(RED_B1)
                 .title("Copy of RedAlliance_B1: shoot 4, then drive along the side wall to the LOADING ZONE")
                 .description("Conversion of RedAlliance_B1.java. Starts in tile B1, turns to -115 deg and fires the 4 "
@@ -117,9 +92,7 @@ public final class RouteCatalog {
                             BioBuzzConstants.Auto.RED_LOADING_ZONE_Y_MIN_IN))
                 .build());
 
-        // -----------------------------------------------------------------------------------------
         // RedAlliance_C1.java
-        // -----------------------------------------------------------------------------------------
         routes.add(AutoRoute.builder(RED_C1)
                 .title("Copy of RedAlliance_C1: shoot 4, then through the HIVE to the LOADING ZONE (do not run)")
                 .description("Conversion of RedAlliance_C1.java. Starts in tile C1 with the back toward the UP cell, "
@@ -147,9 +120,7 @@ public final class RouteCatalog {
                             parkSizes(12.0, 118.1, 0)))
                 .build());
 
-        // -----------------------------------------------------------------------------------------
         // RedAlliance_LeavePark.java
-        // -----------------------------------------------------------------------------------------
         routes.add(AutoRoute.builder(RED_LEAVE_PARK)
                 .title("Copy of RedAlliance_LeavePark: leave the wall and park (no shooting)")
                 .description("Conversion of RedAlliance_LeavePark.java. Starts on the left wall in tile A3 facing 180 deg, "
@@ -169,9 +140,7 @@ public final class RouteCatalog {
                     .note("Only a corner of the robot reaches the LOADING ZONE, 5.7 in deep; the source does not call it PARK.")
                 .build());
 
-        // -----------------------------------------------------------------------------------------
-        // new demonstration routes (both pass the validator)
-        // -----------------------------------------------------------------------------------------
+        // demonstration routes (both pass the validator)
         routes.add(AutoRoute.builder(WALL_SHOOT_PARK)
                 .title("Shoot 4 from the start wall (tips the HIVE), side corridor to the LOADING ZONE, park")
                 .description("Starts in tile C1, fires the 4 pre-loads at the UP cell from the standoff pose the solver "
@@ -239,40 +208,34 @@ public final class RouteCatalog {
                     .note("Ends with the whole footprint more than 1.5 in off every wall: LEAVE.")
                 .build());
 
-        // -----------------------------------------------------------------------------------------
-        // the two families of routes, each in its own file (see their documentation)
-        // -----------------------------------------------------------------------------------------
+        // the two route families, each in its own file
         routes.addAll(SelfTipRoutes.routes());
         routes.addAll(PartnerTipRoutes.routes());
 
         return routes;
     }
 
-    // ---- numbers the notes quote, worked out from the constants so they cannot go stale -----------------------------------------------
+    // ---- numbers the notes quote, computed from the constants ----
 
-    /** How deep (the smaller of the two overlaps) the robot parked at this pose reaches into the red LOADING ZONE, inches. */
+    /** Depth in inches (the smaller of the two overlaps) that the robot parked at this pose reaches into the red LOADING ZONE. */
     private static double parkDepth(double x, double y, double headingDeg) {
         Rect c = Footprint.of(Pose2.ofDegrees(x, y, headingDeg)).clippedBounds(new AllianceField(new FieldModel(), Alliance.RED).ownLoadingZone());
         return Math.min(c.maxX - c.minX, c.maxY - c.minY);
     }
 
-    /** The two overlaps of the robot parked at this pose with the red LOADING ZONE, as "7.0 x 8.0". */
+    /** The two overlaps in inches of the parked robot with the red LOADING ZONE, as "width x height". */
     private static String parkSizes(double x, double y, double headingDeg) {
         Rect c = Footprint.of(Pose2.ofDegrees(x, y, headingDeg)).clippedBounds(new AllianceField(new FieldModel(), Alliance.RED).ownLoadingZone());
         return String.format(Locale.ROOT, "%.1f x %.1f", c.maxX - c.minX, c.maxY - c.minY);
     }
 
-    /** How far from the audience wall the center of rotation stands at the nominal shooting pose of the audience cell, inches. */
+    /** Distance in inches from the audience wall to the center of rotation at the nominal shooting pose of the audience cell. */
     private static double nominalAudienceY() {
         CellSpec cell = new FieldModel().cell(Alliance.RED, Side.AUDIENCE);
         return ShotGeometry.nominalPose(cell).y;
     }
 
-    /**
-     * Describes every route of a family file that does not assume {@code expected} (the files are
-     * {@link SelfTipRoutes}, which must be SELF, and {@link PartnerTipRoutes}, which must be PARTNER), so that a route
-     * cannot sit in the wrong file and print the wrong assumption. Empty when the family is fine.
-     */
+    /** Describes every route in a family file ({@link SelfTipRoutes} = SELF, {@link PartnerTipRoutes} = PARTNER) with another first tip. */
     static List<String> familyProblems(String fileName, List<AutoRoute> routes, FirstTip expected) {
         List<String> problems = new ArrayList<String>();
         for (AutoRoute r : routes) {

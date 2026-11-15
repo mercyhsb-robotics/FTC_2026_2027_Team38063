@@ -53,7 +53,7 @@ public class SvgWriterTest {
     @Test
     public void escapingCoversTheXmlSpecialsAndNonAscii() {
         assertEquals("a &amp; b &lt;c&gt; &quot;d&quot; &apos;e&apos;", SvgWriter.esc("a & b <c> \"d\" 'e'"));
-        assertEquals("caf&#233;", SvgWriter.esc("caf" + (char) 233));    // e acute, built from its code so the file stays ASCII
+        assertEquals("caf&#233;", SvgWriter.esc("caf" + (char) 233));  // e acute, built from its code (file stays ASCII)
         assertEquals("tab\there", SvgWriter.esc("tab\there"));
         assertEquals("no ctrl", SvgWriter.esc("no\u0001ctrl"));
     }

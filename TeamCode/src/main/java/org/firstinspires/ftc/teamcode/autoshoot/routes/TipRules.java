@@ -12,60 +12,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Severity;
 
 /**
- * The route checks that are about a HIVE TIP: what happens to the POLLEN of a volley around the moment the HIVE
- * tips, who is assumed to shoot the first tip, and where the robot may stand while the tipped cell spills.
- * {@link RouteValidator} calls {@link #check} once per route; the rules live here so that the validator does not
- * grow without end. They all read the one simulation, {@link RouteAnalysis}.
- *
- * <p>The rules (manual numbers):
- * <ul>
- *   <li><b>The tip arithmetic and the spare ({@link TipModel}).</b> The simulation says on which POLLEN of a volley the
- *       HIVE tips (FIRST's calibration: 3 POLLEN for the cell that holds the 3 staged NECTAR, 8 for an empty cell). A
- *       volley that tips with POLLEN to spare is normal: it covers a field that needs one more POLLEN. The camera stops the feeder
- *       only a moment after the tip, so the spare is probably spent (see the next rule), not carried on. A route that puts in exactly
- *       the minimum has no spare, and a field that drifts (QA46: one needed 9 instead of 8) would not tip: WARN.</li>
- *   <li><b>G417, a volley that is too big.</b> A volley that feeds for a fixed time (an old OpMode) cannot stop when
- *       the camera sees the tip. POLLEN that such a volley would still launch after the tip go into a cell that is
- *       tipping down: WARN (QA12 allows adding to a moving HIVE, but G417 allows launching only into an upward-facing
- *       CELL and a launch at a rocking HIVE can spoil the tip). A volley gated by the camera is better but not instant: the camera
- *       sees the tip about {@code TIP_STOP_LATENCY_SEC} after the tipping POLLEN lands, so the POLLEN fed in that time are launched too
- *       ({@link TipModel#launchedBeforeTheFeederStops}): the same WARN, and the spare is counted as spent.</li>
- *   <li><b>G417, launching into a cell that faces down.</b> Only an upward-facing cell may be launched into. A SHOOT at
- *       a cell that is DOWN when the first POLLEN leaves is a WARN, except in a route that assumes the PARTNER shoots
- *       the first tip. There the cell that comes UP with the partner's tip is special, because partner teams tip at
- *       different times and the robot must not guess: every SHOOT at that cell needs a WAIT_FOR_TIP before it, even
- *       one that starts after the assumed tip time (a time never lets the robot shoot, only its camera does), and the
- *       wait must last until the tip is CONFIRMED: the tip plus the settle time the camera needs to see the cell steady
- *       ({@code Vision.HIVE_STABLE_SEEN_SEC}), an ERROR otherwise. A volley that is still firing at the old cell when the
- *       partner's tip happens is a WARN.</li>
- *   <li><b>G409, the spill.</b> When a HIVE tips, the cell that was UP tips down and everything in it falls out of its
- *       opening onto the floor on that side of the HIVE: its 3 staged NECTAR (if it is the first tip) and the POLLEN
- *       launched into it. The cell hangs over the frame and its mouth is about 17 in out from the pivot line and 32 in up, so
- *       what falls out is thrown outward and first touches the floor 31 to 35 in out from the pivot line
- *       (the project's own kinematics, field report hive_tags section e; the swing of the cell could carry it farther, up to about 48 in). G409 says a robot may not catch or deflect an
- *       element released by a tipped HIVE until it has touched something else (rules.verified.md, G409 p109). So for
- *       {@code TIP_SPILL_CLEAR_SEC} after every tip, ours and the partner's, the robot footprint must stay out of the spill zone,
- *       {@link AllianceField#spillZone}: the cell's width plus {@code TIP_SPILL_MARGIN_IN} on each side, from the pivot line out to
- *       {@code TIP_SPILL_REACH_IN}, which is where the balls LAND, not just the cell's own footprint. The other cell's side of the
- *       HIVE is not in the zone; it is where a robot waiting for the partner's tip stands. ERROR. (This is the
- *       planning version, with times: from the tip until the camera has confirmed it (the settle time) plus
- *       {@code TIP_SPILL_CLEAR_SEC}. On the robot the same rule is "stay out until the camera has confirmed the tip,
- *       plus {@code TIP_SPILL_CLEAR_SEC}", because the real time of the partner's tip is not known.) The standard shooting
- *       pose (its rear edge about 48 in or more out) is outside the zone ON PURPOSE (see {@code TIP_SPILL_REACH_IN}: day one measures
- *       whether that is true); a pose closer than that is inside it, and the robot must be on its way out before the tip.</li>
- *   <li><b>G409 / G417, under the HIVE.</b> A DRIVE that is allowed under the HIVE (the lane between the foot bars, see
- *       {@code HiveSolid}) gets a WARN when the robot is over the HIVE frame while the HIVE could still tip: that is, unless the
- *       camera has confirmed it at rest (a WAIT_FOR_TIP has ended before it) and none of our volleys went into it since.</li>
- *   <li><b>The assumption must hold.</b> WARN: a WAIT_FOR_TIP in a route that assumes we shoot the first tip (there is
- *       nothing to wait for); a WAIT_FOR_TIP that gives up before the tip it waits for, or later than the rest of the
- *       route can afford; our own volley tipping the HIVE before the partner's assumed tip (the route then does not
- *       need the partner); and a route with less than {@code PARTNER_TIP_MIN_SLACK_SEC} of slack, which only works if
- *       the partner is about as fast as assumed ({@link RouteAnalysis#partnerTipSlackSec()}).</li>
- *   <li><b>If the tip is never confirmed.</b> A route with a volley that needs the camera to confirm a tip is also played through
- *       as the robot will do it when the tip never comes or the camera is dead ({@link RouteAnalysis#giveUpPlan()}): it waits
- *       until its give-up time, leaves the tip-dependent volleys out ("no camera, no shot") and carries on. WARN if that plan
- *       ends without a LEAVE or PARK that the normal plan has: put the safe steps after the volley.</li>
- * </ul>
+ * Route checks about a HIVE TIP, all reading one simulation ({@link RouteAnalysis}); {@link RouteValidator} calls {@link #check} per route.
+ * Rules: spare POLLEN (QA46), G417 volley size and cell facing, G409 spill zone and under the HIVE, partner-tip assumption, give-up plan.
  */
 final class TipRules {
     private static final double EPS = 1e-9;
@@ -94,7 +42,7 @@ final class TipRules {
         return new Issue(Severity.WARN, step, rule, message);
     }
 
-    /** The partner's assumed tip, or null if the route assumes SELF or our own volley tipped the HIVE first. */
+    /** The partner's assumed tip, or null if the route assumes SELF or our own volley tipped first. */
     private static RouteAnalysis.TipEvent partnerEvent(RouteAnalysis a) {
         for (RouteAnalysis.TipEvent e : a.tipEvents()) {
             if (e.byPartner) {
@@ -104,12 +52,7 @@ final class TipRules {
         return null;
     }
 
-    // ---- G417: a TIMED volley that goes on after the tip ------------------------------------------------------
-
-    /**
-     * Only a timed volley can launch POLLEN after the tip: the camera-gated volley stops when the cell's tags vanish and
-     * keeps the rest (see {@link RouteAnalysis.StepInfo#firedAfterTip}).
-     */
+    /** WARN when POLLEN launch after the tip: a timed volley cannot stop; a camera-gated one stops late. */
     private static void checkVolleyAfterTip(RouteAnalysis a, RouteAnalysis.StepInfo info, List<Issue> out) {
         if (!(info.step instanceof Step.Shoot) || !info.tipped || info.firedAfterTip <= 0) {
             return;
@@ -130,11 +73,8 @@ final class TipRules {
     }
 
     /**
-     * A volley gated by the camera stops when the camera has seen the tip, and that is LATE: the tipping POLLEN is still in the air for
-     * {@code BALL_FLIGHT_SEC}, the cell has to swing far enough for its tags to look different, and the feeder pauses only after they have been gone a
-     * moment ({@code TIP_STOP_LATENCY_SEC} in all). The POLLEN it feeds in that time ({@link TipModel#launchedBeforeTheFeederStops}) are launched into a cell
-     * that is already swinging down, and the plan counts them as fired. WARN: the spare is probably spent, not carried on, and a launch at a rocking HIVE may
-     * spoil the tip (manual 10.5.1; Q&amp;A QA12 lets you add elements to a HIVE that is moving).
+     * A camera-gated volley stops LATE: the tipping POLLEN is still in the air and the camera needs {@code TIP_STOP_LATENCY_SEC}.
+     * WARN: the POLLEN fed meanwhile ({@link TipModel#launchedBeforeTheFeederStops}) go into a swinging cell (manual 10.5.1, QA12).
      */
     private static void checkGatedVolleyAfterTip(RouteAnalysis a, RouteAnalysis.StepInfo info, int count, List<Issue> out) {
         // the feeder stops in time when the latency is below the time between POLLEN minus the flight
@@ -150,18 +90,12 @@ final class TipRules {
                 + " with a latency under " + sec2(stopsInTimeBelowSec) + " the spare stays in the robot"));
     }
 
-    /** Seconds with two decimals ("0.85 s"): the stop latency is a number like 0.85 that one decimal would round the wrong way. */
+    /** Seconds with two decimals (the stop latency would round the wrong way with one). */
     private static String sec2(double seconds) {
         return String.format(Locale.ROOT, "%.2f s", seconds);
     }
 
-    // ---- the spare: plan one POLLEN more than the minimum ------------------------------------------------------
-
-    /**
-     * A volley of OUR route that tips the HIVE with no POLLEN to spare plans exactly the minimum: on a field that needs one
-     * more (FIRST's Q&A QA46: a HIVE that needed 9 POLLEN instead of 8 after 8 to 10 matches) it would not tip. WARN, and
-     * the message says what to plan.
-     */
+    /** WARN when our volley tips the HIVE with no spare: a field that needs one more POLLEN would not tip (QA46). */
     private static void checkSpare(RouteAnalysis.StepInfo info, List<Issue> out) {
         if (!(info.step instanceof Step.Shoot) || !info.tipped || info.tipSpare >= BioBuzzConstants.Auto.TIP_PLANNING_MARGIN_POLLEN) {
             return;
@@ -178,18 +112,19 @@ final class TipRules {
                 ? "; the robot holds only " + info.pollenBefore + " here, so fetch more before this volley" : "")));
     }
 
-    // ---- G417: the target cell must face up when the POLLEN leave -----------------------------------------------
-
+    /**
+     * G417: never launch into a DOWN cell (WARN). A SHOOT at the cell that comes UP with the PARTNER's tip needs a WAIT_FOR_TIP
+     * that lasts until the tip is confirmed (else ERROR).
+     */
     private static void checkTarget(RouteAnalysis a, RouteAnalysis.StepInfo info, List<Issue> out) {
         if (!(info.step instanceof Step.Shoot)) {
             return;
         }
         RouteAnalysis.TipEvent partner = partnerEvent(a);
         if (partner != null && info.targetSide == partner.newUpSide) {
-            // The cell that only comes UP when the partner's tip is done. The robot must SEE it up before it shoots: a
-            // time never decides, because partner teams tip at different times.
+            // The cell that only comes UP with the partner's tip: the robot must SEE it up before it shoots, never go by a time.
             int waitIndex = lastWaitBefore(a, info.index);
-            // The wait must last until the tip is CONFIRMED: the tip plus the time the camera needs to see the cell steady.
+            // The wait must last until the tip is CONFIRMED (tip plus the camera settle time).
             double confirmed = a.partnerTipConfirmedSec();
             if (waitIndex < 0) {
                 out.add(error(info.index, Rule.SHOOT_TARGET, noWaitMessage(info, partner)));
@@ -213,7 +148,7 @@ final class TipRules {
         }
     }
 
-    /** Index of the last WAIT_FOR_TIP before step {@code index}, or -1 if there is none. */
+    /** Index of the last WAIT_FOR_TIP before step {@code index}, or -1 if none. */
     private static int lastWaitBefore(RouteAnalysis a, int index) {
         int waitIndex = -1;
         for (int i = 0; i < index; i++) {
@@ -245,8 +180,6 @@ final class TipRules {
                 + "), so the robot would skip this volley: raise the give-up time to at least "
                 + RouteValidator.sec(a.partnerTipConfirmedSec()) + " or plan the route for a later tip";
     }
-
-    // ---- WAIT_FOR_TIP and the first-tip assumption ----------------------------------------------------------
 
     private static void checkWaitForTip(RouteAnalysis a, RouteAnalysis.StepInfo info, List<Issue> out) {
         if (!(info.step instanceof Step.WaitForTip)) {
@@ -295,11 +228,7 @@ final class TipRules {
         }
     }
 
-    /**
-     * A route that waits for the partner's tip works only if the tip is not too late. The slack is how late it may be
-     * beyond the assumed time ({@link RouteAnalysis#partnerTipSlackSec()}); a small one is a WARN, so the drive team knows
-     * the route needs a partner that is about as fast as agreed.
-     */
+    /** Slack = how late the partner's tip may be, s ({@link RouteAnalysis#partnerTipSlackSec()}); a small one is a WARN. */
     private static void checkSlack(RouteAnalysis a, List<Issue> out) {
         int waitIndex = -1;
         for (RouteAnalysis.StepInfo info : a.steps()) {
@@ -327,12 +256,9 @@ final class TipRules {
                 + " or make the steps after the wait shorter"));
     }
 
-    // ---- no camera, no shot: the route when the tip is never confirmed ----------------------------------------------
-
     /**
-     * Plays the route as the robot does it when the tip it depends on is never confirmed (the partner never tips or is too late, or
-     * the camera is dead): the WAIT_FOR_TIP ends at its give-up time, the tip-dependent volleys are left out and the rest goes on.
-     * It should still earn the LEAVE and PARK the normal plan earns: those are the safe points that do not depend on anybody's tip.
+     * Plays the route as the robot does if the tip never comes: WAIT_FOR_TIP ends at its give-up time, tip-dependent volleys are skipped.
+     * It should still earn the LEAVE and PARK of the normal plan.
      */
     private static void checkGiveUpPlan(RouteAnalysis a, List<Issue> out) {
         RouteAnalysis g = a.giveUpPlan();
@@ -344,8 +270,7 @@ final class TipRules {
         String when = "if the tip these " + left + " volley" + (left == 1 ? "" : "s") + " depend" + (left == 1 ? "s" : "") + " on is never confirmed"
                 + " (the partner is late or never tips, or the camera is dead) the robot gives up waiting, leaves " + (left == 1 ? "it" : "them")
                 + " out (no camera, no shot) and carries on: the route then ";
-        // (Time cannot run out here: the give-up time is at most the latest moment the whole rest of the route allows, and leaving
-        // volleys out only shortens that rest, so the give-up plan ends inside the budget whenever the normal plan does.)
+        // Time cannot run out here: leaving volleys out only shortens the rest of the route.
         boolean losesLeave = a.leave() && !g.leave();
         boolean losesPark = a.park() && !g.park();
         if (losesLeave || losesPark) {
@@ -357,15 +282,9 @@ final class TipRules {
         }
     }
 
-    // ---- G409 / G417: do not be under a HIVE that can still tip ----------------------------------------------------
-
     /**
-     * A DRIVE that is allowed under the HIVE ({@code allowUnderHive}) may drive along the lane between its foot bars, but the HIVE can tip
-     * while the robot is there: the cells swing through 60 degrees over its head and drop what they hold (G409), and a robot under the HIVE
-     * is where nobody wants to be when a volley lands (G417). The HIVE is known to be AT REST only after the camera has confirmed a tip fully
-     * (a WAIT_FOR_TIP ends exactly then) and until the next volley of ours goes into it. So for every such DRIVE whose robot footprint is
-     * over the HIVE frame at some moment, WARN unless a WAIT_FOR_TIP has completed before it with no SHOOT in between. The WARN also says when
-     * a tip is assumed during the move.
+     * WARN for a DRIVE under the HIVE ({@code allowUnderHive}) while it could still tip: the cells swing through 60 degrees (G409, G417).
+     * The HIVE is AT REST only after a WAIT_FOR_TIP completed and until our next SHOOT.
      */
     private static void checkUnderTheHive(RouteAnalysis a, List<Issue> out) {
         Rect frame = a.field().hiveFrame();
@@ -395,7 +314,7 @@ final class TipRules {
         }
     }
 
-    /** ", and a tip is assumed at T s, during this move" for every tip of the simulation that falls inside the step, or "". */
+    /** Text ", and a tip is assumed at T s, during this move" for each tip inside the step, or "". */
     private static String tipDuring(RouteAnalysis a, RouteAnalysis.StepInfo info) {
         StringBuilder sb = new StringBuilder();
         for (RouteAnalysis.TipEvent tip : a.tipEvents()) {
@@ -407,15 +326,16 @@ final class TipRules {
         return sb.toString();
     }
 
-    // ---- G409: do not stand where the tipped cell spills ----------------------------------------------------
-
+    /**
+     * G409: a tipped cell spills NECTAR and POLLEN; stay out of its spill zone ({@code AllianceField.spillZone}) until
+     * {@code TIP_SPILL_CLEAR_SEC} after the camera confirms the tip (ERROR). The other cell's side is free.
+     */
     private static void checkSpill(RouteAnalysis a, List<Issue> out) {
         double clear = BioBuzzConstants.Auto.TIP_SPILL_CLEAR_SEC;
         for (RouteAnalysis.TipEvent tip : a.tipEvents()) {
             Rect zone = a.field().spillZone(a.field().alliance(), tip.releasingSide);
             double from = tip.timeSec;
-            // The robot's own rule counts from the moment its camera has CONFIRMED the tip (the tip plus the settle time), so the
-            // plan keeps the robot out for that long too.
+            // The robot counts from when its camera CONFIRMED the tip (tip plus settle time), so the plan keeps it out for that long too.
             double to = tip.timeSec + a.tipSettleSec() + clear;
             int last = a.steps().size() - 1;
             boolean lastStepReported = false;

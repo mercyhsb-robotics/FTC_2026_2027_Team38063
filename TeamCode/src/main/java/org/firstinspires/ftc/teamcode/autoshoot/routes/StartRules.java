@@ -12,25 +12,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Rect;
 import org.firstinspires.ftc.teamcode.autoshoot.core.RobotShape;
 
 /**
- * Rule G304 (where a robot may be set up on the field before an AUTO) as ONE piece of code. The route validator's start check, the search for the
- * best place to start ({@link StartPoseSearch}), the "legal start" bands of the diagrams and the TeleOp start pose check in {@code ConstantsCheck} all
- * call it, so they can never disagree about what is legal.
- *
- * <p>What G304 asks of the robot's PLACE (the other conditions, F, G and H, are about the robot's size, the POLLEN it holds and standing still,
- * not about where it is; the 18 in cube of F is checked once for the robot as a whole by {@code ConstantsCheck}):
- * <ul>
- *   <li><b>A</b> the whole robot is inside the field (it may touch a wall but not overhang it: the tolerance is
- *       {@code Auto.FIELD_BOUNDS_TOLERANCE_IN}) and inside its own alliance's half of the field.</li>
- *   <li><b>B</b> it is not attached to the HIVE frame.</li>
- *   <li><b>C</b> it TOUCHES a perimeter wall (within {@code Auto.START_WALL_CONTACT_TOLERANCE_IN}).</li>
- *   <li><b>D</b> it does not touch a FLOWER. The wall bracket that holds a FLOWER sticks out a little past the plate, at a height only the tallest part of
- *       the robot reaches: standing over it is a WARNING here, and {@link #isLegalAndClear} (what the search uses) refuses it.</li>
- *   <li><b>E</b> it is not in the LOADING ZONE.</li>
- * </ul>
- * There are no start lines, no required heading and no required distance from the HIVE: the place is free, which is why the search is worth running.
- *
- * <p>The robot is judged by its real outline, which is NOT centered on the pose point (see {@code RobotShape}): every test below uses
- * {@link Footprint#of(Pose2)}.
+ * Rule G304 (where a robot may be set up before AUTO) in ONE place, used by the validator, {@link StartPoseSearch} and the diagrams.
+ * Judged with the real robot outline {@link Footprint#of(Pose2)} (NOT centered on the rotation point). Parts A to E: see {@link Part}.
  */
 public final class StartRules {
     private static final double EPS = 1e-9;
@@ -52,12 +35,12 @@ public final class StartRules {
         LOADING_ZONE("G304.E"),
         /** D: the robot touches a FLOWER plate. */
         FLOWER("G304.D"),
-        /** D (a WARNING): the robot is over the wall bracket of a FLOWER, which sticks out past the plate. */
+        /** D (WARNING): the robot is over the wall bracket of a FLOWER. */
         FLOWER_BRACKET("G304.D"),
         /** B: the robot is attached to the HIVE frame. */
         HIVE("G304.B");
 
-        /** The manual's name of the rule, for example {@code "G304.C"}. */
+        /** Rule name in the manual, e.g. {@code "G304.C"}. */
         public final String rule;
 
         Part(String rule) {
@@ -65,7 +48,7 @@ public final class StartRules {
         }
     }
 
-    /** One thing wrong with a start: which part of G304, whether it is an ERROR (false: a WARN), and the words for people. */
+    /** One problem with a start: the G304 part, ERROR (false = WARN) and a message. */
     public static final class Finding {
         public final Part part;
         public final boolean error;
@@ -83,33 +66,24 @@ public final class StartRules {
         }
     }
 
-    /**
-     * Every finding for a robot set up at {@code start} (in the frame of {@code field}'s alliance), in a fixed order: A, C, E, D, B. Empty when the start is
-     * legal in every way. The messages are plain words and start with {@code "start footprint at (x, y, heading)"}.
-     */
+    /** Every finding for a start, in the order A, C, E, D, B (empty = legal). */
     public static List<Finding> check(AllianceField field, Pose2 start) {
         List<Finding> out = new ArrayList<Finding>();
         scan(field, start, out);
         return Collections.unmodifiableList(out);
     }
 
-    /** True if the start has no ERROR: a WARN (the wall bracket) does not make it illegal. */
+    /** True if the start has no ERROR (a WARN does not make it illegal). */
     public static boolean isLegal(AllianceField field, Pose2 start) {
         return (scan(field, start, null) & ERROR_BIT) == 0;
     }
 
-    /**
-     * True if the start has no finding at all, not even a WARN. This is the test the search for a start uses: a robot over the bracket of a FLOWER
-     * might well be judged to touch the FLOWER, so the search never proposes one.
-     */
+    /** True if the start has no finding at all, not even a WARN. The start search uses this. */
     public static boolean isLegalAndClear(AllianceField field, Pose2 start) {
         return scan(field, start, null) == 0;
     }
 
-    /**
-     * Runs every test once. With a {@code sink} the findings are written into it (with their messages); with {@code null} only the result is
-     * worked out, which is what the search does hundreds of thousands of times. Returns a mask of {@link #ERROR_BIT} and {@link #WARN_BIT}.
-     */
+    /** Runs every test once. Findings go into {@code sink} (if not null). Returns a mask of {@link #ERROR_BIT} and {@link #WARN_BIT}. */
     private static int scan(AllianceField f, Pose2 start, List<Finding> sink) {
         int found = 0;
         Footprint fp = Footprint.of(start);
@@ -158,7 +132,7 @@ public final class StartRules {
                     sink.add(new Finding(Part.FLOWER, true, at + " touches FLOWER " + (i + 1) + "; a start may not contact a FLOWER (G304.D)"));
                 }
             } else if (BioBuzzConstants.Robot.HEIGHT_IN > BioBuzzConstants.Field.FLOWER_BRACKET_BOTTOM_Z_IN && fp.overlaps(f.flowerBracket(i))) {
-                // The bracket is longer than the plate, so a robot can stand clear of the plate and still be over the bracket.
+                // The bracket sticks out past the plate, so a robot can be clear of the plate but over the bracket.
                 found |= WARN_BIT;
                 if (sink != null) {
                     sink.add(new Finding(Part.FLOWER_BRACKET, false, at + " is over the wall bracket of FLOWER " + (i + 1) + " (it sticks out "
@@ -179,13 +153,7 @@ public final class StartRules {
         return found;
     }
 
-    /**
-     * For a start that pokes through a wall: which wall it is, how far the pose point (the center of rotation) is from it,
-     * and how far it has to be for the robot's edge that faces the wall to just touch it. The robot is not centered on its
-     * pose point, so the answer depends on which way it faces: the front edge is {@code Robot.FRONT_EXTENT_IN} from the
-     * pose point, the back edge {@code REAR_EXTENT_IN}, the sides {@code LEFT_EXTENT_IN} and {@code RIGHT_EXTENT_IN}.
-     * Empty if no wall is poked through.
-     */
+    /** Hint for a start poking through a wall: the center's distance (in) to it and the distance the edge needs. Empty if none. */
     private static String wallHint(Pose2 start, Rect field) {
         double[] direction = {Math.PI, 0.0, -Math.PI / 2.0, Math.PI / 2.0};       // toward the wall at x = min, x = max, y = min, y = max
         double[] distance = {start.x - field.minX, field.maxX - start.x, start.y - field.minY, field.maxY - start.y};

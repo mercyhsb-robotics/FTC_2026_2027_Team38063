@@ -27,10 +27,7 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
-/**
- * The legal start stretches of rule G304 in the diagram: tinted strips along the own walls (where a robot facing the start's heading may be set up), under the route, so
- * the start footprint of the route lies on top. They are drawn only when asked for, so the committed gallery does not change until it asks.
- */
+/** Tests the optional start strips (rule G304) drawn along the own walls, under the route. */
 public class RouteSvgStartBandsTest {
     private static final double S = BioBuzzConstants.Auto.RENDER_FIELD_SCALE_PX_PER_IN;
     private static final double SIZE = BioBuzzConstants.Field.SIZE_IN;
@@ -78,17 +75,14 @@ public class RouteSvgStartBandsTest {
         return RouteCatalog.byId(RouteCatalog.WALL_SHOOT_PARK);
     }
 
-    /** A route that starts on the red wall facing it (heading 180), so the red wall has three stretches: the FLOWER and the LOADING ZONE are the gaps. */
+    /** Route that starts on the red wall facing it; the FLOWER and the LOADING ZONE are the gaps between its three stretches. */
     private static AutoRoute onTheRedWall() {
         return AutoRoute.builder("red_wall").start(FRONT, 70.27, 180).waitSeconds(1).build();
     }
 
-    // ---- off by default, on when asked ------------------------------------------------------------------------------------
-
     /**
-     * Situation: a route drawn without the stretches (the default and an explicit false), and the same route with them.
-     * Expected: the default drawing of {@code RouteSvgRenderer.render(route, alliance)} holds no {@code start-bands} (the gallery asks for them with the flag); the drawing with the stretches
-     *     is well-formed XML and holds them.
+     * Situation: a route drawn with and without the strips.
+     * Expected: the default (and false) has no {@code start-bands}; true gives valid XML that holds them.
      */
     @Test
     public void theStretchesAreDrawnOnlyWhenAskedFor() throws Exception {
@@ -104,17 +98,13 @@ public class RouteSvgStartBandsTest {
         assertTrue("the gallery draws them (see RENDER_GALLERY_SHOWS_START_BANDS and GalleryStartWordsTest)", BioBuzzConstants.Auto.RENDER_GALLERY_SHOWS_START_BANDS);
     }
 
-    // ---- where the strips are ---------------------------------------------------------------------------------------------
-
     private static double d(Element e, String attr) {
         return Double.parseDouble(e.getAttribute(attr));
     }
 
     /**
      * Situation: the audience-wall route for RED.
-     * Expected: strips on the red wall, the audience wall and the rear wall and nowhere else (never on the blue wall); each strip is where the search says (the data
-     *     attributes are the stretch in inches along the wall) and is drawn there: along the wall it spans those inches at the diagram's scale, and it is as thick as
-     *     the constant says; the audience wall strip is at the bottom of the picture.
+     * Expected: strips only on the red, audience and rear walls, at the StartPoseSearch stretch, scale and thickness.
      */
     @Test
     public void theStripsAreOnTheOwnWallsWhereTheSearchSaysAndOnlyThere() throws Exception {
@@ -133,18 +123,18 @@ public class RouteSvgStartBandsTest {
             assertFalse("never on the blue wall", e.getAttribute("data-wall").equals("BLUE"));
             switch (want.wall) {
                 case RED:
-                    assertEquals(X0, d(e, "x"), 0.05);                                         // against the red wall, the left edge of the field
+                    assertEquals(X0, d(e, "x"), 0.05);  // the left edge of the field
                     assertEquals(thick, d(e, "width"), 0.05);
                     assertEquals((want.toIn - want.fromIn) * S, d(e, "height"), 0.1);
                     assertEquals(Y_BOTTOM - want.toIn * S, d(e, "y"), 0.1);
                     break;
                 case AUDIENCE:
-                    assertEquals(Y_BOTTOM - thick, d(e, "y"), 0.05);                           // the bottom of the picture
+                    assertEquals(Y_BOTTOM - thick, d(e, "y"), 0.05);
                     assertEquals(thick, d(e, "height"), 0.05);
                     assertEquals((want.toIn - want.fromIn) * S, d(e, "width"), 0.1);
                     assertEquals(X0 + want.fromIn * S, d(e, "x"), 0.1);
                     break;
-                default:                                                                       // the rear wall: the top of the field
+                default:  // rear wall = top of the field
                     assertEquals(BioBuzzConstants.Auto.RENDER_FIELD_TOP_PX, d(e, "y"), 0.05);
                     assertEquals(X0 + want.fromIn * S, d(e, "x"), 0.1);
                     assertEquals((want.toIn - want.fromIn) * S, d(e, "width"), 0.1);
@@ -164,9 +154,8 @@ public class RouteSvgStartBandsTest {
     }
 
     /**
-     * Situation: a start on the red wall facing it, the red wall's three stretches.
-     * Expected: three strips on the red wall, and the gaps between them are the FLOWER (with its bracket and the robot's width) and the LOADING ZONE (with the robot's
-     *     width): no strip overlaps the LOADING ZONE rows (y 94.58 to 117.27) widened by the robot's 8.9 in either way, none the FLOWER's.
+     * Situation: a start on the red wall facing it.
+     * Expected: three strips; the gaps are the FLOWER (bracket, robot width) and the LOADING ZONE (robot width).
      */
     @Test
     public void theGapsAreTheFlowerAndTheLoadingZone() throws Exception {
@@ -182,8 +171,7 @@ public class RouteSvgStartBandsTest {
         for (Element e : onRed) {
             double from = d(e, "data-from");
             double to = d(e, "data-to");
-            // the robot, 2 x 8.9 in wide along the wall, centered on the stretch's ends, does not reach into the zone or onto the FLOWER bracket
-            // (the numbers in the drawing have two decimals, hence the 0.01 in)
+            // Robot width centered on a stretch end must not reach the zone or the FLOWER bracket; 0.01 in = rounding slack.
             assertTrue(from + "-" + to, to + half <= BioBuzzConstants.Auto.RED_LOADING_ZONE_Y_MIN_IN + 0.01 || from - half >= BioBuzzConstants.Auto.RED_LOADING_ZONE_Y_MAX_IN - 0.01);
             double flowerY = BioBuzzConstants.Field.FLOWER_CENTERS_IN[0][1];
             double bracket = BioBuzzConstants.Field.FLOWER_BRACKET_ALONG_WALL_IN / 2.0;
@@ -192,8 +180,8 @@ public class RouteSvgStartBandsTest {
     }
 
     /**
-     * Situation: the BLUE alliance's drawing of the same route.
-     * Expected: the strips are on the blue wall, the audience wall and the rear wall (never the red wall), and each is the half turn of a red one.
+     * Situation: the BLUE drawing of the same route.
+     * Expected: strips only on the blue, audience and rear walls, each a half turn of a red strip.
      */
     @Test
     public void theBlueDrawingHasTheHalfTurnedStripsOnTheBlueWalls() throws Exception {
@@ -218,12 +206,9 @@ public class RouteSvgStartBandsTest {
         }
     }
 
-    // ---- the footprint is on top ------------------------------------------------------------------------------------------------
-
     /**
-     * Situation: the drawing with the strips.
-     * Expected: the strips come before the route in the document, so the route's start footprint (and every other footprint) is drawn on top of them; and the start
-     *     footprint of a legal start stands on a strip: its pose point is inside the stretch of the wall it touches.
+     * Situation: the drawing with strips.
+     * Expected: strips come before the route (footprints draw on top); a legal start lies inside its audience-wall strip.
      */
     @Test
     public void theStartFootprintIsDrawnOnTopOfTheStrips() throws Exception {
@@ -240,9 +225,8 @@ public class RouteSvgStartBandsTest {
     }
 
     /**
-     * Situation: the old OpMode start 0.57 in through the wall (red_b1, y = 9.2), and a start on the HIVE side of a FLOWER.
-     * Expected: the stretches do not change with the route's quality: they come from the start's heading alone, so a route with an illegal start is drawn with the
-     *     stretches around it (its start is outside them or on the edge), and the picture still renders.
+     * Situation: every catalog route, both alliances.
+     * Expected: the strips depend on the start heading only, so each picture renders with strips.
      */
     @Test
     public void everyCatalogRouteRendersWithTheStripsForBothAlliances() throws Exception {

@@ -8,20 +8,14 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * Checks the settings of the jam-clearing buttons (hold a button to run the indexer or the shooter wheel slowly
- * BACKWARD so a stuck POLLEN comes free). Run with {@code ./gradlew :TeamCode:testDebugUnitTest}.
- *
- * <p>The motors themselves cannot be tested on a PC, so these tests protect the two things that can go wrong in
- * the settings: a reverse speed that is not slow (it could throw the ball or hurt the mechanism), and a button that
- * is already used for something else (pressing it would do two things at once).
+ * Checks the jam-clearing settings (hold a button to run the indexer or shooter wheel slowly backward):
+ * the reverse power must be slow, and the buttons must not be used for anything else.
  */
 public class UnjamControlsTest {
 
     /**
      * Situation: the shipped constants.
-     * Expected: both reverse powers are above zero (so they really run) and no more than the safety limit
-     *     {@code Controls.UNJAM_MAX_POWER}.
-     * Why: "slowly" is part of the requirement, and a typo such as 1.5 must never reach the robot.
+     * Expected: both reverse powers are above zero and at most {@code Controls.UNJAM_MAX_POWER}, so they run but stay slow.
      */
     @Test
     public void bothReversePowersAreSlowButRun() {
@@ -36,10 +30,7 @@ public class UnjamControlsTest {
 
     /**
      * Situation: the shipped button choices.
-     * Expected: the two jam-clearing buttons differ from each other and from the shoot, HIVE-toggle and pose-reset
-     *     buttons.
-     * Why: pressing a jam button while shooting must not also start the auto-shoot, flip the HIVE belief or reset the
-     *     robot's position.
+     * Expected: the two jam buttons differ from each other and from the shoot, HIVE-toggle and pose-reset buttons.
      */
     @Test
     public void theJamButtonsAreNotUsedForAnythingElse() {
@@ -56,7 +47,6 @@ public class UnjamControlsTest {
     /**
      * Situation: the constants checker that runs when the TeleOp starts.
      * Expected: it reports no error about the jam-clearing settings.
-     * Why: the checker is what stops a bad setting on the robot, so the shipped values must pass it.
      */
     @Test
     public void theStartupCheckAcceptsTheShippedJamSettings() {

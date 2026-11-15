@@ -19,16 +19,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Severity;
 import org.junit.Test;
 
 /**
- * The HIVE keep-out: a superset of the frame's floor footprint plus a margin, checked edge by edge and corner by
- * corner. Why a footprint and not the 3D shape: the robot is 12.13 in tall, the lowest point of any cell is 30.6 in
- * up, so only the frame (rails and legs, all inside its footprint) can be hit. Anything under or inside the frame is
- * treated as solid.
- *
- * <p>Numbers (official CAD, wall-corner frame): the frame footprint is x 45.94 to 95.41 and y 51.20 to 90.15 (the two foot
- * bars, 49.466 x 38.944 in around the field center). With the 3.0 in margin the keep-out is x 42.94 to 98.41 and y 48.20 to
- * 93.15. The robot is 17.80 x 17.80 in but its
- * position (its center of rotation) is not in the middle of it: the front edge is 9.77 in from the position, the back edge
- * 8.03 in and each side 8.90 in, so how close the position may come to the keep-out depends on which way the robot faces.
+ * Tests the HIVE keep-out: the frame's floor footprint plus a margin, checked edge by edge and corner by corner. A footprint is enough:
+ * the robot is about 15 in tall, the lowest cell point 30.6 in up. Reach from the pose: front 9.77 in, back 8.03 in, side 8.81 in.
  */
 public class HiveKeepOutTest {
     private static final double MARGIN = BioBuzzConstants.Auto.HIVE_KEEPOUT_MARGIN_IN;
@@ -46,8 +38,6 @@ public class HiveKeepOutTest {
         return Footprint.of(pose).overlaps(r);
     }
 
-    // ---- 1. the keep-out is a superset of the floor footprint plus a margin -----------------------------------
-
     @Test
     public void theFrameFootprintIsTheManualsSizeAroundTheFieldCenter() {
         double mid = BioBuzzConstants.Field.CENTER_IN;
@@ -64,7 +54,7 @@ public class HiveKeepOutTest {
         assertEquals(frame.minY - MARGIN, keepOut.minY, EPS);
         assertEquals(frame.maxY + MARGIN, keepOut.maxY, EPS);
         assertTrue("a real margin", MARGIN >= 1.0);
-        // a superset: every corner and every edge point of the frame is inside the keep-out, and not on its boundary
+        // every corner and edge point of the frame is strictly inside the keep-out
         double[][] corners = {{frame.minX, frame.minY}, {frame.maxX, frame.minY}, {frame.maxX, frame.maxY}, {frame.minX, frame.maxY}};
         for (double[] c : corners) {
             assertTrue(keepOut.containsStrictly(c[0], c[1]));
@@ -79,10 +69,8 @@ public class HiveKeepOutTest {
 
     @Test
     public void theKeepOutCoversTheFramesMeasuredEnvelopeWithRoomToSpare() {
-        // official CAD: everything of the frame that is lower than the robot (a plan "shadow" of the foot bars, the leg stubs and
-        // the bolts at floor level) spans x 47.26 to 96.76 and y 52.52 to 91.48 in the centre-72 numbering, which is x 45.934 to
-        // 95.434 and y 51.194 to 90.154 in the wall-corner frame: at most 0.027 in beyond the foot bars. The field itself is good
-        // to about +/- 1 in.
+        // CAD: the low parts of the frame span x 45.934 to 95.434, y 51.194 to 90.154 (wall-corner frame),
+        // at most 0.027 in beyond the foot bars; the field is good to about +/- 1 in
         double[] measured = {45.934, 95.434, 51.194, 90.154};
         double fieldTolerance = 1.0;
         assertTrue(keepOut.minX <= measured[0] - fieldTolerance);
@@ -104,14 +92,11 @@ public class HiveKeepOutTest {
         assertEquals(keepOut.maxY, blue.maxY, EPS);
     }
 
-    // ---- 2. every edge: touching is legal, 0.05 in closer is not -------------------------------------------------
-
     @Test
     public void eachEdgeOfTheKeepOutStopsTheRobot() {
         double mid = BioBuzzConstants.Field.CENTER_IN;
-        // heading 0 faces +x, 90 faces +y. The robot is NOT the same distance from its center to every side: how close the center
-        // may come to the keep-out edge is the reach of the side that faces it, 9.77 in for the front, 8.03 in for the back and
-        // 8.90 in for a side
+        // heading 0 faces +x, 90 faces +y. The center may come as close as the reach of the side that faces the edge:
+        // 9.77 in front, 8.03 in back, 8.81 in side.
         Object[][] approaches = {
                 // name, direction from the robot toward the frame (radians), and the way to move toward it (dx, dy)
                 {"left edge", 0.0, 1.0, 0.0},
@@ -137,20 +122,17 @@ public class HiveKeepOutTest {
 
     @Test
     public void eachEdgeIsAlsoCaughtByTheValidatorOnALeg() {
-        // left edge (blue: the right edge): drive up the corridor 0.1 in past the limit, and exactly to it
-        // (facing -90 the robot's +x side is a side edge, 8.90 in from the center)
-        double leftLimit = keepOut.minX - SIDE;     // 34.04
+        // left edge (blue: right edge): drive exactly to the limit, then 0.1 in past it
+        // (facing -90 the +x side is a side edge, 8.81 in from the center)
+        double leftLimit = keepOut.minX - SIDE;  // 34.13 in
         double startX = leftLimit - 1.0;
         assertEquals(0, hiveErrors(AutoRoute.builder("x").start(startX, FRONT, -90).driveConstant(leftLimit, 90, -90)));
         assertEquals(1, hiveErrors(AutoRoute.builder("x").start(startX, FRONT, -90).driveConstant(leftLimit + 0.1, 90, -90)));
-        // audience edge (blue: the rear edge): drive along the front of the frame toward it from the audience side; facing -90
-        // the BACK of the robot leads, 8.03 in from the center
-        double audienceLimit = keepOut.minY - REAR;     // 40.17
+        // audience edge (blue: rear edge): approach from the audience side; facing -90 the BACK of the robot leads, 8.03 in from the center
+        double audienceLimit = keepOut.minY - REAR;  // 40.17 in
         assertEquals(0, hiveErrors(AutoRoute.builder("x").start(58, FRONT, -90).driveConstant(58, audienceLimit, -90)));
         assertEquals(1, hiveErrors(AutoRoute.builder("x").start(58, FRONT, -90).driveConstant(58, audienceLimit + 0.1, -90)));
     }
-
-    // ---- 3. every corner -----------------------------------------------------------------------------------------
 
     @Test
     public void eachCornerOfTheKeepOutStopsTheRobot() {
@@ -158,19 +140,19 @@ public class HiveKeepOutTest {
                 {keepOut.minX, keepOut.minY, -1, -1}, {keepOut.maxX, keepOut.minY, 1, -1},
                 {keepOut.maxX, keepOut.maxY, 1, 1}, {keepOut.minX, keepOut.maxY, -1, 1}};
         for (double[] c : corners) {
-            // an axis-aligned robot (facing +x) whose own corner just reaches the keep-out corner from outside, diagonally: on the
-            // side of the corner where it is toward +x it reaches 9.77 in (its front), toward -x 8.03 in (its back), and 8.90 in in y
+            // robot facing +x with its own corner on the keep-out corner: reach 9.77 in toward +x (front),
+            // 8.03 in toward -x (back), 8.81 in sideways (y)
             double x = c[0] + c[2] * (c[2] < 0 ? FRONT : REAR);
             double y = c[1] + c[3] * SIDE;
             Pose2 touching = Pose2.ofDegrees(x, y, 0);
             assertFalse("corner touching", touchesOrOverlaps(touching, keepOut));
             assertEquals("corner to corner", 0.0, Footprint.of(touching).signedGap(keepOut), 1e-9);
             assertTrue("0.05 in further in", touchesOrOverlaps(Pose2.ofDegrees(x - 0.05 * c[2], y - 0.05 * c[3], 0), keepOut));
-            // pulled back along the diagonal the gap is the corner-to-corner distance, not a smaller edge distance
+            // pulled back along the diagonal, the gap is the corner-to-corner distance
             double back = 2.0;
             assertEquals(back * Math.sqrt(2.0), Footprint.of(Pose2.ofDegrees(x + back * c[2], y + back * c[3], 0)).signedGap(keepOut), 1e-9);
-            // a robot turned 45 degrees (a diamond) meets the corner with the middle of a flat side instead: whichever side faces
-            // the corner, 9.77 in (front), 8.03 in (back) or 8.90 in (a side) from the center
+            // a robot turned 45 degrees (a diamond) meets the corner with the middle of a flat side:
+            // 9.77 in (front), 8.03 in (back) or 8.81 in (side) from the center
             double reach = ROBOT.reachTowardIn(Math.toRadians(45.0), Math.atan2(-c[3], -c[2]));
             double diagX = c[0] + c[2] * reach / Math.sqrt(2.0);
             double diagY = c[1] + c[3] * reach / Math.sqrt(2.0);
@@ -184,9 +166,9 @@ public class HiveKeepOutTest {
 
     @Test
     public void theCornersAreCaughtByTheValidatorToo() {
-        // facing -90: the robot's +x side is a side edge (8.90 in), its +y side the BACK (8.03 in), its -y side the FRONT (9.77 in)
+        // facing -90: the robot's +x side is a side edge (8.81 in), its +y side the BACK (8.03 in), its -y side the FRONT (9.77 in)
         double lx = keepOut.minX - SIDE;
-        double startX = lx - 1.0;                       // starts clear of the keep-out, one inch to the red-wall side of the limit
+        double startX = lx - 1.0;  // starts one inch clear of the limit, on the red-wall side
         double nearY = keepOut.minY - REAR;            // audience-side corner of the left edge
         assertEquals("corner to corner is touching", 0, hiveErrors(AutoRoute.builder("x").start(startX, FRONT, -90).driveConstant(lx, nearY, -90)));
         assertEquals("0.15 in into the corner", 1, hiveErrors(AutoRoute.builder("x").start(startX, FRONT, -90).driveConstant(lx + 0.15, nearY + 0.15, -90)));
@@ -194,8 +176,6 @@ public class HiveKeepOutTest {
         assertEquals("corner to corner is touching", 0, hiveErrors(AutoRoute.builder("x").start(startX, FRONT, -90).driveConstant(lx, farY, -90)));
         assertEquals("0.15 in into the corner", 1, hiveErrors(AutoRoute.builder("x").start(startX, FRONT, -90).driveConstant(lx + 0.15, farY - 0.15, -90)));
     }
-
-    // ---- 4. a gap under or inside the frame is solid -------------------------------------------------------------
 
     @Test
     public void everyPoseWithItsCenterInsideTheFrameIsInsideTheKeepOut() {
@@ -210,9 +190,8 @@ public class HiveKeepOutTest {
 
     @Test
     public void theOpenWindowUnderTheCrossbarIsNotAPath() {
-        // x = 57.924 is the red HIVE axis: between the legs and under the crossbar a 12.13 in robot DOES physically fit (the CAD
-        // lane is 40 in wide); by default the validator still calls a leg through it an ERROR, and so a leg through the gap between
-        // the two HIVEs (x = 70.674). Only a step that says allowUnderHive may use the lane (see HiveLaneTest).
+        // x = 57.924 is the red HIVE axis: a robot about 15 in tall fits under the crossbar (the lane is 40 in wide), but a leg through it,
+        // or through the gap between the two HIVEs (x = 70.674), is an ERROR unless the step says allowUnderHive (see HiveLaneTest).
         for (double x : new double[] {BioBuzzConstants.Field.RED_HIVE_AXIS_X_IN, 61.0, 66.0}) {
             List<Issue> l = RouteValidator.check(AutoRoute.builder("x").start(58, FRONT, -90).driveConstant(x, 100, -90).build());
             assertTrue("x = " + x + ": " + l, count(l, Rule.HIVE_KEEPOUT) >= 1);
@@ -225,16 +204,14 @@ public class HiveKeepOutTest {
         assertTrue(l.toString(), count(l, Rule.END_POSE) == 1);
     }
 
-    // ---- 5. what is deliberately NOT in the keep-out -------------------------------------------------------------
-
     @Test
     public void aDownCellHangsOverTheFrameButOnlyHighAboveTheRobot() {
-        double lowestCellPointIn = 30.652;         // official CAD: the rim of a DOWN cell, the lowest point of any cell
+        double lowestCellPointIn = 30.652;  // the rim of a DOWN cell, the lowest point of any cell
         assertTrue("the tallest part of the robot is far below the lowest cell",
                 BioBuzzConstants.Robot.HEIGHT_IN + 10.0 < lowestCellPointIn);
         assertTrue("and so is the camera", BioBuzzConstants.Vision.CAMERA_HEIGHT_IN + 10.0 < lowestCellPointIn);
-        // the red rear DOWN cell reaches y 95.80, past the frame (90.15) and past the keep-out (93.15): the robot may stand
-        // under that overhang (it is at 35.5 in or more above the floor), which is why it is not solid
+        // the red rear DOWN cell reaches y 95.80, past the frame (90.15) and keep-out (93.15),
+        // but is 35.5 in or more above the floor: not solid
         Rect down = red.cellPlan(Alliance.RED, Side.REAR, false);
         assertEquals(95.804, down.maxY, 1e-9);
         assertTrue(down.maxY > keepOut.maxY);
@@ -244,8 +221,6 @@ public class HiveKeepOutTest {
         assertTrue(up.minY < frame.minY);
         assertTrue(up.minY > keepOut.minY);
     }
-
-    // ---- helpers ---------------------------------------------------------------------------------------------------
 
     private static int count(List<Issue> issues, Rule rule) {
         int n = 0;

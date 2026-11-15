@@ -8,9 +8,7 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * {@link ConstantsCheck#checkLegalStart}: the TeleOp's default start pose (where the robot is put when no AUTO has run) must be a start rule G304 allows. The check is
- * the route validator's own start rule, so a pose is judged the same way here and in the autonomous routes. The shipped default is legal; each part of the rule has
- * a pose that breaks it and the check says which.
+ * Tests {@link ConstantsCheck#checkLegalStart}: the TeleOp default start pose must be legal under G304 (the route validator's start rule).
  */
 public class ConstantsCheckLegalStartTest {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
@@ -33,8 +31,8 @@ public class ConstantsCheckLegalStartTest {
     }
 
     /**
-     * Situation: the shipped TeleOp default start (front on the audience wall, in the middle of tile C1) run through the check, and through the whole INIT check.
-     * Expected: it is a legal start (no error, no warning), for both alliances; INIT has no error about it.
+     * Situation: the shipped TeleOp default start (front on the audience wall, middle of tile C1) in the check and in the whole INIT check.
+     * Expected: legal for both alliances (no error, no warning); INIT has no error about it.
      */
     @Test
     public void theShippedDefaultStartIsALegalG304Start() {
@@ -47,7 +45,7 @@ public class ConstantsCheckLegalStartTest {
         }
     }
 
-    /** Situation: other starts the team uses (front or back on the rear wall, a side on the red wall, a corner). Expected: legal. */
+    /** Situation: other team starts (front or back on the rear wall, a side on the red wall, a corner). Expected: legal. */
     @Test
     public void otherLegalStartsAreAccepted() {
         for (Pose2 p : new Pose2[] {Pose2.ofDegrees(35.0, FRONT, -90), Pose2.ofDegrees(61.5, 141.348 - FRONT, 90), Pose2.ofDegrees(SIDE, 30.0, 90), Pose2.ofDegrees(FRONT, SIDE, 180)}) {
@@ -56,7 +54,7 @@ public class ConstantsCheckLegalStartTest {
         }
     }
 
-    /** Situation: a start that touches no wall (20 in from the audience wall). Expected: an ERROR that names G304.C and says it must touch a wall. */
+    /** Situation: a start touching no wall (20 in from the audience wall). Expected: an ERROR naming G304.C: it must touch a wall. */
     @Test
     public void aStartThatTouchesNoWallIsRejected() {
         ConstantsCheck.Report r = check(Pose2.ofDegrees(58.9, 30.0, -90));
@@ -64,7 +62,7 @@ public class ConstantsCheckLegalStartTest {
         assertTrue(r.errors.get(0), r.errors.get(0).contains("G304.C") && r.errors.get(0).contains("must touch a perimeter wall"));
     }
 
-    /** Situation: a start whose center of rotation is on the audience wall, so the front pokes through it (the old default, 8.9 in). Expected: an ERROR for G304.A. */
+    /** Situation: center of rotation at 8.9 in from the audience wall, so the front pokes through it. Expected: an ERROR for G304.A. */
     @Test
     public void aStartThroughAWallIsRejected() {
         ConstantsCheck.Report r = check(Pose2.ofDegrees(58.9, 8.9, -90));
@@ -72,7 +70,10 @@ public class ConstantsCheckLegalStartTest {
         assertTrue(r.errors.get(0), r.errors.get(0).contains("G304.A") && r.errors.get(0).contains("sticks out of the field"));
     }
 
-    /** Situation: a start in the blue half (the red robot's default moved over the center line). Expected: an ERROR for G304.A that names the opponent half. */
+    /**
+     * Situation: a start in the blue half (the red default moved over the center line).
+     * Expected: an ERROR for G304.A naming the opponent half.
+     */
     @Test
     public void aStartInTheOpponentHalfIsRejected() {
         ConstantsCheck.Report r = check(Pose2.ofDegrees(70.0, FRONT, -90));
@@ -80,7 +81,7 @@ public class ConstantsCheckLegalStartTest {
         assertTrue(r.errors.get(0), r.errors.get(0).contains("opponent half"));
     }
 
-    /** Situation: a start in the red LOADING ZONE, and a start on the red wall's FLOWER. Expected: an ERROR for G304.E and one for G304.D. */
+    /** Situation: a start in the red LOADING ZONE, and one on the red wall's FLOWER. Expected: an ERROR for G304.E and one for G304.D. */
     @Test
     public void aStartInTheLoadingZoneOrOnAFlowerIsRejected() {
         ConstantsCheck.Report zone = check(Pose2.ofDegrees(FRONT, 108.0, 180));
@@ -91,17 +92,14 @@ public class ConstantsCheckLegalStartTest {
         assertTrue(flower.errors.get(0), flower.errors.get(0).contains("G304.D") && flower.errors.get(0).contains("FLOWER 1"));
     }
 
-    /** Situation: a start on the HIVE frame (and so touching no wall either). Expected: an ERROR for G304.B among the two. */
+    /** Situation: a start on the HIVE frame (so touching no wall either). Expected: an ERROR for G304.B among the two. */
     @Test
     public void aStartOnTheHiveIsRejected() {
         ConstantsCheck.Report r = check(Pose2.ofDegrees(60.0, 70.0, 0));
         assertTrue(r.errors.toString(), says(r, "G304.B") && says(r, "HIVE frame"));
     }
 
-    /**
-     * Situation: a start 0.18 in over the end of a FLOWER's wall bracket (clear of the plate).
-     * Expected: no ERROR, one warning that names the bracket: the rule only warns about it.
-     */
+    /** Situation: a start 0.18 in over the end of a FLOWER wall bracket (clear of the plate). Expected: no ERROR, one warning naming it. */
     @Test
     public void standingOverABracketIsOnlyAWarning() {
         double bracketEnd = BioBuzzConstants.Field.FLOWER_CENTERS_IN[0][1] + BioBuzzConstants.Field.FLOWER_BRACKET_ALONG_WALL_IN / 2.0;
@@ -112,8 +110,8 @@ public class ConstantsCheckLegalStartTest {
     }
 
     /**
-     * Situation: a fault that both alliances share (touching no wall).
-     * Expected: it is reported once, not once for RED and once for BLUE; and the message does not say "BLUE" (it is the shared fault, said for the first alliance checked).
+     * Situation: a fault both alliances share (touching no wall).
+     * Expected: reported once, not per alliance; the message does not say "BLUE".
      */
     @Test
     public void aFaultBothAlliancesShareIsReportedOnce() {

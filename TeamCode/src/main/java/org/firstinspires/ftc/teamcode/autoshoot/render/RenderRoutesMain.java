@@ -13,16 +13,11 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.RouteValidator;
 
 /**
- * Command line entry point that writes the route gallery of {@link RouteCatalog}: {@code java ...RenderRoutesMain [output directory]}.
- * Without an argument it writes {@link #DEFAULT_DIR}, relative to where it is started. The scripts
- * {@code tools/render-autos.sh} and {@code tools/render-autos.bat} compile and run it with plain javac.
- *
- * <p>It prints one line per route (time, points and validator findings) so a change to the catalog can be
- * judged without opening the page. It always exits normally when the files were written, even if routes have
- * ERROR findings: those are information about the routes, not a failure of the tool.
+ * Writes the route gallery of {@link RouteCatalog} to the folder in args[0] (default {@link #DEFAULT_DIR}); prints a line per route.
+ * Run {@code tools/render-autos.sh} or {@code .bat}. Exits normally even if a route has ERROR findings: they describe the route.
  */
 public final class RenderRoutesMain {
-    /** Where the committed diagrams live, relative to the repository root. */
+    /** Default output folder, relative to the repository root. */
     public static final String DEFAULT_DIR = "docs/autos";
 
     private RenderRoutesMain() {
@@ -50,7 +45,7 @@ public final class RenderRoutesMain {
             System.out.println(String.format(Locale.ROOT, "%-18s %6.1fs %7d %7d  %-8s %s", route.id(), a.totalSeconds(), a.points(),
                     a.pollenBalance(), route.firstTip(), status));
         }
-        // routes that were removed from the catalog leave their old diagrams behind; say so instead of deleting files
+        // old diagrams of removed routes stay behind; report them instead of deleting
         File[] existing = dir.listFiles();
         if (existing != null) {
             for (File f : existing) {

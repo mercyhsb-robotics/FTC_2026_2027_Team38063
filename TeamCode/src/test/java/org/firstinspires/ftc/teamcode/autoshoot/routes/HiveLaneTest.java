@@ -18,26 +18,16 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Severity;
 
 /**
- * The lane under the HIVE: a robot 12 to 13 in tall fits between the two foot bars of the HIVE frame (the cells are 30.65 in up), which saves
- * about 20 in on the way from the audience side to the rear side. By default a route must stay out of the whole HIVE footprint (G409 / G417: never
- * be under a HIVE that is tipping). A DRIVE that says {@code allowUnderHive()} is checked against the exact solid instead (foot bars and leg stubs,
- * {@link HiveSolid}) with {@code Auto.HIVE_LANE_MARGIN_IN} on both sides, and the validator WARNs while the HIVE could still tip.
- *
- * <p>How it works: no robot. Routes that drive up the lane (the robot facing the audience wall, driving backwards with the shooter leading, at
- * x = 64 in, 6.7 in left of the field center) are validated for RED and for BLUE (the half turn), which must agree. Each rule has a negative twin: a leg
- * that is not allowed, a leg too close to a foot bar, a leg across a bar, and a wait that does not confirm the HIVE.
- *
- * <p>Words used: <b>lane</b> is the open floor between the foot bars; <b>stub</b> is the part of a leg lower than the robot; <b>margin</b> is the
- * space the robot must keep to spare on each side; <b>at rest</b> means the camera has confirmed a tip fully and nothing has been launched into the
- * HIVE since.
+ * Tests the lane under the HIVE (about 20 in shorter than going around): only a DRIVE with {@code allowUnderHive()} may enter it.
+ * Other legs stay out of the HIVE footprint ({@link HiveSolid}, G409 / G417). At rest = a tip is confirmed and nothing was launched since.
  */
 public class HiveLaneTest {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double SIDE = BioBuzzConstants.Robot.LEFT_EXTENT_IN;
     private static final double MARGIN = BioBuzzConstants.Auto.HIVE_LANE_MARGIN_IN;
-    /** The left tip of the leg stubs for the robot height limit: the lane is open to the right of this. */
+    /** Left tip of the leg stubs (x, in); the lane is open to the right of it. */
     private static final double STUB_TIP = HiveSolid.of(BioBuzzConstants.Field.CENTER_IN, BioBuzzConstants.Auto.HIVE_SOLID_HEIGHT_IN).narrowestLane()[0];
-    /** The x of a robot facing -90 (side extents 8.9 in) whose red-side edge is exactly the lane margin from the stub tips. */
+    /** x (in) of a robot facing -90 whose red-side edge is exactly the lane margin from the stub tips. */
     private static final double LIMIT_X = STUB_TIP + MARGIN + SIDE;
 
     private static List<Issue> validate(AutoRoute.Builder b) {
@@ -77,11 +67,7 @@ public class HiveLaneTest {
         return b.driveConstant(58.0, 120.0, -90).label("out");
     }
 
-    /**
-     * Situation: the same leg up the middle of the lane (x = 64) with and without the flag.
-     * Expected: without it the HIVE keep-out ERROR names step 3 and the whole-HIVE rule; with it there is no HIVE ERROR at all, and the one
-     *     finding is the UNDER_HIVE WARN (the HIVE could still tip: nothing confirmed it at rest).
-     */
+    /** Situation: lane leg at x = 64 with and without the flag. Expected: no flag = HIVE ERROR on step 3; flag = only UNDER_HIVE WARN. */
     @Test
     public void theLaneIsAnErrorByDefaultAndOnlyAWarningWithTheFlag() {
         List<Issue> off = validate(laneRoute(64.0, false));
@@ -102,9 +88,8 @@ public class HiveLaneTest {
     }
 
     /**
-     * Situation: the lane leg at the margin: the robot's red-side edge exactly 3.0 in from the leg stubs, then 0.1 in closer, then 0.1 in farther.
+     * Situation: the lane leg with the robot's red-side edge exactly 3.0 in from the leg stubs, then 0.1 in closer, then 0.1 in farther.
      * Expected: exactly at the margin is fine, 0.1 in closer is a HIVE ERROR that quotes the lane and its margin, 0.1 in farther is fine.
-     * Why: the lane is checked against the exact stubs with the margin, not against the box.
      */
     @Test
     public void theLaneNeedsItsMarginOnTheLeftAndTheTouchingAndCloserIsCaught() {
@@ -117,14 +102,10 @@ public class HiveLaneTest {
                 assertTrue(i.message, i.message.contains("foot bars or leg stubs") && i.message.contains("the lane is"));
             }
         }
-        // the approach to the lane axis must keep the margin too: ending the first leg 0.1 in closer is the first leg's error
         assertTrue(LIMIT_X > 60.0 && LIMIT_X < BioBuzzConstants.Field.CENTER_IN);
     }
 
-    /**
-     * Situation: a leg that crosses a foot bar (x = 45), and one that drives along the INSIDE of the bar at x = 53 (edge 44.1 in: across the bar).
-     * Expected: both are HIVE ERRORs even with the flag: the foot bars are a 2.15 in step the robot cannot cross, and the legs are solid.
-     */
+    /** Situation: a leg across a foot bar (x = 45) and one inside it (x = 53). Expected: both are HIVE ERRORs even with the flag. */
     @Test
     public void theFlagNeverLetsARobotOverAFootBarOrIntoALeg() {
         for (double x : new double[] {45.0, 53.0}) {
@@ -133,14 +114,10 @@ public class HiveLaneTest {
         }
     }
 
-    /**
-     * Situation: the flag on the lane leg only; the two legs around it have none.
-     * Expected: the legs before and after stay out of the box: a leg that ENTERS the footprint before the lane leg starts is an ERROR, and so is a
-     *     leg after it that runs through the frame; the flag changes nothing but the leg it is on.
-     */
+    /** Situation: the flag on the lane leg only. Expected: unflagged legs before or after it that enter the footprint are ERRORs. */
     @Test
     public void theFlagIsOnlyForTheLegItIsOn() {
-        // the approach leg runs from the start to (64, 60): it enters the footprint keep-out by itself
+        // the approach leg to (64, 60) enters the keep-out by itself
         AutoRoute.Builder b = AutoRoute.builder("x").start(58.0, FRONT, -90)
                 .driveConstant(64.0, 60.0, -90).label("too far in")
                 .driveConstant(64.0, 105.0, -90).label("the lane").allowUnderHive();
@@ -161,10 +138,8 @@ public class HiveLaneTest {
     }
 
     /**
-     * Situation: the HIVE at rest or not: (a) a route with a SHOOT before the lane leg, (b) a partner route whose WAIT_FOR_TIP comes before it,
-     *     (c) the same with a SHOOT between the wait and the lane, (d) no wait at all.
-     * Expected: (a) and (d) WARN, (b) does not (the camera has confirmed the tip and nothing went in since), (c) WARNs again (a volley can tip it).
-     * Why: the only moment the HIVE is known to be still is after the camera has seen it tip fully and before the next volley.
+     * Situation: HIVE at rest or not: (a) SHOOT before the lane, (b) WAIT_FOR_TIP before it, (c) like (b) plus a SHOOT, (d) no wait.
+     * Expected: (a) and (d) WARN; (b) does not (tip confirmed); (c) WARNs again (a volley can tip it).
      */
     @Test
     public void onlyAConfirmedRestingHiveIsSafeToDriveUnder() {
@@ -184,15 +159,12 @@ public class HiveLaneTest {
                 .driveConstant(64.0, 38.0, -90).driveConstant(64.0, 105.0, -90).allowUnderHive().driveConstant(58.0, 120.0, -90);
         List<Issue> c = validate(volley);
         assertEquals(c.toString(), 1, count(c, Rule.UNDER_HIVE, Severity.WARN));
-        // (d) with no wait at all, and a lane leg that does not reach the frame, there is nothing to warn about
+        // (d) no wait and a lane leg that does not reach the frame: nothing to warn about
         List<Issue> d = validate(AutoRoute.builder("x").start(58.0, FRONT, -90).driveConstant(64.0, 38.0, -90).allowUnderHive());
         assertEquals(d.toString(), 0, count(d, Rule.UNDER_HIVE, Severity.WARN));
     }
 
-    /**
-     * Situation: a leg with the flag that is under the HIVE while a tip of the partner's is assumed (the partner is assumed to tip at 12 s).
-     * Expected: the WARN says that the tip is assumed during the move.
-     */
+    /** Situation: a flagged leg under the HIVE, partner tip assumed at 12 s. Expected: the WARN says the tip is assumed during the move. */
     @Test
     public void aTipDuringTheMoveIsNamedInTheWarning() {
         // the robot waits 6 s, then drives; the lane leg runs from about 7 to 13 s, which includes the assumed partner tip at 12 s
@@ -208,8 +180,7 @@ public class HiveLaneTest {
 
     /**
      * Situation: the flag through the builder and the half turn.
-     * Expected: it is false by default, true after {@code allowUnderHive()}, survives the copies ({@code via}, {@code speed}, {@code label},
-     *     {@code wallContact}, {@code note}) and the half turn for BLUE, shows in {@code describe()}, and cannot be put on a step that is not a DRIVE.
+     * Expected: false by default, true after {@code allowUnderHive()}, kept by copies and for BLUE, refused on a non-DRIVE.
      */
     @Test
     public void theFlagIsPartOfTheStepAndSurvivesCopiesAndTheHalfTurn() {
@@ -235,9 +206,8 @@ public class HiveLaneTest {
     }
 
     /**
-     * Situation: the way from the audience start to a pose beyond the HIVE, the lane against the left corridor around the frame.
-     * Expected: the lane is more than 15 in (about 20 in) shorter and about half a second quicker at the cruise speed; both routes pass the
-     *     HIVE check (the lane one only with the flag). The test prints the numbers quoted in docs/AUTOS.md.
+     * Situation: from the audience start to a pose beyond the HIVE, through the lane vs around the frame.
+     * Expected: the lane is about 20 in and half a second shorter; both pass the HIVE check. Prints numbers for docs/AUTOS.md.
      */
     @Test
     public void theLaneIsAboutTwentyInchesShorterThanGoingAround() {
@@ -269,15 +239,12 @@ public class HiveLaneTest {
         return sum;
     }
 
-    /**
-     * Situation: the default validator on a robot driving up the lane without the flag, for every x across the whole footprint.
-     * Expected: always a HIVE ERROR: nothing but the flag lets a robot under the HIVE (the old, safe behaviour is the default).
-     */
+    /** Situation: driving up the lane without the flag at every x across the footprint. Expected: a HIVE ERROR for every crossing x. */
     @Test
     public void withoutTheFlagNoXAcrossTheFrameIsAllowed() {
         for (double x = 20.0; x <= 70.0; x += 2.5) {
             List<Issue> l = RouteValidator.check(AutoRoute.builder("x").start(x, FRONT, -90).driveConstant(x, 105.0, -90).build());
-            boolean through = x > 34.0;       // a robot at x <= 34.04 passes the keep-out on the red-wall side (its edge is then 3.0 in clear)
+            boolean through = x > 34.0;  // x <= 34.13 passes on the red-wall side (edge 3.0 in clear)
             assertEquals("x = " + x + ": " + l, through, count(l, Rule.HIVE_KEEPOUT, Severity.ERROR) >= 1);
         }
     }

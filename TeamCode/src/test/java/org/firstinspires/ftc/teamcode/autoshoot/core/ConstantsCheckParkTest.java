@@ -16,15 +16,12 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * The park assist's settings and its button, as the start-up check ({@link ConstantsCheck}) sees them. Run with
- * {@code ./gradlew :TeamCode:testDebugUnitTest --tests "*ConstantsCheckParkTest"}.
- *
- * <p>The button check takes the buttons as parameters, so these tests can hand it a button that clashes. Without that the only thing a
- * test could do is read the shipped settings, which are fine. Words: <b>clash</b> two jobs on one button, so one press does both.
+ * Tests the park assist settings and its button as the start-up check ({@link ConstantsCheck}) sees them.
+ * A clash is two jobs on one button.
  */
 public class ConstantsCheckParkTest {
 
-    /** Every button the TeleOp already uses (the same list {@code ConstantsCheck.run} builds), and who uses it. */
+    /** Every button the TeleOp already uses (as {@code ConstantsCheck.run} builds the list), and who uses it. */
     private final List<Button> others = new ArrayList<Button>();
     private final List<String> names = new ArrayList<String>();
 
@@ -54,9 +51,7 @@ public class ConstantsCheckParkTest {
 
     /**
      * Situation: the shipped settings.
-     * Expected: the park button differs from every other button the TeleOp uses (the shoot, HIVE-toggle, pose-reset, alliance and
-     *     jam-clearing buttons and the five fixed manual ones), and the whole start-up check has no error and no warning about parking.
-     * Why: pressing park must never also shoot, clear a jam, reset the position or start the intake.
+     * Expected: the park button differs from every other TeleOp button; the start-up check has no error or warning about parking.
      */
     @Test
     public void theShippedParkButtonClashesWithNothing() {
@@ -75,10 +70,8 @@ public class ConstantsCheckParkTest {
     }
 
     /**
-     * Situation: the park button is set, one after the other, to EACH button the TeleOp already uses.
-     * Expected: every time an ERROR that names the park button and the other job (two errors for the one button that has two jobs on
-     *     purpose: the blue-alliance button of INIT and the shooter jam button are both the D-pad right).
-     * Why: this is the check that stops a clash at INIT instead of on the field.
+     * Situation: the park button is set, one by one, to EACH button the TeleOp already uses.
+     * Expected: an ERROR naming the park button and the other job each time (two for D-pad right, which has two jobs on purpose).
      */
     @Test
     public void aClashWithAnyOtherButtonIsAnError() {
@@ -102,8 +95,7 @@ public class ConstantsCheckParkTest {
 
     /**
      * Situation: the source text of {@code ConstantsCheck}.
-     * Expected: it hands every button of this test's list to the park check (it names each constant) and the park button itself.
-     * Why: the test above checks its own copy of the list; this makes sure the real start-up check did not lose a button.
+     * Expected: it names every button of this test's list and the park button itself.
      */
     @Test
     public void theStartUpCheckKnowsEveryButtonThisTestKnows() throws java.io.IOException {
@@ -120,10 +112,8 @@ public class ConstantsCheckParkTest {
     }
 
     /**
-     * Situation: the fixed manual buttons listed in the constants.
-     * Expected: the list is empty. Shoot and intake are the two triggers (they are not Buttons) and every other manual button is a setting
-     * in Controls or Manual.
-     * Why: the clash check is only as good as this list; a button that the code reads directly must be added to it again.
+     * Situation: the fixed manual buttons in the constants.
+     * Expected: the list is empty (shoot and intake are triggers, the rest are settings); add a button here if the code reads it directly.
      */
     @Test
     public void theManualControlsReadNoFixedButtons() {
@@ -149,10 +139,8 @@ public class ConstantsCheckParkTest {
     }
 
     /**
-     * Situation: settings that cannot work: a depth deeper than the 11 in zone, a depth that the arrive tolerance would eat into the safe
-     *     minimum, zero steps, no route checks, a zero arrive tolerance.
+     * Situation: bad settings: depth over the 11 in zone, arrive tolerance zero or too big, zero steps, no route checks.
      * Expected: an ERROR each, naming the constant.
-     * Why: each of these would make the assist never find a spot, or show "Parked" for a robot that does not count.
      */
     @Test
     public void settingsThatCannotWorkAreErrors() {

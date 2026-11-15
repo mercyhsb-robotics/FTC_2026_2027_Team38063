@@ -9,33 +9,13 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * "Pinpoint Live": shows what the two odometry pods and the Pinpoint are really measuring, with the robot's motors OFF. It is the quick way
- * to find out why the Pedro tuners or tests drive the robot much farther than they say (for example "48 in" that is really 72 in).
- *
- * <p><b>How to use it.</b> Pick TeleOp, group "1 Start here", "Pinpoint Live". Press INIT, wait for "Pinpoint READY", then PLAY. The counts start at
- * zero when you press PLAY. Push the robot STRAIGHT FORWARD by hand exactly {@code PinpointLive.PUSH_DISTANCE_IN} (48 in) along a tape measure, stop, and
- * read the screen. Do the same sideways (to the left) for the other pod. The motors are never used.
- *
- * <p><b>What the screen means.</b>
- * <ul>
- *   <li><b>Status.</b> READY is good. FAULT_X_POD_NOT_DETECTED, FAULT_Y_POD_NOT_DETECTED or FAULT_NO_PODS_DETECTED mean the Pinpoint cannot
- *       see a pod: check that each pod's encoder cable is plugged into the Pinpoint (the X port is the forward pod, the Y port the sideways pod).
- *       The tuners cannot work until this is READY.</li>
- *   <li><b>Raw ticks.</b> The number of encoder counts each pod has made since PLAY. If they stay at 0 while you push, the pod is not counting
- *       (cable or port). A pod that counts up for one direction and down for the other direction is normal: the sign is what the pod
- *       direction setting (FORWARD / REVERSED) fixes.</li>
- *   <li><b>The two distances.</b> The ticks turned into inches for each kind of goBILDA pod. The kind that shows the distance you really pushed
- *       is the kind you have. Set it in {@code pedro/Constants.java} ({@code podType}). If neither matches, the line "ticks per inch" is the
- *       number for the tuner's Custom pod option.</li>
- * </ul>
- *
- * <p>Words: a <b>tick</b> is one count of an encoder; <b>odometry pods</b> are the two small wheels on springs that roll on the floor; the
- * <b>Pinpoint</b> is the goBILDA board the pods plug into.
+ * "Pinpoint Live": shows what the odometry pods measure, motors OFF. Push it straight forward, then left, {@code PUSH_DISTANCE_IN} (in).
+ * Ticks stuck at 0 or FAULT_... = loose pod cable (X port = forward pod, Y = sideways). The pod kind that matches goes in {@code podType}.
  */
 @TeleOp(name = "Pinpoint Live", group = "1 Start here")
 public class PinpointLive extends OpMode {
     private GoBildaPinpointDriver pinpoint;
-    // The pod counts when PLAY was pressed, so each push starts from zero.
+    // Pod counts at PLAY, so each push starts from zero.
     private int zeroX;
     private int zeroY;
 
@@ -78,7 +58,7 @@ public class PinpointLive extends OpMode {
         telemetry.addLine("Push the robot straight forward " + pushIn + " in by the tape, then read the inches above: the pod kind that shows " + pushIn + " is yours.");
     }
 
-    // The ticks of one pod turned into inches with a pod kind's ticks per millimetre.
+    // Ticks of one pod as inches, using the pod kind's ticks per mm.
     private static double inches(int ticks, double ticksPerMm) {
         return DistanceUnit.MM.toInches(ticks / ticksPerMm);
     }

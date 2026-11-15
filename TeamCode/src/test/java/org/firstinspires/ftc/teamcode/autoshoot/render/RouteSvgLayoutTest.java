@@ -26,16 +26,15 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 /**
- * Where things are drawn: the field layout, the placement of badges and labels, and what the footer and
- * legend leave of the 900 x 900 px image. {@link RouteSvgRendererTest} covers well-formedness, the element
- * counts and the inks.
+ * Tests where things are drawn: field layout, badge and label placement, and what the footer and legend leave of the 900 x 900 px image.
+ * {@link RouteSvgRendererTest} covers well-formedness, element counts and inks.
  */
 public class RouteSvgLayoutTest {
     private static final double S = BioBuzzConstants.Auto.RENDER_FIELD_SCALE_PX_PER_IN;
     private static final double CANVAS = BioBuzzConstants.Auto.RENDER_CANVAS_PX;
     private static final double FIELD_PX = BioBuzzConstants.Field.SIZE_IN * S;
     private static final double X0 = (CANVAS - FIELD_PX) / 2.0;
-    /** The SVG writes every number rounded to 0.01, so a coordinate computed here may differ from the file by up to half of that. */
+    /** Allowed coordinate error (px): the SVG rounds every number to 0.01. */
     private static final double PX = 0.006;
     private static final double Y_TOP = BioBuzzConstants.Auto.RENDER_FIELD_TOP_PX;
     private static final double Y_BOTTOM = Y_TOP + FIELD_PX;
@@ -137,7 +136,7 @@ public class RouteSvgLayoutTest {
             String name = t.getAttribute("data-tile");
             int col = name.charAt(0) - 'A';
             int row = name.charAt(1) - '1';
-            // each tile is drawn between its own two seams (23.5 in pitch, the outer tiles run to the walls)
+            // each tile is drawn between its own seams (the outer tiles run to the walls)
             Rect tile = TileGrid.tile(name);
             assertEquals(name, X0 + tile.minX * S, num(t, "x"), PX);
             assertEquals(name, Y_BOTTOM - tile.maxY * S, num(t, "y"), PX);
@@ -276,7 +275,7 @@ public class RouteSvgLayoutTest {
         assertEquals(1, end.size());
         assertEquals("2", end.get(0).getAttribute("data-step"));
         double[] b = polygonBounds(all(end.get(0), "polygon").get(0));
-        // the outline of the last pose (30, 30, -90): the FRONT edge 9.77 in below the center of rotation, the BACK edge 8.03 in above it
+        // last pose (30, 30, -90): FRONT edge 9.77 in below the center of rotation, BACK edge 8.03 in above it
         assertEquals(X0 + 30.0 * S, (b[0] + b[1]) / 2.0, 0.05);
         assertEquals(Y_BOTTOM - (30.0 - BioBuzzConstants.Robot.FRONT_EXTENT_IN) * S, b[3], 0.05);
         assertEquals(Y_BOTTOM - (30.0 + BioBuzzConstants.Robot.REAR_EXTENT_IN) * S, b[2], 0.05);
@@ -336,7 +335,7 @@ public class RouteSvgLayoutTest {
                 }
             }
         }
-        // the long id really did need the shrinking (without it the line would run 942 px), and a short line keeps its 12 px
+        // the long id needed the shrinking (it would run 942 px), and a short line keeps its 12 px
         assertTrue(num(byId(parse(RouteSvgRenderer.render(partner, Alliance.RED)), "subtitle"), "font-size") < 12.0);
         assertEquals(12.0, num(byId(parse(RouteSvgRenderer.render(RouteCatalog.byId("red_leave_park"), Alliance.RED)), "subtitle"),
                 "font-size"), 1e-9);
@@ -385,7 +384,7 @@ public class RouteSvgLayoutTest {
     public void aSingleShotIsLabelledPlainlyAndShotsFromTheSamePoseCarryTheirStepNumber() throws Exception {
         List<String> single = stepLabels(render("wall_shoot_park", Alliance.RED));
         assertTrue(single.toString(), single.contains("SHOOT 4"));
-        // two volleys of 2 into the same UP cell from the same solver pose (together they are the first tip)
+        // two volleys of 2 into the same UP cell from the same pose
         AutoRoute split = AutoRoute.builder("split").title("Two volleys").startTile("B1").start(35, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90)
                 .shootUp(2).shootUp(2).build();
         List<String> twice = stepLabels(parse(RouteSvgRenderer.render(split, Alliance.RED)));

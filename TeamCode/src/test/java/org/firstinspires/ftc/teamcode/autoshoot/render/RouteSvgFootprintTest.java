@@ -37,9 +37,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.TimingModel;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.WiggleTestRobot;
 
 /**
- * The robot in the route diagrams: drawn in two tones (the body and the two flat intake wheels) at the start pose and at
- * every INTAKE, SHOOT and PARK pose, with the wiggle of a FLOWER shown as a second outline, a curved arrow and a label, and a robot that breaks a rule
- * (an ERROR at its step) outlined in amber.
+ * Tests the robot drawn in route diagrams: two tones (body and flat intake wheels) at the start and at every INTAKE, SHOOT and PARK pose,
+ * the FLOWER wiggle (second outline, curved arrow, label), and an amber outline for a robot that breaks a rule (an ERROR at its step).
  */
 public class RouteSvgFootprintTest {
     private static final double S = BioBuzzConstants.Auto.RENDER_FIELD_SCALE_PX_PER_IN;
@@ -121,10 +120,10 @@ public class RouteSvgFootprintTest {
         return Y_BOTTOM - fieldY * S;
     }
 
-    /** A robot whose flat wheels stick out far enough for the wiggle to work (the shipped 2.7 in do not reach the ball, and then the pick-up is drawn as an ERROR). */
+    /** A robot whose flat wheels reach far enough for the wiggle (the shipped 2.7 in cannot reach the ball: pick-up draws an ERROR). */
     private static final TimingModel LONG_WHEELS = WiggleTestRobot.timing();
 
-    /** A route with a FLOWER wiggle (the INTAKE is step 3, index 2) that a robot with {@link #LONG_WHEELS} is allowed to run. */
+    /** A route with a FLOWER wiggle (the INTAKE is step 3, index 2) that a robot with {@link #LONG_WHEELS} may run. */
     private static AutoRoute flowerRoute(IntakeWheel wheel) {
         return AutoRoute.builder("flower").title("FLOWER wiggle").startTile("B1").start(35, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90).shootUp(4)
                 .intakeFlower(2.634, 47.281, wheel, 3).build();
@@ -170,7 +169,7 @@ public class RouteSvgFootprintTest {
         double length = BioBuzzConstants.Robot.LENGTH_IN - BioBuzzConstants.Robot.INTAKE_REACH_IN;
         assertEquals("the body is as wide as the robot", BioBuzzConstants.Robot.WIDTH_IN * S, b[1] - b[0], 0.05);
         assertEquals("and shorter than it by the wheel reach", length * S, b[3] - b[2], 0.05);
-        // facing -y the front is the bottom of the picture: the body's lower edge is the REACH above the perimeter's lower edge
+        // facing -y the front is the picture's bottom: the body's lower edge is the wheel reach above the outline's
         double[] outline = polygonBounds(withClass(start, "polygon", "outline").get(0));
         assertEquals(BioBuzzConstants.Robot.INTAKE_REACH_IN * S, outline[3] - b[3], 0.05);
         assertEquals("the back edge is shared", outline[2], b[2], 0.05);
@@ -188,7 +187,6 @@ public class RouteSvgFootprintTest {
         }
         // the two wheels are 12.2 in apart, side to side
         assertEquals(2.0 * BioBuzzConstants.Robot.INTAKE_WHEEL_OFFSET_IN * S, Math.abs(num(wheels.get(0), "cx") - num(wheels.get(1), "cx")), 0.05);
-        // two tones: the body is in the alliance ink, the wheels are not
         assertEquals(BioBuzzConstants.Auto.RENDER_INK_RED, chassis.getAttribute("fill"));
         assertFalse(BioBuzzConstants.Auto.RENDER_INK_RED.equals(wheels.get(0).getAttribute("fill")));
         assertEquals(wheels.get(0).getAttribute("fill"), wheels.get(1).getAttribute("fill"));
@@ -219,7 +217,7 @@ public class RouteSvgFootprintTest {
 
     @Test
     public void aFootprintAtAStepWithAnErrorIsOutlinedInAmberAndOthersAreNot() throws Exception {
-        // the second volley fires 4 POLLEN that the robot does not hold (an ERROR at step 3); the first volley is fine
+        // the second volley fires 4 POLLEN the robot does not hold (ERROR at step 3); the first is fine
         AutoRoute r = AutoRoute.builder("bad").startTile("B1").start(35, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90).shootUp(4).shootUp(4).build();
         List<Issue> issues = RouteValidator.check(r);
         boolean errorAtStep3 = false;
@@ -241,7 +239,7 @@ public class RouteSvgFootprintTest {
 
     @Test
     public void aWarningAloneDoesNotChangeTheOutline() throws Exception {
-        // a FLOWER pick-up with a retreat of only 2 in is a WARN at step 3 and nothing else is wrong with that step (for a robot whose wheels reach)
+        // a FLOWER pick-up with a retreat of only 2 in is just a WARN at step 3 (for a robot whose wheels reach)
         AutoRoute r = AutoRoute.builder("warn").startTile("B1").start(35, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90).shootUp(4).waitSeconds(5)
                 .intakeFlower(2.634, 47.281, IntakeWheel.LEFT, 3).retreat(2.0).build();
         boolean warnAtIntake = false;

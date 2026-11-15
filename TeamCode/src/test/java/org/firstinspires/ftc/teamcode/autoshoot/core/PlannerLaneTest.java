@@ -15,17 +15,8 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * The TeleOp planner and the lane under the HIVE ({@code AutoShoot.ALLOW_UNDER_HIVE}). By default the planner goes AROUND the whole HIVE footprint
- * (G409 / G417: never be under a HIVE that is tipping). With the flag on, only the foot bars and the leg stubs are solid, so the way from the
- * audience side to the rear side may go along the lane between the feet, about 20 in shorter; if that way cannot be driven safely the planner
- * falls back to the way around.
- *
- * <p>How it works: no robot. The planner is asked for the shooting pose in front of the red REAR cell from the C1 start on the audience side, with
- * the flag off and on. Every pose of the route it returns is then walked (the robot turns the way the plan says) and the real rectangle is
- * compared with the exact HIVE solid by a separate, simple check.
- *
- * <p>Words used: <b>lane</b> is the open floor between the foot bars; <b>margin</b> is the space the planner keeps from an obstacle beyond the
- * robot's own size (1.5 in); <b>route</b> is the list of waypoints the planner returns.
+ * Tests the planner and the lane under the HIVE ({@code AutoShoot.ALLOW_UNDER_HIVE}). Flag off (default): the route goes AROUND the whole
+ * HIVE (G409 / G417). Flag on: only the feet are solid, so the lane between them is open (about 20 in shorter).
  */
 public class PlannerLaneTest {
     private final FieldModel field = new FieldModel();
@@ -41,7 +32,7 @@ public class PlannerLaneTest {
         return new Pose2(BioBuzzConstants.Field.RED_HIVE_AXIS_X_IN + 0.076, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -Math.PI / 2.0);
     }
 
-    /** The smallest gap, over the whole planned route, between the robot's rectangle and the exact HIVE solid. */
+    /** Smallest gap over the planned route between the robot's rectangle and the exact HIVE solid, in inches. */
     private double smallestGapToTheSolid(Pose2 start, ScoringPlanner.Solution s) {
         HeadingProfile profile = HeadingProfile.build(start, s.waypoints, s.pose.heading, s.turnHoldIn, s.turnSettleIn);
         HiveSolid solid = field.hiveSolid();
@@ -52,7 +43,7 @@ public class PlannerLaneTest {
         return worst;
     }
 
-    /** The smallest gap between the robot's rectangle and the whole HIVE footprint box over the route (negative = inside the box). */
+    /** Smallest gap over the route between the robot rectangle and the HIVE footprint box (in; negative = inside the box). */
     private double smallestGapToTheFrame(Pose2 start, ScoringPlanner.Solution s) {
         HeadingProfile profile = HeadingProfile.build(start, s.waypoints, s.pose.heading, s.turnHoldIn, s.turnSettleIn);
         double worst = Double.POSITIVE_INFINITY;
@@ -63,9 +54,8 @@ public class PlannerLaneTest {
     }
 
     /**
-     * Situation: the flag off (the default), from the C1 start on the audience side to the red REAR cell.
-     * Expected: a good solution whose route never comes within the margin of the whole HIVE footprint: it goes around.
-     * Negative twin: the shipped constant is false.
+     * Situation: flag off (default), from the C1 start on the audience side to the red REAR cell.
+     * Expected: a good route that keeps the margin (extra clearance beyond the robot's size) from the whole HIVE footprint.
      */
     @Test
     public void byDefaultThePlannerGoesAroundTheWholeFrame() {
@@ -77,11 +67,8 @@ public class PlannerLaneTest {
     }
 
     /**
-     * Situation: the flag on, the same trip.
-     * Expected: a good solution that is more than 10 in shorter than the way around; the route really passes between the foot bars (it comes
-     *     within the footprint box of the HIVE), and at every pose keeps the planner's margin from the exact solid; the pose it ends at is the same
-     *     kind of place (in front of the rear cell, back to the cell).
-     * Why: the lane is the point of the flag. The test prints the two lengths quoted in docs/AUTOS.md.
+     * Situation: flag on, same trip.
+     * Expected: a good route more than 10 in shorter that passes between the foot bars and keeps the margin from the exact solid.
      */
     @Test
     public void withTheFlagTheRouteGoesThroughTheLaneAndIsShorter() {
@@ -102,9 +89,8 @@ public class PlannerLaneTest {
     }
 
     /**
-     * Situation: the flag on, but a trip that has nothing to do with the HIVE's far side: from C1 to the AUDIENCE cell (the UP cell at match
-     *     start), which is on the near side.
-     * Expected: the same route as without the flag (the lane is never an excuse to change a trip that does not cross the HIVE).
+     * Situation: flag on, trip from C1 to the AUDIENCE cell (near side, does not cross the HIVE).
+     * Expected: the same route as with the flag off.
      */
     @Test
     public void aTripThatDoesNotCrossTheHiveIsUnchangedByTheFlag() {
@@ -119,10 +105,8 @@ public class PlannerLaneTest {
     }
 
     /**
-     * Situation: 60 random starts (seeded) on the audience side of the red half (y 12 to 40), each asked for the rear cell with the flag on.
-     * Expected: every solution keeps at least the margin from the exact HIVE solid along its whole route, and a solution is found whenever one is found
-     *     with the flag off (the fallback means the lane never makes the planner fail).
-     * Why: the same safety as the default, with the shorter way available.
+     * Situation: 60 random seeded starts on the audience side of the red half (y 12 to 40), flag on, rear cell.
+     * Expected: every route keeps the margin from the exact solid; a solution exists whenever one does with the flag off.
      */
     @Test
     public void randomStartsKeepTheMarginFromTheSolidAndNeverLoseASolution() {
@@ -149,9 +133,8 @@ public class PlannerLaneTest {
     }
 
     /**
-     * Situation: the planner built with the flag on, asked where a robot may STAND: in the middle of the lane, and on a foot bar.
-     * Expected: in the lane at a shooting height it is free as far as the HIVE goes (the lane is open); on a foot bar it is not.
-     * Negative twin: with the flag off the lane is solid.
+     * Situation: flag on, may a robot STAND in the middle of the lane, and on a foot bar?
+     * Expected: the lane is free, a foot bar is not; with the flag off the lane is solid too.
      */
     @Test
     public void standingInTheLaneIsFreeOnlyWithTheFlag() {
@@ -164,8 +147,7 @@ public class PlannerLaneTest {
     }
 
     /**
-     * Situation: {@link RouteSweep} given the exact solid as polygons, a robot driving straight up the lane and one driving up a line through the left
-     *     foot bar.
+     * Situation: {@link RouteSweep} gets the exact solid; a robot drives up the lane, another up a line through the left foot bar.
      * Expected: the first is safe, the second is a violation that names a solid.
      */
     @Test

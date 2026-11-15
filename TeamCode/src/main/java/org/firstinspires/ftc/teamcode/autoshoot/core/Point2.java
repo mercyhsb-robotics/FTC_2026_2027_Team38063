@@ -16,7 +16,7 @@ public final class Point2 {
         return Math.hypot(other.x - x, other.y - y);
     }
 
-    /** The image of this RED-frame point in the given alliance's frame (a half turn for BLUE). */
+    /** This RED-frame point in the given alliance's frame (a half turn for BLUE). */
     public Point2 fromRed(Alliance alliance, double fieldSize) {
         return new Point2(alliance.fromRedX(x, fieldSize), alliance.fromRedY(y, fieldSize));
     }

@@ -5,16 +5,14 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Button;
 import org.firstinspires.ftc.teamcode.autoshoot.core.ConstantsCheck;
 
 /**
- * Checks the numbers of {@code BioBuzzConstants.Run} (the INIT menu buttons and the tolerances and time-outs of the route runner) for
- * values that cannot work, the same way {@link ConstantsCheck} checks the rest: errors stop the Auto Route Picker at INIT with a message that
- * names the constant, warnings are shown, nothing is ever changed. It is a separate class so the runner's checks live next to the runner.
- * The result has the same shape as {@link ConstantsCheck.Report} so the OpMode can show both in one list.
+ * Checks {@code BioBuzzConstants.Run} for values that cannot work, as {@link ConstantsCheck} does for the rest.
+ * Errors stop the Auto Route Picker at INIT; warnings are only shown. Nothing is ever changed.
  */
 public final class RunSettingsCheck {
     private RunSettingsCheck() {
     }
 
-    /** Checks the values in {@link BioBuzzConstants.Run} (and the few other constants the runner leans on). */
+    /** Checks the values in {@link BioBuzzConstants.Run}. */
     public static ConstantsCheck.Report run() {
         ConstantsCheck.Report r = new ConstantsCheck.Report();
         checkMenuButtons(r, BioBuzzConstants.Run.MENU_PREVIOUS_ROUTE_BUTTON, BioBuzzConstants.Run.MENU_NEXT_ROUTE_BUTTON,
@@ -32,7 +30,7 @@ public final class RunSettingsCheck {
         return r;
     }
 
-    /** The four menu buttons must be four different buttons: one press may only mean one thing. */
+    /** The four menu buttons must all be different buttons. */
     static void checkMenuButtons(ConstantsCheck.Report r, Button previous, Button next, Button red, Button blue) {
         Button[] all = {previous, next, red, blue};
         String[] names = {"MENU_PREVIOUS_ROUTE_BUTTON", "MENU_NEXT_ROUTE_BUTTON", "MENU_RED_BUTTON", "MENU_BLUE_BUTTON"};
@@ -61,7 +59,6 @@ public final class RunSettingsCheck {
         if (looseIn < posTolIn) {
             r.errors.add("Run.ARRIVE_LOOSE_IN (" + looseIn + " in) must be at least Run.ARRIVE_POS_TOL_IN (" + posTolIn + " in): it is the looser of the two.");
         }
-        // A turn before a leg that ends within TURN_DONE_DEG must not be one that PRE_TURN_MIN_DEG would start again, or the robot would turn forever.
         if (preTurnMinDeg <= turnDoneDeg) {
             r.errors.add("Run.PRE_TURN_MIN_DEG (" + preTurnMinDeg + ") must be more than Run.TURN_DONE_DEG (" + turnDoneDeg
                     + "): a turn that is finished must not be big enough to start another one.");
@@ -71,7 +68,7 @@ public final class RunSettingsCheck {
         }
     }
 
-    /** The corner servos run between -1 and 1 and must actually turn; the FLOWER tolerances must be positive. */
+    /** Corner servo powers must be between -1 and 1 and not 0; the FLOWER tolerances must be positive. */
     static void checkIntake(ConstantsCheck.Report r, double leftPower, double rightPower, double lineUpTolIn, double startTolIn) {
         if (Math.abs(leftPower) > 1.0 || Math.abs(rightPower) > 1.0 || leftPower == 0.0 || rightPower == 0.0) {
             r.errors.add("Run.INTAKE_LEFT_SERVO_POWER and INTAKE_RIGHT_SERVO_POWER must be between -1 and 1 and not 0 (they are the powers the TeleOp triggers give).");
@@ -81,7 +78,7 @@ public final class RunSettingsCheck {
         }
     }
 
-    /** A shoot step must be allowed to last for the longest volley plus the spin-up wait, or a good volley is cut short. */
+    /** A shoot step must last at least the longest volley plus the spin-up wait. */
     static void checkShootStep(ConstantsCheck.Report r, double stepTimeoutSec, double volleyMaxSec, double spinupTimeoutSec) {
         if (!(stepTimeoutSec > 0.0)) {
             r.errors.add("Run.SHOOT_STEP_TIMEOUT_SEC must be above 0.");

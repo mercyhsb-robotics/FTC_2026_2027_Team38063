@@ -12,13 +12,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Pose2;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Point2;
 
 /**
- * One immutable step of an autonomous route. A route is written ONCE, in the RED frame; the BLUE
- * version is the half turn of every pose and point ({@link Alliance#fromRed}), done by
- * {@link AutoRoute#forAlliance}.
- *
- * <p>Pure Java (no FTC or Pedro imports) so a PC can validate and draw routes. Use
- * {@link AutoRoute#builder(String)} to create steps; the constructors are public only so tests can
- * build odd steps directly.
+ * One immutable AUTO step, written in the RED frame; {@link AutoRoute#forAlliance} makes BLUE by a half turn ({@link Alliance#fromRed}).
+ * Pure Java (no FTC or Pedro imports). Create steps with {@link AutoRoute#builder(String)}; the constructors are public only for tests.
  */
 public abstract class Step {
     private final StepKind kind;
@@ -33,7 +28,7 @@ public abstract class Step {
         return kind;
     }
 
-    /** Free text for people (why this step exists, what the old code did). Never empty-null: "" if none. */
+    /** Free text for people ("" if none, never null). */
     public final String note() {
         return note;
     }
@@ -44,7 +39,7 @@ public abstract class Step {
     /** The half-turn image of this step about the field center (red <-> blue). */
     abstract Step halfTurn(double fieldSize);
 
-    /** A short one-line description for lists and tooltips. */
+    /** One-line description for lists and tooltips. */
     public abstract String describe();
 
     static String fmt(double v) {
@@ -63,9 +58,7 @@ public abstract class Step {
         return p.fromRed(Alliance.BLUE, size);
     }
 
-    // ---------------------------------------------------------------------------------------------
-
-    /** Where the robot is placed before the match. Rule G304 decides which placements are legal. */
+    /** Where the robot is placed before the match (rule G304 decides which places are legal). */
     public static final class Start extends Step {
         private final Pose2 pose;
 
@@ -97,14 +90,7 @@ public abstract class Step {
         }
     }
 
-    // ---------------------------------------------------------------------------------------------
-
-    /**
-     * Follow a path from wherever the previous step ended to {@link #target()}. With no via points the
-     * path is a straight line (Pedro {@code line}); each via point is a control point of a Bezier curve
-     * (Pedro {@code curve}), so the robot is pulled toward it but does NOT pass through it. End a DRIVE
-     * at a point to force the robot through it.
-     */
+    /** Follow a path to {@link #target()} (line or Bezier curve). Via points pull the robot toward them but are NOT passed through. */
     public static final class Drive extends Step {
         private final List<Point2> via;
         private final Pose2 target;
@@ -121,11 +107,7 @@ public abstract class Step {
             this(via, target, mode, facePoint, faceWithBack, speedFraction, label, wallContact, false, note);
         }
 
-        /**
-         * @param allowUnderHive true if this leg may drive UNDER the HIVE, along the lane between its two foot bars; the validator then checks
-         *                       it against the exact solid (foot bars and leg stubs, with {@code Auto.HIVE_LANE_MARGIN_IN} on both sides)
-         *                       instead of the whole footprint box. See {@link #allowsUnderHive()}.
-         */
+        /** @param allowUnderHive true if this leg may drive UNDER the HIVE between its two foot bars (see {@link #allowsUnderHive()}) */
         public Drive(List<Point2> via, Pose2 target, HeadingMode mode, Point2 facePoint, boolean faceWithBack,
                      double speedFraction, String label, boolean wallContact, boolean allowUnderHive, String note) {
             super(StepKind.DRIVE, note);
@@ -154,11 +136,7 @@ public abstract class Step {
             return via;
         }
 
-        /**
-         * The target pose. Its x and y are where the leg ends. Its heading is only used by LINEAR and
-         * CONSTANT; for the tangent and face-point modes the heading follows from the geometry (the value
-         * given here, copied from the old code, is ignored just as Pedro ignores it).
-         */
+        /** Where the leg ends. The heading is used only by LINEAR and CONSTANT; the other modes derive it (Pedro ignores it too). */
         public Pose2 target() {
             return target;
         }
@@ -182,23 +160,19 @@ public abstract class Step {
             return speedFraction;
         }
 
-        /** Optional name of the leg ("" if none), e.g. the old code's "path1". */
+        /** Optional name of the leg ("" if none). */
         public String label() {
             return label;
         }
 
-        /** True if the leg touches a field wall on purpose. A note only: the wall rule is the same for every leg. */
+        /** True if the leg touches a field wall on purpose (a note only; the wall rule is the same for every leg). */
         public boolean isWallContact() {
             return wallContact;
         }
 
         /**
-         * True if this leg may drive UNDER the HIVE (default false). A robot 12 to 13 in tall fits under the cells (the lowest is 30.65 in up)
-         * and can drive north-south along the open lane between the two foot bars, about 20 in shorter than going around the frame. The
-         * default keeps every route OUT of the whole HIVE footprint (G409 / G417: never be under a HIVE that is tipping). A leg with this
-         * flag is checked against the exact solid instead: the foot bars and the leg stubs, with {@code Auto.HIVE_LANE_MARGIN_IN} to spare on
-         * both sides, and the validator WARNs if the HIVE could still tip while the robot is under it (before the camera has confirmed it at
-         * rest, see {@code TipRules}). The flag changes only the HIVE check of this one leg: walls, FLOWERS and the center line still apply.
+         * True if the leg may drive UNDER the HIVE between its foot bars (default false). Never be under a tipping HIVE (G409, G417).
+         * Checked against the exact solid ({@code Auto.HIVE_LANE_MARGIN_IN} to spare). WARN if the HIVE could still tip ({@code TipRules}).
          */
         public boolean allowsUnderHive() {
             return allowUnderHive;
@@ -248,17 +222,9 @@ public abstract class Step {
         }
     }
 
-    // ---------------------------------------------------------------------------------------------
-
     /**
-     * Take POLLEN from a source. For a GARDEN or the floor the robot first goes to {@link #robotPose()}, then takes the POLLEN there.
-     *
-     * <p>For a FLOWER the step is a WIGGLE pick-up (see {@link FlowerPress} and {@link FlowerWiggle}) and the author gives NO robot pose: the program
-     * works out where the robot stands, how far it turns and which wheel does the work. The two flat intake wheels are 12.2 in apart, too far to pinch
-     * one 2.8 in POLLEN, so ONE of them works while the robot stands off center beside the ball; either wheel can, so {@link #wheel()} is
-     * {@link IntakeWheel#AUTO} unless the route forces LEFT or RIGHT, and the program picks the cheaper one ({@link WheelChoice}). The step ends where the
-     * robot has backed out to, {@link #retreatLengthIn()} inches straight back from the wiggle. {@link #robotPose()} is null for a FLOWER, and the time
-     * of the step comes from the cycles of the wiggle, not from a dwell ({@link #dwellSec()} is 0).
+     * Take POLLEN from a source. GARDEN or floor: go to {@link #robotPose()}. FLOWER: a wiggle pick-up ({@link FlowerPress}).
+     * The program picks the pose and the flat wheel ({@link WheelChoice}), then backs out {@link #retreatLengthIn()} (in).
      */
     public static final class Intake extends Step {
         private final IntakeSource source;
@@ -269,29 +235,24 @@ public abstract class Step {
         private final double retreatLengthIn;
         private final IntakeWheel wheel;
 
-        /**
-         * An INTAKE from a GARDEN or the floor. (For a FLOWER the robot pose is not authored, and a pose passed here is ignored: use
-         * {@link #flower}.)
-         */
+        /** An INTAKE from a GARDEN or the floor (for a FLOWER use {@link #flower}; a pose passed here is ignored). */
         public Intake(IntakeSource source, Point2 target, Pose2 robotPose, double dwellSec, int expectedCount,
                       String note) {
             this(source, target, robotPose, dwellSec, expectedCount, BioBuzzConstants.Auto.FLOWER_RETREAT_LENGTH_IN, null, note);
         }
 
         /**
-         * A FLOWER pick-up: {@code target} is the FLOWER's center, {@code wheel} is AUTO (the program chooses), LEFT or RIGHT.
-         *
-         * @param retreatLengthIn how far the robot backs straight out after the last cycle, in inches
+         * A FLOWER pick-up at the FLOWER center {@code target}. {@code wheel}: AUTO, LEFT or RIGHT.
+         * {@code retreatLengthIn}: the straight back-out (in).
          */
         public static Intake flower(Point2 target, int expectedCount, double retreatLengthIn, IntakeWheel wheel, String note) {
             return new Intake(IntakeSource.FLOWER, target, null, 0.0, expectedCount, retreatLengthIn, wheel, note);
         }
 
         /**
-         * @param robotPose       GARDEN or floor: where the robot stands to take the POLLEN. FLOWER: ignored (null), the poses are derived
-         * @param retreatLengthIn FLOWER only: how far the robot backs straight out after the last cycle, in inches (the default is
-         *                        {@code Auto.FLOWER_RETREAT_LENGTH_IN})
-         * @param wheel           FLOWER only: AUTO (also used when this is null), LEFT or RIGHT; ignored elsewhere
+         * @param robotPose       GARDEN or floor: where the robot stands to take the POLLEN. FLOWER: null (derived)
+         * @param retreatLengthIn FLOWER only: straight back-out after the last cycle, in (default {@code Auto.FLOWER_RETREAT_LENGTH_IN})
+         * @param wheel           FLOWER only: AUTO (also if null), LEFT or RIGHT
          */
         public Intake(IntakeSource source, Point2 target, Pose2 robotPose, double dwellSec, int expectedCount,
                       double retreatLengthIn, IntakeWheel wheel, String note) {
@@ -329,12 +290,12 @@ public abstract class Step {
             return target;
         }
 
-        /** GARDEN or floor: the robot pose to take it from. FLOWER: null, the pose is derived ({@link FlowerPress}). */
+        /** GARDEN or floor: the robot pose to take it from. FLOWER: null (derived, {@link FlowerPress}). */
         public Pose2 robotPose() {
             return robotPose;
         }
 
-        /** Seconds spent at the pose with the intake running (a GARDEN or floor INTAKE). A FLOWER pick-up has none: its time comes from the wiggle, so this is 0. */
+        /** Seconds at the pose with the intake running (GARDEN or floor). 0 for a FLOWER: its time comes from the wiggle. */
         public double dwellSec() {
             return dwellSec;
         }
@@ -344,16 +305,12 @@ public abstract class Step {
             return expectedCount;
         }
 
-        /** FLOWER only: how far the robot backs straight out after the last cycle, in inches. */
+        /** FLOWER only: straight back-out after the last cycle, in. */
         public double retreatLengthIn() {
             return retreatLengthIn;
         }
 
-        /**
-         * FLOWER only: which flat intake wheel does the work: {@link IntakeWheel#AUTO} (the program chooses by cost, see {@link WheelChoice}), or LEFT
-         * or RIGHT (the robot's own left and right, the same for the red and the blue alliance) when the route forces it. Null for a GARDEN or floor
-         * INTAKE.
-         */
+        /** FLOWER only: the flat wheel, AUTO (cheapest, {@link WheelChoice}), LEFT or RIGHT (robot's own). Null for GARDEN or floor. */
         public IntakeWheel wheel() {
             return wheel;
         }
@@ -370,7 +327,7 @@ public abstract class Step {
 
         @Override
         Step halfTurn(double fieldSize) {
-            // a half turn of the field turns the whole robot with it, so its left wheel stays its left wheel
+            // The robot turns with the field, so its left wheel stays its left wheel.
             return new Intake(source, rotate(target, fieldSize), robotPose == null ? null : rotate(robotPose, fieldSize), dwellSec,
                     expectedCount, retreatLengthIn, wheel, note());
         }
@@ -384,13 +341,7 @@ public abstract class Step {
         }
     }
 
-    // ---------------------------------------------------------------------------------------------
-
-    /**
-     * Launch POLLEN at a cell of the own HIVE. The shooting pose is either explicit or null
-     * ("AUTO"): then the runtime scoring-pose solver picks it, and the validator and diagrams use the
-     * nominal standoff pose computed from the constants.
-     */
+    /** Launch POLLEN at a cell of the own HIVE. Pose null = AUTO: the runtime solver picks it (diagrams use the nominal standoff pose). */
     public static final class Shoot extends Step {
         private final ShootTarget target;
         private final Pose2 pose;
@@ -399,7 +350,7 @@ public abstract class Step {
 
         /**
          * @param pose         the shooting pose, or null to let the solver choose (AUTO)
-         * @param fixedSeconds if not NaN, how long the whole step takes (overrides the timing model)
+         * @param fixedSeconds if not NaN, how long the whole step takes, s (overrides the timing model)
          */
         public Shoot(ShootTarget target, Pose2 pose, int count, double fixedSeconds, String note) {
             super(StepKind.SHOOT, note);
@@ -457,7 +408,7 @@ public abstract class Step {
 
         @Override
         Step halfTurn(double fieldSize) {
-            // A fixed side flips (red audience cell <-> blue rear cell); see ShootTarget#halfTurn.
+            // A fixed side flips (red audience cell <-> blue rear cell).
             return new Shoot(target.halfTurn(), pose == null ? null : rotate(pose, fieldSize), count, fixedSeconds,
                     note());
         }
@@ -468,9 +419,7 @@ public abstract class Step {
         }
     }
 
-    // ---------------------------------------------------------------------------------------------
-
-    /** Do nothing for a while (for example to let the launcher finish). */
+    /** Do nothing for a while (e.g. to let the launcher finish). */
     public static final class Wait extends Step {
         private final double seconds;
 
@@ -502,23 +451,9 @@ public abstract class Step {
         }
     }
 
-    // ---------------------------------------------------------------------------------------------
-
     /**
-     * Stand still at the current pose until the camera has seen the HIVE tip, and give up at {@link #giveUpSec()}. It is
-     * for routes that assume the alliance partner shoots the first tip ({@link FirstTip#PARTNER}): the other cell only
-     * comes up when the partner's volley has tipped the HIVE, and partner teams tip at different times, so the robot
-     * does not guess. A time never makes it shoot (rule G417: only a cell that faces up may be launched into): it waits
-     * until its camera sees the cell UP and steady, and only then goes on to the volley after this step.
-     *
-     * <p>{@code giveUpSec} is a DEADLINE on the route clock (seconds since the start of AUTO), not a length of time and
-     * not a guess of when the partner tips. When the clock reaches it and the tip has not been seen, the robot skips
-     * the volleys that need the tip and goes on with the safe steps (LEAVE, PARK). Choose it so that the steps after
-     * the wait still fit before the AUTO limit: the analysis reports the latest such time
-     * ({@link RouteAnalysis#latestGiveUpSec}) and the checker warns if the deadline is later.
-     *
-     * <p>The analysis (not the robot) must still guess when the tip happens, to estimate the time and the points: it
-     * uses {@code Auto.PARTNER_FIRST_TIP_DONE_SEC} and reports how late a tip could be and still work.
+     * Stand still until the camera sees the HIVE tip UP and steady (partner tips first, {@link FirstTip#PARTNER}).
+     * {@code giveUpSec} is a DEADLINE (s on the route clock): then it skips the volleys that need the tip. Time alone never shoots (G417).
      */
     public static final class WaitForTip extends Step {
         private final double giveUpSec;
@@ -532,7 +467,10 @@ public abstract class Step {
             this.giveUpSec = giveUpSec;
         }
 
-        /** The route-clock time in seconds at which the robot stops waiting if it has not seen the tip; then it skips the volleys that need it. */
+        /**
+         * Route-clock time (s) at which the robot stops waiting for the tip and skips the volleys that need it.
+         * The checker warns if it is later than {@link RouteAnalysis#latestGiveUpSec}.
+         */
         public double giveUpSec() {
             return giveUpSec;
         }
@@ -552,8 +490,6 @@ public abstract class Step {
             return "WAIT_FOR_TIP until the camera sees the HIVE tipped, giving up at " + fmt(giveUpSec) + " s on the route clock";
         }
     }
-
-    // ---------------------------------------------------------------------------------------------
 
     /** Finish partly inside the own LOADING ZONE (AUTO PARK, 5 points). */
     public static final class Park extends Step {

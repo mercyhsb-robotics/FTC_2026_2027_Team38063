@@ -9,73 +9,54 @@ import java.util.Random;
 import org.junit.Test;
 
 /**
- * Checks {@link NewFrameDetector}, the small rule that decides "is this camera result a NEW picture?" and "has the camera stopped sending
- * pictures?". It is the heart of the Frame line in the Limelight Diagnostic (OK, NO_RESULT or STALLED).
- *
- * <p>How it works: there is no camera. Each test is a tiny pretend camera that hands the detector the same four numbers
- * {@code LimelightVision} reads from a real result (the camera's timestamp {@code ts}, the Control Hub's clock, and the camera's capture and
- * targeting latency), once per robot loop, and then checks the answer. The pretend robot loop runs at 100 loops a second, the Control Hub
- * receives a new reply from the camera 50 times a second and the camera makes 20 pictures a second (about what the real Limelight does at
- * full resolution), so several replies carry the same picture, just like on the robot.
- *
- * <p>Run it with {@code ./gradlew :TeamCode:testDebugUnitTest} (add {@code --tests "*NewFrameDetectorTest"} to run only this class).
- *
- * <p>Words used in this file:
- * <ul>
- *   <li><b>ts:</b> the camera's own timestamp for a picture. It is a legacy field: it may be missing (the SDK then says 0.0) or may only
- *       change when a tag is in view.</li>
- *   <li><b>Hub clock:</b> the Control Hub's clock when it received a reply from the camera. It changes with every reply, whatever the
- *       camera sees.</li>
- *   <li><b>Latency:</b> how long the camera took to take a picture ("capture") and to look for tags in it ("targeting"), in milliseconds.
- *       They differ a little from picture to picture, so a changed latency proves a different picture.</li>
- *   <li><b>Stalled:</b> no new picture for longer than the stall time (0.4 s here, like {@code Vision.FRAME_STALL_MS}).</li>
- * </ul>
+ * Tests {@link NewFrameDetector}: is a camera result a NEW picture, and has the camera stopped?
+ * A pretend camera sends ts (picture timestamp, may be missing), the hub clock (ms) and the latencies (ms).
  */
 public class NewFrameDetectorTest {
-    /** The stall time used by the tests, in seconds (the shipped Vision.FRAME_STALL_MS is 400 ms). */
+    /** Time without a new picture before "stalled", in s. */
     private static final double STALL_SEC = 0.4;
-    /** How many contradicting replies in a row make the detector give up on ts (the shipped value is 3). */
+    /** Contradicting replies in a row before the detector gives up on ts. */
     private static final int DISTRUST_AFTER = 3;
-    /** Time between two robot loops: 100 loops a second. */
+    /** Time between two robot loops, in s (100 loops a second). */
     private static final double LOOP_SEC = 0.01;
-    /** The Control Hub's clock at the start of every test, in milliseconds (a believable "milliseconds since 1970"). */
+    /** Control Hub clock at the start of every test, in ms. */
     private static final long HUB_START_MS = 1700000000000L;
 
     private final NewFrameDetector detector = new NewFrameDetector(STALL_SEC, DISTRUST_AFTER);
 
     // ------------------------------------------------------------------ the pretend camera
 
-    /** The number of the Control Hub reply the robot sees in loop {@code loop}: a new reply arrives every 2 loops (50 per second). */
+    /** Control Hub reply number seen in robot loop {@code loop}: a new reply every 2 loops (50 per second). */
     private static int reply(int loop) {
         return loop / 2;
     }
 
-    /** The number of the picture inside reply {@code reply}: a new picture every 50 ms (20 per second), a reply every 20 ms. */
+    /** Picture number inside reply {@code reply}: a new picture every 50 ms, a reply every 20 ms. */
     private static int picture(int reply) {
         return (reply * 2) / 5;
     }
 
-    /** The hub clock of a reply: the hub stamps each reply when it arrives, 20 ms apart. */
+    /** Hub clock of a reply, in ms: stamped on arrival, 20 ms apart. */
     private static long hubClock(int reply) {
         return HUB_START_MS + reply * 20L;
     }
 
-    /** The capture latency of a picture. It differs from the one of the previous picture, as a real camera's usually does. */
+    /** Capture latency of a picture, in ms; differs from the previous picture. */
     private static double capture(int picture) {
         return 10.0 + 0.1 * (picture % 7);
     }
 
-    /** The targeting latency of a picture. */
+    /** Targeting latency of a picture, in ms. */
     private static double targeting(int picture) {
         return 5.0 + 0.1 * (picture % 5);
     }
 
-    /** The camera's own timestamp of a picture, in milliseconds: it grows with every picture. */
+    /** The camera's own timestamp (ts) of a picture, in ms; grows with every picture. */
     private static double tsOf(int picture) {
         return 5000.0 + picture * 50.0;
     }
 
-    /** The detector's verdict for robot loop {@code loop} when the camera sends {@code ts}, a working hub clock and the latency of its picture. */
+    /** The detector's verdict for robot loop {@code loop} when the camera sends {@code ts} with a working hub clock and latencies. */
     private NewFrameDetector.Verdict loop(int loop, double ts) {
         int r = reply(loop);
         int p = picture(r);
@@ -85,9 +66,8 @@ public class NewFrameDetectorTest {
     // ------------------------------------------------------------------ ts works: nothing changes
 
     /**
-     * Situation: ts works (a new value for every picture), and the robot loop runs five times faster than the camera.
-     * Expected: the loop that brings a new ts is a new frame, the loops that repeat it are not, the rule is "ts", and nothing is ever stalled.
-     * Why: this is how the code behaved before the detector existed. It must stay exactly this when ts works.
+     * Situation: ts works and the robot loop is five times faster than the camera.
+     * Expected: a new ts is a new frame, a repeat is not; rule is ts; never stalled.
      */
     @Test
     public void whenTsWorksANewTsIsANewFrameAndARepeatIsNot() {
@@ -109,11 +89,7 @@ public class NewFrameDetectorTest {
         assertFalse(detector.tsDistrusted());
     }
 
-    /**
-     * Situation: the very first result the detector ever sees.
-     * Expected: it is a new frame, decided by ts.
-     * Why: the old code treated the first timestamp as new too, and the logic counts that first picture.
-     */
+    /** Situation: the very first result. Expected: a new frame, decided by ts. */
     @Test
     public void theFirstResultIsANewFrame() {
         NewFrameDetector.Verdict v = loop(0, tsOf(0));
@@ -124,11 +100,8 @@ public class NewFrameDetectorTest {
     }
 
     /**
-     * Situation: ts works but the camera freezes after one second: ts, latency and everything else repeat, while the Control Hub keeps
-     * receiving (identical) replies.
-     * Expected: after 0.4 s without a new ts the verdict is stalled, the rule is still "ts" and ts is not given up on.
-     * Why: with a working ts a frozen camera must still be caught. The hub clock keeps ticking even for a frozen camera, so the new fallback
-     * must not hide a freeze when ts is fine.
+     * Situation: ts works, then the camera freezes while the hub keeps getting replies.
+     * Expected: stalled after 0.4 s without a new ts; rule stays ts.
      */
     @Test
     public void aFrozenCameraWhoseTsWorksIsStillCaught() {
@@ -147,7 +120,6 @@ public class NewFrameDetectorTest {
             assertFalse(v.newFrame && i > freezeAt);
             if (v.stalled) {
                 sawStall = true;
-                // 0.4 s after the last new picture, which arrived at the start of the freeze
                 assertTrue("stalled too early at loop " + i, i * LOOP_SEC - freezeAt * LOOP_SEC > STALL_SEC - 0.05);
             }
         }
@@ -156,12 +128,8 @@ public class NewFrameDetectorTest {
     }
 
     /**
-     * Situation: the pretend camera is run for 20000 loops with a random mixture of busy periods, repeated results and a long freeze, always
-     * with a working ts. The same numbers are also given to the OLD rule, written out below exactly as LimelightVision used to have it
-     * ("new if ts changed; stalled if no change for the stall time").
-     * Expected: at every loop the detector and the old rule agree about "new frame" and "stalled", and the detector always names ts.
-     * Why: the promise of this change is "no difference when ts works". This proves it on many different sequences, including odd ones such
-     * as a ts that goes backwards (a camera restart) or two pictures with identical latency.
+     * Situation: 20000 random loops with a working ts, also fed to the OLD rule (new if ts changed; stalled after the stall time).
+     * Expected: both agree on new frame and stalled at every loop; rule is ts.
      */
     @Test
     public void whenTsWorksTheAnswerIsTheSameAsTheOldRuleInEveryLoop() {
@@ -176,15 +144,15 @@ public class NewFrameDetectorTest {
         for (int i = 0; i < 20000; i++) {
             double now = i * LOOP_SEC;
             if (frozenLoopsLeft > 0) {
-                frozenLoopsLeft--;                                     // a frozen camera: nothing about the picture changes
+                frozenLoopsLeft--;                                     // frozen: nothing changes
             } else if (random.nextInt(100) < 30) {
-                ts += random.nextInt(10) == 0 ? -40.0 : 50.0;          // a new picture (sometimes the camera restarted: ts goes backwards)
-                capture = random.nextInt(4) == 0 ? capture : 10.0 + random.nextInt(30) * 0.1;   // latency changes, or happens to repeat
+                ts += random.nextInt(10) == 0 ? -40.0 : 50.0;          // new picture (sometimes ts goes backwards: camera restart)
+                capture = random.nextInt(4) == 0 ? capture : 10.0 + random.nextInt(30) * 0.1;   // latency changes or repeats
                 targeting = random.nextInt(4) == 0 ? targeting : 5.0 + random.nextInt(30) * 0.1;
             } else if (random.nextInt(1000) == 0) {
                 frozenLoopsLeft = 100 + random.nextInt(200);           // a freeze of 1 to 3 seconds
             }
-            hub += random.nextInt(2) == 0 ? 0 : 20;                    // the hub clock may or may not have moved: ts decides anyway
+            hub += random.nextInt(2) == 0 ? 0 : 20;                    // hub clock may or may not move; ts decides
 
             boolean oldNew = Double.isNaN(oldLastStamp) || ts != oldLastStamp;
             if (oldNew) {
@@ -204,10 +172,8 @@ public class NewFrameDetectorTest {
     // ------------------------------------------------------------------ nothing from the camera yet
 
     /**
-     * Situation: the Control Hub hands over an empty result: ts 0.0 and both latencies 0.0 (what the SDK builds before the camera has ever
-     * answered).
-     * Expected: no data, not new, not stalled, rule NO_DATA. Afterwards the first real result is still a new frame.
-     * Why: an empty result must show as NO_RESULT, never as a healthy frame, and it must not use up the detector's memory.
+     * Situation: empty result (ts 0.0, both latencies 0.0).
+     * Expected: no data, not new, not stalled, NO_DATA; the first real result is still new.
      */
     @Test
     public void anEmptyResultHasNoDataAndChangesNothing() {
@@ -226,12 +192,8 @@ public class NewFrameDetectorTest {
     // ------------------------------------------------------------------ ts is missing
 
     /**
-     * Situation: the camera software does not send ts at all (the SDK reports 0.0 for it), but it does send its latency numbers, and the Control
-     * Hub keeps receiving replies.
-     * Expected: the result has data, a reply that arrives is a new frame, a repeat is not, the rule is "hub clock (ts is missing)", and the
-     * camera is never reported as stalled.
-     * Why: this is the failure that used to show NO_RESULT forever, so every tip-waiting route was refused. Camera numbers without a ts are a
-     * working camera.
+     * Situation: no ts (SDK says 0.0) but latencies arrive with every reply.
+     * Expected: a new reply is a new frame, a repeat is not; hub clock rule; never stalled.
      */
     @Test
     public void whenTsIsMissingTheHubClockDecides() {
@@ -250,12 +212,7 @@ public class NewFrameDetectorTest {
         assertFalse("ts was never there, so it was never 'given up on'", detector.tsDistrusted());
     }
 
-    /**
-     * Situation: ts is missing and no tag is in view, so the result's tag list is empty. The latency numbers stay exactly the same for two
-     * seconds (a camera that has nothing to do), but replies keep arriving.
-     * Expected: every reply is a new frame and nothing is stalled.
-     * Why: "no tag in view" and "no change in the numbers" must never be read as a frozen camera, or the route picker would refuse tip waiting.
-     */
+    /** Situation: ts missing, no tag in view, flat latencies for two seconds. Expected: every reply is a new frame, nothing is stalled. */
     @Test
     public void whenTsIsMissingFlatLatencyIsNotAStall() {
         for (int i = 0; i < 200; i++) {
@@ -266,10 +223,8 @@ public class NewFrameDetectorTest {
     }
 
     /**
-     * Situation: ts is missing and the replies stop (the hub clock of the result stops moving: the cable was pulled, or the camera's web
-     * server stopped answering) after one second.
+     * Situation: ts is missing and the replies stop after one second.
      * Expected: not stalled up to 0.4 s after the last reply, stalled after that.
-     * Why: with the hub clock as the rule, a dead link must still be caught by the same stall time.
      */
     @Test
     public void whenTsIsMissingAndTheRepliesStopItStallsAfterTheStallTime() {
@@ -278,12 +233,11 @@ public class NewFrameDetectorTest {
             loop(i, 0.0);
         }
         for (int i = lastReplyLoop + 1; i < lastReplyLoop + 100; i++) {
-            // the same old result again: the hub clock no longer moves
             NewFrameDetector.Verdict v = detector.check(i * LOOP_SEC, 0.0, hubClock(reply(lastReplyLoop)),
                     capture(picture(reply(lastReplyLoop))), targeting(picture(reply(lastReplyLoop))));
             assertFalse(v.newFrame);
             double silentSec = (i - lastReplyLoop) * LOOP_SEC;
-            // (the loop that falls exactly on the stall time is skipped: decimal rounding could tip it either way)
+            // skip the loop exactly at the stall time (rounding could tip it either way)
             if (silentSec < STALL_SEC - LOOP_SEC / 2) {
                 assertFalse("silent for only " + silentSec + " s", v.stalled);
             } else if (silentSec > STALL_SEC + LOOP_SEC / 2) {
@@ -293,11 +247,8 @@ public class NewFrameDetectorTest {
     }
 
     /**
-     * Situation: ts is missing, so the hub clock decides, and the Control Hub asks 50 times a second for a camera that makes 20 pictures a second.
-     * Expected: every reply counts as a frame (50 a second), even though some carry the same picture twice or three times.
-     * Why: this documents the known price of the fallback. The hub clock cannot tell a repeated picture from a new one. It is harmless for the
-     * logic that counts frames, because that also demands a minimum time (Vision.HIVE_CONFIRM_SEC), and the Diagnostic shows that the hub clock
-     * is in use.
+     * Situation: ts missing; hub asks 50 times a second, camera makes 20 pictures a second.
+     * Expected: every reply counts as a frame, even when it repeats a picture (the hub clock cannot tell).
      */
     @Test
     public void inHubClockModeARepeatedPictureStillCountsAsAFrame() {
@@ -313,13 +264,8 @@ public class NewFrameDetectorTest {
     // ------------------------------------------------------------------ ts only changes when a tag is in view
 
     /**
-     * Situation: a camera whose ts changes only while a tag is in view. A tag is in view for the first two seconds; after that nothing is in
-     * view, ts stays at its last value, but the camera keeps making pictures (its latency numbers keep changing) and the Control Hub keeps
-     * receiving replies.
-     * Expected: the detector gives up on ts within a few pictures, long before the stall time, switches to "hub clock (ts does not change per
-     * picture)", and is never stalled, in the tag phase or the no-tag phase.
-     * Why: this is the case that made a healthy camera look STALLED whenever no tag was in view, which made the route picker refuse
-     * tip-waiting routes.
+     * Situation: ts changes only while a tag is in view (first two seconds); latencies still change later.
+     * Expected: gives up on ts within a few pictures, never stalled.
      */
     @Test
     public void aTsThatOnlyChangesWithATagIsGivenUpOn() {
@@ -342,14 +288,13 @@ public class NewFrameDetectorTest {
         assertTrue("it gives up after the tag left, at loop " + switchedAt, switchedAt >= tagLeavesAt);
         assertTrue("and well before the stall time (loop " + switchedAt + ")", (switchedAt - tagLeavesAt) * LOOP_SEC < STALL_SEC / 2);
         assertTrue(detector.tsDistrusted());
-        // after the switch the replies count as frames again
+        // after the switch every reply counts as a frame again
         assertTrue(loop(800, lastTs).newFrame);
     }
 
     /**
-     * Situation: ts never changes at all (stuck at one non-zero value) but the camera's latency keeps changing and the hub keeps receiving.
-     * Expected: the detector gives up on ts, then every reply is a new frame, and the camera is never stalled.
-     * Why: a camera that always sends the same ts is no better than one that sends none.
+     * Situation: ts stuck at one non-zero value while latencies change.
+     * Expected: the detector gives up on ts; every reply is a new frame; never stalled.
      */
     @Test
     public void aConstantNonZeroTsIsGivenUpOnToo() {
@@ -366,10 +311,8 @@ public class NewFrameDetectorTest {
     }
 
     /**
-     * Situation: ts stays put and so do the latency numbers, but the Control Hub keeps getting replies (a camera that sent one picture and then
-     * repeats it, or a repeat because the hub asks faster than the camera makes pictures).
-     * Expected: that is NOT proof against ts: ts is not given up on, the rule stays "ts" and the repeat is not new.
-     * Why: only a CHANGED latency with an unchanged ts proves the camera is making new pictures. Repeats are normal.
+     * Situation: ts and latencies both stay the same while replies keep coming.
+     * Expected: ts is not given up on, rule stays ts, the repeat is not new.
      */
     @Test
     public void repeatsOfTheSamePictureDoNotMakeTheDetectorDistrustTs() {
@@ -382,19 +325,17 @@ public class NewFrameDetectorTest {
     }
 
     /**
-     * Situation: a healthy camera whose ts works, except that now and then two results in a row show a different latency with the same ts (it
-     * happens by chance in this made-up data: fewer than the limit of 3, then ts moves again).
+     * Situation: ts works, but now and then two results in a row show a new latency with the same ts.
      * Expected: ts is never given up on.
-     * Why: the count is "in a row": a moving ts starts it over, so a rare odd result cannot make a healthy camera lose its frozen-camera alarm.
      */
     @Test
     public void rareOddResultsDoNotMakeTheDetectorDistrustTs() {
         double ts = 9000.0;
         for (int round = 0; round < 500; round++) {
-            // two results with a new latency but the old ts ...
+            // two results with a new latency, same ts
             detector.check(round * 3 * LOOP_SEC, ts, HUB_START_MS + round * 60L, 10.0 + (round % 7) * 0.1, 5.0);
             detector.check(round * 3 * LOOP_SEC + LOOP_SEC, ts, HUB_START_MS + round * 60L + 20L, 11.0 + (round % 7) * 0.1, 5.5);
-            // ... and then ts moves, as it normally does
+            // then ts moves
             ts += 50.0;
             detector.check(round * 3 * LOOP_SEC + 2 * LOOP_SEC, ts, HUB_START_MS + round * 60L + 40L, 12.0 + (round % 7) * 0.1, 5.0);
         }
@@ -402,13 +343,12 @@ public class NewFrameDetectorTest {
     }
 
     /**
-     * Situation: ts stays put while the latency changes, result after result.
-     * Expected: after {@code DISTRUST_AFTER - 1} such results the rule is still "ts"; the {@code DISTRUST_AFTER}th one switches it.
-     * Why: pins down the meaning of Vision.TS_DISTRUST_AFTER_REPLIES.
+     * Situation: ts stays while latency changes, result after result.
+     * Expected: still ts after {@code DISTRUST_AFTER - 1} results; the {@code DISTRUST_AFTER}th switches.
      */
     @Test
     public void tsIsGivenUpOnAfterExactlyTheConfiguredNumberOfContradictions() {
-        detector.check(0.00, 500.0, HUB_START_MS, 10.0, 5.0);                      // the first result
+        detector.check(0.00, 500.0, HUB_START_MS, 10.0, 5.0);
         for (int k = 1; k < DISTRUST_AFTER; k++) {
             NewFrameDetector.Verdict v = detector.check(k * 0.05, 500.0, HUB_START_MS + k * 50L, 10.0 + k, 5.0);
             assertEquals("contradiction number " + k, NewFrameDetector.Rule.TS, v.rule);
@@ -420,9 +360,8 @@ public class NewFrameDetectorTest {
     }
 
     /**
-     * Situation: ts has been given up on, and then ts starts to move again.
-     * Expected: the detector keeps using the hub clock.
-     * Why: it is decided once per run, so the rule does not flip back and forth while a tester watches the Diagnostic.
+     * Situation: ts was given up on, then moves again.
+     * Expected: the detector keeps using the hub clock (decided once, so the rule does not flip).
      */
     @Test
     public void onceTsIsGivenUpOnTheHubClockStaysInCharge() {
@@ -440,10 +379,8 @@ public class NewFrameDetectorTest {
     // ------------------------------------------------------------------ odd moments
 
     /**
-     * Situation: ts works, but in a single result it is missing (0.0) while the latency numbers are there.
-     * Expected: that result is judged by the hub clock and not called stalled or empty; the next normal result goes back to ts and ts is not
-     * given up on.
-     * Why: one odd result must not disturb a healthy camera.
+     * Situation: ts works but one single result has ts missing (0.0).
+     * Expected: that result uses the hub clock; the next one is back to ts; ts is not given up on.
      */
     @Test
     public void aSingleMissingTsDoesNotDisturbTheTsRule() {
@@ -465,9 +402,8 @@ public class NewFrameDetectorTest {
     // ------------------------------------------------------------------ what the Diagnostic shows
 
     /**
-     * Situation: the text the Limelight Diagnostic shows, for a working ts and for a missing one.
-     * Expected: it names the raw ts (or says it is missing), the hub clock and the rule.
-     * Why: a tester reading the screen must be able to tell which clue decided "new frame", and see "missing" instead of a bare 0.
+     * Situation: Diagnostic text for a working and a missing ts.
+     * Expected: it names the raw ts (or says missing), the hub clock and the rule.
      */
     @Test
     public void theDiagnosticTextNamesTheTsTheHubClockAndTheRule() {

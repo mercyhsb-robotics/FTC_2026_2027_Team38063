@@ -13,49 +13,22 @@ import java.util.Set;
 import org.firstinspires.ftc.teamcode.autoshoot.core.RobotCheckJudge.Judgement;
 
 /**
- * The guided robot check ("00 Robot Check"): a step-by-step walk through every important part of the robot, written for
- * a team that has never run it. This class is the whole brain of it; the OpMode only reads the hardware, hands the
- * readings to {@link #update}, shows the text it returns and applies the motor commands it returns.
- *
- * <p>The steps, in order (numbered like the screens): 0 safety, 1 battery, 2 hardware names, 3 drive wheels, 4 Pinpoint
- * odometry, 5 intake, 6 flywheel, 7 feeder, 8 Limelight, 9 gamepad, 10 summary. Every step follows the same pattern:
- * <ol>
- *   <li><b>Ready screen:</b> what you do, what the robot will do, how to continue. Nothing moves yet. The yes button
- *       starts it, the skip button skips the step.</li>
- *   <li><b>Running:</b> a motor turns for a short, fixed time at a gentle power (the B button stops it at once).</li>
- *   <li><b>Question or waiting:</b> you answer yes / no, or you do something by hand (push the robot, hold a tag, press
- *       buttons).</li>
- *   <li><b>Result screen:</b> PASS, WARN or FAIL, what was seen, and the one thing to do. The yes button goes on, the
- *       repeat button does the step again.</li>
- * </ol>
- * The summary lists every step and stays on screen until the OpMode is stopped.
- *
- * <p><b>Fail safe.</b> A motor command is only ever produced while a step is in its running phase, and that phase can
- * only be entered by a button press. Every command is clamped to {@code BioBuzzConstants.RobotCheck.POWER_LIMIT}. The
- * moment a step leaves its running phase the next {@link Outputs} has every command at zero.
- *
- * <p><b>Words used here.</b> A <b>verdict</b> is PASS (fine), WARN (works, but look at it), FAIL (fix it) or SKIPPED.
- * An <b>edge</b> is the moment a button goes from up to down: only that moment counts as a press, so holding a button
- * never repeats it. A <b>lockout</b> is a short pause after each screen change during which presses are ignored, so a
- * double click cannot race through two screens.
- *
- * <p>Plain Java, no FTC SDK: the clock and all readings come in through {@link Inputs}, so unit tests drive it with
- * made-up numbers. Every threshold is in {@link RobotCheckConfig} (from {@code BioBuzzConstants.RobotCheck}); every
- * decision and every piece of advice is in {@link RobotCheckJudge}.
+ * The guided robot check (steps 0 safety to 10 summary). The OpMode passes readings to {@link #update} and applies the motor commands.
+ * Fail safe: motors run only while a step runs (NO button stops it); power is clamped to {@code BioBuzzConstants.RobotCheck.POWER_LIMIT}.
  */
 public final class RobotCheck {
 
-    /** The outcome of a step. */
+    /** A step's outcome: PASS, WARN (works, look at it), FAIL (fix it) or SKIPPED. */
     public enum Verdict {
         NOT_RUN, PASS, WARN, FAIL, SKIPPED
     }
 
-    /** Which drive the TeleOp really uses: Pedro with the Pinpoint, or the backup MecanumDrive class. */
+    /** Which drive the TeleOp uses: Pedro with the Pinpoint, or the backup MecanumDrive. */
     public enum DriveKind {
         PEDRO, LEGACY
     }
 
-    /** The steps, in the order they are shown. */
+    /** The steps, in the order shown. */
     public enum StepId {
         SAFETY("Safety first"),
         BATTERY("Battery"),
@@ -79,65 +52,60 @@ public final class RobotCheck {
     /** "No wheel is being driven" in {@link Commands#wheel}. */
     public static final int NO_WHEEL = -1;
 
-    /** Everything the OpMode measures, refreshed every loop. The logic reads only what the current step needs. */
+    /** Everything the OpMode measures, refreshed every loop. */
     public static final class Inputs {
-        /** The clock, in seconds, counting up from any starting point. */
+        /** Clock (s), counting up from any start. */
         public double nowSec;
-        /** The gamepad buttons held down right now. */
         public final Set<Button> buttons = EnumSet.noneOf(Button.class);
-        /** The two triggers, true while pulled past their threshold. */
+        /** The two triggers: true while pulled past their threshold. */
         public boolean leftTrigger;
         public boolean rightTrigger;
-        /** The kind of controller the Driver Station reports (for display only), for example SONY_PS4. */
+        /** Controller type the Driver Station reports (display only), e.g. SONY_PS4. */
         public String gamepadType = "";
 
-        /** Which devices were found in the robot configuration. Starts as "all of them". */
+        /** Devices found in the robot configuration (starts as all of them). */
         public final Set<RobotCheckDevice> present = EnumSet.allOf(RobotCheckDevice.class);
-        /** Which drive the TeleOp would use, and (for the backup drive) why Pedro could not start. */
+        /** The drive the TeleOp would use and, for the backup drive, why Pedro could not start. */
         public DriveKind driveKind = DriveKind.PEDRO;
         public String driveNote = "";
 
-        /** The battery voltage in volts, or NaN if it could not be read. */
+        /** Battery voltage (V), or NaN if it could not be read. */
         public double batteryVolts = Double.NaN;
 
-        /** False if Pedro / the Pinpoint could not start; then {@link #poseProblem} says why. */
+        /** False if Pedro / the Pinpoint could not start; {@link #poseProblem} says why. */
         public boolean poseAvailable;
         public String poseProblem = "";
         /** The pose: x and y in inches, heading in radians (counter-clockwise positive). */
         public double poseXIn;
         public double poseYIn;
         public double poseHeadingRad;
-        /** The Pinpoint's own status name (for example READY or FAULT_X_POD_NOT_DETECTED); empty if unknown. */
+        /** The Pinpoint's status name (e.g. READY or FAULT_X_POD_NOT_DETECTED); empty if unknown. */
         public String pinpointStatus = "";
 
-        /** The flywheel's measured speed in ticks per second. */
+        /** Measured flywheel speed (ticks/s). */
         public double flywheelTps;
 
-        /** Whether the Control Hub can reach the Limelight, how many camera pictures it has received in total, and the latest result. */
+        /** Whether the hub can reach the Limelight, camera pictures received in total, and the latest result. */
         public boolean visionConnected;
         public int visionFrames;
-        /** The latest camera result; null if there is no camera object at all. */
+        /** The latest camera result; null if there is no camera object. */
         public VisionFrame frame;
     }
 
-    /**
-     * What the hardware must do right now. Everything is zero when no test is running. The OpMode applies ALL of these
-     * every loop, so a zero here really switches that part off.
-     */
+    /** What the hardware must do now (all zero when no test runs). The OpMode applies ALL of these every loop. */
     public static final class Commands {
-        /** The wheel to spin (0 front-left, 1 back-left, 2 front-right, 3 back-right) or {@link #NO_WHEEL}. */
+        /** Wheel to spin (0 front-left, 1 back-left, 2 front-right, 3 back-right) or {@link #NO_WHEEL}. */
         public int wheel = NO_WHEEL;
-        /** Power for that wheel, -1 to 1. Already signed for the drive in use (the backup drive drives forward with negative power). */
+        /** Wheel power, -1 to 1, already signed for the drive in use (the backup drive goes forward with negative power). */
         public double wheelPower;
         public double intakeMotorPower;
         public double leftServoPower;
         public double rightServoPower;
-        /** Flywheel target speed in ticks per second; 0 = stopped. */
+        /** Flywheel target speed (ticks/s); 0 = stopped. */
         public double flywheelTps;
-        /** Feeder servo power, positive = forward (toward the flywheel). */
+        /** Feeder servo power; positive = forward (toward the flywheel). */
         public double feederPower;
 
-        /** True if any motor or servo is being told to move. */
         public boolean anyOn() {
             return wheel != NO_WHEEL || intakeMotorPower != 0.0 || leftServoPower != 0.0 || rightServoPower != 0.0
                     || flywheelTps != 0.0 || feederPower != 0.0;
@@ -161,10 +129,9 @@ public final class RobotCheck {
         public final StepId step;
         /** For example "Step 3 of 10: Drive wheels". */
         public final String title;
-        /** The text for the Driver Station, one short plain sentence per line. */
+        /** Text for the Driver Station, one short plain sentence per line. */
         public final List<String> lines;
         public final Commands commands;
-        /** True once the summary is showing. */
         public final boolean finished;
 
         Outputs(StepId step, String title, List<String> lines, Commands commands, boolean finished) {
@@ -176,18 +143,15 @@ public final class RobotCheck {
         }
     }
 
-    // ------------------------------------------------------------------------------------- state
-
-    /** Where in a step we are. */
     private enum Phase {
         READY, RUNNING, ASKING, WAITING, RESULT
     }
 
-    /** The button presses (edges) of this update, after the lockout. */
+    /** Button presses of this update (up to down), after the lockout (presses just after a screen change are ignored). */
     private static final class Edges {
         boolean yes;
         boolean no;
-        // The no button pressed while a motor runs: it stops the motor at once, so the lockout does not apply to it.
+        // The no button pressed while a motor runs stops it at once, so the lockout does not apply.
         boolean stop;
         boolean skip;
         boolean repeat;
@@ -196,7 +160,7 @@ public final class RobotCheck {
         boolean down;
     }
 
-    /** Where each wheel is, for the "which wheel is next" sentence (as seen from behind the robot, looking toward the front). */
+    /** Where each wheel is, for the "which wheel is next" sentence (seen from behind the robot, looking forward). */
     private static final String[] WHEEL_PLACE = {
             "the wheel at the FRONT on the robot's LEFT side", "the wheel at the BACK on the robot's LEFT side",
             "the wheel at the FRONT on the robot's RIGHT side", "the wheel at the BACK on the robot's RIGHT side"};
@@ -210,11 +174,11 @@ public final class RobotCheck {
 
     private StepId step = StepId.SAFETY;
     private Phase phase = Phase.READY;
-    // Which wheel / intake part is being tested; and which part (push or turn, checking or waiting for a tag) of a step.
+    // Which wheel or intake part is being tested; and which part of a step (push or turn, check or tag wait).
     private int trial;
     private int part;
     private boolean started;
-    // The clock when the screen last changed (for the lockout), and when the current run / wait began.
+    // Clock when the screen last changed (for the lockout), and when the current run or wait began.
     private double screenSince;
     private double runStart;
     private final Judgement[] results = new Judgement[StepId.values().length];
@@ -228,7 +192,7 @@ public final class RobotCheck {
     private DriveKind driveKind = DriveKind.PEDRO;
     private String driveNote = "";
 
-    // Pinpoint step: where the pose was when the current part began, and the verdict of part 1.
+    // Pinpoint step: pose when the current part began, and the verdict of part 1.
     private double baseX;
     private double baseY;
     private double baseHeading;
@@ -261,9 +225,6 @@ public final class RobotCheck {
         Arrays.fill(tested, true);
     }
 
-    // ------------------------------------------------------------------------------- read-only answers
-
-    /** The step now showing. */
     public StepId currentStep() {
         return step;
     }
@@ -286,7 +247,6 @@ public final class RobotCheck {
         return j == null ? "" : j.advice;
     }
 
-    /** True once the summary is showing. */
     public boolean finished() {
         return step == StepId.SUMMARY;
     }
@@ -306,8 +266,6 @@ public final class RobotCheck {
     public boolean allClear() {
         return finished() && count(Verdict.FAIL) == 0 && count(Verdict.SKIPPED) == 0 && count(Verdict.NOT_RUN) == 0;
     }
-
-    // ----------------------------------------------------------------------------------------- update
 
     /** Call once per loop with the newest readings; show {@link Outputs#lines} and apply {@link Outputs#commands}. */
     public Outputs update(Inputs in) {
@@ -339,7 +297,7 @@ public final class RobotCheck {
     private Edges readEdges(Inputs in, double now) {
         Edges e = new Edges();
         e.stop = rising(in, cfg.no);
-        // Right after a screen change presses are ignored (the lockout), so a double click cannot start a motor by accident.
+        // Lockout: presses right after a screen change are ignored, so a double click cannot start a motor.
         if (now - screenSince < cfg.lockoutSec) {
             return e;
         }
@@ -394,8 +352,6 @@ public final class RobotCheck {
                 break;
         }
     }
-
-    // ------------------------------------------------------------------------------- moving between steps
 
     private void enterStep(Inputs in, double now, StepId next) {
         step = next;
@@ -466,8 +422,6 @@ public final class RobotCheck {
         }
     }
 
-    // -------------------------------------------------------------------------------------- the steps
-
     private void tickSafety(Inputs in, Edges e, double now) {
         if (e.yes) {
             results[step.ordinal()] = judge.safetyConfirmed();
@@ -519,7 +473,7 @@ public final class RobotCheck {
         }
     }
 
-    /** Intake parts whose device is missing cannot be tested: they are marked "not tested" and skipped over. */
+    /** Intake parts whose device is missing cannot be tested: they are marked "not tested" and skipped. */
     private void skipMissingIntakeParts(Inputs in) {
         while (trial < INTAKE_PARTS && !in.present.contains(RobotCheckJudge.intakePartDevice(trial))) {
             tested[trial] = false;
@@ -579,7 +533,7 @@ public final class RobotCheck {
         }
     }
 
-    /** The robot's own forward and left distances moved since the baseline pose, in inches. */
+    /** Forward distance (in) moved since the baseline pose; {@code leftSince} is the same to the left. */
     private double forwardSince(Inputs in) {
         double dx = in.poseXIn - baseX;
         double dy = in.poseYIn - baseY;
@@ -645,7 +599,7 @@ public final class RobotCheck {
         }
     }
 
-    /** A reason the Pinpoint step cannot even start (missing, did not start, reports a fault), or null if it can. */
+    /** A reason the Pinpoint step cannot even start (missing, did not start, or reports a fault), or null if it can. */
     private Judgement pinpointBlocked(Inputs in) {
         List<RobotCheckDevice> m = missing(in, RobotCheckDevice.PINPOINT);
         if (!m.isEmpty()) {
@@ -663,7 +617,7 @@ public final class RobotCheck {
                 if (e.skip) {
                     skipStep(in, now);
                 } else if (e.yes) {
-                    // The shooter code (Launcher) starts the flywheel and the feeder together, so it needs both names.
+                    // Launcher starts the flywheel and the feeder together, so both names are needed.
                     List<RobotCheckDevice> m = missing(in, RobotCheckDevice.FLYWHEEL, RobotCheckDevice.FEEDER);
                     if (!m.isEmpty()) {
                         finish(judge.deviceMissing(m), now);
@@ -681,7 +635,7 @@ public final class RobotCheck {
                 flyLast = in.flywheelTps;
                 flyPeak = Math.max(flyPeak, flyLast);
                 flyLowest = Math.min(flyLowest, flyLast);
-                // The same "at speed" rule the TeleOp uses: inside the window for a short time, not just passing through it.
+                // The same "at speed" rule the TeleOp uses: inside the window for a short time, not just passing through.
                 boolean atSpeed = flywheelReady.update(now, true, cfg.flywheelTargetTps, flyLast);
                 if (atSpeed) {
                     finish(judge.flywheel(true, flyLast, flyPeak, flyLowest, false), now);
@@ -732,7 +686,7 @@ public final class RobotCheck {
                 if (e.skip) {
                     skipStep(in, now);
                 } else if (part == 0) {
-                    // First half: watch the camera for a moment. Are pictures arriving, and is it the right pipeline?
+                    // First half: watch the camera for a moment (are pictures arriving on the right pipeline?).
                     if (now - runStart >= cfg.limelightCheckSec) {
                         VisionFrame.Status status = in.frame == null ? VisionFrame.Status.NOT_CONNECTED : in.frame.status;
                         Judgement link = judge.limelightLink(in.visionConnected, in.visionFrames - framesAtStart, status);
@@ -805,8 +759,7 @@ public final class RobotCheck {
                 }
                 break;
             case WAITING: {
-                // Only NEW presses count, so the press that started this step does not count by itself. No lockout here:
-                // every button, including yes / no / skip / repeat, is being tested and must not act.
+                // Only NEW presses count. No lockout: every button, even yes / no / skip / repeat, is being tested and must not act.
                 for (Button b : cfg.gamepadButtons) {
                     if (rising(in, b)) {
                         seen.add(b);
@@ -837,8 +790,6 @@ public final class RobotCheck {
         }
     }
 
-    // ----------------------------------------------------------------------------------------- commands
-
     private Commands commandsNow(double now) {
         Commands c = new Commands();
         if (phase != Phase.RUNNING) {
@@ -847,7 +798,7 @@ public final class RobotCheck {
         switch (step) {
             case DRIVE_WHEELS:
                 c.wheel = trial;
-                // Pedro drives forward with positive power; the backup MecanumDrive drives forward with negative power.
+                // Pedro drives forward with positive power; the backup MecanumDrive with negative power.
                 c.wheelPower = (driveKind == DriveKind.PEDRO ? 1.0 : -1.0) * cfg.drivePower;
                 break;
             case INTAKE:
@@ -870,8 +821,6 @@ public final class RobotCheck {
         }
         return c;
     }
-
-    // ------------------------------------------------------------------------------------------ screens
 
     private List<String> screen(Inputs in, double now) {
         List<String> l = new ArrayList<String>();
@@ -1140,14 +1089,12 @@ public final class RobotCheck {
                 + ", or " + b(cfg.repeat) + " to do this step again.");
     }
 
-    // ------------------------------------------------------------------------------------------ summary
-
     private static String firstLine(String text) {
         List<String> lines = RobotCheckText.lines(text);
         return lines.isEmpty() ? "" : lines.get(0);
     }
 
-    /** The whole summary, before it is cut into pages: counts, the verdict, then the steps that need attention, then the passes. */
+    /** The whole summary before it is cut into pages: counts, the verdict, the steps that need attention, then the passes. */
     private List<String> summaryAll() {
         List<String> all = new ArrayList<String>();
         all.add("RESULT: " + count(Verdict.PASS) + " PASS, " + count(Verdict.WARN) + " WARN, " + count(Verdict.FAIL) + " FAIL, "
@@ -1163,7 +1110,7 @@ public final class RobotCheck {
                 all.add("Warnings are not failures, but read them first.");
             }
         }
-        // Problems first (they are what the team has to act on), each followed by its one thing to do; the passes last.
+        // Problems first (the team must act on them), each with its one thing to do; passes last.
         Verdict[] order = {Verdict.FAIL, Verdict.WARN, Verdict.SKIPPED, Verdict.NOT_RUN, Verdict.PASS};
         for (Verdict wanted : order) {
             for (StepId id : StepId.values()) {
@@ -1187,7 +1134,7 @@ public final class RobotCheck {
             l.addAll(all);
             return;
         }
-        // Too long for one screen: show a window of it, with one line left for the "more" hint.
+        // Too long for one screen: show a window of it, one line left for the "more" hint.
         int window = perPage - 1;
         scroll = Math.max(0, Math.min(scroll, all.size() - window));
         l.addAll(all.subList(scroll, scroll + window));

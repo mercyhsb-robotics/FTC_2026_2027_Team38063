@@ -18,9 +18,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Rule;
 import org.junit.Test;
 
 /**
- * Rule G304 (where a robot may be set up) as ONE piece of code, {@link StartRules}: every part of the rule has a start that breaks only that part and
- * a start that passes it, the route validator shows exactly what the rule finds (there is no second copy of the rule), and the two alliances get the
- * same answers.
+ * Tests rule G304 (where a robot may be set up) as ONE piece of code, {@link StartRules}:
+ * a failing and a passing start for each part, the validator shows what the rule finds, and both alliances agree.
  */
 public class StartRulesTest {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
@@ -44,15 +43,12 @@ public class StartRulesTest {
         return out;
     }
 
-    /** The same start for the blue alliance: the half turn of the red one about the field's middle. */
+    /** The same start for BLUE: the red one turned half a turn about the field middle. */
     private static Pose2 blue(Pose2 red) {
         return Alliance.BLUE.fromRed(red, SIZE);
     }
 
-    /**
-     * Situation: the starts the team really uses (front on the audience wall, front on the rear wall, back on the wall, a side on the wall, a corner).
-     * Expected: no finding at all, for both alliances.
-     */
+    /** Situation: the starts the team really uses (front, back or side on a wall, a corner). Expected: no finding, for both alliances. */
     @Test
     public void legalStartsHaveNoFindings() {
         Pose2[] legal = {
@@ -69,7 +65,7 @@ public class StartRulesTest {
         }
     }
 
-    /** G304.A, the robot overhangs a wall: the old OpMode start 9.2 in from the audience wall, front first, is 0.57 in through it. */
+    /** G304.A, the robot overhangs a wall: front first at 9.2 in from the audience wall is 0.57 in through it. */
     @Test
     public void aRobotOverhangingAWallBreaksOnlyPartA() {
         Pose2 over = Pose2.ofDegrees(35.0, 9.2, -90);
@@ -81,7 +77,7 @@ public class StartRulesTest {
         assertTrue(f.message, f.message.contains("sticks out of the field by 0.6 in"));
         assertTrue("it says how to place the real robot", f.message.contains("ON the wall"));
         assertFalse(StartRules.isLegal(RED, over));
-        // the measurement noise of 0.1 in is forgiven, a little more is not
+        // Measurement noise of 0.1 in is forgiven, a little more is not.
         assertTrue(StartRules.isLegal(RED, Pose2.ofDegrees(35.0, FRONT - 0.09, -90)));
         assertFalse(StartRules.isLegal(RED, Pose2.ofDegrees(35.0, FRONT - 0.12, -90)));
     }
@@ -93,13 +89,13 @@ public class StartRulesTest {
         assertEquals(only(StartRules.Part.OWN_SIDE), parts(RED, across));
         assertEquals(only(StartRules.Part.OWN_SIDE), parts(BLUE, blue(across)));
         assertTrue(StartRules.check(RED, across).get(0).message.contains("opponent half"));
-        // exactly at the line is fine: the robot's right-hand extent 8.9 in puts its edge on the center line
+        // Exactly on the center line is fine.
         assertTrue(StartRules.isLegal(RED, Pose2.ofDegrees(BioBuzzConstants.Field.CENTER_IN - BioBuzzConstants.Robot.LEFT_EXTENT_IN, FRONT, -90)));
-        // and the other alliance's start at the same place is the one that is wrong for it
+        // The other alliance's start at the same place is wrong for it.
         assertFalse(StartRules.isLegal(BLUE, Pose2.ofDegrees(58.0, FRONT, -90)));
     }
 
-    /** G304.C, the robot touches no wall: 20 in out is not touching, 0.7 in is, 1.0 in is not (the tolerance is 0.75 in). */
+    /** G304.C, the robot touches no wall: 20 in out is not touching, 0.7 in is, 1.0 in is not (tolerance 0.75 in). */
     @Test
     public void aRobotAwayFromEveryWallBreaksOnlyPartC() {
         assertEquals(only(StartRules.Part.TOUCH_WALL), parts(RED, Pose2.ofDegrees(35.0, 20.0, -90)));
@@ -109,14 +105,14 @@ public class StartRulesTest {
         assertTrue(StartRules.check(RED, Pose2.ofDegrees(35.0, 20.0, -90)).get(0).message.contains("must touch a perimeter wall"));
     }
 
-    /** G304.E, the robot is in its own LOADING ZONE; the same place is allowed for the other alliance only if it is not THEIR zone. */
+    /** G304.E, the robot is in its own LOADING ZONE (the same place is fine for the other alliance if it is not THEIR zone). */
     @Test
     public void aRobotInTheLoadingZoneBreaksOnlyPartE() {
         Pose2 inZone = Pose2.ofDegrees(FRONT, 108.0, 180);
         assertEquals(only(StartRules.Part.LOADING_ZONE), parts(RED, inZone));
         assertEquals(only(StartRules.Part.LOADING_ZONE), parts(BLUE, blue(inZone)));
         assertTrue(StartRules.check(RED, inZone).get(0).message.contains("LOADING ZONE"));
-        // just below the zone (its first y is 94.584): standing 8.9 in either side of 85.6 touches it, one more inch is clear
+        // Just below the zone (it starts at y 94.584): an inch clear is legal, an inch over is not.
         assertTrue(StartRules.isLegal(RED, Pose2.ofDegrees(FRONT, 94.584 - BioBuzzConstants.Robot.LEFT_EXTENT_IN - 1.0, 180)));
         assertFalse(StartRules.isLegal(RED, Pose2.ofDegrees(FRONT, 94.584 - BioBuzzConstants.Robot.LEFT_EXTENT_IN + 1.0, 180)));
     }
@@ -128,7 +124,7 @@ public class StartRulesTest {
         assertEquals(only(StartRules.Part.FLOWER), parts(RED, onFlower));
         assertEquals(only(StartRules.Part.FLOWER), parts(BLUE, blue(onFlower)));
         assertTrue(StartRules.check(RED, onFlower).get(0).message.contains("FLOWER 1"));
-        // and on the rear wall, beside the rear FLOWER: the plate is x 44.3 to 50.3, a robot facing the wall needs its right edge past 50.3
+        // On the rear wall beside the rear FLOWER: the plate is x 44.3 to 50.3, so the right edge must be past 50.3.
         double plateMaxX = RED.flowerPlate(1).maxX;
         double left = BioBuzzConstants.Robot.LEFT_EXTENT_IN;
         assertFalse(StartRules.isLegal(RED, Pose2.ofDegrees(plateMaxX + left - 0.5, SIZE - FRONT, 90)));
@@ -136,8 +132,8 @@ public class StartRulesTest {
     }
 
     /**
-     * G304.D, the wall bracket that holds a FLOWER sticks out 0.36 in past the plate: standing over it is a WARN, so the start is legal but not clear, and
-     * the search (which asks for "legal and clear") refuses it.
+     * Situation: standing over a FLOWER bracket (0.36 in past the plate, G304.D).
+     * Expected: a WARN (legal, not clear); the search refuses it.
      */
     @Test
     public void standingOverAFlowerBracketIsAWarnThatTheSearchRefuses() {
@@ -152,7 +148,7 @@ public class StartRulesTest {
         assertTrue(StartRules.isLegalAndClear(RED, clear));
     }
 
-    /** G304.B, the robot is attached to the HIVE frame. A start there also touches no wall, so C is found with it. */
+    /** G304.B, the robot is attached to the HIVE frame (such a start touches no wall either, so C is found too). */
     @Test
     public void aRobotOnTheHiveFrameBreaksPartB() {
         Pose2 onHive = Pose2.ofDegrees(60.0, 70.0, 0);
@@ -162,10 +158,7 @@ public class StartRulesTest {
         assertEquals(only(StartRules.Part.HIVE, StartRules.Part.TOUCH_WALL), parts(BLUE, blue(onHive)));
     }
 
-    /**
-     * Situation: a robot that is outside the field altogether.
-     * Expected: part A is found (and C, which looks at the gap to the nearest wall, is not raised for a robot that is past it).
-     */
+    /** Situation: a robot completely outside the field. Expected: part A is found (C is not raised for a robot past the wall). */
     @Test
     public void aRobotOutsideTheFieldBreaksPartA() {
         assertTrue(parts(RED, Pose2.ofDegrees(-5.0, 70.0, 180)).contains(StartRules.Part.FIELD));
@@ -173,10 +166,8 @@ public class StartRulesTest {
     }
 
     /**
-     * Situation: a handful of starts, good and bad, for both alliances, run through the route validator.
-     * Expected: its START findings are exactly the findings of {@link StartRules}, one for one, same words, same severity, in the same order: the
-     *     validator has no copy of the rule of its own.
-     * Why: the search for the best start proposes only what this rule calls legal, so the validator must never call a proposed start illegal.
+     * Situation: good and bad starts, both alliances, run through the route validator.
+     * Expected: its START findings equal those of {@link StartRules}, one for one.
      */
     @Test
     public void theValidatorShowsExactlyWhatTheRuleFinds() {

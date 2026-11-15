@@ -5,22 +5,8 @@ import java.util.Locale;
 import org.firstinspires.ftc.teamcode.autoshoot.core.VisionFrame;
 
 /**
- * What the Auto Route Picker must say at INIT about a route that depends on a HIVE tip when the Limelight camera is not working.
- *
- * <p><b>The rule (the user's fourth constraint):</b> the robot shoots at the cell that comes up after a tip only when its camera has
- * SEEN that cell UP and steady ({@code TipConfirmation}); a time never lets it shoot. With no working camera it can never confirm a
- * tip, so every volley that depends on one is skipped and the robot carries on with the safe steps (LEAVE, PARK). A drive team must
- * not find that out in the middle of a match, so at INIT:
- * <ul>
- *   <li>a route that depends on no tip (it only fires at the cell that is up from the start, or not at all) is fine without the
- *       camera: {@link Verdict#OK};</li>
- *   <li>a route that assumes the PARTNER shoots the first tip ({@link FirstTip#PARTNER}) is useless without the camera, since its
- *       whole point is the volley after the partner's tip: {@link Verdict#REFUSE}, with the reason;</li>
- *   <li>a route that shoots the first tip itself but has later volleys that depend on its own tip still earns its first tip: a
- *       {@link Verdict#WARN} with the reason and what is lost.</li>
- * </ul>
- * The plain-words reason says what is wrong with the camera ({@link VisionFrame.Status}). The picker calls {@link #atInit} with the
- * status the Limelight adapter reports; everything is pure Java, so a test can try every status.
+ * INIT check of the Auto Route Picker ({@link #atInit}): with no working Limelight, tip-dependent volleys are skipped (no camera, no shot).
+ * No tip needed: OK. The PARTNER shoots the first tip ({@link FirstTip#PARTNER}): REFUSE. Our own later volleys depend on a tip: WARN.
  */
 public final class TipCameraPolicy {
     private TipCameraPolicy() {
@@ -52,10 +38,7 @@ public final class TipCameraPolicy {
         }
     }
 
-    /**
-     * The finding for {@code route} (in whichever alliance frame; the numbers do not depend on it) when the camera reports
-     * {@code camera}.
-     */
+    /** The finding for {@code route} (either alliance frame) when the camera reports {@code camera}. */
     public static Finding atInit(AutoRoute route, VisionFrame.Status camera) {
         RouteAnalysis a = route.analyze();
         if (!a.dependsOnTipConfirmation()) {
@@ -77,7 +60,7 @@ public final class TipCameraPolicy {
         return new Finding(Verdict.WARN, "the Limelight is not working (" + reason(camera) + "): " + lost + " (its first tip does not need the camera)");
     }
 
-    /** What is wrong with the camera, in plain words for a first-year student. */
+    /** What is wrong with the camera, in plain words. */
     public static String reason(VisionFrame.Status camera) {
         switch (camera) {
             case NOT_CONNECTED:

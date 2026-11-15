@@ -26,10 +26,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Severity;
 import org.junit.Test;
 
 /**
- * The partner-tips-first routes (PartnerTipRoutes): the alliance partner shoots the first tip of our HIVE, our robot goes to the REAR cell that comes up, waits
- * until its camera has SEEN that cell up and steady, shoots 4 into it, then leaves and parks. These tests hold every route of the family to the same list:
- * valid for both alliances, placeable with the 1 in and 3 degree margin, a WAIT_FOR_TIP before every shot at the cell that comes up, a slack for a late partner,
- * a title that starts with a tier word, and different from the others. The numbers the texts quote are checked against what the code computes.
+ * Tests the partner-tips-first routes ({@code PartnerTipRoutes}): the partner tips first, we shoot 4 into the REAR cell, then park.
+ * Each route must be valid for both alliances, placeable (1 in, 3 degree margin), have slack for a late partner, and differ.
  */
 public class PartnerTipRoutesTest {
     private static final double EPS = 1e-9;
@@ -37,7 +35,7 @@ public class PartnerTipRoutesTest {
     private static final Pattern TITLE = Pattern.compile("^(Safe|Standard|Aggressive|Advanced): \\S.*");
     private static final Pattern ID = Pattern.compile("^[a-z0-9]+(_[a-z0-9]+)*$");
 
-    /** The routes written by the "start somewhere else" part of the file (everything but the single corner route that was there first). */
+    /** Every partner route except the single corner route {@code PARTNER_REAR_SHOOT_PARK}. */
     private static List<AutoRoute> newRoutes() {
         List<AutoRoute> out = new ArrayList<AutoRoute>();
         for (AutoRoute r : PartnerTipRoutes.routes()) {
@@ -70,12 +68,7 @@ public class PartnerTipRoutesTest {
         throw new AssertionError("no " + kind.getSimpleName());
     }
 
-    // ---- the list -------------------------------------------------------------------------------------------------------------------------
-
-    /**
-     * Situation: the file as a whole.
-     * Expected: at least 8 routes besides the corner route, every one marked partnerTipsFirst(), ids unique (also across the whole catalog), lowercase with underscores.
-     */
+    /** Situation: the whole file. Expected: 8+ routes besides the corner route, all partnerTipsFirst(), with unique lowercase ids. */
     @Test
     public void theFamilyHasEightNewRoutesAllPartnerFirstWithUniqueLowercaseIds() {
         List<AutoRoute> routes = PartnerTipRoutes.routes();
@@ -105,10 +98,7 @@ public class PartnerTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: every route, for RED and for BLUE (the half turn).
-     * Expected: no ERROR. A WARN is allowed only if the step it belongs to carries a note that explains it; today there is none at all.
-     */
+    /** Situation: every route, for RED and BLUE. Expected: no ERROR; a WARN is allowed only if its step carries a note that explains it. */
     @Test
     public void everyRouteValidatesWithNoErrorForBothAlliances() {
         for (AutoRoute r : PartnerTipRoutes.routes()) {
@@ -121,10 +111,7 @@ public class PartnerTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: a hand sets the robot down 1 in and 3 degrees off, in every combination the placement check tries.
-     * Expected: every placement is still legal and still valid for every route and both alliances (the route survives the placement margin).
-     */
+    /** Situation: robot set down 1 in and 3 degrees off, in all combinations. Expected: every placement is legal and valid. */
     @Test
     public void everyRouteSurvivesThePlacementMargin() {
         for (AutoRoute r : PartnerTipRoutes.routes()) {
@@ -135,12 +122,9 @@ public class PartnerTipRoutesTest {
         }
     }
 
-    // ---- the camera decides ---------------------------------------------------------------------------------------------------------------
-
     /**
-     * Situation: every SHOOT at the cell that comes up with the partner's tip.
-     * Expected: a WAIT_FOR_TIP stands before it, ends at the tip plus the settle time at the earliest (the camera has seen the cell steady), and the volley starts when
-     *     it ends, so the robot never fires into a cell that is still down and never because a time has passed. The give-up time is the latest the rest of the route allows.
+     * Situation: every SHOOT at the cell that comes up.
+     * Expected: a WAIT_FOR_TIP before it ends at tip + settle time; no shot at a cell still down.
      */
     @Test
     public void everyShotAtTheCellThatComesUpWaitsForTheCameraFirst() {
@@ -171,11 +155,7 @@ public class PartnerTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: the give-up time of every wait.
-     * Expected: it is the latest the rest of the route allows, rounded down to a tenth of a second (not later: the route would overrun the AUTO limit; not more than
-     *     0.1 s earlier: a partner that is slow but fine would be turned away), and the text of the route quotes it.
-     */
+    /** Situation: each wait's give-up time. Expected: latest the route allows, rounded down to a tenth of a second; the text quotes it. */
     @Test
     public void theGiveUpTimeIsTheLatestTheRouteAllowsAndTheTextQuotesIt() {
         for (AutoRoute r : newRoutes()) {
@@ -189,13 +169,7 @@ public class PartnerTipRoutesTest {
         }
     }
 
-    // ---- how late may the partner be -----------------------------------------------------------------------------------------------------
-
-    /**
-     * Situation: the slack of every partner route.
-     * Expected: the latest partner tip that still works is finite and later than the assumed one, the slack is positive and at least the minimum the validator asks for
-     *     (no WARN), and the text of the route prints both numbers, so the drive team can pick the route that matches the partner's auto.
-     */
+    /** Situation: each route's partner slack. Expected: a finite latest partner tip after the assumed one; slack at least the minimum. */
     @Test
     public void everyRouteReportsAPositiveSlackForTheAssumedPartnerTime() {
         for (AutoRoute r : PartnerTipRoutes.routes()) {
@@ -214,8 +188,8 @@ public class PartnerTipRoutesTest {
     }
 
     /**
-     * Situation: the route played with the partner's tip at the latest time it reports, and a little later.
-     * Expected: at the latest time the robot still shoots and the route still ends inside the budget; 0.5 s later the wait has given up and the volley is not fired.
+     * Situation: the partner tip at the latest reported time, then 0.5 s later.
+     * Expected: at the latest time the robot still shoots and ends in budget; 0.5 s later the wait gives up and no volley is fired.
      */
     @Test
     public void theLatestPartnerTipReallyIsTheLatest() {
@@ -231,12 +205,9 @@ public class PartnerTipRoutesTest {
         }
     }
 
-    // ---- points and timing ---------------------------------------------------------------------------------------------------------------
-
     /**
      * Situation: what each new route can claim.
-     * Expected, worked out by hand: LEAVE 3 + PARK 5 = 8 points that are ours; our 4 POLLEN go into the cell that came up EMPTY, which needs 8, so nothing of ours
-     *     tips (no 20 of ours) and the cell holds 4; the partner's 20 is in the plan but never in our points; every POLLEN is shot (the robot ends with 0).
+     * Expected: 3 + 5 = 8 points (LEAVE + PARK); our 4 POLLEN do not tip the empty cell; the partner's 20 is not ours.
      */
     @Test
     public void everyNewRouteIsWorthEightPointsAndBanksFourPollen() {
@@ -261,9 +232,8 @@ public class PartnerTipRoutesTest {
     }
 
     /**
-     * Situation: the clock of a route, worked out by hand for the volley.
-     * Expected: the partner tips at 12 s, the camera confirms 0.5 s later (12.5 s), the volley starts then and lasts the aim and spin-up plus 4 feeds, and every route
-     *     ends inside the AUTO budget with at least the minimum slack to spare.
+     * Situation: the volley clock by hand.
+     * Expected: tip at 12 s, confirmed 0.5 s later, the volley starts then and the route ends inside the AUTO budget with minimum slack.
      */
     @Test
     public void theVolleyStartsWhenTheCameraConfirmsAndEveryRouteFinishesWithMargin() {
@@ -273,7 +243,7 @@ public class PartnerTipRoutesTest {
             RouteAnalysis a = r.analyze();
             RouteAnalysis.StepInfo shoot = firstOf(a, Step.Shoot.class);
             if (newRoutes().contains(r)) {
-                // (the corner route steps 1 in toward the cell first, so its volley starts a moment after the confirmation)
+                // the corner route steps 1 in toward the cell first, so its volley starts a moment later
                 assertEquals(r.id() + " fires when the tip is confirmed", confirmed, shoot.launchSec, 1e-6);
                 assertEquals(r.id() + " the volley's length", volley, shoot.durationSec, 1e-6);
             }
@@ -282,9 +252,8 @@ public class PartnerTipRoutesTest {
     }
 
     /**
-     * Situation: where the robot is while the partner shoots.
-     * Expected: it is at its shooting pose before the partner's assumed tip, so the 12 s wait hides the drive (the text says so), and the route that starts nearest the
-     *     cell is the one that is ready first.
+     * Situation: the robot while the partner shoots.
+     * Expected: at its shooting pose before the assumed tip (the 12 s wait hides the drive); the nearest start is ready first.
      */
     @Test
     public void everyNewRouteIsReadyBeforeThePartnerTipsAndTheAggressiveOneIsReadyFirst() {
@@ -302,13 +271,9 @@ public class PartnerTipRoutesTest {
         assertEquals(PartnerTipRoutes.AGGRESSIVE_REAR_EDGE, fastestId);
     }
 
-    // ---- the shot ---------------------------------------------------------------------------------------------------------------------------
-
     /**
      * Situation: where each new route shoots from.
-     * Expected: inside the 30 to 38 in band, with the back at the cell, and inside the cone the TeleOp solver uses (20 degrees either side of the direction the cell
-     *     faces: a shot from farther round sees a narrower window in the opening). The one old route of the file (PARTNER_REAR_SHOOT_PARK, turned 35 degrees in the
-     *     corner) is not held to the cone: its shot is about 38 degrees off the axis, which the validator does not check but the solver would not choose.
+     * Expected: in the 30 to 38 in band, back to the cell, inside the TeleOp cone (20 degrees each side); the corner route is exempt.
      */
     @Test
     public void everyNewRouteShootsInsideTheBandAndTheConeOfTheSolver() {
@@ -325,10 +290,8 @@ public class PartnerTipRoutesTest {
     }
 
     /**
-     * Situation: the numbers the texts and notes quote for the three shooting poses and the two park poses, computed by hand here from the field constants.
-     * Expected: pose 1 (60.5, 130.98): launch point 5.38 in behind the center, 38.5 in from the aim point, left edge 0.9 in past the FLOWER keep-out, right edge
-     *     1.4 in short of the center line; pose 2 on the HIVE axis 32.8 in out; pose 3 33.0 in out, 10 degrees to the left of the axis, 1.4 in clear of the plate.
-     *     The route texts say the same numbers (they are worked out by the code), and the shots are inside the band of the validator.
+     * Situation: the three shooting poses and the numbers the route texts quote.
+     * Expected: pose 1: 38.5 in from the aim point, 0.9 in past the FLOWER keep-out; pose 2: 32.8 in out; pose 3: 33.0 in, 10 degrees left.
      */
     @Test
     public void theQuotedShootingPoseNumbersAreRight() {
@@ -338,7 +301,7 @@ public class PartnerTipRoutesTest {
         // pose 1
         Pose2 one = firstOf(byId(PartnerTipRoutes.SAFE_REAR_WALL_B6).analyze(), Step.Shoot.class).shootPose;
         assertEquals(60.5, one.x, 1e-9);
-        // facing +y the robot's left is -x, so the ball leaves the sideways offset (negative: right of the middle) toward +x
+        // facing +y the robot's left is -x, so the launch point is right of the middle, toward +x
         double dx = (one.x - BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN) - cell.originX;
         double dy = (one.y + BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN) - cell.originY;
         assertEquals("by hand: the hypotenuse of the launch point to the aim point", Math.hypot(dx, dy), ShotGeometry.standoff(one, cell), 1e-9);
@@ -371,10 +334,7 @@ public class PartnerTipRoutesTest {
         assertEquals("1.3 in from the FLOWER plate", 1.3, clear, 0.15);
     }
 
-    /**
-     * Situation: the two park poses.
-     * Expected: both reach 7 in or more into the LOADING ZONE and stand clear of the red wall by more than the 1.5 in the LEAVE needs, as the notes say.
-     */
+    /** Situation: the two park poses. Expected: both are 7 in or more into the LOADING ZONE and over 1.5 in off the red wall (LEAVE). */
     @Test
     public void theParkNotesQuoteTheRealOverlapAndWallGap() {
         for (AutoRoute r : PartnerTipRoutes.routes()) {
@@ -388,12 +348,9 @@ public class PartnerTipRoutesTest {
         }
     }
 
-    // ---- different from each other -------------------------------------------------------------------------------------------------------
-
     /**
-     * Situation: all routes of the family side by side.
-     * Expected: no two have the same start, and no two have the same list of poses; the starts cover the audience wall, the red wall and the rear wall; and every
-     *     description is written (long enough to hold the five parts and the second-tip sentence).
+     * Situation: all routes side by side.
+     * Expected: no shared start or poses; starts cover the audience, red and rear walls; each has a description.
      */
     @Test
     public void theRoutesAreDifferentFromEachOtherAndEachIsDescribed() {
@@ -421,14 +378,9 @@ public class PartnerTipRoutesTest {
         }
     }
 
-    // ---- why there is no route that makes the second tip --------------------------------------------------------------------------------
-
     /**
-     * Situation: the route a second tip would need: shoot 4 into the rear cell, fetch 4 from the rear FLOWER, shoot 4 again (8 in the cell), with the partner's tip at
-     *     the assumed 12 s.
-     * Expected: with the robot as shipped the validator refuses the pick-up (the flat wheels fall short of the POLLEN, an ERROR), and even with wheels that DO reach
-     *     the plan ends after the AUTO budget and tolerates no partner tip at the assumed time (negative slack). That is why every route of the family banks 4 and
-     *     takes LEAVE and PARK: the second tip fits only for a partner that tips about 6 s earlier than assumed, and 8 landed shots out of 8 is unlikely anyway.
+     * Situation: a second tip: 4 into the rear cell, fetch 4 from the rear FLOWER, shoot 4 again (8 in the cell), partner tip at 12 s.
+     * Expected: the validator refuses the pick-up (the wheels fall short); with wheels that reach, the plan ends after the AUTO budget.
      */
     @Test
     public void aSecondTipDoesNotFitSoNoRouteTriesIt() {

@@ -16,15 +16,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Severity;
 
 /**
- * A FLOWER pick-up makes {@code cyclesPerPollen} push-and-release cycles for each POLLEN it is asked for, but never more than
- * {@code Auto.FLOWER_WIGGLE_MAX_CYCLES} ({@link FlowerWiggle#cyclesFor}). When the cap bites, the pick-up delivers FEWER POLLEN than the route asked
- * for. These tests pin that the route plan ({@link RouteAnalysis}), the validator and the robot-side script ({@link FlowerWiggleSequence}) all agree
- * on how many POLLEN that is, and that the validator says so, instead of the plan counting POLLEN the robot never takes (which would make the tip,
- * capacity and shot accounting of everything after the pick-up wrong).
- *
- * <p>How it works: no robot. A route shoots 4 pre-loads and then asks for 3 POLLEN from FLOWER 1. The wiggle numbers are changed through the
- * timing model, never through the constants: 2 cycles per POLLEN with a cap of 4 cycles (a pick-up of 3 needs 6, so it delivers only 2), and the same
- * with a cap of 8 (nothing is cut). The script is run in a small simulated heading loop (critically damped, so it arrives without overshoot).
+ * Wiggle cycles are capped at {@code Auto.FLOWER_WIGGLE_MAX_CYCLES} ({@link FlowerWiggle#cyclesFor}): a pick-up may deliver FEWER POLLEN.
+ * Tests that the plan ({@link RouteAnalysis}), validator and script ({@link FlowerWiggleSequence}) agree. Route: 4 pre-loads, 3 POLLEN.
  */
 public class FlowerCycleCapTest {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
@@ -32,10 +25,10 @@ public class FlowerCycleCapTest {
     private static final int INTAKE = 3;
     private static final int ASKED = 3;
     private static final double DT = 0.01;
-    private static final double WN = 14.0;                 // natural frequency of the simulated heading loop, rad/s
+    private static final double WN = 14.0;  // natural frequency of the simulated heading loop, rad/s
 
     private static AutoRoute route() {
-        // (the 5 s wait lets what the tipped cell drops land before the robot leaves, G409)
+        // the 5 s wait lets what the tipped cell drops land before the robot leaves (G409)
         return AutoRoute.builder("cap").start(35, FRONT, -90).shootUp(4).waitSeconds(5).intakeFlower(FLOWER_1[0], FLOWER_1[1], ASKED).build();
     }
 
@@ -51,7 +44,7 @@ public class FlowerCycleCapTest {
         return new RouteValidator(new FieldModel(), timing(cyclesPerPollen, maxCycles)).validate(route());
     }
 
-    /** Runs the robot-side script of a pick-up to its end with a critically damped heading loop and returns the POLLEN it counted. */
+    /** Runs the robot-side script of a pick-up in a simulated heading loop and returns the POLLEN it counted. */
     private static int pollenTakenByTheScript(FlowerPress press, int heldAtStart) {
         FlowerWiggleSequence seq = new FlowerWiggleSequence(press, heldAtStart, 0.0);
         double heading = press.start.heading;
@@ -73,11 +66,8 @@ public class FlowerCycleCapTest {
     }
 
     /**
-     * Situation: 2 cycles per POLLEN, a cap of 4 cycles, a pick-up of 3 POLLEN (it needs 6 cycles).
-     * Expected: the pick-up makes 4 cycles and delivers 2 POLLEN; the plan adds 2 POLLEN, not 3; and the script, run to its end, counts the same 2.
-     * Why: the plan used to add the 3 asked for while the script could only deliver 2, so the tip, capacity and shot counts after the pick-up
-     *     assumed a POLLEN the robot never took, and nothing said so.
-     * Negative twin: with a cap of 8 nothing is cut: 6 cycles, 3 POLLEN, in the plan and in the script.
+     * Situation: 2 cycles per POLLEN, cap 4, pick-up of 3 (needs 6).
+     * Expected: 4 cycles and 2 POLLEN in plan and script; with cap 8 nothing is cut (6 cycles, 3 POLLEN).
      */
     @Test
     public void thePlanCountsOnlyThePollenTheCyclesDeliverAndTheScriptAgrees() {
@@ -100,9 +90,7 @@ public class FlowerCycleCapTest {
 
     /**
      * Situation: the same two routes, validated.
-     * Expected: the capped one has exactly one finding about the pick-up, a WARN on the INTAKE step that says how many POLLEN it asks for, how many
-     *     it delivers and what limit would fix it; the uncapped one has none. The gallery sentence says the same.
-     * Why: a plan that quietly counts fewer POLLEN than the author wrote would be as confusing as one that counts too many.
+     * Expected: the capped one has one INTAKE WARN (asked, delivered, fix); the uncapped one has none.
      */
     @Test
     public void theValidatorSaysWhenTheCycleLimitCutsAPickUpShort() {
@@ -128,7 +116,7 @@ public class FlowerCycleCapTest {
 
     /**
      * Situation: the shipped numbers (1 cycle per POLLEN, a cap of 6).
-     * Expected: a pick-up of 4 POLLEN makes 4 cycles and delivers all 4, so nothing changes for the robot as it is today.
+     * Expected: a pick-up of 4 POLLEN makes 4 cycles and delivers all 4.
      */
     @Test
     public void theShippedNumbersNeverCutAPickUpShort() {

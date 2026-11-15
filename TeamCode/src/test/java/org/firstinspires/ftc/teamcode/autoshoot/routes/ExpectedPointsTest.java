@@ -12,36 +12,28 @@ import org.junit.Test;
 import java.util.Collections;
 
 /**
- * The "expected points" estimate: the points a route can claim ({@link RouteAnalysis#points()}) assume that every POLLEN lands, but real shooters land only
- * about 6 of 10 ({@code Auto.PLAN_SHOT_SUCCESS}). The estimate weighs each HIVE TIP by the exact binomial chance that enough POLLEN land and keeps LEAVE and PARK
- * in full.
- *
- * <p>How it works: no robot and no field, only the route analysis and arithmetic done by hand in the comments.
+ * Tests the expected points: each HIVE TIP counts with the chance that enough POLLEN land ({@code Auto.PLAN_SHOT_SUCCESS}).
+ * LEAVE and PARK count in full.
  */
 public class ExpectedPointsTest {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double P = BioBuzzConstants.Auto.PLAN_SHOT_SUCCESS;
     private static final double EPS = 1e-9;
 
-    // ---- the binomial arithmetic ----------------------------------------------------------------------------
-
-    /**
-     * Situation: at least 3 of 4 POLLEN must land, each with the chance 0.6.
-     * Expected: exactly 0.4752 = 4 x 0.6^3 x 0.4 + 0.6^4 = 0.3456 + 0.1296 (the first tip, about 47.5 percent).
-     */
+    /** Situation: at least 3 of 4 POLLEN must land, each with the chance 0.6. Expected: 0.4752 (about 47.5 percent), the first tip. */
     @Test
     public void threeOfFourAtSixTenthsIsFortySevenPointFivePercent() {
         assertEquals(0.4752, TipModel.chanceAtLeast(4, 3, 0.6), EPS);
     }
 
-    /** Situation: all 8 of 8 must land at 0.6. Expected: 0.6^8 = 0.01679616, about 1.7 percent: a second tip from one volley is not a plan. */
+    /** Situation: all 8 of 8 must land at 0.6. Expected: about 1.7 percent, so a second tip from one volley is not a plan. */
     @Test
     public void eightOfEightAtSixTenthsIsAboutTwoPercent() {
         assertEquals(0.01679616, TipModel.chanceAtLeast(8, 8, 0.6), EPS);
         assertEquals(0.0168, TipModel.chanceAtLeast(8, 8, 0.6), 5e-5);
     }
 
-    /** Situation: the figures of the benchmark research (3 of 4 at 0.56, 0.68, 0.80; 3 of 8 at 0.6; 8 of 9 at 0.68). Expected: the same percentages. */
+    /** Situation: figures from the benchmark research. Expected: the same percentages. */
     @Test
     public void theResearchedFiguresComeOutAsPublished() {
         assertEquals(0.407, TipModel.chanceAtLeast(4, 3, 0.56), 5e-4);
@@ -51,7 +43,10 @@ public class ExpectedPointsTest {
         assertEquals(0.163, TipModel.chanceAtLeast(9, 8, 0.68), 5e-4);
     }
 
-    /** Situation: the corners of the formula. Expected: needing nothing is certain, needing more than are fired is impossible, and 0 and 1 are certain either way. */
+    /**
+     * Situation: edge cases of the formula.
+     * Expected: needing nothing is certain, needing more than are fired is impossible, chance 0 or 1 is sure.
+     */
     @Test
     public void theCornersOfTheFormulaAreRight() {
         assertEquals(1.0, TipModel.chanceAtLeast(4, 0, 0.6), 0.0);
@@ -60,11 +55,10 @@ public class ExpectedPointsTest {
         assertEquals(0.0, TipModel.chanceAtLeast(3, 4, 0.99), 0.0);
         assertEquals(1.0, TipModel.chanceAtLeast(4, 4, 1.0), 0.0);
         assertEquals(0.0, TipModel.chanceAtLeast(4, 1, 0.0), 0.0);
-        // at least one of n: the opposite of "none land"
         assertEquals(1.0 - Math.pow(0.4, 5), TipModel.chanceAtLeast(5, 1, 0.6), EPS);
     }
 
-    /** Situation: every need from 0 to 6 of 6 shots at an unusual chance, compared with listing all 64 outcomes (which POLLEN land and which miss). Expected: the same. */
+    /** Situation: every need from 0 to 6 of 6 shots, compared with listing all 64 outcomes (which POLLEN land). Expected: the same. */
     @Test
     public void itAgreesWithListingEveryOutcome() {
         double p = 0.37;
@@ -85,16 +79,14 @@ public class ExpectedPointsTest {
         }
     }
 
-    // ---- the expected points of a route ---------------------------------------------------------------------------
-
-    /** Situation: the standard route: shoot the 4 pre-loads (the first tip needs 3), slide off the wall, leave through the left corridor and park. */
+    /** The standard route: shoot the 4 pre-loads (the first tip needs 3), leave through the left corridor and park. */
     private static RouteAnalysis standard() {
         return RouteAnalysisTest.corridorPark().build().analyze();
     }
 
     /**
-     * Situation: LEAVE 3 + PARK 5 and one tip that needs 3 of the 4 pre-loads.
-     * Expected: 8 + 20 x 0.4752 = 17.504 expected points, below the 28 the route can claim if every POLLEN lands.
+     * Situation: LEAVE 3 + PARK 5 and one tip needing 3 of the 4 pre-loads.
+     * Expected: 8 + 20 x 0.4752 = 17.504 points, below the 28 the route can claim.
      */
     @Test
     public void theStandardRouteExpectsLeaveAndParkInFullAndTheTipAtItsChance() {
@@ -107,7 +99,7 @@ public class ExpectedPointsTest {
         assertTrue(a.expectedPoints() < a.points());
     }
 
-    /** Situation: a route that shoots nothing. Expected: no tip is counted and the expectation is exactly its LEAVE and PARK. */
+    /** Situation: a route that shoots nothing. Expected: no tip counted; the estimate is exactly LEAVE plus PARK. */
     @Test
     public void aRouteWithoutATipExpectsExactlyItsLeaveAndPark() {
         RouteAnalysis a = AutoRoute.builder("no_tip").start(58, FRONT, -90).driveConstant(30, 14.8, -90).driveReverseTangent(30, 100)
@@ -120,9 +112,8 @@ public class ExpectedPointsTest {
     }
 
     /**
-     * Situation: two tips: 4 pre-loads at the UP cell (3 of 4), then 4 + 4 into the empty cell that comes up (8 of 8, because the cell holds no NECTAR).
-     * Expected: the second tip cannot happen without the first (the robot skips a volley at a cell that never came up), so its chance is 0.4752 x 0.6^8,
-     *     and the expected tips are 0.4752 + 0.4752 x 0.01679616.
+     * Situation: 3 of 4 at the UP cell, then 4 + 4 into the empty cell that comes up (needs 8).
+     * Expected: the second tip needs the first: 0.4752 x 0.6^8.
      */
     @Test
     public void aSecondTipCountsOnlyWhenTheFirstOneHappened() {
@@ -141,7 +132,10 @@ public class ExpectedPointsTest {
         assertTrue(a.expectedPointsText(), a.expectedPointsText().contains("tip 2 needs 8 of the 8"));
     }
 
-    /** Situation: 4 + 3 + 2 POLLEN into the empty cell. Expected: the 9th POLLEN is the spare, so the tip needs 8 of the 9 that were fired at that cell. */
+    /**
+     * Situation: 4 + 3 + 2 POLLEN into the empty cell.
+     * Expected: the 9th POLLEN is a spare, so the tip needs 8 of the 9 fired at that cell.
+     */
     @Test
     public void aSpareMakesTheSecondTipLikelierThanExactlyEight() {
         RouteAnalysis a = AutoRoute.builder("nine").start(35, FRONT, -90)
@@ -151,7 +145,10 @@ public class ExpectedPointsTest {
         assertTrue("9 tries beat exactly 8", nineTries > Math.pow(P, 8));
     }
 
-    /** Situation: the chance of each POLLEN is a parameter. Expected: at 1 every POLLEN lands and the estimate is the ceiling; at 0 only LEAVE and PARK are left. */
+    /**
+     * Situation: the chance of each POLLEN is a parameter.
+     * Expected: at 1 the estimate is the ceiling; at 0 only LEAVE and PARK are left.
+     */
     @Test
     public void theEstimateRunsFromTheCeilingDownToLeaveAndPark() {
         RouteAnalysis a = standard();
@@ -160,7 +157,7 @@ public class ExpectedPointsTest {
         assertTrue("a better shooter expects more", a.expectedPoints(0.8) > a.expectedPoints(0.6));
     }
 
-    /** Situation: a route that assumes the partner shoots the first tip and tips nothing itself. Expected: the partner's 20 points are not in the expectation. */
+    /** Situation: a route that assumes the partner shoots the first tip. Expected: the partner's 20 points are not in the expectation. */
     @Test
     public void thePartnersTipIsNeverPartOfTheExpectation() {
         for (AutoRoute r : PartnerTipRoutes.routes()) {
@@ -171,9 +168,7 @@ public class ExpectedPointsTest {
         }
     }
 
-    // ---- the words ---------------------------------------------------------------------------------------------------
-
-    /** Situation: the standard route. Expected: the sentence says it is an estimate, names the three of four and the 47.5 and 60 percent, and adds up. */
+    /** Situation: the standard route. Expected: the text says it is an estimate, quotes three of four, 47.5 and 60 percent, and adds up. */
     @Test
     public void theTextIsPlainWordsAndLabelledAsAnEstimate() {
         String t = standard().expectedPointsText();
@@ -188,7 +183,10 @@ public class ExpectedPointsTest {
         }
     }
 
-    /** Situation: the gallery page of the whole catalog. Expected: the summary table has the column and every route's section has the labelled line. */
+    /**
+     * Situation: the gallery page of the whole catalog.
+     * Expected: the summary table has the column and each route's section has the labelled line.
+     */
     @Test
     public void theGalleryShowsTheEstimateNextToTheCeilingForEveryRoute() {
         String html = RouteGallery.indexHtml(RouteCatalog.all());
@@ -203,11 +201,9 @@ public class ExpectedPointsTest {
         assertFalse("the ceiling line keeps its old text", html.contains("the most this route can score"));
     }
 
-    // ---- when the tip is complete ---------------------------------------------------------------------------------
-
     /**
-     * Situation: the standard route. Expected: the tip is planned complete {@code Auto.TIP_SETTLE_PLAN_SEC} after the tipping POLLEN LEFT the shooter, which is
-     *     one ball flight before it landed, and the text says whether that is before the buzzer or inside the 8 s transition (where it still counts as AUTO).
+     * Situation: the standard route. Expected: the tip completes {@code Auto.TIP_SETTLE_PLAN_SEC} after the tipping POLLEN leaves;
+     * the text says whether that is before the buzzer or inside the 8 s transition (still AUTO).
      */
     @Test
     public void aTipIsPlannedCompleteFiveAndAHalfSecondsAfterItsPollenLeaves() {
@@ -218,7 +214,7 @@ public class ExpectedPointsTest {
         assertEquals(left + BioBuzzConstants.Auto.TIP_SETTLE_PLAN_SEC, new TimingModel().tipCompleteAtSec(lands), EPS);
         assertTrue(a.lastTipCompleteText(), a.lastTipCompleteText().contains("before the 30.0 s buzzer"));
 
-        // a slower settle moves it past the buzzer but not past TELEOP at 38 s: it still counts as AUTO
+        // slower settle: past the buzzer but before TELEOP at 38 s, so it still counts as AUTO
         TimingModel.Params slow = new TimingModel.Params();
         slow.tipCompletePlanSec = BioBuzzConstants.Auto.AUTO_DURATION_SEC;
         RouteAnalysis late = RouteAnalysis.of(RouteAnalysisTest.corridorPark().build(), new org.firstinspires.ftc.teamcode.autoshoot.core.FieldModel(),

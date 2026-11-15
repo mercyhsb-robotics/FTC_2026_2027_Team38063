@@ -15,36 +15,22 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * The ANCHOR SHOT: the one place where the team saw the shot work. With the robot's FRONT pressed against the audience wall and in line
- * with the HIVE, the POLLEN passes through the center of the opening to slightly above it at about 1200 ticks per second.
- *
- * <p><b>The distance of that spot was NOT measured with a tape.</b> The model COMPUTES it from the field and the robot: the aim point of the
- * UP cell is 54.156 in from the audience wall (the official CAD), the center of rotation is the front extent (9.77 in) from the wall because the
- * FRONT edge touches it, and the ball leaves the robot 5.38 in behind the center of rotation (measured), so the ball exit is 9.77 + 5.38 = 15.15 in
- * from the wall and the range is 54.156 - 15.15 = 39.006 in. The shot-table row {39.0, 1200}, {@code AutoShoot.PREFERRED_RANGE_IN} and
- * {@code Shooter.TUNER_START_RANGE_IN} all follow that computed range: this test fails if somebody moves the ball exit (a new measurement) and
- * forgets to move them.
- *
- * <p>Because the range is computed, the guide (docs/START_HERE.md) and the Javadoc of the shot table both tell the team to check it: "re-measure the
- * distance from the ball exit to the cell opening center with a tape", and to check the row with the Shooter Tuner. This test makes sure both keep
- * saying so, and that neither calls the number "measured" or quotes the old 37.7 in.
- *
- * <p>Words used: <b>ball exit</b> is where the POLLEN leaves the shooter (5.38 in behind the center of rotation, 0.16 in right of the center line);
- * <b>aim point</b> is the center of the UP cell's opening; <b>range</b> is the horizontal distance between the two.
+ * The anchor shot: front against the audience wall, in line with the HIVE, the POLLEN scores at about 1200 ticks/s.
+ * Its range (39.0 in, ball exit to cell opening center) is computed, not taped; the shot table and range constants must follow it.
  */
 public class AnchorShotTest {
-    /** The wording the checklist and the constants must contain: the team checks the computed anchor distance with a tape. */
+    /** Wording the guide and the constants must contain: check the computed anchor distance with a tape. */
     private static final String REMEASURE = "re-measure the distance from the ball exit to the cell opening center with a tape";
 
     private final FieldModel field = new FieldModel();
     private final ShotTable table = ShotTable.fromConstants();
 
-    /** The audience cell of the red HIVE, the one that is UP at the start of the match. */
+    /** The audience cell of the red HIVE (the one UP at the start of the match). */
     private CellSpec cell() {
         return field.cell(Alliance.RED, Side.AUDIENCE);
     }
 
-    /** The robot with its front edge on the audience wall, its middle over the HIVE axis, facing the wall. */
+    /** Front edge on the audience wall, middle over the HIVE axis, facing the wall. */
     private Pose2 anchorPose() {
         return new Pose2(cell().axisX, Footprint.frontExtentIn(), -Math.PI / 2.0);
     }
@@ -55,7 +41,7 @@ public class AnchorShotTest {
                 cell.originX, cell.originY);
     }
 
-    /** The row of the shot table that is the anchor: the one nearest to the model's range. */
+    /** The shot-table row nearest the model's range. */
     private double[] anchorRow() {
         double[] best = null;
         for (double[] row : BioBuzzConstants.Shooter.SHOT_TABLE) {
@@ -67,12 +53,8 @@ public class AnchorShotTest {
     }
 
     /**
-     * Situation: the anchor situation (front on the wall, in line with the HIVE), worked out with the CAD field numbers and the measured ball exit.
-     * Expected: the ball exit is the front extent plus its distance behind the center of rotation from the wall, the range is the aim point minus
-     *     that (39.0 in), the aim is off by the sideways offset of the ball only (a fraction of a degree), and the shot table gives about 1200 ticks
-     *     per second there. The test prints the numbers.
-     * Why: it is the one place where the model meets what the team saw. If a field or robot number moves, the printed line shows by how much the
-     *     model's picture of the shot moved.
+     * Situation: anchor pose, field numbers and the measured ball exit.
+     * Expected: range = 39.0 in, aim off only by the ball's sideways offset, table gives about 1200 ticks/s.
      */
     @Test
     public void theModelsRangeForTheAnchorSpotFollowsFromTheFieldAndRobotNumbers() {
@@ -91,7 +73,7 @@ public class AnchorShotTest {
         assertEquals("the CAD aim point is 54.156 in from the wall", 54.156, cell.originY, 1e-6);
         assertEquals("range = aim point minus the exit distance (the ball is a hair off the axis: 0.16 in)", cell.originY - exitY, range, 0.01);
         assertEquals("the range the model works out for the anchor spot", 39.0, range, 0.05);
-        // the ball leaves a hair to one side of the robot's middle, so the shooter is off the HIVE axis by that much and no more
+        // The ball leaves slightly to one side of the middle, so the shooter is off the HIVE axis by that much only.
         double hair = Math.toDegrees(Math.atan2(Math.abs(BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN), range));
         assertEquals("off the HIVE axis only by the sideways offset of the ball", hair,
                 Math.abs(Math.toDegrees(ShotGeometry.azimuthOffAxis(pose, BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN,
@@ -104,11 +86,8 @@ public class AnchorShotTest {
     }
 
     /**
-     * Situation: the same robot pose worked out with the ball exit of the goBILDA drawing (the rear edge of the robot, 8.03 in behind the center of
-     *     rotation) and with the ball exit the team measured (5.38 in behind it).
-     * Expected: the measured exit is 2.65 in nearer the front of the robot, so for the same robot pose the ball is 2.65 in FARTHER from the HIVE.
-     * Why: it shows where the change of range comes from (the real shooter, not the field or the planner), and it is the number by which every
-     *     shooting pose of every route had to move closer to the HIVE.
+     * Situation: same pose with the drawing's ball exit (8.03 in behind the center of rotation) and the measured one (5.38 in behind).
+     * Expected: the measured exit is 2.65 in nearer the front, so the ball is 2.65 in farther from the HIVE.
      */
     @Test
     public void theMeasuredExitIsNearerTheFrontThanTheDrawingsAndThatMovesTheRange() {
@@ -120,9 +99,8 @@ public class AnchorShotTest {
     }
 
     /**
-     * Situation: the shot table, which carries the anchor row, and the two other numbers that name the anchor range.
-     * Expected: one row of the table is the model's range for the anchor spot (to a twentieth of an inch) at the speed the team saw, 1200 ticks per
-     *     second, and the planner's preferred range and the Shooter Tuner's start range are that same row's range.
+     * Situation: the shot table and the two anchor-range constants.
+     * Expected: one row is the model's range at 1200 ticks/s, and PREFERRED_RANGE_IN and TUNER_START_RANGE_IN equal its range.
      */
     @Test
     public void theAnchorRowOfTheShotTableFollowsTheModelsRange() {
@@ -134,10 +112,8 @@ public class AnchorShotTest {
     }
 
     /**
-     * Situation: the standoff band of the route validator, and the anchor spot.
-     * Expected: the spot is inside the band [SHOOT_STANDOFF_MIN_IN, SHOOT_STANDOFF_MAX_IN].
-     * Why: the wall limits how far the robot can stand from the HIVE, so the band must reach the one place where the team saw the shot work, or the
-     *     validator would reject the start of every route that shoots from it.
+     * Situation: the route validator's standoff band and the anchor spot.
+     * Expected: the spot is inside [SHOOT_STANDOFF_MIN_IN, SHOOT_STANDOFF_MAX_IN].
      */
     @Test
     public void theStandoffBandReachesTheAnchorSpot() {
@@ -146,10 +122,8 @@ public class AnchorShotTest {
     }
 
     /**
-     * Situation: the robot-day guide and the Javadoc of the shot table are read as text.
-     * Expected: both say "re-measure the distance from the ball exit to the cell opening center with a tape", and neither quotes the old 37.7 in.
-     * Why: the anchor distance is computed, never measured, so the team must be told to check it; a number that the guide still calls
-     *     "measured" (37.7 in) would send them to trust it.
+     * Situation: the guide and the shot-table Javadoc are read as text.
+     * Expected: both say the tape phrase; neither quotes the old 37.7 in.
      */
     @Test
     public void theChecklistAndTheConstantsTellTheTeamToCheckTheComputedAnchorWithATape() throws IOException {
@@ -163,8 +137,7 @@ public class AnchorShotTest {
 
     /**
      * Situation: the planner is asked, from the anchor pose, where to stand for the audience cell.
-     * Expected: it stays within 2.5 in of where it is and chooses a range within 1.5 in of the model's range for the spot, never a pose that puts
-     *     the front edge through the wall.
+     * Expected: it moves less than 2.5 in, picks a range within 1.5 in of the model's, and keeps the front edge out of the wall.
      */
     @Test
     public void theTeleOpPlannerKeepsTheAnchorSpotAsItsAnswerWithinTheWallClearance() {
@@ -176,9 +149,9 @@ public class AnchorShotTest {
         assertTrue("the front edge is not through the wall", Footprint.of(s.pose).bounds().minY >= -1e-9);
     }
 
-    // ---- reading the docs ------------------------------------------------------------------------------------------
+    // ---- reading the docs
 
-    /** A repo file as text: Gradle starts the tests in the TeamCode folder, an IDE may start in the repository root. */
+    /** A repo file as text (Gradle starts in TeamCode, an IDE may start in the repository root). */
     private static String read(String relativeToRepoRoot) throws IOException {
         File a = new File("../" + relativeToRepoRoot);
         File b = new File(relativeToRepoRoot);
@@ -189,7 +162,7 @@ public class AnchorShotTest {
         return new String(Files.readAllBytes(use.toPath()), StandardCharsets.UTF_8);
     }
 
-    /** The text with every run of whitespace, and the comment stars of a Javadoc, turned into single spaces, so a sentence that wraps still matches. */
+    /** Text with whitespace runs and Javadoc stars turned into single spaces, so a wrapped sentence still matches. */
     private static String flat(String text) {
         return text.replaceAll("(?m)^\\s*\\*", " ").replaceAll("\\s+", " ");
     }

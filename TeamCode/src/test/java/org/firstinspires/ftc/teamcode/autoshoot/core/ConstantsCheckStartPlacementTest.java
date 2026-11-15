@@ -8,8 +8,8 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * {@link ConstantsCheck#checkStartPlacementMargin}: how far off a hand-placed start may be (inches along the wall, degrees of heading). The shipped numbers
- * pass; a negative margin is an error; a margin so big that nothing a person could place would pass is a warning; a margin of exactly 0 is allowed.
+ * Tests {@link ConstantsCheck#checkStartPlacementMargin}: how far off a hand-placed start may be (in along the wall, degrees of heading).
+ * Shipped numbers pass; negative is an error; a huge margin is a warning; exactly 0 is allowed.
  */
 public class ConstantsCheckStartPlacementTest {
 
@@ -28,7 +28,7 @@ public class ConstantsCheckStartPlacementTest {
         assertTrue(none.errors.isEmpty() && none.warnings.isEmpty());
     }
 
-    /** Situation: a negative margin in either number, or not a number. Expected: an ERROR that names the constants. */
+    /** Situation: a negative margin in either number, or not a number. Expected: an ERROR naming the constants. */
     @Test
     public void aNegativeMarginIsAnError() {
         for (double[] m : new double[][] {{-1.0, 3.0}, {1.0, -3.0}, {Double.NaN, 3.0}}) {
@@ -38,7 +38,7 @@ public class ConstantsCheckStartPlacementTest {
         }
     }
 
-    /** Situation: a margin of 5 in, and one of 20 degrees. Expected: a warning (not an error): almost nothing would pass it. */
+    /** Situation: a margin of 5 in, and one of 20 degrees. Expected: a warning, not an error. */
     @Test
     public void aHugeMarginIsAWarning() {
         for (double[] m : new double[][] {{5.0, 3.0}, {1.0, 20.0}}) {
@@ -54,7 +54,7 @@ public class ConstantsCheckStartPlacementTest {
         return r;
     }
 
-    /** Situation: the shipped tolerance of the placement words (1 degree), none (0) and 10 degrees. Expected: accepted. */
+    /** Situation: the shipped placement-words tolerance (1 degree), none (0) and 10 degrees. Expected: accepted. */
     @Test
     public void theShippedToleranceOfThePlacementWordsIsAccepted() {
         assertTrue(words(BioBuzzConstants.Auto.PLACEMENT_ALIGNED_TOLERANCE_DEG).errors.isEmpty());
@@ -62,7 +62,10 @@ public class ConstantsCheckStartPlacementTest {
         assertTrue(words(10.0).errors.isEmpty());
     }
 
-    /** Situation: a negative tolerance, 45 degrees, and more. Expected: an ERROR that names the constant (a robot turned 40 degrees would be called straight). */
+    /**
+     * Situation: a negative tolerance, 45 degrees and more.
+     * Expected: an ERROR naming the constant (40 degrees would count as straight).
+     */
     @Test
     public void aToleranceThatCallsEveryHeadingStraightIsAnError() {
         for (double bad : new double[] {-1.0, 45.0, 60.0, Double.NaN}) {
@@ -84,7 +87,7 @@ public class ConstantsCheckStartPlacementTest {
         assertTrue(bands(BioBuzzConstants.Auto.RENDER_START_BAND_THICKNESS_IN, BioBuzzConstants.Auto.RENDER_START_BAND_OPACITY).errors.isEmpty());
     }
 
-    /** Situation: no thickness, a strip as thick as a robot, an invisible tint and a tint above 1. Expected: an ERROR that names the constant. */
+    /** Situation: no thickness, a strip as thick as a robot, an invisible tint, a tint above 1. Expected: an ERROR naming the constant. */
     @Test
     public void aStripThatCannotBeSeenOrCoversTheFieldIsAnError() {
         assertEquals(1, bands(0.0, 0.35).errors.size());

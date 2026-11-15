@@ -11,12 +11,8 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * The three shapes of the robot that {@link Footprint} makes: the whole perimeter, the chassis (the body without the front
- * {@code Robot.INTAKE_REACH_IN}) and the two flat intake wheel discs. The route validator needs them to let ONE wheel press
- * into a FLOWER while the body must stay out of its plate.
- *
- * <p>Words: the "pose point" is the point the robot spins about, the one a pose describes; "forward" and "left" are measured
- * from it along the robot's own axes.
+ * Tests the three {@link Footprint} shapes: the perimeter, the chassis (no {@code Robot.INTAKE_REACH_IN}) and the two intake wheel discs.
+ * The validator lets ONE wheel press into a FLOWER while the body stays out. Forward/left are measured from the pose (spin) point.
  */
 public class FootprintShapesTest {
     private static final double EPS = 1e-9;
@@ -43,7 +39,7 @@ public class FootprintShapesTest {
         return e;
     }
 
-    // ---- the one place that knows how the perimeter sits around the pose point ---------------------------------
+    // ---- Perimeter ----
 
     @Test
     public void thePerimeterIsBuiltFromTheFourExtentsAndTheExtentsAddUpToTheRobotSize() {
@@ -52,7 +48,7 @@ public class FootprintShapesTest {
         assertEquals(Footprint.frontExtentIn(), e[1], 1e-9);
         assertEquals(-Footprint.rightExtentIn(), e[2], 1e-9);
         assertEquals(Footprint.leftExtentIn(), e[3], 1e-9);
-        // front + rear is the robot's length and left + right its width, whatever the pose point
+        // Front + rear is the robot's length and left + right its width, whatever the pose point.
         assertEquals(BioBuzzConstants.Robot.LENGTH_IN, Footprint.frontExtentIn() + Footprint.rearExtentIn(), EPS);
         assertEquals(BioBuzzConstants.Robot.WIDTH_IN, Footprint.leftExtentIn() + Footprint.rightExtentIn(), EPS);
     }
@@ -65,8 +61,7 @@ public class FootprintShapesTest {
             far = Math.max(far, Footprint.of(p).corner(i).distanceTo(new Point2(p.x, p.y)));
         }
         assertEquals(far, Footprint.circumscribedRadiusIn(), 1e-9);
-        // the position is NOT the middle of the robot: the farthest corner is a FRONT one, hypot(front, side) = 13.16 in, not the
-        // 12.52 in of a rectangle of the same size centered on the position
+        // The pose point is NOT the middle: the farthest corner is a FRONT one, hypot(front, side) = 13.16 in (centered: 12.52 in).
         double side = Math.max(Footprint.leftExtentIn(), Footprint.rightExtentIn());
         assertTrue("the front is the long end", Footprint.frontExtentIn() > Footprint.rearExtentIn());
         assertEquals(Math.hypot(Footprint.frontExtentIn(), side), far, 1e-9);
@@ -79,7 +74,7 @@ public class FootprintShapesTest {
         }
     }
 
-    // ---- the chassis ---------------------------------------------------------------------------------------
+    // ---- Chassis ----
 
     @Test
     public void theChassisIsThePerimeterWithTheFrontReachCutOff() {
@@ -89,15 +84,15 @@ public class FootprintShapesTest {
         assertEquals("back edge unchanged", whole[0], body[0], 1e-9);
         assertEquals("left edge unchanged", whole[3], body[3], 1e-9);
         assertEquals("right edge unchanged", whole[2], body[2], 1e-9);
-        // an explicit reach moves only the front edge
+        // An explicit reach moves only the front edge.
         assertEquals(whole[1] - 5.0, extents(Footprint.chassis(Pose2.ofDegrees(30, 40, 25), 5.0))[1], 1e-9);
     }
 
-    // ---- the two wheel discs ----------------------------------------------------------------------------------
+    // ---- Wheel discs ----
 
     @Test
     public void theLeftWheelDiscIsASquareAtTheFrontLeftAndTheRightOneIsItsMirrorImage() {
-        Pose2 p = Pose2.ofDegrees(30, 40, 0);   // facing +x: forward = +x, left = +y
+        Pose2 p = Pose2.ofDegrees(30, 40, 0); // facing +x: forward = +x, left = +y
         double[] left = extents(Footprint.wheelDisc(p, IntakeWheel.LEFT));
         assertEquals(Footprint.frontExtentIn() - DIAMETER, left[0], 1e-9);
         assertEquals("front edge on the perimeter front", Footprint.frontExtentIn(), left[1], 1e-9);
@@ -108,7 +103,7 @@ public class FootprintShapesTest {
         assertEquals(left[1], right[1], 1e-9);
         assertEquals(-left[3], right[2], 1e-9);
         assertEquals(-left[2], right[3], 1e-9);
-        // in field terms at heading 0 the left wheel is on the +y side
+        // In field terms at heading 0 the left wheel is on the +y side.
         Point2 c = Footprint.wheelCenter(p, IntakeWheel.LEFT);
         assertEquals(30 + Footprint.frontExtentIn() - DIAMETER / 2.0, c.x, 1e-9);
         assertEquals(40 + OFFSET, c.y, 1e-9);
@@ -117,7 +112,7 @@ public class FootprintShapesTest {
 
     @Test
     public void theTwoDiscsAreTwelvePointTwoInchesApartAndFitInsideThePerimeterAtEveryHeading() {
-        // a gap of 12.2 - 2.8 = 9.4 in between the discs, as on the drawing (9.45 in)
+        // The disc centers are 12.2 in apart; minus the 2.8 in wheel width, the gap between the discs is 9.4 in.
         Footprint a = Footprint.wheelDisc(Pose2.ofDegrees(0, 0, 0), IntakeWheel.LEFT);
         Footprint b = Footprint.wheelDisc(Pose2.ofDegrees(0, 0, 0), IntakeWheel.RIGHT);
         assertEquals(2.0 * OFFSET, Footprint.wheelCenter(a.pose(), IntakeWheel.LEFT).distanceTo(Footprint.wheelCenter(b.pose(), IntakeWheel.RIGHT)), 1e-9);
@@ -131,7 +126,7 @@ public class FootprintShapesTest {
                     assertTrue("inside front/rear", c[0] <= Footprint.frontExtentIn() + EPS && c[0] >= -Footprint.rearExtentIn() - EPS);
                     assertTrue("inside left/right", c[1] <= Footprint.leftExtentIn() + EPS && c[1] >= -Footprint.rightExtentIn() - EPS);
                 }
-                // and a pose that fits the whole perimeter in a box fits the disc too
+                // A pose that fits the whole perimeter in a box fits the disc too.
                 Rect box = whole.bounds();
                 assertTrue("the disc is inside the perimeter's bounding box", disc.insideRect(box, EPS));
             }
@@ -144,7 +139,7 @@ public class FootprintShapesTest {
         double chassisFront = extents(Footprint.chassis(p))[1];
         double wheelFront = extents(Footprint.wheelDisc(p, IntakeWheel.LEFT))[1];
         assertEquals(REACH, wheelFront - chassisFront, 1e-9);
-        // and only the wheels: the middle of the front edge of the perimeter is NOT a wheel (nothing is there, the gap is 9.4 in)
+        // Only the wheels stick out: the middle of the front edge is NOT a wheel (the gap there is 9.4 in).
         Rect middleOfTheFront = new Rect(Footprint.frontExtentIn() - 1.0, Footprint.frontExtentIn(), -1.0, 1.0);
         Pose2 origin = Pose2.ofDegrees(0, 0, 0);
         assertFalse(Footprint.wheelDisc(origin, IntakeWheel.LEFT).overlaps(middleOfTheFront));
@@ -152,12 +147,11 @@ public class FootprintShapesTest {
         assertTrue("but the chassis frame is there, just behind", Footprint.of(origin).overlaps(middleOfTheFront));
     }
 
-    // ---- distances from a shape that is not centered on the pose point ---------------------------------------
+    // ---- Off-center shapes ----
 
     @Test
     public void aWheelDiscMeasuresItsOwnGapToAWallNotThePerimetersGap() {
-        // robot facing the audience wall (y = 0, the wall is the strip y < 0), center 20 in from it. The perimeter front
-        // is 20 - front from the wall; the wheel tip is at the same place; the chassis front is REACH farther.
+        // Facing the wall (y < 0), center 20 in away: perimeter front and wheel tip are 20 - front out; chassis front is REACH farther.
         Rect wall = new Rect(-50, 200, -10, 0);
         Pose2 p = Pose2.ofDegrees(70, 20, -90);
         double front = 20.0 - Footprint.frontExtentIn();
@@ -168,8 +162,7 @@ public class FootprintShapesTest {
 
     @Test
     public void theSignedGapOfAnOffCenterShapeIsTheTrueDistanceWhenApartAndTheDepthWhenOverlapping() {
-        // brute force: the distance between two convex shapes that do not overlap is the smallest distance from a point of
-        // one outline to the other shape; check it on random poses for the discs, whose center is far from the pose point
+        // Brute force on random poses for the discs: the smallest distance from a point of one outline to the other shape.
         Random rnd = new Random(42);
         int apart = 0;
         int overlapping = 0;
@@ -177,7 +170,7 @@ public class FootprintShapesTest {
             Pose2 p = new Pose2(50 + rnd.nextGaussian() * 15, 50 + rnd.nextGaussian() * 15, rnd.nextDouble() * 6.2 - 3.1);
             IntakeWheel w = rnd.nextBoolean() ? IntakeWheel.LEFT : IntakeWheel.RIGHT;
             Footprint disc = Footprint.wheelDisc(p, w);
-            Point2 wc = Footprint.wheelCenter(p, w);       // boxes are dropped around the wheel so both cases are common
+            Point2 wc = Footprint.wheelCenter(p, w); // boxes near the wheel, so both cases are common
             Rect box = Rect.centered(wc.x + rnd.nextGaussian() * 4, wc.y + rnd.nextGaussian() * 4, 1 + rnd.nextDouble() * 12, 1 + rnd.nextDouble() * 12);
             double gap = disc.signedGap(box);
             if (disc.overlaps(box)) {
@@ -208,11 +201,11 @@ public class FootprintShapesTest {
 
     @Test
     public void aDiscThatPressesIntoAPlateOverlapsItButTheChassisBehindItDoesNot() {
-        // the FLOWER situation in miniature: a 4.75 in deep slab along the wall x = 0, robot facing the wall (heading 180)
+        // The FLOWER in miniature: a 4.75 in deep slab along the wall x = 0, robot facing the wall (heading 180).
         Rect plate = new Rect(0, 4.75, 40, 46);
-        double chassisFrontX = 4.75 + 0.5;                       // the chassis stops 0.5 in off the slab
+        double chassisFrontX = 4.75 + 0.5; // the chassis stops 0.5 in off the slab
         double centerX = chassisFrontX + (Footprint.frontExtentIn() - REACH);
-        Pose2 p = Pose2.ofDegrees(centerX, 43 + OFFSET, 180);    // the left wheel is 43 + OFFSET - OFFSET = 43 along the wall
+        Pose2 p = Pose2.ofDegrees(centerX, 43 + OFFSET, 180); // the left wheel is 43 along the wall
         assertTrue("the left wheel reaches into the slab", Footprint.wheelDisc(p, IntakeWheel.LEFT).overlaps(plate));
         assertFalse("the right wheel is 12.2 in away along the wall, nowhere near it", Footprint.wheelDisc(p, IntakeWheel.RIGHT).overlaps(plate));
         assertFalse("the chassis stays off it", Footprint.chassis(p, REACH).overlaps(plate));

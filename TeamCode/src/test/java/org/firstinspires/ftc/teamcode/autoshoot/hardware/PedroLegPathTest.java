@@ -18,10 +18,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.DrivePath;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.Step;
 
 /**
- * The claim behind "what the route checker swept is what the robot drives": the Pedro path that {@code PedroDrive.followLeg} builds from a
- * {@link DrivePath} has, at every point of the leg, the same place and the same heading as the DrivePath. Pedro's path classes are plain Java, so
- * this runs on a PC with no robot. It catches a heading mode that is mapped to the wrong interpolator (a reverse tangent that faces forward), a
- * curve whose control points are used in the wrong order, and a back-facing leg that faces front.
+ * Checks that the Pedro path {@code PedroDrive.followLeg} builds from a {@link DrivePath} matches it (place, heading) at every point,
+ * so the route checker tests what the robot drives. Catches a wrong heading interpolator, mixed-up control points, a back leg facing front.
  */
 public class PedroLegPathTest {
     private static final double POSITION_TOL_IN = 0.05;
@@ -36,7 +34,7 @@ public class PedroLegPathTest {
         return AutoRoute.builder("t").start(30, 30, 0);
     }
 
-    /** Checks the Pedro path of {@code leg} against the leg at {@code samples} points along it (not the very ends, where a tangent is not defined). */
+    /** Compares the Pedro path with the leg at {@code samples} points (not at the ends, where a tangent is not defined). */
     private static void assertSame(String what, DrivePath leg, int samples) {
         Path path = PedroDrive.legPath(leg);
         for (int i = 1; i < samples; i++) {

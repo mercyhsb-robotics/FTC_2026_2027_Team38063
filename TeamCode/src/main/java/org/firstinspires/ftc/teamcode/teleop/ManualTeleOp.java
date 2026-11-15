@@ -16,38 +16,8 @@ import org.firstinspires.ftc.teamcode.mechanisms.launcher.Launcher;
 import org.firstinspires.ftc.teamcode.mechanisms.mecanumdrive.MecanumDrive;
 
 /**
- * "Manual TeleOp": the simple driver-controlled OpMode for competition. The driver aims and shoots by hand. Nothing
- * automatic runs: no odometry, no camera, no auto-shoot. It needs only the drive motors, the shooter, the intake and
- * the Control Hub, so there is very little that can go wrong.
- *
- * <p><b>Controls (Xbox-style gamepad 1; gamepad 2 can press the shooter, intake, reverse and speed buttons too).</b>
- * <ul>
- *   <li><b>Left stick:</b> drive forward / back and slide left / right. <b>Right stick (left / right):</b> turn. This is
- *       <b>field-centric</b> drive by default: stick up always drives the robot AWAY FROM YOU, however the robot is turned, and
- *       stick right always drives it to YOUR right. <b>Y</b> switches to robot-centric drive and back (the screen says which).
- *       <b>View (hold half a second)</b> says "the robot faces forward right now" (it zeroes the heading): do it at the start of the match.</li>
- *   <li><b>Right trigger (hold): SHOOT.</b> The flywheel spins up and the feeder pushes POLLEN in once it is fast
- *       enough, both from this one button. <b>Let go and the flywheel brakes to a stop at once.</b></li>
- *   <li><b>Left trigger (hold): INTAKE.</b> The roller and both corner servos pull POLLEN in.</li>
- *   <li><b>Left bumper (hold): SLOW MODE.</b> Driving and turning at about a third of the speed, for careful aiming.</li>
- *   <li><b>D-pad up / down:</b> shooting speed a little faster / slower (shown on the screen). <b>D-pad left:</b> back to
- *       the normal speed.</li>
- *   <li><b>Reverse buttons (hold), one for each mechanism:</b> <b>right bumper</b> = indexer (feeder) slowly backward,
- *       <b>B</b> = shooter flywheel slowly backward (both clear a jam), <b>A</b> = intake roller backward,
- *       <b>X</b> = the two corner servos (the 'feelers') backward (these push a POLLEN out). Any combination works.</li>
- * </ul>
- * Priority: clearing a jam beats shooting, and shooting beats intaking.
- *
- * <p>Pick "Manual TeleOp" (group "0 Competition") in the Driver Station TeleOp list, press INIT, then PLAY. The
- * buttons and numbers are in {@code BioBuzzConstants} (groups {@code Controls}, {@code Manual} and {@code Shooter}).
- * The robot drives with the simple "legacy" mecanum drive ({@link MecanumDrive}), which needs no position tracking.
- * The OpMode "BioBuzzRobot" is the one with automatic shooting and parking.
- *
- * <p>At INIT it refuses to start only if a setting THIS OpMode uses is wrong (the manual controls: see
- * {@code ConstantsCheck.runManual}). Problems in settings it does not use (the camera, the field, the routes) are shown on
- * the screen, but do not stop it.
- *
- * <p>This class is wiring only: the shooter and intake rules are in {@link ManualMechanisms}.
+ * "Manual TeleOp": simple competition OpMode. The driver aims and shoots by hand (no odometry, camera or auto-shoot). Field-centric drive.
+ * Left stick drives, right stick turns, right trigger = SHOOT, left trigger = INTAKE. All buttons: {@code BioBuzzConstants.Controls}.
  */
 @TeleOp(name = "Manual TeleOp", group = "0 Competition")
 public class ManualTeleOp extends OpMode {
@@ -57,28 +27,28 @@ public class ManualTeleOp extends OpMode {
     private CRServo servoLeft;
     private CRServo servoRight;
     private ManualMechanisms mechanisms;
-    // The whole constants check, only for showing warnings, placeholders and other problems at INIT.
+    // Whole constants check, shown on the screen at INIT only.
     private ConstantsCheck.Report fullReport;
 
-    // The flywheel speed used for shooting, in ticks per second. Starts at the normal speed; D-pad up / down change it.
+    // Flywheel shooting speed (ticks/s); D-pad up/down change it.
     private double shootTps = BioBuzzConstants.Shooter.MANUAL_TARGET_TPS;
-    // True = field-centric drive (the sticks mean field directions), false = robot-centric. The mode button switches it.
+    // True = field-centric drive, false = robot-centric.
     private boolean fieldCentric = BioBuzzConstants.Manual.FIELD_CENTRIC_START;
-    // The robot's heading from the gyroscope, radians, read once per loop (for the drive and the screen).
+    // Gyro heading (rad), read once per loop.
     private double headingRad;
-    // The pitch and roll from the same IMU read (radians): they must stay near zero on a level floor, which proves the hub mounting settings.
+    // Pitch and roll (rad) from the same IMU read; near zero on a level floor.
     private double pitchRad;
     private double rollRad;
-    // False if the IMU did not start: then field-centric drive is OFF (the heading would read 0 forever) and the screen says so.
+    // False if the IMU did not start: field-centric drive is off and the screen says so.
     private boolean imuOk = true;
-    // The last heading read that worked, and how many reads failed (a failed read keeps the last good heading instead of crashing the OpMode).
+    // Last good heading, and the count of failed reads (a failed read keeps the last good heading).
     private double lastGoodHeadingRad;
     private int imuReadFailures;
-    // Time (getRuntime clock, seconds) when the heading reset button started being held; NaN = not held. And whether it already fired for this hold.
+    // getRuntime time (s) when the heading reset button was first held; NaN = not held. Done = fired for this hold.
     private double headingResetHeldSince = Double.NaN;
     private boolean headingResetDone;
     private final Press modeOn1 = new Press();
-    // One of these per button and per gamepad, so a press on either gamepad counts once, even if the other gamepad holds the same button.
+    // One per button and gamepad, so a press counts once.
     private final Press fasterOn1 = new Press();
     private final Press fasterOn2 = new Press();
     private final Press slowerOn1 = new Press();
@@ -86,7 +56,7 @@ public class ManualTeleOp extends OpMode {
     private final Press normalOn1 = new Press();
     private final Press normalOn2 = new Press();
 
-    /** Remembers whether a button was down on the previous loop, so a press is acted on once and not on every loop it is held. */
+    /** Remembers if a button was down on the previous loop, so a press counts once. */
     private static final class Press {
         private boolean previous;
 
@@ -98,17 +68,17 @@ public class ManualTeleOp extends OpMode {
         }
     }
 
-    /** Runs once at INIT: checks the constants and finds the hardware. */
+    /** INIT: checks the constants and finds the hardware. */
     @Override
     public void init() {
-        // Refuse a wrong manual-control setting here, with a message that names it, instead of failing in the middle of a match.
+        // Fail early with a message that names the wrong setting.
         ConstantsCheck.Report manual = ConstantsCheck.runManual();
         if (!manual.ok()) {
             throw new IllegalStateException("The manual-control settings in BioBuzzConstants have errors: " + manual.errors);
         }
-        // The rest of the constants are checked for the screen only (they belong to the camera, field and route features).
+        // The other constants are checked for the screen only.
         fullReport = ConstantsCheck.run();
-        // Bulk caching: the hub sends all its readings in one batch instead of one slow request per reading.
+        // Bulk caching: the hub sends all readings in one batch.
         for (LynxModule hub : hardwareMap.getAll(LynxModule.class)) {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
         }
@@ -119,7 +89,7 @@ public class ManualTeleOp extends OpMode {
         servoLeft = hardwareMap.get(CRServo.class, BioBuzzConstants.Hardware.LEFT_INTAKE_SERVO);
         servoRight = hardwareMap.get(CRServo.class, BioBuzzConstants.Hardware.RIGHT_INTAKE_SERVO);
         mechanisms = new ManualMechanisms(launcher, intake, servoLeft, servoRight);
-        // The drive is kept in a local variable until init() has worked, so stop() never meets a half-built drive.
+        // Kept local until init() works, so stop() never meets a half-built drive.
         MecanumDrive legacyDrive = new MecanumDrive();
         legacyDrive.init(hardwareMap);
         drive = legacyDrive;
@@ -129,7 +99,7 @@ public class ManualTeleOp extends OpMode {
         }
     }
 
-    /** Runs while waiting for PLAY: shows the checks and the buttons so nobody has to remember them. */
+    /** While waiting for PLAY: shows the checks and the buttons. */
     @Override
     public void init_loop() {
         telemetry.addLine("Manual TeleOp ready. Press PLAY.");
@@ -140,14 +110,14 @@ public class ManualTeleOp extends OpMode {
             telemetry.addData("Other constants problems (not used by this OpMode)", fullReport.errors);
         }
         telemetry.addData("Placeholders still to measure", fullReport.placeholders.size() + ": " + fullReport.placeholders);
-        // The driver can already say "forward" before PLAY: hold the heading reset button while the robot faces away from you.
+        // Before PLAY: hold the heading reset button while the robot faces forward.
         readOrientation();
         handleHeadingReset();
         showOrientation();
         showButtons();
     }
 
-    /** Runs once at PLAY: a button that is already held now does not count as a press until it has been let go. */
+    /** PLAY: a button already held now does not count as a press until it is let go. */
     @Override
     public void start() {
         modeOn1.pressed(GamepadButtons.pressed(gamepad1, BioBuzzConstants.Manual.DRIVE_MODE_BUTTON));
@@ -159,16 +129,14 @@ public class ManualTeleOp extends OpMode {
         normalOn2.pressed(GamepadButtons.pressed(gamepad2, BioBuzzConstants.Manual.SPEED_RESET_BUTTON));
     }
 
-    /** Runs over and over after PLAY: read the sticks and buttons, drive, shoot. */
+    /** After PLAY, many times a second: read the sticks and buttons, drive, shoot. */
     @Override
     public void loop() {
-        // Slow mode: hold the slow button and every stick request is scaled down for careful aiming.
         boolean slow = pressedAny(BioBuzzConstants.Manual.SLOW_MODE_BUTTON);
         double scale = slow ? BioBuzzConstants.Manual.SLOW_MODE_SCALE : 1.0;
         readOrientation();
         handleHeadingReset();
-        // The mode button switches between field-centric and robot-centric drive. One buzz = field-centric, two blips = robot-centric, so the
-        // driver can feel which one is on. Without a working IMU only robot-centric drive is allowed.
+        // Mode button: field-centric or robot-centric. One buzz = field-centric, two blips = robot-centric. No IMU = robot-centric only.
         if (modeOn1.pressed(GamepadButtons.pressed(gamepad1, BioBuzzConstants.Manual.DRIVE_MODE_BUTTON))) {
             if (!imuOk) {
                 gamepad1.rumble(BioBuzzConstants.Controls.RUMBLE_FAULT_MS);          // refused: no IMU
@@ -182,10 +150,9 @@ public class ManualTeleOp extends OpMode {
             }
         }
         if (fieldCentric) {
-            // Field-centric: the sticks mean directions on the field (the sign handling is tested in MecanumDriveFieldCentricTest).
+            // The sticks mean field directions (see MecanumDriveFieldCentricTest).
             drive.driveFieldCentricFromSticks(gamepad1.left_stick_x, gamepad1.left_stick_y, gamepad1.right_stick_x, scale, headingRad);
         } else {
-            // Robot-centric: the sticks mean directions of the robot.
             drive.driveRobotCentricFromSticks(gamepad1.left_stick_x, gamepad1.left_stick_y, gamepad1.right_stick_x, scale);
         }
 
@@ -208,13 +175,13 @@ public class ManualTeleOp extends OpMode {
             shootTps = BioBuzzConstants.Shooter.MANUAL_TARGET_TPS;
         }
 
-        // The shooter and the intake (see ManualMechanisms for the rules).
+        // Shooter and intake (rules in ManualMechanisms).
         mechanisms.update(gamepad1, gamepad2, shootTps);
 
         report(slow);
     }
 
-    /** Runs once at STOP: everything off, the flywheel brakes. */
+    /** STOP: everything off, the flywheel brakes. */
     @Override
     public void stop() {
         if (mechanisms != null) {
@@ -226,8 +193,8 @@ public class ManualTeleOp extends OpMode {
     }
 
     /**
-     * Hold the heading reset button for Manual.HEADING_RESET_HOLD_SEC while the robot faces the way "forward" should be, and the gyroscope
-     * heading becomes zero. It fires once per hold, and the gamepad blips twice to confirm.
+     * Hold the heading reset button ({@code Manual.HEADING_RESET_HOLD_SEC}) while the robot faces forward to zero the heading.
+     * Two blips confirm.
      */
     private void handleHeadingReset() {
         if (!imuOk) {
@@ -250,10 +217,7 @@ public class ManualTeleOp extends OpMode {
         }
     }
 
-    /**
-     * Reads the heading, pitch and roll from the IMU once. A read that fails keeps the last good heading (and is counted), so a hub hiccup
-     * cannot crash the OpMode in the middle of a match.
-     */
+    /** Reads heading, pitch and roll (rad) from the IMU. A failed read keeps the last good heading. */
     private void readOrientation() {
         try {
             double[] o = drive.orientationRad();
@@ -267,7 +231,7 @@ public class ManualTeleOp extends OpMode {
         }
     }
 
-    /** The heading, pitch and roll lines, and the IMU warnings. */
+    /** Shows the heading, pitch and roll lines and the IMU warnings. */
     private void showOrientation() {
         telemetry.addData("Heading / pitch / roll (deg)", String.format("%.0f / %.0f / %.0f   (turning left makes the heading bigger)",
                 Math.toDegrees(headingRad), Math.toDegrees(pitchRad), Math.toDegrees(rollRad)));
@@ -279,12 +243,11 @@ public class ManualTeleOp extends OpMode {
         }
     }
 
-    // True if the button is held on either gamepad.
     private boolean pressedAny(Button b) {
         return GamepadButtons.pressed(gamepad1, b) || GamepadButtons.pressed(gamepad2, b);
     }
 
-    /** The Driver Station screen while driving: what the shooter is doing and how fast it will shoot. */
+    /** The Driver Station screen while driving: shooter state and shooting speed. */
     private void report(boolean slow) {
         String doing;
         if (mechanisms.unjammingIndexer() || mechanisms.unjammingShooter()) {
@@ -308,7 +271,7 @@ public class ManualTeleOp extends OpMode {
         showButtons();
     }
 
-    // The button names come from the settings, so this text is right even if a button is changed in BioBuzzConstants.
+    // Button names come from the settings, so the text stays right if a button is changed.
     private void showButtons() {
         telemetry.addLine("RIGHT TRIGGER (hold) = SHOOT   LEFT TRIGGER (hold) = INTAKE   "
                 + RobotCheckText.button(BioBuzzConstants.Manual.SLOW_MODE_BUTTON) + " (hold) = slow drive");

@@ -9,27 +9,16 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * Pins the field model's AprilTag cluster geometry to the centers measured in the official field CAD (field_cad.md section 5.2, all 16
- * tags, both HIVE states), and to the mechanics that produce them: a tip turns a cell exactly 60 degrees about the pivot axle, the
- * cell's base, opening and sticker are tilted 30 degrees, and the cluster origin (the aim point) lies where the SDK database puts it
- * relative to the tag row.
- *
- * <p>How it works: no robot. The table below is the CAD's tag-center table in the wall-corner frame (x, then y and height z for the state
- * at the start of the match, then y and z after one tip). For every tag the model must reproduce the centers to 0.02 in. The CAD
- * itself is symmetric between the alliances to 0.017 in (the HIVE parts are not placed exactly half a turn apart), so 0.02 in is the
- * tightest tolerance that is not tighter than the source.
- *
- * <p>Words used: <b>state A</b> is the match-start state (the red audience cell and the blue rear cell are UP), <b>state B</b> is after
- * one tip of that HIVE; <b>tag row</b> is the line of the four tag centers on a sticker; <b>UP row</b> and <b>DOWN row</b> are the
- * rows of a cell that is up or down.
+ * Checks the AprilTag centers of the field model (all 16 tags, both HIVE states) against the field CAD, and the tip and tilt geometry.
+ * State A is the match start (red audience cell and blue rear cell UP); state B is after one tip.
  */
 public class CadTagCentersTest {
-    /** The CAD's own alliance symmetry error is 0.017 in, so nothing tighter than this can be asked of any number copied from it. */
+    /** Tolerance for numbers copied from the CAD, in; the CAD itself is only symmetric to 0.017 in. */
     private static final double CAD_TOLERANCE_IN = 0.02;
-    /** The mechanics (the 60 degree turn, the 30 degree tilt) are exact; the constants are rounded to three decimals. */
+    /** Tolerance for the exact mechanics (60 degree turn, 30 degree tilt), in; the constants are rounded to three decimals. */
     private static final double ROUNDING_IN = 0.002;
 
-    /** {tag ID, x, y in state A, z in state A, y in state B, z in state B}: field_cad_tags.csv, W-frame columns. */
+    /** {tag ID, x, y in A, z in A, y in B, z in B}, in inches, wall-corner frame, from field_cad_tags.csv. */
     private static final double[][] CAD_TAGS = {
             {30, 64.432, 82.285, 35.522, 83.778, 49.791},
             {31, 60.682, 82.285, 35.522, 83.778, 49.791},
@@ -50,7 +39,7 @@ public class CadTagCentersTest {
 
     private final FieldModel field = new FieldModel();
 
-    /** The model's center of tag {@code id} as {x, y, z} in the match-start state (A) or after one tip (B). */
+    /** The model's center {x, y, z} of tag {@code id} in state A (match start) or B (after one tip), in. */
     private double[] modelCenter(int id, boolean stateA) {
         CellSpec cell = field.cellForTag(id);
         assertNotNull("tag " + id + " belongs to a cell", cell);
@@ -59,12 +48,7 @@ public class CadTagCentersTest {
         return new double[] {cell.tagFieldX(cell.tagIndex(id)), up ? cell.tagRowY : cell.downTagRowY, up ? cell.tagRowZ : cell.downTagRowZ};
     }
 
-    /**
-     * Situation: all 16 tags in both HIVE states.
-     * Expected: the model's x, y and height of every tag center are within 0.02 in of the CAD table.
-     * Why: ClusterAnalyzer turns the camera's tag positions into a range and an implied robot position with these numbers, and tells UP
-     *     from DOWN by the row's height.
-     */
+    /** Situation: all 16 tags in both HIVE states. Expected: the model's x, y and z match the CAD table within 0.02 in. */
     @Test
     public void everyTagCenterMatchesTheCadInBothStates() {
         assertEquals(16, CAD_TAGS.length);
@@ -82,10 +66,8 @@ public class CadTagCentersTest {
     }
 
     /**
-     * Situation: a tag center that is wrong by a tenth of an inch, as it would be if a row height were copied from the OLD report
-     *     (UP row 49.85, DOWN row 35.58 against the CAD's 49.791 and 35.522, aim point 58.31 against 58.254).
-     * Expected: the comparison above would notice: the old numbers are off by more than the 0.02 in tolerance (0.059, 0.058 and 0.056 in).
-     * Why: it shows the pin is tight enough to catch the very numbers this step replaced.
+     * Situation: the OLD report's row heights and aim point (49.85, 35.58, 58.31 in).
+     * Expected: each is off by more than the 0.02 in tolerance.
      */
     @Test
     public void theOldReportsRowHeightsWouldNotPassThePin() {
@@ -97,25 +79,24 @@ public class CadTagCentersTest {
     }
 
     /**
-     * Situation: the DOWN row computed from the UP row by turning it 60 degrees about the pivot axle (y = the field center, height 43.95 in).
-     * Expected: it is the DOWN row of the model (11.611 in out, 35.522 in up) for the audience cell and, mirrored, for the rear cell.
-     * Why: this is the mechanics of a tip. If either row were mistyped, the rotation would no longer give the other.
+     * Situation: the UP row turned 60 degrees about the pivot axle (height 43.95 in).
+     * Expected: it lands on the DOWN row (11.611 in out, 35.522 in up); the rear cell mirrors it.
      */
     @Test
     public void aTipTurnsTheUpRowIntoTheDownRowAboutThePivotAxle() {
         double tip = Math.toRadians(BioBuzzConstants.Field.HIVE_TIP_ANGLE_DEG);
         assertEquals(60.0, BioBuzzConstants.Field.HIVE_TIP_ANGLE_DEG, 0.0);
         CellSpec aud = field.cell(Alliance.RED, Side.AUDIENCE);
-        // coordinates relative to the pivot axle: horizontal distance toward the audience (positive) and height above the axle
+        // Relative to the pivot axle: distance out toward the audience (positive) and height above it.
         double out = field.center() - aud.tagRowY;
         double up = aud.tagRowZ - BioBuzzConstants.Field.HIVE_PIVOT_Z_IN;
         double downOut = out * Math.cos(tip) + up * Math.sin(tip);
         double downUp = -out * Math.sin(tip) + up * Math.cos(tip);
         assertEquals("DOWN row out from the pivot plane", field.center() - aud.downTagRowY, downOut, ROUNDING_IN);
         assertEquals("DOWN row height", aud.downTagRowZ, BioBuzzConstants.Field.HIVE_PIVOT_Z_IN + downUp, ROUNDING_IN);
-        // the rotation keeps the distance to the axle: the tag row swings on an arc of radius 14.35 in
+        // The rotation keeps the distance to the axle (arc radius 14.35 in).
         assertEquals(Math.hypot(out, up), Math.hypot(field.center() - aud.downTagRowY, aud.downTagRowZ - BioBuzzConstants.Field.HIVE_PIVOT_Z_IN), ROUNDING_IN);
-        // the rear cell is the mirror image about the pivot plane
+        // The rear cell mirrors the audience cell about the pivot plane.
         CellSpec rear = field.cell(Alliance.RED, Side.REAR);
         assertEquals(aud.tagRowY - field.center(), field.center() - rear.tagRowY, ROUNDING_IN);
         assertEquals(aud.downTagRowY - field.center(), field.center() - rear.downTagRowY, ROUNDING_IN);
@@ -123,11 +104,8 @@ public class CadTagCentersTest {
     }
 
     /**
-     * Situation: the cluster origin (the aim point) computed from the tag row with the 30 degree tilt of the cell, the SDK's 7.1874 in
-     *     between the tag row and the front of the cell and its 5.622 in from the sticker plane to the origin.
-     * Expected: 16.518 in out and 58.254 in up, the constants, to 0.002 in.
-     * Why: the tilt is how a flat sticker on a tilted base turns into the aim point at the middle of the opening; it ties the two heights
-     *     and the two distances together.
+     * Situation: aim point from the tag row, the 30 degree cell tilt, 7.1874 in (tag row to cell front), 5.622 in (sticker to origin).
+     * Expected: 16.518 in out and 58.254 in up, equal to the constants within 0.002 in.
      */
     @Test
     public void theAimPointFollowsFromTheTagRowAndTheThirtyDegreeTilt() {
@@ -139,23 +117,19 @@ public class CadTagCentersTest {
                 + BioBuzzConstants.Field.CLUSTER_ORIGIN_ABOVE_STICKER_IN * Math.cos(tilt);
         assertEquals(BioBuzzConstants.Field.UP_CELL_ORIGIN_OUT_IN, out, ROUNDING_IN);
         assertEquals(BioBuzzConstants.Field.UP_CELL_ORIGIN_Z_IN, z, ROUNDING_IN);
-        // the same in the model: aim point minus tag row, as ClusterAnalyzer uses it
+        // Same in the model: aim point minus tag row, as ClusterAnalyzer uses it.
         CellSpec aud = field.cell(Alliance.RED, Side.AUDIENCE);
         assertEquals(3.414, aud.tagRowY - aud.originY, ROUNDING_IN);
     }
 
     /**
-     * Situation: which way the tags face (normal 0, -0.5, -0.866 for the red audience cell when it is UP: 60 degrees below horizontal,
-     *     toward the audience wall).
-     * Expected: the horizontal part of the facing is the direction the opening faces: -y for the audience cell; after a tip it is the other
-     *     way; the angle below horizontal is 90 - 30 = 60 degrees.
-     * Why: a camera has to be on the front side of the sticker plane to see the tags; the code only aims at a cell from the side its
-     *     opening faces, which is that side.
+     * Situation: the tag facing (normal 0, -0.5, -0.866 for the red audience cell while UP: 60 degrees below horizontal).
+     * Expected: the horizontal part faces the same way as the opening (-y for the audience cell); after a tip it flips.
      */
     @Test
     public void theTagsFaceTheSideTheOpeningFacesWhileTheCellIsUp() {
         assertEquals(60.0, 90.0 - BioBuzzConstants.Field.CELL_TILT_DEG, 1e-9);
-        double normalY = -Math.sin(Math.toRadians(BioBuzzConstants.Field.CELL_TILT_DEG));       // CAD: (0, -0.5, -0.866)
+        double normalY = -Math.sin(Math.toRadians(BioBuzzConstants.Field.CELL_TILT_DEG));
         double normalZ = -Math.cos(Math.toRadians(BioBuzzConstants.Field.CELL_TILT_DEG));
         assertEquals(-0.5, normalY, 1e-9);
         assertEquals(-0.866, normalZ, 0.001);
@@ -163,16 +137,15 @@ public class CadTagCentersTest {
         assertTrue("the audience cell's opening faces -y, like its tags while it is UP", Math.sin(aud.facingHeading) < 0 && normalY < 0);
         CellSpec rear = field.cell(Alliance.RED, Side.REAR);
         assertTrue("the rear cell's opening faces +y", Math.sin(rear.facingHeading) > 0);
-        // after a tip the cell hangs the other way: the audience cell's tags face +y, toward the pivot (CAD: (0, +0.5, -0.866))
+        // After a tip the audience cell's tags face +y, toward the pivot.
         double normalYAfterATip = -normalY;
         assertEquals(0.5, normalYAfterATip, 1e-9);
         assertTrue(normalYAfterATip > 0 && Math.sin(aud.facingHeading) < 0);
     }
 
     /**
-     * Situation: the cluster relations in {@link ConstantsCheck#checkClusterGeometry} fed the shipped numbers, then the same numbers with
-     *     the aim point and a DOWN row left over from the old report.
-     * Expected: the shipped numbers give no finding; the old aim point (58.31 in up) and the old DOWN row (35.58 in up) are each an ERROR.
+     * Situation: {@link ConstantsCheck#checkClusterGeometry} gets shipped numbers, then the old aim point and DOWN row (58.31, 35.58 in).
+     * Expected: the shipped numbers give no finding; each old number gives one ERROR.
      */
     @Test
     public void theConstantsCheckCatchesAClusterNumberLeftOverFromTheOldReport() {

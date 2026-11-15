@@ -3,9 +3,8 @@ package org.firstinspires.ftc.teamcode.autoshoot.routes;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Side;
 
 /**
- * Which cell of the own HIVE a SHOOT step fires into: the cell that is UP when the shot is taken
- * (the HIVE flips after every TIP, so this is the normal choice), or a fixed side. Only an UP cell
- * may be launched into (rule G417), so a fixed side is a promise that this side is UP at that moment.
+ * Which cell of the own HIVE a SHOOT step fires into: the cell that is UP (the normal choice), or a fixed side.
+ * Only an UP cell may be shot into (G417), so a fixed side promises that side is UP.
  */
 public final class ShootTarget {
     private static final ShootTarget UP = new ShootTarget(null);
@@ -38,11 +37,7 @@ public final class ShootTarget {
         return fixedSide;
     }
 
-    /**
-     * The half-turn image of this target. The blue cell on side S is the half-turn image of the red
-     * cell on the OPPOSITE side (the red audience cell maps to the blue REAR cell), so a fixed side
-     * flips; "the UP cell" stays "the UP cell".
-     */
+    /** The target after the half-turn to the other alliance: a fixed side flips to the opposite side, "UP cell" stays. */
     public ShootTarget halfTurn() {
         return fixedSide == null ? this : new ShootTarget(fixedSide.opposite());
     }

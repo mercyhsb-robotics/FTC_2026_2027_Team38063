@@ -7,24 +7,13 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * An immutable CONVEX polygon on the floor, in field inches: a flat shape with no dents (every corner turns the same way), like a
- * rectangle, a trapezoid or a hexagon. It is the shape the exact HIVE solid is made of (a foot bar, the slanted stub of a leg), and it
- * is what a robot's rectangle is compared with when a plain {@link Rect} box is not accurate enough.
- *
- * <p>Why convex only: two convex shapes are apart exactly when some straight line has one on each side of it, and that line can always
- * be chosen along one of the polygons' edges (the "separating axis" idea; programmers call it SAT). That makes the distance between two of
- * them a few lines of code with nothing to loop over but their edges. A shape with a dent (the whole HIVE footprint, with the lane between
- * its feet) is a LIST of convex polygons, see {@link HiveSolid}.
- *
- * <p>The corners are kept counter-clockwise. Touching is not overlapping: the gap of two shapes that only share a boundary is 0.
- *
- * <p>Pure geometry with no robot knowledge, in the same field frame as {@link Rect}. {@link Footprint#signedGap(ConvexPolygon)} compares the
- * robot's rectangle with one, and {@link RouteSweep} uses that gap to prove a drive never touches a leg or a foot bar.
+ * An immutable CONVEX polygon on the floor (no dents), in field inches. A shape with a dent is a LIST of these (see {@link HiveSolid}).
+ * Corners run counter-clockwise; touching is not overlapping (gap 0). Same field frame as {@link Rect}.
  */
 public final class ConvexPolygon {
-    /** Two corners closer than this (inches) are the same corner. It only absorbs rounding. */
+    /** Two corners closer than this (inches) are the same corner (absorbs rounding). */
     private static final double SAME_CORNER_IN = 1e-9;
-    /** A corner that bends the wrong way by less than this (square inches of area) is rounding, not a dent. */
+    /** A corner that bends the wrong way by less than this (square inches) is rounding, not a dent. */
     private static final double DENT_TOLERANCE = 1e-9;
 
     private final double[] xs;
@@ -37,10 +26,7 @@ public final class ConvexPolygon {
 
     // ---- making polygons -------------------------------------------------------------------------------------------
 
-    /**
-     * A polygon from its corners given as x0, y0, x1, y1, ... in either turning direction. Throws IllegalArgumentException if there are fewer
-     * than 3 corners, if the area is zero or if the corners make a dent (the polygon is not convex).
-     */
+    /** Polygon from corners x0, y0, x1, y1, ... (any direction); throws IllegalArgumentException if under 3 corners, no area or a dent. */
     public static ConvexPolygon of(double... xy) {
         if (xy.length % 2 != 0) {
             throw new IllegalArgumentException("a polygon needs x and y for every corner, got " + xy.length + " numbers");
@@ -63,10 +49,7 @@ public final class ConvexPolygon {
         return new ConvexPolygon(new double[] {r.minX, r.maxX, r.maxX, r.minX}, new double[] {r.minY, r.minY, r.maxY, r.maxY});
     }
 
-    /**
-     * The smallest convex polygon that holds all the points (their "convex hull": picture a rubber band stretched around nails at the
-     * points). Throws IllegalArgumentException if the points do not span an area.
-     */
+    /** The convex hull of the points (smallest convex polygon that holds them). Throws IllegalArgumentException if they span no area. */
     public static ConvexPolygon hull(List<Point2> points) {
         List<Point2> sorted = new ArrayList<Point2>(points);
         Collections.sort(sorted, new Comparator<Point2>() {
@@ -78,7 +61,7 @@ public final class ConvexPolygon {
         if (sorted.size() < 3) {
             throw new IllegalArgumentException("a polygon needs at least 3 points, got " + sorted.size());
         }
-        // Andrew's monotone chain: build the lower side left to right, then the upper side right to left.
+        // Andrew's monotone chain: lower side left to right, then upper side right to left.
         List<Point2> chain = new ArrayList<Point2>();
         for (int pass = 0; pass < 2; pass++) {
             int start = chain.size();
@@ -89,7 +72,7 @@ public final class ConvexPolygon {
                 }
                 chain.add(p);
             }
-            chain.remove(chain.size() - 1);       // the last point of each side is the first point of the next
+            chain.remove(chain.size() - 1);       // last point of a side = first point of the next
         }
         return fromCorners(chain);
     }
@@ -119,7 +102,7 @@ public final class ConvexPolygon {
             throw new IllegalArgumentException("the corners enclose no area");
         }
         if (area2 < 0.0) {
-            corners = reversed(corners);                 // clockwise: turn it around so that it runs counter-clockwise
+            corners = reversed(corners);                 // clockwise: reverse it
         }
         double[] xs = new double[n];
         double[] ys = new double[n];
@@ -187,10 +170,7 @@ public final class ConvexPolygon {
         return true;
     }
 
-    /**
-     * The x range the polygon covers on the horizontal line at height {@code y}, as {min, max}, or null if the line misses it. It is
-     * how wide a corridor the polygon leaves open on one side at that row.
-     */
+    /** The x range {min, max} the polygon covers on the horizontal line at height {@code y}, or null if the line misses it. */
     public double[] xRangeAt(double y) {
         double lo = Double.POSITIVE_INFINITY;
         double hi = Double.NEGATIVE_INFINITY;
@@ -214,7 +194,7 @@ public final class ConvexPolygon {
         return lo > hi ? null : new double[] {lo, hi};
     }
 
-    /** The same polygon turned half a turn about (cx, cy), the way the other alliance sees it. */
+    /** The same polygon turned half a turn about (cx, cy), as the other alliance sees it. */
     public ConvexPolygon rotated180(double cx, double cy) {
         double[] nx = new double[xs.length];
         double[] ny = new double[xs.length];
@@ -228,15 +208,8 @@ public final class ConvexPolygon {
     // ---- distance --------------------------------------------------------------------------------------------------
 
     /**
-     * The signed gap between this polygon and another, in inches: POSITIVE = they are that far apart (the shortest distance between the two
-     * shapes), 0 = they just touch, NEGATIVE = they overlap and this is how deep (the shortest distance one would have to slide to come
-     * free). It is a true distance, so if every point of one shape moves by at most {@code m} inches the gap changes by at most {@code m}: the
-     * property that lets {@code RouteSweep} and the route validator prove that nothing slips between two samples of a drive.
-     *
-     * <p>How: first the separating-axis test. For every edge of both polygons, project both shapes on the edge's normal (the direction
-     * straight out of the edge) and measure the space between the two shadows; the largest such space is negative exactly when the shapes
-     * overlap, and then it is minus the overlap depth. When they are apart the true distance is between a corner of one and an edge of the other,
-     * so those are measured one by one.
+     * Signed gap to {@code other}, in inches: positive = apart, 0 = just touching, negative = overlap depth.
+     * It is a true distance, so {@code RouteSweep} can prove no drive slips between two samples.
      */
     public double signedGap(ConvexPolygon other) {
         double best = Math.max(separation(this, other), separation(other, this));
@@ -253,7 +226,7 @@ public final class ConvexPolygon {
         return nearest;
     }
 
-    /** The largest space between the shadows of {@code a} and {@code b}, over the normals of the edges of {@code a}. */
+    /** Largest space between the shadows of {@code a} and {@code b} on the normals of the edges of {@code a}. */
     private static double separation(ConvexPolygon a, ConvexPolygon b) {
         double best = Double.NEGATIVE_INFINITY;
         for (int i = 0; i < a.xs.length; i++) {

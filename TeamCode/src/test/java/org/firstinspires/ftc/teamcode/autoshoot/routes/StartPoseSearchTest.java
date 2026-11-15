@@ -20,11 +20,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.RobotShape;
 import org.junit.Test;
 
 /**
- * The legal starts of rule G304 ({@link StartPoseSearch}): every place on the own walls, every few inches and degrees, that {@link StartRules} finds nothing
- * wrong with, and the same region as stretches of wall for the diagrams.
- *
- * <p>How it is checked: the list is compared with an independent brute force that places the robot with the bounding box of {@link Footprint}, not with
- * the search's own code, so a mistake in how the robot is pushed against a wall cannot hide itself.
+ * Tests the legal starts of rule G304 ({@link StartPoseSearch}) and their stretches of wall,
+ * against an independent brute force using {@link Footprint} bounds.
  */
 public class StartPoseSearchTest {
     private static final double SIZE = BioBuzzConstants.Field.SIZE_IN;
@@ -33,13 +30,13 @@ public class StartPoseSearchTest {
     private static final double REAR = BioBuzzConstants.Robot.REAR_EXTENT_IN;
     private static final double SIDE = BioBuzzConstants.Robot.LEFT_EXTENT_IN;
     private static final double TOL = 1e-6;
-    /** The rule forgives this much overlap (measurement noise): it applies to the center line as it does to a wall. */
+    /** Overlap (in) the rule forgives (measurement noise); it applies to the center line as to a wall. */
     private static final double OVER = BioBuzzConstants.Auto.FIELD_BOUNDS_TOLERANCE_IN;
     private static final FieldModel MODEL = new FieldModel();
     private static final AllianceField RED = new AllianceField(MODEL, Alliance.RED);
     private static final AllianceField BLUE = new AllianceField(MODEL, Alliance.BLUE);
 
-    /** A coarse grid that keeps the tests quick: a place every inch, a heading every 15 degrees (the full grid is checked once, below). */
+    /** A coarse grid to keep the tests quick: 1 in, 15 degrees (the full grid is checked once, below). */
     private static final double COARSE_IN = 1.0;
     private static final double COARSE_DEG = 15.0;
 
@@ -47,7 +44,7 @@ public class StartPoseSearchTest {
         return a == Alliance.RED ? RED : BLUE;
     }
 
-    /** A text that is the same for two poses that are the same place and way of facing (the heading by its cosine and sine, so that 180 and -180 agree). */
+    /** A text key that is equal for two poses at the same place and heading (heading by cosine and sine, so 180 and -180 agree). */
     private static String key(Pose2 p) {
         return String.format(Locale.ROOT, "%.5f/%.5f/%.5f/%.5f", p.x, p.y, Math.cos(p.heading), Math.sin(p.heading));
     }
@@ -64,13 +61,9 @@ public class StartPoseSearchTest {
         return RED;
     }
 
-    // ---- the robot pushed against a wall -------------------------------------------------------------------------
-
     /**
-     * Situation: the robot pushed against the audience wall facing it, facing away, and sideways.
-     * Expected: its pose point is 9.77 in from the wall front-first, 8.03 in back-first and 8.90 in sideways, and at 45 degrees it matches the formula of
-     *     {@code RobotShape}; the footprint touches the wall and does not pass it, and the coordinate along the wall is the one asked for.
-     * Why: the robot is not centered on its pose point, so "touching the wall" puts the pose a different distance from it at every heading.
+     * Situation: the robot pushed against the audience wall facing it, facing away and sideways.
+     * Expected: 9.77 in from the wall front-first, 8.03 in back-first, 8.90 in sideways (not centered); the footprint touches, not passes.
      */
     @Test
     public void aSeatedRobotTouchesTheWallAtTheDistanceItsOwnEdgeNeeds() {
@@ -88,7 +81,6 @@ public class StartPoseSearchTest {
                 Rect b = Footprint.of(p).bounds();
                 assertEquals(wall + " " + deg + " touches", 0.0, wall.gapIn(b, SIZE), TOL);
                 assertEquals(wall + " " + deg + " along", 70.0, wall.along(p), TOL);
-                // the distance from the wall, by the formula of RobotShape (the farthest the outline reaches toward the wall)
                 double distance = wall == Wall.RED ? p.x : wall == Wall.BLUE ? SIZE - p.x : wall == Wall.AUDIENCE ? p.y : SIZE - p.y;
                 assertEquals(wall + " " + deg + " distance", shape.reachTowardIn(p.heading, wall.outwardRad()), distance, TOL);
             }
@@ -96,11 +88,9 @@ public class StartPoseSearchTest {
         assertTrue("a robot turned 45 degrees needs more than any straight edge", StartPoseSearch.seatedAt(Wall.AUDIENCE, 40.0, 45.0).y > FRONT + 1.0);
     }
 
-    // ---- the list of legal starts -----------------------------------------------------------------------------------
-
     /**
-     * Situation: every start of the coarse list, for both alliances.
-     * Expected: each is legal and clear by {@link StartRules}, touches a wall of its OWN half exactly (gap 0, never overlapping it), and is listed once.
+     * Situation: every start of the coarse list, both alliances.
+     * Expected: legal and clear by {@link StartRules}, touching a wall of its OWN half exactly, listed once.
      */
     @Test
     public void everyListedStartIsLegalAndTouchesAnOwnWallExactly() {
@@ -125,10 +115,8 @@ public class StartPoseSearchTest {
     }
 
     /**
-     * Situation: an independent brute force for the red alliance (bounding box of the footprint, every heading of the grid, every inch along the three own
-     * walls, plus the corner places).
-     * Expected: every place it finds legal and clear is in the list, and nothing else of its grid is.
-     * Why: it proves the list is complete (no gap in the walls, the corners included) and that the rule is applied to every place, not to a sample.
+     * Situation: an independent brute force for red (every grid heading, every inch along the three own walls, plus corners).
+     * Expected: every legal place is in the list, and nothing else.
      */
     @Test
     public void theListHoldsEverythingABruteForceFindsLegalAndNothingElse() {
@@ -171,8 +159,8 @@ public class StartPoseSearchTest {
     }
 
     /**
-     * Situation: the full standard grid (a place every 0.25 in, a heading every 5 degrees) for the red alliance.
-     * Expected: tens of thousands of starts (about 37 thousand), all 72 headings present (0, 90, 180 and -90 among them), and the team's own starts are in it.
+     * Situation: the full standard grid (0.25 in, 5 degrees) for red.
+     * Expected: about 37 thousand starts, all 72 headings (0, 90, 180, -90 included), and the team's own starts.
      */
     @Test
     public void theStandardGridHasEveryHeadingAndTheTeamsOwnStarts() {
@@ -193,8 +181,8 @@ public class StartPoseSearchTest {
     }
 
     /**
-     * Situation: the robot in the audience/red corner at 30 degrees, turned as in the manual's Figure 11-1, touching both walls with two corners.
-     * Expected: it is in the list, once (a corner is reached from both walls).
+     * Situation: the robot in the audience/red corner at 30 degrees, touching both walls with two corners.
+     * Expected: it is in the list once (reached from both walls).
      */
     @Test
     public void aRobotTurnedInACornerIsListedOnce() {
@@ -210,11 +198,7 @@ public class StartPoseSearchTest {
         assertEquals(1, times);
     }
 
-    /**
-     * Situation: the blue list.
-     * Expected: it is the half turn of the red list about the middle of the field, place for place: the same code and the same rule give the same
-     *     starts for the other alliance, on the blue wall instead of the red one.
-     */
+    /** Situation: the blue list. Expected: the half turn of the red list about the field middle, place for place. */
     @Test
     public void theBlueStartsAreTheHalfTurnOfTheRedOnes() {
         Set<String> red = new HashSet<String>();
@@ -244,8 +228,6 @@ public class StartPoseSearchTest {
         }
     }
 
-    // ---- the legal region as stretches of wall --------------------------------------------------------------------------------
-
     private static void assertStretch(StartPoseSearch.Interval in, Wall wall, double from, double to) {
         assertEquals(in.toString(), wall, in.wall);
         assertEquals(in + " from", from, in.fromIn, 1e-4);
@@ -253,11 +235,8 @@ public class StartPoseSearchTest {
     }
 
     /**
-     * Situation: red, facing the red wall front-first (heading 180), so the robot is 17.80 in wide along the wall (8.90 in either side of its pose).
-     * Expected: three stretches of the red wall are legal: from the audience corner to the FLOWER, from the FLOWER to the LOADING ZONE and from the
-     *     LOADING ZONE to the rear corner. Each end is where the footprint just clears the bracket of the FLOWER (6.67 in long, centered on the FLOWER) or the
-     *     LOADING ZONE (y 94.584 to 117.274), or the corner.
-     * Why: this is the picture the diagram tints, and it shows the three things a start must avoid on that wall.
+     * Situation: red, facing the red wall front-first (heading 180); the robot is 17.80 in wide along the wall.
+     * Expected: three legal stretches: corner to FLOWER, FLOWER to LOADING ZONE, LOADING ZONE to corner; each end just clears its obstacle.
      */
     @Test
     public void facingTheRedWallTheRedWallHasThreeLegalStretches() {
@@ -278,8 +257,7 @@ public class StartPoseSearchTest {
 
     /**
      * Situation: red, facing the audience wall (heading -90) and the rear wall (heading 90).
-     * Expected: the audience wall is legal from the corner to the center line (the robot is 17.80 in wide, so its pose runs from 8.90 in to the middle minus 8.90 in);
-     *     the rear wall is legal in two stretches, the corner to the FLOWER and from past the FLOWER to the center line.
+     * Expected: audience wall legal from the corner to the center line; rear wall in two stretches around the FLOWER.
      */
     @Test
     public void facingTheAudienceWallAndTheRearWallTheStretchesAreTheOnesBetweenTheCornersTheCenterLineAndTheFlower() {
@@ -309,9 +287,8 @@ public class StartPoseSearchTest {
     }
 
     /**
-     * Situation: the stretches of the red alliance for several headings, and those of the blue alliance for the half-turned headings.
-     * Expected: each blue stretch is the half turn of a red one: the red wall becomes the blue wall and the audience wall the rear wall (and back), and
-     *     a position along a wall x becomes the field size minus x.
+     * Situation: red stretches for several headings, blue for the half-turned headings.
+     * Expected: each blue stretch is the half turn of a red one (walls swapped, x becomes field size minus x).
      */
     @Test
     public void blueStretchesAreTheHalfTurnOfRedOnes() {
@@ -331,9 +308,8 @@ public class StartPoseSearchTest {
     }
 
     /**
-     * Situation: the stretches whatever the heading, on the audience wall.
-     * Expected: they run from 8.03 in (the robot facing along the wall, its back edge toward the corner) to the center line minus 8.03 in; and every stretch of
-     *     one heading lies inside them.
+     * Situation: the stretches on the audience wall whatever the heading.
+     * Expected: from 8.03 in (back edge toward the corner) to the center line minus 8.03 in; they contain every single-heading stretch.
      */
     @Test
     public void theLegalRegionWhateverTheHeadingContainsTheStretchOfEveryHeading() {
@@ -358,8 +334,8 @@ public class StartPoseSearchTest {
     }
 
     /**
-     * Situation: the middle of a stretch and a point just inside its ends, then just outside, as starts.
-     * Expected: inside is legal and clear, outside is not: the stretch ends are the real boundary of the rule.
+     * Situation: the middle of a stretch, and points just inside and outside its ends.
+     * Expected: inside is legal and clear, outside is not.
      */
     @Test
     public void theEndsOfAStretchAreTheEdgeOfTheRule() {
@@ -371,7 +347,7 @@ public class StartPoseSearchTest {
             Pose2 justInsideEnd = StartPoseSearch.seatedAt(in.wall, in.toIn - 0.01, 180.0);
             assertTrue(in + " just inside its end", StartRules.isLegalAndClear(RED, justInsideEnd));
         }
-        // outside: just past the FLOWER end of the first red-wall stretch
+        // Outside: just past the FLOWER end of the first red-wall stretch.
         StartPoseSearch.Interval first = StartPoseSearch.legalIntervals(Alliance.RED, 180.0).get(0);
         assertFalse(StartRules.isLegalAndClear(RED, StartPoseSearch.seatedAt(first.wall, first.toIn + 0.02, 180.0)));
     }

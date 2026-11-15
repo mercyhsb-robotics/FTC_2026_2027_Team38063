@@ -9,9 +9,8 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * {@link ConstantsCheck#checkStartSearch}: the grid of the search for a legal start (a place every so many inches along a wall, a heading every so
- * many degrees). The shipped numbers pass; a step of 0 or less is an error (the search would never move on), and a heading step that does not divide 90
- * evenly is a warning (the search would skip the headings that point the robot straight at a wall).
+ * Tests {@link ConstantsCheck#checkStartSearch}: the grid of the legal-start search (wall step in inches, heading step in degrees).
+ * A step of 0 or less is an error; a heading step that does not divide 90 evenly is a warning (straight headings get skipped).
  */
 public class ConstantsCheckStartSearchTest {
 
@@ -21,7 +20,10 @@ public class ConstantsCheckStartSearchTest {
         return r;
     }
 
-    /** Situation: the shipped grid, and a few other sensible ones (every degree, every 15 degrees, a coarse 1 in). Expected: no error and no warning. */
+    /**
+     * Situation: the shipped grid and other sensible ones (every degree, every 15 degrees, a coarse 1 in).
+     * Expected: no error, no warning.
+     */
     @Test
     public void theShippedGridAndOtherSensibleOnesAreAccepted() {
         ConstantsCheck.Report shipped = check(BioBuzzConstants.Auto.START_SEARCH_STEP_IN, BioBuzzConstants.Auto.START_SEARCH_HEADING_STEP_DEG);
@@ -33,7 +35,10 @@ public class ConstantsCheckStartSearchTest {
         }
     }
 
-    /** Situation: a step of 0 inches, a negative one, a heading step of 0 and one above 90 degrees. Expected: an ERROR that names the constant. */
+    /**
+     * Situation: a step of 0 inches, a negative one, a heading step of 0 and one above 90 degrees.
+     * Expected: an ERROR naming the constant.
+     */
     @Test
     public void aStepThatCannotMoveTheSearchOnIsAnError() {
         ConstantsCheck.Report noStep = check(0.0, 5.0);
@@ -46,7 +51,7 @@ public class ConstantsCheckStartSearchTest {
         assertEquals(1, check(0.25, 120.0).errors.size());
     }
 
-    /** Situation: a heading step of 7 degrees, which skips 0, 90, 180 and -90. Expected: a warning (not an error) that names the constant. */
+    /** Situation: a heading step of 7 degrees, which skips 0, 90, 180 and -90. Expected: a warning, not an error, naming the constant. */
     @Test
     public void aHeadingStepThatSkipsTheStraightHeadingsIsAWarning() {
         ConstantsCheck.Report r = check(0.25, 7.0);
@@ -62,7 +67,7 @@ public class ConstantsCheckStartSearchTest {
         return r;
     }
 
-    /** Situation: the shipped limits of the search for the best start, and 1 check with a tie of exactly 0. Expected: accepted. */
+    /** Situation: the shipped search limits, and 1 check with a tie of exactly 0. Expected: accepted. */
     @Test
     public void theShippedLimitsAreAccepted() {
         ConstantsCheck.Report shipped = limits(BioBuzzConstants.Auto.START_SEARCH_MAX_VALIDATIONS, BioBuzzConstants.Auto.START_SEARCH_TIE_SEC);
@@ -70,7 +75,7 @@ public class ConstantsCheckStartSearchTest {
         assertTrue(limits(1, 0.0).errors.isEmpty());
     }
 
-    /** Situation: 0 checks allowed, and a negative tie. Expected: an ERROR that names the constant (the search could never accept a start, or would sort by nonsense). */
+    /** Situation: 0 checks allowed, and a negative tie. Expected: an ERROR naming the constant. */
     @Test
     public void limitsThatBreakTheSearchAreErrors() {
         ConstantsCheck.Report none = limits(0, 0.001);

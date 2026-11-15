@@ -7,18 +7,12 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.autoshoot.core.HubFacing;
 
-/**
- * Checks that every {@link HubFacing} direction turns into the SDK direction with the same name, for both the logo and the USB direction. Run with
- * {@code ./gradlew :TeamCode:testDebugUnitTest}.
- *
- * <p>Why: {@code MecanumDrive} finds the SDK direction by name, so a renamed or missing name would crash the TeleOp at INIT. This test catches it on a PC.
- */
+/** Tests that each {@link HubFacing} maps to the SDK direction of the same name; a missing name would crash the TeleOp at INIT. */
 public class HubDirectionMappingTest {
 
     /**
-     * Situation: every direction is turned into the SDK's logo direction and USB direction.
-     * Expected: no exception, and the SDK direction has the same name.
-     * Why: the mapping is by name, so every name must exist in the SDK enums.
+     * Situation: every direction is mapped to the SDK logo and USB direction.
+     * Expected: no exception; the SDK direction has the same name.
      */
     @Test
     public void everyDirectionExistsInTheSdk() {
@@ -28,12 +22,7 @@ public class HubDirectionMappingTest {
         }
     }
 
-    /**
-     * Situation: the shipped hub mount is turned into the SDK's directions.
-     * Expected: logo LEFT and USB BACKWARD.
-     * Why: it is the pair the team's mounting description gives. (The SDK's own orientation object cannot be built on a PC, because it
-     * uses Android's matrix code, so the "at right angles" rule is checked by {@code ConstantsCheck.checkHubOrientation} instead.)
-     */
+    /** Situation: the shipped hub mount is mapped. Expected: logo LEFT and USB BACKWARD. */
     @Test
     public void theShippedMountMapsToLogoLeftUsbBackward() {
         assertEquals(com.qualcomm.hardware.rev.RevHubOrientationOnRobot.LogoFacingDirection.LEFT,

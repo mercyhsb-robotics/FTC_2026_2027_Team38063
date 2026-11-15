@@ -30,45 +30,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.Step;
 
 /**
- * The ROUTE RUNNER: it takes a route that the team has already checked (an {@link AutoRoute} for one alliance, played through by
- * {@link RouteAnalysis}) and, one loop at a time, says what the robot must do to DRIVE it. It has the same shape as
- * {@code AutoShootController}: every loop the caller hands in what was measured ({@link Inputs}) and gets back what to command
- * ({@link Outputs}). Nothing here touches the FTC SDK, Pedro or a clock, so the whole run can be simulated and tested on a PC
- * ({@code RouteExecutorSimTest}); the hardware adapter only turns the answer into motor powers.
- *
- * <p><b>The rules it keeps</b> (the user's fourth constraint and the game rules):
- * <ul>
- *   <li><b>The camera decides, never the clock.</b> A volley at a cell that is UP only because the HIVE has tipped (the partner's tip,
- *       or one of ours: {@code StepInfo.tipDependent}) starts only after {@link TipConfirmation} says the camera has seen that cell UP,
- *       steady for the settle time. A WAIT_FOR_TIP is a {@link TipWait}: it ends when the camera confirms, or at its GIVE-UP DEADLINE on
- *       the route clock ({@code RouteAnalysis.effectiveGiveUpSec}: the step's own deadline or the latest the rest of the route allows).
- *       At the deadline every volley that needs the tip is skipped and the route goes on with the safe steps (LEAVE, PARK). No camera,
- *       no shot.</li>
- *   <li><b>At most 4 POLLEN (G407).</b> The runner counts what it holds. A FLOWER pick-up stops at 4 ({@link FlowerWiggleSequence}), a
- *       GARDEN or floor pick-up stops its intake when 4 are in, and a volley never fires more than is held.</li>
- *   <li><b>Fail closed.</b> A move that never arrives, a turn that never gets there, a volley that faults: the reason is recorded
- *       ({@link #failures()}), the step is given up and the route goes on. It never fires blind: the shooting itself is the
- *       {@code AutoShootController}, with the same gate as in TeleOp (pose, camera-confirmed cell, range, aim, flywheel speed).</li>
- *   <li><b>The route clock</b> stops everything at {@code Run.CLOCK_STOP_SEC}: the drive holds where it is, the flywheel is 0, the feeder
- *       and the intake are off.</li>
- * </ul>
- *
- * <p><b>How each step runs</b> (the driving uses the geometry the checker swept, never a second copy of a rule):
- * <ul>
- *   <li>START: the first loop sets the odometry to the start pose ({@link Outputs#setPose}).</li>
- *   <li>DRIVE: first a turn on the spot to the heading the leg starts with (when it is more than {@code Run.PRE_TURN_MIN_DEG}: that is the
- *       turn the checker swept against the walls), then the leg itself as a {@link DriveCommand.Kind#LEG}: the {@link DrivePath} the
- *       validator checked, built from where the robot really stands.</li>
- *   <li>SHOOT: a step with a pose first moves there; a volley that needs a confirmed tip waits at the pose for the camera; then the
- *       {@code AutoShootController} fires, as if the driver held the shoot button.</li>
- *   <li>INTAKE: GARDEN and FLOOR drive to the pose and run the intake for the dwell; a FLOWER lines up, drives in slowly, wiggles with
- *       {@link FlowerWiggleSequence} (the follower holds the position, only the target heading alternates) and backs out.</li>
- *   <li>WAIT, WAIT_FOR_TIP, PARK as their names say.</li>
- * </ul>
- *
- * <p>The poses of the plan are only used where they are exact (the FLOWER wiggle poses, the PARK pose, the pose of a SHOOT). A DRIVE leg
- * is built from the robot's measured pose when the leg begins, so a step that was skipped or a robot that is a little off cannot make the
- * runner drive a path nobody built.
+ * The ROUTE RUNNER: each loop it tells the robot how to DRIVE a checked {@link AutoRoute}. Runs on a PC too ({@code RouteExecutorSimTest}).
+ * Safety: camera decides, not the clock (no camera, no shot); max 4 POLLEN (G407); failed step skipped; stop at {@code Run.CLOCK_STOP_SEC}.
  */
 public final class RouteExecutor {
 
@@ -78,11 +41,11 @@ public final class RouteExecutor {
         FLOWER_LINE_UP, FLOWER_APPROACH, FLOWER_WIGGLE, FLOWER_RETREAT, PARKING, FINISHED, STOPPED
     }
 
-    /** Every number the runner uses; the defaults come from {@link BioBuzzConstants}. The fields are public so that a test can change one. */
+    /** Every number the runner uses; the defaults come from {@link BioBuzzConstants}. Public so a test can change one. */
     public static final class Config {
-        /** The route time, in seconds, at which everything stops. */
+        /** Route time (s) at which everything stops. */
         public double clockStopSec;
-        /** The route time, in seconds, by which the route should be over (the AUTO limit minus the safety margin). */
+        /** Route time (s) by which the route should be over (the AUTO limit minus the safety margin). */
         public double timeBudgetSec;
         /** Arrived: within this many inches, slower than {@link #arriveSpeedInS}. */
         public double arrivePosTolIn;
@@ -92,18 +55,18 @@ public final class RouteExecutor {
         /** Stopped within {@link #arriveLooseIn} of the end of a move for {@link #arriveLooseStillSec} counts as arrived. */
         public double arriveLooseIn;
         public double arriveLooseStillSec;
-        /** A turn before a leg smaller than this many degrees is not stopped for. */
+        /** A turn before a leg smaller than this many degrees is skipped. */
         public double preTurnMinDeg;
         /** A turn on the spot gives up after this many seconds. */
         public double turnTimeoutSec;
-        /** A move gives up after distance / this speed (inches per second) plus {@link #moveTimeoutExtraSec}. */
+        /** A move gives up after distance / this speed (in/s) plus {@link #moveTimeoutExtraSec}. */
         public double moveTimeoutSpeedInS;
         public double moveTimeoutExtraSec;
-        /** The move to the pose of a SHOOT is "close enough to hand over" within these (the shooting sequence aligns the rest). */
+        /** A move to a SHOOT pose is close enough to hand over within these (in, deg, in/s); the shooting sequence aligns the rest. */
         public double handoffIn;
         public double handoffDeg;
         public double handoffSpeedInS;
-        /** The FLOWER pick-up: line-up and start tolerances (inches) and the fraction of cruise speed for the straight approach and retreat. */
+        /** FLOWER pick-up: line-up and start tolerances (in) and the fraction of cruise speed for the straight approach and retreat. */
         public double flowerLineUpTolIn;
         public double flowerStartTolIn;
         public double flowerSpeedFraction;
@@ -143,7 +106,7 @@ public final class RouteExecutor {
 
     /** Everything measured this loop. */
     public static final class Inputs {
-        /** The route clock: seconds since AUTO started (any steady clock that starts at 0 when PLAY is pressed). */
+        /** The route clock: seconds since AUTO started (any steady clock that is 0 at PLAY). */
         public double nowSec;
         /** Where odometry says the robot is (field frame, inches and radians). */
         public Pose2 pose;
@@ -159,7 +122,7 @@ public final class RouteExecutor {
 
     /** Everything to command. The defaults are the safe ones: hold still, flywheel idle, feeder and intake off. */
     public static final class Outputs {
-        /** Non-null on the first loop only: tell the odometry the robot stands here (the START step). */
+        /** Non-null on the first loop only: tells the odometry the robot stands here (the START step). */
         public Pose2 setPose;
         /** What the drive is to do. */
         public DriveCommand drive;
@@ -180,7 +143,7 @@ public final class RouteExecutor {
         /** The step being run, counted from 1 (0 before the first loop). */
         public final int stepNumber;
         public final int stepCount;
-        /** The step in words, for example "SHOOT 4 at UP cell from the solver's pose". */
+        /** The step in words. */
         public final String stepText;
         /** What the robot is doing right now, in plain words. */
         public final String doing;
@@ -209,18 +172,18 @@ public final class RouteExecutor {
             this.problems = problems;
         }
 
-        /** One line for the screen: "step 3/7 SHOOT 4 ...: waiting for the camera ... | POLLEN 4 | 21.3 s left". */
+        /** One line for the screen. */
         public String line() {
             return String.format(Locale.ROOT, "step %d/%d  %s: %s  |  POLLEN %d  |  %.1f s left", stepNumber, stepCount, stepText, doing, pollenHeld, timeLeftSec);
         }
     }
 
-    /** One thing that happened, with the route time and the step it belongs to (1-based, 0 for the whole run). */
+    /** One thing that happened: the route time and its step (from 1; 0 = the whole run). */
     public static final class Event {
         public final double timeSec;
         public final int stepNumber;
         public final String text;
-        /** True if it is a problem (a move that never arrived, a volley that faulted, ...), false for a plain happening. */
+        /** True for a problem (a move that never arrived, a volley that faulted), false for a plain happening. */
         public final boolean failure;
 
         Event(double timeSec, int stepNumber, String text, boolean failure) {
@@ -269,15 +232,12 @@ public final class RouteExecutor {
     private Pose2 stopPose;
     private Phase phase = Phase.START;
     private String doing = "starting";
-    /** True once a wait for a tip gave up (or a volley's confirmation did): every volley that depends on a tip is then skipped. */
+    /** True once a tip wait or a volley's confirmation gave up: every volley that depends on a tip is then skipped. */
     private boolean tipFailed;
-    /** The cell a WAIT_FOR_TIP has just seen come up (null if none): the volley after it needs no second confirmation while the camera still agrees. */
+    /** The cell a WAIT_FOR_TIP just saw come up (null if none): the next volley needs no second confirmation while the camera agrees. */
     private Side waitConfirmedSide;
 
-    /**
-     * @param plan the played-through route IN THE FRAME OF THE ALLIANCE IT RUNS FOR ({@code route.forAlliance(alliance).analyze()}); the
-     *             analysis gives the poses of the FLOWER pick-ups (and the wheel chosen), which volleys depend on a tip, and the give-up deadlines
-     */
+    /** @param plan the route played through, IN THE FRAME OF THE ALLIANCE IT RUNS FOR ({@code route.forAlliance(alliance).analyze()}) */
     public RouteExecutor(RouteAnalysis plan) {
         this(plan, Config.fromConstants());
     }
@@ -309,7 +269,7 @@ public final class RouteExecutor {
         return route;
     }
 
-    /** The robot's belief about which HIVE cell is up (the runner updates it every loop from the camera). */
+    /** The robot's belief about which HIVE cell is up (updated every loop from the camera). */
     public HiveTracker tracker() {
         return tracker;
     }
@@ -353,10 +313,7 @@ public final class RouteExecutor {
         return tipFailed;
     }
 
-    /**
-     * Remembers where the robot is, which alliance it is on and what it believes about the HIVE, so the TeleOp can carry on from here
-     * ({@link PoseStore}). Call it when the route is over and again when the OpMode stops.
-     */
+    /** Saves pose, alliance and HIVE belief for the TeleOp ({@link PoseStore}). Call when the route ends and when the OpMode stops. */
     public void saveForTeleOp(Pose2 poseNow, long nowNanos) {
         PoseStore.save(poseNow, alliance, tracker.upSide(), tracker.confirmed(), nowNanos);
     }
@@ -372,7 +329,7 @@ public final class RouteExecutor {
         now = in.nowSec;
 
         if (!started) {
-            // START: the first loop only tells the odometry where the robot stands; what it measures in this loop is not trusted yet.
+            // START: the first loop only tells the odometry where the robot stands; its own measurement is not trusted yet.
             started = true;
             out.setPose = route.startPose();
             holdPose = route.startPose();
@@ -473,7 +430,7 @@ public final class RouteExecutor {
 
     /** One step of the route while it runs. */
     private interface Runner {
-        /** Runs one loop of the step and returns true when the step is over (finished, skipped or given up). */
+        /** Runs one loop of the step; true when it is over (finished, skipped or given up). */
         boolean tick(Outputs out);
     }
 
@@ -534,7 +491,7 @@ public final class RouteExecutor {
         }
     }
 
-    /** A straight move to a pose (or any prepared command): holds the command until it has arrived or its time is up. */
+    /** A straight move to a pose (or a prepared command): holds the command until it has arrived or timed out. */
     private final class Mover {
         private final Pose2 target;
         private final DriveCommand command;
@@ -559,7 +516,7 @@ public final class RouteExecutor {
                     new Arrival(posTolIn, headingTolDeg, speedTolInS), headingTolDeg);
         }
 
-        /** Returns true when the move is over (arrived, or given up: see {@link #timedOut()}). */
+        /** True when the move is over (arrived, or given up: see {@link #timedOut()}). */
         boolean tick(Outputs out) {
             out.drive = command;
             if (arrival.arrived(target)) {
@@ -579,10 +536,7 @@ public final class RouteExecutor {
 
     // ---- DRIVE -----------------------------------------------------------------------------------------------------------
 
-    /**
-     * Follows one {@link DrivePath}: optionally a turn on the spot first (what the checker swept), then the leg. Used by the DRIVE step
-     * (the path is built from where the robot stands) and by the straight approach and retreat of a FLOWER pick-up (the paths of the plan).
-     */
+    /** Follows one {@link DrivePath}: an optional turn on the spot, then the leg. Used by DRIVE and the FLOWER approach and retreat. */
     private final class LegDrive {
         private final Step.Drive step;
         private final double speedFraction;
@@ -613,7 +567,7 @@ public final class RouteExecutor {
             }
         }
 
-        /** A ready-made path (the straight approach or retreat of a FLOWER pick-up) at a fraction of the cruise speed. */
+        /** A ready-made path (FLOWER approach or retreat) at a fraction of the cruise speed. */
         LegDrive(DrivePath path, double speedFraction, double posTolIn) {
             this.step = null;
             this.speedFraction = speedFraction;
@@ -645,7 +599,7 @@ public final class RouteExecutor {
             return leg;
         }
 
-        /** Returns true when the leg is over (arrived, or given up). */
+        /** True when the leg is over (arrived, or given up). */
         boolean tick(Outputs out) {
             if (turning) {
                 out.drive = DriveCommand.hold(turnHold);
@@ -833,7 +787,7 @@ public final class RouteExecutor {
                 }
                 dwelling = true;
                 dwellStartSec = now;
-                // The POLLEN come in at an even rate over the dwell, so the intake is switched off when the last one that fits is in (G407).
+                // POLLEN come in at an even rate over the dwell, so the intake goes off when the last one that fits is in (G407).
                 stopAfterSec = step.dwellSec() * take / step.expectedCount();
             }
             double elapsed = now - dwellStartSec;
@@ -967,7 +921,7 @@ public final class RouteExecutor {
         private String skipReason = "";
         private Stage stage = Stage.FIRE;
         private Mover mover;
-        /** Where the robot is to stand for the volley when the step moves it there (the pose of the step, or the one the planner chose). */
+        /** Where the robot stands for the volley when the step moves it there (the step's pose, or the planner's). */
         private Pose2 standPose;
         private boolean confirmNeeded;
         private TipWait wait;
@@ -994,9 +948,8 @@ public final class RouteExecutor {
                 skipReason = "the robot believes the " + tracker.upSide() + " cell is up now, not the " + target + " cell the route shoots at: not firing at a cell that may face down (G417)";
             }
             if (skipReason.isEmpty() && !info.tipDependent && !info.targetWasUp) {
-                // A TOP-UP: the plan itself says our own earlier volley tipped this cell down, so this volley is only for the day that tip did not happen. Only a
-                // working camera that has seen the cell UP can tell, and the first volley of a route needs none (the cell is known to be up at the start): a robot
-                // that cannot see would fire 4 POLLEN into a cell that very likely faces down (G417).
+                // TOP-UP: our own earlier volley tipped this cell down, so only a camera that has seen it UP again can clear a shot (G417).
+                // The first volley needs none: the cell starts up.
                 if (!frame.usable()) {
                     skipReason = "the camera is not working (" + frame.status + "), so the robot cannot know whether the " + target + " cell is still up: not firing at a cell the plan says has tipped (no camera, no shot)";
                 } else if (!tracker.cameraConfirmed()) {
@@ -1013,7 +966,7 @@ public final class RouteExecutor {
                 stage = Stage.MOVE;
                 doing = "driving to the shooting pose " + p;
             } else if (info.tipDependent) {
-                // The cell that comes up is on the far side of the HIVE: drive there by the planner's checked route, and wait there for the camera.
+                // The cell that comes up is on the far side of the HIVE: drive there by the planner's route, wait for the camera.
                 ScoringPlanner.Solution sol = planner.solve(pose, field.cell(alliance, target));
                 if (!sol.ok()) {
                     skipReason = "the planner found no place to shoot the " + target + " cell from";
@@ -1053,7 +1006,7 @@ public final class RouteExecutor {
                     fail("did not reach the shooting pose in time: the shooting sequence plans from where the robot is");
                     holdPose = here();
                 } else {
-                    holdPose = standPose;       // wait here for the camera: the pose the move was for, not the one the robot came from
+                    holdPose = standPose;  // wait here for the camera (the move's target pose, not where the robot came from)
                 }
                 stage = confirmNeeded ? Stage.CONFIRM : Stage.FIRE;
                 if (stage == Stage.CONFIRM) {
@@ -1086,7 +1039,7 @@ public final class RouteExecutor {
         }
 
         private void startConfirm() {
-            // The latest moment the camera may confirm and the volley and the rest of the route still fit: the plan's launch time moved to the budget.
+            // Latest route time, s, the camera may confirm and still fit the volley and the rest of the route.
             double deadline = cfg.timeBudgetSec - plan.totalSeconds() + info.launchSec;
             wait = new TipWait(new TipConfirmation(tracker, target, TipConfirmation.Config.fromConstants()), deadline);
             phase = Phase.CONFIRMING_TIP;

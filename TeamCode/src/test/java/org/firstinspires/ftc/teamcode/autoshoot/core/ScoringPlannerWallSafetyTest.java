@@ -14,49 +14,25 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * Tests that the TeleOp auto-drive never plans a route that clips the field wall, the HIVE frame or a FLOWER plate, even
- * when the robot starts pressed against a wall or in a corner, at any heading.
- *
- * <p>The bug this guards against: the planner used to plan the TRAVEL part of a route for a single dot (the robot's
- * center) and only checked the real 17.8 in square at the standing pose. But the robot turns while it drives
- * (see {@link HeadingProfile}), and a turning square needs more room than a dot: turned 25 degrees it needs 11.8 in
- * from its center to a wall, not 8.9 in. Starting against a wall and turning toward the HIVE swung a corner through
- * the wall. Now every route is checked with the real rotated robot ({@link RouteSweep}) and repaired if needed.
- *
- * <p>How it works: no robot. For every wall, every corner, many headings and both alliances the planner is asked for
- * a route to each of its two cells. Every answer is then walked in tiny steps by {@link BruteForceFootprint}, a slow
- * checker that shares no code with the planner's check, and must not clip anything by more than the check's own
- * tolerance (a few hundredths of an inch). A second planner, with the new check switched off, is run over the same
- * starts to show that the test would have failed without the change.
- *
- * <p>Run it with {@code ./gradlew :TeamCode:testDebugUnitTest} (add {@code --tests "*ScoringPlannerWallSafetyTest"} to
- * run only this class).
- *
- * <p>Words used in this file:
- * <ul>
- *   <li><b>Clip:</b> some part of the robot's rectangle goes through a wall, the HIVE frame or a FLOWER plate.</li>
- *   <li><b>Turn window:</b> the part of a route during which the robot turns; before it the robot keeps its heading,
- *       after it the robot already faces the final way.</li>
- *   <li><b>Repair:</b> what the planner does to a route that would clip: turn only where there is room, or make a
- *       detour to a place with room, or give up on that candidate pose.</li>
- * </ul>
+ * Tests that auto-drive never plans a route that clips a wall, the HIVE frame or a FLOWER plate, even from a wall or corner.
+ * A turning square needs more room than its center, so each route is checked ({@link RouteSweep}) and repaired. Clip = through an obstacle.
  */
 public class ScoringPlannerWallSafetyTest {
     private final FieldModel field = new FieldModel();
     private final ShotTable table = ShotTable.fromConstants();
     private final ScoringPlanner.Config cfg = ScoringPlanner.Config.fromConstants(table);
     private final ScoringPlanner planner = new ScoringPlanner(field, cfg);
-    /** Where the robot's edges lie around its center of rotation (front 9.77 in, rear 8.03 in, sides 8.81 in). */
+    /** The robot's edges around its center of rotation (the real, off-center shape). */
     private final RobotShape robot = cfg.robot;
-    /** How much overlap the referee forgives: the planner's own tolerance plus a rounding hair. */
+    /** Overlap (in) the referee forgives: the planner's tolerance plus rounding. */
     private final double tol = BioBuzzConstants.AutoShoot.PATH_SWEEP_TOLERANCE_IN + 1e-6;
 
-    /** The route a solution tells the drive to follow, as the drive will build it. */
+    /** The route the drive will follow for a solution. */
     private static HeadingProfile driven(Pose2 start, ScoringPlanner.Solution s) {
         return HeadingProfile.build(start, s.waypoints, s.pose.heading, s.turnHoldIn, s.turnSettleIn);
     }
 
-    /** The slow referee's verdict on a solution: null if the robot never clips anything, else what it clips. */
+    /** Slow referee's verdict: null if the robot never clips, else what it clips. */
     private String clip(Pose2 start, ScoringPlanner.Solution s) {
         return BruteForceFootprint.firstClip(driven(start, s), robot, field.fieldRect(), field.hardObstacles(), tol);
     }
@@ -76,13 +52,8 @@ public class ScoringPlannerWallSafetyTest {
     // ------------------------------------------------------------------ tests
 
     /**
-     * Situation: 384 starts (against each of the four walls in three places and in each corner, at 12 headings, touching
-     *     the wall and 1.5 in off it), for both alliances, planning to each of the alliance's two cells: 1536 plans.
-     * Expected: every plan that comes back OK is a route the slow referee finds clear of every wall, the HIVE frame and
-     *     every FLOWER plate (within the planner's tolerance), AND still ends at a legal standing pose in its cell's
-     *     cone. At least 90% of the plans come back OK (the planner does not just refuse everything), and some of them
-     *     needed a repair (a turn window or a detour), so the repair code is really exercised.
-     * Why: this is the guarantee the TeleOp relies on: whatever the planner returns, the robot can drive without clipping.
+     * Situation: 384 starts (walls and corners, 12 headings, touching and 1.5 in off), both alliances, both cells: 1536 plans.
+     * Expected: every OK plan is clear for the referee and ends in the cone; at least 90% are OK; some needed a repair.
      */
     @Test
     public void everyRouteFromEveryWallAndCornerIsClearOfTheWallsTheHiveAndTheFlowers() {
@@ -118,13 +89,8 @@ public class ScoringPlannerWallSafetyTest {
     }
 
     /**
-     * Situation: 600 random starts anywhere on the field (a fixed seed, so the run is the same every time): any position
-     *     that is clear of the HIVE frame and the FLOWER plates, any heading, both alliances, each asked for both of its
-     *     cells. Most of them are nowhere near a wall; some are right beside the HIVE or a FLOWER.
-     * Expected: every plan that comes back OK is clear of the walls, the HIVE and the FLOWERS according to the slow
-     *     referee; at least 95% come back OK.
-     * Why: the walls are not the only thing a turning square can hit. This covers the HIVE frame and the FLOWER plates
-     *     with starts the hand-made list does not think of.
+     * Situation: 600 random starts (fixed seed) clear of the HIVE and FLOWERS, any heading, both alliances, both cells.
+     * Expected: every OK plan is clear of walls, HIVE and FLOWERS (referee); at least 95% are OK.
      */
     @Test
     public void randomStartsAnywhereOnTheFieldNeverClip() {
@@ -136,7 +102,7 @@ public class ScoringPlannerWallSafetyTest {
             Pose2 start = new Pose2(9.0 + rng.nextDouble() * (field.size() - 18.0),
                     9.0 + rng.nextDouble() * (field.size() - 18.0), (rng.nextDouble() - 0.5) * 2.0 * Math.PI);
             if (!planner.standingPoseFree(start)) {
-                continue;                       // inside the HIVE frame or a FLOWER plate: not a place a robot can be
+                continue;                       // inside the HIVE or a FLOWER: no robot can be there
             }
             for (Alliance alliance : Alliance.values()) {
                 CellSpec cell = field.cell(alliance, rng.nextBoolean() ? Side.AUDIENCE : Side.REAR);
@@ -157,11 +123,8 @@ public class ScoringPlannerWallSafetyTest {
     }
 
     /**
-     * Situation: the SAME 1536 plans, made by a planner whose wall-safety check is switched off (its tolerance is made
-     *     enormous, so every route "passes"): the behaviour from before the fix.
-     * Expected: the slow referee finds at least 20 of those routes clipping a wall, the HIVE or a FLOWER.
-     * Why: this is the negative test. It proves the referee can see the bug, so the clean result above is meaningful, and
-     *     that the test would fail without the change.
+     * Situation: the same 1536 plans with the wall-safety check switched off (huge tolerance): the old behavior.
+     * Expected: the referee finds at least 20 clipping routes, so the clean result above means something.
      */
     @Test
     public void withoutTheCheckTheSameStartsDoClip() {
@@ -183,16 +146,8 @@ public class ScoringPlannerWallSafetyTest {
     }
 
     /**
-     * Situation: a robot standing 0.3 to 1.5 in off the audience wall, at 4 headings, at 21 places along the wall around the shooting spot
-     *     (x 57 to 59 in), RED, asked for the audience cell. The shooting lattice has a pose every 1 in, so many of these robots stand
-     *     less than 0.5 in from a candidate pose: the planned route is then SHORTER than the 0.5 in limit and has no legs, but it still has
-     *     to turn the robot (the drive spins it in place by holding the pose).
-     * Expected: every plan that comes back OK is clear of the walls according to the slow referee, which also walks the in-place spin of an
-     *     empty route.
-     * Why: the planner calls a plan wall-safe when the sweep says so, and the sweep used to treat an empty route as "the robot does not
-     *     move". PedroDrive does move it: it turns it in place, and a few percent of the starts below clipped the audience wall by up to 2.6 in.
-     * Negative twin: the planner with the check switched off still plans some of those starts as an EMPTY route that turns the robot more
-     *     than 25 degrees and clips the wall (the referee sees it), so the clean result above means something.
+     * Situation: robot 0.3 to 1.5 in off the audience wall, 4 headings, 21 places (x 57 to 59 in), RED audience cell.
+     * Expected: every OK plan is clear (referee), even the in-place spin of a route with no legs; check off: some clip.
      */
     @Test
     public void aShortRouteThatTurnsTheRobotNextToTheWallIsNeverPlannedUnlessTheSpinIsClear() {
@@ -238,15 +193,8 @@ public class ScoringPlannerWallSafetyTest {
     }
 
     /**
-     * Situation: the TeleOp default start (the center of tile C1: x 58.924, y 9.77, facing -90, front against the audience
-     *     wall) and the anchor shot (front against the wall, exactly in line with the HIVE), each asking for
-     *     the RED audience cell, which is the cell that is up at the start of the match.
-     * Expected: both plan, both with no turn window and no detour (the robot only needs to settle a few inches), the
-     *     travel is under 2.5 in, the range is the wall's range (the aim point minus the distance of the ball exit from the wall, 39.0 in)
-     *     or a little shorter (never longer than the wall allows, never more than 2.5 in short of it), and the slow referee finds
-     *     nothing clipped.
-     * Why: the new check must not break the anchor shot the team saw work, or the start every TeleOp match begins from.
-     *     A robot that is already facing the way it will shoot has no turn to hide, so it must not be sent on a detour.
+     * Situation: the TeleOp default start (tile C1, facing -90) and the anchor shot, both for the RED audience cell.
+     * Expected: no turn window or detour; under 2.5 in of travel; range at most the wall's, within 2.5 in of it; no clip.
      */
     @Test
     public void theDefaultStartAndTheAnchorShotPlanWithoutAnyRepair() {
@@ -260,8 +208,7 @@ public class ScoringPlannerWallSafetyTest {
             assertEquals("no turn window needed from " + start, 0.0, s.turnHoldIn, 1e-9);
             assertEquals("no turn window needed from " + start, 0.0, s.turnSettleIn, 1e-9);
             assertTrue("travel " + s.travelIn, s.travelIn < 2.5);
-            // The audience wall limits the range to the aim point minus the ball exit's distance from the wall (front extent plus the
-            // exit's distance behind the center of rotation); the planner searches in 1 in steps and keeps off the wall.
+            // The wall limits the range: aim point minus the ball exit's distance from the wall.
             double wallRange = cell.originY - (robot.frontIn() - BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN);
             assertTrue("range " + s.rangeIn + " against the wall's " + wallRange, s.rangeIn <= wallRange + 0.05 && s.rangeIn >= wallRange - 2.5);
             assertNull("clipped: " + clip(start, s), clip(start, s));
@@ -269,15 +216,8 @@ public class ScoringPlannerWallSafetyTest {
     }
 
     /**
-     * Situation: a RED robot standing against the audience wall, touching it, right below the middle of the HIVE
-     *     (x = the field center, 70.674, so the open floor straight ahead is the HIVE itself), facing +90 degrees (front toward the field,
-     *     back toward the wall) and asked for the audience cell, which it shoots at facing -90. That is a 180 degree
-     *     flip, and a rectangle flipping next to a wall swings its corners through 13.2 in of room.
-     * Expected: the planner returns a route; the robot keeps its heading for the first few inches (hold above 0), so it
-     *     leaves the wall before it turns; the first waypoint is farther from the wall than the start; the slow referee
-     *     finds nothing clipped. The same start with the check switched off clips the wall.
-     * Why: this is the reviewer's case in its worst form. Before, the route was a straight 2 in move with the whole flip
-     *     done on top of the wall.
+     * Situation: a RED robot at the audience wall below the HIVE, facing +90 degrees, must flip 180 degrees to shoot.
+     * Expected: it keeps its heading while leaving the wall (hold above 0), then turns; no clip. With the check off it clips.
      */
     @Test
     public void aRobotFlippingAgainstTheWallGoesOutToOpenFloorBeforeItTurns() {
@@ -298,12 +238,8 @@ public class ScoringPlannerWallSafetyTest {
     }
 
     /**
-     * Situation: the same flip, but the planner is told the robot can hardly turn while it drives (1/1000 degree per
-     *     inch), so no turn window or detour can ever be gentle enough.
-     * Expected: NO_FEASIBLE_POSE, which makes the controller stop with a fault instead of driving. With the real setting
-     *     the same start plans.
-     * Why: this is the "if nothing safe exists the candidate is rejected like any blocked pose" rule. A planner that
-     *     fell back to the unchecked route here would fail this test.
+     * Situation: the same flip, but the robot can hardly turn while driving (1/1000 degree per inch).
+     * Expected: NO_FEASIBLE_POSE (the controller stops with a fault); with the real setting the same start plans.
      */
     @Test
     public void whenNoSafeRepairExistsTheCandidateIsRejected() {
@@ -317,11 +253,8 @@ public class ScoringPlannerWallSafetyTest {
     }
 
     /**
-     * Situation: every start of the big sweep, for the RED robot and the RED cells only.
-     * Expected: whenever the planner gives a route a turn window (a hold or a settle), the turn inside it is never
-     *     faster than the limit the robot can follow (PATH_MAX_TURN_DEG_PER_IN, degrees per inch).
-     * Why: a window that squeezed 180 degrees into a few inches would pass the geometry check on paper and then be
-     *     impossible for the real robot, which would lag behind its heading and swing a corner into the wall.
+     * Situation: every start of the big sweep, RED robot and RED cells only.
+     * Expected: turns in a turn window stay within PATH_MAX_TURN_DEG_PER_IN (degrees per inch), the most the robot can follow.
      */
     @Test
     public void aSqueezedTurnIsNeverFasterThanTheRobotCanFollow() {
@@ -340,11 +273,8 @@ public class ScoringPlannerWallSafetyTest {
     }
 
     /**
-     * Situation: a RED robot and its half-turn image (a BLUE robot), both against a wall and flipping, each asked for
-     *     its own alliance's audience-side cell.
-     * Expected: the BLUE plan is the half-turn of the RED plan: the same standing pose rotated half a turn about the
-     *     field center, the same hold and settle distances.
-     * Why: the numbers are written once for RED. The wall-safety repairs must not favour one alliance.
+     * Situation: a RED robot and its half-turn image (BLUE) flipping at a wall, each for its own audience-side cell.
+     * Expected: the BLUE plan is the RED plan turned half a turn about the field center (same pose, hold and settle distances).
      */
     @Test
     public void theBlueRepairIsTheHalfTurnOfTheRedRepair() {

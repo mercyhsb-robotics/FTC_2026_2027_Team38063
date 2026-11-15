@@ -3,18 +3,8 @@ package org.firstinspires.ftc.teamcode.autoshoot.core;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * Every named device the robot code expects to find in the robot configuration (the list you edit on the Driver
- * Station under Configure Robot), with a plain-language description. The names themselves come from
- * {@code BioBuzzConstants.Hardware}, so this list can never disagree with the rest of the code.
- *
- * <p>Why it exists: the "Robot Check" OpMode asks the hardware map "is there a device with this name?" for each
- * entry and passes the answers to {@link RobotCheck}, which turns a missing one into advice a first-year student can
- * follow. This class is plain Java (no FTC SDK), so the logic can be tested on a PC.
- *
- * <p>Words used here. A <b>robot configuration</b> is the list of motors, servos and sensors, each with a name, that
- * you save on the Driver Station. The code finds every device by that exact name, so a typo or a capital letter in
- * the wrong place means "device not found". A <b>continuous-rotation servo</b> is a servo that spins like a motor
- * instead of turning to an angle.
+ * Every device name the robot code expects in the Driver Station robot configuration, with a plain description.
+ * Names come from {@code BioBuzzConstants.Hardware} and must match exactly (a typo means "device not found").
  */
 public enum RobotCheckDevice {
     FRONT_LEFT_MOTOR(BioBuzzConstants.Hardware.FRONT_LEFT_MOTOR, "FRONT_LEFT_MOTOR", Kind.MOTOR,
@@ -42,7 +32,7 @@ public enum RobotCheckDevice {
     LIMELIGHT(BioBuzzConstants.Hardware.LIMELIGHT, "LIMELIGHT", Kind.CAMERA,
             "the Limelight camera (without it the robot cannot confirm which HIVE cell is up)", false);
 
-    /** What sort of device it is: the hardware adapter uses it to pick the right SDK type, and the advice uses its words. */
+    /** What sort of device it is: picks the SDK type in the hardware adapter and the words in the advice. */
     public enum Kind {
         MOTOR("motor"),
         CONTINUOUS_SERVO("continuous-rotation servo"),
@@ -50,7 +40,7 @@ public enum RobotCheckDevice {
         IMU("IMU"),
         CAMERA("Limelight 3A camera");
 
-        /** The kind in plain words, for example "continuous-rotation servo". */
+        /** The kind in plain words, e.g. "continuous-rotation servo". */
         public final String words;
 
         Kind(String words) {
@@ -58,14 +48,14 @@ public enum RobotCheckDevice {
         }
     }
 
-    /** The exact name in the robot configuration (the value of the BioBuzzConstants.Hardware constant). */
+    /** The exact name in the robot configuration (the {@code BioBuzzConstants.Hardware} value). */
     public final String configName;
-    /** The name of that constant in BioBuzzConstants.Hardware, so advice can say where to change the name. */
+    /** The name of that constant, so advice can say where to change it. */
     public final String constantName;
     public final Kind kind;
-    /** What the device is for, in plain words ("the feeder servo at the back"). */
+    /** What the device is for, in plain words. */
     public final String description;
-    /** True if the robot cannot work without it (a missing one is a FAIL); false if a missing one is only a WARN. */
+    /** True if the robot cannot work without it (missing = FAIL); false = missing is only a WARN. */
     public final boolean required;
 
     RobotCheckDevice(String configName, String constantName, Kind kind, String description, boolean required) {
@@ -76,6 +66,6 @@ public enum RobotCheckDevice {
         this.required = required;
     }
 
-    /** The four wheel motors in the order the check tests them: front-left, back-left, front-right, back-right. */
+    /** The four wheel motors in test order: front-left, back-left, front-right, back-right. */
     public static final RobotCheckDevice[] WHEELS = {FRONT_LEFT_MOTOR, BACK_LEFT_MOTOR, FRONT_RIGHT_MOTOR, BACK_RIGHT_MOTOR};
 }

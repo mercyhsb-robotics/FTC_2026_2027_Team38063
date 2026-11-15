@@ -8,10 +8,7 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * {@link ConstantsCheck#checkPlanningNumbers}: the numbers the route estimate is worked out from must make sense. The feeder power is divided into the time
- * between two POLLEN (so it must be above 0), the chance that a POLLEN lands is a probability (more than 0, at most 1) and a tip cannot settle in negative time.
- *
- * <p>How it works: no robot. The check takes the numbers as parameters.
+ * Tests {@link ConstantsCheck#checkPlanningNumbers}: feeder power above 0, shot chance above 0 and at most 1, tip settle time not negative.
  */
 public class ConstantsCheckPlanningTest {
 
@@ -21,7 +18,7 @@ public class ConstantsCheckPlanningTest {
         return r;
     }
 
-    /** Situation: the shipped numbers, and the edges that are allowed (a shot chance of exactly 1, a settle of 0). Expected: no error. */
+    /** Situation: the shipped numbers, and the allowed edges (shot chance exactly 1, settle 0). Expected: no error. */
     @Test
     public void theShippedPlanningNumbersPassTheInitCheck() {
         assertTrue(check(BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER, BioBuzzConstants.Auto.PLAN_SHOT_SUCCESS,
@@ -32,7 +29,7 @@ public class ConstantsCheckPlanningTest {
         }
     }
 
-    /** Situation: a feeder power of 0, a shot chance of 0, 1.2 or 0 again, and a negative settle. Expected: one ERROR each, naming the constant. */
+    /** Situation: feeder power 0, shot chance 0, 1.2 or 0 again, and a negative settle. Expected: one ERROR each, naming the constant. */
     @Test
     public void numbersThatCannotBeRightAreErrors() {
         ConstantsCheck.Report noFeeder = check(0.0, 0.6, 5.5);

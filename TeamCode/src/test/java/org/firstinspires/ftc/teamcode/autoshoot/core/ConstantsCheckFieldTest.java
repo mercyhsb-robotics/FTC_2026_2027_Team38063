@@ -8,17 +8,13 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * {@link ConstantsCheck#checkFieldNumbers} refuses field numbers that cannot belong to one field: a tile pitch that does not fit
- * the field, a HIVE axis outside the red half of its frame, a FLOWER that is not against a wall, a LOADING ZONE that does not
- * touch the red wall. The shipped CAD numbers must pass it, and a number left over from the old 144 in frame must fail it.
- *
- * <p>How it works: no robot. The check takes its numbers as parameters, so each test starts from the shipped numbers and changes
- * one of them; the first test shows that the shipped numbers alone give no finding.
+ * Tests {@link ConstantsCheck#checkFieldNumbers}: the shipped CAD numbers pass, and numbers that cannot belong to one field
+ * (for example one left over from the old 144 in frame) fail. Each test changes one shipped number.
  */
 public class ConstantsCheckFieldTest {
     private static final double SIZE = BioBuzzConstants.Field.SIZE_IN;
 
-    /** The shipped numbers, run through the check with {@code size} and {@code axis} replaced. */
+    /** Runs the check on the shipped numbers, except the arguments given. */
     private static ConstantsCheck.Report check(double size, double pitch, int tiles, double axis, double[][] flowers, double xMin, double xMax) {
         ConstantsCheck.Report r = new ConstantsCheck.Report();
         ConstantsCheck.checkFieldNumbers(r, size, pitch, tiles, BioBuzzConstants.Field.HIVE_FRAME_WIDTH_X_IN,
@@ -40,9 +36,8 @@ public class ConstantsCheckFieldTest {
     }
 
     /**
-     * Situation: the old 144 in size with the CAD FLOWER centers, which are measured 2.634 in from walls 141.348 in apart.
-     * Expected: an ERROR naming a FLOWER, because the blue-wall and rear-wall FLOWERS are now 5.3 in from the (too distant) walls.
-     * Why: this is the mistake the frame change is meant to catch: one number set in the old frame and the others in the new one.
+     * Situation: the old 144 in size with the CAD FLOWER centers (2.634 in from walls 141.348 in apart).
+     * Expected: an ERROR naming a FLOWER, because the blue-wall and rear-wall FLOWERS are now 5.3 in from the walls.
      */
     @Test
     public void aFieldSizeLeftOverFromTheOldFrameBreaksTheFlowers() {
@@ -54,10 +49,7 @@ public class ConstantsCheckFieldTest {
         }
     }
 
-    /**
-     * Situation: tiles that do not fit the field: 24 in tiles in the 141.348 in field (144 in of tile), and 20 in tiles (120 in).
-     * Expected: an ERROR that names the tile pitch both times.
-     */
+    /** Situation: 24 in and 20 in tiles in the 141.348 in field (they do not fit). Expected: an ERROR naming the tile pitch each time. */
     @Test
     public void tilesThatDoNotFillTheFloorAreRefused() {
         for (double pitch : new double[] {24.0, 20.0}) {
@@ -69,8 +61,8 @@ public class ConstantsCheckFieldTest {
     }
 
     /**
-     * Situation: a red HIVE axis typed in the wrong half: 66.0 in, which puts the 20 in opening across the center line.
-     * Expected: an ERROR that names the axis.
+     * Situation: a red HIVE axis in the wrong half: 66.0 in (the 20 in opening crosses the center line).
+     * Expected: an ERROR naming the axis.
      */
     @Test
     public void aHiveAxisOutsideTheRedHalfOfTheFrameIsRefused() {
@@ -81,9 +73,8 @@ public class ConstantsCheckFieldTest {
     }
 
     /**
-     * Situation: the HIVE solid height and lane margin: the shipped ones; a height below the robot's tallest part (12.0 in against 13.0 with
-     *     the camera); a height at the lowest cell (30.7 in); a lane margin of 12 in that leaves no room for a 17.80 in robot in the 40.1 in lane.
-     * Expected: the shipped values give nothing; the first two are ERRORs naming Auto.HIVE_SOLID_HEIGHT_IN; the last is a WARN about the lane.
+     * Situation: height 12.0 in (robot 13.0 in with camera) and 30.7 in (lowest cell); lane margin 12 in (robot 17.80 in, lane 40.1 in).
+     * Expected: shipped values give nothing; each height is an ERROR naming Auto.HIVE_SOLID_HEIGHT_IN; the margin is a WARN about the lane.
      */
     @Test
     public void theHiveSolidHeightAndLaneMarginMustFit() {
@@ -110,9 +101,8 @@ public class ConstantsCheckFieldTest {
     }
 
     /**
-     * Situation: a FLOWER center typed at 2.4 in from the wall (the manual's old figure) instead of the CAD's 2.634 in, and a
-     *     LOADING ZONE whose near edge is the CAD tape (0.574 in off the wall) instead of the wall.
-     * Expected: one ERROR for the FLOWER and one for the zone.
+     * Situation: a FLOWER center 2.4 in from the wall (CAD: 2.634 in), a LOADING ZONE edge 0.574 in off the wall.
+     * Expected: one ERROR each.
      */
     @Test
     public void aFlowerOffItsWallAndAZoneOffTheWallAreRefused() {

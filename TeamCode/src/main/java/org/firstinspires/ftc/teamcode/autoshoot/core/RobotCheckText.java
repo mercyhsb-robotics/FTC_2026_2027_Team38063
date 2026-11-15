@@ -4,28 +4,22 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Small helpers that turn numbers and button names into the plain words shown on the Driver Station by the Robot
- * Check. Plain Java, no FTC SDK.
- *
- * <p>Why a separate class: every screen needs the same few things (a number with one decimal, "Menu (Start)" instead of
- * START, the name of a wheel), and keeping them in one place keeps the wording the same everywhere.
- */
+/** Turns numbers and button names into the plain words the Robot Check shows on the Driver Station. Plain Java, no FTC SDK. */
 public final class RobotCheckText {
     private RobotCheckText() {
     }
 
-    /** A number with no decimals, for example 1190 (ticks per second, whole degrees). */
+    /** A number with no decimals (ticks/s, whole degrees). */
     public static String f0(double value) {
         return String.format(Locale.US, "%.0f", value);
     }
 
-    /** A number with one decimal, for example 11.8 (inches, volts, seconds). */
+    /** A number with one decimal (inches, volts, seconds). */
     public static String f1(double value) {
         return String.format(Locale.US, "%.1f", value);
     }
 
-    /** A button the way an Xbox controller labels it, with the plain name first: "A", "left bumper (LB)", "Menu (Start)". */
+    /** An Xbox button with its plain name first: "A", "left bumper (LB)", "Menu (Start)". */
     public static String button(Button b) {
         switch (b) {
             case A:
@@ -63,7 +57,7 @@ public final class RobotCheckText {
         }
     }
 
-    /** The name of wheel number {@code index} (0 front-left, 1 back-left, 2 front-right, 3 back-right), as a lower-case phrase. */
+    /** Name of wheel {@code index} (0 front-left, 1 back-left, 2 front-right, 3 back-right), lower case. */
     public static String wheel(int index) {
         switch (index) {
             case 0:
@@ -77,7 +71,7 @@ public final class RobotCheckText {
         }
     }
 
-    /** The Pedro setting that holds the direction of wheel number {@code index} (in pedro/Constants.java, drivetrainConfig). */
+    /** The Pedro setting for the direction of wheel {@code index} (pedro/Constants.java, drivetrainConfig). */
     public static String wheelPedroSetting(int index) {
         switch (index) {
             case 0:
@@ -91,7 +85,7 @@ public final class RobotCheckText {
         }
     }
 
-    /** The variable that holds the direction of wheel number {@code index} in the backup drive (MecanumDrive.init()). */
+    /** The variable for the direction of wheel {@code index} in the backup drive ({@code MecanumDrive.init()}). */
     public static String wheelLegacySetting(int index) {
         switch (index) {
             case 0:
@@ -105,7 +99,7 @@ public final class RobotCheckText {
         }
     }
 
-    /** Joins the parts with the separator between them (Java 8 has no String.join for lists of our own, so this is the small version). */
+    /** Joins the parts with the separator between them. */
     public static String join(List<String> parts, String separator) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < parts.size(); i++) {
@@ -117,7 +111,7 @@ public final class RobotCheckText {
         return sb.toString();
     }
 
-    /** Splits a text with line breaks into its lines (an empty text gives an empty list). */
+    /** Splits a text into its lines (empty text gives an empty list). */
     public static List<String> lines(String text) {
         List<String> out = new ArrayList<String>();
         if (text == null || text.isEmpty()) {

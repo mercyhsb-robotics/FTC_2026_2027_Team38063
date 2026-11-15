@@ -9,15 +9,13 @@ import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 import org.junit.Test;
 
 /**
- * The starting values of the route timing model (from the benchmark research) and the time per shot that is WORKED OUT from the feeder power.
- *
- * <p>How it works: no robot; the constants and the model are read directly. The first test pins the starting values on purpose: when the
- * robot has been measured and a constant changes, change its line here too (and its marker and PLACEHOLDERS entry in BioBuzzConstants).
+ * Tests the starting values of the route timing model (from the benchmark research) and the time per shot worked out from the feeder power.
+ * When a constant is measured, change its line here and its marker and PLACEHOLDERS entry in BioBuzzConstants.
  */
 public class TimingStartingValuesTest {
     private static final double EPS = 1e-9;
 
-    /** Situation: the values of BioBuzzConstants.Auto after the research. Expected: the researched starting values, all still unmeasured (ADD) placeholders. */
+    /** Situation: BioBuzzConstants.Auto after the research. Expected: the researched starting values, all unmeasured (ADD) placeholders. */
     @Test
     public void theStartingValuesAreTheResearchedOnes() {
         assertEquals(48.0, BioBuzzConstants.Auto.CRUISE_SPEED_IN_PER_SEC, 0.0);
@@ -38,10 +36,7 @@ public class TimingStartingValuesTest {
         }
     }
 
-    /**
-     * Situation: a 100 in leg and a 90 degree turn at the starting values.
-     * Expected: 100 / 48 + 48 / 110 = 2.52 s of driving (the research quotes about 2.8 s with the old 0.3 s settle: 2.52 + 0.3), and 0.6 s for the turn.
-     */
+    /** Situation: a 100 in leg and a 90 degree turn. Expected: 100 / 48 + 48 / 110 = 2.52 s of driving and 0.6 s for the turn. */
     @Test
     public void aHundredInchLegAndANinetyDegreeTurnCostWhatTheResearchSaid() {
         TimingModel m = new TimingModel();
@@ -50,7 +45,7 @@ public class TimingStartingValuesTest {
         assertEquals(90.0 / 150.0, m.turnSeconds(Math.toRadians(90.0)), EPS);
     }
 
-    /** Situation: the shipped feeder power of 0.3. Expected: 0.30 / 0.3 = 1.0 s between two POLLEN, the number the model and the shipped constant use. */
+    /** Situation: feeder power 0.3 (shipped). Expected: 0.30 / 0.3 = 1.0 s between two POLLEN, as the model and constant use. */
     @Test
     public void theTimePerShotAtTheShippedFeederPowerIsOneSecond() {
         assertEquals(0.3, BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER, 0.0);
@@ -59,7 +54,7 @@ public class TimingStartingValuesTest {
         assertEquals(BioBuzzConstants.Auto.TIME_PER_SHOT_SEC, new TimingModel().timePerShotSec(), 0.0);
     }
 
-    /** Situation: other feeder powers. Expected: 0.5 s at 0.6, 0.375 s at 0.8, and never under the 0.35 s floor, which is what full power gives (0.30 would be too fast). */
+    /** Situation: other feeder powers. Expected: 0.5 s at 0.6, 0.375 s at 0.8, and never under the 0.35 s floor, which full power gives. */
     @Test
     public void aFasterFeederShortensItDownToTheFloor() {
         assertEquals(0.5, BioBuzzConstants.Auto.timePerShotAt(0.6), EPS);
@@ -76,14 +71,14 @@ public class TimingStartingValuesTest {
         }
     }
 
-    /** Situation: a feeder that is stopped or run backward. Expected: no POLLEN ever leaves, so the time is infinite instead of a division by zero. */
+    /** Situation: a feeder that is stopped or runs backward. Expected: no POLLEN leaves, so the time is infinite (no division by zero). */
     @Test
     public void aFeederThatDoesNotRunForwardNeverFeeds() {
         assertEquals(Double.POSITIVE_INFINITY, BioBuzzConstants.Auto.timePerShotAt(0.0), 0.0);
         assertEquals(Double.POSITIVE_INFINITY, BioBuzzConstants.Auto.timePerShotAt(-0.3), 0.0);
     }
 
-    /** Situation: a volley of 4 with the model. Expected: the aim and spin-up plus four feeds of the derived time: 1.5 + 4 x 1.0 = 5.5 s. */
+    /** Situation: a volley of 4 with the model. Expected: aim and spin-up plus four derived feeds: 1.5 + 4 x 1.0 = 5.5 s. */
     @Test
     public void aVolleyOfFourCostsTheAimPlusFourDerivedFeeds() {
         Step.Shoot four = (Step.Shoot) AutoRoute.builder("a").start(0, 0, 0).shootUp(4).build().step(1);

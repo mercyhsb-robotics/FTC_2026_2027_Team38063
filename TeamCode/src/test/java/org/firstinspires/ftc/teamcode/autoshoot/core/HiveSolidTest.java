@@ -12,22 +12,12 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * The exact HIVE solid below the robot's height ({@link HiveSolid}): two foot bars and four leg stubs, with the open lane between them,
- * compared with what the official field CAD measured: a robot 12.13 in tall can drive north-south under the HIVE anywhere in a lane
- * 40.1 in wide (x 51.94 to 92.07 in the centre-72 numbering used by the CAD report, 50.61 to 90.74 in the wall-corner frame the code
- * uses), 45.5 in wide between the stubs; for a 29 in tall robot the lane is 30.9 in wide.
- *
- * <p>How it works: no robot. The shapes are built for several heights and compared with the CAD numbers; the 13 corners of the CAD's plan
- * "shadow" of everything lower than 12.13 in must lie on the model. The model is allowed to be a little bigger than the CAD (it is for
- * planning: a lane that is too narrow is safe, one that is too wide is not), never smaller.
- *
- * <p>Words used: <b>stub</b> is the part of a leg that is lower than the robot; <b>lane</b> is the open floor between the left pieces and the
- * right pieces; <b>wall-corner frame</b> is the frame of the code (origin at the inner corner of the red and audience walls); the CAD report
- * uses a frame centered on the field, 1.326 in different in x and y.
+ * Tests {@link HiveSolid}, the exact HIVE solid below the robot's height (two foot bars, four leg stubs, an open lane), against the CAD.
+ * A 12.13 in tall robot drives under the HIVE in a lane 40.1 in wide (x 50.61 to 90.74); the model may be narrower than CAD, never wider.
  */
 public class HiveSolidTest {
     private static final double EPS = 1e-9;
-    /** The CAD report's numbering is the wall-corner frame plus this much in x and y. */
+    /** The CAD report's numbering is the wall-corner frame plus this much in x and y, in. */
     private static final double CAD_FRAME_SHIFT_IN = 1.326;
     private static final double CENTER = BioBuzzConstants.Field.CENTER_IN;
 
@@ -36,9 +26,8 @@ public class HiveSolidTest {
     }
 
     /**
-     * Situation: the solid for the robot's own height limit (13.0 in), and for a robot lower than the foot of a leg (0.3 in).
-     * Expected: 6 pieces (2 bars + 4 stubs) for the first, 2 bars only for the second. The box around the pieces is the frame footprint
-     *     (49.466 x 38.944 in centered on the field), and the bars are 1.983 in wide and 38.944 in long.
+     * Situation: the solid for the robot's own height limit (13.0 in), and for a robot lower than a leg foot (0.3 in).
+     * Expected: 6 pieces (2 bars + 4 stubs) and 2 bars; box = frame footprint (49.466 x 38.944 in, centered); a bar is 1.983 x 38.944 in.
      */
     @Test
     public void twoBarsAndFourStubsInsideTheFrameFootprint() {
@@ -55,12 +44,12 @@ public class HiveSolidTest {
             assertEquals("bar width", 1.983, b.maxX - b.minX, 0.001);
             assertEquals("bar length", 38.944, b.maxY - b.minY, 0.001);
         }
-        // the left bar's inner face is 22.75 in from the center line: 47.924 in from the red wall
+        // The left bar's inner face is 22.75 in from the center line (47.924 in from the red wall).
         assertEquals(47.924, s.pieces().get(0).bounds().maxX, 1e-3);
         assertEquals(45.941, s.pieces().get(0).bounds().minX, 1e-3);
         assertTrue("the foot bars are taller than a 0.94 in ground clearance, so a robot cannot drive across them",
                 BioBuzzConstants.Field.HIVE_FOOT_BAR_HEIGHT_IN > 0.94);
-        // the pieces are smaller than the footprint box: the lane is not in them
+        // The pieces are smaller than the footprint box: the lane is not in them.
         double area = 0.0;
         for (ConvexPolygon p : s.pieces()) {
             area += p.area();
@@ -71,9 +60,7 @@ public class HiveSolidTest {
 
     /**
      * Situation: the lane of a robot 12.13 in tall.
-     * Expected: it is x 50.61 to 90.74 where the leg stubs narrow it (40.1 in wide: the CAD report says 51.94 to 92.07 in its numbering) and
-     *     47.92 to 93.42 between them (45.5 in wide, the CAD says 49.25 to 94.75). The model's lane is never WIDER than the CAD's (within 0.001 in) and
-     *     at most 0.04 in narrower.
+     * Expected: x 50.61 to 90.74 at the stubs (40.1 in wide), 47.92 to 93.42 between; never wider than CAD, at most 0.04 in narrower.
      */
     @Test
     public void theLaneOfA12InchRobotIsTheCadLane() {
@@ -89,14 +76,13 @@ public class HiveSolidTest {
         assertEquals(49.25 - CAD_FRAME_SHIFT_IN, middle[0], 0.001);
         assertEquals(94.75 - CAD_FRAME_SHIFT_IN, middle[1], 0.001);
         assertEquals("45.5 in wide between the bars", 45.5, middle[1] - middle[0], 0.001);
-        // a row outside the frame has no lane
+        // A row outside the frame has no lane.
         assertNull(s.laneAtRow(CENTER + 30.0));
     }
 
     /**
      * Situation: the lane for taller robots: 18, 24 and 29 in.
-     * Expected: the lane gets narrower as the legs lean in (the CAD: 37.0, 33.7 and 30.9 in wide); the model's lane is never wider than the CAD's
-     *     and at most 0.12 in narrower on each side.
+     * Expected: the lane narrows as the legs lean in (CAD: 37.0, 33.7, 30.9 in); never wider than CAD, at most 0.12 in narrower per side.
      */
     @Test
     public void aTallerRobotHasANarrowerLane() {
@@ -114,11 +100,8 @@ public class HiveSolidTest {
     }
 
     /**
-     * Situation: the corners of the CAD's own plan "shadow" of everything lower than 12.13 in (the report's 13-corner outline of the left
-     *     component: foot bar plus two leg stubs), turned into the wall-corner frame; and the same outline mirrored for the right component.
-     * Expected: every corner is on the model's solid (within 0.06 in).
-     * Why: the solid must cover everything the CAD says the robot can hit. (The model may be bigger than the CAD; the tolerance is only for
-     *     the corner coordinates being rounded to 0.01 in in the report.)
+     * Situation: the CAD's 13-corner plan "shadow" of everything under 12.13 in (left bar plus two stubs), and its mirror (right side).
+     * Expected: every corner is on the model's solid (within 0.06 in; the report rounds to 0.01 in).
      */
     @Test
     public void theModelCoversTheCadShadow() {
@@ -144,8 +127,7 @@ public class HiveSolidTest {
 
     /**
      * Situation: the front and the rear stub of the left leg pair, 12.13 in tall.
-     * Expected: the front stub's tip is at y 57.82 (the CAD outline says 59.15 in its numbering) and the rear one at y 83.53; the stubs are the
-     *     only pieces in the lane rows near the two ends of the frame, and the middle of the frame is free of them.
+     * Expected: the front stub's tip is at y 57.82 and the rear one at y 83.53; the middle of the frame is free of stubs.
      */
     @Test
     public void theStubsAreAtTheTwoEndsOfTheFrame() {
@@ -163,18 +145,18 @@ public class HiveSolidTest {
         assertEquals(59.15 - CAD_FRAME_SHIFT_IN, frontTip, 0.04);
         assertEquals(84.85 - CAD_FRAME_SHIFT_IN, rearTip, 0.04);
         assertEquals("symmetric", 2.0 * CENTER, frontTip + rearTip, EPS);
-        // between the stubs the lane is the whole gap between the bars
+        // Between the stubs the lane is the whole gap between the bars.
         double[] between = s.laneAtRow(CENTER);
         assertEquals(CENTER - 22.75, between[0], EPS);
         assertEquals(CENTER + 22.75, between[1], EPS);
-        // at a row through the front stubs it is narrower
+        // At a row through the front stubs it is narrower.
         double[] atStub = s.laneAtRow(frontTip - 0.1);
         assertTrue(atStub[0] > between[0] + 2.0);
     }
 
     /**
      * Situation: the solid turned half a turn about the field center.
-     * Expected: every piece of the turned solid is a piece of the solid (the frame carries both HIVEs and is its own half-turn image).
+     * Expected: the turned pieces are the solid's own pieces (the frame holds both HIVEs).
      */
     @Test
     public void theSolidIsItsOwnHalfTurnImage() {
@@ -192,10 +174,8 @@ public class HiveSolidTest {
     }
 
     /**
-     * Situation: a robot (17.80 in wide, facing +y) in the middle of the lane at several rows, one pushed 8 in toward the red foot bar, and one
-     *     standing on a foot bar.
-     * Expected: the one in the middle has a positive gap to the solid (more than the 3 in lane margin), the pushed one is still clear but
-     *     inside the margin (its edge is 2.9 in from the stub tip), and the one on the bar has a negative gap.
+     * Situation: a robot (17.80 in wide, facing +y) mid-lane at several rows, one pushed 8 in toward the red foot bar, one on a foot bar.
+     * Expected: centered: gap above the 3 in lane margin; pushed: clear but inside it (2.9 in from the stub tip); on a bar: negative gap.
      */
     @Test
     public void theGapToTheSolidTellsTheLaneFromTheFeet() {
@@ -205,7 +185,7 @@ public class HiveSolidTest {
             double gap = s.signedGap(Footprint.of(Pose2.ofDegrees(CENTER, y, 90.0)));
             assertTrue("centered at y = " + y + ": gap " + gap, gap > margin);
         }
-        // the narrowest row, the front stubs: the robot's red-side edge is 8.9 in left of its center
+        // The narrowest row, the front stubs: the robot's red-side edge is 8.9 in left of its center.
         double stubRow = 57.0;
         double centered = s.signedGap(Footprint.of(Pose2.ofDegrees(CENTER, stubRow, 90.0)));
         double pushed = s.signedGap(Footprint.of(Pose2.ofDegrees(CENTER - 8.0, stubRow, 90.0)));

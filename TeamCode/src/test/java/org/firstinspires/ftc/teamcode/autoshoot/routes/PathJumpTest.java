@@ -12,11 +12,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Rule;
 import org.junit.Test;
 
 /**
- * A leg whose heading JUMPS: the robot would have to turn by a large angle in no distance at all. It happens when a student treats {@code via()} as a point to
- * pass through (a point beyond the target makes the path turn back on itself, a cusp, in the two tangent modes), or when a leg that keeps its front or back
- * toward a point drives exactly through that point. The validator used to cut a gap in half again and again around such a jump (a jump of about 180 degrees
- * keeps the robot's travel bound at about 41 in however small the gap) and ended in a StackOverflowError, although its own comment says that it "never throws
- * for a bad route; it reports".
+ * Tests legs whose heading JUMPS (a large turn in no distance): a {@code via()} point past the target (a cusp), or a leg that drives
+ * through the point it faces. The validator must report an ERROR, not crash with a StackOverflowError.
  */
 public class PathJumpTest {
     private static List<Issue> check(AutoRoute r) {
@@ -32,10 +29,7 @@ public class PathJumpTest {
         return false;
     }
 
-    /**
-     * Situation: a forward-tangent leg whose via point lies past its target, so the path runs out and back along the same line.
-     * Expected: the check returns (it does not overflow the stack) and says, as an ERROR of the path shape on that step, that the robot cannot follow it.
-     */
+    /** Situation: a forward-tangent leg whose via point is past its target. Expected: a path-shape ERROR on that step, no crash. */
     @Test
     public void aCuspInAForwardTangentLegIsReportedNotACrash() {
         AutoRoute r = AutoRoute.builder("cusp").start(9.77, 100, 180).driveTangent(30, 100).via(60, 100).build();
@@ -43,7 +37,7 @@ public class PathJumpTest {
         assertTrue(issues.toString(), hasPathShapeError(issues, 1));
     }
 
-    /** As above for a backwards (reverse-tangent) leg from the middle of the own half. */
+    /** Same for a reverse-tangent leg. */
     @Test
     public void aCuspInAReverseTangentLegIsReportedNotACrash() {
         AutoRoute r = AutoRoute.builder("cusp_reverse").start(30, 30, 0).driveReverseTangent(20, 30).via(60, 30).build();
@@ -51,10 +45,7 @@ public class PathJumpTest {
         assertTrue(issues.toString(), hasPathShapeError(issues, 1));
     }
 
-    /**
-     * Situation: a leg that keeps its front toward a point and drives exactly through that point.
-     * Expected: the same, an ERROR instead of a crash: the bearing to the point flips by 180 degrees there.
-     */
+    /** Situation: a leg facing a point and driving through it. Expected: the same ERROR, no crash (the bearing flips 180 degrees). */
     @Test
     public void aLegThroughItsOwnFacingPointIsReportedNotACrash() {
         AutoRoute r = AutoRoute.builder("through_point").start(20, 100, 0).driveFacing(40, 100, 30, 100).build();
@@ -70,10 +61,7 @@ public class PathJumpTest {
         assertTrue(StartRobustness.check(r).nominalErrors.size() > 0);
     }
 
-    /**
-     * Negative twin: legs that turn a lot but smoothly, and a plain straight leg, are NOT reported as a jump. A hairpin that turns the robot 180 degrees over
-     * a few inches is a sharp curve, not a jump.
-     */
+    /** Situation: sharp but smooth turns and a straight leg. Expected: NOT a jump (a 180 degree hairpin over a few inches is a curve). */
     @Test
     public void sharpButSmoothCurvesAndStraightLegsAreNotJumps() {
         AutoRoute straight = AutoRoute.builder("straight").start(30, 30, 90).driveConstant(30, 60, 90).build();
@@ -85,8 +73,8 @@ public class PathJumpTest {
     }
 
     /**
-     * Situation: the sweep itself, given a motion whose travel bound can never be proven (a jump anywhere in it).
-     * Expected: it stops after the limit of cuts instead of recursing without end, and says that it could not prove the gap.
+     * Situation: a motion whose travel bound can never be proven.
+     * Expected: the sweep stops at the cut limit and says it could not prove the gap.
      */
     @Test
     public void theSweepStopsAtTheLimitOfCutsAndSaysItCouldNotProveTheGap() {

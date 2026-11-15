@@ -21,24 +21,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.StepKind;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.TipCameraPolicy;
 
 /**
- * The logic of the INIT screen of the Auto Route Picker, without any gamepad or telemetry in it: which route and which alliance are chosen,
- * what is known about that choice (the route checker's findings, the time, the points, where to put the robot) and whether the robot may
- * start. The OpMode only feeds it the buttons, the camera's status and prints {@link #screen}.
- *
- * <p>The student picks with four buttons (the buttons are in {@code BioBuzzConstants.Run}): one goes up the list of routes, one down it
- * (the list wraps round), one chooses RED and one BLUE. The routes are the ones authored for RED in the {@code RouteCatalog}; for BLUE the
- * picker uses {@code AutoRoute.forAlliance}, the half turn of the field.
- *
- * <p><b>When the robot refuses to start</b> ({@link Readiness#refusal}):
- * <ul>
- *   <li>the route has a validator ERROR: it breaks a rule or cannot work. The message says which and how many;</li>
- *   <li>the route waits for the HIVE to tip (a WAIT_FOR_TIP) and the Limelight is not working: without the camera the robot could never
- *       see the tip, so the route could only give up; or the route's whole point is a volley after the partner's tip
- *       ({@link TipCameraPolicy} says REFUSE).</li>
- * </ul>
- * A route that only has later volleys depending on its own tip gets a WARNING instead (it still earns its first tip).
- *
- * <p>The analysis of every (route, alliance) is worked out once and kept: the validator is thorough and the INIT loop runs many times a second.
+ * INIT screen logic of the Route Picker: which route and alliance are chosen, and may the robot start. Routes are for RED; BLUE flips them.
+ * SAFETY: the robot REFUSES to start ({@link Readiness#refusal}) on a route ERROR, or if it waits for a tip and the Limelight is down.
  */
 public final class RoutePicker {
 
@@ -52,7 +36,7 @@ public final class RoutePicker {
         public final List<Issue> issues;
         public final int errors;
         public final int warnings;
-        /** Where to put the robot, in plain words for a student with a tape measure. */
+        /** Where to put the robot, in plain words. */
         public final String placement;
         /** True if the route has a WAIT_FOR_TIP step. */
         public final boolean waitsForTip;
@@ -126,10 +110,7 @@ public final class RoutePicker {
 
     // ---- choosing ----------------------------------------------------------------------------------------------------
 
-    /**
-     * Feed it the four buttons as they are NOW (true = held down), once per INIT loop. A button counts when it goes down, so holding one
-     * does not run through the list.
-     */
+    /** Call once per INIT loop with the four buttons as they are NOW (true = held down). A button counts when it goes down. */
     public void buttons(boolean previousRoute, boolean nextRoute, boolean red, boolean blue) {
         if (previousRoute && !prevPrevious) {
             index = (index + routes.size() - 1) % routes.size();
@@ -162,7 +143,7 @@ public final class RoutePicker {
         return routes.size();
     }
 
-    /** What is known about the chosen route and alliance (worked out the first time it is asked for). */
+    /** What is known about the chosen route and alliance (worked out once, then kept). */
     public Choice choice() {
         AutoRoute red = routes.get(index);
         String key = red.id() + "/" + alliance;
@@ -212,10 +193,7 @@ public final class RoutePicker {
 
     // ---- the screen --------------------------------------------------------------------------------------------------
 
-    /**
-     * The lines of the INIT screen, top to bottom. {@code placeholders} are the names of the constants still waiting for a measurement
-     * (from {@code ConstantsCheck}), shown so nobody forgets them.
-     */
+    /** The lines of the INIT screen, top to bottom. {@code placeholders} lists constants still waiting for a measurement. */
     public List<String> screen(VisionFrame.Status camera, List<String> placeholders) {
         Choice c = choice();
         Readiness ready = readiness(camera);

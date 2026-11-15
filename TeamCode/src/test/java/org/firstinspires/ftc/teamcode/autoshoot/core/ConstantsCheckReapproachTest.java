@@ -9,12 +9,8 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * {@link ConstantsCheck#checkReapproachHeading}: the heading error at which a turned robot is sent back to PLAN
- * ({@code AutoShoot.REAPPROACH_HEADING_DEG}) must be larger than the heading error APPROACH hands over with
- * ({@code APPROACH_HANDOFF_DEG}). Otherwise the controller loops between PLAN and ALIGN.
- *
- * <p>How it works: no robot. The check takes the two numbers as parameters, so one test passes the shipped ones and the others pass
- * numbers that break the rule.
+ * Tests {@link ConstantsCheck#checkReapproachHeading}: the re-plan heading error ({@code AutoShoot.REAPPROACH_HEADING_DEG})
+ * must exceed the one APPROACH hands over at ({@code APPROACH_HANDOFF_DEG}), or the controller loops.
  */
 public class ConstantsCheckReapproachTest {
 
@@ -34,9 +30,8 @@ public class ConstantsCheckReapproachTest {
     }
 
     /**
-     * Situation: the re-plan heading is equal to, or below, the hand-over heading.
-     * Expected: an ERROR that names both constants and the loop. This is the case that would fail without the check: a robot handed over
-     * at 25 degrees would be re-planned at once.
+     * Situation: re-plan heading equal to or below the hand-over heading (25 degrees).
+     * Expected: an ERROR naming both constants and the loop.
      */
     @Test
     public void aReplanHeadingThatIsNotLargerThanTheHandoverHeadingIsAnError() {

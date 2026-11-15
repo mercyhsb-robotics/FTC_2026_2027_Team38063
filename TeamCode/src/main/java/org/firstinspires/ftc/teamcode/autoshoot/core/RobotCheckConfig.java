@@ -8,15 +8,8 @@ import java.util.Set;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * Every number and button the Robot Check logic uses, copied from {@code BioBuzzConstants} (mostly the nested class
- * {@code RobotCheck}, plus the shooter's speed window) so the logic can be tested with other values.
- *
- * <p>Why a copy and not a direct read: a unit test can build a Config with, say, a tiny battery limit and check what the
- * logic does, without editing the real constants. On the robot {@link #fromConstants()} is always used, so the real
- * constants rule.
- *
- * <p>Words used here. A <b>tick</b> is one count of a motor's built-in encoder (a sensor that counts shaft turns);
- * speeds are in ticks per second. A <b>fraction</b> is a number from 0 to 1 (0.25 means a quarter of full power).
+ * Every number and button the Robot Check uses, copied from {@code BioBuzzConstants} so a test can use other values.
+ * Speeds are in ticks/s (encoder counts per second); a fraction is 0 to 1. The robot always uses {@link #fromConstants()}.
  */
 public final class RobotCheckConfig {
     // ---- buttons
@@ -33,13 +26,13 @@ public final class RobotCheckConfig {
     /** Summary scroll buttons. */
     public Button scrollUp;
     public Button scrollDown;
-    /** The buttons the gamepad step asks the student to press once (the two triggers are always checked too). */
+    /** Buttons the gamepad step asks to press once (the two triggers are always checked too). */
     public Button[] gamepadButtons;
-    /** Presses closer than this to a screen change are ignored, in seconds. */
+    /** Presses closer than this to a screen change are ignored (s). */
     public double lockoutSec;
 
     // ---- safety
-    /** No power in any command is allowed above this fraction (0 to 1). */
+    /** No power in any command may exceed this fraction (0 to 1). */
     public double powerLimit;
 
     // ---- battery (volts)
@@ -81,7 +74,7 @@ public final class RobotCheckConfig {
     public double feederPower;
     public double feederForwardSec;
     public double feederReverseSec;
-    /** The current value of Shooter.FEEDER_INVERTED, so the advice can say what to change it to. */
+    /** Current {@code Shooter.FEEDER_INVERTED}, so the advice can say what to change it to. */
     public boolean feederInverted;
 
     // ---- Limelight
@@ -96,7 +89,7 @@ public final class RobotCheckConfig {
     public double gamepadTimeoutSec;
     public int summaryLinesPerPage;
 
-    /** A Config with the real values from BioBuzzConstants. */
+    /** A Config with the real values from {@code BioBuzzConstants}. */
     public static RobotCheckConfig fromConstants() {
         RobotCheckConfig c = new RobotCheckConfig();
         c.yes = BioBuzzConstants.RobotCheck.YES_BUTTON;
@@ -149,11 +142,7 @@ public final class RobotCheckConfig {
         return c;
     }
 
-    /**
-     * Looks for values that cannot work and returns a plain-language message for each (empty list = all fine). The
-     * OpMode shows these on the Driver Station and refuses to start the check, so a typo in the constants is found
-     * before any motor turns.
-     */
+    /** One plain message per value that cannot work (empty list = fine); the OpMode then refuses to start the check. */
     public List<String> problems() {
         List<String> p = new ArrayList<String>();
         if (yes == null || no == null || skip == null || repeat == null || gamepadFinish == null
@@ -161,7 +150,7 @@ public final class RobotCheckConfig {
             p.add("RobotCheck: a button is missing in BioBuzzConstants.RobotCheck.");
             return p;
         }
-        // The four answer buttons must be different, or one press would mean two things.
+        // The four answer buttons must differ, or one press would mean two things.
         Set<Button> answers = EnumSet.noneOf(Button.class);
         answers.add(yes);
         answers.add(no);

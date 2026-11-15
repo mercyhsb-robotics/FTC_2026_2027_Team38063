@@ -13,43 +13,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Side;
 import org.firstinspires.ftc.teamcode.autoshoot.core.TileGrid;
 
 /**
- * The autonomous routes that assume OUR robot shoots the first tip of the HIVE ({@link FirstTip#SELF}): the 4
- * pre-loads, together with the 3 NECTAR already in the UP cell, tip it (the 3rd POLLEN tips it and the 4th is the spare, see
- * {@link TipModel}),
- * and the rest of the route is planned from there. These routes work whatever the alliance partner's auto does with
- * our HIVE, as long as it does not shoot into it first.
- *
- * <p>To add a route, write ONE entry in {@link #routes()} (the same builder calls as in {@link RouteCatalog}; do not
- * call {@code partnerTipsFirst()}, a route in this file says SELF) and run {@code tools/render-autos.sh}. Routes
- * that need the partner to shoot first go to {@link PartnerTipRoutes}. {@link RouteCatalog#all()} lists the routes
- * of this file after its own; route ids must be unique across all of them.
- *
- * <p><b>What these routes can and cannot do in 30 s.</b> AUTO scores only LEAVE 3, PARK 5 and a HIVE TIP 20. Our own first volley tips the HIVE
- * only if about 3 of its 4 POLLEN land, which real teams manage less than half of the time (6 in 10 shots: 47 in 100), and it takes about 5.5 s. A LATER
- * tip needs 8 POLLEN into the cell that comes up (it holds no NECTAR) and the robot holds only 4, so it needs the GARDEN and both FLOWERS: that is about
- * 36 s of work with the shipped numbers, so no route here tries a second tip. No route takes POLLEN from a FLOWER either: every FLOWER pick-up is an ERROR until
- * the real wheel reach is measured (the validator says the flat wheels fall 0.8 in short). What the time that is left CAN buy is
- * <i>insurance</i> (a second volley at the same cell when the first one did not tip it: the "top-up", with the GARDEN's 4 POLLEN) and <i>a head start for TELEOP</i>
- * (POLLEN carried, or 4 POLLEN already banked in the cell that came up).
- *
- * <p><b>The tiers</b> (every title starts with one of these words and a colon, so the drive team can pick by the word):
- * <ul>
- *   <li><b>Safe</b>: no camera needed, no pick-up, over in about 11 s or less, the easiest placement.</li>
- *   <li><b>Standard</b>: one extra job (the GARDEN) or a start that is a little harder to place; over in about 16 s or less.</li>
- *   <li><b>Aggressive</b>: a second volley, 20 to 23 s: the robot fires again only when its camera shows the cell still UP.</li>
- *   <li><b>Advanced</b>: a volley at the cell that comes up after our own tip, from the far side of the HIVE (needs the camera to see that cell UP), 22 s.</li>
- * </ul>
- *
- * <p><b>The starts</b> come from the start search ({@link StartPoseSearch}, rule G304; see {@link StartShortcuts}): the <i>anchor start</i> (front on the
- * audience wall, in line with the HIVE: the robot already stands where it shoots from, and it is the spot where the team saw the shot work; 7 of the 8 routes use it)
- * and the <i>turned start</i> (a front corner on the audience wall, the robot turned 20 degrees: still a shooting pose, 13 in nearer the GARDEN and the left
- * corridor). The turned start saves only 0.4 s on a route with one trip along the wall, so no route is written just for it (it would be the same plan with a
- * harder placement); it saves 1.0 s on the top-up route that makes two trips to the GARDEN, and that route uses it.
- * The search's best start (turned 40 degrees, x = 37.75) was left out on purpose: its shot is 40.5 in from the aim point, outside the 30 to 39.5 in band, and
- * 25 degrees off the direction the cell faces, outside the 20 degree cone of the TeleOp planner ({@code AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG}). The turned
- * start used here is 18 degrees off, inside the cone. The route validator does not check that cone (it checks the standoff band and that the back points
- * at the cell), so this file keeps to it by hand: every volley below is within 20 degrees of the cell's own direction. For the same reason no route
- * shoots at the rear cell from the LOADING ZONE, however short the drive would be: from the side the cell's opening is seen edge-on.
+ * Routes where OUR robot shoots the first tip of the HIVE ({@link FirstTip#SELF}); partner-first routes are in {@link PartnerTipRoutes}.
+ * To add one: write an entry in {@link #routes()} and run {@code tools/render-autos.sh}. Route ids must be unique.
  */
 public final class SelfTipRoutes {
     public static final String ANCHOR_SHOOT_PARK = "self_anchor_shoot_park";
@@ -63,64 +28,71 @@ public final class SelfTipRoutes {
 
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
 
-    // ---- the starts and poses the routes share (route data: poses an author types in) ---------------------------------------------
+    // ---- starts and poses the routes share ----
+    // Anchor start: front on the audience wall, in line with the HIVE. Turned start: a front corner on the wall, turned 20 degrees.
+    // Keep every volley within 20 degrees of the cell direction: the validator does not check AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG.
 
-    /** Front edge on the audience wall, in line with the HIVE: the spot where the team saw the shot work (the ball leaves 39.0 in from the aim point), no drive before the first volley. */
+    /** Front edge on the audience wall, in line with the HIVE. A shooting pose (39.0 in from the aim point): no drive before the volley. */
     static final Pose2 ANCHOR_START = Pose2.ofDegrees(BioBuzzConstants.Field.RED_HIVE_AXIS_X_IN, FRONT, -90.0);
-    /** A front corner on the audience wall, turned 20 degrees: a shooting pose (38.7 in from the aim point, 18 degrees off the cell's direction) 13 in nearer the corridor. */
+    /** Front corner on the audience wall, turned 20 degrees. A shooting pose (38.7 in from the aim point, 18 degrees off the cell). */
     static final Pose2 TURNED_START = StartPoseSearch.seatedAt(Wall.AUDIENCE, 44.5, -110.0);
-    /** The parking pose in the lower half of the LOADING ZONE: it overlaps the zone by 6.5 in (PARK needs 3) and stands 4 in off the red wall (LEAVE needs 1.5). */
+    /** Park in the lower half of the LOADING ZONE: 6.5 in overlap (PARK needs 3), 4 in off the red wall (LEAVE needs 1.5). */
     static final Pose2 PARK_LOW = Pose2.ofDegrees(12.0, BioBuzzConstants.Auto.RED_LOADING_ZONE_Y_MIN_IN - BioBuzzConstants.Robot.LEFT_EXTENT_IN + 6.5, 0.0);
-    /** The shooting pose in front of the rear cell: the back toward it, 35.6 in from its aim point, 6 degrees off its axis, clear of the rear-wall FLOWER (x 44 to 51). */
+    /**
+     * Shooting pose at the rear cell: back toward it, 35.6 in from the aim point, 6 degrees off its axis, clear of the rear FLOWER.
+     * No route shoots at the rear cell from the LOADING ZONE: its opening is seen edge-on there.
+     */
     static final Pose2 REAR_SHOT = Pose2.ofDegrees(61.5, 128.0, 90.0);
 
-    /**
-     * Where the robot stands to take the GARDEN POLLEN, its front 0.8 in off the audience wall (as in the catalog's garden_cycle). The robot comes along the wall,
-     * so it stops moving toward the red wall: 9.5 leaves 0.7 in between its side (8.81 in from the center) and that wall, so a follower that overshoots by a quarter
-     * of an inch (the runner's simulation does) still stays on the field. The row of 4 POLLEN is 11.5 in wide and the robot 17.62 in, so all 4 are still in front of it after the shift of 0.5 in.
-     */
+    /** Robot x (in) at the GARDEN, front 0.8 in off the audience wall. Leaves 0.7 in to the red wall for a small overshoot. */
     private static final double GARDEN_ROBOT_X = 9.5;
     private static final double GARDEN_ROBOT_Y = FRONT + 0.8;
     /** The middle of the 4 GARDEN POLLEN (they lie along the audience wall). */
     private static final double GARDEN_TARGET_X = (BioBuzzConstants.Auto.RED_GARDEN_POLLEN_X_IN[0]
             + BioBuzzConstants.Auto.RED_GARDEN_POLLEN_X_IN[BioBuzzConstants.Auto.RED_GARDEN_POLLEN_X_IN.length - 1]) / 2.0;
-    /** The left corridor: the robot's center stays at this x, 13 in clear of the HIVE keep-out (x 42.94) and of the spill zone (x 41.39). */
+    /** Left corridor: the robot center stays at this x (in), 13 in clear of the HIVE keep-out (x 42.94) and the spill zone (x 41.39). */
     private static final double CORRIDOR_X = 30.0;
-    /** The height at which the robot slides along the audience wall: its front edge is 5 in off the wall (a robot that turns there stays inside the field). */
+    /** Y (in) at which the robot slides along the audience wall: front edge 5 in off the wall, so a turn there stays inside the field. */
     private static final double SLIDE_Y = 14.8;
-    /** How far up the corridor the robot drives before it turns into the LOADING ZONE. */
+    /** Y (in) up the corridor where the robot turns into the LOADING ZONE. */
     private static final double CORRIDOR_END_Y = 84.0;
 
     private SelfTipRoutes() {
     }
 
-    // ---- numbers the texts quote, worked out from the constants so they cannot go stale ---------------------------------------------
+    // ---- numbers the texts quote, computed from the constants ----
 
-    /** How far the ball exit of a RED robot at this pose is from the aim point of the AUDIENCE cell, in inches with one decimal. */
+    /** Distance in inches (one decimal) from the ball exit of a RED robot at this pose to the aim point of the AUDIENCE cell. */
     static String audienceStandoff(double x, double y, double headingDeg) {
         CellSpec cell = new AllianceField(new FieldModel(), Alliance.RED).cell(Side.AUDIENCE);
         return String.format(Locale.ROOT, "%.1f", ShotGeometry.standoff(Pose2.ofDegrees(x, y, headingDeg), cell));
     }
 
-    /** How far the ball exit of the robot at this pose is from the aim point of the REAR cell, in inches with one decimal. */
+    /** Distance in inches (one decimal) from the ball exit of the robot at this pose to the aim point of the REAR cell. */
     static String rearStandoff(Pose2 p) {
         CellSpec cell = new AllianceField(new FieldModel(), Alliance.RED).cell(Side.REAR);
         return String.format(Locale.ROOT, "%.1f", ShotGeometry.standoff(p, cell));
     }
 
-    /** The standoff band of the validator in words, for example "30.0 to 39.5 in". */
+    /** The validator's standoff band in words, e.g. "30.0 to 39.5 in". */
     static String bandText() {
         return String.format(Locale.ROOT, "%.0f to %.1f in", BioBuzzConstants.Auto.SHOOT_STANDOFF_MIN_IN, BioBuzzConstants.Auto.SHOOT_STANDOFF_MAX_IN);
     }
 
-    /** How far the left edge of the robot at {@link #REAR_SHOT} is clear of the plate of the rear-wall FLOWER, in inches with one decimal. */
+    /** Gap in inches (one decimal) between the left edge of the robot at {@link #REAR_SHOT} and the rear-wall FLOWER plate. */
     static String rearPlateGapText() {
         double plateRight = BioBuzzConstants.Field.FLOWER_CENTERS_IN[1][0] + BioBuzzConstants.Field.FLOWER_PLATE_ALONG_WALL_IN / 2.0;
         return String.format(Locale.ROOT, "%.1f", (REAR_SHOT.x - BioBuzzConstants.Robot.LEFT_EXTENT_IN) - plateRight);
     }
 
-    /** Every route of this family, authored for the RED alliance (BLUE is the half turn). A new list on every call. */
+    /**
+     * Every route of this family, for RED (BLUE is the half turn). AUTO scores LEAVE 3, PARK 5 and a HIVE TIP 20 (points).
+     * A second tip needs 8 POLLEN and does not fit in 30 s. No route takes POLLEN from a FLOWER (ERROR until the wheel reach is measured).
+     */
     public static List<AutoRoute> routes() {
+        // Each title starts with a tier: Safe (no camera, no pick-up), Standard (one extra job, the GARDEN),
+        // Aggressive (a second volley, only if the camera shows the cell still UP),
+        // Advanced (a volley at the cell that comes up after our tip).
         List<AutoRoute> routes = new ArrayList<AutoRoute>();
         routes.add(anchorShootPark());
         routes.add(shootStepOff());
@@ -133,14 +105,14 @@ public final class SelfTipRoutes {
         return routes;
     }
 
-    // ---- the pieces of a route ---------------------------------------------------------------------------------------------------
+    // ---- the pieces of a route ----
 
     private static AutoRoute.Builder opening(String id, Pose2 s, String title, String description, String startNote) {
         return AutoRoute.builder(id).title(title).description(description).startTile(TileGrid.nameAt(s.x, s.y))
                 .start(s.x, s.y, s.headingDegrees()).note(startNote);
     }
 
-    /** The first volley, fired from the start itself: the robot stands where it shoots from, so no drive comes first. */
+    /** The first volley, fired from the start itself (no drive first). */
     private static AutoRoute.Builder firstVolley(AutoRoute.Builder b, Pose2 s) {
         return b.shootUp(s.x, s.y, s.headingDegrees(), 4)
                 .note("The first tip. The UP cell holds 3 NECTAR, so the 3rd POLLEN tips the HIVE (+20) and the 4th is the spare for a field that needs one more. "
@@ -149,7 +121,7 @@ public final class SelfTipRoutes {
                         + "plan on this volley tipping the HIVE less than half of the time (the top-up routes are for that).");
     }
 
-    /** Slides along the audience wall to the corridor and drives up it, backwards (shooter first), to the LOADING ZONE; ends parked in the lower half. */
+    /** Slides along the audience wall, drives backwards up the corridor to the LOADING ZONE and parks in its lower half. */
     private static AutoRoute.Builder toTheZoneAndPark(AutoRoute.Builder b) {
         return b.driveConstant(CORRIDOR_X, SLIDE_Y, -90.0).label("along the wall")
                 .note("Slides sideways along the audience wall with the front still toward it, 5 in off the wall, until it is beside the left corridor.")
@@ -171,7 +143,7 @@ public final class SelfTipRoutes {
                         + "more than 4). If the feeder did stop in time the robot holds 1 and the intake must stop at 3: the runner stops at 4.");
     }
 
-    /** Back to the shooting pose and a second volley at the SAME cell: it only fires if the camera still shows that cell UP (the first volley did not tip it). */
+    /** Back to the shooting pose and a second volley at the SAME cell; it fires only if the camera still shows that cell UP. */
     private static AutoRoute.Builder topUp(AutoRoute.Builder b, Pose2 s) {
         return b.driveLinear(s.x, s.y, s.headingDegrees()).label("back to the shot")
                 .note("Back to the pose of the first volley, turning evenly while it slides away from the wall.")
@@ -182,7 +154,7 @@ public final class SelfTipRoutes {
                         + "the volley is skipped and the robot goes on. The plan counts the volley's time (5.5 s) as if it fired, so the finish time is the worst case.");
     }
 
-    // ---- 1. Safe: anchor start, shoot 4, park -------------------------------------------------------------------------------------
+    // ---- 1. Safe: anchor start, shoot 4, park ----
 
     private static AutoRoute anchorShootPark() {
         return toTheZoneAndPark(firstVolley(opening(ANCHOR_SHOOT_PARK, ANCHOR_START,
@@ -199,7 +171,7 @@ public final class SelfTipRoutes {
                         + bandText() + " band, straight at the cell) and the only start where the anchor shot applies."), ANCHOR_START)).build();
     }
 
-    // ---- 2. Safe: anchor start, shoot 4, step off -------------------------------------------------------------------------------
+    // ---- 2. Safe: anchor start, shoot 4, step off ----
 
     private static AutoRoute shootStepOff() {
         return firstVolley(opening(SHOOT_STEP_OFF, ANCHOR_START,
@@ -217,7 +189,7 @@ public final class SelfTipRoutes {
                 .build();
     }
 
-    // ---- 3. Safe: anchor start, shoot 4, stay put ------------------------------------------------------------------------------------
+    // ---- 3. Safe: anchor start, shoot 4, stay put ----
 
     private static AutoRoute shootOnly() {
         return firstVolley(opening(SHOOT_ONLY, ANCHOR_START,
@@ -233,7 +205,7 @@ public final class SelfTipRoutes {
                 .build();
     }
 
-    // ---- 4. Standard: anchor start, shoot 4, take the GARDEN, park with 4 -----------------------------------------------------------
+    // ---- 4. Standard: anchor start, shoot 4, take the GARDEN, park with 4 ----
 
     private static AutoRoute gardenCarryPark() {
         return toTheZoneAndPark(takeTheGarden(firstVolley(opening(GARDEN_CARRY_PARK, ANCHOR_START,
@@ -248,7 +220,7 @@ public final class SelfTipRoutes {
                         + "would save only about 0.3 s here, which is not worth the harder placement."), ANCHOR_START))).build();
     }
 
-    // ---- 5. Standard: anchor start, shoot 4, take the GARDEN, wait ready ------------------------------------------------------------------
+    // ---- 5. Standard: anchor start, shoot 4, take the GARDEN, wait ready ----
 
     private static AutoRoute gardenRefillReady() {
         return takeTheGarden(firstVolley(opening(GARDEN_REFILL_READY, ANCHOR_START,
@@ -267,7 +239,7 @@ public final class SelfTipRoutes {
                 .build();
     }
 
-    // ---- 6. Aggressive: anchor start, shoot 4, GARDEN, top-up, step off -----------------------------------------------------------------------
+    // ---- 6. Aggressive: anchor start, shoot 4, GARDEN, top-up, step off ----
 
     private static AutoRoute gardenTopUpStepOff() {
         return topUp(takeTheGarden(firstVolley(opening(GARDEN_TOPUP_STEP_OFF, ANCHOR_START,
@@ -287,13 +259,13 @@ public final class SelfTipRoutes {
                 .build();
     }
 
-    // ---- 7. Aggressive: turned start, shoot 4, GARDEN, top-up, park --------------------------------------------------------------------------
+    // ---- 7. Aggressive: turned start, shoot 4, GARDEN, top-up, park ----
 
     private static AutoRoute gardenTopUpPark() {
         return gardenTopUpPark(TURNED_START);
     }
 
-    /** The top-up route that parks, from any start that is a shooting pose (the route of the catalog uses {@link #TURNED_START}; the test asks what the anchor start would cost). */
+    /** The top-up route that parks, from any start that is a shooting pose (the catalog uses {@link #TURNED_START}). */
     static AutoRoute gardenTopUpPark(Pose2 start) {
         return toTheZoneAndPark(topUp(takeTheGarden(firstVolley(opening(GARDEN_TOPUP_PARK, start,
                 "Aggressive: shoot 4, refill at the GARDEN, shoot again only if the HIVE did not tip, then park",
@@ -312,7 +284,7 @@ public final class SelfTipRoutes {
                 .build();
     }
 
-    // ---- 8. Advanced: anchor start, shoot 4, GARDEN, drive round to the rear cell and bank 4 -----------------------------------------------------
+    // ---- 8. Advanced: anchor start, shoot 4, GARDEN, drive round to the rear cell and bank 4 ----
 
     private static AutoRoute rearBank() {
         return takeTheGarden(firstVolley(opening(REAR_BANK, ANCHOR_START,

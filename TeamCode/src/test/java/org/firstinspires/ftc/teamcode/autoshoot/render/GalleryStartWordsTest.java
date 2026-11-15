@@ -13,15 +13,13 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.StartPlacement;
 import org.junit.Test;
 
 /**
- * The gallery must tell the drive team WHERE TO PUT THE ROBOT, in words a student can follow with a tape measure to the robot's edges, and must draw where a
- * start is legal (rule G304). The first gallery printed only "Start pose (58.0, 9.8) in", the robot's center of rotation, a point inside the robot that nobody can
- * measure to, and drew no tinted stretches of wall.
+ * Tests that the gallery tells the drive team WHERE TO PUT THE ROBOT (in words they can follow with a tape measure to the robot's edges)
+ * and draws where a start is legal (rule G304).
  */
 public class GalleryStartWordsTest {
     /**
-     * Situation: every route of the catalog on the gallery page.
-     * Expected: for both alliances the meta table has a "Place the robot" row with exactly the words of {@code StartPlacement.placementText} for that alliance's
-     *     frame (for RED "from the red wall", for BLUE "from the blue wall").
+     * Situation: every route on the gallery page.
+     * Expected: for both alliances the meta table has a "Place the robot" row with the {@code StartPlacement.placementText} words.
      */
     @Test
     public void everyRouteSaysWhereToPutTheRobotForBothAlliances() {
@@ -37,9 +35,8 @@ public class GalleryStartWordsTest {
     }
 
     /**
-     * Situation: the words for a robot that stands on the same wall for both alliances (the start of {@code garden_cycle}: front on the audience wall for RED,
-     *     front on the rear wall for BLUE).
-     * Expected: the BLUE words name the blue frame: the distance is measured from the blue wall, and the wall the robot touches is the rear wall.
+     * Situation: the start of {@code garden_cycle}: front on the audience wall for RED, front on the rear wall for BLUE.
+     * Expected: the BLUE words measure from the blue wall and name the rear wall.
      */
     @Test
     public void theBlueWordsAreWorkedOutInTheBlueFrame() {

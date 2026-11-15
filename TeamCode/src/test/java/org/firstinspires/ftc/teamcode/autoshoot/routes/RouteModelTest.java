@@ -22,7 +22,7 @@ public class RouteModelTest {
     private static final double EPS = 1e-9;
     private static final double SIZE = BioBuzzConstants.Field.SIZE_IN;
 
-    /** One step of every kind and every heading mode, so the mirror test touches every field. */
+    /** One step of every kind and heading mode, so the half-turn test touches every field. */
     private static AutoRoute everything() {
         return AutoRoute.builder("everything").title("All step kinds").description("d").startTile("B1")
                 .start(35.0, 9.2, -90)
@@ -70,7 +70,7 @@ public class RouteModelTest {
         assertEquals(0.5, drive.speedFraction(), EPS);
         assertTrue(drive.isWallContact());
         assertEquals(HeadingMode.REVERSE_TANGENT, drive.mode());
-        // The (ignored) heading the old code wrote is kept as data.
+        // the target heading, ignored in this mode, is kept as data
         assertEquals(-90.0, drive.target().headingDegrees(), 1e-9);
 
         Step.Shoot auto = (Step.Shoot) r.step(r.size() - 2);
@@ -86,7 +86,7 @@ public class RouteModelTest {
                 .intakeGarden(5.9, 1.4, 9, 9.7, -90, 4)
                 .intakeFloor(40, 30, 38, 30, 0, 1)
                 .build();
-        // a FLOWER pick-up has no dwell: its time comes from the cycles of the wiggle, and its wheel is AUTO unless the route says otherwise
+        // a FLOWER pick-up has no dwell (its time comes from the wiggle cycles) and its wheel is AUTO unless the route says otherwise
         assertEquals(0.0, ((Step.Intake) r.step(1)).dwellSec(), EPS);
         assertEquals(IntakeWheel.AUTO, ((Step.Intake) r.step(1)).wheel());
         assertNull("the robot pose of a FLOWER pick-up is derived, not authored", ((Step.Intake) r.step(1)).robotPose());
@@ -226,7 +226,7 @@ public class RouteModelTest {
                     Step.Intake bi = (Step.Intake) b;
                     if (ri.robotPose() == null) {
                         assertNull(bi.robotPose());                // a FLOWER pick-up has no authored pose
-                        assertEquals(ri.wheel(), bi.wheel());      // and the robot's own wheel stays the robot's own wheel
+                        assertEquals(ri.wheel(), bi.wheel());  // the wheel stays the robot's own
                     } else {
                         assertHalfTurn(ri.robotPose(), bi.robotPose());
                     }

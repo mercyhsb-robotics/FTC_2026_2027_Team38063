@@ -8,12 +8,8 @@ import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 import org.junit.Test;
 
 /**
- * The tip rule of FIRST's own calibration: a HIVE cell tips when its POLLEN plus 5/3 POLLEN for every NECTAR add up to 8
- * POLLEN-equivalents, which in whole numbers is {@code nectar x 5 + pollen x 3 >= 8 x 3}. FIRST's field documents (the Event
- * Field Setup Guide section 12.3, the Field Acceptance Checklist 2.3 to 2.6) fix two facts that every real field must show:
- * an empty cell tips with the 8th POLLEN and not with 7, and a cell holding the 3 staged NECTAR tips with the 3rd POLLEN and
- * not with 2. The tests spell the numbers out (3, 5, 8, 24) on purpose: they are the official figures and the whole point of
- * the rule, and {@link #theFiguresAreFirstsCalibration} fails if somebody changes them without rethinking the routes.
+ * Tests FIRST's tip rule (Field Setup Guide 12.3): a cell tips at 8 POLLEN-equivalents ({@code nectar x 5 + pollen x 3 >= 8 x 3}).
+ * An empty cell tips with the 8th POLLEN; with the 3 staged NECTAR, the 3rd. {@link #theFiguresAreFirstsCalibration} guards the numbers.
  */
 public class TipModelTest {
 
@@ -26,8 +22,6 @@ public class TipModelTest {
         assertEquals("a cell tips at 8 POLLEN-equivalents", 8, BioBuzzConstants.Auto.TIP_POLLEN_EQUIVALENT_THRESHOLD);
         assertEquals(1, BioBuzzConstants.Auto.TIP_PLANNING_MARGIN_POLLEN);
     }
-
-    // ---- the official table (Setup Guide 12.3, Checklist 2.3 to 2.6) ---------------------------------------
 
     @Test
     public void threeNectarPlusThreePollenTipButThreeNectarPlusTwoPollenDoNot() {
@@ -50,11 +44,9 @@ public class TipModelTest {
 
     @Test
     public void theOldWeightedRuleWasWrongAboutTheStagedCell() {
-        // The earlier rule was nectar/5 + pollen/8 >= 1: 3/5 + 3/8 = 0.975 said "3 NECTAR + 3 POLLEN do not tip" and
-        // "3 NECTAR + 4 POLLEN do". FIRST says the 3rd POLLEN tips. This is the case that fails without the change.
+        // The rule nectar/5 + pollen/8 >= 1 would say 3 NECTAR + 3 POLLEN do not tip; FIRST says they do.
         assertTrue(3.0 / 5.0 + 3.0 / 8.0 < 1.0);
         assertTrue("the official answer is a tip", TipModel.tips(3, 3));
-        // and the first tip needs 3 POLLEN, not 4
         assertEquals(3, TipModel.firstTipPollen());
     }
 
@@ -71,18 +63,15 @@ public class TipModelTest {
         assertTrue(TipModel.tips(4, 2));
     }
 
-    // ---- exact arithmetic ---------------------------------------------------------------------------------
-
     @Test
     public void theRuleUsesWholeNumbersSoNoRoundingCanFlipTheAnswer() {
-        // 3 NECTAR + 3 POLLEN are exactly 8 POLLEN-equivalents. With a rounded decimal weight the sum is just below 8 and a
-        // floating point test says "no tip", the opposite of FIRST's table; with whole numbers it is 24 >= 24.
+        // 3 NECTAR + 3 POLLEN are exactly 8 POLLEN-equivalents. A rounded decimal weight gives a sum just below 8 (no tip,
+        // against FIRST's table); whole numbers give 24 >= 24.
         assertTrue("3 x 1.66 + 3 = 7.98 would say no tip", 3 * 1.66 + 3 < 8.0);
         assertTrue("3 x 5 + 3 x 3 = 24 = 8 x 3", TipModel.tips(3, 3));
         assertEquals(24, 3 * BioBuzzConstants.Auto.NECTAR_POLLEN_EQUIVALENT_NUMERATOR + 3 * BioBuzzConstants.Auto.NECTAR_POLLEN_EQUIVALENT_DENOMINATOR);
         assertEquals(8 * BioBuzzConstants.Auto.NECTAR_POLLEN_EQUIVALENT_DENOMINATOR,
                 BioBuzzConstants.Auto.TIP_POLLEN_EQUIVALENT_THRESHOLD * BioBuzzConstants.Auto.NECTAR_POLLEN_EQUIVALENT_DENOMINATOR);
-        // the exactness holds for every small cell, not only the official ones: compare with exact fractions
         for (int nectar = 0; nectar <= 8; nectar++) {
             for (int pollen = 0; pollen <= 12; pollen++) {
                 boolean exact = nectar * 5 + pollen * 3 >= 24;
@@ -93,8 +82,7 @@ public class TipModelTest {
 
     @Test
     public void onlyAWeightFromFiveThirdsUpToTwoAgreesWithTheOfficialTable() {
-        // Any NECTAR weight w with 5/3 <= w < 2 reproduces the four official rows; a lighter or a heavier one does not. This is
-        // why the constant can be VERIFY with a range: 5/3 is the lightest weight that still tips 3 NECTAR + 3 POLLEN.
+        // Any NECTAR weight w with 5/3 <= w < 2 gives the four official rows (5/3 is the lightest that still tips 3 NECTAR + 3 POLLEN).
         int[][] weights = {{5, 3}, {7, 4}, {9, 5}, {11, 6}, {19, 10}};          // 1.667, 1.75, 1.8, 1.833, 1.9
         for (int[] w : weights) {
             assertTrue(w[0] + "/" + w[1], officialTable(w[0], w[1]));
@@ -110,8 +98,6 @@ public class TipModelTest {
         return !TipModel.tips(3, 2, numerator, denominator, threshold) && TipModel.tips(3, 3, numerator, denominator, threshold)
                 && !TipModel.tips(0, 7, numerator, denominator, threshold) && TipModel.tips(0, 8, numerator, denominator, threshold);
     }
-
-    // ---- how many POLLEN, how many spare -------------------------------------------------------------------
 
     @Test
     public void pollenStillNeededCountsWhatIsMissing() {
@@ -143,39 +129,36 @@ public class TipModelTest {
         assertEquals(1, TipModel.spare(0, 9));
     }
 
-    // ---- the words ----------------------------------------------------------------------------------------
-
     @Test
     public void aVolleyIsWorkedOutInWordsWithTheRealSums() {
-        // 4 pre-loads at the staged cell: it tips on the 3rd, the 4th stays in the robot as the spare
+        // 4 pre-loads at the staged cell: it tips on the 3rd, the 4th stays in the robot as the spare.
         assertEquals("the UP cell holds 3 NECTAR and 0 POLLEN of ours; this volley fires up to 4: 3 NECTAR x 5/3 + 3 POLLEN = 8 POLLEN-equivalents, "
                         + "the 8 that tip a cell, so the HIVE tips on POLLEN 3 of the 4 and the volley stops there; the last 1 stays in the robot as the spare",
                 TipModel.explainVolley(3, 0, 4));
-        // exactly the minimum: the words say there is no spare
         String exact = TipModel.explainVolley(3, 0, 3);
         assertTrue(exact, exact.contains("so the HIVE tips on POLLEN 3 of the 3: NO spare, a field that needs one more POLLEN would not tip"));
-        // one short: the sum is 7 and the words say how many more POLLEN it would take
+        // One short: the sum is 7 and the words say how many more POLLEN it takes.
         String short2 = TipModel.explainVolley(3, 0, 2);
         assertTrue(short2, short2.contains("3 NECTAR x 5/3 + 2 POLLEN = 7 POLLEN-equivalents, short of the 8 that tip a cell, so no tip yet (1 more POLLEN into this cell would tip it)"));
-        // the POLLEN that are in the cell already count: 4 + 4 into a cell with no NECTAR is exactly the 8 that tips it
+        // POLLEN already in the cell count: 4 + 4 into a cell with no NECTAR is exactly the 8 that tips it.
         String second = TipModel.explainVolley(0, 4, 4);
         assertTrue(second, second.contains("holds 0 NECTAR and 4 POLLEN of ours; this volley fires up to 4: 0 NECTAR x 5/3 + 8 POLLEN = 8 POLLEN-equivalents, the 8 that tip a cell, so the HIVE tips on POLLEN 4 of the 4: NO spare"));
-        // and the first half volley into the empty cell is only half a tip
+        // The first half volley into the empty cell is only half a tip.
         String half = TipModel.explainVolley(0, 0, 4);
         assertTrue(half, half.contains("= 4 POLLEN-equivalents, short of the 8 that tip a cell, so no tip yet (4 more POLLEN"));
     }
 
     @Test
     public void aTimedVolleyIsWorkedOutAsOneThatCannotStop() {
-        // a volley that feeds for a fixed time fires all 4 POLLEN: the 4th goes into a cell that is already tipping down
+        // A volley that feeds for a fixed time fires all 4 POLLEN: the 4th goes into a cell that is already tipping down.
         String timed = TipModel.explainVolley(3, 0, 4, false);
         assertTrue(timed, timed.contains("so the HIVE tips on POLLEN 3 of the 4; this volley is TIMED and cannot stop, so the last 1 goes into a cell that is already tipping down"));
         assertFalse(timed, timed.contains("stays in the robot"));
-        // two POLLEN too many: "go", not "goes"
+        // Two POLLEN too many: "go", not "goes".
         assertTrue(TipModel.explainVolley(0, 6, 4, false).contains("the last 2 go into a cell that is already tipping down"));
-        // with no spare there is nothing to say about the end of the volley, stopping or not
+        // With no spare there is nothing to say about the end of the volley.
         assertEquals(TipModel.explainVolley(3, 0, 3, true), TipModel.explainVolley(3, 0, 3, false));
-        // the three-argument form is the camera-gated volley
+        // The three-argument form is the camera-gated volley.
         assertEquals(TipModel.explainVolley(3, 0, 4, true), TipModel.explainVolley(3, 0, 4));
     }
 

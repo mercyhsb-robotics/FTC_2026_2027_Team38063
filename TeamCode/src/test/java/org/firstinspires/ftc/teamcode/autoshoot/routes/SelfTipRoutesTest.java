@@ -21,10 +21,7 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Severity;
 import org.junit.Test;
 
-/**
- * The routes of {@link SelfTipRoutes}: our robot shoots the first tip itself. Each test says what it checks and why; the numbers that the route texts
- * quote (the seconds a start saves, the points) are checked against what the code computes, because a text that quotes a wrong number is worse than none.
- */
+/** Tests {@link SelfTipRoutes} (we shoot the first tip) and that the seconds and points in the route texts match the code. */
 public class SelfTipRoutesTest {
     private static final String[] TIER_WORDS = {"Safe", "Standard", "Aggressive", "Advanced"};
     private static final double TIME_LIMIT_SEC = BioBuzzConstants.Auto.AUTO_DURATION_SEC - BioBuzzConstants.Auto.TIME_SAFETY_MARGIN_SEC;
@@ -52,11 +49,7 @@ public class SelfTipRoutesTest {
         return out;
     }
 
-    /**
-     * Situation: the catalog of the SELF family.
-     * Expected: at least 8 routes, each id unique, lowercase letters, digits and underscores only, and none of them clashes with a route written elsewhere.
-     * Why: ids become file names and stay in use for ever; the team asked for at least 8 different routes.
-     */
+    /** Situation: the SELF route catalog. Expected: at least 8 routes with unique lowercase ids that do not clash with other routes. */
     @Test
     public void thereAreAtLeastEightRoutesWithUniqueLowercaseIds() {
         List<AutoRoute> all = routes();
@@ -74,11 +67,7 @@ public class SelfTipRoutesTest {
         assertTrue(inCatalog.containsAll(seen));
     }
 
-    /**
-     * Situation: every route of the file, for both alliances.
-     * Expected: no ERROR. A WARN is allowed only when the note of the step it is about explains it (the note is not empty), and only these kinds: the first volley's spare
-     *     (G417), the top-up volley that the plan thinks is at a DOWN cell (G417, explained in the note: the camera decides).
-     */
+    /** Situation: every route, both alliances. Expected: no ERROR; a WARN only for the G417 spare or top-up volley, with a step note. */
     @Test
     public void everyRouteValidatesWithNoErrorAndEveryWarnIsExplainedByItsStepNote() {
         for (AutoRoute red : routes()) {
@@ -97,9 +86,8 @@ public class SelfTipRoutesTest {
     }
 
     /**
-     * Situation: the time the plan estimates for every route.
-     * Expected: inside the AUTO limit minus the safety margin, so a route never finishes in the last 2 s, and none is a near-miss: the Safe and Standard routes
-     *     have at least 10 s to spare and every route has at least 4 s.
+     * Situation: each route's estimated time.
+     * Expected: inside the AUTO limit minus the 2 s margin, 4 s or more to spare (10 s for Safe and Standard).
      */
     @Test
     public void everyRouteFinishesInsideTheAutoLimitMinusTheSafetyMarginWithSecondsToSpare() {
@@ -113,9 +101,7 @@ public class SelfTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: the titles. Expected: each starts with exactly one of Safe, Standard, Aggressive or Advanced, then a colon, and no other tier word appears before it.
-     */
+    /** Situation: the route titles. Expected: each starts with one tier word (Safe, Standard, Aggressive or Advanced) and a colon. */
     @Test
     public void everyTitleStartsWithExactlyOneTierWordAndAColon() {
         for (AutoRoute r : routes()) {
@@ -129,9 +115,7 @@ public class SelfTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: the family file keeps its own assumption. Expected: every route says SELF, and the start tile that every route names is the tile of its start pose.
-     */
+    /** Situation: the family file. Expected: every route says SELF and names the tile of its start pose. */
     @Test
     public void everyRouteAssumesWeShootTheFirstTipAndNamesItsStartTile() {
         assertEquals(java.util.Collections.<String>emptyList(), RouteCatalog.familyProblems("SelfTipRoutes", routes(), FirstTip.SELF));
@@ -143,8 +127,8 @@ public class SelfTipRoutesTest {
     }
 
     /**
-     * Situation: the text a first-year student reads. Expected: every description names the points, the spare POLLEN, what can go wrong and what the partner may do,
-     *     and every route has a note on its start that says WHY that start was chosen.
+     * Situation: the route texts.
+     * Expected: each description names points, spare POLLEN, risks and partner role; each start note says why.
      */
     @Test
     public void everyDescriptionSaysThePointsTheSpareWhatCanGoWrongAndThePartner() {
@@ -157,9 +141,7 @@ public class SelfTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: every route set down by hand 1 in and 3 degrees off, for both alliances. Expected: still legal and still valid (the placement margin).
-     */
+    /** Situation: each route set down 1 in and 3 degrees off, both alliances. Expected: still legal and valid. */
     @Test
     public void everyStartKeepsThePlacementMarginForBothAlliances() {
         for (AutoRoute red : routes()) {
@@ -171,8 +153,8 @@ public class SelfTipRoutesTest {
     }
 
     /**
-     * Situation: the points each route claims, worked out by hand. LEAVE 3 + PARK 5 + one HIVE tip 20 (our own first volley: 3 NECTAR + 3 POLLEN) = 28 for a route that
-     *     parks in the LOADING ZONE off the wall; 23 for one that only steps off (LEAVE + tip). A route never claims a second tip.
+     * Situation: the points each route claims.
+     * Expected: LEAVE 3 + PARK 5 + one HIVE tip 20 = 28 (parking) or 23 (step-off); no second tip.
      */
     @Test
     public void thePointsAreWhatTheRouteRulesGive() {
@@ -196,8 +178,8 @@ public class SelfTipRoutesTest {
     }
 
     /**
-     * Situation: the first volley of every route (the first tip). Expected: it is the first SHOOT, fires 4, tips the HIVE with 3 POLLEN (4 pre-loads + 3 NECTAR: FIRST's
-     *     calibration) and is fired from the start pose itself, with no drive before it, because every start is a shooting pose.
+     * Situation: each route's first volley.
+     * Expected: the first SHOOT fires 4 from the start pose (no drive) and tips the HIVE with 3 POLLEN.
      */
     @Test
     public void theFirstVolleyIsFiredFromTheStartPoseAndTipsTheHiveWithThreePollen() {
@@ -214,9 +196,8 @@ public class SelfTipRoutesTest {
     }
 
     /**
-     * Situation: every volley of every route. Expected: the robot stands within the TeleOp planner's cone of {@code AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG} around the
-     *     direction the cell faces, measured at the aim point. The route validator checks the standoff band and the aim of the back, but NOT this cone, and a shot
-     *     from the side of a cell sees its opening edge-on (the first idea of this file, a shot at the rear cell from the LOADING ZONE, was 84 degrees off).
+     * Situation: every volley.
+     * Expected: inside the shooting cone ({@code AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG}); the validator does not check it.
      */
     @Test
     public void everyVolleyIsInsideTheShootingCone() {
@@ -242,8 +223,8 @@ public class SelfTipRoutesTest {
     }
 
     /**
-     * Situation: the top-up routes. Expected: the second volley is a SHOOT at the AUDIENCE cell that the plan thinks is already DOWN, and it carries the one G417 WARN
-     *     of that kind, with a note that says the camera decides; the first volley's tip is the only tip, so the plan never claims a second 20.
+     * Situation: the top-up routes.
+     * Expected: the second volley shoots the AUDIENCE cell planned DOWN, with one G417 WARN (the camera decides); no second tip is claimed.
      */
     @Test
     public void theTopUpVolleyIsGatedByTheCameraAndNeverClaimsAnotherTip() {
@@ -266,7 +247,6 @@ public class SelfTipRoutesTest {
             assertEquals(id, 1, count);
             assertEquals(id, 1, r.analyze().tips());
         }
-        // the routes that do not top up have no volley after the first, except the bank at the rear cell
         for (String id : new String[] {SelfTipRoutes.ANCHOR_SHOOT_PARK, SelfTipRoutes.SHOOT_STEP_OFF, SelfTipRoutes.SHOOT_ONLY, SelfTipRoutes.GARDEN_CARRY_PARK,
                 SelfTipRoutes.GARDEN_REFILL_READY}) {
             int volleys = 0;
@@ -278,8 +258,8 @@ public class SelfTipRoutesTest {
     }
 
     /**
-     * Situation: the bank at the rear cell. Expected: the volley is at the cell that came up after our own tip, so it depends on the camera (no camera, no shot), it
-     *     fires 4 into an EMPTY cell (4 of the 8 the second tip needs: no tip) and the route still keeps its LEAVE if the volley is skipped.
+     * Situation: the rear bank route.
+     * Expected: the volley needs the camera to see the cell UP, fires 4 into an EMPTY cell (no tip); skipping it keeps LEAVE.
      */
     @Test
     public void theRearBankIsFiredOnlyAfterTheCameraSeesTheCellUpAndStillKeepsTheLeaveWithoutIt() {
@@ -299,30 +279,25 @@ public class SelfTipRoutesTest {
     }
 
     /**
-     * Situation: the seconds the route texts quote. The anchor start is faster than tile C1 and B1 with a drive to the shot (the text of the basic route says 0.7 s and
-     *     1.5 s); the turned start saves about 1.0 s on the top-up route and about 0.4 s on a route with one trip (the note of the top-up route says both); the route that
-     *     steps off is about 3 s shorter than the one that parks (the text says 3 s).
+     * Situation: the seconds the route texts quote.
+     * Expected: anchor start beats C1 by 0.7 s and B1 by 1.5 s; turned start saves 1.0 s (top-up), 0.4 s (one trip); step-off saves 3 s.
      */
     @Test
     public void theSecondsThatTheTextsQuoteAreTheSecondsTheCodeComputes() {
         double anchor = route(SelfTipRoutes.ANCHOR_SHOOT_PARK).estimatedSeconds();
-        // the same plan from tile C1 and B1 (front on the audience wall), the solver choosing the shooting pose: what the old autos' starts cost
         double c1 = fromTile(2).estimatedSeconds();
         double b1 = fromTile(1).estimatedSeconds();
         assertEquals("the basic route says 0.7 s against tile C1", 0.7, c1 - anchor, 0.15);
         assertEquals("the basic route says 1.5 s against tile B1", 1.5, b1 - anchor, 0.2);
         assertTrue(route(SelfTipRoutes.ANCHOR_SHOOT_PARK).description().contains("0.7 s against tile C1"));
         assertTrue(route(SelfTipRoutes.ANCHOR_SHOOT_PARK).description().contains("1.5 s against tile B1"));
-        // the turned start on the top-up route that makes two trips to the GARDEN
         double turnedTopUp = SelfTipRoutes.gardenTopUpPark(SelfTipRoutes.TURNED_START).estimatedSeconds();
         double anchorTopUp = SelfTipRoutes.gardenTopUpPark(SelfTipRoutes.ANCHOR_START).estimatedSeconds();
         assertEquals("the top-up note says about 1.0 s", 1.0, anchorTopUp - turnedTopUp, 0.3);
         assertTrue(route(SelfTipRoutes.GARDEN_TOPUP_PARK).step(0).note().contains("about 1.0 s"));
-        // and on a route with one trip along the wall it saves only 0.4 s (the same note)
         double oneTrip = fromStart(SelfTipRoutes.ANCHOR_START).estimatedSeconds() - fromStart(SelfTipRoutes.TURNED_START).estimatedSeconds();
         assertEquals("the note says 0.4 s", 0.4, oneTrip, 0.15);
         assertTrue(route(SelfTipRoutes.GARDEN_TOPUP_PARK).step(0).note().contains("just 0.4 s"));
-        // the park costs about 3 s: the top-up route that steps off is that much shorter than the one that parks
         double withPark = route(SelfTipRoutes.GARDEN_TOPUP_PARK).estimatedSeconds();
         double stepOff = route(SelfTipRoutes.GARDEN_TOPUP_STEP_OFF).estimatedSeconds();
         assertTrue("the step-off route is the shorter: " + stepOff + " against " + withPark, stepOff < withPark);
@@ -330,7 +305,7 @@ public class SelfTipRoutesTest {
         assertEquals(3.0, withPark - stepOff, 0.5);
     }
 
-    /** The basic route's legs from a start that is a shooting pose (fired from the start itself), for the seconds the note quotes. */
+    /** Basic route from a start that is already a shooting pose (shoots at once). */
     private static AutoRoute fromStart(Pose2 s) {
         return AutoRoute.builder("park").title("park").startTile("B1").start(s.x, s.y, s.headingDegrees())
                 .shootUp(s.x, s.y, s.headingDegrees(), 4)
@@ -340,7 +315,7 @@ public class SelfTipRoutesTest {
                 .park(SelfTipRoutes.PARK_LOW.x, SelfTipRoutes.PARK_LOW.y, 0.0).build();
     }
 
-    /** The basic route's legs from a standard tile start (front on the audience wall, the solver picks the shooting pose), for the seconds the text quotes. */
+    /** Basic route from a standard tile start (front on the audience wall); the solver picks the shooting pose. */
     private static AutoRoute fromTile(int tileColumn) {
         double x = org.firstinspires.ftc.teamcode.autoshoot.core.TileGrid.centerX(tileColumn);
         return AutoRoute.builder("tile").title("tile").startTile("B1").start(x, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90.0)
@@ -352,8 +327,8 @@ public class SelfTipRoutesTest {
     }
 
     /**
-     * Situation: no two routes are the same plan. Expected: no two routes share both the same kinds of steps and the same end pose, and any two routes that do
-     *     start at the same pose end differently or take a different time of at least 1 s.
+     * Situation: any two routes.
+     * Expected: they differ in step kinds or end pose; same-start routes end differently or differ by 1 s or more.
      */
     @Test
     public void noTwoRoutesAreNearDuplicates() {
@@ -385,9 +360,7 @@ public class SelfTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: the catalog's routes named in the file. Expected: the constants are the ids in the list, in the order the team reads them.
-     */
+    /** Situation: the id constants. Expected: they name the routes in catalog order. */
     @Test
     public void theIdConstantsAreTheRoutesInOrder() {
         List<String> ids = new ArrayList<String>();
@@ -399,8 +372,8 @@ public class SelfTipRoutesTest {
     }
 
     /**
-     * Situation: the poses of the file. Expected: the anchor start is the anchor shot spot (front edge on the audience wall, in line with the HIVE); the parking pose
-     *     overlaps the LOADING ZONE by 6.5 in and stands 4 in off the red wall (the texts say so); the rear shooting pose is clear of the rear FLOWER's plate.
+     * Situation: the shared poses.
+     * Expected: anchor start = anchor shot spot; park is 6.5 in into the LOADING ZONE, 4 in off the red wall; rear shot clears the plate.
      */
     @Test
     public void theSharedPosesAreWhatTheTextsSay() {

@@ -22,12 +22,8 @@ import org.firstinspires.ftc.teamcode.mechanisms.intake.Intake;
 import org.firstinspires.ftc.teamcode.mechanisms.launcher.Launcher;
 
 /**
- * Checks what {@link ManualMechanisms} tells the motors and servos for each decision of the manual controls, using pretend
- * devices that only write down the commands they get (so the test runs on a PC). Run with {@code ./gradlew :TeamCode:testDebugUnitTest}.
- *
- * <p>{@code ManualRulesTest} checks the decisions; {@code LauncherBrakeTest} checks the flywheel stop. This test checks the wiring
- * between them: that "nothing held" really ends in a braked flywheel and a stopped feeder, that the feeder waits for the flywheel to
- * be fast enough, and that each reverse button turns the right mechanism the right way.
+ * Tests what {@link ManualMechanisms} sends to the motors and servos for each manual decision; pretend devices record the commands.
+ * Checks: nothing held = braked flywheel and stopped feeder, the feeder waits for flywheel speed, each reverse button turns the right way.
  */
 public class ManualMechanismsTest {
     private final List<String> flywheelLog = new ArrayList<String>();
@@ -49,9 +45,8 @@ public class ManualMechanismsTest {
     }
 
     /**
-     * Situation: the driver was shooting and lets go of everything.
-     * Expected: the flywheel gets the braking commands (zero power in plain power mode) and the feeder, roller and corner servos all get zero.
-     * Why: this is the user's requirement: a flywheel that is no longer being asked to shoot must stop, not coast.
+     * Situation: the driver was shooting, then lets go of everything.
+     * Expected: the flywheel brakes; feeder, roller and corner servos get zero power.
      */
     @Test
     public void releasingTheShootTriggerBrakesTheFlywheelAndStopsTheFeeder() {
@@ -71,8 +66,7 @@ public class ManualMechanismsTest {
 
     /**
      * Situation: the shoot trigger is held while the flywheel is slow, then fast, at the normal speed and at a trimmed speed.
-     * Expected: the feeder stays off until the flywheel is above the gate for that speed (950 at the normal 1200, higher at 1600).
-     * Why: the first ball must not be fed before the wheel is fast enough, and the gate must follow the trimmed speed.
+     * Expected: the feeder stays off until the flywheel passes the feed gate (minimum speed): 950 at 1200, higher at 1600 ticks per second.
      */
     @Test
     public void theFeederWaitsForTheFlywheelToBeFastEnough() {
@@ -101,9 +95,8 @@ public class ManualMechanismsTest {
     }
 
     /**
-     * Situation: the two jam buttons (shooter wheel and indexer) are held, alone and together.
-     * Expected: the flywheel runs backward at the unjam power and the feeder at the reverse power, each only when its own button is held.
-     * Why: B must reverse the flywheel and the right bumper the feeder, and neither may start shooting.
+     * Situation: shoot and the shooter jam button (B) are held; then the feeder jam button (right bumper) is held.
+     * Expected: the flywheel runs backward at the unjam power, then the feeder at the reverse power; a jam button beats shooting.
      */
     @Test
     public void theJamButtonsReverseTheFlywheelAndTheFeeder() {
@@ -121,9 +114,7 @@ public class ManualMechanismsTest {
 
     /**
      * Situation: the intake trigger, then each intake reverse button.
-     * Expected: pulling in gives the roller +1 and the corner servos their pull-in signs (left -1, right +1); reversing gives the roller the
-     * negative reverse power and each corner servo the OPPOSITE of its pull-in sign at the feeler reverse power.
-     * Why: a servo that reversed the wrong way would pull POLLEN in when the driver wants one pushed out.
+     * Expected: pull-in = roller +1, corner servos left -1, right +1; reverse = negative roller power, corner servos the OPPOSITE sign.
      */
     @Test
     public void theIntakeAndItsReverseTurnTheRightWay() {
@@ -149,8 +140,7 @@ public class ManualMechanismsTest {
 
     /**
      * Situation: {@code clearStatus()} after a loop that was reversing.
-     * Expected: the screen flags are cleared and no command is sent to any device.
-     * Why: BioBuzzRobot calls it while the automatic shooting owns the mechanisms, so the screen shows no old state.
+     * Expected: the screen flags are cleared and no device gets a command.
      */
     @Test
     public void clearStatusTouchesNoHardware() {
@@ -181,7 +171,7 @@ public class ManualMechanismsTest {
         return log.isEmpty() ? "(nothing)" : log.get(log.size() - 1);
     }
 
-    // ---- pretend devices: java.lang.reflect.Proxy answers every method call; the ones that matter are written down ----
+    // ---- pretend devices: they write down the commands that matter ----
 
     private DcMotorEx pretendFlywheel() {
         return (DcMotorEx) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{DcMotorEx.class}, (proxy, method, args) -> {

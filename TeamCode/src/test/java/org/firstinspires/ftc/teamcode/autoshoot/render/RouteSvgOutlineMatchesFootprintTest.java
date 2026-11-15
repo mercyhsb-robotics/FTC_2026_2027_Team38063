@@ -25,15 +25,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Pose2;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.AutoRoute;
 
 /**
- * The robot outline in a route diagram is the SAME rectangle the validator checks: every corner of the drawn outline and of
- * the drawn body, the two drawn wheels, the green front edge, the orange back edge and the little center-of-rotation dot sit
- * where {@link Footprint} puts them for that pose. Why a test: the robot is not centered on its pose (its center of rotation is
- * 9.77 in from the front edge and 8.03 in from the back edge), and a picture that drew a centered rectangle would show a
- * robot that fits where the real one does not.
- *
- * <p>How it works: a one-step route whose start is the pose under test is rendered (the start footprint is always drawn), the
- * SVG is read back with a DOM parser, and the corner pixels are compared with {@code Footprint} corners converted to pixels.
- * Twelve headings (every 30 degrees) at three places are tried, for RED and for BLUE.
+ * Tests that the drawn robot outline is the SAME rectangle the validator checks: body, wheels, front and back edge, rotation-center dot.
+ * The robot is not centered on its pose: 9.77 in from the front edge, 8.03 in from the back edge.
  */
 public class RouteSvgOutlineMatchesFootprintTest {
     private static final double S = BioBuzzConstants.Auto.RENDER_FIELD_SCALE_PX_PER_IN;
@@ -112,12 +105,8 @@ public class RouteSvgOutlineMatchesFootprintTest {
     }
 
     /**
-     * Situation: the start footprint of a route that starts at (30, 40), (60, 15) and (20, 100) turned to each of 12 headings, RED,
-     *     and the half-turn images for BLUE.
-     * Expected: the drawn outline, body, both wheel discs, the front edge, the back edge and the center-of-rotation dot are at the
-     *     places {@code Footprint} gives for that pose; the dot is at the pose and is NOT the middle of the outline (it is 0.87 in
-     *     off it along the robot's length).
-     * Why: the picture and the validator must agree about where the robot is.
+     * Situation: the start footprint at (30, 40), (60, 15) and (20, 100), each turned to 12 headings, RED and the half-turn for BLUE.
+     * Expected: outline, body, wheels, edges, dot match {@code Footprint}; the dot (the pose) is 0.87 in off the middle, along the length.
      */
     @Test
     public void theDrawnOutlineBodyWheelsAndCenterDotAreExactlyTheFootprint() throws Exception {
@@ -171,10 +160,8 @@ public class RouteSvgOutlineMatchesFootprintTest {
     }
 
     /**
-     * Situation: the same start footprint, but the real robot's extents are compared with what a CENTERED 17.8 in square would give.
-     * Expected: facing -90 (front toward the bottom of the picture) the drawn front edge is 9.77 in below the dot and the back edge
-     *     8.03 in above it, and each side edge 8.81 in left and right of it (all from BioBuzzConstants).
-     * Why: a quick sanity check in plain numbers, so a mistake in the corner order of the test above cannot hide a centered drawing.
+     * Situation: a start facing -90 (front toward the bottom of the picture); the drawn edges are measured from the dot.
+     * Expected: front edge 9.77 in below the dot, back edge 8.03 in above it, side edges 8.81 in left and right (BioBuzzConstants).
      */
     @Test
     public void facingTheAudienceWallTheFrontEdgeIsNineAndAHalfInchesBelowTheDot() throws Exception {

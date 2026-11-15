@@ -14,18 +14,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue.Severity;
 
 /**
- * The spare POLLEN of a volley: is it kept, or is it launched into the HIVE cell while that cell swings down?
- *
- * <p>The route model used to say a camera-gated volley "stops exactly at the tip", so the 4th pre-load of the standard first volley (the 3rd POLLEN
- * tips the cell, the 4th is the spare) stayed in the robot. Nothing in the project supports zero delay: the tipping POLLEN is still in the air for
- * about 0.5 s ({@code Auto.BALL_FLIGHT_SEC}), the camera sees the tip only when the cell has swung far enough for its tags to look different, and the
- * feeder pauses only after they have been gone a moment ({@code Auto.TIP_STOP_LATENCY_SEC}, about 0.85 s in all, to be measured), while the
- * next POLLEN is fed 1.0 s after the last ({@code Auto.TIME_PER_SHOT_SEC}: 0.30 s divided by the feeder power 0.3). So the spare is probably launched into a cell that is already swinging.
- * The plan counts it as fired ({@code StepInfo.firedAfterTip}) and the validator warns.
- *
- * <p>How it works: no robot. {@link TipModel#launchedBeforeTheFeederStops} is the arithmetic and is tested on its own (with its boundaries), then the
- * route analysis and the validator are asked about the standard volley with the shipped numbers and with a feeder that stops in time
- * ({@link FastFeederRobot}). The closed-loop version with the real {@code AutoShootController} is in {@code AutoShootSequenceTest}.
+ * Tests whether the spare POLLEN of a volley is kept or fired into a HIVE cell that is swinging down. POLLEN leave 1.0 s apart.
+ * Inputs: flight {@code Auto.BALL_FLIGHT_SEC} 0.5 s, feeder stop {@code Auto.TIP_STOP_LATENCY_SEC} 0.85 s (to measure): spare is fired.
  */
 public class TipStopLatencyTest {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
@@ -37,13 +27,9 @@ public class TipStopLatencyTest {
         return AutoRoute.builder("standard").start(35, FRONT, -90).shootUp(4).build();
     }
 
-    // ---- the arithmetic ------------------------------------------------------------------------------------
-
     /**
-     * Situation: POLLEN 1.0 s apart, a flight of 0.5 s and several stop latencies, with spares of 0 to 3.
-     * Expected: the j-th POLLEN after the tipping one (it leaves j x 1.0 s later) is launched if j x 1.0 < 0.5 + latency: latency 0.85 launches
-     *     one (1.0 < 1.35, 2.0 is not), 0.3 launches none, 2.5 launches two (1.0 and 2.0 < 3.0); never more than the spare, none for no spare.
-     * Boundary: a latency of exactly 0.5 s (= 1.0 - 0.5) launches none, and 0.51 s launches one.
+     * Situation: POLLEN 1.0 s apart, flight 0.5 s, several stop latencies.
+     * Expected: the j-th POLLEN after the tip launches if j x 1.0 is under 0.5 + latency, up to the spare (latency 0.5 s launches none).
      */
     @Test
     public void thePollenLaunchedBeforeTheFeederStopsFollowTheTimes() {
@@ -59,13 +45,9 @@ public class TipStopLatencyTest {
         assertEquals("a hair more is too late", 1, TipModel.launchedBeforeTheFeederStops(1, SHOT, FLIGHT, SHOT - FLIGHT + 0.01));
     }
 
-    // ---- the route plan --------------------------------------------------------------------------------------
-
     /**
-     * Situation: the standard first volley (4 pre-loads at the UP cell) with the shipped numbers, and with a feeder that stops in time.
-     * Expected: with the shipped numbers the 4th POLLEN is launched after the tip (firedAfterTip 1), all 4 leave the robot and the hopper is empty; the
-     *     volley lasts 4 feeds. With a feeder that stops in time only 3 leave, the 4th stays, the volley lasts 3 feeds. The planned spare is 1 in both.
-     * Why: the spare is what covers a field that needs one more POLLEN, not a POLLEN to carry into TELEOP.
+     * Situation: the standard first volley (4 pre-loads at the UP cell), with the shipped numbers and with a feeder that stops in time.
+     * Expected: shipped: all 4 leave (the 4th after the tip); fast feeder: only 3 leave, the 4th stays. The planned spare is 1 in both.
      */
     @Test
     public void theSpareIsSpentWithTheShippedNumbersAndKeptByAFeederThatStopsInTime() {
@@ -84,9 +66,8 @@ public class TipStopLatencyTest {
     }
 
     /**
-     * Situation: the plan for a feeder whose stop latency is varied around the break-even (the time between POLLEN minus the flight, 0.5 s).
-     * Expected: at or below it the spare is kept, above it the spare is spent. The tip itself always lands a flight time after the tipping POLLEN left.
-     * Why: this is the number the team measures on day one; the plan must flip exactly there.
+     * Situation: stop latency varied around the break-even (time between POLLEN minus flight, 0.5 s).
+     * Expected: at or below it the spare is kept, above it the spare is spent.
      */
     @Test
     public void theSpareFlipsExactlyAtTheTimeBetweenPollenMinusTheFlight() {
@@ -106,8 +87,8 @@ public class TipStopLatencyTest {
     }
 
     /**
-     * Situation: a volley of exactly the 3 POLLEN that tip the cell (no spare), and a volley with a spare, both at the shipped numbers.
-     * Expected: the exact volley has nothing to spend, so no WARN of this kind (its own finding is the missing spare, the planning-margin rule).
+     * Situation: a volley of exactly the 3 POLLEN that tip the cell (no spare).
+     * Expected: nothing to spend, so no WARN of this kind (the planning-margin rule reports it).
      */
     @Test
     public void aVolleyWithNoSpareHasNothingToSpend() {
@@ -121,13 +102,9 @@ public class TipStopLatencyTest {
         }
     }
 
-    // ---- the validator ---------------------------------------------------------------------------------------
-
     /**
-     * Situation: the standard first volley, validated with the shipped numbers and with a feeder that stops in time.
-     * Expected: one WARN of the G417 rule on the volley. It says how long the tipping POLLEN is in the air, how long the feeder needs to stop, when the
-     *     next POLLEN leaves, how many POLLEN are spent and how many of the spare are kept, and the two ways out (fire only what tips; or measure the
-     *     real stop time, with the latency under which the spare stays). The same route for a feeder that stops in time has no finding.
+     * Situation: the standard first volley, checked with the shipped numbers and with a feeder that stops in time.
+     * Expected: one G417 WARN (air time, stop time, POLLEN spent and kept, two ways out); a fast feeder has no finding.
      */
     @Test
     public void theValidatorWarnsThatTheSpareIsProbablySpentAndSaysHowToKeepIt() {
@@ -151,8 +128,8 @@ public class TipStopLatencyTest {
     }
 
     /**
-     * Situation: a TIMED volley (an old OpMode that feeds for a fixed time) is unchanged: it fires every POLLEN whatever happens, and its WARN is still the
-     * "TIMED" one, not the new one.
+     * Situation: a TIMED volley (feeds for a fixed time).
+     * Expected: it fires every POLLEN and keeps its own "TIMED" WARN, not the new one.
      */
     @Test
     public void aTimedVolleyKeepsItsOwnWarning() {
@@ -170,9 +147,8 @@ public class TipStopLatencyTest {
     }
 
     /**
-     * Situation: the constants themselves.
-     * Expected: the shipped stop latency is the placeholder it is documented as (it is on the PLACEHOLDERS list), longer than the break-even of the
-     *     shipped numbers (so the shipped plan spends the spare, as the documentation says), and the flight is positive.
+     * Situation: the constants.
+     * Expected: the stop latency is a placeholder, longer than the break-even (the plan spends the spare); the flight is positive.
      */
     @Test
     public void theShippedNumbersAreTheDocumentedOnes() {

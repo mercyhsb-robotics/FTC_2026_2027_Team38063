@@ -15,70 +15,45 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Side;
 import org.firstinspires.ftc.teamcode.autoshoot.core.TileGrid;
 
 /**
- * The autonomous routes that assume the alliance PARTNER shoots the first tip of the HIVE ({@link FirstTip#PARTNER}):
- * the HIVE tips by itself at {@code Auto.PARTNER_FIRST_TIP_DONE_SEC} and the OTHER cell comes up, so our robot goes to
- * that side of the HIVE (for the red alliance the REAR side) and shoots there. That cell holds no NECTAR, so our own
- * tip needs 8 POLLEN (plan 9, see {@link TipModel}): two volleys of 4 and a spare, with a fetch from a FLOWER in between.
- *
- * <p>To add a route, write ONE entry in {@link #routes()} that starts with {@code partnerTipsFirst()}, uses
- * {@code waitForTip(giveUpSec)} before the first shot at the cell that comes up, and stays out of the spill zone of
- * the cell that tips (rule G409; the validator checks both, and refuses a shot at that cell without the wait: the
- * robot shoots after its camera has SEEN the cell UP, never because of a time). {@code giveUpSec} is a time on the
- * route clock; the gallery shows the latest one that still lets the route finish and the latest partner tip that
- * still works. The drive team must agree the assumed tip time with the partner team before the match. Routes that
- * shoot the first tip themselves go to {@link SelfTipRoutes}.
- * {@link RouteCatalog#all()} lists the routes of this file last; route ids must be unique across the catalog.
- *
- * <p><b>What fits, and what does not.</b> The route the family was asked for is: partner tips, we shoot 4 into the empty cell that comes up, fetch 4 more
- * from the rear FLOWER and shoot 4 again for the SECOND tip (+20). With the shipped numbers it cannot fit in the 30 s of AUTO, even with no driving at
- * all: the partner's tip at 12 s plus the camera's 0.5 s settle, a volley of 4 (1.5 s aim and spin-up + 4 x 1.0 s), a FLOWER pick-up of 4 (about 7.3 s) and a
- * second volley of 4 add up to about 30.8 s, and 12 s is already twice what our own first volley takes. It needs a partner that tips by about 6 s AND
- * wheels that really reach the POLLEN (the validator says the shipped robot's wheels fall 0.8 in short, see {@code FlowerWiggleTest}), neither of which is known
- * yet; the assumed 12 s is the team's own guess ({@code Auto.PARTNER_FIRST_TIP_DONE_SEC}, VERIFY with the partner team) and is not changed here. So the
- * route below is the part that does fit: wait for the tip, put 4 POLLEN toward the second tip, LEAVE and PARK. The second tip (8 POLLEN in all) is then
- * for TELEOP. Once the partner's real time and the robot's wheel reach are measured, the full route is one more entry here.
- *
- * <p><b>Where the robot starts, and why not straight on the wall.</b> A robot standing straight on the rear wall, in line with the rear cell, would have
- * the gap between the rear-wall FLOWER (its bracket ends at x = 50.6 in) and the center line (x = 70.67 in) to stand in: about 20 in for a robot that is
- * 17.62 in wide. No place in it survives a hand that is 1 in and 3 degrees off ({@code StartRobustness}). The start search ({@code tools/start-shortcuts.sh})
- * found a start TURNED in the corner left of the FLOWER that does, and is also a shooting pose, so that is the one used. Its numbers are below.
+ * Routes where the alliance PARTNER shoots the first HIVE tip ({@link FirstTip#PARTNER}); we shoot the OTHER cell, then LEAVE and PARK.
+ * That cell holds no NECTAR, so our tip needs 8 POLLEN ({@link TipModel}). Agree the tip time with the partner. Route ids must be unique.
  */
 public final class PartnerTipRoutes {
-    /** Id of the route that waits at the rear wall for the partner's tip, shoots 4 at the cell that comes up, then leaves and parks. */
+    /** Id of the route that waits at the rear wall for the partner's tip, shoots 4, then leaves and parks. */
     public static final String PARTNER_REAR_SHOOT_PARK = "partner_rear_shoot_park";
 
     /**
-     * Where the robot is set down: the front-right corner on the rear wall, turned 35 degrees counter-clockwise from facing it, in tile B6. The start
-     * search found it (the best start that keeps the 1 in and 3 degree placement margin); {@code StartPlacement} turns it into tape-measure words.
+     * Start pose (x in, y in, heading deg): front-right corner on the rear wall, turned 35 degrees counter-clockwise, tile B6.
+     * A straight start is squeezed between the rear FLOWER and the center line (see {@code StartRobustness}).
      */
     private static final double START_X_IN = 36.25;
     private static final double START_Y_IN = 128.24;
     private static final double START_HEADING_DEG = 125.0;
 
     /**
-     * Where the robot fires from: the start moved about 2 in straight toward the cell it shoots at (along its own back direction). From the start itself the
-     * launch point is 41.1 in from the aim point, 1.6 in outside the 30 to 39.5 in band of the validator; two inches closer it is 39.0 in, the range of the anchor
-     * spot (front on the audience wall, in line with the HIVE: 39.0 in), which is as near as the corner allows to the one shot the team saw work.
-     * (A test keeps these numbers and the texts that quote them true.)
+     * Shooting pose (x in, y in): the start moved about 2 in toward the cell, so the launch point is 39.0 in from the aim point.
+     * From the start it is 41.1 in, outside the 30 to 39.5 in band.
      */
     private static final double SHOOT_X_IN = 37.5;
     private static final double SHOOT_Y_IN = 126.5;
 
     /**
-     * The give-up time of the wait for the partner's tip, seconds on the route clock. It is the latest the rest of the route allows, rounded down to a
-     * tenth ({@code RouteAnalysis.latestGiveUpSec}; a test keeps the two together): a partner that tips later than this gets no volley from us, and the
-     * robot still leaves and parks.
+     * Give-up time (s, route clock) of the wait for the partner's tip: the latest the route allows ({@code RouteAnalysis.latestGiveUpSec}).
+     * A later tip gets no volley.
      */
     static final double GIVE_UP_SEC = 20.0;
 
     private PartnerTipRoutes() {
     }
 
-    /** Every route of this family, authored for the RED alliance (BLUE is the half turn). A new list on every call. */
+    /**
+     * Every route of this family, written for RED (BLUE is the half turn). To add one: start with {@code partnerTipsFirst()}, call
+     * {@code waitForTip(giveUpSec)} before the first shot (the camera must SEE the cell UP, never a timer) and avoid the spill zone (G409).
+     */
     public static List<AutoRoute> routes() {
         List<AutoRoute> routes = new ArrayList<AutoRoute>();
 
-        // the park pose of the route: the numbers the park note quotes come from the constants, so they cannot go stale
+        // numbers the park note quotes
         double parkX = 12.0;
         double backEdgeFromWall = parkX - BioBuzzConstants.Robot.REAR_EXTENT_IN;
         double overlapDeep = BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MAX_IN - backEdgeFromWall;
@@ -127,10 +102,8 @@ public final class PartnerTipRoutes {
         return routes;
     }
 
-    // =====================================================================================================================================
-    // The routes that start somewhere else. Every one is written the same way: drive to a shooting pose at the rear cell WHILE the partner shoots (the
-    // wait for the tip hides the drive), wait there until the camera has seen the cell up and steady, shoot 4, leave and park.
-    // =====================================================================================================================================
+    // Routes from other starts: drive to a shooting pose at the rear cell, wait until the camera sees it up and steady,
+    // shoot 4, leave and park.
 
     public static final String SAFE_REAR_WALL_B6 = "partner_safe_rear_wall_b6";
     public static final String SAFE_RED_CORNER_A6 = "partner_safe_red_corner_a6";
@@ -145,32 +118,38 @@ public final class PartnerTipRoutes {
     private static final double REAR_WALL_FRONT_ON_Y = SIZE - BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double AXIS_X = BioBuzzConstants.Field.RED_HIVE_AXIS_X_IN;
     private static final double SIDE_ON_WALL_X = BioBuzzConstants.Robot.LEFT_EXTENT_IN;
-    /** The y of the long drive east along the rear side: the front edge then stays about 3.5 in below the FLOWER plate, so a start that is a little off still clears it. */
+    /** Y (in) of the long drive east along the rear side: the front edge stays about 3.5 in below the FLOWER plate. */
     private static final double ACROSS_Y = 123.0;
-    /** The x of the drive up the left corridor: its right edge is 8 in short of the HIVE keep-out, its left edge 17 in off the wall. */
+    /** X (in) of the drive up the left corridor: right edge 8 in short of the HIVE keep-out, left edge 17 in off the wall. */
     private static final double CORRIDOR_X = 26.0;
-    /** Where the drive away from the rear wall after the volley ends, before the turn toward the zone. */
+    /** Y (in) where the drive away from the rear wall ends, before the turn toward the zone. */
     private static final double EXIT_Y = 112.0;
 
-    /** Shooting pose 1: on the rear wall right of the FLOWER (its left edge 0.9 in past the FLOWER keep-out, its right edge 1.4 in short of the center line), facing the wall, 38.5 in from the aim point (inside the band: 30 to 39.5 in). */
+    /**
+     * Shooting pose 1 (x in, y in, heading deg): rear wall right of the FLOWER, 38.5 in from the aim point (band 30 to 39.5 in).
+     * Left edge 0.9 in past the FLOWER keep-out, right edge 1.4 in short of the center line.
+     */
     private static final double[] SHOOT_1 = {60.5, REAR_WALL_FRONT_ON_Y - 0.6, 90.0};
-    /** Shooting pose 2: in line with the cell, 32.8 in from the aim point (the band is 30 to 39.5 in), well below the FLOWER plate. */
+    /** Shooting pose 2: in line with the cell, 32.8 in from the aim point (band 30 to 39.5 in), well below the FLOWER plate. */
     private static final double[] SHOOT_2 = {AXIS_X, 125.4, 90.0};
-    /** Shooting pose 3: 10 degrees to the left of the cell's axis (its back still points at the cell), 33.0 in out, on the LOADING ZONE side of the cell and inside the 20 degree cone. */
+    /** Shooting pose 3: 10 degrees left of the cell's axis, 33.0 in out, LOADING ZONE side, inside the 20 degree cone. */
     private static final double[] SHOOT_3 = {51.27, 124.94, 100.0};
-    /** The x of the Aggressive route's start: the nearest straight place to the rear FLOWER from which a start that is 1 in and 3 degrees off still clears it on the first drive. */
+    /** X (in) of the Aggressive start: the nearest straight spot to the rear FLOWER that clears it when placed 1 in and 3 degrees off. */
     private static final double AGGRESSIVE_START_X = 32.5;
-    /** Park pose 1: facing +x, 4 in off the wall, 7 in into the zone. Park pose 2: facing the red wall (front first), 2.7 in off it, 8.3 in into the zone. */
+    /**
+     * Park pose 1: facing +x, 4 in off the wall, 7 in into the zone.
+     * Park pose 2: facing the red wall, 2.7 in off it, 8.3 in into the zone.
+     */
     private static final double[] PARK_1 = {12.0, 108.0, 0.0};
     private static final double[] PARK_2 = {12.5, 106.0, 180.0};
 
-    /** The steps of a route from the START on; the give-up time is the one thing a route learns after it is built once (see {@link #make}). */
+    /** The steps of a route after the start; the give-up time is only known after a first build (see {@link #make}). */
     private interface Plan {
         AutoRoute.Builder steps(AutoRoute.Builder shell, double giveUpSec);
     }
 
     private static void addRoutesFromEveryStart(List<AutoRoute> routes) {
-        // ---- Safe -------------------------------------------------------------------------------------------------------------------------
+        // ---- Safe ----
         routes.add(make(SAFE_REAR_WALL_B6, "Safe: start straight on the wall behind the cell, beside the FLOWER, roll to the cell, wait, shoot 4, park",
                 "WHY THIS START: a plain, straight placement. The robot stands on the rear wall in tile B6, left of the rear-wall FLOWER, front edge on the wall and "
                         + "facing it. Nothing is turned, so it is the easiest start to measure and place, and it keeps the 1 in and 3 degree placement margin.",
@@ -227,7 +206,7 @@ public final class PartnerTipRoutes {
                     }
                 }));
 
-        // ---- Standard ---------------------------------------------------------------------------------------------------------------------
+        // ---- Standard ----
         routes.add(make(STANDARD_RED_WALL_A4, "Standard: start on the side wall just below the LOADING ZONE, go up the corridor, wait, shoot 4, park",
                 "WHY THIS START: the robot sets up on the red wall in tile A4, just below the LOADING ZONE, with its left side on the wall and facing the rear wall. It is a short, "
                         + "straight run up the left corridor to the rear side, and it leaves the audience wall free for the partner's shooting position.",
@@ -356,7 +335,7 @@ public final class PartnerTipRoutes {
                     }
                 }));
 
-        // ---- Aggressive -------------------------------------------------------------------------------------------------------------------
+        // ---- Aggressive ----
         routes.add(make(AGGRESSIVE_REAR_EDGE, "Aggressive: start as near the cell as the placement margin allows, shoot from beside its axis, park by the shortest way",
                 "WHY THIS START: it is the closest straight start to the cell that still keeps the 1 in and 3 degree placement margin, on the rear wall, as near the rear FLOWER as a robot placed by hand can safely stand. The "
                         + "robot is therefore ready sooner than from any other straight start in these routes, which matters for a partner that tips EARLY. It then shoots from 10 degrees "
@@ -382,17 +361,13 @@ public final class PartnerTipRoutes {
                 }));
     }
 
-    // ---- the machinery: build once to learn the numbers, then again with the words ------------------------------------------------------------------
+    // ---- machinery: build a route in passes so the numbers in its text are right ----
 
     private static AutoRoute.Builder shell(String id, String title) {
         return AutoRoute.builder(id).partnerTipsFirst().title(title);
     }
 
-    /**
-     * Builds one route in three passes, so that no number in its text or its give-up time can be wrong: (1) a draft, to read the latest give-up time the rest of the
-     * route allows ({@code RouteAnalysis.latestGiveUpSec}) and round it down to a tenth; (2) the route with that time; (3) the same route with its description, written from the
-     * analysis of pass 2 (when the robot is ready, the latest partner tip that still works, the slack, the points).
-     */
+    /** Builds a route in three passes: a draft (finds the latest give-up time), the route with it, then the route with its description. */
     private static AutoRoute make(String id, String title, String why, String does, String wrong, Plan plan) {
         AutoRoute draft = plan.steps(shell(id, title), BioBuzzConstants.Auto.AUTO_DURATION_SEC).build();
         double giveUp = Math.floor(latestGiveUp(draft.analyze()) * 10.0) / 10.0;
@@ -464,7 +439,7 @@ public final class PartnerTipRoutes {
         return "Across the open floor above the HIVE keep-out while turning to face the zone, into the own LOADING ZONE.";
     }
 
-    /** The park note, from the footprint of the pose: how far into the zone it reaches and how far off the wall it stands (the LEAVE needs 1.5 in, QA21). */
+    /** The park note: how far the pose reaches into the zone and how far off the wall it stands (LEAVE needs 1.5 in, QA21). */
     private static String parkNote(double[] park) {
         Rect bounds = Footprint.of(Pose2.ofDegrees(park[0], park[1], park[2])).bounds();
         return String.format(Locale.ROOT, "Overlaps the LOADING ZONE by %.1f in (the zone is %.0f in deep), standing %.1f in off the wall so the LEAVE is kept too (QA21).",
@@ -480,24 +455,24 @@ public final class PartnerTipRoutes {
         return String.format(Locale.ROOT, "%.1f", v);
     }
 
-    /** How far the ball exit of a robot at this pose is from the aim point of the RED REAR cell, as the validator measures it, in inches with one decimal. */
+    /** Distance in inches (one decimal) from the ball exit of a robot at this pose to the aim point of the RED REAR cell. */
     static String standoffText(double x, double y, double headingDeg) {
         CellSpec rear = new AllianceField(new FieldModel(), Alliance.RED).cell(Side.REAR);
         return oneDecimal(ShotGeometry.standoff(Pose2.ofDegrees(x, y, headingDeg), rear));
     }
 
-    /** How far the left edge of shooting pose 1 is past the keep-out of the rear-wall FLOWER (its plate plus {@code Auto.FLOWER_KEEPOUT_MARGIN_IN}), inches. */
+    /** Gap (in) between the left edge of shooting pose 1 and the keep-out of the rear-wall FLOWER. */
     static double keepOutGap1() {
         Rect plate = new AllianceField(new FieldModel(), Alliance.RED).flowerPlate(1);
         return (SHOOT_1[0] - BioBuzzConstants.Robot.LEFT_EXTENT_IN) - (plate.maxX + BioBuzzConstants.Auto.FLOWER_KEEPOUT_MARGIN_IN);
     }
 
-    /** How far the right edge of shooting pose 1 is short of the center line, inches. */
+    /** Gap in inches between the right edge of shooting pose 1 and the center line. */
     static double centerGap1() {
         return BioBuzzConstants.Field.CENTER_IN - (SHOOT_1[0] + BioBuzzConstants.Robot.RIGHT_EXTENT_IN);
     }
 
-    /** How far the front edge of the long drive east along the rear side ({@link #ACROSS_Y}) stays below the plate of the rear-wall FLOWER, inches. */
+    /** Gap in inches between the front edge on the long drive east ({@link #ACROSS_Y}) and the plate of the rear-wall FLOWER. */
     static double plateGapAcross() {
         Rect plate = new AllianceField(new FieldModel(), Alliance.RED).flowerPlate(1);
         return plate.minY - (ACROSS_Y + BioBuzzConstants.Robot.FRONT_EXTENT_IN);

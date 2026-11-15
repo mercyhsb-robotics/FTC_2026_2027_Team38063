@@ -9,16 +9,8 @@ import org.firstinspires.ftc.teamcode.mechanisms.intake.Intake;
 import org.firstinspires.ftc.teamcode.mechanisms.launcher.Launcher;
 
 /**
- * The thin layer between the route runner ({@link RouteExecutor}, plain Java) and the robot: once per loop it reads the robot into an
- * {@link RouteExecutor.Inputs} and carries the {@link RouteExecutor.Outputs} out. It decides nothing.
- *
- * <p>Each loop the OpMode does three things, in this order: {@link #sense} (this also runs Pedro's follower, which reads the odometry and writes
- * the motor powers), {@code executor.update(inputs)}, and {@link #act}. It reuses the pieces the TeleOp uses: {@link PedroDrive} (the drive and
- * the odometry), {@link Launcher} (flywheel and feeder), {@link Intake} (the roller motor), the two corner intake servos and
- * {@link LimelightVision} (the camera, which may be missing: the runner then sees an "unavailable" frame and fails closed).
- *
- * <p>Writes to the robot are only sent when the command changes (the intake), or are safe to repeat every loop (the launcher and the drive
- * remember what they were told), so a long run does not flood the hub.
+ * Glue between the route runner ({@link RouteExecutor}, plain Java) and the robot; it decides nothing.
+ * Each loop: {@link #sense} (also runs Pedro), {@code executor.update(inputs)}, then {@link #act}. {@link LimelightVision} may be null.
  */
 public final class RouteRunnerHardware {
     private final PedroDrive drive;
@@ -28,10 +20,10 @@ public final class RouteRunnerHardware {
     private final CRServo servoRight;
     private final LimelightVision vision;
 
-    // What the intake was last told, so the hub is only written when it changes.
+    // Only write to the hub when this changes.
     private boolean intakeIsOn;
 
-    /** @param vision the camera, or null if the Limelight could not be started */
+    /** @param vision the Limelight camera, or null if it did not start */
     public RouteRunnerHardware(PedroDrive drive, Launcher launcher, Intake intake, CRServo servoLeft, CRServo servoRight, LimelightVision vision) {
         this.drive = drive;
         this.launcher = launcher;
@@ -42,10 +34,8 @@ public final class RouteRunnerHardware {
     }
 
     /**
-     * Runs the drive (Pedro's follower: odometry in, motor power out) and reads everything the runner needs.
-     *
-     * @param routeClockSec seconds since PLAY: the clock the runner works on
-     * @param visionClockSec a clock that keeps running from INIT on, which the camera adapter uses to notice a frozen camera
+     * Runs the drive (Pedro's follower) and reads the robot for the runner.
+     * Clocks in s: {@code routeClockSec} since PLAY, {@code visionClockSec} since INIT (spots a frozen camera).
      */
     public RouteExecutor.Inputs sense(double routeClockSec, double visionClockSec) {
         drive.update();
@@ -59,15 +49,15 @@ public final class RouteRunnerHardware {
         return in;
     }
 
-    /** This loop's camera snapshot; without a Limelight it is the "not connected" frame. */
+    /** This loop's camera frame; "not connected" if there is no Limelight. */
     public VisionFrame camera(double visionClockSec) {
         return vision != null ? vision.read(visionClockSec) : VisionFrame.unavailable(VisionFrame.Status.NOT_CONNECTED, visionClockSec);
     }
 
-    /** Carries out what the runner asked for this loop. */
+    /** Carries out what the runner asked for. */
     public void act(RouteExecutor.Outputs out) {
         if (out.setPose != null) {
-            drive.setPose(out.setPose);       // before the drive command: the next loop reads the new pose
+            drive.setPose(out.setPose);       // first: the next loop reads the new pose
         }
         launcher.setTargetVelocity(out.flywheelTps);
         launcher.setFeederOn(out.feederOn);
@@ -91,7 +81,7 @@ public final class RouteRunnerHardware {
         }
     }
 
-    /** Switches the flywheel, the feeder and the intake off and stops the drive. Safe to call more than once. */
+    /** Stops flywheel, feeder, intake and drive. Safe to call twice. */
     public void stopAll() {
         setIntake(false);
         launcher.stop();

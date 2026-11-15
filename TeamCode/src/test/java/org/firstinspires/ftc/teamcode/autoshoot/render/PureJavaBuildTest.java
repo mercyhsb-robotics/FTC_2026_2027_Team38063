@@ -22,10 +22,8 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 /**
- * Keeps the route framework runnable on a PC: BioBuzzConstants and the autoshoot core, routes and render
- * packages must compile with plain javac, with nothing on the classpath (so no FTC SDK, Android or Pedro) and
- * against the Java 8 library (so no {@code List.of}, {@code Optional.isEmpty} and the like). That is exactly what
- * {@code tools/render-autos.sh} does, so a failure here means the script would fail too.
+ * Keeps the route framework runnable on a PC: BioBuzzConstants and the pure-Java packages must compile with plain javac, empty classpath
+ * (no FTC SDK, Android or Pedro; Java 8 library, no {@code List.of}). {@code tools/render-autos.sh} does the same.
  */
 public class PureJavaBuildTest {
     private static final String PKG = "org/firstinspires/ftc/teamcode/";

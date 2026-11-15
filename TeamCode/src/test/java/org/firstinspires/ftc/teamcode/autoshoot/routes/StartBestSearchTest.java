@@ -20,11 +20,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Side;
 import org.junit.Test;
 
 /**
- * The search for the best start ({@link StartPoseSearch#bestStart}) and the shortcuts it is asked about ({@link StartShortcuts}).
- *
- * <p>How it is checked: the search runs on a coarse grid (a place every inch, a heading every 5 degrees: about 9 thousand starts instead of 37 thousand, the
- * same code) so the tests are quick; {@code tools/start-shortcuts.sh} runs the full grid. The answer is checked against the rules (legal, valid, keeps its
- * margin), against the standard starts, and against a brute force that looks at the starts the search skipped.
+ * Tests the best-start search ({@link StartPoseSearch#bestStart}) and its shortcuts ({@link StartShortcuts}) on a coarse grid
+ * (every inch, every 5 degrees); {@code tools/start-shortcuts.sh} runs the full grid.
  */
 public class StartBestSearchTest {
     private static final double SIZE = BioBuzzConstants.Field.SIZE_IN;
@@ -44,15 +41,12 @@ public class StartBestSearchTest {
         throw new AssertionError("no family " + id);
     }
 
-    /**
-     * The grid the tests search on: a place every inch and a heading every 5 degrees (about 9 thousand starts instead of 37 thousand); the partner family on
-     * half-inch steps, because the places that keep the full margin there are only about 2 in wide and an inch grid can miss them.
-     */
+    /** The coarse search grid (every inch, every 5 degrees); partner uses half-inch steps (its safe places are about 2 in wide). */
     private static StartPoseSearch.Settings coarse(StartShortcuts.Shortcut s) {
         return StartPoseSearch.Settings.standard().withTiming(s.timing).withResolution(s.id.startsWith("partner") ? 0.5 : 1.0, 5.0);
     }
 
-    /** The searches already made: a search takes a few seconds and several tests ask the same question. */
+    /** Searches already made (a search takes seconds and several tests reuse it). */
     private static final java.util.Map<String, StartPoseSearch.Best> MADE = new java.util.HashMap<String, StartPoseSearch.Best>();
 
     private static StartPoseSearch.Best best(StartShortcuts.Shortcut s, boolean withMargin) {
@@ -64,13 +58,9 @@ public class StartBestSearchTest {
         return MADE.get(key);
     }
 
-    // ---- the answer is a start the rules accept ---------------------------------------------------------------------
-
     /**
-     * Situation: the best start for four families (shoot and park; shoot and take GARDEN POLLEN; partner tips, shoot and park; leave and park only).
-     * Expected: a start is found; it is legal and clear by {@link StartRules}; its route has no validator ERROR; it keeps the placement margin (checked again with
-     *     the slow full report); its time is what the analysis says; it is never slower than the fastest valid standard start; and the same route for the
-     *     BLUE alliance validates the same way with the same time.
+     * Situation: the best start for four families.
+     * Expected: legal, clear, no validator ERROR, keeps the margin, never slower than the standard; BLUE the same.
      */
     @Test
     public void theBestStartIsLegalValidAndKeepsItsMarginAndIsNeverSlowerThanTheStandardStart() {
@@ -91,7 +81,6 @@ public class StartBestSearchTest {
                 assertTrue(id + " best " + best.seconds + " standard " + best.standardSeconds, best.seconds <= best.standardSeconds + 1e-9);
                 assertTrue(best.secondsSaved() >= -1e-9);
             }
-            // the blue alliance gets the same route turned half a turn: the same findings and the same time
             AutoRoute blue = best.route.forAlliance(Alliance.BLUE);
             for (Issue i : new RouteValidator(MODEL, s.timing).validate(blue)) {
                 assertFalse(id + " blue has an ERROR: " + i, i.isError());
@@ -112,11 +101,8 @@ public class StartBestSearchTest {
     }
 
     /**
-     * Situation: every legal start of the coarse grid that gives a FASTER route than the best start the search returned (the search looked at them first and
-     *     threw each away).
-     * Expected: each one really is unusable: its route has a validator ERROR or it does not keep its placement margin (checked with the slow full report, not with the
-     *     search's own quick check). The first 40 faster starts are looked at.
-     * Why: it proves that nothing better was skipped, and that the quick check the search uses agrees with the full one.
+     * Situation: every legal coarse-grid start FASTER than the best (the first 40 are checked).
+     * Expected: each is really unusable by the full report, so nothing better was skipped.
      */
     @Test
     public void everyStartThatIsFasterThanTheBestOneReallyIsUnusable() {
@@ -147,11 +133,7 @@ public class StartBestSearchTest {
         }
     }
 
-    /**
-     * Situation: the quick yes or no ({@link StartRobustness#passes}) and the full report, for the best start of a family, the old partner start (which fails its
-     *     margin) and a start that is not even valid.
-     * Expected: they agree every time.
-     */
+    /** Situation: the quick yes/no ({@link StartRobustness#passes}) and the full report for several starts. Expected: they agree. */
     @Test
     public void theQuickPlacementCheckAgreesWithTheFullReport() {
         StartShortcuts.Shortcut partner = family("partner_park");
@@ -170,12 +152,9 @@ public class StartBestSearchTest {
         }
     }
 
-    // ---- the margin changes the answer -----------------------------------------------------------------------------------
-
     /**
-     * Situation: the partner route from the rear wall, searched with the placement margin and with none.
-     * Expected: with no margin the search may use any legal start and is at least as fast; the catalog's own partner start (x = 61.5, 0.27 in from the center line)
-     *     fails the margin, so the answer with the margin is another start and still saves time; and the answer with no margin keeps a margin of nothing.
+     * Situation: the partner route from the rear wall, searched with and without the margin.
+     * Expected: no margin is at least as fast; the catalog's partner start (x = 61.5 in) fails the margin.
      */
     @Test
     public void theMarginCostsSomeTimeButNeverMakesTheAnswerIllegal() {
@@ -191,8 +170,8 @@ public class StartBestSearchTest {
     }
 
     /**
-     * Situation: a template whose route is so long that it can never fit in the 30 s (a wait of 40 s).
-     * Expected: no start is found, with a reason that names the validator's finding; the search ends (it does not run for minutes) after the limit of checks.
+     * Situation: a route so long (a 40 s wait) that it never fits in 30 s.
+     * Expected: no start is found, the reason names the validator's finding, and the search stops at its check limit.
      */
     @Test
     public void aRouteThatCanNeverFitHasNoBestStartAndSaysWhy() {
@@ -212,9 +191,8 @@ public class StartBestSearchTest {
     }
 
     /**
-     * Situation: a template that is only valid from a start close to one spot: it parks at a pose in the LOADING ZONE by a straight drive, so only starts near
-     *     the zone keep clear of the HIVE.
-     * Expected: the search finds a start from which the drive is short, and it is faster than a start on the audience wall (which is not even valid).
+     * Situation: a template valid only near the LOADING ZONE (a straight drive to its park pose).
+     * Expected: a start with a short drive, faster than the invalid audience-wall start.
      */
     @Test
     public void aShortDriveBeatsALongOneAndAnInvalidStandardStartIsLeftOut() {
@@ -227,15 +205,9 @@ public class StartBestSearchTest {
         assertTrue("and its drive is short: the start is near the LOADING ZONE", best.start.distanceTo(15.0, 108.0) < 30.0);
     }
 
-    // ---- the shortcuts of rule G304 ---------------------------------------------------------------------------------------------
-
     /**
-     * Situation: the two starts the team's notes call the shooting-pose shortcuts, found by {@link StartPoseSearch#nearestSafeStart}: front on the audience wall in line
-     *     with the HIVE, and front on the rear wall in line with the rear cell.
-     * Expected: the audience start is on the axis (within the 0.25 in grid), 9.77 in from the wall, and keeps the full margin; the ball leaves 39.0 in from the aim
-     *     point (the anchor range), in the shooting band, and the volley is fired without a move first. On the rear wall NO start keeps the full margin (the gap
-     *     between the rear FLOWER and the center line is 20.42 in and the robot with its margin, turned 3 degrees, needs a little more), a start does at 0.7 of the
-     *     margin, close to the axis and 39.0 in out as well.
+     * Situation: shortcuts of {@link StartPoseSearch#nearestSafeStart}: front on the audience wall, and front on the rear wall.
+     * Expected: the audience start keeps the full margin and shoots at the anchor range (39.0 in); on the rear wall only 0.7 of it fits.
      */
     @Test
     public void theTwoShootingPoseShortcutsAreConfirmedAndTheRearOneNeedsASmallerMargin() {
@@ -262,21 +234,20 @@ public class StartBestSearchTest {
         assertTrue(StartShortcuts.isShootingPose(rear, Side.REAR));
     }
 
-    /** A start in the narrow slot next to the axis (null if the search had to go far from it). */
+    /** Returns the start if it is in the narrow slot next to the axis, else null. */
     private static Pose2 nearInTheSlot(Pose2 p) {
         return p != null && Math.abs(p.x - AXIS) < 6.0 ? p : null;
     }
 
-    /** The two cells of the red HIVE, to measure a shot from. */
+    /** The two cells of the red HIVE. */
     private static final class CellSpecHolder {
         final org.firstinspires.ftc.teamcode.autoshoot.core.CellSpec audience = RED.cell(Side.AUDIENCE);
         final org.firstinspires.ftc.teamcode.autoshoot.core.CellSpec rear = RED.cell(Side.REAR);
     }
 
     /**
-     * Situation: the fastest start for the shoot-and-park family on the coarse grid.
-     * Expected: it is better than the in-line start by at least 0.3 s, and it is not straight at the audience wall: the robot is turned (its back toward the cell)
-     *     and standing on the wall with a corner. This is the "rotated start" shortcut.
+     * Situation: the fastest shoot-and-park start on the coarse grid.
+     * Expected: at least 0.3 s better than the in-line start, and turned off the straight headings.
      */
     @Test
     public void aTurnedStartBeatsTheStraightOneForShootAndPark() {
@@ -288,9 +259,7 @@ public class StartBestSearchTest {
         assertTrue("turned off the straight headings by " + offStraight + " degrees: " + best.start, offStraight > 10.0);
     }
 
-    // ---- the settings and the table ---------------------------------------------------------------------------------------------
-
-    /** Situation: settings changed one thing at a time. Expected: each change gives a new object and leaves the original and the other values alone. */
+    /** Situation: a setting changed with a with-method. Expected: a new object; the original and the other values stay the same. */
     @Test
     public void settingsAreChangedByCopying() {
         StartPoseSearch.Settings a = StartPoseSearch.Settings.standard();
@@ -306,7 +275,7 @@ public class StartBestSearchTest {
         assertEquals(a.timing, b.timing);
     }
 
-    /** Situation: a wall that is not one of the alliance's own. Expected: an IllegalArgumentException that names the wall. */
+    /** Situation: a wall that is not the alliance's own. Expected: an IllegalArgumentException that names the wall. */
     @Test
     public void aWallOfTheOtherAllianceIsRefused() {
         try {
@@ -318,9 +287,8 @@ public class StartBestSearchTest {
     }
 
     /**
-     * Situation: the table of shortcuts for two families (the leave-and-park one and the partner one), on the coarse grid, printed.
-     * Expected: every family has its standard starts, a best start with and without the margin, and its named starts; the text is plain words with units. (The
-     *     full table, on the grid of 0.25 in and 5 degrees, is {@code tools/start-shortcuts.sh}.)
+     * Situation: the shortcut table for two families (leave-and-park, partner) on the coarse grid.
+     * Expected: the standard, best (with and without margin) and named starts, in plain words with units.
      */
     @Test
     public void theTablePrintsTheStandardStartsTheBestStartsAndTheNamedOnes() {
@@ -340,7 +308,7 @@ public class StartBestSearchTest {
         System.out.println(all);
     }
 
-    /** Situation: a family id nobody has. Expected: a table with the header and no family (so a typo shows an empty table, not a crash). */
+    /** Situation: an unknown family id. Expected: a table with the header and no family (a typo gives an empty table, not a crash). */
     @Test
     public void anUnknownFamilyGivesAnEmptyTable() {
         String text = StartShortcuts.table(StartPoseSearch.Settings.standard().withResolution(5.0, 45.0), "no_such_family");

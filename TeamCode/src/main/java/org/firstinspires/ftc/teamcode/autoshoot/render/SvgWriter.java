@@ -2,11 +2,7 @@ package org.firstinspires.ftc.teamcode.autoshoot.render;
 
 import java.util.Locale;
 
-/**
- * A tiny helper that writes well-formed SVG/XML text: every attribute value and text content is
- * escaped, numbers are printed with a dot and at most two decimals regardless of the PC's locale.
- * Pure Java, no libraries.
- */
+/** Tiny helper that writes valid SVG/XML text: values are escaped, numbers use a dot and at most two decimals. */
 final class SvgWriter {
     private final StringBuilder sb = new StringBuilder(96 * 1024);
 
@@ -29,7 +25,7 @@ final class SvgWriter {
         return s.substring(0, end);
     }
 
-    /** XML-escapes text for use in element content or an attribute value. */
+    /** XML-escapes text for element content or an attribute value. */
     static String esc(String s) {
         StringBuilder out = new StringBuilder(s.length() + 8);
         for (int i = 0; i < s.length(); i++) {
@@ -51,7 +47,7 @@ final class SvgWriter {
                     out.append("&apos;");
                     break;
                 default:
-                    // keep the output plain ASCII: anything else becomes a numeric character reference
+                    // keep the output plain ASCII: other characters become numeric references
                     if (c < 0x20 && c != '\n' && c != '\t') {
                         out.append(' ');
                     } else if (c > 0x7e) {
@@ -76,7 +72,7 @@ final class SvgWriter {
         }
     }
 
-    /** Appends already-valid markup. */
+    /** Appends markup that is already valid. */
     SvgWriter raw(String markup) {
         sb.append(markup);
         return this;

@@ -22,9 +22,8 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 /**
- * The words on a BLUE diagram and on the gallery page must describe the BLUE route. The BLUE route is the RED one turned half a turn about the field center, so
- * the tile it starts in is another tile (B1 for RED is E6 for BLUE) and every word that names a wall or a side turns with it. The first gallery copied the RED
- * tile name and the RED words onto the BLUE pictures: a student who read "start tile B1" for the BLUE route would have put the robot on the wrong half of the field.
+ * Checks that the words on a BLUE diagram and on the gallery page describe the BLUE route (the RED route turned half a turn).
+ * The start tile and every wall or side word change with it: RED B1 is BLUE E6.
  */
 public class BlueAllianceWordsTest {
     private static Document parse(String xml) throws Exception {
@@ -75,7 +74,7 @@ public class BlueAllianceWordsTest {
 
     /**
      * Situation: the BLUE diagram of a route that starts in tile B1 for RED.
-     * Expected: its subtitle, its START label and its screen-reader description name tile E6, and nowhere say B1.
+     * Expected: its subtitle, START label and screen-reader description name tile E6 and never B1.
      */
     @Test
     public void theBlueDiagramNamesTheBlueTile() throws Exception {
@@ -99,15 +98,14 @@ public class BlueAllianceWordsTest {
     }
 
     /**
-     * Situation: the titles of the catalog, which both diagrams of a route print.
-     * Expected: none names a tile, "Red", a left or right of the field, or a wall that is another wall for BLUE: a title that is true for RED only would be wrong
-     *     on the BLUE picture.
+     * Situation: the catalog titles, which both diagrams of a route print.
+     * Expected: none names a tile, "Red", left or right, or a wall that changes for BLUE (it would be wrong on the BLUE picture).
      */
     @Test
     public void noTitleUsesWordsThatAreOnlyTrueForRed() {
         Pattern tile = Pattern.compile("\\b[A-F][1-6]\\b");
         for (AutoRoute r : RouteCatalog.all()) {
-            // RedAlliance_B1 is the name of an OpMode, not a color word and not a tile
+            // RedAlliance_B1 is an OpMode name, not a color word or a tile
             String t = r.title().replace("RedAlliance_B1", "OpMode").replace("RedAlliance_C1", "OpMode").replace("RedAlliance_", "OpMode_");
             assertFalse(r.id() + ": " + t, tile.matcher(t).find());
             for (String word : new String[] {"Red ", "red ", "left", "right", "rear", "audience", "Audience"}) {
@@ -118,7 +116,7 @@ public class BlueAllianceWordsTest {
 
     /**
      * Situation: the notes of a step, which are written in RED words.
-     * Expected: the RED diagram's tooltip carries the note, the BLUE diagram's does not (it would describe the other half of the field).
+     * Expected: the RED diagram's tooltip carries the note; the BLUE one does not (it would describe the other half of the field).
      */
     @Test
     public void theBlueTooltipsLeaveOutTheRedWordsOfTheNotes() {
@@ -131,8 +129,7 @@ public class BlueAllianceWordsTest {
 
     /**
      * Situation: the gallery page.
-     * Expected: every route says its tile for both alliances, and carries the key that says how to read its words for BLUE (with its own tile names); the header
-     *     no longer says that a blue robot starts at the top.
+     * Expected: each route names both tiles and has a key to read its words as BLUE; the old "blue robot starts at the top" line is gone.
      */
     @Test
     public void theGalleryNamesBothTilesAndSaysHowToReadTheRedWordsForBlue() {

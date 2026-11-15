@@ -18,14 +18,8 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Rect;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Side;
 
 /**
- * The BIOBUZZ field is turned half a turn about its center when you swap alliances: blue = (size - x, size - y, heading + 180
- * degrees), with the size and the center of the official CAD (141.348 in and (70.674, 70.674) in the wall-corner frame). The CAD
- * confirms the symmetry to 0.000 in for the walls, tiles, FLOWERS and POLLEN and to 0.017 in for the HIVE parts. These tests pin it
- * for everything the code knows about the field, so that a typo in one red number (or a field size that is not the center
- * times two) shows up as a broken symmetry, not as a robot that drives to the wrong place for one alliance.
- *
- * <p>Words used: <b>half turn</b> is a rotation by 180 degrees about the field center (NOT a mirror image: a mirror would put
- * the blue HIVE's audience cell on the wrong side); <b>image</b> of a thing is where the half turn puts it.
+ * Tests that the blue side is the red side turned half a turn (180 deg) about the field center: (size - x, size - y, heading + 180 deg).
+ * It is NOT a mirror image (a mirror puts the blue HIVE's audience cell on the wrong side). "Image" = where the half turn puts a thing.
  */
 public class FieldSymmetryTest {
     private static final double EPS = 1e-9;
@@ -39,10 +33,7 @@ public class FieldSymmetryTest {
         return new Point2(SIZE - x, SIZE - y);
     }
 
-    /**
-     * Situation: the field center and the field size.
-     * Expected: the center is exactly half the size, 70.674 in, and the half turn is the Pedro half turn about that point.
-     */
+    /** Situation: the field center and size. Expected: the center is exactly half the size (70.674 in) and the half turn goes about it. */
     @Test
     public void theCenterIsHalfTheSizeAndTheHalfTurnGoesAboutIt() {
         assertEquals(70.674, BioBuzzConstants.Field.CENTER_IN, 1e-9);
@@ -50,11 +41,10 @@ public class FieldSymmetryTest {
         assertEquals(BioBuzzConstants.Field.CENTER_IN, model.center(), EPS);
         Pose2 p = Pose2.ofDegrees(40.0, 20.0, 30.0);
         Pose2 q = Alliance.BLUE.fromRed(p, SIZE);
-        // the middle of the two poses is the field center, and they face opposite ways
+        // the two poses meet at the field center and face opposite ways
         assertEquals(BioBuzzConstants.Field.CENTER_IN, (p.x + q.x) / 2.0, EPS);
         assertEquals(BioBuzzConstants.Field.CENTER_IN, (p.y + q.y) / 2.0, EPS);
         assertEquals(Math.PI, Angles.distance(p.heading, q.heading), 1e-9);
-        // turning twice gives the pose back
         Pose2 back = Alliance.BLUE.toRed(q, SIZE);
         assertEquals(p.x, back.x, EPS);
         assertEquals(p.y, back.y, EPS);
@@ -62,8 +52,8 @@ public class FieldSymmetryTest {
     }
 
     /**
-     * Situation: the four FLOWERS (red wall, rear wall, blue wall, audience wall).
-     * Expected: the blue-wall FLOWER is the half-turn image of the red-wall one, and the audience-wall one of the rear-wall one.
+     * Situation: the four FLOWERS.
+     * Expected: the blue-wall FLOWER is the half-turn image of the red-wall one, the audience-wall one of the rear-wall one.
      */
     @Test
     public void theFlowersComeInHalfTurnPairs() {
@@ -73,7 +63,6 @@ public class FieldSymmetryTest {
             assertEquals("FLOWER " + (i + 3) + " x", image.x, f[i + 2][0], 1e-9);
             assertEquals("FLOWER " + (i + 3) + " y", image.y, f[i + 2][1], 1e-9);
         }
-        // and so are their plates and keep-outs (the plate is a box from the wall, so its image is the other wall's plate)
         for (int i = 0; i < 2; i++) {
             Rect a = red.flowerPlate(i);
             Rect b = red.flowerPlate(i + 2);
@@ -89,7 +78,7 @@ public class FieldSymmetryTest {
     }
 
     /**
-     * Situation: the zones of the two alliances (LOADING ZONE and GARDEN) and the 4 GARDEN POLLEN of each.
+     * Situation: the LOADING ZONE, GARDEN and the 4 GARDEN POLLEN of each alliance.
      * Expected: every blue one is the half-turn image of the red one.
      */
     @Test
@@ -117,9 +106,7 @@ public class FieldSymmetryTest {
 
     /**
      * Situation: the four HIVE cells.
-     * Expected: the blue cell on one side is the half-turn image of the red cell on the OPPOSITE side (aim point, tag row and the
-     *     tag centers), and the HIVE axes are 25.5 in apart, 12.75 in either side of the center.
-     * Why: this is why a mirror would be wrong. (The CAD's own HIVE parts are symmetric to 0.017 in, see CadTagCentersTest.)
+     * Expected: each blue cell is the half turn of the OPPOSITE red cell (aim point, tags); HIVE axes 25.5 in apart, 12.75 in off center.
      */
     @Test
     public void theHiveCellsAreHalfTurnImagesOfTheCellsOnTheOtherSide() {
@@ -137,15 +124,13 @@ public class FieldSymmetryTest {
             for (int i = 0; i < 4; i++) {
                 assertEquals("tag " + i, SIZE - redCell.tagFieldX(i), blueCell.tagFieldX(i), EPS);
             }
-            // the opening faces the other way
             assertEquals(Math.PI, Angles.distance(redCell.facingHeading, blueCell.facingHeading), 1e-9);
         }
     }
 
     /**
-     * Situation: the field as each alliance sees it: its own half and the center line.
-     * Expected: the blue half is the red half turned; the center line is the same line for both; the same point is "own side" for
-     *     exactly one alliance, except on the line.
+     * Situation: each alliance's own half.
+     * Expected: the halves are half turns of each other and meet on the center line; any other point is "own side" for one alliance.
      */
     @Test
     public void theTwoHalvesAreHalfTurnImagesAndMeetOnTheCenterLine() {

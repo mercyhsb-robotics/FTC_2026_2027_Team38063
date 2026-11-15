@@ -15,18 +15,8 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 
 /**
- * The robot is NOT centered on its position (its center of rotation): the front edge is 9.77 in from it, the back edge 8.03
- * in, each side 8.81 in (the numbers come from BioBuzzConstants). This class checks that every piece of geometry that decides "does the robot fit here?" uses those four
- * numbers: {@link Footprint}, {@link RouteSweep} and {@link ScoringPlanner} (its standing check and its wall limit).
- *
- * <p>How it works: no robot. Poses are built so the outline touches a wall (or sits a known gap off it) for every one of the four
- * facing directions at every wall and every corner, using {@link WallStarts}. The slow, independent {@link BruteForceFootprint}
- * referee measures how far the corners stick out; the code under test must agree with it. Each check has a negative twin that
- * moves the robot a small step closer and must fail, so a check that quietly used half the length or half the width would be
- * caught (it would be wrong by 0.87 in for the front and the back).
- *
- * <p>Words used: <b>facing</b> is the direction the intake points (0 = toward +x, 90 = toward +y); <b>gap</b> is the empty space
- * between the outline and the wall in inches (0 = touching); <b>clearance</b> is the gap the planner insists on.
+ * The robot is NOT centered on its rotation point: front 9.77 in, back 8.03 in, sides 8.81 in. Facing = intake direction (0 = +x, 90 = +y).
+ * Checks {@link Footprint}, {@link RouteSweep} and {@link ScoringPlanner} use all four; {@link BruteForceFootprint} is the referee.
  */
 public class AsymmetricRobotTest {
     private static final double EPS = 1e-9;
@@ -40,12 +30,11 @@ public class AsymmetricRobotTest {
     private final ScoringPlanner.Config cfg = ScoringPlanner.Config.fromConstants(ShotTable.fromConstants());
     private final ScoringPlanner planner = new ScoringPlanner(field, cfg);
 
-    // ---- the four distances ---------------------------------------------------------------------------------------
+    // ---- the four distances
 
     /**
-     * Situation: the robot touching the audience wall (y = 0) facing each of the four directions.
-     * Expected: the center of rotation is 9.77 in from the wall facing the wall, 8.03 in facing away, 8.81 in sideways (either way).
-     *     The rear wall (y = Field.SIZE_IN) gives the same numbers from the other side.
+     * Situation: the robot touches the audience wall (y = 0), facing each of the four directions.
+     * Expected: center of rotation is 9.77 in from the wall facing it, 8.03 in facing away, 8.81 in sideways (same from the rear wall).
      */
     @Test
     public void theCenterIsADifferentDistanceFromTheWallForEachFacing() {
@@ -54,7 +43,7 @@ public class AsymmetricRobotTest {
             Pose2 audience = WallStarts.againstWall(field, ROBOT, 0, 60.0, e[0], 0.0);
             assertEquals("audience wall, facing " + e[0], e[1], audience.y, EPS);
             Pose2 rear = WallStarts.againstWall(field, ROBOT, 1, 60.0, e[0], 0.0);
-            // facing +90 the FRONT is toward the rear wall; facing -90 the back is
+            // Facing +90 the FRONT is toward the rear wall; facing -90 the back is.
             double expectedRear = e[0] == 90 ? FRONT : e[0] == -90 ? REAR : SIDE;
             assertEquals("rear wall, facing " + e[0], BioBuzzConstants.Field.SIZE_IN - expectedRear, rear.y, EPS);
             Pose2 red = WallStarts.againstWall(field, ROBOT, 2, 60.0, e[0], 0.0);
@@ -66,30 +55,28 @@ public class AsymmetricRobotTest {
         }
     }
 
-    // ---- Footprint against the referee -------------------------------------------------------------------------
+    // ---- Footprint against the referee
 
     /**
-     * Situation: 12 headings (every 30 degrees) at every wall (three places each), every corner, touching and 0.3 in too close.
-     * Expected: the referee says the touching outline pokes through nothing (0 in) and the 0.3 in version pokes 0.3 in, and
-     *     {@link Footprint#signedOvershoot} says the same; the first facing the wall front-first is 1.74 in farther out than the
-     *     back-first one.
+     * Situation: 12 headings (every 30 deg) at every wall (3 places each) and corner, touching and 0.3 in too close.
+     * Expected: the referee and {@link Footprint#signedOvershoot} agree: 0 in for the touching outline, 0.3 in for the nudged one.
      */
     @Test
     public void everyFacingAtEveryWallAndCornerTouchesExactlyAndPokesWhenNudgedIn() {
         Rect box = field.fieldRect();
         int checked = 0;
         for (Pose2 touching : WallStarts.all(field, ROBOT)) {
-            // WallStarts.all lists poses at gap 0 and gap 1.5; only the touching ones have the property below
+            // WallStarts.all lists gap 0 and gap 1.5; only the touching ones count here.
             double poke = BruteForceFootprint.wallPoke(touching, ROBOT, box);
             double nearest = Math.min(Math.min(box.maxX - Footprint.of(touching).bounds().maxX, Footprint.of(touching).bounds().minX - box.minX),
                     Math.min(box.maxY - Footprint.of(touching).bounds().maxY, Footprint.of(touching).bounds().minY - box.minY));
             if (nearest > 1e-6) {
-                continue;                                   // this one is the 1.5 in gap variant
+                continue;                                   // gap 1.5 in variant
             }
             assertEquals("touching " + touching, 0.0, poke, 1e-9);
             assertEquals("signed overshoot of the touching outline " + touching, 0.0, Footprint.of(touching).signedOvershoot(box), 1e-9);
             checked++;
-            // push it 0.3 in toward every wall it touches: the corners that touched now stick out by 0.3
+            // Push it 0.3 in toward every wall it touches.
             Rect b = Footprint.of(touching).bounds();
             double dx = Math.abs(b.minX - box.minX) < 1e-6 ? -0.3 : Math.abs(box.maxX - b.maxX) < 1e-6 ? 0.3 : 0.0;
             double dy = Math.abs(b.minY - box.minY) < 1e-6 ? -0.3 : Math.abs(box.maxY - b.maxY) < 1e-6 ? 0.3 : 0.0;
@@ -101,13 +88,11 @@ public class AsymmetricRobotTest {
         assertEquals(192, checked);
     }
 
-    // ---- ScoringPlanner: the standing check and the wall limit ----------------------------------------------------
+    // ---- ScoringPlanner: the standing check and the wall limit
 
     /**
      * Situation: the planner's standing check at the wall clearance (0.25 in) for every wall, corner and facing, then 0.05 in closer.
      * Expected: free at the clearance, not free 0.05 in closer.
-     * Why: a planner that used half the length for the wall limit would call the front-first pose 0.87 in too close to the wall
-     *     free (it would let the front poke 0.87 in through) and the back-first one 0.87 in too far.
      */
     @Test
     public void thePlannerKeepsTheClearanceFromEveryWallForEveryFacing() {
@@ -135,12 +120,8 @@ public class AsymmetricRobotTest {
     }
 
     /**
-     * Situation: the planner is asked for the in-line audience-cell shot with a range band wide enough and a fine enough step that
-     *     the wall is the only limit.
-     * Expected: it stands with its FRONT edge on the wall clearance: the center of rotation 9.77 + 0.25 = 10.02 in from the wall,
-     *     and the ball exit 5.38 in farther out (15.40 in from the wall), so (aim point 54.16 in from the wall) 38.76 in from the aim point.
-     * Negative twin: told the robot is a centered rectangle (front half the length, 8.9 in) but still given the real ball exit, the same planner
-     *     would stand 0.87 in closer to the wall (9.15 in), which puts the real front edge 0.87 in through it.
+     * Situation: in-line audience-cell shot where the wall is the only range limit.
+     * Expected: the FRONT edge sits on the wall clearance (9.77 + 0.25 = 10.02 in); a centered robot would be 0.87 in too close.
      */
     @Test
     public void theWallLimitOfTheShotUsesTheFrontExtentWhenTheRobotFacesTheWall() {
@@ -150,20 +131,20 @@ public class AsymmetricRobotTest {
         c.rangeMaxIn = 42.0;
         c.rangeStepIn = 0.01;
         c.coneHalfAngleDeg = 0.0;
-        c.preferredRangeIn = 42.0;                      // farther than the wall allows, so the wall is what limits the range
-        c.rangeCostPerIn = 100.0;                       // and being short of it costs far more than any driving, so the planner goes to the limit
+        c.preferredRangeIn = 42.0;                      // farther than the wall allows, so the wall limits the range
+        c.rangeCostPerIn = 100.0;                       // short of it costs more than any driving, so the planner goes to the limit
         Pose2 start = new Pose2(cell.axisX, FRONT, -Math.PI / 2.0);
         ScoringPlanner.Solution s = new ScoringPlanner(field, c).solve(start, cell);
         assertTrue(s.toString(), s.ok());
         assertEquals("center of rotation 9.77 + 0.25 in from the wall", FRONT + c.wallClearanceIn, s.pose.y, 0.02);
-        double exitBehind = -BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN;           // the measured ball exit, 5.38 in behind the center of rotation
+        double exitBehind = -BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN;           // measured ball exit, 5.38 in behind the center of rotation
         assertEquals("ball exit " + exitBehind + " in farther out", FRONT + c.wallClearanceIn + exitBehind, ShotGeometry.launchY(s.pose, c.launchForwardIn, c.launchLeftIn), 0.02);
         assertEquals(cell.originY - (FRONT + c.wallClearanceIn + exitBehind), s.rangeIn, 0.02);
         assertEquals(-90.0, s.pose.headingDegrees(), 1e-6);
         // the real front edge is exactly on the clearance
         assertEquals(c.wallClearanceIn, Footprint.of(s.pose).bounds().minY, 0.02);
 
-        // the old assumption (a centered robot, front edge half the length from the center) with the real ball exit
+        // A centered robot (front edge half the length from the center) with the real ball exit.
         ScoringPlanner.Config centered = ScoringPlanner.Config.fromConstants(ShotTable.fromConstants());
         centered.rangeMinIn = c.rangeMinIn;
         centered.rangeMaxIn = c.rangeMaxIn;
@@ -179,7 +160,7 @@ public class AsymmetricRobotTest {
         assertTrue("with the real extents that pose would put the front edge " + (-realFrontEdge) + " in through the wall", realFrontEdge < -0.5);
     }
 
-    // ---- RouteSweep: a leg along each wall, facing every way ---------------------------------------------------
+    // ---- RouteSweep: a leg along each wall, facing every way
 
     private RouteSweep sweepWith(double clearance) {
         return new RouteSweep(field.fieldRect(), clearance, field.hardObstacles(), cfg.keepOutMarginIn, ROBOT, RouteSweep.Settings.fromConstants());
@@ -192,14 +173,12 @@ public class AsymmetricRobotTest {
     }
 
     /**
-     * Situation: a 30 in slide along each wall, facing each of the four directions, kept 0.5 in off the wall (a legal run), then
-     *     the same slide ending 0.5 in INSIDE the wall.
-     * Expected: the sweep finds the first one safe and the second one a violation of exactly that wall, and the independent referee
-     *     agrees (it sees no clip in the first, a clip of more than the tolerance in the second).
+     * Situation: a 30 in slide along each wall, each facing, 0.5 in off the wall (legal), then ending 0.5 in INSIDE it.
+     * Expected: the sweep calls the first safe and the second a violation of that wall; the referee agrees.
      */
     @Test
     public void aSlideAlongAnyWallFacingAnyWayIsSafeWhenClearAndCaughtWhenItGoesIn() {
-        // where along each wall a 30 in slide stays clear of the FLOWER plates and the HIVE: {wall, from, to}
+        // Where a 30 in slide along each wall stays clear of the FLOWER plates and the HIVE: {wall, from, to}
         double[][] runs = {{0, 30, 60}, {1, 70, 100}, {2, 70, 100}, {3, 30, 60}};
         RouteSweep sweep = sweepWith(cfg.wallClearanceIn);
         double tol = BioBuzzConstants.AutoShoot.PATH_SWEEP_TOLERANCE_IN + 1e-6;
@@ -225,11 +204,8 @@ public class AsymmetricRobotTest {
     }
 
     /**
-     * Situation: the robot spinning in place at a distance from the audience wall.
-     * Expected: it may turn freely only when its center of rotation is at least the circumscribed radius (13.16 in, a FRONT corner:
-     *     hypot(9.77, 8.81)) from the wall plus the clearance; one inch closer it cannot. The referee finds the real spin clips by more than
-     *     the tolerance there and does not at that distance.
-     * Why: spinning sweeps the farthest corner around a circle of 13.16 in, not the 12.52 in of a centered rectangle.
+     * Situation: the robot spinning in place near the audience wall.
+     * Expected: it turns only if its center is at least 13.16 in (hypot(9.77, 8.81)) plus clearance from the wall; the referee agrees.
      */
     @Test
     public void spinningInPlaceNeedsTheFullCircumscribedRadiusFromAWall() {
@@ -240,11 +216,11 @@ public class AsymmetricRobotTest {
         double x = 60.0;
         assertTrue(sweep.anyHeadingIsSafeAt(x, r + cfg.wallClearanceIn + 0.01));
         assertFalse(sweep.anyHeadingIsSafeAt(x, r + cfg.wallClearanceIn - 0.01));
-        // the referee: spin the real outline in 1 degree steps at those two distances
+        // Referee: spin the real outline in 1 deg steps at those two distances
         double tol = BioBuzzConstants.AutoShoot.PATH_SWEEP_TOLERANCE_IN;
         assertTrue(spinPoke(x, r + 0.01) <= 1e-9);
         assertTrue("a spin one inch too close pokes " + spinPoke(x, r - 1.0), spinPoke(x, r - 1.0) > 0.9 - tol);
-        // with the centered numbers (half the length, half the width) the radius would be 12.52 in and the spin 0.6 in short of the real room
+        // A centered rectangle would give 12.52 in, 0.6 in short of the real room.
         assertTrue(Math.hypot(BioBuzzConstants.Robot.LENGTH_IN / 2.0, BioBuzzConstants.Robot.WIDTH_IN / 2.0) < r - 0.5);
     }
 
@@ -256,7 +232,7 @@ public class AsymmetricRobotTest {
         return worst;
     }
 
-    // ---- the TeleOp default start ---------------------------------------------------------------------------------------
+    // ---- the TeleOp default start
 
     @Test
     public void theTeleOpDefaultStartStandsFreeAndTouchesTheWall() {

@@ -7,40 +7,24 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Pose2;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.DrivePath;
 
 /**
- * What the route runner asks the drive to do this loop. It is a plain description with no Pedro Pathing in it, so the same
- * object can be handed to the real drive ({@code PedroDrive.apply(DriveCommand)}) or to the simulated robot of a unit test.
- *
- * <p>There are three kinds, and each one already exists as a way to drive in the hold-to-shoot feature:
- * <ul>
- *   <li>{@link Kind#HOLD}: stay at one pose and push back if bumped. Used for waiting, for the wiggle at a FLOWER (the position stays
- *       put and only the target heading changes) and for the pose where a route ends.</li>
- *   <li>{@link Kind#WAYPOINTS}: drive through a list of points to a destination, turning once, evenly, by the rule of
- *       {@code HeadingProfile} (the same rule the route checker uses). It is the plain straight move to the pose of a SHOOT, an INTAKE or a PARK,
- *       and the route the shooting planner has found.</li>
- *   <li>{@link Kind#LEG}: follow the {@link DrivePath} of a DRIVE step: a straight line or a Bezier curve, with the heading rule the step names
- *       (tangent, reverse tangent, linear, constant or facing a point). The drive builds the same path the validator swept, so what is
- *       checked is what is driven.</li>
- * </ul>
- *
- * <p>The drive remembers the command by IDENTITY: a route or a leg is only (re)started when the {@code waypoints} list or the {@code leg} object is a
- * different object from the one it is already following, so the runner keeps handing in the same object for as long as the move lasts.
+ * What the route runner asks the drive to do this loop. Plain data with no Pedro Pathing (a unit-test robot can use it too).
+ * The drive tracks the command by IDENTITY: a different {@code waypoints} or {@code leg} object restarts the move, so reuse one object.
  */
 public final class DriveCommand {
-    /** The three ways to drive. */
+    /**
+     * HOLD: stay at one pose, push back if bumped. WAYPOINTS: drive through points, turning once, evenly ({@code HeadingProfile}).
+     * LEG: follow the {@link DrivePath} of a DRIVE step, the same path the validator swept.
+     */
     public enum Kind { HOLD, WAYPOINTS, LEG }
 
-    /** Which way. */
     public final Kind kind;
-    /**
-     * HOLD: the pose to hold. WAYPOINTS: where the route ends, and the heading to have there. LEG: the pose the leg ends in (for the drive's own
-     * arrival checks and for the screen).
-     */
+    /** HOLD: the pose to hold. WAYPOINTS: where the route ends, with its heading. LEG: the pose the leg ends in. */
     public final Pose2 pose;
-    /** WAYPOINTS: the points to drive through, each {@code {x, y}} in inches, the last one is the destination. Empty for the other kinds. */
+    /** WAYPOINTS: the points to drive through, each {@code {x, y}} in inches; the last is the destination. Empty for the other kinds. */
     public final List<double[]> waypoints;
-    /** WAYPOINTS: keep the heading the robot has for this many inches before turning (see {@code HeadingProfile}). */
+    /** WAYPOINTS: keep the current heading for this many inches (in) before turning (see {@code HeadingProfile}). */
     public final double turnHoldIn;
-    /** WAYPOINTS: be finished turning this many inches before the route ends. */
+    /** WAYPOINTS: finish turning this many inches (in) before the route ends. */
     public final double turnSettleIn;
     /** LEG: the path to follow (null for the other kinds). */
     public final DrivePath leg;
