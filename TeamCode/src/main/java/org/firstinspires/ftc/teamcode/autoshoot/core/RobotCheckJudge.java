@@ -321,9 +321,9 @@ public final class RobotCheckJudge {
                     + " intakeMotor.setDirection(DcMotor.Direction.REVERSE); at the end of init().";
         }
         boolean left = part == 1;
-        return missing + " Did it turn the wrong way? In teleop/BioBuzzRobot.java, manualControls(), change the sign of the "
-                + (left ? "servoLeft" : "servoRight") + " power, and set BioBuzzConstants.RobotCheck."
-                + (left ? "INTAKE_LEFT_SERVO_SIGN" : "INTAKE_RIGHT_SERVO_SIGN") + " to match.";
+        String side = left ? "LEFT" : "RIGHT";
+        return missing + " Did it turn the wrong way? Flip the sign of BioBuzzConstants.Run.INTAKE_" + side + "_SERVO_POWER (the TeleOps and autos use it)"
+                + " and of BioBuzzConstants.RobotCheck.INTAKE_" + side + "_SERVO_SIGN to match.";
     }
 
     /** Step 5: answers for the three parts. {@code tested[i]} is false if part i could not run (device missing; counts as a FAIL). */

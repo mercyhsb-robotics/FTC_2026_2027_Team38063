@@ -533,8 +533,8 @@ public final class BioBuzzConstants {
         public static final double FEED_SECONDS_PER_SHOT = 0.9;
         /** TUNE: absolute limit for one whole volley in seconds, whatever the count says. */
         public static final double VOLLEY_MAX_SEC = 5.0;
-        /** TUNE: if no new ball has been seen for this long (s) while feeding, the hopper is empty: finish the volley. */
-        public static final double EMPTY_AFTER_LAST_SHOT_SEC = 1.0;
+        /** TUNE: if no new ball is seen for this long (s) while feeding, the hopper is empty. Keep above the time between balls; a volley of only 1-2 shots means too small. */
+        public static final double EMPTY_AFTER_LAST_SHOT_SEC = 1.8;
     }
 
     // =========================================================================================
@@ -637,8 +637,8 @@ public final class BioBuzzConstants {
         public static final double VISION_HEADING_GAIN = 0.6;
         /** TUNE: largest heading change per update (degrees). */
         public static final double VISION_HEADING_STEP_DEG = 3.0;
-        /** TUNE: largest total heading trim (degrees). */
-        public static final double VISION_HEADING_TRIM_MAX_DEG = 8.0;
+        /** TUNE: largest total heading trim (degrees). Keep below SHOT_HEADING_TOL_DEG: the shot gate uses odometry, so a bigger trim could block every shot. */
+        public static final double VISION_HEADING_TRIM_MAX_DEG = 3.0;
         /** TUNE: fraction of the camera's range error applied per update. */
         public static final double VISION_RANGE_GAIN = 0.5;
         /** TUNE: largest range change per update (inches). */
@@ -672,8 +672,8 @@ public final class BioBuzzConstants {
         public static final boolean REQUIRE_HIVE_CONFIRMATION = true;
         /** TUNE: if standing at the scoring pose this long without ever seeing the HIVE's tags, assume the other cell is up (seconds). */
         public static final double HIVE_UNSEEN_FLIP_SEC = 1.0;
-        /** TUNE: how many times one button press may flip to the other side because the tags were not seen. */
-        public static final int MAX_UNSEEN_FLIPS = 1;
+        /** TUNE: how many times one button press may flip to the other side because the tags were not seen. 0 = stop at once (safe for first tests); 1 = drive across the HIVE once. */
+        public static final int MAX_UNSEEN_FLIPS = 0;
 
         // ---- driver ------------------------------------------------------------------------
         /** TUNE: moving the translation stick beyond this (0-1) cancels the automatic drive. */
@@ -1247,9 +1247,9 @@ public final class BioBuzzConstants {
         public static final double INTAKE_MOTOR_POWER = 0.4;
         /** TUNE: power size of each corner servo during its test (0 to 1). */
         public static final double INTAKE_SERVO_POWER = 0.5;
-        /** FIXED (BioBuzzRobot.manualControls runs the left corner servo at power -1): sign that pulls POLLEN inward. */
+        /** FIXED (same sign as Run.INTAKE_LEFT_SERVO_POWER, -1): sign that pulls POLLEN inward. Change both together. */
         public static final double INTAKE_LEFT_SERVO_SIGN = -1.0;
-        /** FIXED (BioBuzzRobot.manualControls runs the right corner servo at power +1): sign that pulls POLLEN inward. */
+        /** FIXED (same sign as Run.INTAKE_RIGHT_SERVO_POWER, +1): sign that pulls POLLEN inward. Change both together. */
         public static final double INTAKE_RIGHT_SERVO_SIGN = 1.0;
         /** TUNE: how long the roller motor, and then each corner servo, runs, in seconds. */
         public static final double INTAKE_RUN_SEC = 1.5;

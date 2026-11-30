@@ -47,6 +47,8 @@ public class ManualTeleOp extends OpMode {
     // getRuntime time (s) when the heading reset button was first held; NaN = not held. Done = fired for this hold.
     private double headingResetHeldSince = Double.NaN;
     private boolean headingResetDone;
+    // True once the button zeroed the heading this run; the screen warns until then (field-centric only).
+    private boolean headingZeroed;
     private final Press modeOn1 = new Press();
     // One per button and gamepad, so a press counts once.
     private final Press fasterOn1 = new Press();
@@ -213,6 +215,7 @@ public class ManualTeleOp extends OpMode {
             drive.resetHeading();
             headingRad = 0.0;
             headingResetDone = true;
+            headingZeroed = true;
             gamepad1.rumbleBlips(BioBuzzConstants.Controls.RUMBLE_DONE_BLIPS);
         }
     }
@@ -237,6 +240,11 @@ public class ManualTeleOp extends OpMode {
                 Math.toDegrees(headingRad), Math.toDegrees(pitchRad), Math.toDegrees(rollRad)));
         if (!imuOk) {
             telemetry.addLine("IMU FAILED: field-centric drive is OFF. The robot drives robot-centric only. Tell a mentor.");
+        }
+        String zeroWarning = HeadingStatus.warning(imuOk, fieldCentric, headingZeroed,
+                BioBuzzConstants.Manual.HEADING_RESET_BUTTON, BioBuzzConstants.Manual.HEADING_RESET_HOLD_SEC);
+        if (zeroWarning != null) {
+            telemetry.addLine(zeroWarning);
         }
         if (imuReadFailures > 0) {
             telemetry.addData("IMU read failures", imuReadFailures);

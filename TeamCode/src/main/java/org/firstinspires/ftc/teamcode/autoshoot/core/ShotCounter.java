@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.autoshoot.core;
 
 /**
  * Counts POLLEN launched by watching the flywheel speed dip each time a ball is pulled through it (no ball sensor).
- * A dip counts only if the shooter was at speed and the feeder runs. Then it waits for ready speed and a quiet time: one ball counts once.
+ * A dip counts only if the shooter was at speed and the feeder runs. Then it waits for ready speed, for the speed to climb back above the dip line, and for a quiet time: one ball counts once.
  */
 public final class ShotCounter {
     private final double dipFrac;
@@ -54,9 +54,9 @@ public final class ShotCounter {
      */
     public boolean update(double nowSec, boolean feeding, boolean atSpeed, double targetTps, double measuredTps) {
         boolean refractoryOver = Double.isNaN(lastShotSec) || nowSec - lastShotSec >= refractorySec;
-        // Disarmed: wait for the flywheel to recover and the quiet time to pass.
+        // Disarmed: wait for ready speed, speed back above the dip line, and the quiet time.
         if (!armed) {
-            if (atSpeed && refractoryOver) {
+            if (atSpeed && refractoryOver && measuredTps >= dipThreshold(targetTps)) {
                 armed = true;
             }
             return false;

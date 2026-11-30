@@ -2,7 +2,8 @@ package org.firstinspires.ftc.teamcode.autoshoot.core;
 
 /**
  * Keeps the robot's pose, alliance and HIVE belief between OpModes in static fields (while the app runs). An old pose is never returned.
- * {@code BioBuzzRobot} saves in {@code stop()} and loads in {@code init()}, {@code init_loop()}, {@code start()}. Autonomous does not save.
+ * {@code BioBuzzRobot} saves in {@code stop()} and loads in {@code init()}, {@code init_loop()}, {@code start()}.
+ * The Auto Route Picker also saves ({@code RouteExecutor.saveForTeleOp}); the old RedAlliance_* OpModes do not.
  */
 public final class PoseStore {
 

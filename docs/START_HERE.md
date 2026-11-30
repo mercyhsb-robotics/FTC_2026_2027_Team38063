@@ -4,7 +4,18 @@ This is the one guide for the robot day. You do not need to have run an FTC robo
 order, tick each box, and read the "You should see" line after every step. If you do not see it, read the
 "If not" line. If that does not help, ask a mentor before you go on.
 
-> **Competition day (automatic shooting is not ready): use "Manual TeleOp"** (TeleOp, group "0 Competition"). You aim and shoot by hand.
+> **TEST-DAY ORDER (robot tests). Do these in order and tick the boxes below.**
+> 1. **Robot check:** step 5, then steps 7 to 10.
+> 2. **Drive and field-centric heading:** step 30. Robot facing away from you, hold View 0.5 s, then do the heading test. No Pedro needed.
+> 3. **Limelight Diagnostic:** steps 34 to 44 (step 38 is the start place, step 39 runs it), then the go / no-go list. No Pedro needed.
+> 4. **Pedro and Pinpoint:** steps 22 to 26, then the tests 27 to 29. Items 6 and 7 of this list need them.
+> 5. **Shot table:** step 19, then steps 45 to 51 (the Shooter Tuner needs no Pedro).
+> 6. **Auto-aim and auto-shoot volley:** steps 52 to 58 ("Aligning" is the aim, "Feeding" is the volley).
+> 7. **Auto Route Picker:** steps 60 to 62.
+>
+> **Later, not needed for these tests:** steps 17, 18, 21 and 59, and "Measure later" at the end.
+
+> **Event day only (automatic shooting is not ready): use "Manual TeleOp"** (TeleOp, group "0 Competition"). You aim and shoot by hand.
 > **Hold the right trigger to shoot:** the flywheel spins up and the feeder pushes POLLEN in as soon as the flywheel is fast enough, and when you let go the flywheel brakes to a stop at once.
 > **Hold the left trigger to take POLLEN in.** Hold the left bumper to drive slowly while you aim. Every mechanism has a hold-to-reverse button:
 > right bumper (indexer), B (shooter wheel), A (intake roller), X (the two corner servos, the "feelers"). All the buttons are in the [Controller map](#controller-map).
@@ -12,14 +23,14 @@ order, tick each box, and read the "You should see" line after every step. If yo
 > **Which build is this?** This branch is `main` (the competition build, manual controls) **plus** field-centric drive (Y switches, hold View to zero the heading) and the Limelight fixes.
 > Neither is tested on the robot yet. On `main` the Manual TeleOp drives robot-centric and Y and View do nothing. Make any event-day change on `main`, not on this branch.
 >
-> **Competition day, only these steps:** 2 (install), 3 (pair), 5 (check the OpMode lists) and 30 (drive the Manual TeleOp).
-> **Skip until later:** the Pedro tuners (22 to 29), the Limelight (32 to 44), the shot table (45 to 51), auto-shoot (52 to 59) and autonomous (60 to 62).
+> **Event day, only these steps:** 2 (install), 3 (pair), 5 (check the OpMode lists) and 30 (drive the Manual TeleOp).
+> **Event day, skip:** the Pedro tuners (22 to 29), the Limelight (32 to 44), the shot table (45 to 51), auto-shoot (52 to 59) and autonomous (60 to 62).
 >
-> **Before every match (about 60 seconds):** fresh battery; the Driver Station shows the configuration name; "Manual TeleOp" (group "0 Competition") is selected and INIT shows no error; at most 4 POLLEN; gamepad paired.
+> **Before every match (about 60 seconds):** fresh battery; the Driver Station shows the configuration name; "Manual TeleOp" (group "0 Competition") is selected and INIT shows no error; at most 4 POLLEN; gamepad paired; robot facing away from you, then hold View 0.5 s until two blips (zeroes the field-centric heading). The line `HEADING NOT ZEROED` must be gone from the screen.
 > Drive it once (stick forward, stick right, turn right), press each reverse button, and check that the flywheel stops when you let go of the right trigger.
 > A long "Placeholders still to measure" list at INIT is normal: those numbers are for planning autonomous routes.
 >
-> **Autonomous:** do not run "RedAlliance_C1" (it drives through the HIVE frame), "RedAlliance_B1" (it turns into the wall) or "AutoPath" (a test) in a match. After AUTO ends, choose "Manual TeleOp", then INIT and PLAY.
+> **Autonomous:** do not run "RedAlliance_C1" (it drives through the HIVE frame), "RedAlliance_B1" (it turns into the wall) or "AutoPath" (a test) in a match. After AUTO ends, the Driver Station preselects "Manual TeleOp" (check the name), then INIT and PLAY. The robot is probably not facing away from you now: turn it to face away and hold View 0.5 s, or press Y for robot-centric drive.
 
 **Contents**
 
@@ -27,10 +38,10 @@ order, tick each box, and read the "You should see" line after every step. If yo
 * [How to read this guide](#how-to-read-this-guide)
 * [Get the code onto the robot and connect](#get-the-code-onto-the-robot-and-connect) (steps 1 to 6; the configuration of step 4 is done)
 * [Run the Robot Check](#run-the-robot-check) (steps 7 to 10)
-* [Measure the robot](#measure-the-robot) (steps 11 to 21; steps 12 to 15 and 20 are done; still open: 11, 16 (only the launch angle), 17, 18, 19 and 21)
+* [Measure the robot](#measure-the-robot) (steps 11 to 21; done: 11 to 16 and 20; later: 17, 18 and 21; step 19 sits in the shot-table part)
 * [Tune driving with Pedro](#tune-driving-with-pedro) (steps 22 to 31)
 * [Set up the Limelight camera](#set-up-the-limelight-camera) (steps 32 to 44; steps 32 and 33 are done)
-* [Build the shot table](#build-the-shot-table) (steps 45 to 51)
+* [Build the shot table](#build-the-shot-table) (steps 19 and 45 to 51)
 * [Controller map](#controller-map) (every button, for every OpMode)
 * [Try auto-shoot on the field mat](#try-auto-shoot-on-the-field-mat) (steps 52 to 59)
 * [Autonomous](#autonomous) (steps 60 to 62: the Auto Route Picker)
@@ -114,7 +125,7 @@ Above every number is a comment that starts with one word. You will see these wo
 3. Press the green Run button again (step 2) to install the new code on the robot. It takes about a minute.
 
 A second file, `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/pedro/Constants.java`, holds the settings for **Pedro**, the
-driving library. We call it the **Pedro file**. Pedro's own tuners write its numbers (steps 22 to 31).
+driving library. We call it the **Pedro file**. Pedro's own tuners write its numbers (steps 23 to 26).
 
 ## Get the code onto the robot and connect
 
@@ -138,6 +149,7 @@ driving library. We call it the **Pedro file**. Pedro's own tuners write its num
 - [ ] **5. Look at the OpMode lists.**
   **You should see:** under TeleOp: "Manual TeleOp" (group "0 Competition"), "00 Robot Check" and "Pinpoint Live" (group "1 Start here"), "BioBuzzRobot", "Limelight Diagnostic" and "Shooter Tuner" (group "AutoShoot").
   Under Autonomous: "Auto Route Picker" (group "2 Autonomous"), "RedAlliance_B1", "RedAlliance_C1", "RedAlliance_LeavePark", "PedroPathingAuto_Forward", "PedroPathingAuto_Strafe" and "AutoPath".
+  You will also see "IntakeTest", "LauncherTest" and "MecanumDriveTest" with no group: they are old single-part tests, so ignore them ("IntakeTest" spins the roller at full power as soon as you press PLAY; "MecanumDriveTest" now stops all four wheels when you press STOP).
   **If not:** step 2 did not finish. Run again.
 
 - [ ] **6. Find your gamepad buttons.** Open the [Controller map](#controller-map) below once and look at the picture. In the Robot Check you will use the A button (yes) and the B button (no) a lot.
@@ -199,8 +211,7 @@ The wall means the inside face, the face a robot can touch. A robot that touches
 at its own front distance from that wall (the file's `Robot.FRONT_EXTENT_IN` is the distance from the center point to the front edge).
 (Stand behind the audience wall, looking at the field: the red wall is on your left.)
 
-- [ ] **11. Open the constants file** (see "How to read this guide") and find the block called `Robot`.
-  **You should see:** the numbers you will change, each with a comment that starts with FIXED, ADD, VERIFY or TUNE.
+- [x] **11. Open the constants file.** Nothing to do here: "How to read this guide" says how (block `Robot`).
 
 - [x] **12. Find the center of rotation.** Done (2026-11-13): marked on the robot with tape. It is 8.03 in from the back and exactly half way across the width.
 
@@ -210,32 +221,23 @@ at its own front distance from that wall (the file's `Robot.FRONT_EXTENT_IN` is 
 
 - [x] **15. ★ Measure where the ball leaves the robot.** Done (2026-11-13): `Robot.LAUNCH_POINT_FORWARD_IN` -5.38 (behind the center: the drawing's 6.58 does not fit this ramp) and `Robot.LAUNCH_POINT_LEFT_IN` -0.16 (the ball leaves about 0.16 in to the right of the center line). Taping the sideways number once more is optional: it is only about 0.2 degrees of aim at 38 in.
 
-- [x] **16. Measure how high the ball leaves.** Done (2026-11-13): `Robot.LAUNCH_HEIGHT_IN` 5.975. One small thing is still open: check `Robot.LAUNCH_ANGLE_DEG` (68.5, from the drawing) with a protractor or a phone level app. It only feeds the physics check on the Shooter Tuner screen.
+- [x] **16. Measure how high the ball leaves.** Done (2026-11-13): `Robot.LAUNCH_HEIGHT_IN` 5.975. Later: check `Robot.LAUNCH_ANGLE_DEG` (68.5, from the drawing) with a protractor or a phone level app. It only feeds the physics check on the Shooter Tuner screen.
 
-- [ ] **17. Measure the two flat intake wheels** (the discs that lie flat at the front corners). Three numbers, with a ruler, in inches:
+- [ ] **17. Later (only for FLOWER pick-ups): measure the two flat intake wheels** (the discs that lie flat at the front corners). Three numbers, with a ruler, in inches:
   `Robot.INTAKE_REACH_IN` (how far a wheel's front tip sticks out in front of the metal frame; the file says 2.7),
   `Robot.INTAKE_WHEEL_OFFSET_IN` (how far the middle of each wheel is from the robot's center line; 6.1) and
   `Robot.INTAKE_WHEEL_DIAMETER_IN` (how wide a wheel disc is; 2.8).
 
-- [ ] **18. Measure your field once.** Every field number in the code comes from the official field drawing. Real fields differ by about 1 in.
+- [ ] **18. Later (not needed for the test day): measure your field once.** Every field number in the code comes from the official field drawing. Real fields differ by about 1 in.
   Measure, along the middle of the field: (a) from the inside face of the red wall to the inside face of the blue wall (the code says
   `Field.SIZE_IN` = 141.348 in; the rule book says "about 144"); (b) from the audience wall to the near end of the HIVE's two foot bars (the
   metal bars of the HIVE frame that lie on the floor): the code uses 51.2 in.
   **You should see:** numbers within about 1.5 in of the code.
   **If not:** tell a mentor before you change `Field.SIZE_IN`: other numbers move with it.
 
-- [ ] **19. Check the one good shot.** The team saw a good shot with the robot's front touching the audience wall, in line with the HIVE: the POLLEN went through the middle of the opening, slightly high, at about 1200 ticks per second.
-  Nobody measured the distance with a tape: the code **computes** it from the field and the robot numbers, **39.0 in** from the ball exit to the cell. The shot table row `{39.0, 1200}` uses it.
-  Work out the same range from your numbers: 51.2 (audience wall to the HIVE foot bar, or your own number from step 18) minus (`Robot.FRONT_EXTENT_IN` plus the distance from step 15, without its minus sign) plus 2.95.
-  Example: 51.2 - (9.77 + 5.38) + 2.95 = 39.0 in.
-  Then re-measure the distance from the ball exit to the cell opening center with a tape: stand the robot front-on to the audience wall, in line with the HIVE, and hold the tape level from the lip of the ramp to the middle of the cell's opening (look from the side).
-  **You should see:** the sum and the tape agree within about 0.5 in, near 39.0 in.
-  **If not:** if they disagree, measure steps 15 and 18 again. If the sum and the tape agree with each other but say something else (for example 38 in), the computed 39.0 in was off: in step 47 change the table row `{39.0, 1200}` to the range your
-  tape says. Its speed stays 1200. Check the row with the Shooter Tuner (steps 45 to 47) before you trust the rows next to it.
-
 - [x] **20. Where the Pinpoint pods are.** Done (2026-11-13), measured from the center-of-rotation mark: the forward-measuring (x) pod is about 0.42 in to the right of the center line and about 1 in in from the back of the robot; the sideways-measuring (y) pod is about 5.1875 in from the back and about 6.34 in to the right of the center line. In the Pedro file (`pedro/Constants.java`) that is `xPodOffset` **-0.42** (left is positive, so right is negative) and `yPodOffset` **-2.8425** (the back is 8.03 in behind the center, 8.03 - 5.1875 = 2.8425 behind). Steps 25 and 25b compare the tuner with these numbers.
 
-- [ ] **21. Finish the list.** Steps 13 to 16 are already out of `PLACEHOLDERS`. For each number of step 17 that is marked ADD (`INTAKE_REACH_IN` and `INTAKE_WHEEL_OFFSET_IN`), change ADD to VERIFY in its comment and delete its name from `PLACEHOLDERS` (see "How to change a number"). Run the code again (step 2).
+- [ ] **21. Later (after step 17): finish the list.** Steps 13 to 16 are already out of `PLACEHOLDERS`. For each number of step 17 that is marked ADD (`INTAKE_REACH_IN` and `INTAKE_WHEEL_OFFSET_IN`), change ADD to VERIFY in its comment and delete its name from `PLACEHOLDERS` (see "How to change a number"). Run the code again (step 2).
   **You should see:** the INIT screen of the Manual TeleOp and of "BioBuzzRobot" no longer lists the names you did. (Names that start with `Auto.` are for planning autonomous routes on a computer. Ignore them today.)
   **If not:** a name still listed means it is still in `PLACEHOLDERS`.
 
@@ -318,8 +320,9 @@ Run them in this order: each one needs the one before it to be right.
   a quarter turn **counter-clockwise** (to the left) reads about **+90**; a quarter turn **clockwise** reads about **-90**; a half turn reads about **180**; and **pitch and roll stay near 0** when the robot is level (tip the front up and the pitch changes; tip the left side up and the roll changes).
   Doing only the first turn is not enough: a wrong USB setting can read +90 there and still be wrong everywhere else. If the screen says **IMU FAILED**, the Control Hub's gyro did not start: field-centric drive is off and the robot drives robot-centric only; tell a mentor.
   You can also hold **View** before PLAY (robot facing away from you) to set "forward".
+  Until you do, the Driver Station shows `HEADING NOT ZEROED: face the robot away from you and hold View (Back) for 0.5 s` (in INIT and while driving). It goes away when the heading is zeroed or when you press Y for robot-centric drive. **Check that this line is gone before you drive field-centric.** If the gyro failed (IMU FAILED) the line does not show, because field-centric drive is off.
   **If not:** if the heading changes the wrong way or when you tilt the robot, the Control Hub mounting settings are wrong. The team's hub stands on a short edge with the "Control Hub" text facing out to the robot's **left** and the motor / encoder ports on **top**. That is `Hardware.HUB_LOGO_FACING = LEFT` and `Hardware.HUB_USB_FACING = BACKWARD` (the USB ports are on the hub's top edge when the text is upright, so they point toward the back of the robot).
-  If the heading test still fails, try the other directions at right angles to the logo direction for `HUB_USB_FACING` (UP, DOWN, FORWARD), install the code (step 2) and test again; ask a mentor. If the robot goes the wrong way in **robot-centric** mode, or twists or jerks instead of driving straight, one wheel direction is wrong in `MecanumDrive.configureMotors`. The Manual TeleOp uses the simple drive in `mechanisms/mecanumdrive/MecanumDrive.java` (no odometry).
+  If the heading test still fails, change one setting at a time, install the code (step 2) and run the four-turn heading test again. First try the other directions at right angles to the logo direction for `HUB_USB_FACING` (UP, DOWN, FORWARD). If +90 and -90 are swapped, or a half turn reads wrong, `HUB_LOGO_FACING` may be wrong too: try RIGHT, UP or DOWN for it (the USB value must stay at right angles to it, or the Robot Check reports an error). Ask a mentor if none pass. If the robot goes the wrong way in **robot-centric** mode, or twists or jerks instead of driving straight, one wheel direction is wrong in `MecanumDrive.configureMotors`. The Manual TeleOp uses the simple drive in `mechanisms/mecanumdrive/MecanumDrive.java` (no odometry).
   In BioBuzzRobot: it drives with Pedro, so flip `Controls.MANUAL_FORWARD_SIGN`, `MANUAL_STRAFE_SIGN` or `MANUAL_TURN_SIGN` between `1.0` and `-1.0`, one at a time. If a wheel is wrong, redo the Mecanum Tuner (step 23). These settings and the Pedro file do not change the Manual TeleOp.
 
 - [ ] **31. Run the Robot Check again** (step 8) and check that "Drive wheels" and "Pinpoint odometry" pass.
@@ -340,7 +343,7 @@ A **pipeline** is one saved set of detection settings inside the Limelight. The 
 - [ ] **35. Open the Limelight settings page.** The Limelight 3A has only **one** USB-C port, and that port is also its cable to the Control Hub. So unplug the camera from the Control Hub and plug it into the laptop (the laptop gives it power). Wait 20 s. Then open the page:
   Windows laptop: `http://172.28.0.1:5801`. Mac or Linux laptop: `http://172.29.0.1:5801`. (`http://limelight.local:5801` may also work.)
   If none of them opens, use the **Limelight Hardware Manager** app: scan, then double-click the camera.
-  When steps 36 and 37 are done, plug the camera back into the Control Hub's **blue** USB 3 port and wait 20 s.
+  On a new or reset camera, do step 37 (upload) first, then step 36 and step 36b. When they are done, plug the camera back into the Control Hub's **blue** USB 3 port and wait 20 s.
   **You should see:** the Limelight web page with the camera picture.
   **If not:** wait 20 s after plugging it in and try the other address. Try another USB-C cable.
 
@@ -391,7 +394,7 @@ A **pipeline** is one saved set of detection settings inside the Limelight. The 
 
 - [ ] **39. Run "Limelight Diagnostic".** TeleOp, group "AutoShoot". Press INIT. Choose the alliance with D-pad left (red) or D-pad right (blue). Wait until the "Limelight" line shows the camera running. That line looks like this: `connected=true pipeline=0 type=... fps=.. temp=..C cpu=..%`.
   Press PLAY. The robot does not drive. **A frame** is one result from the camera. A **tag** is one AprilTag. A **cluster** is the four tags of one HIVE cell.
-  **You should see:** a "Frame" line with `OK`, and a line for every tag it sees.
+  **You should see:** a "Frame" line with `OK`, and a line for every tag it sees. The Frame line also shows `rejectedRange=`: it counts tags dropped for being out of range, **once per camera frame** (so it grows at the camera's frame rate, about 30 to 90 a second, not at the loop rate). Read it as "tag drops per frame".
   **If not:** see "If something goes wrong", the camera rows.
   **If the Frame line says `NO_RESULT` or `STALLED`:** look at the "Frame clock" line under it (the camera's `ts`, the hub clock and which one the code uses) and tell the programmers what it says.
 
@@ -461,6 +464,15 @@ placeholders except one: `{39.0, 1200}`, the spot where the team saw a good shot
 **foot line** of the HIVE frame at the end you shoot into (the near edge of the foot bar), level with the floor, then **add 3 in** (2.95 in exactly: the aim point is that far inside the foot line). The one good shot the team saw: robot **front against the audience wall**,
 in line with the HIVE, range 39.0 in (computed), speed about 1200 ticks per second, slightly high (the best speed is probably a little lower).
 
+- [ ] **19. Check the one good shot.** The team saw a good shot with the robot's front touching the audience wall, in line with the HIVE: the POLLEN went through the middle of the opening, slightly high, at about 1200 ticks per second.
+  Nobody measured the distance with a tape: the code **computes** it from the field and the robot numbers, **39.0 in** from the ball exit to the cell. The shot table row `{39.0, 1200}` uses it.
+  Work out the same range from your numbers: 51.2 (audience wall to the HIVE foot bar, or your own number from step 18) minus (`Robot.FRONT_EXTENT_IN` plus the distance from step 15, without its minus sign) plus 2.95.
+  Example: 51.2 - (9.77 + 5.38) + 2.95 = 39.0 in.
+  Then re-measure the distance from the ball exit to the cell opening center with a tape: stand the robot front-on to the audience wall, in line with the HIVE, and hold the tape level from the lip of the ramp to the middle of the cell's opening (look from the side).
+  **You should see:** the sum and the tape agree within about 0.5 in, near 39.0 in.
+  **If not:** if they disagree, measure steps 15 and 18 again. If the sum and the tape agree with each other but say something else (for example 38 in), the computed 39.0 in was off: in step 47 change the table row `{39.0, 1200}` to the range your
+  tape says. Its speed stays 1200. Check the row with the Shooter Tuner (steps 45 to 47) before you trust the rows next to it.
+
 - [ ] **45. Set up.** Put the robot at a measured range from the HIVE, in line with the cell (the cell axis is the middle of the 20 in wide opening). Load one POLLEN. Everyone stands clear of the back of the robot, where the POLLEN is thrown.
 
 - [ ] **46. Run "Shooter Tuner".** TeleOp, group "AutoShoot". INIT, PLAY. Press A to start the flywheel. D-pad up and down change the speed by 10 ticks per second (hold the left bumper for 50). Wait for `at speed: true`.
@@ -478,7 +490,8 @@ in line with the HIVE, range 39.0 in (computed), speed about 1200 ticks per seco
   The robot only stands where the table covers: from the first range + `Shooter.RANGE_MARGIN_IN` (1.5 in) to the last range - 1.5 in. A table that is too narrow gives `NO_FEASIBLE_POSE`.
 
 - [ ] **49. Look at the dip.** Each POLLEN makes the flywheel slow down a little. The tuner screen shows "Last feed: lowest speed ... (dip x%)". Set `Shooter.SHOT_DIP_FRAC` (file: 0.05) to about **half the smallest dip** you see. A dip of 4 % is 0.04, so you would type 0.02.
-  The robot uses the dip to count shots.
+  The robot uses the dip to count shots. After a counted shot it counts the next one only when the flywheel is back above the dip line (the target speed times (1 - `SHOT_DIP_FRAC`), minus a small floor).
+  **Caution:** if `SHOT_DIP_FRAC` is too small, the flywheel may never get back above that line, and the robot counts **zero shots** although balls leave. If you see "shots counted = 0", raise `SHOT_DIP_FRAC` a little.
 
 - [ ] **50. Check the feeder.** `Shooter.FEEDER_FORWARD_POWER` (0.3) should push one POLLEN at a time. Check `Shooter.FEED_SECONDS_PER_SHOT` (0.9 s).
   If the feeder turns the wrong way when it feeds, set `Shooter.FEEDER_INVERTED` to `true`.
@@ -618,14 +631,14 @@ The Menu button (park assist) is a TeleOp button: it is in the table of "BioBuzz
   Measure the robot's **edges**, never the tape mark, when you place it.
 
 - [ ] **53. Start "BioBuzzRobot".** INIT. Choose the alliance with D-pad left (red) or D-pad right (blue). The gamepad light turns red or blue.
-  **You should see:** "Drive: Pedro + Pinpoint", any constants warnings, "Placeholders still to measure", the Vision line (the camera running), and "Start pose: default: center of tile C1, front against the audience wall".
+  **You should see:** "Drive: Pedro + Pinpoint", any constants warnings, "Placeholders still to measure", the Vision line (the camera running), and "Start pose: default: center of tile C1, front against the audience wall" (or "carried over from the previous OpMode" if you ran an OpMode with the same alliance in the last 5 minutes; see step 54).
   **If not:** in BioBuzzRobot, "LEGACY drive" (the simple drive, without Pedro) means Pedro or the Pinpoint failed to start (check the name `pinpoint` and the cable). An error that names a constant means that number is wrong: fix it and run again.
 
 - [ ] **54. Press PLAY.** The robot now believes it stands on the start place. (If you restart within 5 minutes, it keeps the old position. If you moved the robot by hand, put it on the start place and **hold View for 0.6 s**.)
 
 - [ ] **55. Hold D-pad up.** Watch the screen and your hands.
   **You should see, in this order:** `Planning` (it may flash by), `Driving to the scoring pose` (skipped if you are already in place), `Aligning`, `Feeding`, `Done: 4 shot(s)`. The gamepad buzzes briefly when the robot arrives, and twice when it is done.
-  **If not:** read the line `Waiting: ...` or `Stopped: ...` and use the tables below.
+  **If not:** read the line `Waiting: ...` or `Stopped: ...` and use the tables below. If the Vision line shows no tags, let go of D-pad up: the robot may drive across the HIVE to look for them (see `HIVE_NOT_VISIBLE`).
 
 - [ ] **56. Let go mid-way.** Start again and let go of D-pad up while the robot drives.
   **You should see:** the robot stops and gives control back at once.
@@ -654,11 +667,11 @@ the camera has seen it), the Vision line and the Pose.
 | Reason | What to try |
 |---|---|
 | `POSE_UNTRUSTED` | The robot does not know where it is. Put it on the start place and hold View 0.6 s. Check the Pinpoint cable. |
-| `HIVE_UNCONFIRMED` | The camera has not seen the UP cell's tags. Do the Limelight steps. Or press D-pad down until "HIVE up side" names the cell that really is up. While you set up the camera you may set `AutoShoot.REQUIRE_HIVE_CONFIRMATION` to `false`. **Set it back to `true` before a match**: shooting into the DOWN cell is a foul. |
+| `HIVE_UNCONFIRMED` | The camera has not seen the UP cell's tags (if the line adds `(camera sees no tags)`, it sees none of our tags at all). Do the Limelight steps. Or press D-pad down until "HIVE up side" names the cell that really is up. While you set up the camera you may set `AutoShoot.REQUIRE_HIVE_CONFIRMATION` to `false`. **Set it back to `true` before a match**: shooting into the DOWN cell is a foul. |
 | `TAGS_LOST` | The tags vanished (a tip, or something in the way). Wait. If it pauses too often, raise `AutoShoot.VISION_LOSS_PAUSE_SEC`. |
 | `OUT_OF_RANGE` | The range is outside the shot table. Add rows (steps 45 to 48). |
 | `ROBOT_MOVING` | Still moving. Raise `AutoShoot.SHOT_MAX_SPEED_IN_S` or `SHOT_MAX_OMEGA_DEG_S` a little, or run the Foresight Tuner again. |
-| `HEADING_ERROR` | The shooter does not point at the cell. Check the Pinpoint heading (Robot Check). `AutoShoot.SHOT_HEADING_TOL_DEG`. |
+| `HEADING_ERROR` | The shooter does not point at the cell. Check the Pinpoint heading (Robot Check). `AutoShoot.SHOT_HEADING_TOL_DEG`. The camera trim is capped at 3 deg (`AutoShoot.VISION_HEADING_TRIM_MAX_DEG`). If the robot turns but never shoots, set `AutoShoot.VISION_TRIM_ENABLED` to `false`. |
 | `FLYWHEEL_NOT_AT_SPEED` | See "flywheel never at speed" in the problem table. |
 
 **`Stopped:` faults**
@@ -669,9 +682,9 @@ the camera has seen it), the Vision line and the Pose.
 | `NO_FEASIBLE_POSE` | There is no legal place to stand. Widen the shot table (steps 45 to 48). Check the robot size numbers (step 13). `AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG`, `KEEPOUT_MARGIN_IN`, `WALL_CLEARANCE_IN`. |
 | `APPROACH_TIMEOUT`, `APPROACH_STALLED` | It did not arrive or got stuck. Clear the way. Run the Foresight Tuner again. |
 | `ALIGN_TIMEOUT` | It would not settle. A mecanum robot rarely settles under 1 in. `AutoShoot.ALIGN_POS_TOL_IN`, `ALIGN_HEADING_TOL_DEG`, `ALIGN_TIMEOUT_SEC`. |
-| `SPINUP_TIMEOUT` | The flywheel never got to speed. See the problem table. |
+| `SPINUP_TIMEOUT` | The shot gate never opened in 3.5 s (`AutoShoot.SPINUP_TIMEOUT_SEC`). The screen names the last refusal: `Stopped: SPINUP_TIMEOUT (gate: REASON)`. REASON is one of the `Waiting:` reasons above: use that row. Only `FLYWHEEL_NOT_AT_SPEED` points at the flywheel (see the problem table). |
 | `DRIVER_OVERRIDE` | You pushed the left stick hard. If it happens by accident: `AutoShoot.DRIVER_OVERRIDE_STICK`, `DRIVER_OVERRIDE_SEC`. |
-| `HIVE_NOT_VISIBLE` | At the spot it saw no tags on either side. Check the camera steps. `AutoShoot.HIVE_UNSEEN_FLIP_SEC`. |
+| `HIVE_NOT_VISIBLE` | At the spot the camera saw no tags. While it waits the screen says `(camera sees no tags)`. After `AutoShoot.HIVE_UNSEEN_FLIP_SEC` (1 s) the robot drives once to the other side of the HIVE (`AutoShoot.MAX_UNSEEN_FLIPS` is 1), waits 1 s again, then stops with `HIVE_NOT_VISIBLE (camera sees no tags)`. Let go of D-pad up to stop the drive at once. **For the first camera test set `AutoShoot.MAX_UNSEEN_FLIPS` to 0:** it then stops at once and does not drive across. Check the camera steps. |
 | `HIVE_UNCONFIRMED` | Same as the `Waiting:` reason. |
 | `FEED_TIMEOUT` | No POLLEN seen (only when `Shooter.SHOT_COUNT_MODE` is `DIP`). Use `HYBRID` or `TIMED`. |
 
@@ -689,23 +702,25 @@ It has a **list of routes**. You choose one and the alliance (RED or BLUE) befor
 * the **values still to measure** (the numbers in the constants file that are still guesses);
 * **in plain words where to put the robot**, measured from the walls to the robot's **edges** (not to the middle of the robot).
 
-If the last line says **REFUSED**, the robot **will not move** after PLAY. Fix what the screen says (for example the route check, or the camera) or pick another route.
+If the first line of the picker screen (the `>>>` line) says **REFUSED**, the robot **will not move** after PLAY. Fix what the screen says (for example the route check, or the camera) or pick another route.
 
 **The routes.** Every route's title starts with a **tier** word: **Safe** (easy to set up, nothing extra: start with these), **Standard** (one extra job or a harder place to start) and **Aggressive** (more points are possible, but there is more that can go wrong and it uses nearly all of the 30 s). A title that starts with **Advanced** is for experts only. Open `docs/autos/index.html` in a browser to see every route drawn for both alliances with its start place, time and points; the table of all routes is in [`docs/AUTOS.md`](AUTOS.md).
 
-**What the robot does by itself.** It runs the route you chose, step by step. It **never fires at a cell the camera has not seen UP**: no camera, no shot. The only volley that needs no camera is the first one, at the cell that is UP from the start of the match. When AUTO ends it **stops everything** (the wheels, the shooter and the intake). It **keeps its position** (and the alliance) for "BioBuzzRobot", so you can start it without resetting. Nobody has run the picker on the real robot yet: stay next to it with the Driver Station, ready to press **STOP**.
+**What the robot does by itself.** It runs the route you chose, step by step. It **never fires at a cell the camera has not seen UP**. The first volley, at the cell that is UP from the start of the match, needs no camera. If the camera works but sees no tags, the robot waits 1 s (`AutoShoot.HIVE_UNSEEN_FLIP_SEC`) and then shoots the start cell as it would with no camera (the screen says `camera sees no tags: start cell assumed up`). If the camera shows any of our tags, the normal rules apply. Later volleys still need the camera. AUTO never guesses the other cell: a blind camera later ends the volley with `HIVE_NOT_VISIBLE (camera sees no tags)`. When AUTO ends it **stops everything** (the wheels, the shooter and the intake). It **keeps its position** (and the alliance) for "BioBuzzRobot", so you can start it without resetting. Nobody has run the picker on the real robot yet: stay next to it with the Driver Station, ready to press **STOP**.
 
-- [ ] **60. Place the robot with a tape measure.** Choose the alliance and a route with the gamepad (see the controller map). Read the line **where to put the robot** on the screen. Put the side that faces the wall **on** the wall, square to it, and measure from the wall to the robot's **edge**, never to the tape mark.
+- [ ] **60. Start the picker and choose.** Do steps 22 to 29 first: the picker needs Pedro and the Pinpoint. If they failed at INIT, every route is REFUSED and the first line of the screen says `EVERY route is refused because odometry failed (reason)`: in the Robot Configuration the Pinpoint must be named `pinpoint`, and its I2C cable and port must be good (steps 4 and 23b). Restart the robot app, and use the Manual TeleOp meanwhile. Then choose Autonomous, "Auto Route Picker", press INIT, and connect gamepad 1 (**Menu and A** together).
+  The screen opens on a route that can run: **route 8 of 22, `self_shoot_only`** (the robot never moves), and its first line says `>>> READY`. **D-pad down** and **D-pad up** move through the list (it goes round at the ends). Routes 1 to 3 (`red_b1`, `red_c1`, `red_leave_park`) are still REFUSED. Routes 6, 7 and 8 are the Safe routes. Then press D-pad left (RED) or D-pad right (BLUE).
+  **First runs, in this order:** route 8 `self_shoot_only`, then route 7 `self_shoot_step_off`, then route 6 `self_anchor_shoot_park`.
+  **You should see:** the route name and `[id]`, and the chosen alliance.
+  **If not:** if the D-pad does nothing, the gamepad is not connected: press Menu and A again.
+
+- [ ] **61. Place the robot with a tape measure.** Read the line **where to put the robot** on the screen. Put the side that faces the wall **on** the wall, square to it, and measure from the wall to the robot's **edge**, never to the tape mark.
   **You should see:** the distances on the screen match your tape measure.
   **If not:** move the robot. Never start a route from a different place than the screen says: the robot believes it stands there.
 
-- [ ] **61. Look at the screen until it says READY.** Check the route check (0 ERROR), the Limelight line and the values still to measure. A line that says **REFUSED** means the robot will not move: fix it or pick another route.
-  **You should see:** a line that starts with READY.
-  **If not:** read the reason on the screen. A route with an ERROR cannot be fixed on the field: pick another route.
-
-- [ ] **62. Clear the path, stand back, press PLAY.** Choose Autonomous, "Auto Route Picker", INIT, then PLAY. Watch the first route in the Safe tier first.
-  **You should see:** the robot follows the route, the screen says the step, how many POLLEN the robot holds and how much of the 30 s is left, and then the robot stops.
-  **If not:** press STOP. Look at the PROBLEM line on the screen and at the start place.
+- [ ] **62. Wait for READY, clear the path, stand back, press PLAY.** Check the route check (0 ERROR), the Limelight line and the values still to measure.
+  **You should see:** the first line of the screen says `>>> READY`. After PLAY the robot follows the route, the screen says the step, how many POLLEN the robot holds and how much of the 30 s is left, and then the robot stops.
+  **If not:** `>>> REFUSED` means the robot will not move: read the reason, fix it or pick another route (a route with an ERROR cannot be fixed on the field). During the run, press STOP and look at the PROBLEM line on the screen and at the start place.
   The things nobody has checked on the real robot yet are listed in the last section of [`docs/AUTOS.md`](AUTOS.md), "Running an auto on the robot".
 
 **The three old OpModes.** "RedAlliance_B1", "RedAlliance_C1" and "RedAlliance_LeavePark" still exist and still work the way they did, for the **RED** alliance only (there is no blue version). **With the current numbers they start the robot 0.57 in through the wall**, and the picker refuses their routes for that reason. So use the routes of the Auto Route Picker; the old OpModes are only for when you want to compare.
@@ -725,7 +740,7 @@ With the front touching the wall, the center of rotation is `Robot.FRONT_EXTENT_
 
 | What you see | What to try |
 |---|---|
-| A TeleOp refuses to start at INIT, with "BioBuzzConstants has errors" | The message names the constant. Fix that number (for example front + rear distance must equal the robot length: that one stops "BioBuzzRobot" only). The Manual TeleOp refuses to start only for errors in the settings it uses, the manual controls. |
+| A TeleOp refuses to start at INIT, with a message that says BioBuzzConstants ... errors | The message names the constant. Fix that number (for example front + rear distance must equal the robot length: that one stops "BioBuzzRobot" only). The Manual TeleOp refuses to start only for errors in the settings it uses, the manual controls. |
 | The Driver Station does not list the OpModes | Run step 2 again. |
 | The robot drives the wrong way: stick forward, robot goes back (or slides or turns the wrong way) | In BioBuzzRobot: flip `Controls.MANUAL_FORWARD_SIGN`, `MANUAL_STRAFE_SIGN` or `MANUAL_TURN_SIGN` between `1.0` and `-1.0`, one at a time. In the Manual TeleOp there are no stick-sign settings: ask a mentor. Its wheel directions are in `MecanumDrive.configureMotors`. |
 | The robot twists or jerks instead of driving straight, or the Robot Check says a wheel went backward | A wheel direction is wrong. In BioBuzzRobot: redo the Mecanum Tuner (step 23): the four `Direction` lines in `drivetrainConfig` in the Pedro file. In the Manual TeleOp: ask a mentor (its wheel directions are in `MecanumDrive.configureMotors`). Run the Robot Check again. |
@@ -733,14 +748,15 @@ With the front touching the wall, the center of rotation is `Robot.FRONT_EXTENT_
 | BioBuzzRobot says "LEGACY drive" | Pedro or the Pinpoint did not start. Check the name `pinpoint`, the cable, and the Robot Check Pinpoint check. (The Manual TeleOp always uses the simple drive and does not use Pedro or the Pinpoint.) |
 | The camera is not seen: "NO Limelight", or the status is `NOT_CONNECTED`, `NO_RESULT`, `STALE`, `STALLED` or `WRONG_PIPELINE` | Check the USB cable in the blue port. Wait 20 s after power-on. The configuration name must be exactly `limelight`. Pipeline 0 must be the AprilTag pipeline (upload the team's file, step 37, and check step 36). Open the Limelight page (step 35). |
 | The camera sees no tags | Check pitch, exposure (redo it under the field's lights, step 36), marker size 82.55 mm, the ID filter (step 37) and Full 3D (step 36). Is the HIVE in view from this spot? |
-| The flywheel never gets to speed (`FLYWHEEL_NOT_AT_SPEED`, `SPINUP_TIMEOUT`) | Use a fresh battery. The target must be below what the motor can do (about 2800 ticks per second). Check the flywheel cable and encoder (Robot Check, flywheel). `Shooter.FLYWHEEL_PIDF_P` (40) and `FLYWHEEL_PIDF_F` (12.5) are goBILDA's starting numbers. `Shooter.AT_SPEED_BELOW_FRAC`, `AT_SPEED_ABOVE_FRAC`, `AT_SPEED_RISE_SEC` widen the "at speed" window. |
+| The flywheel never gets to speed (`FLYWHEEL_NOT_AT_SPEED`, `SPINUP_TIMEOUT`) | For `SPINUP_TIMEOUT` read the name after `gate:` first: it is the flywheel only if it says `FLYWHEEL_NOT_AT_SPEED`. Use a fresh battery. The target must be below what the motor can do (about 2800 ticks per second). Check the flywheel cable and encoder (Robot Check, flywheel). `Shooter.FLYWHEEL_PIDF_P` (40) and `FLYWHEEL_PIDF_F` (12.5) are goBILDA's starting numbers. `Shooter.AT_SPEED_BELOW_FRAC`, `AT_SPEED_ABOVE_FRAC`, `AT_SPEED_RISE_SEC` widen the "at speed" window. |
 | The robot will not shoot | Read the `Waiting:` or `Stopped:` line and use the tables in "Try auto-shoot". |
 | A POLLEN is **jammed** in the indexer or the flywheel | In the Manual TeleOp: **hold the right bumper** (the indexer runs slowly backward) or **hold B** (the flywheel runs slowly backward). They stop when you let go, and the flywheel brakes. In "BioBuzzRobot", let go of D-pad up first (it can start the auto-score again). A POLLEN stuck in the front: hold **A** (roller) or **X** (corner servos). If it will not free, switch the robot off, then free it by hand with a mentor. The jam speeds are `Shooter.FEEDER_REVERSE_POWER` and `Shooter.FLYWHEEL_UNJAM_POWER` (0.15 each). Raise one a little at a time. The TeleOp refuses numbers above 0.5 (`Controls.UNJAM_MAX_POWER`). |
 | Every shot at one distance is high or short | In BioBuzzRobot: change that row of `Shooter.SHOT_TABLE` (a lower speed for high, a higher speed for short). In the Manual TeleOp: press D-pad up or down until it scores, write the speed down, and after the match set `Shooter.MANUAL_TARGET_TPS` to it and `Shooter.MANUAL_MIN_TPS` to about 80 percent of it. |
 | Shots are wrong only beyond some distance | Add table rows out to that distance. |
 | Every shot lands to one side | `Robot.LAUNCH_POINT_LEFT_IN`: is the ball exit really on the center line? |
-| The volley ends with 3 or fewer although 4 were fed | `Shooter.SHOT_DIP_FRAC` is too big (shallow dips not seen), or raise `Shooter.EMPTY_AFTER_LAST_SHOT_SEC`. |
+| The volley ends with 3 or fewer although 4 were fed (for example after only 1 or 2 shots) | Raise `Shooter.EMPTY_AFTER_LAST_SHOT_SEC` (it is 1.8 s). Or `Shooter.SHOT_DIP_FRAC` is too big (shallow dips not seen). |
 | It counts shots that did not happen | `Shooter.SHOT_DIP_FRAC` too small, or raise `Shooter.SHOT_REFRACTORY_SEC`. |
+| It counts no shots although balls leave | `Shooter.SHOT_DIP_FRAC` is too small (step 49): the flywheel never gets back above the dip line. Raise it a little. |
 | It feeds two POLLEN at once, or jams | Change `Shooter.FEEDER_FORWARD_POWER`. Use `Shooter.FEED_MODE` = `GATED_PER_BALL` and check `Shooter.FEED_SECONDS_PER_SHOT`. |
 | The feeder runs the wrong way | Set `Shooter.FEEDER_INVERTED` to `true`. |
 | The robot creeps when you let go of the sticks | In BioBuzzRobot: raise `Controls.STICK_DEADBAND` a little. The Manual TeleOp has no deadband setting: ask a mentor. |
@@ -766,7 +782,7 @@ The robot configuration was made on the Control Hub on 2026-11-13 and the stable
 | `intakeMotor` | the front roller | motor |
 | `servoLeft`, `servoRight` | the two corner intake servos | continuous-rotation servo |
 | `limelight` | the Limelight 3A camera | it appears when you scan (it may be listed under Ethernet devices); rename it `limelight` |
-| `imu` | the Control Hub's built-in gyro; the Manual TeleOp's drive needs this name | built in |
+| `imu` | the Control Hub's built-in gyro; field-centric drive needs this name (without it the Manual TeleOp still runs, robot-centric only) | built in |
 
 These are `BioBuzzConstants.Hardware`. A **continuous-rotation servo** spins like a motor instead of turning to an angle. Save the configuration and make it the active one.
 **You should see:** the configuration name on the Driver Station main screen.
@@ -785,7 +801,7 @@ These are `BioBuzzConstants.Hardware`. A **continuous-rotation servo** spins lik
 9. Let go of D-pad up and you have manual control at once. A button held through INIT cannot start a volley.
 10. The field is the same after a half turn, so everything is written for RED and BLUE is the same numbers turned half a turn. The rules built in: G407 (4 POLLEN), G417 (only the UP cell), G409 (do not catch what a tipping HIVE drops), and in autonomous G402 (stay on your own half) and G401 (no driver input).
 
-The logic is plain Java that is tested on a laptop with no robot (`./gradlew :TeamCode:testDebugUnitTest`). Nothing of auto-shoot has run on the robot before today. The folders are in the README.
+The logic is plain Java that is tested on a laptop with no robot (`./gradlew :TeamCode:testDebugUnitTest`). Auto-shoot has not been tested on the robot yet. The folders are in the README.
 
 ## Measure later, for the planned autonomous routes
 

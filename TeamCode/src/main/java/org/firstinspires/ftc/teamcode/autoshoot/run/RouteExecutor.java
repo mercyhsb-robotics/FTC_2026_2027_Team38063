@@ -236,6 +236,8 @@ public final class RouteExecutor {
     private boolean tipFailed;
     /** The cell a WAIT_FOR_TIP just saw come up (null if none): the next volley needs no second confirmation while the camera agrees. */
     private Side waitConfirmedSide;
+    /** True once any volley of this run fired a POLLEN: only the route's first volley may go on a blind camera. */
+    private boolean anyShotFired;
 
     /** @param plan the route played through, IN THE FRAME OF THE ALLIANCE IT RUNS FOR ({@code route.forAlliance(alliance).analyze()}) */
     public RouteExecutor(RouteAnalysis plan) {
@@ -1052,7 +1054,12 @@ public final class RouteExecutor {
             if (controller == null) {
                 AutoShootController.Config c = AutoShootController.Config.fromConstants();
                 c.maxShots = volley;
-                controller = new AutoShootController(alliance, field, planner, table, tracker, c);
+                // AUTO has no driver, so it never guesses the other cell: a camera that sees no tags ends the volley with a problem line.
+                c.maxUnseenFlips = 0;
+                // The first volley at the cell that is UP from the match start needs no camera (the plan and the rules say so). If the
+                // camera works but sees no tags for hiveUnseenFlipSec (s), go on as with no camera. Any tip it did see ends this.
+                c.trustStartBeliefIfBlind = !info.tipDependent && info.targetWasUp && !anyShotFired && tracker.changeCount() == 0;
+                controller =new AutoShootController(alliance, field, planner, table, tracker, c);
             }
             AutoShootController.Inputs ci = new AutoShootController.Inputs();
             ci.nowSec = now;
@@ -1076,11 +1083,16 @@ public final class RouteExecutor {
                 return endVolley(co.shotsFired);
             }
             if (co.targetSide != null && co.targetSide != target) {
-                event(index + 1, "the camera saw the HIVE tip: the volley ends after " + co.shotsFired + " shot(s) (the other cell is up now)");
+                if (tracker.cameraConfirmed()) {
+                    event(index + 1, "the camera saw the HIVE tip: the volley ends after " + co.shotsFired + " shot(s) (the other cell is up now)");
+                } else {
+                    event(index + 1, "the robot changed its mind about which cell is up (the camera did not confirm it): the volley ends after "
+                            + co.shotsFired + " shot(s)");
+                }
                 return endVolley(co.shotsFired);
             }
             if (co.state == AutoShootController.State.FAULT) {
-                fail("the shooting sequence stopped: " + co.fault);
+                fail("the shooting sequence stopped: " + controller.faultText());
                 return endVolley(co.shotsFired);
             }
             if (co.state == AutoShootController.State.DONE) {
@@ -1106,6 +1118,7 @@ public final class RouteExecutor {
 
         private boolean endVolley(int shots) {
             held = Math.max(0, held - shots);
+            anyShotFired |= shots > 0;
             if (waitConfirmedSide != null && tracker.upSide() != waitConfirmedSide) {
                 waitConfirmedSide = null;
             }

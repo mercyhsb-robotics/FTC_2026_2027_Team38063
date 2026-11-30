@@ -214,4 +214,27 @@ public class ShooterLogicTest {
         assertEquals(2, c.count());
         assertEquals(0.0, c.secondsSinceLastShot(0.90), EPS);
     }
+
+    /**
+     * Situation: target 1000 tps, dip line 930 tps. One ball dips the flywheel to 900, then the speed stays at 920 (below the dip line)
+     * while the at-speed flag stays true and the quiet time (0.15 s) passes. Then the speed climbs to 1000 and a second ball dips to 900.
+     * Expected: the same ball is not counted twice (1 shot while the speed stays low); the counter re-arms only at 1000, so the second ball is shot 2.
+     */
+    @Test
+    public void staysDisarmedWhileSpeedStaysBelowTheDipLineAfterADip() {
+        double target = 1000;
+        ShotCounter c = new ShotCounter(0.05, 20, 0.15);
+        c.start(0);
+        assertFalse(c.update(0.1, true, true, target, 1000));     // arms
+        assertTrue(c.update(0.2, true, true, target, 900));       // shot 1
+        assertFalse(c.update(0.5, true, true, target, 920));      // quiet time over, speed still low: stays disarmed
+        assertFalse(c.armed());
+        assertFalse(c.update(0.6, true, true, target, 900));      // same ball, deeper dip: not a second shot
+        assertFalse(c.update(1.0, true, true, target, 925));      // still low
+        assertEquals(1, c.count());
+        assertFalse(c.update(1.1, true, true, target, 1000));     // speed back above the dip line: re-arms
+        assertTrue(c.armed());
+        assertTrue(c.update(1.2, true, true, target, 900));       // next ball: shot 2
+        assertEquals(2, c.count());
+    }
 }

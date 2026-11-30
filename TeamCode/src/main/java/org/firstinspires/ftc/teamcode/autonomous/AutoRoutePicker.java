@@ -27,7 +27,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * Autonomous OpMode. In INIT, gamepad 1 picks the route (D-pad up/down) and alliance (left = RED, right = BLUE); PLAY runs it.
  * A route with a checker ERROR, or one that waits for the HIVE tip while the Limelight is down, is REFUSED (the robot stays still).
  */
-@Autonomous(name = "Auto Route Picker", group = "2 Autonomous")
+@Autonomous(name = "Auto Route Picker", group = "2 Autonomous", preselectTeleOp = "Manual TeleOp")
 public class AutoRoutePicker extends OpMode {
     private Launcher launcher;
     private Intake intake;
@@ -110,14 +110,12 @@ public class AutoRoutePicker extends OpMode {
             vision.maintainPipeline();        // re-send pipeline 0 if the camera was still booting
         }
         VisionFrame.Status camera = visionStatus();
-        telemetry.addData("Drive", driveNote);
-        telemetry.addData("Vision", visionNote);
-        for (String line : picker.screen(camera, constantsReport.placeholders)) {
+        // The READY/REFUSED verdict is the first line (with no odometry it says every route is refused); the drive and vision notes come after it.
+        for (String line : picker.screen(camera, constantsReport.placeholders, drive == null ? driveNote : null)) {
             telemetry.addLine(line);
         }
-        if (drive == null) {
-            telemetry.addLine(">>> NO ODOMETRY: " + driveNote + " - the robot will not start");
-        }
+        telemetry.addData("Drive", driveNote);
+        telemetry.addData("Vision", visionNote);
         for (String w : constantsReport.warnings) {
             telemetry.addLine("Constants WARNING: " + w);
         }

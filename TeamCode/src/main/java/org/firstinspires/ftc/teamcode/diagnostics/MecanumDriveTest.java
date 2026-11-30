@@ -16,11 +16,14 @@ public class MecanumDriveTest extends OpMode {
     double forward;
     double strafe;
     double rotate;
+    // True once init() finished, so stop() never drives a half-built drive.
+    private boolean ready;
 
     // INIT: find and set up the motors.
     @Override
     public void init() {
         mecanumDrive.init(hardwareMap);
+        ready = true;
     }
 
     // Read the sticks, show them, drive.
@@ -34,5 +37,13 @@ public class MecanumDriveTest extends OpMode {
         telemetry.addData("rotate", rotate);
 
         mecanumDrive.drive(forward, strafe, rotate);
+    }
+
+    // STOP: all four wheels off.
+    @Override
+    public void stop() {
+        if (ready) {
+            mecanumDrive.drive(0.0, 0.0, 0.0);
+        }
     }
 }

@@ -152,6 +152,7 @@ public class AutoShootSequenceTest {
     public void aWrongBeliefIsCorrectedWithoutFiringAtTheDownCell() {
         ShootWorld s = new ShootWorld(Alliance.RED, c1Start(), false);
         s.trueUp = Side.REAR;                      // the HIVE was tipped earlier; the robot still believes AUDIENCE
+        s.ctrlCfg.maxUnseenFlips = 1;              // the default is 0 (stop at once); this test needs the one flip
         s.step();                                  // one loop with the button up
         s.held = true;
         s.run(60, DONE, FAULT);
@@ -163,7 +164,7 @@ public class AutoShootSequenceTest {
 
     /**
      * Situation: the camera is healthy but never sees a tag (dropoutRate 1.0), from either side of the HIVE.
-     * Expected: FAULT with reason HIVE_NOT_VISIBLE and no ball fired (G417): it tries the other side once, then stops.
+     * Expected: FAULT with reason HIVE_NOT_VISIBLE and no ball fired (G417): with the default MAX_UNSEEN_FLIPS = 0 it stops at once.
      */
     @Test
     public void ifNeitherSideShowsTags_theSequenceStopsInsteadOfFiringBlind() {
@@ -174,6 +175,85 @@ public class AutoShootSequenceTest {
         s.run(60, DONE, FAULT);
         assertEquals(FAULT, s.controller.state());
         assertEquals(AutoShootController.Fault.HIVE_NOT_VISIBLE, s.controller.fault());
+        assertEquals(0, s.shotsFired);
+    }
+
+    /**
+     * Situation: TeleOp (default settings), camera healthy but blind; the button is held.
+     * Expected: while it waits the status line says "camera sees no tags"; the final fault text says it too.
+     */
+    @Test
+    public void aBlindCameraIsNamedOnTheStatusLineAndInTheFaultText() {
+        ShootWorld s = new ShootWorld(Alliance.RED, c1Start(), false);
+        s.dropoutRate = 1.0;
+        s.step();
+        s.held = true;
+        boolean sawTheNote = false;
+        while (s.t < 60 && s.controller.state() != FAULT && s.controller.state() != DONE) {
+            s.step();
+            sawTheNote |= s.last.message.contains("camera sees no tags");
+        }
+        assertTrue("the waiting line names the blind camera", sawTheNote);
+        assertEquals(FAULT, s.controller.state());
+        assertTrue(s.last.message, s.last.message.contains("HIVE_NOT_VISIBLE") && s.last.message.contains("camera sees no tags"));
+    }
+
+    /**
+     * Situation: AUTO first volley (trustStartBeliefIfBlind on), camera healthy but blind, the match-start belief is right.
+     * Expected: it waits HIVE_UNSEEN_FLIP_SEC, does NOT flip its belief, then shoots all 4 into the UP cell like the no-camera case.
+     */
+    @Test
+    public void aBlindCameraOnTheFirstAutoVolleyWaitsThenShootsTheStartCellWithoutFlipping() {
+        ShootWorld s = new ShootWorld(Alliance.RED, c1Start(), false);
+        s.ctrlCfg.trustStartBeliefIfBlind = true;
+        s.ctrlCfg.maxUnseenFlips = 0;
+        s.dropoutRate = 1.0;
+        s.step();
+        s.held = true;
+        s.run(40, DONE, FAULT);
+        assertEquals(s.last.message, DONE, s.controller.state());
+        assertEquals(4, s.shotsIntoUpCell);
+        assertEquals(0, s.shotsAtDownCell);
+        assertEquals("the belief was never flipped", 0, s.tracker.changeCount());
+        assertEquals(Side.AUDIENCE, s.tracker.upSide());
+        assertTrue("it waited for the tags first: first feed at " + s.firstFeedAt, s.firstFeedAt >= BioBuzzConstants.AutoShoot.HIVE_UNSEEN_FLIP_SEC);
+    }
+
+    /**
+     * Situation: same, but the belief was already changed once (not the match-start belief) and the camera is blind.
+     * Expected: no shot (the trust only covers the match-start belief): FAULT HIVE_NOT_VISIBLE, nothing fired.
+     */
+    @Test
+    public void theBlindTrustDoesNotApplyOnceTheBeliefHasChanged() {
+        ShootWorld s = new ShootWorld(Alliance.RED, c1Start(), false);
+        s.ctrlCfg.trustStartBeliefIfBlind = true;
+        s.ctrlCfg.maxUnseenFlips = 0;
+        s.dropoutRate = 1.0;
+        s.tracker.flipBecauseUnseen();             // belief is REAR now, changeCount 1
+        s.trueUp = Side.REAR;
+        s.step();
+        s.held = true;
+        s.run(40, DONE, FAULT);
+        assertEquals(FAULT, s.controller.state());
+        assertEquals(AutoShootController.Fault.HIVE_NOT_VISIBLE, s.controller.fault());
+        assertEquals(0, s.shotsFired);
+    }
+
+    /**
+     * Situation: AUTO first volley, camera blind, but maxUnseenFlips is 0 and the trust is off (a later volley).
+     * Expected: FAULT HIVE_NOT_VISIBLE after the wait, no flip of the belief, nothing fired.
+     */
+    @Test
+    public void withZeroFlipsAllowedABlindCameraFaultsAtOnceAndNeverFlipsTheBelief() {
+        ShootWorld s = new ShootWorld(Alliance.RED, c1Start(), false);
+        s.ctrlCfg.maxUnseenFlips = 0;
+        s.dropoutRate = 1.0;
+        s.step();
+        s.held = true;
+        s.run(40, DONE, FAULT);
+        assertEquals(FAULT, s.controller.state());
+        assertEquals(AutoShootController.Fault.HIVE_NOT_VISIBLE, s.controller.fault());
+        assertEquals(0, s.tracker.changeCount());
         assertEquals(0, s.shotsFired);
     }
 
@@ -284,6 +364,25 @@ public class AutoShootSequenceTest {
         assertEquals(AutoShootController.Fault.SPINUP_TIMEOUT, s.controller.fault());
         assertTrue(Double.isNaN(s.firstFeedAt));
         assertEquals(0, s.shotsFired);
+        // The final line names the gate refusal that kept the feeder off: here the flywheel.
+        assertEquals("Stopped: SPINUP_TIMEOUT (gate: FLYWHEEL_NOT_AT_SPEED)", s.last.message);
+    }
+
+    /**
+     * Situation: the shot gate never opens because the heading limit is impossible (negative), the flywheel is fine.
+     * Expected: FAULT SPINUP_TIMEOUT, and the final line says the real reason: (gate: HEADING_ERROR), not the flywheel.
+     */
+    @Test
+    public void aSpinupTimeoutNamesTheRefusalThatKeptTheFeederOff() {
+        ShootWorld s = redAtC1();
+        s.ctrlCfg.shotHeadingTolDeg = -1.0;
+        s.held = true;
+        s.run(30, DONE, FAULT);
+        assertEquals(FAULT, s.controller.state());
+        assertEquals(AutoShootController.Fault.SPINUP_TIMEOUT, s.controller.fault());
+        assertEquals(0, s.shotsFired);
+        assertEquals("Stopped: SPINUP_TIMEOUT (gate: HEADING_ERROR)", s.last.message);
+        assertEquals("SPINUP_TIMEOUT (gate: HEADING_ERROR)", s.controller.faultText());
     }
 
     /**

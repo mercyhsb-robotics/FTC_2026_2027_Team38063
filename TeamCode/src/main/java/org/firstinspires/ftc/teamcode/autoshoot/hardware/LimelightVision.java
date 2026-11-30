@@ -24,9 +24,6 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.VisionFrame;
  * SDK: poses are in METERS and DEGREES; a missing pose is all zeros. {@code pipelineSwitch} and {@code getStatus} block: not in the loop.
  */
 public final class LimelightVision {
-    // Unused: convert() uses Position.toUnit(DistanceUnit.INCH).
-    private static final double METERS_TO_INCHES = 39.37007874;
-
     private final Limelight3A limelight;
     private final CameraModel camera;
 
@@ -35,7 +32,7 @@ public final class LimelightVision {
             BioBuzzConstants.Vision.FRAME_STALL_MS / 1000.0, BioBuzzConstants.Vision.TS_DISTRUST_AFTER_REPLIES);
     // What the detector said about the last result (null if none was read this loop), for the diagnostic OpMode.
     private NewFrameDetector.Verdict lastVerdict;
-    // Diagnostics for the telemetry screens: tags dropped for being too near or far, and frames seen.
+    // Diagnostics for the telemetry screens: tags dropped (once per new frame) for being too near or far, and frames seen.
     private int rejectedRange;
     private int framesSeen;
     private String lastProblem = "";
@@ -166,6 +163,8 @@ public final class LimelightVision {
             TagObservation t = convert(f);
             if (t != null) {
                 tags.add(t);
+            } else if (newFrame) {
+                rejectedRange++;         // count once per camera frame, not once per loop
             }
         }
         lastProblem = "";                // healthy frame: clear any old problem
@@ -229,7 +228,6 @@ public final class LimelightVision {
         // Straight-line distance from the lens. Tags outside TAG_MIN_RANGE_IN..TAG_MAX_RANGE_IN are dropped.
         double distance = Math.sqrt(right * right + down * down + forward * forward);
         if (distance < BioBuzzConstants.Vision.TAG_MIN_RANGE_IN || distance > BioBuzzConstants.Vision.TAG_MAX_RANGE_IN) {
-            rejectedRange++;
             return null;
         }
         // Lens frame to robot-center frame, using the camera mount numbers.
@@ -244,7 +242,7 @@ public final class LimelightVision {
         return framesSeen;
     }
 
-    /** Tags dropped for being closer than TAG_MIN_RANGE_IN or farther than TAG_MAX_RANGE_IN. */
+    /** Tags dropped (counted once per new camera frame) for being closer than TAG_MIN_RANGE_IN or farther than TAG_MAX_RANGE_IN. */
     public int rejectedForRange() {
         return rejectedRange;
     }

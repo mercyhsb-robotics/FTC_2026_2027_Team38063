@@ -49,5 +49,13 @@ public class LauncherTest extends OpMode {
             launcher.stop();
         }
     }
+
+    // STOP: switch off the flywheel and the feeder.
+    @Override
+    public void stop() {
+        if (launcher != null) {
+            launcher.stop();
+        }
+    }
 }
 

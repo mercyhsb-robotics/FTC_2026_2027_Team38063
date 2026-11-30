@@ -507,8 +507,8 @@ public final class ParkAssist {
         switch (state) {
             case IDLE:
                 return blocked
-                        ? "Park off: the shoot or jam-clearing button has priority (release " + BioBuzzConstants.Controls.PARK_BUTTON + ", then press it again)"
-                        : "Ready: hold " + BioBuzzConstants.Controls.PARK_BUTTON + " to park in the LOADING ZONE";
+                        ? "Park off: the shoot or jam-clearing button has priority (release " + RobotCheckText.button(BioBuzzConstants.Controls.PARK_BUTTON) + ", then press it again)"
+                        : "Ready: hold " + RobotCheckText.button(BioBuzzConstants.Controls.PARK_BUTTON) + " to park in the LOADING ZONE";
             case PLAN:
                 return "Parking: planning the route";
             case DRIVING:
@@ -525,7 +525,7 @@ public final class ParkAssist {
         switch (fault) {
             case NO_POSE:
                 return "Park refused: the robot does not know where it is. Stand it on the start pose and hold "
-                        + BioBuzzConstants.Controls.RESET_POSE_BUTTON + " first";
+                        + RobotCheckText.button(BioBuzzConstants.Controls.RESET_POSE_BUTTON) + " first";
             case NO_SAFE_ROUTE:
                 return "Park refused: no safe route to the LOADING ZONE from here (a wall, the HIVE or a FLOWER is in the way)";
             case TIMEOUT:

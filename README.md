@@ -3,7 +3,7 @@
 Code for our goBILDA StarterBot (converted to mecanum) for the FIRST Tech Challenge game **BIOBUZZ**.
 Built on the FTC SDK 12.0, Pedro Pathing 3.x (goBILDA Pinpoint odometry) and a Limelight 3A.
 
-**Which build is this?** `main` is the competition build (manual controls). This branch is `main` plus field-centric drive and the Limelight fixes; neither is tested on the robot yet.
+**Which build is this?** `main` is the competition build (manual controls). This branch (`limelight-field-centric`) is `main` plus field-centric drive and the Limelight fixes; neither is tested on the robot yet.
 
 The headline feature (in the **BioBuzzRobot** OpMode): **hold one button and the robot drives to the closest feasible scoring pose for whichever
 cell of your HIVE is tipped up, aligns on the AprilTags, and shoots every POLLEN it is holding.** It works for
@@ -16,7 +16,7 @@ connect, check, measure, tune, set up the camera, build the shot table, try auto
 
 | | |
 |---|---|
-| Drive | goBILDA mecanum, outline 17.80 × 17.62 in (length × width, measured) (its center of rotation is not the middle of the outline: measured: 9.77 in behind the front edge and 8.03 in from the back, see `docs/START_HERE.md`), 104 mm wheels, Pinpoint odometry |
+| Drive | goBILDA mecanum, outline 17.80 × 17.62 in (length × width); the center of rotation is 9.77 in behind the front edge and 8.03 in from the back (see `docs/START_HERE.md`), 104 mm wheels, Pinpoint odometry |
 | Intake | front: roller + two corner-pulling servos |
 | Shooter | back: one flywheel (1:1 Yellow Jacket) and a feeder "windmill" servo, fixed launch angle |
 | Camera | Limelight 3A on top, facing the back with the shooter, mounted **UPSIDE DOWN** (setup and go/no-go list: [`docs/START_HERE.md`](docs/START_HERE.md#set-up-the-limelight-camera) steps 32 to 44; backup pipeline in [`docs/limelight/`](docs/limelight/)) |
@@ -32,7 +32,7 @@ connect, check, measure, tune, set up the camera, build the shot table, try auto
 | **Pinpoint Live** (TeleOp, group "1 Start here") | Shows what the two odometry pods really count, with the motors off. Use it when the Pedro tuners or tests drive too far (our pods are 4-bar: a pod wheel that is not pressed on the floor or does not turn freely, not a wrong pod kind) or the tuner prints zero offsets (a pod cable). |
 | **Limelight Diagnostic** | Check the camera, its mounting constants and the tag readings with the robot standing still. |
 | **Shooter Tuner** | Build the shot table: flywheel speed vs. distance. |
-| **Auto Route Picker** (Autonomous, group "2 Autonomous") | **The way to run an auto.** At INIT you choose a route and the alliance (D-pad up / down picks the route, D-pad left = RED, D-pad right = BLUE). The screen shows who tips the HIVE first, the time, our points, the route check, the Limelight, the values still to measure and, in plain words, where to put the robot (measured to its edges). If it says REFUSED the robot will not move: fix it or pick another route. After PLAY the robot drives the route by itself, never fires at a cell the camera has not seen UP, stops everything when AUTO ends and keeps its position for BioBuzzRobot. The routes have a tier word in their title: **Safe**, **Standard** or **Aggressive** (**Advanced** is for experts). |
+| **Auto Route Picker** (Autonomous, group "2 Autonomous") | **The way to run an auto.** At INIT you choose a route and the alliance (D-pad up / down picks the route, D-pad left = RED, D-pad right = BLUE). The screen shows who tips the HIVE first, the time, our points, the route check, the Limelight, the values still to measure and, in plain words, where to put the robot (measured to its edges). It opens on a route that can run (`self_shoot_only` first). If the first line says REFUSED the robot will not move: fix it or pick another route (if odometry failed, every route is refused and the first line says so). The first volley needs no camera: a camera that sees no tags makes the robot wait 1 s, then shoot the start cell. After PLAY the robot drives the route by itself, never fires at a cell the camera has not seen UP, stops everything when AUTO ends and keeps its position for BioBuzzRobot. The routes have a tier word in their title: **Safe**, **Standard** or **Aggressive** (**Advanced** is for experts). |
 | RedAlliance_B1 / _C1 / _LeavePark | The three old hand-written autonomous routines (Pedro paths), in `autonomous/`. With the current numbers they start the robot 0.57 in through the wall: use the Auto Route Picker instead. |
 | PedroPathingAuto_*, AutoPath | Pedro path tests, in `autonomous/pathtests/`. |
 | Pedro tuners | Mecanum, Pinpoint, **Foresight** and Tests procedures. They are a web page (`http://192.168.43.1:10158`, on the Robot Controller's Wi-Fi), not a Driver Station list item. See `docs/START_HERE.md`. |
@@ -49,7 +49,7 @@ Gamepad 1 drives. Gamepad 2 (if you have one) can also press the shooter, intake
 | Left bumper (hold) | slow drive, for careful aiming (Manual TeleOp only; `BioBuzzConstants.Manual`) |
 | D-pad up / down / left | shooting speed faster / slower / normal (Manual TeleOp only; `BioBuzzConstants.Manual`) |
 | Y (Manual TeleOp) | switch between field-centric and robot-centric drive |
-| View (hold 0.5 s, Manual TeleOp) | "the robot faces forward now": zero the field-centric heading |
+| View (hold 0.5 s, Manual TeleOp) | "the robot faces forward now": zero the field-centric heading. Until you do, the screen shows `HEADING NOT ZEROED` |
 | **Right bumper (hold)** | reverse the **indexer** (feeder), slowly: clears a jam |
 | **B (hold)** | reverse the **shooter flywheel**, slowly: clears a jam |
 | **A (hold)** | reverse the **intake roller**: pushes a POLLEN out |
@@ -82,9 +82,10 @@ TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
                                   (plain Java, unit tested)
   autoshoot/routes/            <- autonomous routes as data: the catalog, the checker, the time and points estimate
   autoshoot/run/               <- the route runner and the Auto Route Picker's menu logic (plain Java, unit tested)
+  autoshoot/render/            <- draws the route pictures (docs/autos)
   autoshoot/hardware/          <- the only classes that touch the Limelight / Pedro / gamepad SDKs
   diagnostics/                 <- OpModes for checking hardware: Limelight Diagnostic, Shooter Tuner,
-                                  IntakeTest, LauncherTest, MecanumDriveTest
+                                  IntakeTest, LauncherTest, MecanumDriveTest (stops the wheels on STOP)
   mechanisms/                  <- the robot's parts: Launcher, Intake, MecanumDrive (the simple drive of the Manual TeleOp); no OpModes
   pedro/                       <- Pedro Pathing config (written by its tuners), tuning menu, tuning procedures
 TeamCode/src/test/             <- JUnit tests, including closed-loop simulations of the whole sequence

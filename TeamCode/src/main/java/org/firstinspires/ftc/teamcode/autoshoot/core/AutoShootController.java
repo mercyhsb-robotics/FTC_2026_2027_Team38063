@@ -19,7 +19,8 @@ public final class AutoShootController {
 
     /**
      * Why the sequence gave up (shown on the Driver Station); FAULT = manual drive until the button is released.
-     * SPINUP_TIMEOUT: flywheel never at speed. HIVE_NOT_VISIBLE: UP cell tags never seen. FEED_TIMEOUT: no shot counted.
+     * SPINUP_TIMEOUT: the shot gate never opened in time (see the last refusal; often the flywheel).
+     * HIVE_NOT_VISIBLE: UP cell tags never seen. FEED_TIMEOUT: no shot counted.
      */
     public enum Fault {
         NONE, NO_POSE, NO_FEASIBLE_POSE, APPROACH_TIMEOUT, APPROACH_STALLED, ALIGN_TIMEOUT, SPINUP_TIMEOUT,
@@ -80,6 +81,9 @@ public final class AutoShootController {
         public boolean requireHiveConfirmation;
         // How many times one press may flip to the other cell because the tags were never seen.
         public int maxUnseenFlips;
+        // If true (AUTO first volley only: the start belief is known), a camera that works but sees no tags at all for
+        // hiveUnseenFlipSec (s) is treated like "no camera": keep the start belief, do not flip, and shoot. Default false = TeleOp.
+        public boolean trustStartBeliefIfBlind;
         // Driver override: translation stick (0..1) held beyond overrideStick for overrideSec (s) cancels the automatic drive.
         public double overrideStick, overrideSec;
         // Ball exit position from the rotation center, in: launchForwardIn (negative = behind it), launchLeftIn (positive = left).
@@ -280,6 +284,11 @@ public final class AutoShootController {
     private double lastUpClusterSeen = Double.NEGATIVE_INFINITY;
     private boolean everSawCluster;
     private double overrideSince = Double.NaN;
+    // everSawAnyView = the camera showed any of our tag clusters this press; blindTrusted = the wait ended blind and the start belief is
+    // trusted (trustStartBeliefIfBlind); lastRefusal = last reason the shot gate was shut in this FEED (for the SPINUP_TIMEOUT text).
+    private boolean everSawAnyView;
+    private boolean blindTrusted;
+    private Refusal lastRefusal = Refusal.NONE;
 
     // Shots fired since the button was pressed (all FEED segments).
     private int pressShots;
@@ -415,6 +424,9 @@ public final class AutoShootController {
         unseenFlips = 0;
         unseenSince = Double.NaN;
         everSawCluster = false;
+        everSawAnyView = false;
+        blindTrusted = false;
+        lastRefusal = Refusal.NONE;
         lastUpClusterSeen = Double.NEGATIVE_INFINITY;
         overrideSince = Double.NaN;
         headingTrimRad = 0.0;
@@ -648,6 +660,7 @@ public final class AutoShootController {
         feedStart = in.nowSec;
         feederOnSec = 0.0;
         feedLatched = false;
+        lastRefusal = Refusal.NONE;
         // Freeze the range (camera if trustworthy, else odometry): a wiggling flywheel target would leave the speed window
         // and confuse the shot counter.
         ClusterView v = upViewFor(in);
@@ -680,6 +693,9 @@ public final class AutoShootController {
         boolean atSpeed = ready.update(in.nowSec, true, frozenTps, in.flywheelTps);
         Refusal refusal = evaluateGate(in, atSpeed);
         out.refusal = refusal;
+        if (refusal != Refusal.NONE) {
+            lastRefusal = refusal;                // kept for the SPINUP_TIMEOUT text
+        }
 
         // GATED_PER_BALL: feeder on only while the gate is open. CONTINUOUS: once opened it keeps running (a dip per ball is normal),
         // but any other refusal (lost tags, moving robot) stops it at once.
@@ -769,7 +785,8 @@ public final class AutoShootController {
         // G417: only launch into an UP cell. If a working camera has not confirmed which cell is up, refuse.
         // With no usable camera this check is skipped (the driver's button is then the only fix).
         boolean cameraWorking = in.frame.usable();
-        if (cfg.requireHiveConfirmation && cameraWorking && !tracker.confirmed()) {
+        // blindTrusted: AUTO's first volley, the camera saw no tags for the whole wait, so it counts like "no camera".
+        if (cfg.requireHiveConfirmation && cameraWorking && !tracker.confirmed() && !blindTrusted) {
             return Refusal.HIVE_UNCONFIRMED;
         }
         // The UP cell's tags were seen but are gone for visionLossPauseSec (s): it may be tipping (G417), so pause. Also covers a camera
@@ -807,6 +824,12 @@ public final class AutoShootController {
         if (cell == null || !in.frame.usable() || !in.frame.newFrame) {
             return;
         }
+        if (!in.views.isEmpty()) {
+            everSawAnyView = true;                // some tags of ours are visible, so the camera is not blind
+            if (blindTrusted && !tracker.confirmed()) {
+                blindTrusted = false;             // tags showed up: the camera must confirm the cell now
+            }
+        }
         if (upViewFor(in) != null) {
             lastUpClusterSeen = in.nowSec;
             everSawCluster = true;
@@ -823,6 +846,7 @@ public final class AutoShootController {
         // otherwise plan for the other cell; pressShots is kept, so the volley still totals at most the G407 limit.
         if (cell != null && tracker.upSide() != targetSide) {
             out.feederOn = false;
+            blindTrusted = false;                 // a new cell needs its own proof
             if (pressShots >= cfg.maxShots) {
                 enter(State.DONE, in.nowSec);
                 return true;
@@ -835,11 +859,17 @@ public final class AutoShootController {
         // Standing at the pose, camera working, never saw this cell's tags, no confirmation: the HIVE may be tipped the other way.
         // After hiveUnseenFlipSec (s) flip the belief (at most maxUnseenFlips times per press) and re-plan; then give up.
         boolean standing = state == State.ALIGN || state == State.FEED;
-        if (standing && cfg.requireHiveConfirmation && in.frame.usable() && !everSawCluster && !tracker.confirmed()) {
+        if (standing && cfg.requireHiveConfirmation && in.frame.usable() && !everSawCluster && !tracker.confirmed() && !blindTrusted) {
             if (Double.isNaN(unseenSince)) {
                 unseenSince = in.nowSec;
             }
             if (in.nowSec - unseenSince >= cfg.hiveUnseenFlipSec) {
+                // AUTO first volley, camera blind the whole wait: keep the start belief (no flip, no guess) and go on as with no camera.
+                // Only while the belief is still the match-start one (the tracker never changed it).
+                if (cfg.trustStartBeliefIfBlind && !everSawAnyView && tracker.changeCount() == 0) {
+                    blindTrusted = true;
+                    return false;
+                }
                 if (unseenFlips >= cfg.maxUnseenFlips) {
                     fail(Fault.HIVE_NOT_VISIBLE, in, out);
                     return true;
@@ -912,15 +942,37 @@ public final class AutoShootController {
             case APPROACH:
                 return "Driving to the scoring pose";
             case ALIGN:
-                return "Aligning";
+                return "Aligning" + blindNote();
             case FEED:
-                return out.refusal == Refusal.NONE ? "Feeding" : "Waiting: " + out.refusal;
+                return (out.refusal == Refusal.NONE ? "Feeding" : "Waiting: " + out.refusal) + blindNote();
             case DONE:
                 return "Done: " + pressShots + " shot(s)";
             case FAULT:
-                return "Stopped: " + fault;
+                return "Stopped: " + faultText();
             default:
                 return "";
         }
+    }
+
+    /** Extra status text while the camera works but has seen none of our tags this press; empty otherwise. */
+    private String blindNote() {
+        if (blindTrusted) {
+            return " (camera sees no tags: start cell assumed up)";
+        }
+        return Double.isNaN(unseenSince) ? "" : " (camera sees no tags)";
+    }
+
+    /**
+     * The last fault with its detail, for the Driver Station and the route log: SPINUP_TIMEOUT names the gate refusal that kept the
+     * feeder off, HIVE_NOT_VISIBLE says the camera sees no tags. Just the fault name for the others.
+     */
+    public String faultText() {
+        if (fault == Fault.SPINUP_TIMEOUT && lastRefusal != Refusal.NONE) {
+            return fault + " (gate: " + lastRefusal + ")";
+        }
+        if (fault == Fault.HIVE_NOT_VISIBLE) {
+            return fault + " (camera sees no tags)";
+        }
+        return String.valueOf(fault);
     }
 }

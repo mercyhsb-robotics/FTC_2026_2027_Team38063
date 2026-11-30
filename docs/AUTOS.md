@@ -31,7 +31,7 @@ in its data and on its picture (`first tip: SELF` or `PARTNER`).
 
 | Family | What the route assumes | Where it is written | Needs the camera? |
 |---|---|---|---|
-| **We tip first** (`FirstTip.SELF`) | Our own 4 pre-loads, together with the 3 NECTAR already in the UP cell, tip the HIVE. The route works whatever the partner's auto does, as long as the partner does not shoot into our HIVE first. | Five routes are written in `RouteCatalog.java` itself (the three copies of the old OpModes, `wall_shoot_park` and `garden_cycle`). `SelfTipRoutes.java` holds **8 routes** and is the file where new routes of this family go. | Not for a volley at the cell that is UP from the start. Only `self_rear_bank` (a volley at the cell that comes up) needs it. A second volley of a top-up route (`self_garden_topup_*`) fires only if the camera sees the cell still UP; without a camera the robot skips it. |
+| **We tip first** (`FirstTip.SELF`) | Our own 4 pre-loads, together with the 3 NECTAR already in the UP cell, tip the HIVE. The route works whatever the partner's auto does, as long as the partner does not shoot into our HIVE first. | Five routes are written in `RouteCatalog.java` itself (the three copies of the old OpModes, `wall_shoot_park` and `garden_cycle`). `SelfTipRoutes.java` holds **8 routes** and is the file where new routes of this family go. | Not for a volley at the cell that is UP from the start (a camera that works but sees no tags only makes the robot wait 1 s, then it shoots as with no camera). Only `self_rear_bank` (a volley at the cell that comes up) needs it. A second volley of a top-up route (`self_garden_topup_*`) fires only if the camera sees the cell still UP; without a camera the robot skips it. |
 | **The partner tips first** (`FirstTip.PARTNER`) | The partner's volley tips the HIVE (we agree a time with the partner team; today's guess is 12 s) and the OTHER cell comes up. Our robot waits until its camera has SEEN that cell up and steady, then shoots. | `PartnerTipRoutes.java` holds **9 routes** | **Yes.** Without a working Limelight the route is useless, so the Auto Route Picker is to refuse it at INIT. |
 
 The routes of the catalog today: **22 routes**, 13 in the we-tip-first family and 9 in the partner family (`RouteCatalog.all()`). The numbers are the gallery's at the time of writing, made with the **placeholder timing** of "About the numbers"; open
@@ -40,19 +40,19 @@ The routes of the catalog today: **22 routes**, 13 in the we-tip-first family an
 | Route (`id`) | Tier | Family | Starts in | What it does | Time | Our points (ceiling) | Expected points (estimate) | Validator |
 |---|---|---|---|---|---|---|---|---|
 | `red_b1` | - | we tip first | B1 | A copy of the OpMode `RedAlliance_B1`: turns, shoots the 4 pre-loads, drives up the left side to the LOADING ZONE. | 13.9 s | 28 | 17.5 | 5 ERROR, 2 WARN |
-| `red_c1` | - | we tip first | C1 | A copy of `RedAlliance_C1`: shoots, then drives past the HIVE to the LOADING ZONE. | 15.4 s | 28 | 17.5 | 3 ERROR, 1 WARN |
+| `red_c1` | - | we tip first | C1 | A copy of `RedAlliance_C1`: shoots, then drives past the HIVE to the LOADING ZONE. | 15.4 s | 28 | 17.5 | 3 ERROR, 2 WARN |
 | `red_leave_park` | - | we tip first (it shoots nothing, so it does not care) | A3 | A copy of `RedAlliance_LeavePark`: leaves the wall and parks. | 2.3 s | 8 | 8.0 | 2 ERROR |
-| `wall_shoot_park` | - | we tip first | C1 | Shoots the 4 pre-loads (this tips the HIVE), leaves through the left corridor and parks deep in the LOADING ZONE. | 11.5 s | 28 | 17.5 | 1 WARN |
+| `wall_shoot_park` | - | we tip first | C1 | Shoots the 4 pre-loads (this tips the HIVE), leaves through the left corridor and parks deep in the LOADING ZONE. | 11.6 s | 28 | 17.5 | 1 WARN |
 | `garden_cycle` | - | we tip first | B1 | Shoots the 4 pre-loads, sweeps up 3 GARDEN POLLEN and steps off the wall. It does not park. | 13.8 s | 23 | 12.5 | 1 WARN |
 | `self_anchor_shoot_park` | Safe | we tip first | C1 | Shoot 4 from the start, drive up the side corridor and park in the LOADING ZONE. | 10.5 s | 28 | 17.5 | 1 WARN |
 | `self_shoot_step_off` | Safe | we tip first | C1 | Shoot 4 from the start and step off the wall (stay out of the LOADING ZONE). | 6.9 s | 23 | 12.5 | 1 WARN |
-| `self_shoot_only` | Safe | we tip first | C1 | Shoot 4 from the start and do not move (the drive or the odometry cannot be trusted). | 5.5 s | 20 | 9.5 | 1 WARN |
+| `self_shoot_only` | Safe | we tip first | C1 | Shoot 4 from the start and do not move (use when you do not trust the drive path; the Pinpoint must still start at INIT, otherwise use the Manual TeleOp). | 5.5 s | 20 | 9.5 | 1 WARN |
 | `self_garden_carry_park` | Standard | we tip first | C1 | Shoot 4, take the 4 GARDEN POLLEN and park in the LOADING ZONE with them. | 15.1 s | 28 | 17.5 | 1 WARN |
 | `self_garden_refill_ready` | Standard | we tip first | C1 | Shoot 4, take the 4 GARDEN POLLEN and wait 5 in off the wall at the shooting spot. | 12.2 s | 23 | 12.5 | 1 WARN |
 | `self_garden_topup_step_off` | Aggressive | we tip first | C1 | Shoot 4, refill at the GARDEN, shoot again only if the HIVE did not tip, step off (no park). | 19.1 s | 23 | 12.5 | 2 WARN |
 | `self_garden_topup_park` | Aggressive | we tip first | B1 | Shoot 4, refill at the GARDEN, shoot again only if the HIVE did not tip, then park. | 21.8 s | 28 | 17.5 | 2 WARN |
 | `self_rear_bank` | Advanced | we tip first | C1 | Shoot 4, take the GARDEN, drive round the HIVE and shoot 4 into the cell that came up. | 21.5 s | 23 | 12.5 | 1 WARN |
-| `partner_rear_shoot_park` | Standard | partner tips first | B6 | Start turned in a corner, wait beside the cell that comes up, shoot 4 into it, park. | 21.1 s | 8 | 8.0 | no findings |
+| `partner_rear_shoot_park` | Standard | partner tips first | B6 | Start turned in a corner, wait beside the cell that comes up, shoot 4 into it, park. | 20.5 s | 8 | 8.0 | no findings |
 | `partner_safe_rear_wall_b6` | Safe | partner tips first | B6 | Start straight on the wall behind the cell, beside the FLOWER, roll to the cell, wait, shoot 4, park. | 21.1 s | 8 | 8.0 | no findings |
 | `partner_safe_red_corner_a6` | Safe | partner tips first | A6 | Start in the corner behind the cell, roll to the cell, wait, shoot 4, park. | 20.9 s | 8 | 8.0 | no findings |
 | `partner_standard_red_wall_a4` | Standard | partner tips first | A4 | Start on the side wall just below the LOADING ZONE, go up the corridor, wait, shoot 4, park. | 21.1 s | 8 | 8.0 | no findings |
@@ -97,7 +97,7 @@ Go through these questions in order. Each one removes some routes from the list.
      as fast as agreed".
    * It does not touch our HIVE, or you are not sure: choose from the **we-tip-first family**. Those routes do not wait for anybody.
 2. **Is the Limelight camera working?** A partner route needs it: with no camera the robot can never see the tip, so it would skip the volley
-   and only leave and park. Pick a we-tip-first route instead. Most we-tip-first routes need no camera (the first volley is at the cell that is UP from the start); the top-up routes (`self_garden_topup_*`) fire their second volley only if the camera sees the cell still UP, and `self_rear_bank` needs the camera for its second volley.
+   and only leave and park. Pick a we-tip-first route instead. Most we-tip-first routes need no camera (the first volley is at the cell that is UP from the start), and a camera that works but sees no tags only delays that volley by 1 s (`AutoShoot.HIVE_UNSEEN_FLIP_SEC`): then the robot shoots the start cell as with no camera; the top-up routes (`self_garden_topup_*`) fire their second volley only if the camera sees the cell still UP, and `self_rear_bank` needs the camera for its second volley.
 3. **Can you set the robot up where the route starts?** Each route starts in one tile (see the table) and rule G304 decides which poses are
    legal. "Where to set the robot up (rule G304)" below tells you, with a tape measure, how to place the robot.
 4. **Does the validator say 0 ERROR?** An ERROR means the route breaks a rule or cannot work: do not choose it as it stands. A WARN means
@@ -113,10 +113,10 @@ Go through these questions in order. Each one removes some routes from the list.
 With today's catalog that gives, as a suggestion from the data (the team decides):
 
 * the partner does not touch our HIVE, and we want a safe auto with the most points: **`self_anchor_shoot_park`** (Safe, 28 points in about 10.5 s;
-  it starts with the front edge on the audience wall in line with the HIVE, the one shot the team has measured; its one WARN says the 4th POLLEN
+  it starts with the front edge on the audience wall in line with the HIVE, the one shot the team has seen work (its range is computed, not taped: START_HERE step 19); its one WARN says the 4th POLLEN
   is probably launched before the feeder can stop, and it is only the spare);
 * the same, but the robot must not drive far (or the partner will use the LOADING ZONE): **`self_shoot_step_off`** (Safe, 23 points in about 7 s);
-  and **`self_shoot_only`** (Safe, 20 points, the robot never moves) only if the drive or the odometry cannot be trusted;
+  and **`self_shoot_only`** (Safe, 20 points, the robot never moves) only if you do not trust the drive path (the Pinpoint must still start at INIT; if it does not, every route is refused, so use the Manual TeleOp);
 * we also want 4 GARDEN POLLEN in the robot for TELEOP: **`self_garden_carry_park`** (Standard, 28 points in about 15 s);
 * we want a second chance at the tip, because only about half of the first volleys tip the HIVE: **`self_garden_topup_step_off`** or
   **`self_garden_topup_park`** (Aggressive, 22 s or less; the second volley fires only if the camera still sees the cell UP);
@@ -128,9 +128,9 @@ With today's catalog that gives, as a suggestion from the data (the team decides
 
 1. **Pick a start.** The robot must start touching a field wall, completely inside its own half, not in the LOADING
    ZONE, not touching a FLOWER or the HIVE frame (rule G304). A pose is the robot's **center of rotation**, and that is not
-   the middle of its 17.80 x 17.80 in outline: the front edge is 9.77 in ahead of it, the back edge 8.03 in behind it. So a
+   the middle of its 17.80 x 17.62 in outline: the front edge is 9.77 in ahead of it, the back edge 8.03 in behind it. So a
    robot facing the audience wall at tile B1 or C1 with its **front edge on the wall** has its center 9.77 in from the
-   wall: `start(35.0, 9.77, -90)`. (Facing away from the wall, back edge on it: 8.03 in; sideways: 8.90 in.) Tile B1 or C1 is only the
+   wall: `start(35.0, 9.77, -90)`. (Facing away from the wall, back edge on it: 8.03 in; sideways: 8.81 in.) Tile B1 or C1 is only the
    usual choice: rule G304 has no start lines and no required heading, and a better place (a start in a shooting pose, or turned in a corner)
    can save a second or two. Run `tools/start-shortcuts.sh` to see which, and read "Where to set the robot up" below; the validator also
    tells you if your start would fail by an inch or three degrees (`StartRobustness`).
@@ -190,19 +190,19 @@ y 0-23.674. `core/TileGrid` turns a position into its tile name. A start that is
 wall) does not move with this frame; a number measured from the field center, a tile seam or a FLOWER does.
 
 **The robot** has its intake at the **FRONT** and its shooter at the **BACK**, so a robot shooting at the HIVE
-stands with its back toward it. The ball leaves 8.03 in behind the robot's center of rotation
-(`BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN`, the rear edge according to the CAD drawing; to be measured).
+stands with its back toward it. The ball leaves 5.38 in behind the robot's center of rotation
+(`BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN`, measured 2026-11-13; the rear edge is farther back, 8.03 in).
 
 **Where the outline is.** The pose of a route step (and everything Pedro and the odometry report) is the robot's **center
-of rotation**: the point it spins about. The 17.80 x 17.80 in outline (every wheel included) is **not centered on it**,
+of rotation**: the point it spins about. The 17.80 x 17.62 in outline (every wheel included) is **not centered on it**,
 because the intake sticks out in front of the front axle. The outline reaches **9.77 in in front of** that point, **8.03 in
-behind** it and **8.90 in to the left and to the right** (`Robot.FRONT_EXTENT_IN`, `REAR_EXTENT_IN`, `LEFT_EXTENT_IN`,
-`RIGHT_EXTENT_IN`: all VERIFY, the team measures them on day one). Everything that checks a pose uses them, so:
+behind** it and **8.81 in to the left and to the right** (`Robot.FRONT_EXTENT_IN`, `REAR_EXTENT_IN`, `LEFT_EXTENT_IN`,
+`RIGHT_EXTENT_IN`: the rear, left and right ones were measured on 2026-11-13; the front one is still VERIFY). Everything that checks a pose uses them, so:
 
 * with its **front edge on a wall** the robot's pose is **9.77 in** from the wall; with its **back** on the wall, **8.03 in**;
-  with a **side** on the wall, **8.90 in**;
-* the farthest corner is a front corner, **13.22 in** from the pose (`hypot(9.77, 8.90)`), so a robot spinning on the spot
-  needs a pose at least 13.22 in from every wall;
+  with a **side** on the wall, **8.81 in**;
+* the farthest corner is a front corner, **13.16 in** from the pose (`hypot(9.77, 8.81)`), so a robot spinning on the spot
+  needs a pose at least 13.16 in from every wall;
 * the picture draws the outline at its true place around the pose and marks the pose itself with a small ringed dot.
 
 The intake is **two small wheels that lie flat** (their discs are parallel to the floor, like coins on a table) at the
@@ -274,7 +274,7 @@ Two rules of thumb that the validator enforces:
 | Check | Rule | ERROR when | WARN when |
 |---|---|---|---|
 | Start | G304 | outside the field (a start whose real outline pokes through a wall: the finding says how far the pose is from the wall and where the robot's edge that faces it lies), outside the own half, not touching a wall, in the LOADING ZONE, touching a FLOWER or the HIVE. This is `StartRules`, the one piece of code that also decides which starts the search for a better start may use (see "Where to set the robot up") | standing over the end of a FLOWER's wall bracket (it is 0.36 in longer than the plate) |
-| Field walls | 9.2, G412 | any part of the robot overlaps a wall by more than 0.1 in (rounding noise) at any moment: at the start, along every leg, while turning in place (the front corners sweep out to 13.22 in from the center of rotation), at an INTAKE, at the PARK pose and at the end. Touching is fine; no step, `wallContact` or not, may push in | |
+| Field walls | 9.2, G412 | any part of the robot overlaps a wall by more than 0.1 in (rounding noise) at any moment: at the start, along every leg, while turning in place (the front corners sweep out to 13.16 in from the center of rotation), at an INTAKE, at the PARK pose and at the end. Touching is fine; no step, `wallContact` or not, may push in | |
 | HIVE | G417, G409 | the robot footprint comes within 3 in of the HIVE frame footprint (the two foot bars and the box between them, 49.466 x 38.944 in). By default the gaps under and inside the frame count as solid. A DRIVE that says `allowUnderHive()` is checked against the **exact solid** instead (the foot bars and the leg stubs, with 3 in to spare on both sides): it may drive along the lane, but never across a foot bar or into a leg. A DOWN cell hangs out past the frame by up to 5.66 in, but only 35.5 in up or higher, so it is not an obstacle | a DRIVE under the HIVE while the HIVE could still tip (G409/G417, next section) |
 | FLOWERS | G304.D, G415 | any part of the robot comes within 0.5 in of a FLOWER plate (4.871 x 5.95 in, its field-side edge 5.033 in from the wall; the 6.67 in long wall bracket above it counts too, see below). The only exception is the **one flat wheel** of a FLOWER INTAKE, during its wiggle (next row): the chassis, the other wheel and every other step stay out | |
 | FLOWER wiggle | 9.7, G415 | at ANY pose of the straight approach, **the turn on the spot** or the retreat: the chassis comes within 0.5 in of the plate; the working wheel goes nearer the wall than the POLLEN's center line (the **press stop line**); the other wheel enters the plate; anything leaves the field. The wheel cannot REACH the POLLEN once the chassis has been stood far enough out to clear the plate through the swing (the finding says how many inches of wheel are missing). With the wheel left to `AUTO`: neither wheel is legal | the retreat is shorter than 6 in |
@@ -282,7 +282,7 @@ Two rules of thumb that the validator enforces:
 | POLLEN | G407 | more than 4 held (a volley that tips launches its spare before the camera can stop the feeder, so 4 pre-loads at the UP cell leave 0 and a GARDEN intake of 3 fits; with a feeder that stops in time they would leave 1 and it still fits; the intake never takes a 4th), firing more than held, taking from the other alliance's GARDEN or FLOWER | a source that is empty or that does not exist; a floor intake before anything was shot |
 | Time | G401 | the estimate is over 30 s | within 2 s of the limit |
 | End pose | 10.5.4, QA21 | the route ends inside the HIVE frame | the route ends in the LOADING ZONE touching (or within 1.5 in of) a wall: PARK counts, LEAVE is lost (QA21) |
-| SHOOT | G417 | | pose off the 30-38 in standoff band, back more than 15 degrees off the cell, wrong side of the HIVE, or the target cell is DOWN at that moment |
+| SHOOT | G417 | | pose off the 30-39.5 in standoff band, back more than 15 degrees off the cell, wrong side of the HIVE, or the target cell is DOWN at that moment |
 | HIVE tips | G417 | in a partner route, a SHOOT at the cell that comes up with the partner's tip that has no WAIT_FOR_TIP before it, or whose wait gives up before the tip is confirmed (the assumed tip plus the 0.5 s settle time) | a volley still firing when the partner tips that cell; a TIMED volley (`launchSeconds`, an old OpMode) that goes on firing after the tip (QA12 allows adding to a moving HIVE, G417 does not like it) |
 | Tip spare | QA46 | | a tip that puts in exactly the minimum (3 POLLEN into the staged cell, 8 into an empty one): a field that needs one more would not tip; plan 4 and 9 |
 | Spill | G409 | the robot footprint is inside the spill zone of the cell that tipped, from the tip until the camera has confirmed it (0.5 s) plus 3 s | |
@@ -294,7 +294,7 @@ wall, where the footprint first enters the keep-out, how far the shot is from th
 
 **Nothing can slip between two samples.** A computer cannot test every one of the infinitely many poses of a leg, so
 the validator tests the robot every 1 in along the path and every 5 degrees of turning. The farthest corner of the robot is
-13.22 in from its center of rotation, so between two samples a corner can still move up to 1 + 13.22 x 5 degrees (in
+13.16 in from its center of rotation, so between two samples a corner can still move up to 1 + 13.16 x 5 degrees (in
 radians) = 2.15 in, and a thin post could stand in the strip it sweeps. So the validator measures how far the robot is from
 each obstacle (a plain distance) and grows every obstacle by half of that 2.15 in: if neither of two neighbouring
 samples reaches the grown obstacle, nothing between them can touch the real one. Wherever it cannot prove the gap is
@@ -320,7 +320,7 @@ FLOWER's wall bracket (0.36 in longer than the plate) is a WARN for the validato
 **Every legal start.** `StartPoseSearch.legalStarts(alliance)` lists them: along each of the three own walls (the own side wall, the audience wall and the
 rear wall) a place every `Auto.START_SEARCH_STEP_IN` (0.25 in), for every heading on a grid of `Auto.START_SEARCH_HEADING_STEP_DEG` (5 degrees), with the
 robot **pushed against the wall exactly** (its outline touches the wall and never overlaps it). That is about 37 thousand starts for red. A robot facing the
-audience wall front-first has its pose point 9.77 in from the wall, facing away 8.03 in, sideways 8.90 in and turned 45 degrees about 13 in, so the list is
+audience wall front-first has its pose point 9.77 in from the wall, facing away 8.03 in, sideways 8.81 in and turned 45 degrees about 13 in, so the list is
 worked out from the real outline, not from "half the robot". The blue list is the half turn of the red one. `legalIntervals(alliance, heading)` says the
 same thing as **stretches of wall** (from where to where along each wall the robot may stand, for one heading): the route diagrams tint them (below).
 
@@ -349,7 +349,7 @@ and shooter numbers, so read the order and the sizes, not the decimals):
 | Shoot 4, left corridor, park | C1 front on the wall: 10.8 s (B1: 12.1 s) | **turned 40 degrees, a front corner on the audience wall 35.8 in from the red wall**: 10.2 s | 0.6 s |
 | Shoot 4, take 3 GARDEN POLLEN, step off | C1: 12.5 s (B1: 13.8 s) | a start turned 35 degrees, 36.9 in from the red wall: 12.0 s | 0.5 s |
 | Shoot 4, take 3 from the red-wall FLOWER, park (a robot whose wheels reach) | C1: 17.6 s (B1: 18.8 s) | the first start above: 17.0 s | 0.6 s |
-| Partner tips first: wait, shoot 4 at the rear cell, park | a straight start on the rear wall (x = 61.5): 21.1 s, **fails the margin** | **turned 35 degrees, a corner on the rear wall 37.9 in from the red wall**: 20.5 s (the catalog's `partner_rear_shoot_park` starts here and steps 1 in toward the cell to be inside the 30-38 in band: 21.1 s) | 0.6 s |
+| Partner tips first: wait, shoot 4 at the rear cell, park | a straight start on the rear wall (x = 61.5): 21.1 s, **fails the margin** | **turned 35 degrees, a corner on the rear wall 37.9 in from the red wall**: 20.5 s (the catalog's `partner_rear_shoot_park` starts here and steps about 2 in toward the cell to be inside the 30-39.5 in band: 20.5 s) | 0.6 s |
 | Partner tips first, then take 3 from the rear FLOWER and leave (wheels that reach) | 27.9 s, fails the margin | the same kind of start: 27.7 s | 0.2 s |
 | Leave and park only | B1: 2.9 s (C1's straight line crosses the HIVE) | **a back corner on the red wall above the LOADING ZONE, turned 25 degrees**, 123.7 in from the audience wall: 1.2 s | 1.7 s |
 
@@ -401,12 +401,12 @@ validator before it gives up: a route that can never fit in 30 s has no best sta
 
 ## Driving under the HIVE (the lane)
 
-Below the robot's height (13 in with the camera) the HIVE is **only its frame**: two **foot bars** on the floor (1.98 in
+Below the robot's height (about 15 in with the Limelight on top, `Robot.HEIGHT_IN`; the figures in this section were worked out for a 12.13 in tall robot) the HIVE is **only its frame**: two **foot bars** on the floor (1.98 in
 wide, 38.9 in long, 2.15 in tall: too tall to drive over, the chassis has 0.94 in of ground clearance) and four **legs**
-that lean inward as they climb, so that below 13 in each leg is only a short slanted **stub** at the end of a bar. The
+that lean inward as they climb, so that below the robot's height each leg is only a short slanted **stub** at the end of a bar. The
 cells themselves are 30.65 in up or higher, and the crossbar 41 in. So between the feet the floor is **open**: a lane a
-12 to 13 in tall robot can drive along, north-south, **under** the cells. In the wall-corner frame, for a 12.13 in tall
-robot:
+robot of about 12 in can drive along, north-south, **under** the cells. In the wall-corner frame, for a 12.13 in tall
+robot (the lane is narrower for the 15 in robot, and the default is solid, so no catalog route uses it):
 
 ```
   x 45.9   47.9                      50.6        90.7                    93.4   95.4
@@ -430,9 +430,9 @@ every route goes **around** it.
 ```
 
 * The leg is checked against the foot bars and leg stubs with `Auto.HIVE_LANE_MARGIN_IN` (3.0 in) to spare on **both**
-  sides. For a robot facing -90 or +90 (side edges 8.9 in from the center) the center must stay between x = 62.8 and 78.6 in;
-  G402 keeps the center of a RED robot on its own half (x up to 70.674), so the lane is **7.9 in wide for the center of a red
-  robot**, x 62.8 to 70.7 (blue: the half turn of it). A leg across a foot bar, or too close to a stub, is still a HIVE ERROR,
+  sides. For a robot facing -90 or +90 (side edges 8.81 in from the center) the center must stay between x = 62.7 and 78.7 in;
+  G402 keeps the center of a RED robot on its own half (x up to 70.674), so the lane is **8.0 in wide for the center of a red
+  robot**, x 62.7 to 70.7 (blue: the half turn of it). A leg across a foot bar, or too close to a stub, is still a HIVE ERROR,
   and its message says how wide the lane is.
 * The flag changes only that leg's HIVE check. Walls, FLOWERS, the center line and the end-pose rule apply as always, and
   a route may never **end** or **start** under the HIVE.
@@ -537,7 +537,7 @@ nobody has measured them on the robot yet):
 * **The wheels must be long enough** (above): ERROR, with the missing inches. With the wheel left to AUTO the ERROR comes only
   when **neither** wheel is legal.
 * **Mind the wall bracket.** The FLOWER is held to the wall by a black bracket that sticks out 1.67 in from the wall at 11.44
-  to 11.84 in above the floor. That is inside the robot's 12.13 in, so any part of the robot that is taller than 11.44 in
+  to 11.84 in above the floor. That is inside the robot's 15 in height (`Robot.HEIGHT_IN`), so any part of the robot that is taller than 11.44 in
   and within 1.67 in of the wall can touch it. The bracket is 6.67 in long, 0.36 in longer than the plate at each end: the
   0.5 in keep-out margin around the plate covers that for driving, and a start that stands clear of the plate but over the
   end of the bracket gets a WARN (G304.D).
@@ -560,8 +560,7 @@ not simulated (the validator checks them as straight legs). The margin is thin a
 0.6 in from the bare plate and touches it after 0.66 in of slide toward the wall, or 4.5 degrees more turn; with wheels that reach 4.0 in it
 is 1.1 in, 1.2 in and 8 degrees. And with the minimum standoff the wheel stands exactly on the stop line, so any slide toward the wall breaks
 it. The script reads only the heading by design (the follower holds the position, the runner only alternates the target heading); a runner
-that also reads the pose and gives up when the pose point leaves a small circle would close the gap, but there is no runner yet, so it is a
-design note and not built. Until then "Measure later" in docs/START_HERE.md asks to watch the pose during one wiggle, and `Auto.FLOWER_CHASSIS_CLEARANCE_IN` is the knob.
+that also reads the pose and gives up when the pose point leaves a small circle would close the gap, but the runner does not do that yet (it is not built). So "Measure later" in docs/START_HERE.md asks to watch the pose during one wiggle, and `Auto.FLOWER_CHASSIS_CLEARANCE_IN` is the knob.
 
 In the diagram a FLOWER INTAKE draws the robot where the wiggle **starts** (the working wheel has a green ring), a faint
 second outline where the push **ends**, a **curved arrow** for the sweep of the wheel, a small label such as `wiggle x4`, a short
@@ -650,7 +649,7 @@ said that 3 NECTAR + 3 POLLEN do **not** tip and wanted 4 POLLEN for the first t
   clear: that is where a robot waiting for the partner stands. On the real robot the rule is "stay out until the camera has confirmed the
   tip, plus those 3 s" (`TipConfirmation.spillClearAtSec()`); the checker's time-based version (the tip, the 0.5 s settle time, the 3 s) is for planning only.
   **The shooter fires out of the robot's BACK**, so its rear edge is what faces the landing band. The standard shooting pose is outside the zone on
-  purpose (the rear edge is about 48 in out at the nominal 34 in standoff, 53 in at the measured anchor shot, 45 in at the closest legal
+  purpose (the rear edge is about 48 in out at the nominal 34 in standoff, 53 in at the anchor shot, 45 in at the closest legal
   standoff, 30 in): a zone that reached 48 in would call every standard shot "standing in the spill". The swing of the cell is not modelled, so
   day one looks (see "Measure later" in docs/START_HERE.md) and `Auto.TIP_SPILL_REACH_IN` is the knob. So after a tip a route must not drive diagonally toward the HIVE: slide
   along the wall at the height of the shooting pose first (the demonstration routes do), or wait the 3.5 s out.
@@ -804,7 +803,7 @@ PARK) after the volley**, so they are done whether or not the tip comes.
 ## What the validator says about today's autos
 
 (For the current list open `docs/autos/index.html`; this is the situation with the robot's outline reaching 9.77 in in
-front of its center of rotation, 8.03 in behind it and 8.90 in to each side.)
+front of its center of rotation, 8.03 in behind it and 8.81 in to each side.)
 
 **All three old OpModes start with the robot's center 9.2 in from the wall** (`RedAlliance_B1` and `RedAlliance_C1` at
 y = 9.2, `RedAlliance_LeavePark` at x = 9.21). That number is from before the center of rotation was known. The real front
@@ -821,22 +820,22 @@ the OpMode's start y (or x) to match once the real center of rotation is measure
   (without `launchSeconds`) stops only a moment after the tip, so its 4th POLLEN is probably launched too (see "The camera stops a
   volley late"): better than a timed volley, not free.
 * **`red_c1`** drives its first leg, straight from (58, 9.2) to (62, 118.1), **through the HIVE frame**. The route cannot
-  work as written. Its shot is fine: at y = 9.2 the launch point is 36.9 in from the aim point (36.4 in with the front on the wall), inside the
-  30-38 in band, and the validator prints no shooting-pose finding for it.
+  work as written. Its shot is only just off: at y = 9.2 the launch point is 39.6 in from the aim point, just past the 39.5 in end of the
+  30-39.5 in band, so the validator gives a WARN.
 * **`red_b1`** turns to -115 degrees right against the audience wall (a corner pokes **3.4 in through the wall**: with its
-  center 9.2 in out the robot needs 12.6 in to turn that far), shoots from 42.4 in (the good band is 30-38 in), drives so close
+  center 9.2 in out the robot needs 12.6 in to turn that far), shoots from 45.1 in (the good band is 30-39.5 in), drives so close
   to the HIVE that the robot is inside the 3 in keep-out (the numbers were written for a narrower robot), and parks only
-  **4.3 in** into the LOADING ZONE (the robot reaches only to y 98.9 and the zone starts at y 94.58).
+  **4.2 in** into the LOADING ZONE (the robot reaches only to y 98.8 and the zone starts at y 94.58).
 * **`wall_shoot_park`** and **`garden_cycle`** are new demonstration routes with no ERROR (one WARN each, see below): both start with the **front edge on the
   audience wall** (`start(x, 9.77, -90)`, written with `Robot.FRONT_EXTENT_IN`). The first shoots the pre-loads (the first
   tip: 3 POLLEN; the 4th is the spare and is probably launched before the feeder can stop, which is the one WARN), slides along the wall and leaves through the left corridor and parks deep in the zone, standing about
 4 in off the red wall so that it keeps its LEAVE (28 points); the second shoots the pre-loads (the first tip, same spare), sweeps up
 3 of the 4 GARDEN POLLEN (the robot holds 0, or 1 if the feeder stops in time; standing 0.8 in off the wall) and steps off the wall (23 points). It does not
 shoot the GARDEN POLLEN: the UP cell is on the far side of the HIVE after the tip and needs 8 POLLEN (plan 9).
-* **`partner_rear_shoot_park`** is the one route of the **partner family** (`PartnerTipRoutes`): it assumes the alliance partner shoots the first
+* **`partner_rear_shoot_park`** is one of the 9 routes of the **partner family** (`PartnerTipRoutes`): it assumes the alliance partner shoots the first
   tip (assumed at 12 s). It starts turned in the rear corner in tile B6 (front-right corner on the wall, back toward the REAR cell: no drive before the volley), WAITS until its camera has seen the REAR cell come up
-  and stay steady, steps 1 in toward the cell and shoots 4 into it (4 of the 8 the second tip needs, for TELEOP), drives off the wall and parks in the red LOADING ZONE
-  (LEAVE 3 + PARK 5 are ours; the partner's 20 is shown separately, never counted). If the tip never comes it gives up at 19.4 s (the latest the rest of the route allows) and still leaves and parks.
+  and stay steady, steps about 2 in toward the cell and shoots 4 into it (4 of the 8 the second tip needs, for TELEOP), drives off the wall and parks in the red LOADING ZONE
+  (LEAVE 3 + PARK 5 are ours; the partner's 20 is shown separately, never counted). If the tip never comes it gives up at 20.0 s (the latest the rest of the route allows) and still leaves and parks.
   **Why it does not also make the second tip.** Partner tips (12 s) + the camera's settle (0.5 s) + a volley of 4 (1.5 + 4 x 1.0 = 5.5 s) + a
   FLOWER pick-up of 4 (about 7.3 s) + a second volley of 4 (5.5 s) = 30.8 s with NO driving at all, over the 30 s of AUTO: the route as the team
   asked for it cannot fit with the shipped numbers (written out as a test in `RouteCatalogTest`). It needs a partner that tips by about 6 s, and
@@ -899,15 +898,16 @@ The robot can now drive a route from the catalog. It is the OpMode **Auto Route 
 
 | Button | What it does |
 |---|---|
-| D-pad up / down | the previous / the next route of the list (the list wraps round) |
+| D-pad up / down | the previous / the next route of the list (the list wraps round). The picker **opens on a route that can run**: `self_shoot_only` first, then `self_shoot_step_off`, then `self_anchor_shoot_park`; if none of them can run, a Safe route or any other route without a camera wait, and route 1 only when every route is refused. |
 | D-pad left / right | choose the RED / the BLUE alliance (the gamepad light shows it) |
 
 The screen then shows, for the route and alliance you chose: the route and **who tips the HIVE first** (`first tip: ...`), how long it should take and **how many points are ours** (the partner's tip is shown apart and never counted), the **words that say where to put the robot** (measured from the field walls to the robot's EDGES, see "Where to set the robot up"), what the **Limelight** says, how many ERRORs and WARNs the route checker found (the first few are listed), and the values still marked ADD that nobody has measured. Put the robot where it says and press PLAY.
 
-**When the robot refuses to start.** The last line says `REFUSED, WILL NOT START` and why, and after PLAY the robot stays still and shows the reason:
+**When the robot refuses to start.** The **first line** of the screen says `>>> REFUSED, WILL NOT START` and why (a runnable route says `>>> READY` there), and after PLAY the robot stays still and shows the reason:
 
-* the route has an **ERROR** from the route checker (it breaks a rule or cannot work), or
-* the route **waits for the HIVE to tip** (a `waitForTip`) and the Limelight is not working: the robot could never see the tip. The message says what is wrong with the camera (cable, power, the name in the robot configuration, the pipeline). A route with only later volleys that depend on its own tip gets a WARNING instead.
+* the route has an **ERROR** from the route checker (it breaks a rule or cannot work),
+* the route **waits for the HIVE to tip** (a `waitForTip`) and the Limelight is not working: the robot could never see the tip. The message says what is wrong with the camera (cable, power, the name in the robot configuration, the pipeline). A route with only later volleys that depend on its own tip gets a WARNING instead, or
+* **odometry failed** (Pedro or the Pinpoint did not start at INIT). Then **every** route is refused, and the first line says `EVERY route is refused because odometry failed (reason)`, with the fix: the Pinpoint must be named `pinpoint` in the Robot Configuration and its I2C cable and port must be good; restart the robot app and use the Manual TeleOp meanwhile. The lines below it only show the route you picked; it cannot run.
 
 At the moment `red_b1`, `red_c1` and `red_leave_park` are refused (their start is through the wall, see "What the validator says about today's autos"), and so is any route whose FLOWER pick-up has an ERROR. The other 19 routes of the catalog can run.
 
@@ -917,7 +917,7 @@ At the moment `red_b1`, `red_c1` and `red_leave_park` are refused (their start i
 |---|---|
 | START | sets its odometry to the start pose (the robot must really stand there) |
 | DRIVE | turns on the spot to the heading the leg starts with (when that turn is more than `Run.PRE_TURN_MIN_DEG`: that is the turn the checker swept against the walls), then follows the leg: the same line or curve and the same heading rule the checker used, as one Pedro path |
-| SHOOT | moves to the step's pose (if it has one), then fires exactly as when a driver holds the shoot button in TeleOp (`AutoShootController`: pose, camera-confirmed cell, range, aim, flywheel speed) |
+| SHOOT | moves to the step's pose (if it has one), then fires exactly as when a driver holds the shoot button in TeleOp (`AutoShootController`: pose, camera-confirmed cell, range, aim, flywheel speed). The **first volley** of a route (the start cell is UP) needs no camera proof: if the camera works but sees no tags at all, the robot waits 1 s (`AutoShoot.HIVE_UNSEEN_FLIP_SEC`), then shoots the start cell as it would with no camera (the screen says `camera sees no tags: start cell assumed up`). If the camera shows any of our tags, the normal rules apply. Later volleys still need the camera. AUTO **never guesses the other cell**: any other blind case ends the volley with the problem line `the shooting sequence stopped: HIVE_NOT_VISIBLE (camera sees no tags)`, and the belief saved for TeleOp is not flipped. A volley that stops on a spin-up timeout says which gate refusal kept the feeder off: `SPINUP_TIMEOUT (gate: REASON)`. The route log says `the camera saw the HIVE tip` only for a tip the camera confirmed; otherwise it says the robot changed its mind about which cell is up (the camera did not confirm it). |
 | INTAKE GARDEN / FLOOR | drives to the pose and runs the intake and the corner servos for the dwell; stops when it holds 4 |
 | INTAKE FLOWER | lines up, drives straight in slowly, **wiggles** (the position is held, only the target heading alternates between "straight at the wall" and "turned toward the ball", one cycle per POLLEN) with the wheel the shared choice made, then backs straight out |
 | WAIT | stands still |
@@ -932,11 +932,11 @@ At the moment `red_b1`, `red_c1` and `red_leave_park` are refused (their start i
 * **A clock stops everything** at the end of AUTO (`Run.CLOCK_STOP_SEC`): the drive holds where it is, the flywheel goes to 0, the feeder and the intake switch off.
 * **The pose is saved** when the route is over and when the OpMode stops (`PoseStore`): BioBuzzRobot then starts from where the robot stands, with the same alliance and its belief about which HIVE cell is up.
 
-The screen during the run says which step, what the robot is doing in words, how many POLLEN it holds and how much AUTO is left. Every number the runner uses (tolerances, time-outs, the servo powers, the menu buttons) is in `BioBuzzConstants.Run`.
+The screen during the run says which step, what the robot is doing in words, how many POLLEN it holds and how much AUTO is left. Most numbers the runner uses (tolerances, time-outs, the servo powers, the menu buttons) are in `BioBuzzConstants.Run`. The shooting hand-over and the extra seconds on a move time-out are the `AutoShoot.APPROACH_*` values. The slow FLOWER speed is `Auto.FLOWER_APPROACH_SPEED_FRACTION`.
 
-**What nobody has run on the robot yet** (check these first on the day, in this order):
+**What nobody has run on the robot yet** (this belongs to step 62 of docs/START_HERE.md: run the first Safe-tier route first, then check these in this order):
 
-1. a plain DRIVE route (`wall_shoot_park`): does each leg end where the picture says, and does the turn on the spot at the start of a leg look right? If a leg stops short of its end the runner counts it as arrived after `Run.ARRIVE_LOOSE_STILL_SEC`;
+1. a plain DRIVE route (`wall_shoot_park`, no tier; `self_anchor_shoot_park` also works): does each leg end where the picture says, and does the turn on the spot at the start of a leg look right? If a leg stops short of its end the runner counts it as arrived after `Run.ARRIVE_LOOSE_STILL_SEC`;
 2. the speed of a slow leg (the straight approach to a FLOWER, `.speed(0.5)`): it is set with Pedro's `maxPathSpeed` for that one path, in inches per second (`Auto.CRUISE_SPEED_IN_PER_SEC` times the fraction). If the robot does not slow down, that setting does not mean what we think;
 3. the corner servo powers (`Run.INTAKE_LEFT_SERVO_POWER`, `Run.INTAKE_RIGHT_SERVO_POWER`): they are the powers the left trigger gives the two corner servos in the TeleOps, check that the wheels pull POLLEN in;
 4. the partner route with the partner: watch the first time the camera confirms the tip, and read the numbers on the screen.

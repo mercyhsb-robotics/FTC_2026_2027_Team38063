@@ -15,6 +15,7 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.RouteValidator;
+import org.firstinspires.ftc.teamcode.autoshoot.routes.SelfTipRoutes;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.StartPlacement;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.Step;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.StepKind;
@@ -90,6 +91,9 @@ public final class RoutePicker {
         }
     }
 
+    /** Routes to open on, best first: the first runs of START_HERE step 60 (the robot never moves, then a step off, then a park). */
+    static final String[] FIRST_RUN_IDS = {SelfTipRoutes.SHOOT_ONLY, SelfTipRoutes.SHOOT_STEP_OFF, SelfTipRoutes.ANCHOR_SHOOT_PARK};
+
     private final List<AutoRoute> routes;
     private final Map<String, Choice> cache = new HashMap<String, Choice>();
     private int index;
@@ -106,6 +110,43 @@ public final class RoutePicker {
         }
         this.routes = Collections.unmodifiableList(new ArrayList<AutoRoute>(routes));
         this.alliance = initialAlliance;
+        this.index = firstRunnableIndex();
+    }
+
+    /**
+     * The route to open on: never one the picker refuses. Best first: the first runs of step 60 ({@link #FIRST_RUN_IDS}), then any Safe route
+     * without a camera wait, then any route without a camera wait, then any route without ERRORs, else 0 (all refused). A route counts only if
+     * it has no ERROR for RED and for BLUE, so the pick stays good when the alliance is toggled. The buttons still reach every route.
+     */
+    private int firstRunnableIndex() {
+        for (String id : FIRST_RUN_IDS) {
+            for (int i = 0; i < routes.size(); i++) {
+                if (routes.get(i).id().equals(id) && isRunnable(routes.get(i), false)) {
+                    return i;
+                }
+            }
+        }
+        for (int pass = 0; pass < 3; pass++) {
+            for (int i = 0; i < routes.size(); i++) {
+                AutoRoute r = routes.get(i);
+                boolean titleOk = pass > 0 || r.title().startsWith("Safe");
+                if (titleOk && isRunnable(r, pass < 2)) {
+                    return i;
+                }
+            }
+        }
+        return 0;
+    }
+
+    /** True if the RED route has no ERROR for either alliance; {@code noCameraWait} also rules out a route that waits for the tip. */
+    private boolean isRunnable(AutoRoute red, boolean noCameraWait) {
+        for (Alliance a : Alliance.values()) {
+            Choice c = choiceOf(red, a);
+            if (c.errors > 0 || (noCameraWait && c.waitsForTip)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     // ---- choosing ----------------------------------------------------------------------------------------------------
@@ -145,7 +186,10 @@ public final class RoutePicker {
 
     /** What is known about the chosen route and alliance (worked out once, then kept). */
     public Choice choice() {
-        AutoRoute red = routes.get(index);
+        return choiceOf(routes.get(index), alliance);
+    }
+
+    private Choice choiceOf(AutoRoute red, Alliance alliance) {
         String key = red.id() + "/" + alliance;
         Choice c = cache.get(key);
         if (c == null) {
@@ -193,11 +237,27 @@ public final class RoutePicker {
 
     // ---- the screen --------------------------------------------------------------------------------------------------
 
-    /** The lines of the INIT screen, top to bottom. {@code placeholders} lists constants still waiting for a measurement. */
+    /** The lines of the INIT screen when odometry works. See {@link #screen(VisionFrame.Status, List, String)}. */
     public List<String> screen(VisionFrame.Status camera, List<String> placeholders) {
+        return screen(camera, placeholders, null);
+    }
+
+    /**
+     * The lines of the INIT screen, top to bottom. {@code placeholders} lists constants still waiting for a measurement.
+     * @param odometryFailure null if Pedro and the Pinpoint started; otherwise why they did not. Then EVERY route is refused, whatever the route says.
+     */
+    public List<String> screen(VisionFrame.Status camera, List<String> placeholders, String odometryFailure) {
         Choice c = choice();
         Readiness ready = readiness(camera);
         List<String> out = new ArrayList<String>();
+        // The verdict goes first: the phone screen is short and this is the line the driver must see.
+        if (odometryFailure != null) {
+            out.add(">>> REFUSED, WILL NOT START: EVERY route is refused because odometry failed (" + odometryFailure + "). FIX: in the Robot Configuration the Pinpoint must be named \""
+                    + BioBuzzConstants.Hardware.PINPOINT + "\" and its I2C cable and port must be good; then restart the robot app. Meanwhile use the Manual TeleOp.");
+            out.add("(the lines below only show the route you picked; it cannot run)");
+        } else {
+            out.add(ready.canStart() ? ">>> READY: put the robot where it says, then press PLAY" : ">>> REFUSED, WILL NOT START: " + ready.refusal);
+        }
         out.add("AUTO ROUTE PICKER   " + BioBuzzConstants.Run.MENU_PREVIOUS_ROUTE_BUTTON + " / " + BioBuzzConstants.Run.MENU_NEXT_ROUTE_BUTTON
                 + " = route,  " + BioBuzzConstants.Run.MENU_RED_BUTTON + " = RED,  " + BioBuzzConstants.Run.MENU_BLUE_BUTTON + " = BLUE");
         out.add("ALLIANCE: " + alliance);
@@ -225,7 +285,7 @@ public final class RoutePicker {
             }
         }
         if (shown > BioBuzzConstants.Run.MENU_MAX_ISSUE_LINES) {
-            out.add("  ... and " + (shown - BioBuzzConstants.Run.MENU_MAX_ISSUE_LINES) + " more findings (see docs/autos)");
+            out.add("  ... and " + (shown - BioBuzzConstants.Run.MENU_MAX_ISSUE_LINES) + " more finding(s) (see docs/autos)");
         }
         if (!placeholders.isEmpty()) {
             int names = Math.min(placeholders.size(), BioBuzzConstants.Run.MENU_MAX_PLACEHOLDER_NAMES);
@@ -241,7 +301,6 @@ public final class RoutePicker {
         for (String w : ready.warnings) {
             out.add("WARNING: " + w);
         }
-        out.add(ready.canStart() ? ">>> READY: put the robot where it says, then press PLAY" : ">>> REFUSED, WILL NOT START: " + ready.refusal);
         return out;
     }
 }

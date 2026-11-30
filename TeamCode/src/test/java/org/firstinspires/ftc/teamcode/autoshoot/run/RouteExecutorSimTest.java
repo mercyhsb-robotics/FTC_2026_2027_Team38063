@@ -579,6 +579,30 @@ public class RouteExecutorSimTest {
     }
 
     @Test
+    public void aCameraThatWorksButSeesNoTagsStillLetsTheFirstVolleyGoAfterTheWaitAndNeverFlipsTheBelief() {
+        String[] ids = {org.firstinspires.ftc.teamcode.autoshoot.routes.SelfTipRoutes.SHOOT_ONLY,
+                org.firstinspires.ftc.teamcode.autoshoot.routes.SelfTipRoutes.ANCHOR_SHOOT_PARK};
+        for (String id : ids) {
+            for (Alliance a : Alliance.values()) {
+                AutoRoute r = RouteCatalog.byId(id).forAlliance(a);
+                RouteWorld w = worldFor(r);
+                w.dropoutRate = 1.0;                      // the camera is healthy (status OK) but never sees a tag
+                w.runUntilFinished(LIMIT + 1.0);
+                String what = name(r) + ", camera OK but blind";
+                assertTrue(what + ": finished", w.executor.finished());
+                assertEquals(what + ": no POLLEN into a cell that faces down", 0, w.shotsAtDownCell);
+                assertTrue(what + ": the first volley was fired: " + w.shotsFired + " " + w.executor.failures(), w.shotsFired >= 3);
+                assertTrue(what + ": it waited the unseen time before the first POLLEN: " + w.shotTimes.get(0),
+                        w.shotTimes.get(0) >= BioBuzzConstants.AutoShoot.HIVE_UNSEEN_FLIP_SEC);
+                assertEquals(what + ": the belief was never flipped", 0, w.executor.tracker().changeCount());
+                for (RouteExecutor.Event e : w.executor.events()) {
+                    assertFalse(what + ": a false claim in the log: " + e.text, e.text.contains("saw the HIVE tip") || e.text.contains("changed its mind"));
+                }
+            }
+        }
+    }
+
+    @Test
     public void aRunnerThatLosesTheOdometryStopsEverythingAndSaysWhy() {
         RouteExecutor ex = new RouteExecutor(RouteCatalog.byId(RouteCatalog.WALL_SHOOT_PARK).analyze());
         RouteExecutor.Inputs in = new RouteExecutor.Inputs();

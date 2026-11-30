@@ -488,11 +488,18 @@ public class BioBuzzRobot extends OpMode {
     @Override
     public void stop() {
         // null if init() failed, so check first.
-        if (intake != null) {
-            intake.stopIntake();
+        if (mechanisms != null) {
+            mechanisms.stop();            // flywheel brakes; feeder, roller and both corner servos off
+        } else {
+            if (intake != null) {
+                intake.stopIntake();
+            }
+            if (launcher != null) {
+                launcher.stop();
+            }
         }
-        if (launcher != null) {
-            launcher.stop();
+        if (legacyDrive != null) {
+            legacyDrive.drive(0.0, 0.0, 0.0);   // fallback drive: wheels off
         }
         if (vision != null) {
             vision.stop();

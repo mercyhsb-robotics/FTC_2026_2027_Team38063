@@ -89,6 +89,8 @@ public final class ConstantsCheck {
             r.warnings.add("Shooter.VOLLEY_MAX_SEC is shorter than FEED_SECONDS_PER_SHOT x MAX_SHOTS_PER_VOLLEY: a full"
                     + " volley may be cut short.");
         }
+        checkHopperEmptyTime(r, BioBuzzConstants.Shooter.EMPTY_AFTER_LAST_SHOT_SEC, BioBuzzConstants.Auto.TIME_PER_SHOT_SEC);
+        checkTrimVsShotTolerance(r, BioBuzzConstants.AutoShoot.VISION_HEADING_TRIM_MAX_DEG, BioBuzzConstants.AutoShoot.SHOT_HEADING_TOL_DEG);
         // Servo power is -1..1; anything larger is a typo.
         if (Math.abs(BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER) > 1.0 || Math.abs(BioBuzzConstants.Shooter.FEEDER_REVERSE_POWER) > 1.0) {
             r.errors.add("Shooter.FEEDER_*_POWER must be between -1 and 1.");
@@ -316,6 +318,22 @@ public final class ConstantsCheck {
         }
         if (marginIn < 0.0 || clearSec < 0.0) {
             r.errors.add("Auto.TIP_SPILL_MARGIN_IN (" + marginIn + ") and TIP_SPILL_CLEAR_SEC (" + clearSec + ") cannot be negative.");
+        }
+    }
+
+    /** The "hopper empty" wait must be longer than the time between two POLLEN, or a volley can end after 1 or 2 shots. */
+    static void checkHopperEmptyTime(Report r, double emptyAfterSec, double secondsPerShot) {
+        if (emptyAfterSec <= secondsPerShot) {
+            r.warnings.add("Shooter.EMPTY_AFTER_LAST_SHOT_SEC (" + emptyAfterSec + " s) is not longer than Auto.TIME_PER_SHOT_SEC (" + secondsPerShot
+                    + " s): the next POLLEN may not be seen in time, so a volley can end after only 1 or 2 shots.");
+        }
+    }
+
+    /** The camera heading trim must stay below the shot heading tolerance, or the gate (odometry only) can refuse forever. */
+    static void checkTrimVsShotTolerance(Report r, double trimMaxDeg, double shotTolDeg) {
+        if (trimMaxDeg >= shotTolDeg) {
+            r.warnings.add("AutoShoot.VISION_HEADING_TRIM_MAX_DEG (" + trimMaxDeg + " degrees) is not smaller than SHOT_HEADING_TOL_DEG (" + shotTolDeg
+                    + " degrees): if the camera and odometry disagree, the robot turns away and the shot gate says HEADING_ERROR forever.");
         }
     }
 
