@@ -40,7 +40,7 @@ public class UnjamControlsTest {
         for (Button b : new Button[]{indexer, shooter}) {
             assertNotEquals(b + " is also the shoot button", BioBuzzConstants.Controls.SHOOT_BUTTON, b);
             assertNotEquals(b + " is also the HIVE toggle button", BioBuzzConstants.Controls.TOGGLE_HIVE_BUTTON, b);
-            assertNotEquals(b + " is also the pose reset button", BioBuzzConstants.Controls.RESET_POSE_BUTTON, b);
+            assertNotEquals(b + " is also the heading zero button", BioBuzzConstants.Controls.HEADING_ZERO_BUTTON, b);
         }
     }
 

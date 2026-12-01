@@ -70,6 +70,18 @@ public final class ClusterAnalyzer {
         return views;
     }
 
+    /**
+     * Like {@link #analyze} but for the cells of BOTH alliances: the position fix can use any HIVE cell that is UP, red or blue,
+     * so odometry is corrected on both sides of the field whatever the alliance. Shooting still uses {@link #analyze} (own cells only).
+     */
+    public List<ClusterView> analyzeBothAlliances(double robotHeadingRad, List<TagObservation> tags) {
+        List<ClusterView> views = new ArrayList<ClusterView>();
+        for (Alliance a : Alliance.values()) {
+            views.addAll(analyze(a, robotHeadingRad, tags));
+        }
+        return views;
+    }
+
     /** Analyzes ONE cell: UP/DOWN first, then (only if UP) range, aim and implied position. */
     private ClusterView analyzeCell(CellSpec cell, double heading, List<TagObservation> group) {
         ClusterView.Orientation orientation = orientationOf(cell, group);

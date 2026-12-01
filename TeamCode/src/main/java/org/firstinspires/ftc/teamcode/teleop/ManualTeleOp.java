@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.mechanisms.mecanumdrive.MecanumDrive;
 
 /**
  * "Manual TeleOp": simple competition OpMode. The driver aims and shoots by hand (no odometry, camera or auto-shoot). Field-centric drive.
- * Left stick drives, right stick turns, right trigger = SHOOT, left trigger = INTAKE. All buttons: {@code BioBuzzConstants.Controls}.
+ * Left stick drives, right stick turns, right trigger = SHOOT, right bumper = INTAKE. All buttons: {@code BioBuzzConstants.Controls}.
  */
 @TeleOp(name = "Manual TeleOp", group = "0 Competition")
 public class ManualTeleOp extends OpMode {
@@ -281,7 +281,7 @@ public class ManualTeleOp extends OpMode {
 
     // Button names come from the settings, so the text stays right if a button is changed.
     private void showButtons() {
-        telemetry.addLine("RIGHT TRIGGER (hold) = SHOOT   LEFT TRIGGER (hold) = INTAKE   "
+        telemetry.addLine("RIGHT TRIGGER (hold) = SHOOT   RIGHT BUMPER (hold) = INTAKE   "
                 + RobotCheckText.button(BioBuzzConstants.Manual.SLOW_MODE_BUTTON) + " (hold) = slow drive");
         telemetry.addLine(RobotCheckText.button(BioBuzzConstants.Manual.SPEED_UP_BUTTON) + " / "
                 + RobotCheckText.button(BioBuzzConstants.Manual.SPEED_DOWN_BUTTON) + " = shoot speed faster / slower   "

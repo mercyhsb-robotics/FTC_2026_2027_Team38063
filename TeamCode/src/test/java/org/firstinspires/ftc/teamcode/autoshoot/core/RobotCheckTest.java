@@ -972,21 +972,21 @@ public class RobotCheckTest {
         Run r = new Run();
         r.toStep(StepId.FLYWHEEL);
         assertEquals("Step 6 of 10: Flywheel", r.last.title);
-        assertShows(r, "1200 ticks per second");
-        assertShows(r, "1108 to 1292 ticks per second");
+        assertShows(r, "1300 ticks per second");
+        assertShows(r, "1202 to 1398 ticks per second");
         r.wait(1.0);
         assertEquals(0.0, r.last.commands.flywheelTps, 1e-9);
         r.yes();
-        assertEquals(1200.0, r.last.commands.flywheelTps, 1e-9);
+        assertEquals(1300.0, r.last.commands.flywheelTps, 1e-9);
         r.in.flywheelTps = 600.0;
         r.wait(0.3);
         assertShows(r, "Speed now: 600 ticks per second.");
-        assertEquals(1200.0, r.last.commands.flywheelTps, 1e-9);
-        r.in.flywheelTps = 1190.0;
+        assertEquals(1300.0, r.last.commands.flywheelTps, 1e-9);
+        r.in.flywheelTps = 1290.0;
         r.wait(0.3);
         assertEquals(Verdict.PASS, r.verdict(StepId.FLYWHEEL));
         assertEquals(0.0, r.last.commands.flywheelTps, 1e-9);
-        assertShows(r, "The flywheel reached 1190 ticks per second");
+        assertShows(r, "The flywheel reached 1290 ticks per second");
     }
 
     /**

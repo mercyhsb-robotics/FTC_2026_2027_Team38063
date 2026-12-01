@@ -603,7 +603,7 @@ public final class AutoShootController {
             // Never settled perfectly (a mecanum drive rarely does): shoot anyway if close enough and aimed within tolerance, else give up.
             double aimErrDeg = Math.toDegrees(Math.abs(ShotGeometry.aimError(in.pose, cfg.launchForwardIn,
                     cfg.launchLeftIn, cell.originX, cell.originY)));
-            if (posErr <= cfg.shotRelaxedPosTol && aimErrDeg <= cfg.shotHeadingTolDeg) {
+            if (posErr <= cfg.shotRelaxedPosTol && aimErrDeg <= shotAimToleranceDeg()) {
                 startFeed(in);
             } else {
                 fail(Fault.ALIGN_TIMEOUT, in, out);
@@ -777,6 +777,15 @@ public final class AutoShootController {
         }
     }
 
+    /**
+     * Largest odometry aim error (deg) the gate accepts. The camera trim moves the hold heading on purpose (the camera sees where the
+     * cell really is, which can differ from odometry far from the start), so the odometry aim error may be that much larger and
+     * the shot is still aimed. The trim is capped (Vision.VISION_HEADING_TRIM_MAX_DEG), so this stays bounded.
+     */
+    private double shotAimToleranceDeg() {
+        return cfg.shotHeadingTolDeg + Math.toDegrees(Math.abs(headingTrimRad));
+    }
+
     /** The fail-closed gate: the first reason a ball may NOT be fed now, or NONE (most basic problem first). */
     private Refusal evaluateGate(Inputs in, boolean atSpeed) {
         if (!in.poseTrusted) {
@@ -805,7 +814,7 @@ public final class AutoShootController {
         // The shooter (the robot's back) must point at the aim point.
         double aimErr = Math.toDegrees(Math.abs(ShotGeometry.aimError(in.pose, cfg.launchForwardIn,
                 cfg.launchLeftIn, cell.originX, cell.originY)));
-        if (aimErr > cfg.shotHeadingTolDeg) {
+        if (aimErr > shotAimToleranceDeg()) {
             return Refusal.HEADING_ERROR;
         }
         if (!atSpeed) {

@@ -105,8 +105,8 @@ public final class ConstantsCheck {
         }
         for (Button unjam : new Button[]{indexerButton, shooterButton}) {
             if (unjam == BioBuzzConstants.Controls.SHOOT_BUTTON || unjam == BioBuzzConstants.Controls.TOGGLE_HIVE_BUTTON
-                    || unjam == BioBuzzConstants.Controls.RESET_POSE_BUTTON) {
-                r.errors.add("A jam-clearing button (" + unjam + ") is also used for shooting, the HIVE toggle or the pose reset.");
+                    || unjam == BioBuzzConstants.Controls.HEADING_ZERO_BUTTON) {
+                r.errors.add("A jam-clearing button (" + unjam + ") is also used for shooting, the HIVE toggle or the heading zero.");
             }
         }
 
@@ -213,8 +213,8 @@ public final class ConstantsCheck {
 
         // ---- controls
         Button[] buttons = {BioBuzzConstants.Controls.SHOOT_BUTTON, BioBuzzConstants.Controls.TOGGLE_HIVE_BUTTON,
-                BioBuzzConstants.Controls.RESET_POSE_BUTTON, BioBuzzConstants.Controls.ALLIANCE_RED_BUTTON,
-                BioBuzzConstants.Controls.ALLIANCE_BLUE_BUTTON};
+                BioBuzzConstants.Controls.HEADING_ZERO_BUTTON, BioBuzzConstants.Controls.ALLIANCE_RED_BUTTON,
+                BioBuzzConstants.Controls.ALLIANCE_BLUE_BUTTON, BioBuzzConstants.Controls.INTAKE_BUTTON};
         for (int i = 0; i < buttons.length; i++) {
             for (int j = i + 1; j < buttons.length; j++) {
                 if (buttons[i] == buttons[j]) {
@@ -223,12 +223,13 @@ public final class ConstantsCheck {
             }
         }
         java.util.List<Button> taken = new ArrayList<Button>(Arrays.asList(BioBuzzConstants.Controls.SHOOT_BUTTON,
-                BioBuzzConstants.Controls.TOGGLE_HIVE_BUTTON, BioBuzzConstants.Controls.RESET_POSE_BUTTON,
+                BioBuzzConstants.Controls.TOGGLE_HIVE_BUTTON, BioBuzzConstants.Controls.HEADING_ZERO_BUTTON,
                 BioBuzzConstants.Controls.ALLIANCE_RED_BUTTON, BioBuzzConstants.Controls.ALLIANCE_BLUE_BUTTON,
-                BioBuzzConstants.Controls.UNJAM_INDEXER_BUTTON, BioBuzzConstants.Controls.UNJAM_SHOOTER_BUTTON));
+                BioBuzzConstants.Controls.UNJAM_INDEXER_BUTTON, BioBuzzConstants.Controls.UNJAM_SHOOTER_BUTTON,
+                BioBuzzConstants.Controls.INTAKE_BUTTON));
         java.util.List<String> takenBy = new ArrayList<String>(Arrays.asList("Controls.SHOOT_BUTTON", "Controls.TOGGLE_HIVE_BUTTON",
-                "Controls.RESET_POSE_BUTTON", "Controls.ALLIANCE_RED_BUTTON", "Controls.ALLIANCE_BLUE_BUTTON", "Controls.UNJAM_INDEXER_BUTTON",
-                "Controls.UNJAM_SHOOTER_BUTTON"));
+                "Controls.HEADING_ZERO_BUTTON", "Controls.ALLIANCE_RED_BUTTON", "Controls.ALLIANCE_BLUE_BUTTON", "Controls.UNJAM_INDEXER_BUTTON",
+                "Controls.UNJAM_SHOOTER_BUTTON", "Controls.INTAKE_BUTTON"));
         for (Button fixed : BioBuzzConstants.Controls.FIXED_MANUAL_BUTTONS) {
             taken.add(fixed);
             takenBy.add("a fixed manual control in BioBuzzRobot (intake, launch or feeder)");
@@ -239,9 +240,9 @@ public final class ConstantsCheck {
                 BioBuzzConstants.Controls.REVERSE_FEELERS_BUTTON}, new String[]{"Controls.REVERSE_INTAKE_BUTTON", "Controls.REVERSE_FEELERS_BUTTON"});
         for (Button reverse : new Button[]{BioBuzzConstants.Controls.REVERSE_INTAKE_BUTTON, BioBuzzConstants.Controls.REVERSE_FEELERS_BUTTON}) {
             if (reverse == BioBuzzConstants.Controls.SHOOT_BUTTON || reverse == BioBuzzConstants.Controls.TOGGLE_HIVE_BUTTON
-                    || reverse == BioBuzzConstants.Controls.RESET_POSE_BUTTON || reverse == BioBuzzConstants.Controls.ALLIANCE_RED_BUTTON
+                    || reverse == BioBuzzConstants.Controls.HEADING_ZERO_BUTTON || reverse == BioBuzzConstants.Controls.ALLIANCE_RED_BUTTON
                     || reverse == BioBuzzConstants.Controls.ALLIANCE_BLUE_BUTTON) {
-                r.errors.add("An intake reverse button (" + reverse + ") is also used for auto-shooting, the HIVE toggle, the pose reset or the alliance choice.");
+                r.errors.add("An intake reverse button (" + reverse + ") is also used for auto-shooting, the HIVE toggle, the heading zero or the alliance choice.");
             }
         }
         checkParkSettings(r, BioBuzzConstants.Park.MIN_OVERLAP_IN, BioBuzzConstants.Auto.PARK_MIN_OVERLAP_IN, BioBuzzConstants.Park.ARRIVE_IN,

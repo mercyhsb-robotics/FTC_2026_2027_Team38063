@@ -11,6 +11,7 @@ import com.qualcomm.robotcore.hardware.Gamepad;
 
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Alliance;
+import org.firstinspires.ftc.teamcode.autoshoot.core.Angles;
 import org.firstinspires.ftc.teamcode.autoshoot.core.AutoShootController;
 import org.firstinspires.ftc.teamcode.autoshoot.core.CameraModel;
 import org.firstinspires.ftc.teamcode.autoshoot.core.ClusterAnalyzer;
@@ -21,7 +22,9 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.HiveTracker;
 import org.firstinspires.ftc.teamcode.autoshoot.core.ParkAssist;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Pose2;
 import org.firstinspires.ftc.teamcode.autoshoot.core.PoseCorrector;
+import org.firstinspires.ftc.teamcode.autoshoot.core.FieldCentric;
 import org.firstinspires.ftc.teamcode.autoshoot.core.PoseStore;
+import org.firstinspires.ftc.teamcode.autoshoot.core.RobotCheckText;
 import org.firstinspires.ftc.teamcode.autoshoot.core.ScoringPlanner;
 import org.firstinspires.ftc.teamcode.autoshoot.core.ShotTable;
 import org.firstinspires.ftc.teamcode.autoshoot.core.VisionFrame;
@@ -92,10 +95,12 @@ public class BioBuzzRobot extends OpMode {
     private String poseSource = "";
     // Toggle button on the previous loop (to catch a new press).
     private boolean prevToggle;
-    // nowSec time (s) when the pose reset button was first held; NaN = not held.
-    private double resetHeldSinceSec = Double.NaN;
-    // True once the reset has fired for this hold.
-    private boolean resetLatched;
+    // True = the sticks mean field directions (needs the odometry pose); Y switches it. prevFieldToggle catches a new Y press.
+    private boolean fieldCentric = BioBuzzConstants.Controls.FIELD_CENTRIC_START;
+    private boolean prevFieldToggle;
+    // nowSec time (s) when the heading-zero button was first held; NaN = not held. zeroLatched = it already fired for this hold.
+    private double zeroHeldSinceSec = Double.NaN;
+    private boolean zeroLatched;
     // Auto-shoot state on the previous loop (to catch the shoot button release).
     private AutoShootController.State prevState = AutoShootController.State.IDLE;
     // True while a jam-clearing button is held (shown on screen).
@@ -189,7 +194,9 @@ public class BioBuzzRobot extends OpMode {
                 + (vision.pipelineSelected() ? "" : "  (waiting for the camera to accept pipeline 0)") : ""));
         PoseStore.Snapshot snap = PoseStore.load(System.nanoTime(), BioBuzzConstants.Controls.POSE_CARRYOVER_MAX_AGE_SEC);
         telemetry.addData("Start pose", snap != null && snap.alliance == alliance
-                ? "carried over from the previous OpMode" : "default: center of tile C1, front against the audience wall");
+                ? String.format(java.util.Locale.US, "CARRIED OVER from the Auto Route Picker: x %.1f in, y %.1f in, heading %.0f deg (not the start place!)",
+                        snap.pose.x, snap.pose.y, Math.toDegrees(snap.pose.heading))
+                : "default: center of tile C1, front against the audience wall");
     }
 
     /** PLAY: starts the clock, builds the alliance-dependent logic and sets the start pose. */
@@ -262,13 +269,15 @@ public class BioBuzzRobot extends OpMode {
                 : Collections.<ClusterView>emptyList();
         if (pose != null) {
             tracker.update(now, frame, views, HiveTracker.sideOf(pose, field));
-            pose = correctDrift(now, pose, frame, views);
+            // The position fix may use an UP cell of either HIVE (red or blue), so it works on both sides of the field.
+            pose = correctDrift(now, pose, frame, analyzer.analyzeBothAlliances(pose.heading, frame.tags));
         }
         lastFrame = frame;
         lastViews = views;
 
         // 2. Driver inputs.
         double[] sticks = readSticks();
+        applyFieldCentric(sticks, pose, now);
         boolean toggle = GamepadButtons.pressed(gamepad1, BioBuzzConstants.Controls.TOGGLE_HIVE_BUTTON);
         // Act on the press itself (rising edge), not while held.
         if (toggle && !prevToggle) {
@@ -279,7 +288,6 @@ public class BioBuzzRobot extends OpMode {
         // A jam button (either gamepad) cancels auto-shoot, as if shoot was released, so the driver can clear a jam.
         boolean unjamRequested = ManualMechanisms.jamButtonHeld(gamepad1, gamepad2);
         boolean shootHeld = GamepadButtons.pressed(gamepad1, BioBuzzConstants.Controls.SHOOT_BUTTON) && !unjamRequested;
-        handlePoseReset(now);
 
         // 3. Decide. Without Pedro there is no pose, so no auto-shoot and out stays null.
         AutoShootController.Outputs out = null;
@@ -385,9 +393,11 @@ public class BioBuzzRobot extends OpMode {
         double db = BioBuzzConstants.Controls.STICK_DEADBAND;
         // Deadband: tiny stick values count as zero; the rest is stretched back to 0..1 so there is no jump.
         double scale = mag < db ? 0.0 : (mag - db) / (1.0 - db) / mag;
-        double fwd = ly * scale * BioBuzzConstants.Controls.MANUAL_FORWARD_SIGN * BioBuzzConstants.Controls.MANUAL_DRIVE_SCALE;
-        double str = lx * scale * BioBuzzConstants.Controls.MANUAL_STRAFE_SIGN * BioBuzzConstants.Controls.MANUAL_DRIVE_SCALE;
-        double turn = Math.abs(rx) < db ? 0.0 : rx * BioBuzzConstants.Controls.MANUAL_TURN_SIGN * BioBuzzConstants.Controls.MANUAL_TURN_SCALE;
+        // Left bumper held = slow mode (left hand: stick + bumper), so the right hand can take POLLEN in at the same time.
+        double slow = GamepadButtons.pressed(gamepad1, BioBuzzConstants.Manual.SLOW_MODE_BUTTON) ? BioBuzzConstants.Manual.SLOW_MODE_SCALE : 1.0;
+        double fwd = ly * scale * BioBuzzConstants.Controls.MANUAL_FORWARD_SIGN * BioBuzzConstants.Controls.MANUAL_DRIVE_SCALE * slow;
+        double str = lx * scale * BioBuzzConstants.Controls.MANUAL_STRAFE_SIGN * BioBuzzConstants.Controls.MANUAL_DRIVE_SCALE * slow;
+        double turn = Math.abs(rx) < db ? 0.0 : rx * BioBuzzConstants.Controls.MANUAL_TURN_SIGN * BioBuzzConstants.Controls.MANUAL_TURN_SCALE * slow;
         return new double[]{fwd, str, turn, Math.min(1.0, mag)};
     }
 
@@ -398,26 +408,61 @@ public class BioBuzzRobot extends OpMode {
         unjamShooterNow = mechanisms.unjammingShooter();
     }
 
-    /** Holding the reset button (Controls.RESET_POSE_HOLD_SEC) sets the default start pose. Only when idle, once per hold. */
-    private void handlePoseReset(double now) {
-        boolean held = GamepadButtons.pressed(gamepad1, BioBuzzConstants.Controls.RESET_POSE_BUTTON);
-        boolean idle = (controller == null || controller.state() == AutoShootController.State.IDLE)
-                && (parkAssist == null || parkAssist.state() == ParkAssist.State.IDLE);
-        if (!held || !idle) {
-            resetHeldSinceSec = Double.NaN;
-            resetLatched = false;
+    /** True while auto-aim / auto-shoot or park assist is doing something (state not IDLE). */
+    private boolean autoActive() {
+        return (controller != null && controller.state() != AutoShootController.State.IDLE)
+                || (parkAssist != null && parkAssist.state() != ParkAssist.State.IDLE);
+    }
+
+    /** The field direction "away from the driver" in odometry radians (RED frame; BLUE is the RED field turned half a turn). */
+    private double awayFromDriverRad() {
+        return Angles.normalize(Math.toRadians(BioBuzzConstants.Controls.FIELD_CENTRIC_FORWARD_DEG)
+                + (alliance == Alliance.BLUE ? Math.PI : 0.0));
+    }
+
+    /**
+     * Field-centric drive: Y switches it on or off (one buzz = field-centric, two blips = robot-centric). When on, the stick
+     * push is turned by the robot's odometry heading so "up" always means the same field direction. Changes sticks[0] (forward)
+     * and sticks[1] (strafe, + = left) in place. Needs a trusted pose; without one the sticks stay robot-centric.
+     */
+    private void applyFieldCentric(double[] sticks, Pose2 pose, double now) {
+        boolean button = GamepadButtons.pressed(gamepad1, BioBuzzConstants.Controls.FIELD_CENTRIC_TOGGLE_BUTTON);
+        if (button && !prevFieldToggle) {
+            fieldCentric = !fieldCentric;
+            if (fieldCentric) {
+                gamepad1.rumble(BioBuzzConstants.Controls.RUMBLE_STARTED_MS);
+            } else {
+                gamepad1.rumbleBlips(BioBuzzConstants.Controls.RUMBLE_DONE_BLIPS);
+            }
+        }
+        prevFieldToggle = button;
+        // Hold the zero button with the robot's front facing away from you: that sets the odometry heading (only when not auto-shooting).
+        boolean idle = !autoActive();
+        if (pose != null && drive != null && idle && GamepadButtons.pressed(gamepad1, BioBuzzConstants.Controls.HEADING_ZERO_BUTTON)) {
+            if (Double.isNaN(zeroHeldSinceSec)) {
+                zeroHeldSinceSec = now;
+            }
+            if (!zeroLatched && now - zeroHeldSinceSec >= BioBuzzConstants.Manual.HEADING_RESET_HOLD_SEC) {
+                drive.setPose(new Pose2(pose.x, pose.y, awayFromDriverRad()));   // position kept; only the heading is set
+                zeroLatched = true;
+                gamepad1.rumbleBlips(BioBuzzConstants.Controls.RUMBLE_DONE_BLIPS);
+            }
+        } else {
+            zeroHeldSinceSec = Double.NaN;
+            zeroLatched = false;
+        }
+        // While auto-aim, auto-shoot or auto-park is active the sticks stay robot-centric (only a driver takeover or a fault uses
+        // them), so the field-centric heading and the Limelight can never skew the alignment. Field-centric returns when it ends.
+        if (!fieldCentric || pose == null || !poseTrusted || autoActive()) {
             return;
         }
-        if (Double.isNaN(resetHeldSinceSec)) {
-            resetHeldSinceSec = now;
-        }
-        if (!resetLatched && drive != null && now - resetHeldSinceSec >= BioBuzzConstants.Controls.RESET_POSE_HOLD_SEC) {
-            drive.setPose(defaultStartPose());
-            poseTrusted = true;
-            poseSource = "reset by the driver";
-            resetLatched = true;
-            gamepad1.rumbleBlips(BioBuzzConstants.Controls.RUMBLE_DONE_BLIPS);
-        }
+        // The direction "stick up" means, in field radians: the zeroed heading, else the field default (BLUE is the RED field
+        // turned half a turn).
+        double upRad = awayFromDriverRad();
+        // Robot heading measured from that direction; stick right = -strafe because strafe + is LEFT.
+        FieldCentric.Push push = FieldCentric.toRobotFrame(-sticks[1], sticks[0], pose.heading - upRad);
+        sticks[0] = push.forward;
+        sticks[1] = -push.right;
     }
 
     /** Turns the controller's cue into gamepad rumble (the driver may be watching the field). */
@@ -444,6 +489,14 @@ public class BioBuzzRobot extends OpMode {
     /** Shows the key numbers on the Driver Station (docs/START_HERE.md explains the Waiting / Stopped reasons). */
     private void report(AutoShootController.Outputs out, Pose2 pose) {
         telemetry.addData("Alliance", alliance + "   Drive: " + driveNote);
+        telemetry.addData("Sticks", fieldCentric && poseTrusted && autoActive()
+                ? "robot-centric while the robot aims, shoots or parks (field-centric returns when you let go)"
+                : fieldCentric && poseTrusted
+                ? "FIELD-CENTRIC, up = away from the audience wall (" + BioBuzzConstants.Controls.FIELD_CENTRIC_TOGGLE_BUTTON + " = robot-centric)"
+                : "robot-centric (" + BioBuzzConstants.Controls.FIELD_CENTRIC_TOGGLE_BUTTON + " = field-centric)");
+        telemetry.addLine("Heading wrong? Face the robot's FRONT away from you and hold "
+                + RobotCheckText.button(BioBuzzConstants.Controls.HEADING_ZERO_BUTTON) + " half a second.");
+        telemetry.addData("Camera pose fix", corrector.status());
         if (unjamIndexerNow || unjamShooterNow) {
             telemetry.addData("CLEARING A JAM", (unjamIndexerNow ? "indexer BACKWARD (slow)  " : "")
                     + (unjamShooterNow ? "shooter wheel BACKWARD (slow)" : ""));
@@ -505,10 +558,8 @@ public class BioBuzzRobot extends OpMode {
             vision.stop();
         }
         if (drive != null) {
-            // Save the end pose for the next OpMode. Skipped if STOP came before START (no tracker yet).
-            if (tracker != null) {
-                PoseStore.save(drive.pose(), alliance, tracker.upSide(), tracker.confirmed(), System.nanoTime());
-            }
+            // The end pose is NOT saved here: a run of this OpMode that starts from the pose the last one ended at would be
+            // wrong whenever someone picks the robot up and puts it back on the start place. Only the Auto Route Picker saves.
             drive.stop();
         }
     }

@@ -20,6 +20,8 @@ public final class PoseCorrector {
         public double maxStepIn;
         /** Sightings off from odometry by more than this (in) are ignored as wrong. */
         public double gateIn;
+        /** The same gate (in) until the first correction of the run, so the first sighting can fix a wrong start position. */
+        public double firstGateIn;
         /** Correct only while the robot moves slower than this (in/s)... */
         public double maxSpeedInS;
         /** ... and turns slower than this (deg/s). */
@@ -37,6 +39,7 @@ public final class PoseCorrector {
             c.gain = BioBuzzConstants.Vision.POSE_CORRECTION_GAIN;
             c.maxStepIn = BioBuzzConstants.Vision.POSE_CORRECTION_MAX_STEP_IN;
             c.gateIn = BioBuzzConstants.Vision.POSE_CORRECTION_GATE_IN;
+            c.firstGateIn = BioBuzzConstants.Vision.POSE_CORRECTION_FIRST_GATE_IN;
             c.maxSpeedInS = BioBuzzConstants.Vision.POSE_CORRECTION_MAX_SPEED_IN_S;
             c.maxOmegaDegS = BioBuzzConstants.Vision.POSE_CORRECTION_MAX_OMEGA_DEG_S;
             c.maxFrameAgeSec = BioBuzzConstants.Vision.POSE_CORRECTION_MAX_FRAME_AGE_SEC;
@@ -117,7 +120,8 @@ public final class PoseCorrector {
         double disagreement = Math.hypot(ex, ey);
         lastDisagreementIn = disagreement;
         // A big disagreement is more likely a bad reading or camera mount than drift: ignore it.
-        if (disagreement > cfg.gateIn) {
+        double gate = applied == 0 ? Math.max(cfg.gateIn, cfg.firstGateIn) : cfg.gateIn;
+        if (disagreement > gate) {
             rejectedTooFar++;
             lastReason = "ignored: camera disagrees by " + Math.round(disagreement) + " in";
             return null;

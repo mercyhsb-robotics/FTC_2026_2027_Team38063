@@ -28,11 +28,12 @@ public class ConstantsCheckParkTest {
     public ConstantsCheckParkTest() {
         add(BioBuzzConstants.Controls.SHOOT_BUTTON, "Controls.SHOOT_BUTTON");
         add(BioBuzzConstants.Controls.TOGGLE_HIVE_BUTTON, "Controls.TOGGLE_HIVE_BUTTON");
-        add(BioBuzzConstants.Controls.RESET_POSE_BUTTON, "Controls.RESET_POSE_BUTTON");
+        add(BioBuzzConstants.Controls.HEADING_ZERO_BUTTON, "Controls.HEADING_ZERO_BUTTON");
         add(BioBuzzConstants.Controls.ALLIANCE_RED_BUTTON, "Controls.ALLIANCE_RED_BUTTON");
         add(BioBuzzConstants.Controls.ALLIANCE_BLUE_BUTTON, "Controls.ALLIANCE_BLUE_BUTTON");
         add(BioBuzzConstants.Controls.UNJAM_INDEXER_BUTTON, "Controls.UNJAM_INDEXER_BUTTON");
         add(BioBuzzConstants.Controls.UNJAM_SHOOTER_BUTTON, "Controls.UNJAM_SHOOTER_BUTTON");
+        add(BioBuzzConstants.Controls.INTAKE_BUTTON, "Controls.INTAKE_BUTTON");
         for (Button fixed : BioBuzzConstants.Controls.FIXED_MANUAL_BUTTONS) {
             add(fixed, "a fixed manual control in BioBuzzRobot (" + fixed + ")");
         }
@@ -105,7 +106,7 @@ public class ConstantsCheckParkTest {
             file = new java.io.File("TeamCode/" + rel);
         }
         String src = new String(java.nio.file.Files.readAllBytes(file.toPath()), java.nio.charset.StandardCharsets.UTF_8);
-        for (String name : new String[]{"SHOOT_BUTTON", "TOGGLE_HIVE_BUTTON", "RESET_POSE_BUTTON", "ALLIANCE_RED_BUTTON", "ALLIANCE_BLUE_BUTTON",
+        for (String name : new String[]{"SHOOT_BUTTON", "TOGGLE_HIVE_BUTTON", "HEADING_ZERO_BUTTON", "ALLIANCE_RED_BUTTON", "ALLIANCE_BLUE_BUTTON",
                 "UNJAM_INDEXER_BUTTON", "UNJAM_SHOOTER_BUTTON", "FIXED_MANUAL_BUTTONS", "PARK_BUTTON"}) {
             assertTrue(name + " must be in the check", src.contains("Controls." + name));
         }

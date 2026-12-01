@@ -295,7 +295,7 @@ public class ScoringPlannerTest {
 
     /**
      * Situation: front against the audience wall, in line with the RED audience cell (the anchor shot).
-     * Expected: range = anchor row (39.0 in, 1300 ticks/s); planner moves under 2.5 in, range within 1.1 in of the wall one.
+     * Expected: range = anchor row (39.0 in, 1400 ticks/s); planner moves under 2.5 in, range within 1.1 in of the wall one.
      */
     @Test
     public void theRobotFrontAgainstTheWallInLineIsTheAnchorShot() {
@@ -304,7 +304,7 @@ public class ScoringPlannerTest {
         double range = ShotGeometry.rangeTo(wallShot, cfg.launchForwardIn, cfg.launchLeftIn, cell.originX, cell.originY);
         assertEquals(cell.originY - (cfg.robot.frontIn() - cfg.launchForwardIn), range, 0.01);        // 0.16 in sideways hardly changes it
         assertEquals("the model's range for the anchor spot is the anchor row", BioBuzzConstants.AutoShoot.PREFERRED_RANGE_IN, range, 0.05);
-        assertEquals(1300.0, table.velocityAt(BioBuzzConstants.AutoShoot.PREFERRED_RANGE_IN), EPS);
+        assertEquals(1400.0, table.velocityAt(BioBuzzConstants.AutoShoot.PREFERRED_RANGE_IN), EPS);
         // The robot middle is on the axis; the ball leaves 0.16 in to one side (a quarter of a degree at 39 in).
         assertEquals(Math.toDegrees(Math.atan2(Math.abs(cfg.launchLeftIn), range)), Math.abs(Math.toDegrees(ShotGeometry.azimuthOffAxis(wallShot, cfg.launchForwardIn, cfg.launchLeftIn, cell))), 1e-3);
         // From there the planner only settles a few inches.

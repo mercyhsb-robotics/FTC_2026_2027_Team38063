@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.mechanisms.launcher.Launcher;
 
 /**
  * Button rules for the shooter and intake, shared by both TeleOps. Call {@link #update} every loop; either gamepad can press.
- * Right trigger = shoot (let go = flywheel brakes), left trigger = intake; jam clearing beats both. Feeder waits for MANUAL_MIN_TPS.
+ * Right trigger = shoot (let go = flywheel brakes), right bumper = intake; jam clearing beats both. Feeder waits for MANUAL_MIN_TPS.
  */
 final class ManualMechanisms {
     private final Launcher launcher;
@@ -48,7 +48,8 @@ final class ManualMechanisms {
     void update(Gamepad driver, Gamepad operator, double shootTps) {
         double threshold = BioBuzzConstants.Controls.TRIGGER_THRESHOLD;
         boolean shootAsked = driver.right_trigger > threshold || (operator != null && operator.right_trigger > threshold);
-        boolean intakeAsked = driver.left_trigger > threshold || (operator != null && operator.left_trigger > threshold);
+        // Intake is a button (the right bumper) so the left hand can drive slowly (left stick + left bumper) at the same time.
+        boolean intakeAsked = held(driver, operator, BioBuzzConstants.Controls.INTAKE_BUTTON);
         // Priority rules (jam beats shoot beats intake) are in ManualRules, where they are unit-tested.
         ManualRules.Decision d = ManualRules.decide(shootAsked, intakeAsked,
                 held(driver, operator, BioBuzzConstants.Controls.UNJAM_INDEXER_BUTTON),

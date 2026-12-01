@@ -466,7 +466,7 @@ public final class BioBuzzConstants {
         }
 
         /** TUNE: flywheel speed for the manual launch button and the existing autonomous routines (ticks/s). */
-        public static int MANUAL_TARGET_TPS = 1200;
+        public static int MANUAL_TARGET_TPS = 1300;
         /** TUNE: the manual launch feeds only once the flywheel is faster than this (ticks/s). */
         public static int MANUAL_MIN_TPS = 950;
 
@@ -476,13 +476,13 @@ public final class BioBuzzConstants {
         /**
          * ADD: flywheel speed (ticks/s) by distance (in), BALL EXIT to aim point: {distance_in, velocity_tps}, sorted.
          * Measured on the robot 2026-11-30: 1300 scored at 30 in and 37 in straight at the HIVE, and at 43 in from 30 degrees to
-         * either side (the 43 in is the straight line to the cell).
+         * either side (the 43 in is the straight line to the cell). Raised by 100 the same day: later balls of a volley pulled low.
          * The 39.0 in anchor (front on the wall) is computed: re-measure the distance from the ball exit to the cell opening center with a tape.
          */
         public static double[][] SHOT_TABLE = {
-                {30.0, 1300.0},
-                {37.0, 1300.0},
-                {43.0, 1300.0}};
+                {30.0, 1400.0},
+                {37.0, 1400.0},
+                {43.0, 1400.0}};
 
         /** TUNE: Shooter Tuner speed steps (ticks/s): normal, then big (left bumper held). */
         public static double TUNER_SPEED_STEP_TPS = 10.0;
@@ -537,7 +537,7 @@ public final class BioBuzzConstants {
         /** TUNE: seconds the feeder may run per ball in TIMED/HYBRID mode. */
         public static double FEED_SECONDS_PER_SHOT = 0.9;
         /** TUNE: absolute limit for one whole volley in seconds, whatever the count says. */
-        public static double VOLLEY_MAX_SEC = 5.0;
+        public static double VOLLEY_MAX_SEC = 5.5;
         /** TUNE: if no new ball is seen for this long (s) while feeding, the hopper is empty. Keep above the time between balls; a volley of only 1-2 shots means too small. */
         public static double EMPTY_AFTER_LAST_SHOT_SEC = 1.8;
     }
@@ -795,26 +795,29 @@ public final class BioBuzzConstants {
 
         // ---- using the camera to correct odometry drift ---------------------------------
         /**
-         * VERIFY: let a sighting of the HIVE's AprilTags nudge the odometry position (not heading). Keep false until the diagnostic shows
-         * the implied position within about an inch of the real one, or a wrong camera mount pulls the position the wrong way.
+         * TUNE: let a sighting of the HIVE's AprilTags correct the odometry position (not the heading) whenever tags are in view.
+         * It uses odometry alone when no tags are seen. If the camera is mounted differently from Vision.CAMERA_*, the corrections pull
+         * the wrong way: watch "Camera pose fix" on the screen and the Limelight Diagnostic's "IMPLIED robot position" error.
          */
-        public static boolean POSE_CORRECTION_ENABLED = false;
+        public static boolean POSE_CORRECTION_ENABLED = true;
         /** TUNE: fraction of the disagreement corrected each time (0-1). Small is smooth and safe. */
-        public static double POSE_CORRECTION_GAIN = 0.35;
+        public static double POSE_CORRECTION_GAIN = 0.5;
         /** TUNE: largest single correction, in inches. */
-        public static double POSE_CORRECTION_MAX_STEP_IN = 3.0;
+        public static double POSE_CORRECTION_MAX_STEP_IN = 4.0;
         /** TUNE: a sighting that disagrees with odometry by more than this is assumed to be wrong and ignored, in inches. */
-        public static double POSE_CORRECTION_GATE_IN = 10.0;
+        public static double POSE_CORRECTION_GATE_IN = 12.0;
+        /** TUNE: before the first correction of a run the start position may be this far off (in), so the first sighting can fix it. */
+        public static double POSE_CORRECTION_FIRST_GATE_IN = 30.0;
         /** TUNE: only correct while the robot is slower than this, in inches per second (the image is a little old). */
-        public static double POSE_CORRECTION_MAX_SPEED_IN_S = 3.0;
+        public static double POSE_CORRECTION_MAX_SPEED_IN_S = 8.0;
         /** TUNE: ... and turning slower than this, in degrees per second. */
-        public static double POSE_CORRECTION_MAX_OMEGA_DEG_S = 20.0;
+        public static double POSE_CORRECTION_MAX_OMEGA_DEG_S = 40.0;
         /** TUNE: ... and the image is no older than this, in seconds. */
-        public static double POSE_CORRECTION_MAX_FRAME_AGE_SEC = 0.12;
+        public static double POSE_CORRECTION_MAX_FRAME_AGE_SEC = 0.15;
         /** TUNE: at least this many of the cluster's four tags must be seen. */
         public static int POSE_CORRECTION_MIN_TAGS = 2;
         /** TUNE: at least this long between two corrections, in seconds (writing the position costs an I2C transaction). */
-        public static double POSE_CORRECTION_MIN_INTERVAL_SEC = 0.25;
+        public static double POSE_CORRECTION_MIN_INTERVAL_SEC = 0.15;
     }
 
     // =========================================================================================
@@ -828,23 +831,40 @@ public final class BioBuzzConstants {
         public static Button SHOOT_BUTTON = Button.DPAD_UP;
         /** TUNE: press this if the HIVE tipped and the robot does not know: it flips which cell it believes is up. */
         public static Button TOGGLE_HIVE_BUTTON = Button.DPAD_DOWN;
-        /** TUNE: hold this to tell the robot it is standing exactly on the default start pose (resets odometry). */
-        public static Button RESET_POSE_BUTTON = Button.BACK;
-        /** TUNE: ... for this long, so it cannot be hit by accident (seconds). */
-        public static double RESET_POSE_HOLD_SEC = 0.6;
+        /** TUNE: BioBuzzRobot starts with field-centric drive (the sticks mean field directions, using the odometry heading). */
+        public static boolean FIELD_CENTRIC_START = true;
+        /** TUNE: press this to switch BioBuzzRobot between field-centric and robot-centric drive (the D-pad: a deliberate press). */
+        public static Button FIELD_CENTRIC_TOGGLE_BUTTON = Button.DPAD_RIGHT;
+        /**
+         * TUNE: field direction the stick pushes toward when held UP, in degrees (RED frame: 0 = +x, 90 = +y = away from the
+         * audience wall). BLUE turns it half a turn. Change it if your driver stands somewhere else.
+         */
+        public static double FIELD_CENTRIC_FORWARD_DEG = 90.0;
+        /**
+         * TUNE: hold this (Manual.HEADING_RESET_HOLD_SEC) with the robot's FRONT facing AWAY from you. The robot then knows its
+         * heading (odometry heading = FIELD_CENTRIC_FORWARD_DEG, turned half a turn for BLUE). It is the only thing a person sets:
+         * the position comes from odometry and is corrected by the Limelight whenever AprilTags are in view.
+         */
+        public static Button HEADING_ZERO_BUTTON = Button.BACK;
         /** TUNE: during INIT, press this to choose the RED alliance. */
         public static Button ALLIANCE_RED_BUTTON = Button.DPAD_LEFT;
         /** TUNE: during INIT, press this to choose the BLUE alliance. */
         public static Button ALLIANCE_BLUE_BUTTON = Button.DPAD_RIGHT;
         /** FIXED (safety): the jam-clearing reverse powers may never be set above this (0 to 1), so a typo cannot make them fast. */
         public static final double UNJAM_MAX_POWER = 0.5;
+        /**
+         * TUNE: HOLD to take POLLEN in (roller and both corner servos). On the RIGHT bumper so the left hand can drive slowly
+         * (left stick + left bumper) while the right hand turns and takes POLLEN in. Shooting (right trigger) and intake never
+         * run together, so they share the right hand.
+         */
+        public static Button INTAKE_BUTTON = Button.RIGHT_BUMPER;
         /** TUNE: HOLD to run the feeder slowly BACKWARD to free a jam (Shooter.FEEDER_REVERSE_POWER). Stops any shooting. */
-        public static Button UNJAM_INDEXER_BUTTON = Button.RIGHT_BUMPER;
+        public static Button UNJAM_INDEXER_BUTTON = Button.Y;
         /** TUNE: HOLD to run the flywheel BACKWARD to free a jam (Shooter.FLYWHEEL_UNJAM_POWER). Brakes on release; stops any shooting. */
         public static Button UNJAM_SHOOTER_BUTTON = Button.B;
-        /** TUNE: HOLD to run the intake ROLLER BACKWARD and push a POLLEN out (INTAKE_REVERSE_POWER). Beats the intake trigger. */
+        /** TUNE: HOLD to run the intake ROLLER BACKWARD and push a POLLEN out (INTAKE_REVERSE_POWER). Beats taking POLLEN in. */
         public static Button REVERSE_INTAKE_BUTTON = Button.A;
-        /** TUNE: HOLD to run BOTH corner servos ("feelers") BACKWARD (FEELER_REVERSE_POWER). Beats the intake trigger. */
+        /** TUNE: HOLD to run BOTH corner servos ("feelers") BACKWARD (FEELER_REVERSE_POWER). Beats taking POLLEN in. */
         public static Button REVERSE_FEELERS_BUTTON = Button.X;
         /** TUNE: power of the intake roller while REVERSE_INTAKE_BUTTON is held (0 to 1). */
         public static double INTAKE_REVERSE_POWER = 0.5;
@@ -852,10 +872,10 @@ public final class BioBuzzConstants {
         public static double FEELER_REVERSE_POWER = 0.5;
         /**
          * TUNE: HOLD to park: the robot drives into its own LOADING ZONE (PARK, 5 points) and holds. Needs a trusted pose
-         * (see {@link #RESET_POSE_BUTTON}). Shoot or jam buttons cancel it. Do not hold START with A or B (re-assigns the gamepad).
+         * (odometry and the Limelight give it automatically). Shoot or jam buttons cancel it. Do not hold START with A or B (re-assigns the gamepad).
          */
         public static Button PARK_BUTTON = Button.START;
-        /** FIXED: manual buttons that are not settings: none (shoot and intake triggers). ConstantsCheck uses it to refuse a clash. */
+        /** FIXED: manual buttons that are not settings: none (the shoot trigger). ConstantsCheck uses it to refuse a clash. */
         public static final Button[] FIXED_MANUAL_BUTTONS = {};
 
         /** TUNE: a trigger counts as pressed beyond this (0-1). */
@@ -893,7 +913,7 @@ public final class BioBuzzConstants {
     }
 
     // =========================================================================================
-    // MANUAL TELEOP (aim and shoot by hand): shoot = right trigger, intake = left trigger (fixed in code). Other buttons are here.
+    // MANUAL TELEOP (aim and shoot by hand): shoot = right trigger (fixed in code), intake = Controls.INTAKE_BUTTON (right bumper). Other buttons are here.
     // Jam-clearing buttons are in Controls; the normal shooting speed is Shooter.MANUAL_TARGET_TPS.
     // =========================================================================================
     public static final class Manual {
@@ -903,7 +923,7 @@ public final class BioBuzzConstants {
         /** TUNE: true = Manual TeleOp starts FIELD-CENTRIC (stick up = away from the driver, any heading); false = robot-centric. */
         public static boolean FIELD_CENTRIC_START = true;
         /** TUNE: press this to switch between field-centric and robot-centric drive (the screen says which, and the gamepad rumbles). */
-        public static Button DRIVE_MODE_BUTTON = Button.Y;
+        public static Button DRIVE_MODE_BUTTON = Button.DPAD_RIGHT;
         /** TUNE: HOLD while the robot faces away from the driver to zero the field-centric heading: at match start and after gyro drift. */
         public static Button HEADING_RESET_BUTTON = Button.BACK;
         /** TUNE: how long HEADING_RESET_BUTTON must be held, in seconds, so a brush of the button cannot turn the controls. */

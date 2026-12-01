@@ -144,18 +144,77 @@ public class PoseCorrectorTest {
         assertEquals(9.0, big.disagreementIn, 1e-6);
     }
 
+    /** What the virtual camera sees of the UP cell {@code c} (all four tags) from the true pose {@code at}; no noise. */
+    private List<TagObservation> observeUpCell(Pose2 at, CellSpec c) {
+        List<TagObservation> out = new ArrayList<TagObservation>();
+        for (int i = 0; i < 4; i++) {
+            double x = c.tagFieldX(i);
+            double f = at.forwardOf(x, c.tagRowY);
+            double l = at.leftOf(x, c.tagRowY);
+            double[] tt = camera.txTyOf(f, l, c.tagRowZ);
+            out.add(TagObservation.withPosition(c.baseTagId + i, tt[0], tt[1], 0.5,
+                    camera.azimuthOf(tt[0], tt[1]), f, l, c.tagRowZ));
+        }
+        return out;
+    }
+
     /**
-     * Situation: odometry 5 in beyond the gate (15 in with the 10 in gate).
+     * Situation: a RED robot on the BLUE side of the field (the far end, turned half a turn) sees only the BLUE HIVE's UP cell,
+     * and its odometry has drifted by (4, -3) in. The shooting views (own alliance) are empty, the position-fix views are not.
+     * Expected: the fix views hold the blue cell, and the corrector pulls the odometry back toward the truth: so the position is
+     * corrected on both sides of the field, whatever the alliance.
+     */
+    @Test
+    public void theBlueHivesUpCellCorrectsARedRobotToo() {
+        Pose2 blueTruth = Alliance.BLUE.fromRed(truth, field.size());
+        CellSpec blueCell = field.cell(Alliance.BLUE, Side.REAR);   // the half-turn image of the red audience cell
+        List<TagObservation> tags = observeUpCell(blueTruth, blueCell);
+        Pose2 odo = new Pose2(blueTruth.x + 4.0, blueTruth.y - 3.0, blueTruth.heading);
+        assertTrue("a RED shooter ignores the blue cell", analyzer.analyze(Alliance.RED, odo.heading, tags).isEmpty());
+        List<ClusterView> fixViews = analyzer.analyzeBothAlliances(odo.heading, tags);
+        assertEquals(1, fixViews.size());
+        assertEquals(ClusterView.Orientation.UP, fixViews.get(0).orientation);
+        PoseCorrector corrector = new PoseCorrector(config);
+        double before = Math.hypot(odo.x - blueTruth.x, odo.y - blueTruth.y);
+        double now = 1.0;
+        for (int i = 0; i < 25; i++) {
+            PoseCorrector.Correction c = corrector.update(now, odo, 0, 0, freshFrame(now), analyzer.analyzeBothAlliances(odo.heading, tags));
+            if (c != null) {
+                odo = new Pose2(odo.x + c.dx, odo.y + c.dy, odo.heading);
+            }
+            now += 0.3;
+        }
+        double after = Math.hypot(odo.x - blueTruth.x, odo.y - blueTruth.y);
+        assertTrue("error " + before + " -> " + after, after < 0.1 && after < before);
+    }
+
+    /**
+     * Situation: odometry 5 in beyond the largest gate (the first-sighting gate).
      * Expected: no correction; rejectedCount 1, appliedCount 0; the status says 'ignored'.
      */
     @Test
     public void aSightingThatDisagreesByMoreThanTheGateIsThrownAway() {
         PoseCorrector corrector = new PoseCorrector(config);
-        Pose2 odo = drifted(config.gateIn + 5.0, 0.0);
+        Pose2 odo = drifted(Math.max(config.gateIn, config.firstGateIn) + 5.0, 0.0);
         assertNull(corrector.update(1.0, odo, 0, 0, freshFrame(1.0), viewsFor(odo, true, ALL_FOUR)));
         assertEquals(0, corrector.appliedCount());
         assertEquals(1, corrector.rejectedCount());
         assertTrue(corrector.status(), corrector.status().contains("ignored"));
+    }
+
+    /**
+     * Situation: the start position is wrong by more than the normal gate but less than the first-sighting gate.
+     * Expected: the first sighting is corrected (a wrong start place is fixed); after that the normal gate applies.
+     */
+    @Test
+    public void theFirstSightingMayFixALargerStartError() {
+        PoseCorrector corrector = new PoseCorrector(config);
+        Pose2 far = drifted(config.gateIn + 5.0, 0.0);
+        assertNotNull(corrector.update(1.0, far, 0, 0, freshFrame(1.0), viewsFor(far, true, ALL_FOUR)));
+        assertEquals(1, corrector.appliedCount());
+        // Now the normal gate is back: the same error is ignored.
+        assertNull(corrector.update(2.0, far, 0, 0, freshFrame(2.0), viewsFor(far, true, ALL_FOUR)));
+        assertEquals(1, corrector.rejectedCount());
     }
 
     /**

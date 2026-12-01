@@ -19,11 +19,11 @@ order, tick each box, and read the "You should see" line after every step. If yo
 
 > **Event day only (automatic shooting is not ready): use "Manual TeleOp"** (TeleOp, group "0 Competition"). You aim and shoot by hand.
 > **Hold the right trigger to shoot:** the flywheel spins up and the feeder pushes POLLEN in as soon as the flywheel is fast enough, and when you let go the flywheel brakes to a stop at once.
-> **Hold the left trigger to take POLLEN in.** Hold the left bumper to drive slowly while you aim. Every mechanism has a hold-to-reverse button:
+> **Hold the right bumper to take POLLEN in.** Hold the left bumper to drive slowly while you aim. Every mechanism has a hold-to-reverse button:
 > right bumper (indexer), B (shooter wheel), A (intake roller), X (the two corner servos, the "feelers"). All the buttons are in the [Controller map](#controller-map).
 
-> **Which build is this?** This branch is `main` (the competition build, manual controls) **plus** field-centric drive (Y switches, hold View to zero the heading) and the Limelight fixes.
-> Neither is tested on the robot yet. On `main` the Manual TeleOp drives robot-centric and Y and View do nothing. Make any event-day change on `main`, not on this branch.
+> **Which build is this?** This branch is `main` (the competition build, manual controls) **plus** field-centric drive (D-pad right switches, hold View to set the heading) and the Limelight fixes.
+> Neither is tested on the robot yet. On `main` the Manual TeleOp drives robot-centric and D-pad right and View do nothing. Make any event-day change on `main`, not on this branch.
 >
 > **Event day, only these steps:** 2 (install), 3 (pair), 5 (check the OpMode lists) and 30 (drive the Manual TeleOp).
 > **Event day, skip:** the Pedro tuners (22 to 29), the Limelight (32 to 44), the shot table (45 to 51), auto-shoot (52 to 59) and autonomous (60 to 62).
@@ -316,13 +316,13 @@ Run them in this order: each one needs the one before it to be right.
   **You should see:** it ends within about 1 to 2 in of where it began.
 
 - [ ] **30. Drive the TeleOp.** Choose TeleOp, group "0 Competition", "Manual TeleOp", INIT, then PLAY. Stand behind the robot, with the robot facing **away from you**, and hold **View** for half a second (the gamepad blips twice). Drive with the sticks on the floor.
-  The Manual TeleOp starts in **field-centric** drive: stick up drives the robot away from you and stick right drives it to your right, even after the robot has turned. Press **Y** to switch to robot-centric drive and back.
+  The Manual TeleOp starts in **field-centric** drive: stick up drives the robot away from you and stick right drives it to your right, even after the robot has turned. Press **D-pad right** to switch to robot-centric drive and back.
   **You should see:** left stick forward = robot goes away from you, left stick right = robot goes to your right, right stick right = robot turns clockwise. Now turn the robot a quarter turn (right stick) and push the left stick forward again: it must **still go away from you**.
   **The heading test (do it once, before PLAY or after):** the screen has a line "Heading / pitch / roll (deg)". With the robot level on the floor, turn it by hand and check **all four**:
   a quarter turn **counter-clockwise** (to the left) reads about **+90**; a quarter turn **clockwise** reads about **-90**; a half turn reads about **180**; and **pitch and roll stay near 0** when the robot is level (tip the front up and the pitch changes; tip the left side up and the roll changes).
   Doing only the first turn is not enough: a wrong USB setting can read +90 there and still be wrong everywhere else. If the screen says **IMU FAILED**, the Control Hub's gyro did not start: field-centric drive is off and the robot drives robot-centric only; tell a mentor.
   You can also hold **View** before PLAY (robot facing away from you) to set "forward".
-  Until you do, the Driver Station shows `HEADING NOT ZEROED: face the robot away from you and hold View (Back) for 0.5 s` (in INIT and while driving). It goes away when the heading is zeroed or when you press Y for robot-centric drive. **Check that this line is gone before you drive field-centric.** If the gyro failed (IMU FAILED) the line does not show, because field-centric drive is off.
+  Until you do, the Driver Station shows `HEADING NOT ZEROED: face the robot away from you and hold View (Back) for 0.5 s` (in INIT and while driving). It goes away when the heading is zeroed or when you press D-pad right for robot-centric drive. **Check that this line is gone before you drive field-centric.** If the gyro failed (IMU FAILED) the line does not show, because field-centric drive is off.
   **If not:** if the heading changes the wrong way or when you tilt the robot, the Control Hub mounting settings are wrong. The team's hub stands on a short edge with the "Control Hub" text facing out to the robot's **left** and the motor / encoder ports on **top**. That is `Hardware.HUB_LOGO_FACING = LEFT` and `Hardware.HUB_USB_FACING = BACKWARD` (the USB ports are on the hub's top edge when the text is upright, so they point toward the back of the robot).
   If the heading test still fails, change one setting at a time, install the code (step 2) and run the four-turn heading test again. First try the other directions at right angles to the logo direction for `HUB_USB_FACING` (UP, DOWN, FORWARD). If +90 and -90 are swapped, or a half turn reads wrong, `HUB_LOGO_FACING` may be wrong too: try RIGHT, UP or DOWN for it (the USB value must stay at right angles to it, or the Robot Check reports an error). Ask a mentor if none pass. If the robot goes the wrong way in **robot-centric** mode, or twists or jerks instead of driving straight, one wheel direction is wrong in `MecanumDrive.configureMotors`. The Manual TeleOp uses the simple drive in `mechanisms/mecanumdrive/MecanumDrive.java` (no odometry).
   In BioBuzzRobot: it drives with Pedro, so flip `Controls.MANUAL_FORWARD_SIGN`, `MANUAL_STRAFE_SIGN` or `MANUAL_TURN_SIGN` between `1.0` and `-1.0`, one at a time. If a wheel is wrong, redo the Mecanum Tuner (step 23). These settings and the Pedro file do not change the Manual TeleOp.
@@ -437,7 +437,7 @@ A **pipeline** is one saved set of detection settings inside the Limelight. The 
 
 - [ ] **44. Tidy up.** The four camera numbers are the team's measurements, so they are already out of `PLACEHOLDERS`. If you changed one, keep its marker VERIFY. Run the code again (step 2).
   **After step 36b, run the Limelight Diagnostic once more** (steps 39 to 43): the picture's orientation changes what the camera sees, so check the frame, the three-move test and the implied position again.
-  The camera also corrects the robot's position when the Pinpoint drifts. That is **off** (`Vision.POSE_CORRECTION_ENABLED` is `false`) until you have checked the mount (step 59).
+  The camera also corrects the robot's position when the Pinpoint drifts, and fixes a wrong start position: that is **on** (`Vision.POSE_CORRECTION_ENABLED` is `true`) whenever the HIVE's AprilTags are in view, and odometry alone is used when none are. If the camera mount is wrong the corrections pull the wrong way, so check step 43 first and watch the "Camera pose fix" line (step 59).
 
 ### Limelight go / no-go (before the field test)
 
@@ -451,7 +451,7 @@ Tick each box. If one fails, use the step in brackets.
 - [ ] If the Frame line says `NO_RESULT` or `STALLED` at any time, look at the "Frame clock" line under it and write down what it says (step 39).
 - [ ] The three-move test passes (step 41), with `Vision.CAMERA_RESULTS_ROLLED_180` set as the test says.
 - [ ] The cell that is tipped up toward the robot says `UP` (step 42), and the implied position agrees with the stated pose within about 1 in (step 43).
-- [ ] `Vision.POSE_CORRECTION_ENABLED` is still `false` (the camera does not move the robot's position until step 59).
+- [ ] `Vision.POSE_CORRECTION_ENABLED` is `true` and the "Camera pose fix" line says `applied` while the HIVE tags are in view (step 59).
 - [ ] `AutoShoot.REQUIRE_HIVE_CONFIRMATION` is still `true` (the robot never shoots at a cell the camera has not seen UP).
 - [ ] You did not update the Limelight software before the field test. (If you did, upload the pipeline again: step 37.)
 - [ ] You wrote down the exposure you used: ____.
@@ -532,50 +532,53 @@ buttons too, so one person can drive while another shoots.
 
 | Control | What it does | Setting that changes it |
 |---|---|---|
-| Left stick | **Field-centric drive** (the default): stick up always drives the robot **away from you**, stick right always to **your right**, however the robot is turned. In robot-centric mode (press Y) the directions are the robot's own. | `Manual.FIELD_CENTRIC_START`; the simple drive in `MecanumDrive` |
+| Left stick | **Field-centric drive** (the default): stick up always drives the robot **away from you**, stick right always to **your right**, however the robot is turned. In robot-centric mode (press D-pad right) the directions are the robot's own. | `Manual.FIELD_CENTRIC_START`; the simple drive in `MecanumDrive` |
 | Right stick | Left and right: turn (right = clockwise). | the simple drive in `MecanumDrive` |
 | **Right trigger (RT)** | **Hold: SHOOT.** The flywheel spins up and the feeder pushes POLLEN in as soon as the flywheel is fast enough (about 80% of the shooting speed: 950 ticks per second at the normal 1200): both from this one button. **Let go and the flywheel brakes to a stop at once** and the feeder stops. | `Controls.TRIGGER_THRESHOLD`, `Shooter.MANUAL_TARGET_TPS` (1200), `Shooter.MANUAL_MIN_TPS` (950: keep it about 80 percent of the target), `Shooter.FLYWHEEL_BRAKE_ON_STOP` (true) |
-| **Left trigger (LT)** | **Hold: INTAKE.** The front roller and both corner servos (the "feelers") pull POLLEN in. It never runs while you shoot or clear a jam (the robot may hold at most 4 POLLEN). | `Controls.TRIGGER_THRESHOLD` |
+| **Right bumper (RB)** | **Hold: INTAKE.** The front roller and both corner servos (the "feelers") pull POLLEN in. It never runs while you shoot or clear a jam (the robot may hold at most 4 POLLEN). It is on the right hand so the left hand can drive slowly (left stick + LB) at the same time. | `Controls.INTAKE_BUTTON` |
 | Left bumper (LB) | **Hold: slow mode.** Driving and turning at about a third of the speed, for careful aiming. | `Manual.SLOW_MODE_BUTTON`, `Manual.SLOW_MODE_SCALE` |
 | D-pad up, D-pad down | **Press:** the shooting speed one step faster or slower (25 ticks per second each; 800 to 1600). The screen shows the speed. | `Manual.SPEED_UP_BUTTON`, `SPEED_DOWN_BUTTON`, `SPEED_STEP_TPS`, `SPEED_MIN_TPS`, `SPEED_MAX_TPS` |
 | D-pad left | **Press:** back to the normal shooting speed. | `Manual.SPEED_RESET_BUTTON` |
-| Y | **Press:** switch between field-centric and robot-centric drive. The screen says which one is on and the gamepad rumbles. | `Manual.DRIVE_MODE_BUTTON` |
+| D-pad right | **Press:** switch between field-centric and robot-centric drive. The screen says which one is on and the gamepad rumbles. | `Manual.DRIVE_MODE_BUTTON` |
 | View (Back) | **Hold half a second:** "the robot faces forward right now". It zeroes the heading that field-centric drive uses. Do it at the start of the match with the robot facing away from you, and again if the robot was turned by hand. | `Manual.HEADING_RESET_BUTTON`, `Manual.HEADING_RESET_HOLD_SEC` |
 
 **The reverse buttons.** Every mechanism has one. Hold it and that mechanism runs backward; let go and it stops. They work together in any combination.
 
 | Control | What runs backward | Setting that changes it |
 |---|---|---|
-| Right bumper (RB) | The **indexer** (the feeder), slowly. Frees a POLLEN stuck between the feeder and the flywheel. It stops any shooting. | `Controls.UNJAM_INDEXER_BUTTON`; `Shooter.FEEDER_REVERSE_POWER` |
+| Y | The **indexer** (the feeder), slowly. Frees a POLLEN stuck between the feeder and the flywheel. It stops any shooting. | `Controls.UNJAM_INDEXER_BUTTON`; `Shooter.FEEDER_REVERSE_POWER` |
 | B | The **shooter flywheel**, slowly. Frees a POLLEN stuck in the flywheel. When you let go it brakes. It stops any shooting. | `Controls.UNJAM_SHOOTER_BUTTON`; `Shooter.FLYWHEEL_UNJAM_POWER` |
-| A | The **intake roller**: pushes a POLLEN out of the front. Beats pulling in with the left trigger. | `Controls.REVERSE_INTAKE_BUTTON`; `Controls.INTAKE_REVERSE_POWER` (0.5) |
+| A | The **intake roller**: pushes a POLLEN out of the front. Beats taking POLLEN in. | `Controls.REVERSE_INTAKE_BUTTON`; `Controls.INTAKE_REVERSE_POWER` (0.5) |
 | X | **Both corner servos** (the "feelers"): push a POLLEN out. Hold A and X together to push everything out. | `Controls.REVERSE_FEELERS_BUTTON`; `Controls.FEELER_REVERSE_POWER` (0.5) |
 
 If you hold several buttons, the order of importance is: clearing a jam, then shooting, then taking POLLEN in. Pushing POLLEN out works at any time.
 The screen says what the robot is doing now (SHOOTING, INTAKE, CLEARING A JAM, REVERSING), the shooting speed and whether slow mode is on.
-Not used: the Xbox button, Menu, D-pad right, the stick buttons.
+Not used: the Xbox button, Menu, the left trigger, the stick buttons.
 
 ### TeleOp: "BioBuzzRobot" (automatic shooting and parking, for testing)
 
-The same shooter, intake and reverse buttons as the Manual TeleOp (right trigger = shoot, left trigger = intake, right bumper, B, A and X = reverse),
-plus the automatic features. Gamepad 2's shooter, intake and reverse buttons work here too. The right bumper or B on either gamepad cancels an auto-score.
+The same shooter, intake and reverse buttons as the Manual TeleOp (right trigger = shoot, right bumper = intake, Y, B, A and X = reverse; left bumper = slow mode),
+plus the automatic features. Gamepad 2's shooter, intake and reverse buttons work here too. Y or B on either gamepad cancels an auto-score.
 The D-pad is used by the automatic features here, so there is no shooting-speed trim: it shoots at `Shooter.MANUAL_TARGET_TPS`.
 It drives with Pedro and the Pinpoint, so run the Pedro tuners (steps 22 to 29) first.
 
 | Control | What it does | Setting that changes it |
 |---|---|---|
-| Left stick | Drive: forward and back, slide left and right (the directions are the robot's own). Pushing it hard (past 0.6 for 0.15 s) while the robot drives itself cancels the automatic drive. | `Controls.MANUAL_FORWARD_SIGN`, `MANUAL_STRAFE_SIGN`, `MANUAL_DRIVE_SCALE`, `STICK_DEADBAND`; `AutoShoot.DRIVER_OVERRIDE_STICK`, `DRIVER_OVERRIDE_SEC` |
+| Left stick | Drive: forward and back, slide left and right. **Field-centric by default:** stick up = away from the audience wall, however the robot is turned (while auto-aim, auto-shoot or park assist is working the sticks are robot-centric, and field-centric comes back the moment you let go) (it uses the odometry heading, so the start pose must be right). **Y** switches to robot-centric (the robot's own directions) and back. Pushing it hard (past 0.6 for 0.15 s) while the robot drives itself cancels the automatic drive. | `Controls.MANUAL_FORWARD_SIGN`, `MANUAL_STRAFE_SIGN`, `MANUAL_DRIVE_SCALE`, `STICK_DEADBAND`; `AutoShoot.DRIVER_OVERRIDE_STICK`, `DRIVER_OVERRIDE_SEC` |
 | Right stick | Left and right: turn (right = clockwise). | `Controls.MANUAL_TURN_SIGN`, `MANUAL_TURN_SCALE`, `STICK_DEADBAND` |
 | D-pad up | **Hold:** auto-score. The robot drives to the scoring spot, aims and shoots. Let go to stop and take over. | `Controls.SHOOT_BUTTON` |
 | D-pad down | **Press:** "the other cell is up". Flips which cell the robot thinks is UP. | `Controls.TOGGLE_HIVE_BUTTON` |
-| D-pad left, D-pad right | Before PLAY (INIT) only: choose the RED / BLUE alliance. After PLAY: not used. | `Controls.ALLIANCE_RED_BUTTON`, `Controls.ALLIANCE_BLUE_BUTTON` |
-| Right trigger (RT), left trigger (LT) | Hold: shoot by hand / take POLLEN in (see the Manual TeleOp above). | `Controls.TRIGGER_THRESHOLD` |
-| Right bumper (RB), B, A, X | Hold: indexer / shooter flywheel / intake roller / corner servos run backward (see the Manual TeleOp above). Right bumper and B (on gamepad 1 or gamepad 2) also cancel auto-score. | `Controls.UNJAM_INDEXER_BUTTON`, `UNJAM_SHOOTER_BUTTON`, `REVERSE_INTAKE_BUTTON`, `REVERSE_FEELERS_BUTTON` |
-| View (Back) | **Hold 0.6 s:** "the robot is on the default start pose". Resets its position. Works only when it is not auto-scoring. | `Controls.RESET_POSE_BUTTON`, `Controls.RESET_POSE_HOLD_SEC` |
+| D-pad left | Before PLAY (INIT) only: choose the RED alliance. After PLAY: not used. | `Controls.ALLIANCE_RED_BUTTON` |
+| D-pad right | Before PLAY (INIT): choose the BLUE alliance. **After PLAY: press to switch between field-centric and robot-centric drive** (one buzz = field-centric, two blips = robot-centric). | `Controls.ALLIANCE_BLUE_BUTTON`, `Controls.FIELD_CENTRIC_TOGGLE_BUTTON` |
+| Right trigger (RT) | Hold: shoot by hand (see the Manual TeleOp above). | `Controls.TRIGGER_THRESHOLD` |
+| Right bumper (RB) | Hold: take POLLEN in. | `Controls.INTAKE_BUTTON` |
+| Left bumper (LB) | **Hold: slow mode** (a third of the speed) for careful aiming. It is on the left hand, so you can drive slowly and take POLLEN in at the same time. | `Manual.SLOW_MODE_BUTTON`, `Manual.SLOW_MODE_SCALE` |
+| Y, B, A, X | Hold: indexer / shooter flywheel / intake roller / corner servos run backward (see the Manual TeleOp above). Y and B (on gamepad 1 or gamepad 2) also cancel auto-score. | `Controls.UNJAM_INDEXER_BUTTON`, `UNJAM_SHOOTER_BUTTON`, `REVERSE_INTAKE_BUTTON`, `REVERSE_FEELERS_BUTTON` |
+| View (Back) | **Hold half a second** with the robot's FRONT facing AWAY from you: it sets the robot's heading (the only thing a person sets). The position comes from odometry and is corrected by the Limelight whenever HIVE AprilTags are in view. Works only when it is not auto-scoring. | `Controls.HEADING_ZERO_BUTTON`, `Manual.HEADING_RESET_HOLD_SEC` |
 | Menu (Start) | **Hold:** park assist. The robot drives itself into your own LOADING ZONE by a safe road, stops there and holds. The screen says "Parked: release the button". Letting go, pushing the left stick hard, or holding the shoot or a jam button gives the sticks back at once. Do this at the end of the match for the 5 PARK points. It needs a trusted position (the start pose or the View reset). Do not press A or B while you hold Menu: on the Driver Station, Menu (Start) with A or B pairs the gamepad again. | `Controls.PARK_BUTTON` |
-| Xbox button, stick buttons (LS, RS), Y, LB | Not used. | none |
+| Xbox button, stick buttons (LS, RS), left trigger | Not used. | none |
 
-While the robot auto-scores, the right trigger, the left trigger, A and X do nothing (the intake and the corner servos are switched off), because it may hold at most 4 POLLEN. A jam button (right bumper or B, on gamepad 1 or gamepad 2) cancels the auto-score and then works as written.
+While the robot auto-scores, the right trigger, the right bumper, A and X do nothing (the intake and the corner servos are switched off), because it may hold at most 4 POLLEN. A jam button (right bumper or B, on gamepad 1 or gamepad 2) cancels the auto-score and then works as written.
 If you still hold D-pad up when you let go of a jam button, the auto-score can start again: let go of D-pad up first. The screen says **CLEARING A JAM** while you hold a jam button.
 
 ### "00 Robot Check"
@@ -652,10 +655,10 @@ The Menu button (park assist) is a TeleOp button: it is in the table of "BioBuzz
 - [ ] **58. Repeat for BLUE.** Choose BLUE at INIT with D-pad right. Start in tile D6, with the front against the wall opposite the audience wall.
   **You should see:** the same messages as in step 55.
 
-- [ ] **59. Try drift correction** (optional, last, **only after step 43 agreed within about 1 in at several spots on the field**). Set `Vision.POSE_CORRECTION_ENABLED` to `true` and run again.
-  Push the robot a few inches off its place while it faces the HIVE, and watch the "Drift correction" line.
+- [ ] **59. Check drift correction** (it is on by default; it only works if step 43 agreed within about 1 in at several spots on the field).
+  Push the robot a few inches off its place while it faces the HIVE, and watch the "Camera pose fix" line.
   **You should see:** `applied`, and the "Pose" settling back to the true spot within a second or two.
-  **If not:** if the pose jumps the wrong way, set it back to `false` and fix the camera numbers (step 43). "ignored: camera disagrees by N in" means the difference is bigger than `Vision.POSE_CORRECTION_GATE_IN` (10 in).
+  **If not:** if the pose jumps the wrong way, set `Vision.POSE_CORRECTION_ENABLED` to `false` and fix the camera numbers (step 43). "ignored: camera disagrees by N in" means the difference is bigger than `Vision.POSE_CORRECTION_GATE_IN` (12 in; 30 in before the first correction of a run). A big disagreement everywhere often means the heading is wrong: hold View with the front facing away from you.
   If the pose settles too slowly or too jumpily, change `Vision.POSE_CORRECTION_GAIN` (up = faster, down = smoother) or `POSE_CORRECTION_MAX_STEP_IN`.
 
 **Rule while you practise:** shoot only into the UP cell. The robot pauses when the tags disappear, but rule G417 is also the driver's job.

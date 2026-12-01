@@ -64,22 +64,22 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
   You should see: "Heading / pitch / roll (deg)" reads about **+90**, pitch and roll near 0. If not: hub mounting (step 30, "If not").
 - [ ] **2.2.4** Turn it **90 degrees right** of where it began, then a **half turn**.
   You should see: about **-90**, then about **180**. If not: same as 2.2.3.
-  > **STOP: heading wrong.** Press **Y** (screen says robot-centric). Drive robot-centric only. **Skip 2.8 and 2.9.**
+  > **STOP: heading wrong.** Press **D-pad right** (screen says robot-centric). Drive robot-centric only. **Skip 2.8 and 2.9.**
 - [ ] **2.2.5** Face the robot away again. Hold **View** 0.5 s. Left stick forward, then right. Turn a quarter turn with the right stick, left stick forward again.
   You should see: forward = away from you, right = to your right, and after the turn it **still goes away from you**. If not: step 30. A twist or jerk = a wheel direction is wrong (mentor).
-- [ ] **2.2.6** Press **Y**, drive a little, press **Y** again.
+- [ ] **2.2.6** Press **D-pad right**, drive a little, press **D-pad right** again.
   You should see: the "Drive" line says robot-centric, then FIELD-CENTRIC; the gamepad rumbles each time. If not: read the "Drive" line.
 
 ### 2.3 Intake, shoot, reverse (**"Manual TeleOp"**; robot on blocks, no POLLEN)
 
-- [ ] **2.3.1** Hold **LT**.
+- [ ] **2.3.1** Hold **RB** (intake is on the right bumper).
   You should see: "Now: INTAKE"; the roller and both corner servos pull inward. If not: Robot Check check 5.
 - [ ] **2.3.2** Hold **RT** for 3 s, then let go.
   You should see: "SHOOTING: wheel spinning up", then "SHOOTING (feeding)" above about 950 ticks/s; at let-go the flywheel **brakes to a stop at once**. If not: problem-table row "flywheel never gets to speed".
-- [ ] **2.3.3** Hold **RB**, then **B**, then **A**, then **X** (one at a time).
+- [ ] **2.3.3** Hold **Y**, then **B**, then **A**, then **X** (one at a time).
   You should see: indexer backward, shooter wheel backward (brakes at let-go), roller pushes out, corner servos push out. If not: tell a mentor which one.
 - [ ] **2.3.4** Press **D-pad up**, then **D-pad left**.
-  You should see: "Shoot speed" goes up 25 ticks/s, then back to 1200. If not: read the "Shoot speed" line.
+  You should see: "Shoot speed" goes up 25 ticks/s, then back to 1300. If not: read the "Shoot speed" line.
 
 ### 2.4 Pinpoint Live (motors stay off)
 
@@ -107,9 +107,9 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
 
 - [ ] **2.6.1** Robot on the start place (front on the audience wall, in line with the HIVE). Load **1** POLLEN. Nobody behind the robot.
 - [ ] **2.6.2** TeleOp, group "AutoShoot", **"Shooter Tuner"**. INIT, PLAY. Press **A**. Wait for `at speed: true`. Hold **B** to feed the POLLEN. Watch it. (Kinetic's **Shooter** page shows the same speed, range and rows.)
-  You should see: "Flywheel RUNNING"; the POLLEN goes through the middle of the cell at about 1200 ticks/s, probably a little high. If not: too high = **D-pad down** (10 ticks/s a press); step 46.
+  You should see: "Flywheel RUNNING"; the POLLEN goes through the middle of the cell at about 1300 to 1400 ticks/s. If not: too high = **D-pad down** (10 ticks/s a press); step 46.
 - [ ] **2.6.3** Find the **lowest** speed that scores. Press **Y** to record a row. Then tape the distance from the ball exit to the middle of the cell opening (step 19).
-  You should see: the tape near 39.0 in (within about 0.5 in) and a row like `{39.0, 1200},`. If not: the computed 39.0 was off. Use the tape range, keep the speed.
+  You should see: the tape near 39.0 in (within about 0.5 in) and a row like `{39.0, 1400},`. If not: the computed 39.0 was off. Use the tape range, keep the speed.
 - [ ] **2.6.4** Go to 2 or 3 other spots between 30 and 44 in range (to one side, at most 20 degrees; or closer). At each: set the range with **D-pad left/right**, find the lowest speed that scores, press **Y**.
   You should see: at least 3 rows. Write them down; put them in `Shooter.SHOT_TABLE` at the end of the day (steps 48 to 51). Note the "Last feed ... (dip x%)" line (step 49).
   A wrong 39.0 row: fix it **now** and rebuild (0.2, 0.3) before 2.8.
@@ -181,7 +181,7 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
 |---|---|
 | Build or install | Boxes 0.2, 0.3. Another USB cable. Ask a mentor. |
 | Robot Check FAIL | [Problem table](START_HERE.md#if-something-goes-wrong), then run it again (steps 7 to 10). |
-| Heading wrong | Press **Y**. Skip 2.8 and 2.9. Step 30 "If not". |
+| Heading wrong | Press **D-pad right**. Skip 2.8 and 2.9. Step 30 "If not". |
 | Wheels go the wrong way | Step 30. Problem-table rows on driving. |
 | Camera sees nothing | Problem-table rows on the camera. Steps 35 to 37 and 40. |
 | Camera says `DOWN` for the UP cell | Three-move test (step 41). Problem-table row "The camera says DOWN". |
