@@ -821,6 +821,69 @@ public final class BioBuzzConstants {
     }
 
     // =========================================================================================
+    // POSITIONING: where the robot is on the field (Pinpoint wheels + gyros + every HIVE AprilTag the Limelight sees)
+    // =========================================================================================
+    public static final class Positioning {
+        private Positioning() {
+        }
+
+        /** Which gyro turns the odometry heading: AUTO = the Pinpoint, switching to the hub IMU if the two disagree; or one of them only. */
+        public enum HeadingSource { AUTO, PINPOINT, HUB_IMU }
+
+        /** TUNE: which gyro the heading follows between camera fixes (see {@link HeadingSource}). */
+        public static HeadingSource HEADING_SOURCE = HeadingSource.AUTO;
+        /** TUNE: AUTO switches to the hub IMU when the Pinpoint and the IMU disagree by more than this (degrees) within IMU_WINDOW_SEC. */
+        public static double IMU_DISAGREE_DEG = 5.0;
+        /** TUNE: ... the window (seconds) over which the two gyros are compared. */
+        public static double IMU_WINDOW_SEC = 2.0;
+
+        /** TUNE: a start pose saved by the Auto Route Picker is offered to the TeleOp only if it is newer than this (seconds). */
+        public static double START_CARRYOVER_MAX_AGE_SEC = 30.0;
+        /** TUNE: seconds of odometry kept, so a camera image is matched to where the robot was when the image was taken. */
+        public static double HISTORY_SEC = 1.0;
+
+        /** TUNE: camera images are not used while the robot turns faster than this (degrees per second): motion blur. */
+        public static double CAMERA_MAX_OMEGA_DEG_S = 90.0;
+        /** TUNE: ... or drives faster than this (inches per second). */
+        public static double CAMERA_MAX_SPEED_IN_S = 40.0;
+        /** TUNE: at least this many tags of ONE cell are needed to measure the heading (the line through them). */
+        public static int MIN_TAGS_FOR_HEADING = 2;
+        /** TUNE: a cell's tags must fit the field map this well (RMS inches) or the sighting is thrown away. */
+        public static double TAG_FIT_MAX_RESIDUAL_IN = 2.0;
+        /** TUNE: a camera position more than this far outside the field (inches) is thrown away. */
+        public static double FIELD_MARGIN_IN = 6.0;
+        /** TUNE: tags farther than this from the camera (horizontal inches) are not used: their 3D position is too noisy. */
+        public static double MAX_TAG_RANGE_IN = 110.0;
+
+        /** TUNE: share of each camera heading taken (0-1). Small = smooth. */
+        public static double HEADING_FILTER_ALPHA = 0.2;
+        /** TUNE: a camera heading more than this far (degrees) from the estimate is an outlier ... */
+        public static double HEADING_OUTLIER_DEG = 12.0;
+        /** TUNE: ... unless this many images in a row agree on it: then the camera's heading is taken at once (a wrong start heading). */
+        public static int HEADING_OUTLIER_FRAMES = 5;
+        /** TUNE: share of each camera position taken (0-1). */
+        public static double POSITION_FILTER_ALPHA = 0.3;
+        /** TUNE: a camera position more than this far (inches) from the estimate is an outlier ... */
+        public static double POSITION_OUTLIER_IN = 10.0;
+        /** TUNE: ... unless this many images in a row agree on it: then the camera's position is taken at once. */
+        public static int POSITION_OUTLIER_FRAMES = 3;
+        /** TUNE: the FIRST camera fix (or one replacing a start pose) needs this many images in a row that agree ... */
+        public static int FIRST_LOCK_FRAMES = 3;
+        /** TUNE: ... within this many inches ... */
+        public static double FIRST_LOCK_AGREE_IN = 4.0;
+        /** TUNE: ... and this many degrees. */
+        public static double FIRST_LOCK_AGREE_DEG = 6.0;
+
+        /** TUNE: a driving route is rebuilt only if the odometry-to-field correction moved more than this (inches) since it was built ... */
+        public static double ROUTE_REBUILD_SHIFT_IN = 3.0;
+        /** TUNE: ... or turned more than this (degrees). Smaller moves are left to the final alignment. */
+        public static double ROUTE_REBUILD_SHIFT_DEG = 3.0;
+
+        /** TUNE: TeleOp auto-aim stands on the arc AutoShoot.PREFERRED_RANGE_IN from the UP cell's opening, within this angle (degrees) each side of its center line. */
+        public static double ARC_HALF_ANGLE_DEG = 30.0;
+    }
+
+    // =========================================================================================
     // CAMERA-FIRST AIM, MOVE AND TURN (the Limelight steers; the Pinpoint only fills the gaps when no tag is in view)
     // =========================================================================================
     public static final class CameraServo {

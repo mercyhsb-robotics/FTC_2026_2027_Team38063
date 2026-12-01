@@ -64,6 +64,11 @@ public final class AutoShootController {
         public CameraServo.Config servo;
         /** True = no field map and no start pose: the camera finds the cell, the Pinpoint carries the aim point through gaps. */
         public boolean cameraOnly;
+        /**
+         * TeleOp "fused" mode (default false). Field pose trusted: the planner picks the spot on the scoring arc (route around the HIVE if
+         * needed) and the camera steers whenever it sees the UP cell. Field pose not trusted: works like camera-only.
+         */
+        public boolean fused;
         /** The Pinpoint may carry the aim point this long (s) after the last camera frame. */
         public double gapMaxSec;
         /** The range to stand at (in) in camera-only mode, from ball exit to aim point. */
@@ -205,13 +210,16 @@ public final class AutoShootController {
         public double nowSec;
         /** True while the shoot button is held down. */
         public boolean shootHeld;
-        /** The robot's pose from odometry (field frame, see {@link Pose2}); null if there is no odometry. */
+        /**
+         * The robot's pose from odometry (field frame, see {@link Pose2}); null if there is no odometry.
+         * Fused mode: the field pose while {@link #poseTrusted}, else the plain odometry pose.
+         */
         public Pose2 pose;
         /** Translation speed, in/s. */
         public double speedInS;
         /** Turn rate, rad/s (absolute value is used). */
         public double omegaRadS;
-        /** True once odometry has a trustworthy starting pose. */
+        /** True once odometry has a trustworthy starting pose (fused mode: while the field pose is known). */
         public boolean poseTrusted;
         /** Measured flywheel speed, ticks/s. */
         public double flywheelTps;
@@ -304,6 +312,11 @@ public final class AutoShootController {
     private double latchY;
     private double latchSeenSec;
     private Pose2 lastPose;
+    // Fused mode: whether the pose was trusted when the current plan was made (a change = the pose is in another frame now), and the
+    // cell and time (s) of the camera's last fresh look at the UP cell (the camera can skip a loop between images).
+    private boolean plannedTrusted;
+    private CellSpec seenCell;
+    private double seenCellSec = Double.NEGATIVE_INFINITY;
     // Camera trims on the planned hold pose: heading (radians, counter-clockwise positive) and range (inches, positive = toward the HIVE).
     private double headingTrimRad;
     private double rangeTrimIn;
@@ -383,6 +396,9 @@ public final class AutoShootController {
         dt = Double.isNaN(lastNow) ? 0.0 : Math.max(0.0, Math.min(cfg.maxLoopDtSec, in.nowSec - lastNow));
         lastNow = in.nowSec;
         lastPose = in.pose;
+        if (cfg.fused) {
+            rememberCellSighting(in);
+        }
 
         // Rising edge = the loop where the button goes from up to down (a fresh press).
         boolean rising = in.shootHeld && !prevHeld;
@@ -414,8 +430,8 @@ public final class AutoShootController {
 
         // Safety checks for every active state.
         if (state != State.DONE && state != State.FAULT) {
-            // Without a trusted pose the robot is blind, so do not drive or shoot.
-            if ((!in.poseTrusted && !cfg.cameraOnly) || in.pose == null) {
+            // Without a trusted pose the robot is blind, so do not drive or shoot (fused mode then works like camera-only).
+            if ((!in.poseTrusted && !cfg.cameraOnly && !cfg.fused) || in.pose == null) {
                 fail(Fault.NO_POSE, in, out);
                 return finish(out, in);
             }
@@ -432,6 +448,12 @@ public final class AutoShootController {
                 overrideSince = Double.NaN;
             }
             trackCluster(in);
+            // Fused mode: the field pose was just found (or lost), so the pose is in another frame now: plan again from here.
+            if (cfg.fused && state != State.PLAN && in.poseTrusted != plannedTrusted) {
+                out.feederOn = false;
+                ready.reset();
+                enter(State.PLAN, in.nowSec);
+            }
         }
 
         switch (state) {
@@ -531,18 +553,19 @@ public final class AutoShootController {
     private void plan(Inputs in, Outputs out) {
         targetSide = tracker.upSide();
         cell = field.cell(alliance, targetSide);
-        if (cfg.cameraOnly) {
+        plannedTrusted = in.poseTrusted;
+        if (cfg.cameraOnly || (cfg.fused && !in.poseTrusted)) {
             // No field map, no start pose: go straight to the camera-first ALIGN. The wanted range is a constant.
-            solution = null;
-            headingTrimRad = 0.0;
-            rangeTrimIn = 0.0;
-            latchValid = false;
-            enter(State.ALIGN, in.nowSec);
-            align(in, out);
+            startCameraAlign(in, out);
             return;
         }
         solution = planner.solve(in.pose, cell);
         if (!solution.ok()) {
+            if (cfg.fused && cameraSawCellLately(in)) {
+                // No safe route from here, but the camera sees the cell: let it steer, as in camera-only mode.
+                startCameraAlign(in, out);
+                return;
+            }
             fail(Fault.NO_FEASIBLE_POSE, in, out);
             return;
         }
@@ -552,13 +575,50 @@ public final class AutoShootController {
         // Time allowed = route length / speed limit + a fixed allowance for starting and stopping.
         double dist = PathPlanner.length(in.pose.x, in.pose.y, solution.waypoints);
         approachTimeout = dist / cfg.approachTimeoutSpeed + cfg.approachTimeoutExtra;
-        if (arrivedNear(in)) {
+        // Fused mode: the camera sees the UP cell, so it steers at once (no route), exactly as without a field pose.
+        if (arrivedNear(in) || (cfg.fused && cameraSawCellLately(in))) {
             enter(State.ALIGN, in.nowSec);
             align(in, out);
         } else {
             enter(State.APPROACH, in.nowSec);
             approach(in, out);
         }
+    }
+
+    /** Camera-only start of ALIGN: no plan and no trims; the camera must find the cell (the Pinpoint carries it through gaps). */
+    private void startCameraAlign(Inputs in, Outputs out) {
+        solution = null;
+        headingTrimRad = 0.0;
+        rangeTrimIn = 0.0;
+        latchValid = false;
+        enter(State.ALIGN, in.nowSec);
+        align(in, out);
+    }
+
+    /** True when the camera-only rules apply: camera-only mode, or fused mode without a plan (no trusted field pose). */
+    private boolean camOnly() {
+        return cfg.cameraOnly || (cfg.fused && solution == null);
+    }
+
+    /** Fused mode, every loop (even IDLE): remembers when the camera last had a fresh view of the UP cell with a position. */
+    private void rememberCellSighting(Inputs in) {
+        if (!in.frame.usable() || in.frame.ageSec > cfg.servoMaxFrameAgeSec) {
+            return;
+        }
+        CellSpec up = field.cell(alliance, tracker.upSide());
+        for (ClusterView v : in.views) {
+            if (v.cell == up && v.orientation == ClusterView.Orientation.UP && v.hasGeometry) {
+                seenCell = up;
+                seenCellSec = in.nowSec;
+                return;
+            }
+        }
+    }
+
+    /** Fused mode: true if the camera may steer (aim and move) and saw the cell we aim at within servoMaxFrameAgeSec (s). */
+    private boolean cameraSawCellLately(Inputs in) {
+        return cfg.cameraServo && cfg.servoMove && cfg.servo != null && seenCell == cell
+                && in.nowSec - seenCellSec <= cfg.servoMaxFrameAgeSec;
     }
 
     /**
@@ -637,9 +697,9 @@ public final class AutoShootController {
         }
         // Camera first: while the camera sees the UP cell it steers (aim, move, turn); otherwise the Pinpoint carries on.
         ClusterView cam = servoView(in);
-        if (cam != null && solution != null) {
+        if (cam != null && solution != null && !cfg.fused) {
             // A planned pose exists (autonomous): the camera may only correct it a little. Past the leash, ignore the camera for this
-            // alignment and go back to the planned pose (a wrong camera must not walk the robot across the field).
+            // alignment and go back to the planned pose (a wrong camera must not walk the robot across the field). No leash in fused mode.
             double movedIn = in.pose.distanceTo(solution.pose);
             double turnedDeg = Math.toDegrees(Angles.distance(in.pose.heading, solution.pose.heading));
             if (movedIn > cfg.servoLeashMoveIn || turnedDeg > cfg.servoLeashTurnDeg) {
@@ -658,7 +718,7 @@ public final class AutoShootController {
             cameraAlign(in, out, cam.aimErrorRad, cam.rangeIn);
             return;
         }
-        if (cfg.cameraOnly) {
+        if (camOnly()) {
             // The camera lost the cell: the Pinpoint carries the aim point for a few seconds, then auto-aim gives up.
             if (latchValid && in.nowSec - latchSeenSec <= cfg.gapMaxSec) {
                 double[] a = latchAim(in);
@@ -667,9 +727,15 @@ public final class AutoShootController {
                 // Nothing seen yet: stand still for a moment and give the camera time to find the cell.
                 out.driveMode = DriveMode.ROBOT;
                 out.flywheelTargetTps = table.velocityAt(wantedRange());
+            } else if (cfg.fused && in.poseTrusted) {
+                plan(in, out);                      // fused: the field pose is known now, so plan from it
             } else {
-                fail(Fault.HIVE_NOT_VISIBLE, in, out);
+                // Fused mode without a field pose: the position is unknown, not just the cell.
+                fail(cfg.fused ? Fault.NO_POSE : Fault.HIVE_NOT_VISIBLE, in, out);
             }
+            return;
+        }
+        if (cfg.fused && fusedWithoutCamera(in, out)) {
             return;
         }
         if (cfg.servoMove && !Double.isNaN(lastServoSec) && alignHold == null) {
@@ -727,6 +793,41 @@ public final class AutoShootController {
                 fail(Fault.ALIGN_TIMEOUT, in, out);
             }
         }
+    }
+
+    /**
+     * Fused mode with a plan, and the camera does not steer this loop. Returns true if it set this loop's outputs; false = hold the
+     * planned pose (or alignHold) by the field pose. The camera saw the cell a moment ago but has not steered yet: wait for its next
+     * image. It was steering: the Pinpoint carries the aim point for gapMaxSec (s), as in camera-only mode; after that (where camera-only
+     * gives up) stay if aimed and at the range by the field pose, else plan again from here.
+     */
+    private boolean fusedWithoutCamera(Inputs in, Outputs out) {
+        if (Double.isNaN(lastServoSec)) {
+            if (!cameraSawCellLately(in)) {
+                return false;                       // no camera: drive by the field pose
+            }
+            out.driveMode = DriveMode.ROBOT;        // stand still until the next camera image
+            out.flywheelTargetTps = table.velocityAt(wantedRange());
+            return true;
+        }
+        if (alignHold != null) {
+            return false;                           // the camera was lost and we chose to stay here
+        }
+        if (latchValid && in.nowSec - latchSeenSec <= cfg.gapMaxSec) {
+            double[] a = latchAim(in);              // a camera gap: the Pinpoint carries the aim point
+            cameraAlign(in, out, a[0], a[1]);
+            return true;
+        }
+        // The camera is lost. Aimed and at the range by the field pose: stay here. Otherwise plan again from here.
+        double aimDeg = Math.toDegrees(Math.abs(ShotGeometry.aimError(in.pose, cfg.launchForwardIn, cfg.launchLeftIn,
+                cell.originX, cell.originY)));
+        double rangeErrIn = Math.abs(odometryRange(in) - wantedRange());
+        if (aimDeg <= cfg.shotHeadingTolDeg && rangeErrIn <= cfg.servoRangeToleranceOnTimeoutIn()) {
+            alignHold = in.pose;
+            return false;
+        }
+        plan(in, out);
+        return true;
     }
 
     /** The range to stand at: the planner's choice, or in camera-only mode the constant (kept inside the shot table). */
@@ -999,7 +1100,7 @@ public final class AutoShootController {
         if (cameraAims(in)) {
             return Math.toDegrees(Math.abs(upViewFor(in).aimErrorRad));
         }
-        if (cfg.cameraOnly) {
+        if (camOnly()) {
             // No field map: only the Pinpoint-carried aim point can say, and only for a few seconds after the last camera frame.
             return latchValid && in.nowSec - latchSeenSec <= cfg.gapMaxSec ? Math.toDegrees(Math.abs(latchAim(in)[0])) : Double.POSITIVE_INFINITY;
         }
@@ -1023,7 +1124,7 @@ public final class AutoShootController {
 
     /** The fail-closed gate: the first reason a ball may NOT be fed now, or NONE (most basic problem first). */
     private Refusal evaluateGate(Inputs in, boolean atSpeed) {
-        if (!in.poseTrusted && !cfg.cameraOnly) {
+        if (!in.poseTrusted && !camOnly()) {
             return Refusal.POSE_UNTRUSTED;
         }
         // G417: only launch into an UP cell. If a working camera has not confirmed which cell is up, refuse.
@@ -1100,7 +1201,8 @@ public final class AutoShootController {
         }
         // Standing at the pose, camera working, never saw this cell's tags, no confirmation: the HIVE may be tipped the other way.
         // After hiveUnseenFlipSec (s) flip the belief (at most maxUnseenFlips times per press) and re-plan; then give up.
-        boolean standing = state == State.ALIGN || state == State.FEED;
+        // Fused mode without a field pose is not "at the pose": not seeing the tags there says nothing about the HIVE.
+        boolean standing = (state == State.ALIGN || state == State.FEED) && !(cfg.fused && solution == null);
         if (standing && cfg.requireHiveConfirmation && in.frame.usable() && !everSawCluster && !tracker.confirmed() && !blindTrusted) {
             if (Double.isNaN(unseenSince)) {
                 unseenSince = in.nowSec;
@@ -1130,7 +1232,7 @@ public final class AutoShootController {
 
     /** Range from the ball exit to the aim point, inches, from odometry only. */
     private double odometryRange(Inputs in) {
-        if (cfg.cameraOnly) {
+        if (camOnly()) {
             return latchValid ? latchAim(in)[1] : cfg.wantedRangeIn;
         }
         return ShotGeometry.rangeTo(in.pose, cfg.launchForwardIn, cfg.launchLeftIn, cell.originX, cell.originY);
@@ -1209,11 +1311,14 @@ public final class AutoShootController {
 
     /**
      * The last fault with its detail, for the Driver Station and the route log: SPINUP_TIMEOUT names the gate refusal that kept the
-     * feeder off, HIVE_NOT_VISIBLE says the camera sees no tags. Just the fault name for the others.
+     * feeder off, HIVE_NOT_VISIBLE says the camera sees no tags, NO_POSE in fused mode says what to do. Just the fault name for the others.
      */
     public String faultText() {
         if (fault == Fault.SPINUP_TIMEOUT && lastRefusal != Refusal.NONE) {
             return fault + " (gate: " + lastRefusal + ")";
+        }
+        if (fault == Fault.NO_POSE && cfg.fused) {
+            return fault + " (position unknown: let the camera see HIVE tags)";
         }
         if (fault == Fault.HIVE_NOT_VISIBLE) {
             return fault + " (camera sees no tags)";
