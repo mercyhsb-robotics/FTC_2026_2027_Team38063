@@ -467,6 +467,40 @@ public class VisionLogicTest {
     }
 
     /**
+     * Situation: TeleOp (updateNoTipGuess): the UP cluster is seen steadily, then 3 s of healthy new frames with none of our tags (the
+     * camera turned away, or a robot in front of it); then new frames in which the AUDIENCE cell reads DOWN (a real tip, seen).
+     * Expected: no tip is guessed from the missing tags (still AUDIENCE, no event); the DOWN reading flips the belief to REAR.
+     */
+    @Test
+    public void teleOpNeverGuessesATipFromVanishedTagsButStillReadsTheCamera() {
+        CellSpec audience = field.cell(Alliance.RED, Side.AUDIENCE);
+        List<ClusterView> seen = Collections.singletonList(view(audience, ClusterView.Orientation.UP));
+        List<ClusterView> none = Collections.<ClusterView>emptyList();
+        HiveTracker t = tracker();
+        double now = 0;
+        for (int i = 0; i < 30; i++) {                 // 0.6 s of steady sighting
+            now = i * 0.02;
+            t.updateNoTipGuess(now, frame(now, true), seen);
+        }
+        assertTrue(t.confirmed());
+        for (int i = 0; i < 150; i++) {                // 3 s without our tags
+            now += 0.02;
+            assertEquals(HiveTracker.Event.NONE, t.updateNoTipGuess(now, frame(now, true), none));
+        }
+        assertEquals(Side.AUDIENCE, t.upSide());
+        assertTrue(t.confirmed());
+
+        List<ClusterView> down = Collections.singletonList(view(audience, ClusterView.Orientation.DOWN));
+        HiveTracker.Event last = HiveTracker.Event.NONE;
+        for (int i = 0; i < 20 && last == HiveTracker.Event.NONE; i++) {
+            now += 0.05;
+            last = t.updateNoTipGuess(now, frame(now, true), down);
+        }
+        assertEquals(HiveTracker.Event.CHANGED_BY_VISION, last);
+        assertEquals(Side.REAR, t.upSide());
+    }
+
+    /**
      * Situation: driver toggles belief (D-pad down); "cell never seen" flips it; driver forces AUDIENCE; sideOf gets y = 20 and y = 110.
      * Expected: REAR (CHANGED_BY_DRIVER, confirmed); then AUDIENCE, unconfirmed; forceUp keeps AUDIENCE; sideOf says AUDIENCE, then REAR.
      */

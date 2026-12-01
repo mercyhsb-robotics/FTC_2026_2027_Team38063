@@ -187,6 +187,15 @@ public final class HiveTracker {
         return Event.NONE;
     }
 
+    /**
+     * TeleOp: like {@link #update} but never guesses a tip from vanished tags. A camera the driver turned away, or one a robot drives
+     * in front of, is not a tip. The camera's UP / DOWN reading and the driver's button still change the belief.
+     */
+    public Event updateNoTipGuess(double nowSec, VisionFrame frame, List<ClusterView> views) {
+        // The side opposite the UP cell switches the vanished-tags guess off (see checkLost).
+        return update(nowSec, frame, views, upSide.opposite());
+    }
+
     /** For each new healthy frame with none of our tags: does this look like a HIVE tip? */
     private Event checkLost(double nowSec, Side robotSide) {
         // Counts only if we were seeing the tags and are on the believed-up side (a tip hides tags from the side we shot from).

@@ -19,6 +19,7 @@ import org.junit.Test;
  */
 public class TeleOpPositioningSimTest {
     private static final AutoShootController.State APPROACH = AutoShootController.State.APPROACH;
+    private static final AutoShootController.State ALIGN = AutoShootController.State.ALIGN;
     private static final AutoShootController.State DONE = AutoShootController.State.DONE;
     private static final AutoShootController.State FAULT = AutoShootController.State.FAULT;
     /** Final range must be this close (in) to the arc, from the TRUE pose. */
@@ -29,13 +30,15 @@ public class TeleOpPositioningSimTest {
         final ShootWorld s;
         final FieldPoseEstimator est = new FieldPoseEstimator(new FieldModel(), null, FieldPoseEstimator.Config.fromConstants());
         final OdomTargets targets = OdomTargets.fromConstants();
-        final TeleOpTipGate gate = new TeleOpTipGate();
         // The real odometry-to-field transform {tx, ty, theta}: what the Pinpoint's frame really is on the field.
         final double[] trueT;
         // The camera is pointed at nothing (no tags) while false.
         boolean cameraSees = true;
         int replans;
         String firstClip;
+        // Farthest (in) the real robot got from watchFrom since it was set (null = not watching).
+        Pose2 watchFrom;
+        double maxMoveIn;
         // The last odometry route the drive got, and the same route in the true field frame (kept while unchanged).
         private List<double[]> odomRoute;
         private List<double[]> trueRoute;
@@ -88,7 +91,7 @@ public class TeleOpPositioningSimTest {
                 targets.reset();
             }
             List<ClusterView> views = s.analyzer.analyze(s.alliance, heading, frame.tags);
-            s.tracker.update(s.t, frame, views, gate.side(s.tracker, s.field, fieldPose, s.controller.state(), frame, views));
+            s.tracker.updateNoTipGuess(s.t, frame, views);
             if (known && targets.routeShifted(est.correction())) {
                 s.controller.replan();
                 replans++;
@@ -114,6 +117,9 @@ public class TeleOpPositioningSimTest {
             s.applyDrive(real);
             s.applyFlywheelAndFeeder(out);
             checkObstacles();
+            if (watchFrom != null) {
+                maxMoveIn = Math.max(maxMoveIn, s.pose().distanceTo(watchFrom));
+            }
         }
 
         /** What the drive really does with an odometry command: the same targets in the true field frame. */
@@ -182,6 +188,14 @@ public class TeleOpPositioningSimTest {
                 if (untilEnd && (s.controller.state() == DONE || s.controller.state() == FAULT)) {
                     return;
                 }
+            }
+        }
+
+        /** Runs until auto-aim is in {@code state} (at most {@code maxSec} s). */
+        void runUntil(AutoShootController.State state, double maxSec) {
+            double end = s.t + maxSec;
+            while (s.t < end && s.controller.state() != state) {
+                step();
             }
         }
 
@@ -390,5 +404,40 @@ public class TeleOpPositioningSimTest {
         assertEquals(arc(r.s), r.trueRange(), RANGE_TOL_IN);
         assertTrue("ended " + r.s.pose().distanceTo(camOnly.pose()) + " in from camera-only",
                 r.s.pose().distanceTo(camOnly.pose()) < 1.5);
+    }
+
+    /**
+     * Situation: the camera finds the position; the driver holds D-pad up near the anchor, so the camera steers straight in. 0.3 s into
+     * ALIGN another robot drives between the camera and the HIVE: 0.7 s, or 1 s, of healthy images with no tags (nothing tipped).
+     * Then the tags are back.
+     * Expected: no tip is guessed (the belief stays on the UP cell), no route around the HIVE, the robot stays within 6 in of where the
+     * tags vanished (the Pinpoint carries the aim through the gap), DONE with 4 balls in the UP cell.
+     */
+    @Test
+    public void aBlockedCameraWhileAligningIsNotATip() {
+        for (double blockedSec : new double[]{0.7, 1.0}) {
+            Robot r = new Robot(Alliance.RED, seesTheCell(), new Pose2(0.0, 0.0, away(Alliance.RED)), null);
+            r.run(1.0, false);
+            assertTrue(r.est.poseKnown());
+            Side up = r.s.tracker.upSide();
+            r.s.held = true;
+            r.runUntil(ALIGN, 5.0);
+            assertEquals(ALIGN, r.s.controller.state());
+            r.run(0.3, true);
+            r.watchFrom = r.s.pose();
+            r.cameraSees = false;
+            r.run(blockedSec, true);
+            assertEquals(blockedSec + " s blocked: no tip guessed", up, r.s.tracker.upSide());
+            r.cameraSees = true;
+            r.run(20.0, true);
+            String name = blockedSec + " s blocked: " + r.s.last.message;
+            assertNull(name + " clipped: " + r.firstClip, r.firstClip);
+            assertEquals(name, up, r.s.tracker.upSide());
+            assertFalse(name + ": no route around the HIVE", r.s.visited.contains(APPROACH));
+            assertTrue(name + ": moved " + r.maxMoveIn + " in", r.maxMoveIn < 6.0);
+            assertEquals(name, DONE, r.s.controller.state());
+            assertEquals(name, 4, r.s.shotsIntoUpCell);
+            assertEquals(name, 0, r.s.badShots);
+        }
     }
 }

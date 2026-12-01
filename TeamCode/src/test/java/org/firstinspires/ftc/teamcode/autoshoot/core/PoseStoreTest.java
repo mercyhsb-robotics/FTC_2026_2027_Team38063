@@ -52,4 +52,28 @@ public class PoseStoreTest {
         PoseStore.clear();
         assertNull(PoseStore.load(1, 300.0));
     }
+
+    /**
+     * Situation: a snapshot saved at t = 100 s; a TeleOp starts from it (markStartUsed); later a new save; then clear().
+     * Expected: loadStart gives it before the TeleOp starts and null after (a restart must not start from it again), while load
+     * still gives it (the alliance carries over). The next save is offered again; clear() forgets the mark.
+     */
+    @Test
+    public void aStartPoseIsOfferedUntilATeleOpStartsFromIt() {
+        Pose2 p = Pose2.ofDegrees(60, 20, -90);
+        PoseStore.save(p, Alliance.RED, Side.AUDIENCE, true, 100 * SEC);
+        assertSame(p, PoseStore.loadStart(105 * SEC, 30.0).pose);
+        assertNull("too old", PoseStore.loadStart(140 * SEC, 30.0));
+        PoseStore.markStartUsed();
+        assertNull("used by a TeleOp", PoseStore.loadStart(106 * SEC, 30.0));
+        assertSame("the alliance still carries over", p, PoseStore.load(106 * SEC, 300.0).pose);
+
+        Pose2 q = Pose2.ofDegrees(30, 100, 0);
+        PoseStore.save(q, Alliance.BLUE, Side.REAR, false, 200 * SEC);
+        assertSame("a new save is offered again", q, PoseStore.loadStart(201 * SEC, 30.0).pose);
+        PoseStore.markStartUsed();
+        PoseStore.clear();
+        PoseStore.save(p, Alliance.RED, Side.AUDIENCE, true, 300 * SEC);
+        assertNotNull(PoseStore.loadStart(301 * SEC, 30.0));
+    }
 }

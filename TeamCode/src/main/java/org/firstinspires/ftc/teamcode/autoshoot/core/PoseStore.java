@@ -2,8 +2,8 @@ package org.firstinspires.ftc.teamcode.autoshoot.core;
 
 /**
  * Keeps the robot's pose, alliance and HIVE belief between OpModes in static fields (while the app runs). An old pose is never returned.
- * {@code BioBuzzRobot} saves in {@code stop()} and loads in {@code init()}, {@code init_loop()}, {@code start()}.
- * The Auto Route Picker also saves ({@code RouteExecutor.saveForTeleOp}); the old RedAlliance_* OpModes do not.
+ * The Auto Route Picker saves ({@code RouteExecutor.saveForTeleOp}); the old RedAlliance_* OpModes do not. {@code BioBuzzRobot} only
+ * loads: the alliance in {@code init()}, and the AUTO start pose ({@link StartChoice}) in {@code init()}, every INIT loop and {@code start()}.
  */
 public final class PoseStore {
 
@@ -29,6 +29,8 @@ public final class PoseStore {
     // The saved snapshot (null = nothing saved) and its System.nanoTime() reading.
     private static Snapshot saved;
     private static long savedAtNanos;
+    // True once a TeleOp has started since the save: the pose is then no longer offered as a start pose.
+    private static boolean startUsed;
 
     private PoseStore() {
     }
@@ -38,6 +40,7 @@ public final class PoseStore {
                                          long nowNanos) {
         saved = new Snapshot(pose, alliance, hiveUpSide, hiveConfirmed);
         savedAtNanos = nowNanos;
+        startUsed = false;
     }
 
     /** The saved snapshot if it is no older than {@code maxAgeSec} (s), otherwise null. */
@@ -50,8 +53,22 @@ public final class PoseStore {
         return ageSec >= 0.0 && ageSec <= maxAgeSec ? saved : null;
     }
 
+    /** Like {@link #load}, for a TeleOp START pose: also null once a TeleOp has started since the save ({@link #markStartUsed}). */
+    public static synchronized Snapshot loadStart(long nowNanos, double maxAgeSec) {
+        return startUsed ? null : load(nowNanos, maxAgeSec);
+    }
+
+    /**
+     * A TeleOp started: it may move the robot, so the saved pose is never offered as a start pose again (a restarted TeleOp would
+     * start from a held-over pose). The next {@link #save} offers a new one. {@link #load} (the alliance) is not affected.
+     */
+    public static synchronized void markStartUsed() {
+        startUsed = true;
+    }
+
     /** Forgets the saved snapshot (for tests). */
     public static synchronized void clear() {
         saved = null;
+        startUsed = false;
     }
 }

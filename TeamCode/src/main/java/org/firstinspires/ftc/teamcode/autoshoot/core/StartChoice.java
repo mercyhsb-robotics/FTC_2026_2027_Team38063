@@ -6,7 +6,7 @@ import java.util.Locale;
  * The TeleOp's optional start pose, picked at INIT. NONE = no start pose (the position is unknown until the camera sees HIVE tags);
  * AUTO = where the autonomous just ended (only when it saved a fresh pose for this alliance); START_PLACE = the default start place
  * (the robot must stand exactly there). Default: AUTO when there is one, else NONE. A start pose is only a first guess: the camera
- * replaces it. Pure Java: the OpMode passes the poses in.
+ * replaces it. Pure Java: the OpMode passes the poses in, or {@link #refresh} reads the autonomous' pose from {@link PoseStore}.
  */
 public final class StartChoice {
     /** The choices, in the order a button press steps through them. */
@@ -18,9 +18,12 @@ public final class StartChoice {
     // Field poses for the current alliance; autoPose is null when the autonomous left none.
     private Pose2 autoPose;
     private Pose2 startPlace;
+    // The autonomous' saved snapshot behind autoPose (its HIVE belief too); null when autoPose did not come from refresh().
+    private PoseStore.Snapshot autoSnap;
 
     /** Call every INIT loop with this alliance's poses ({@code autoPose} null = none). Keeps the choice valid and the default right. */
     public void update(Pose2 autoPose, Pose2 startPlace) {
+        this.autoSnap = null;
         this.autoPose = autoPose;
         this.startPlace = startPlace;
         if (!driverChose) {
@@ -28,6 +31,33 @@ public final class StartChoice {
         } else if (option == Option.AUTO && autoPose == null) {
             option = Option.NONE;          // the alliance changed: there is no autonomous pose for it
         }
+    }
+
+    /**
+     * Reads the autonomous' pose from {@link PoseStore} again and updates the choice. Call in init(), every INIT loop and at PLAY:
+     * a pose older than {@code maxAgeSec} (s), or one an earlier TeleOp run already started from, is a held-over pose, so AUTO goes
+     * away. {@code nowNanos} = {@code System.nanoTime()}; only a pose saved for {@code alliance} counts.
+     */
+    public void refresh(long nowNanos, double maxAgeSec, Alliance alliance, Pose2 startPlace) {
+        PoseStore.Snapshot s = PoseStore.loadStart(nowNanos, maxAgeSec);
+        PoseStore.Snapshot mine = s != null && s.alliance == alliance ? s : null;
+        update(mine != null ? mine.pose : null, startPlace);
+        autoSnap = mine;
+    }
+
+    /**
+     * PLAY: reads the store one last time ({@link #refresh}) and returns the start pose to use; null = none. Whatever was chosen, the
+     * autonomous' pose is then marked used: this run may move the robot, so a restarted TeleOp is never offered it again.
+     */
+    public Pose2 atPlay(long nowNanos, double maxAgeSec, Alliance alliance, Pose2 startPlace) {
+        refresh(nowNanos, maxAgeSec, alliance, startPlace);
+        PoseStore.markStartUsed();
+        return pose();
+    }
+
+    /** The autonomous' snapshot (pose and HIVE belief) when AUTO is chosen after {@link #refresh}; otherwise null. */
+    public PoseStore.Snapshot autoSnapshot() {
+        return option == Option.AUTO ? autoSnap : null;
     }
 
     /** The button was pressed: the next choice (AUTO is skipped when there is no autonomous pose). */

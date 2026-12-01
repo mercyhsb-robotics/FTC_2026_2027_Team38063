@@ -31,7 +31,6 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.ScoringPlanner;
 import org.firstinspires.ftc.teamcode.autoshoot.core.ShotTable;
 import org.firstinspires.ftc.teamcode.autoshoot.core.StartChoice;
 import org.firstinspires.ftc.teamcode.autoshoot.core.TagPoseSolver;
-import org.firstinspires.ftc.teamcode.autoshoot.core.TeleOpTipGate;
 import org.firstinspires.ftc.teamcode.autoshoot.core.VisionFrame;
 import org.firstinspires.ftc.teamcode.autoshoot.hardware.GamepadButtons;
 import org.firstinspires.ftc.teamcode.autoshoot.hardware.HubImu;
@@ -95,16 +94,12 @@ public class BioBuzzRobot extends OpMode {
     // Field targets of auto-aim and park assist, turned into the odometry frame for the drive.
     private final OdomTargets shootTargets = OdomTargets.fromConstants();
     private final OdomTargets parkTargets = OdomTargets.fromConstants();
-    // Optional start pose, chosen at INIT.
+    // Optional start pose, chosen at INIT. It reads the Auto Route Picker's pose again every INIT loop and at PLAY.
     private final StartChoice startChoice = new StartChoice();
-    // Pose the Auto Route Picker saved, if fresh (Positioning.START_CARRYOVER_MAX_AGE_SEC); null if none.
-    private PoseStore.Snapshot autoSnap;
     // Our alliance; RED until changed in INIT.
     private Alliance alliance = Alliance.RED;
     // Which cell of our HIVE we believe is tipped UP.
     private HiveTracker tracker;
-    // When the tracker may guess a tip from vanished tags (only while auto-aim aims at the cell).
-    private final TeleOpTipGate tipGate = new TeleOpTipGate();
     // Hold-to-shoot state machine (plan, drive, align, feed).
     private AutoShootController controller;
     private ParkAssist parkAssist;
@@ -194,8 +189,6 @@ public class BioBuzzRobot extends OpMode {
         if (snap != null) {
             alliance = snap.alliance;
         }
-        // Only a pose the autonomous saved moments ago may be offered as the start (an older one is a held-over pose).
-        autoSnap = PoseStore.load(nowNanos, BioBuzzConstants.Positioning.START_CARRYOVER_MAX_AGE_SEC);
         updateStartChoice();
         showAllianceColor();
     }
@@ -238,10 +231,12 @@ public class BioBuzzRobot extends OpMode {
                 + (vision.pipelineSelected() ? "" : "  (waiting for the camera to accept pipeline 0)") : ""));
     }
 
-    /** Gives the start choice this alliance's poses: the autonomous one (same alliance only) and the start place. */
+    /**
+     * Gives the start choice this alliance's poses: the autonomous one (same alliance only) and the start place. The autonomous pose
+     * is read again each time: only one saved moments ago may be offered (an older one is a held-over pose), however long INIT lasts.
+     */
     private void updateStartChoice() {
-        Pose2 auto = autoSnap != null && autoSnap.alliance == alliance ? autoSnap.pose : null;
-        startChoice.update(auto, startPlace());
+        startChoice.refresh(System.nanoTime(), BioBuzzConstants.Positioning.START_CARRYOVER_MAX_AGE_SEC, alliance, startPlace());
     }
 
     /** The start place for the chosen alliance (Controls.DEFAULT_START_*, RED; BLUE is turned half a turn about the field center). */
@@ -266,10 +261,13 @@ public class BioBuzzRobot extends OpMode {
         controller = new AutoShootController(alliance, field, arcPlanner, table, tracker, cc);
         parkAssist = new ParkAssist(alliance, field, parkPlanner, ParkAssist.Config.fromConstants());
 
-        updateStartChoice();
-        Pose2 start = startChoice.pose();
+        // Read the autonomous' pose once more: AUTO is dropped (NONE) if it got too old while INIT lasted. This run uses it up, so a
+        // restarted TeleOp is never offered it again.
+        Pose2 start = startChoice.atPlay(System.nanoTime(), BioBuzzConstants.Positioning.START_CARRYOVER_MAX_AGE_SEC, alliance,
+                startPlace());
         startNote = startChoice.option() == StartChoice.Option.NONE ? "NONE (the camera finds the position)" : startChoice.describe();
-        if (startChoice.option() == StartChoice.Option.AUTO && autoSnap != null) {
+        PoseStore.Snapshot autoSnap = startChoice.autoSnapshot();
+        if (autoSnap != null) {
             tracker.reset(autoSnap.hiveUpSide, autoSnap.hiveConfirmed);     // the autonomous' belief about which cell is up
         }
         if (drive != null) {
@@ -336,7 +334,9 @@ public class BioBuzzRobot extends OpMode {
         List<ClusterView> views = odom != null ? analyzer.analyze(alliance, heading, frame.tags)
                 : Collections.<ClusterView>emptyList();
         if (odom != null) {
-            tracker.update(now, frame, views, tipGate.side(tracker, field, fieldPose, controller.state(), frame, views));
+            // No tip guess from vanished tags in TeleOp: a blocked or turned-away camera is not a tip. The camera's UP / DOWN reading
+            // and D-pad down still change the belief.
+            tracker.updateNoTipGuess(now, frame, views);
         }
         lastFrame = frame;
         lastViews = views;
