@@ -192,11 +192,8 @@ public class BioBuzzRobot extends OpMode {
         // link = whether the Control Hub can reach the camera.
         telemetry.addData("Vision", visionNote + (vision != null ? "  link=" + vision.connected()
                 + (vision.pipelineSelected() ? "" : "  (waiting for the camera to accept pipeline 0)") : ""));
-        PoseStore.Snapshot snap = PoseStore.load(System.nanoTime(), BioBuzzConstants.Controls.POSE_CARRYOVER_MAX_AGE_SEC);
-        telemetry.addData("Start pose", snap != null && snap.alliance == alliance
-                ? String.format(java.util.Locale.US, "CARRIED OVER from the Auto Route Picker: x %.1f in, y %.1f in, heading %.0f deg (not the start place!)",
-                        snap.pose.x, snap.pose.y, Math.toDegrees(snap.pose.heading))
-                : "default: center of tile C1, front against the audience wall");
+        telemetry.addData("Start pose", "none needed: the Limelight finds the HIVE; the Pinpoint fills the gaps. Hold "
+                + RobotCheckText.button(BioBuzzConstants.Controls.HEADING_ZERO_BUTTON) + " with the robot's front facing away from you.");
     }
 
     /** PLAY: starts the clock, builds the alliance-dependent logic and sets the start pose. */
@@ -209,29 +206,13 @@ public class BioBuzzRobot extends OpMode {
                 AutoShootController.Config.fromConstants());
         parkAssist = new ParkAssist(alliance, field, planner, ParkAssist.Config.fromConstants());
 
-        PoseStore.Snapshot snap = PoseStore.load(System.nanoTime(), BioBuzzConstants.Controls.POSE_CARRYOVER_MAX_AGE_SEC);
-        Pose2 startPose;
-        if (snap != null && snap.alliance == alliance) {
-            // Same alliance as the saved run: keep its HIVE belief too.
-            startPose = snap.pose;
-            tracker.reset(snap.hiveUpSide, snap.hiveConfirmed);
-            poseSource = "carried over from the previous OpMode";
-        } else {
-            startPose = defaultStartPose();
-            poseSource = "default start pose (tile C1, front on the audience wall)";
-        }
-        // Tell odometry where the robot is; it must really be standing there.
+        // No start pose and no field map: the Limelight finds the HIVE, the Pinpoint fills the gaps. Odometry starts at its own origin,
+        // facing "away from the driver" (the heading is the one thing a person sets: hold View with the robot's front facing away).
+        poseSource = "camera-first (no start pose); the Pinpoint's own frame";
         if (drive != null) {
-            drive.setPose(startPose);
-            poseTrusted = true;
+            drive.setPose(new Pose2(0.0, 0.0, awayFromDriverRad()));
+            poseTrusted = true;        // the pose is only used relative to itself, so there is nothing to trust or distrust
         }
-    }
-
-    /** Default start pose for the chosen alliance. Constants are for RED; BLUE is turned half a turn about the field center. */
-    private Pose2 defaultStartPose() {
-        Pose2 red = Pose2.ofDegrees(BioBuzzConstants.Controls.DEFAULT_START_X_IN,
-                BioBuzzConstants.Controls.DEFAULT_START_Y_IN, BioBuzzConstants.Controls.DEFAULT_START_HEADING_DEG);
-        return alliance.fromRed(red, field.size());
     }
 
     /** Lights the gamepad light bar in the alliance color. */
@@ -268,9 +249,11 @@ public class BioBuzzRobot extends OpMode {
         List<ClusterView> views = pose != null ? analyzer.analyze(alliance, pose.heading, frame.tags)
                 : Collections.<ClusterView>emptyList();
         if (pose != null) {
-            tracker.update(now, frame, views, HiveTracker.sideOf(pose, field));
+            // No field pose: the tracker gets the side that disables its lost-tag tip guess (the camera reads UP / DOWN itself).
+            tracker.update(now, frame, views, tracker.upSide().opposite());
             // The position fix may use an UP cell of either HIVE (red or blue), so it works on both sides of the field.
-            pose = correctDrift(now, pose, frame, analyzer.analyzeBothAlliances(pose.heading, frame.tags));
+            // Pose correction is OFF on purpose: the camera steers the aim, move and turn directly and the Pinpoint fills the gaps.
+            // pose = correctDrift(now, pose, frame, analyzer.analyzeBothAlliances(pose.heading, frame.tags));
         }
         lastFrame = frame;
         lastViews = views;
@@ -318,7 +301,9 @@ public class BioBuzzRobot extends OpMode {
                     GamepadButtons.pressed(gamepad1, BioBuzzConstants.Controls.SHOOT_BUTTON), unjamRequested, autoShootActive);
             pin.pose = pose;
             pin.speedInS = drive.speedInPerSec();
-            pin.poseTrusted = poseTrusted;
+            // Park assist needs a FIELD position. This OpMode keeps none any more (camera-first auto-aim, no start pose), so park
+            // assist is refused here: driving a field route from the Pinpoint's own origin would send the robot the wrong way.
+            pin.poseTrusted = false;
             pin.stickMagnitude = sticks[3];
             park = parkAssist.update(pin);
             lastPark = park;
@@ -496,7 +481,8 @@ public class BioBuzzRobot extends OpMode {
                 : "robot-centric (" + BioBuzzConstants.Controls.FIELD_CENTRIC_TOGGLE_BUTTON + " = field-centric)");
         telemetry.addLine("Heading wrong? Face the robot's FRONT away from you and hold "
                 + RobotCheckText.button(BioBuzzConstants.Controls.HEADING_ZERO_BUTTON) + " half a second.");
-        telemetry.addData("Camera pose fix", corrector.status());
+        telemetry.addData("Auto-aim", "camera-first: the Limelight steers; the Pinpoint carries the aim point for up to "
+                + RobotCheckText.f1(BioBuzzConstants.CameraServo.GAP_MAX_SEC) + " s with no tag in view");
         if (unjamIndexerNow || unjamShooterNow) {
             telemetry.addData("CLEARING A JAM", (unjamIndexerNow ? "indexer BACKWARD (slow)  " : "")
                     + (unjamShooterNow ? "shooter wheel BACKWARD (slow)" : ""));
@@ -532,8 +518,8 @@ public class BioBuzzRobot extends OpMode {
         telemetry.addData("Vision", lastFrame.status + "  tags=" + lastFrame.tags.size() + "  clusters=" + lastViews.size()
                 + (lastViews.isEmpty() ? "" : "  " + lastViews.get(0)));
         if (pose != null) {
+            // The Pinpoint's own frame, not a field position (pose correction from the camera is switched off).
             telemetry.addData("Pose", pose + "  [" + poseSource + "]");
-            telemetry.addData("Drift correction", corrector.status());
         }
     }
 

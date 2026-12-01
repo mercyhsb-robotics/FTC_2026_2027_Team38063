@@ -39,6 +39,13 @@ public final class RouteWorld extends ShootWorld {
     public boolean frozen;
     /** True = the robot cannot turn, whatever it is told. */
     public boolean headingFrozen;
+    /**
+     * Odometry heading error (rad): the robot is really turned this much MORE than its odometry says (0 = perfect odometry).
+     * Set it before the first tick: the robot was put down turned by this much, but the odometry is told the planned start heading.
+     */
+    public double odoHeadingErrorRad;
+    /** True once the camera steered the robot (a ROBOT drive command that turns). */
+    public boolean cameraSteered;
 
     /** Route time (s) at which the alliance partner's tip is done and the HIVE flips; infinity = never. */
     public double partnerTipAt = Double.POSITIVE_INFINITY;
@@ -141,7 +148,7 @@ public final class RouteWorld extends ShootWorld {
         VisionFrame frame = makeFrame();
         RouteExecutor.Inputs in = new RouteExecutor.Inputs();
         in.nowSec = t;
-        in.pose = pose();
+        in.pose = odometryPose();
         in.speedInS = Math.hypot(vx, vy);
         in.omegaRadS = omega;
         in.flywheelTps = flyV;
@@ -154,7 +161,7 @@ public final class RouteWorld extends ShootWorld {
         if (out.setPose != null) {
             x = out.setPose.x;
             y = out.setPose.y;
-            heading = out.setPose.heading;
+            heading = Angles.normalize(out.setPose.heading + odoHeadingErrorRad);   // the odometry is told the plan; the truth is turned
             vx = 0.0;
             vy = 0.0;
             omega = 0.0;
@@ -230,6 +237,19 @@ public final class RouteWorld extends ShootWorld {
                 }
                 followPath(leg.length());
                 break;
+            case ROBOT:
+                // The camera steers: robot-centric power, turned into the field frame by the heading.
+                activeCommand = null;
+                double vf = cmd.forward * TOP_SPEED;
+                double vl = cmd.strafe * TOP_SPEED;
+                vx = vf * Math.cos(heading) - vl * Math.sin(heading);
+                vy = vf * Math.sin(heading) + vl * Math.cos(heading);
+                omega = headingFrozen ? 0.0 : cmd.turn * TURN_LIMIT;
+                cameraSteered |= Math.abs(cmd.turn) > 1e-6;
+                x += vx * DT;
+                y += vy * DT;
+                heading = Angles.normalize(heading + omega * DT);
+                break;
             case HOLD:
             default:
                 activeCommand = null;
@@ -248,8 +268,18 @@ public final class RouteWorld extends ShootWorld {
         vy = (on.y - y) / DT;
         x = on.x;
         y = on.y;
-        omega = headingFrozen ? 0.0 : Math.max(-TURN_LIMIT, Math.min(TURN_LIMIT, HEADING_GAIN * Angles.error(heading, on.heading)));
+        omega = headingFrozen ? 0.0 : Math.max(-TURN_LIMIT, Math.min(TURN_LIMIT, HEADING_GAIN * Angles.error(odometryHeading(), on.heading)));
         heading = Angles.normalize(heading + omega * DT);
+    }
+
+    /** The heading the odometry reports (the truth minus the odometry error). */
+    private double odometryHeading() {
+        return Angles.normalize(heading - odoHeadingErrorRad);
+    }
+
+    /** The pose the odometry reports: the true position with the odometry's heading. */
+    private Pose2 odometryPose() {
+        return new Pose2(x, y, odometryHeading());
     }
 
     private void hold(Pose2 target) {
@@ -262,7 +292,7 @@ public final class RouteWorld extends ShootWorld {
         double a = Math.min(1.0, DT / 0.12);
         vx += (tvx - vx) * a;
         vy += (tvy - vy) * a;
-        omega = headingFrozen ? 0.0 : Math.max(-TURN_LIMIT, Math.min(TURN_LIMIT, HEADING_GAIN * Angles.error(heading, target.heading)));
+        omega = headingFrozen ? 0.0 : Math.max(-TURN_LIMIT, Math.min(TURN_LIMIT, HEADING_GAIN * Angles.error(odometryHeading(), target.heading)));
         x += vx * DT;
         y += vy * DT;
         heading = Angles.normalize(heading + omega * DT);

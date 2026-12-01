@@ -524,7 +524,7 @@ public final class ParkAssist {
     private String faultText() {
         switch (fault) {
             case NO_POSE:
-                return "Park refused: the robot does not know where it is (odometry is not running; check the Drive line)";
+                return "Park refused: the robot does not know where it is on the field (this OpMode keeps no field position: park by hand)";
             case NO_SAFE_ROUTE:
                 return "Park refused: no safe route to the LOADING ZONE from here (a wall, the HIVE or a FLOWER is in the way)";
             case TIMEOUT:

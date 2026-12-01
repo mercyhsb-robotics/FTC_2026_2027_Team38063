@@ -476,13 +476,13 @@ public final class BioBuzzConstants {
         /**
          * ADD: flywheel speed (ticks/s) by distance (in), BALL EXIT to aim point: {distance_in, velocity_tps}, sorted.
          * Measured on the robot 2026-11-30: 1300 scored at 30 in and 37 in straight at the HIVE, and at 43 in from 30 degrees to
-         * either side (the 43 in is the straight line to the cell). Raised by 100 the same day: later balls of a volley pulled low.
+         * either side (the 43 in is the straight line to the cell). (Tried 1400 the same day; back to 1300 on the driver's word.)
          * The 39.0 in anchor (front on the wall) is computed: re-measure the distance from the ball exit to the cell opening center with a tape.
          */
         public static double[][] SHOT_TABLE = {
-                {30.0, 1400.0},
-                {37.0, 1400.0},
-                {43.0, 1400.0}};
+                {30.0, 1300.0},
+                {37.0, 1300.0},
+                {43.0, 1300.0}};
 
         /** TUNE: Shooter Tuner speed steps (ticks/s): normal, then big (left bumper held). */
         public static double TUNER_SPEED_STEP_TPS = 10.0;
@@ -638,12 +638,12 @@ public final class BioBuzzConstants {
 
         /** TUNE: let the camera nudge the hold pose (heading toward the aim point, range toward the planned range). */
         public static boolean VISION_TRIM_ENABLED = true;
-        /** TUNE: fraction of the camera's heading error applied per update. */
-        public static double VISION_HEADING_GAIN = 0.6;
+        /** TUNE: fraction of the camera's heading error applied per update. The aim is camera-based: the robot turns until the camera says it points at the cell. */
+        public static double VISION_HEADING_GAIN = 0.8;
         /** TUNE: largest heading change per update (degrees). */
-        public static double VISION_HEADING_STEP_DEG = 3.0;
-        /** TUNE: largest total heading trim (degrees). Keep below SHOT_HEADING_TOL_DEG: the shot gate uses odometry, so a bigger trim could block every shot. */
-        public static double VISION_HEADING_TRIM_MAX_DEG = 3.0;
+        public static double VISION_HEADING_STEP_DEG = 8.0;
+        /** TUNE: largest total heading turn the camera may ask for (degrees). The shot gate uses the camera's own aim error while tags are in view. */
+        public static double VISION_HEADING_TRIM_MAX_DEG = 30.0;
         /** TUNE: fraction of the camera's range error applied per update. */
         public static double VISION_RANGE_GAIN = 0.5;
         /** TUNE: largest range change per update (inches). */
@@ -653,9 +653,9 @@ public final class BioBuzzConstants {
         /** TUNE: minimum seconds between two camera trims. */
         public static double VISION_TRIM_PERIOD_SEC = 0.10;
         /** TUNE: the camera only trims once the robot is within this many alignment tolerances of the hold position. */
-        public static double VISION_TRIM_ENTER_POS_FACTOR = 2.0;
+        public static double VISION_TRIM_ENTER_POS_FACTOR = 6.0;
         /** TUNE: ... and within this heading error of the hold heading (degrees). */
-        public static double VISION_TRIM_ENTER_HEADING_DEG = 6.0;
+        public static double VISION_TRIM_ENTER_HEADING_DEG = 30.0;
         /** TUNE: the logic clock never advances more than this per loop, so one long loop cannot trip a timer (seconds). */
         public static double MAX_LOOP_DT_SEC = 0.2;
 
@@ -800,16 +800,16 @@ public final class BioBuzzConstants {
          * the wrong way: watch "Camera pose fix" on the screen and the Limelight Diagnostic's "IMPLIED robot position" error.
          */
         public static boolean POSE_CORRECTION_ENABLED = true;
-        /** TUNE: fraction of the disagreement corrected each time (0-1). Small is smooth and safe. */
-        public static double POSE_CORRECTION_GAIN = 0.5;
+        /** TUNE: fraction of the camera's position taken each time (0-1). 1.0 = the pose becomes the camera's position. */
+        public static double POSE_CORRECTION_GAIN = 1.0;
         /** TUNE: largest single correction, in inches. */
-        public static double POSE_CORRECTION_MAX_STEP_IN = 4.0;
+        public static double POSE_CORRECTION_MAX_STEP_IN = 40.0;
         /** TUNE: a sighting that disagrees with odometry by more than this is assumed to be wrong and ignored, in inches. */
-        public static double POSE_CORRECTION_GATE_IN = 12.0;
+        public static double POSE_CORRECTION_GATE_IN = 20.0;
         /** TUNE: before the first correction of a run the start position may be this far off (in), so the first sighting can fix it. */
-        public static double POSE_CORRECTION_FIRST_GATE_IN = 30.0;
+        public static double POSE_CORRECTION_FIRST_GATE_IN = 40.0;
         /** TUNE: only correct while the robot is slower than this, in inches per second (the image is a little old). */
-        public static double POSE_CORRECTION_MAX_SPEED_IN_S = 8.0;
+        public static double POSE_CORRECTION_MAX_SPEED_IN_S = 12.0;
         /** TUNE: ... and turning slower than this, in degrees per second. */
         public static double POSE_CORRECTION_MAX_OMEGA_DEG_S = 40.0;
         /** TUNE: ... and the image is no older than this, in seconds. */
@@ -818,6 +818,56 @@ public final class BioBuzzConstants {
         public static int POSE_CORRECTION_MIN_TAGS = 2;
         /** TUNE: at least this long between two corrections, in seconds (writing the position costs an I2C transaction). */
         public static double POSE_CORRECTION_MIN_INTERVAL_SEC = 0.15;
+    }
+
+    // =========================================================================================
+    // CAMERA-FIRST AIM, MOVE AND TURN (the Limelight steers; the Pinpoint only fills the gaps when no tag is in view)
+    // =========================================================================================
+    public static final class CameraServo {
+        private CameraServo() {
+        }
+
+        /** TUNE: use the camera to aim, move and turn in the final alignment (false = old pose-hold alignment). */
+        public static boolean ENABLED = true;
+        /**
+         * TUNE: TeleOp auto-aim uses NO field map and NO start pose: the Limelight finds the UP cell, steers to the wanted range and
+         * aims; the Pinpoint carries the aim point while no tag is in view. false = the old planner with a start pose (autonomous
+         * always uses the old way).
+         */
+        public static boolean CAMERA_ONLY = true;
+        /** TUNE: how long (s) the Pinpoint may carry the aim point after the last camera frame before auto-aim gives up. */
+        public static double GAP_MAX_SEC = 3.0;
+        /**
+         * TUNE: AUTONOMOUS only (a planned shooting pose exists): the camera may turn the robot at most this far (degrees) from the
+         * planned heading. Past it the camera is ignored for that volley and the robot goes back to the planned pose.
+         */
+        public static double LEASH_TURN_DEG = 15.0;
+        /** TUNE: AUTONOMOUS only: ... and it may move at most this far (in) from the planned position. */
+        public static double LEASH_MOVE_IN = 6.0;
+        /** TUNE: drive power (0-1) per inch of range error. 0.04 means 10 in off gives 0.4. */
+        public static double MOVE_KP = 0.04;
+        /** TUNE: the smallest drive power outside the dead zone (0-1): below this the robot would not start moving. */
+        public static double MOVE_MIN_POWER = 0.12;
+        /** TUNE: the largest drive power while aligning (0-1). */
+        public static double MOVE_MAX_POWER = 0.45;
+        /** TUNE: turn power (0-1) per degree of aim error. 0.02 means 10 degrees off gives 0.2. */
+        public static double TURN_KP = 0.02;
+        /** TUNE: the smallest turn power outside the dead zone (0-1). */
+        public static double TURN_MIN_POWER = 0.10;
+        /** TUNE: the largest turn power while aligning (0-1). */
+        public static double TURN_MAX_POWER = 0.40;
+        /** TUNE: an aim error under this many degrees counts as aimed. Keep below AutoShoot.SHOT_HEADING_TOL_DEG. */
+        public static double AIM_DEADBAND_DEG = 1.0;
+        /** TUNE: a range error under this many inches counts as in place. */
+        public static double RANGE_DEADBAND_IN = 1.0;
+        /** TUNE: once stopped, move again only when the error grows past the dead zone times this (stops it twitching at the edge). */
+        public static double DEADBAND_EXIT_RATIO = 1.6;
+        /** TUNE: the drive power may change at most this much per second (0-1 per second). */
+        public static double MOVE_SLEW_PER_SEC = 2.0;
+        /** TUNE: the turn power may change at most this much per second (0-1 per second). */
+        public static double TURN_SLEW_PER_SEC = 3.0;
+        /** TUNE: the camera steers only while its newest frame is no older than this (s); then the Pinpoint holds the pose. */
+        public static double MAX_FRAME_AGE_SEC = 0.25;
     }
 
     // =========================================================================================

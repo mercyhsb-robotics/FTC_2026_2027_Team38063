@@ -895,6 +895,8 @@ At the end of TeleOp a robot that is at least partly inside its own LOADING ZONE
 
 ## Running an auto on the robot
 
+**Aim in autonomous is camera-first.** At a volley the robot first stands on the route's planned shooting pose (odometry). Then, while the Limelight sees the UP cell, the camera turns the robot until its own aim error is small, and the shot gate reads the camera. The camera only turns the robot; it never drives it, because routes shoot from checked poses (some against a wall). If the camera would turn the robot more than `CameraServo.LEASH_TURN_DEG` (15 degrees) or it ends up more than `CameraServo.LEASH_MOVE_IN` (6 in) from the planned pose, the camera is ignored for that volley and the robot goes back to the planned pose. With no tags in view the aim is the odometry one, as before.
+
 The robot can now drive a route from the catalog. It is the OpMode **Auto Route Picker** (Driver Station, Autonomous list, group "2 Autonomous"). The three old hand-written OpModes (`RedAlliance_B1`, `_C1`, `_LeavePark`) are untouched and still work. This section is how to use the picker and what the robot does.
 
 **At INIT** (with gamepad 1; the buttons are in `BioBuzzConstants.Run`):

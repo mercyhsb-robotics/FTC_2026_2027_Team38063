@@ -44,15 +44,38 @@ public final class AutoShootController {
 
     /**
      * Who drives this loop: MANUAL = the driver's sticks; FOLLOW = along {@link Outputs#waypoints} to {@link Outputs#holdPose},
-     * turning gradually to its heading; HOLD = stay at {@link Outputs#holdPose}, correcting continuously.
+     * turning gradually to its heading; HOLD = stay at {@link Outputs#holdPose}, correcting continuously;
+     * ROBOT = the camera steers: robot-centric power {@link Outputs#cmdForward}, {@link Outputs#cmdStrafe}, {@link Outputs#cmdTurn}.
      */
-    public enum DriveMode { MANUAL, FOLLOW, HOLD }
+    public enum DriveMode { MANUAL, FOLLOW, HOLD, ROBOT }
 
     /**
      * Every number the sequence uses; defaults come from {@link BioBuzzConstants}. Fields are public so a test can change one.
      * Units: inches, degrees, seconds, in/s ("InS"), deg/s ("DegS"), ticks/s ("tps").
      */
     public static final class Config {
+        /** Camera-first final alignment: the Limelight steers (aim, move, turn) while it sees the UP cell; the Pinpoint holds the pose otherwise. */
+        public boolean cameraServo;
+        /** The camera steers only while its newest frame is no older than this (s). */
+        public double servoMaxFrameAgeSec;
+        /** Dead zones of range error allowed when the ALIGN timer runs out. */
+        private static final double TIMEOUT_RANGE_DEADBANDS = 3.0;
+        /** The servo's gains and dead zones. */
+        public CameraServo.Config servo;
+        /** True = no field map and no start pose: the camera finds the cell, the Pinpoint carries the aim point through gaps. */
+        public boolean cameraOnly;
+        /** The Pinpoint may carry the aim point this long (s) after the last camera frame. */
+        public double gapMaxSec;
+        /** The range to stand at (in) in camera-only mode, from ball exit to aim point. */
+        public double wantedRangeIn;
+        /** False = the camera only TURNS the robot (aim); the position stays where the route put it. Autonomous uses false. */
+        public boolean servoMove = true;
+        /** With a planned pose (not camera-only): the camera may turn / move the robot at most this far from it (deg, in). */
+        public double servoLeashTurnDeg, servoLeashMoveIn;
+        /** On an ALIGN time-out the shot is still allowed if the range is this close to the wanted range (in): three dead zones. */
+        public double servoRangeToleranceOnTimeoutIn() {
+            return servo == null ? 0.0 : TIMEOUT_RANGE_DEADBANDS * servo.rangeDeadbandIn;
+        }
         // APPROACH hand-over: ALIGN starts when within handoffIn (in), handoffDeg (deg) and handoffSpeed (in/s) of the scoring pose.
         // Time allowed to arrive = distance / approachTimeoutSpeed (in/s) + approachTimeoutExtra (s).
         public double handoffIn, handoffDeg, handoffSpeed, approachTimeoutSpeed, approachTimeoutExtra;
@@ -164,6 +187,14 @@ public final class AutoShootController {
             c.maxLoopDtSec = BioBuzzConstants.AutoShoot.MAX_LOOP_DT_SEC;
             c.trimEnterPosFactor = BioBuzzConstants.AutoShoot.VISION_TRIM_ENTER_POS_FACTOR;
             c.trimEnterHeadingDeg = BioBuzzConstants.AutoShoot.VISION_TRIM_ENTER_HEADING_DEG;
+            c.cameraServo = BioBuzzConstants.CameraServo.ENABLED;
+            c.servoMaxFrameAgeSec = BioBuzzConstants.CameraServo.MAX_FRAME_AGE_SEC;
+            c.servo = CameraServo.Config.fromConstants();
+            c.cameraOnly = BioBuzzConstants.CameraServo.ENABLED && BioBuzzConstants.CameraServo.CAMERA_ONLY;
+            c.gapMaxSec = BioBuzzConstants.CameraServo.GAP_MAX_SEC;
+            c.wantedRangeIn = BioBuzzConstants.AutoShoot.PREFERRED_RANGE_IN;
+            c.servoLeashTurnDeg = BioBuzzConstants.CameraServo.LEASH_TURN_DEG;
+            c.servoLeashMoveIn = BioBuzzConstants.CameraServo.LEASH_MOVE_IN;
             return c;
         }
     }
@@ -204,6 +235,8 @@ public final class AutoShootController {
         public double turnSettleIn;
         /** FOLLOW: the destination. HOLD: the pose to hold. Unused in other modes. */
         public Pose2 holdPose;
+        /** ROBOT: robot-centric power (0-1, Pedro signs): forward +, strafe + = left, turn + = counter-clockwise. */
+        public double cmdForward, cmdStrafe, cmdTurn;
         /** Flywheel speed to command, ticks/s. */
         public double flywheelTargetTps;
         /** True to run the feeder; only ever true in FEED. */
@@ -256,6 +289,21 @@ public final class AutoShootController {
     private Side targetSide;
     private CellSpec cell;
     private ScoringPlanner.Solution solution;
+    // The first servo step has no previous loop to measure: assume one typical loop (seconds).
+    private static final double FIRST_SERVO_STEP_SEC = 0.02;
+    // Camera-first alignment: the servo, the time of its last step, and the pose to hold when the camera is lost (Pinpoint fills the gap).
+    private CameraServo servo;
+    private double lastServoSec = Double.NaN;
+    private Pose2 alignHold;
+    private Pose2 feedHold;
+    // True once the camera pulled the robot past the leash from the planned pose: it is ignored for the rest of this alignment.
+    private boolean servoLeashed;
+    // Camera-only mode: the aim point in the Pinpoint's own frame (x, y in), valid once the camera has seen the cell; the pose of this loop.
+    private boolean latchValid;
+    private double latchX;
+    private double latchY;
+    private double latchSeenSec;
+    private Pose2 lastPose;
     // Camera trims on the planned hold pose: heading (radians, counter-clockwise positive) and range (inches, positive = toward the HIVE).
     private double headingTrimRad;
     private double rangeTrimIn;
@@ -334,6 +382,7 @@ public final class AutoShootController {
         // Time since the last loop, clamped so one long hiccup cannot make the feeder timer jump (0 on the first call).
         dt = Double.isNaN(lastNow) ? 0.0 : Math.max(0.0, Math.min(cfg.maxLoopDtSec, in.nowSec - lastNow));
         lastNow = in.nowSec;
+        lastPose = in.pose;
 
         // Rising edge = the loop where the button goes from up to down (a fresh press).
         boolean rising = in.shootHeld && !prevHeld;
@@ -366,7 +415,7 @@ public final class AutoShootController {
         // Safety checks for every active state.
         if (state != State.DONE && state != State.FAULT) {
             // Without a trusted pose the robot is blind, so do not drive or shoot.
-            if (!in.poseTrusted || in.pose == null) {
+            if ((!in.poseTrusted && !cfg.cameraOnly) || in.pose == null) {
                 fail(Fault.NO_POSE, in, out);
                 return finish(out, in);
             }
@@ -445,6 +494,17 @@ public final class AutoShootController {
         stallSince = Double.NaN;
         settledSince = Double.NaN;
         pendingCue = cueFor(next);
+        if (next != State.FEED) {
+            feedHold = null;
+        }
+        if (next == State.ALIGN || next == State.PLAN || next == State.APPROACH) {
+            alignHold = null;
+            servoLeashed = false;
+            lastServoSec = Double.NaN;
+            if (servo != null) {
+                servo.reset();
+            }
+        }
     }
 
     // The cue waiting for delivery: enter() sets it, finish() hands it to the driver and clears it.
@@ -471,6 +531,16 @@ public final class AutoShootController {
     private void plan(Inputs in, Outputs out) {
         targetSide = tracker.upSide();
         cell = field.cell(alliance, targetSide);
+        if (cfg.cameraOnly) {
+            // No field map, no start pose: go straight to the camera-first ALIGN. The wanted range is a constant.
+            solution = null;
+            headingTrimRad = 0.0;
+            rangeTrimIn = 0.0;
+            latchValid = false;
+            enter(State.ALIGN, in.nowSec);
+            align(in, out);
+            return;
+        }
         solution = planner.solve(in.pose, cell);
         if (!solution.ok()) {
             fail(Fault.NO_FEASIBLE_POSE, in, out);
@@ -543,6 +613,15 @@ public final class AutoShootController {
 
     /** The pose ALIGN and FEED hold: the planned pose plus the camera trims. */
     private Pose2 holdPose() {
+        if (feedHold != null) {
+            return feedHold;        // the pose the camera aligned us at
+        }
+        if (alignHold != null) {
+            return alignHold;       // camera lost: hold where the camera left us (Pinpoint fills the gap)
+        }
+        if (solution == null) {
+            return lastPose;        // camera-only mode: no plan, hold where we are
+        }
         Pose2 base = solution.pose;
         double h = Angles.normalize(base.heading + headingTrimRad);
         // The shooter fires out the back, so a positive range trim (toward the HIVE) moves the robot backward.
@@ -555,6 +634,46 @@ public final class AutoShootController {
     private void align(Inputs in, Outputs out) {
         if (retargetIfHiveChanged(in, out)) {
             return;
+        }
+        // Camera first: while the camera sees the UP cell it steers (aim, move, turn); otherwise the Pinpoint carries on.
+        ClusterView cam = servoView(in);
+        if (cam != null && solution != null) {
+            // A planned pose exists (autonomous): the camera may only correct it a little. Past the leash, ignore the camera for this
+            // alignment and go back to the planned pose (a wrong camera must not walk the robot across the field).
+            double movedIn = in.pose.distanceTo(solution.pose);
+            double turnedDeg = Math.toDegrees(Angles.distance(in.pose.heading, solution.pose.heading));
+            if (movedIn > cfg.servoLeashMoveIn || turnedDeg > cfg.servoLeashTurnDeg) {
+                servoLeashed = true;
+                alignHold = null;
+                lastServoSec = Double.NaN;
+                cam = null;
+            }
+        }
+        if (cam != null && solution != null && !cfg.servoMove && in.pose.distanceTo(solution.pose) > cfg.alignPosTol) {
+            // Turn-only: the route's pose decides the position. Get onto the planned spot first (pose hold below), then the camera turns.
+            cam = null;
+        }
+        if (cam != null) {
+            updateLatch(in, cam);
+            cameraAlign(in, out, cam.aimErrorRad, cam.rangeIn);
+            return;
+        }
+        if (cfg.cameraOnly) {
+            // The camera lost the cell: the Pinpoint carries the aim point for a few seconds, then auto-aim gives up.
+            if (latchValid && in.nowSec - latchSeenSec <= cfg.gapMaxSec) {
+                double[] a = latchAim(in);
+                cameraAlign(in, out, a[0], a[1]);
+            } else if (!latchValid && in.nowSec - stateSince <= cfg.gapMaxSec) {
+                // Nothing seen yet: stand still for a moment and give the camera time to find the cell.
+                out.driveMode = DriveMode.ROBOT;
+                out.flywheelTargetTps = table.velocityAt(wantedRange());
+            } else {
+                fail(Fault.HIVE_NOT_VISIBLE, in, out);
+            }
+            return;
+        }
+        if (cfg.servoMove && !Double.isNaN(lastServoSec) && alignHold == null) {
+            alignHold = in.pose;        // the camera was steering and is now blind: stay where we are
         }
         Pose2 hold = holdPose();
         out.driveMode = DriveMode.HOLD;
@@ -576,7 +695,7 @@ public final class AutoShootController {
 
         // Camera trims start only near the hold pose (within trimEnterPosFactor alignment tolerances and trimEnterHeadingDeg degrees).
         boolean nearHold = posErr <= cfg.trimEnterPosFactor * cfg.alignPosTol && headErr <= cfg.trimEnterHeadingDeg;
-        if (cfg.visionTrim && nearHold) {
+        if (cfg.visionTrim && nearHold && solution != null && !servoLeashed) {
             applyVisionTrim(in);
             hold = holdPose();
             out.holdPose = hold;
@@ -601,13 +720,102 @@ public final class AutoShootController {
             startFeed(in);
         } else if (timedOut) {
             // Never settled perfectly (a mecanum drive rarely does): shoot anyway if close enough and aimed within tolerance, else give up.
-            double aimErrDeg = Math.toDegrees(Math.abs(ShotGeometry.aimError(in.pose, cfg.launchForwardIn,
-                    cfg.launchLeftIn, cell.originX, cell.originY)));
-            if (posErr <= cfg.shotRelaxedPosTol && aimErrDeg <= shotAimToleranceDeg()) {
+            double aimErrDeg = aimErrorDeg(in);
+            if (posErr <= cfg.shotRelaxedPosTol && aimErrDeg <= aimToleranceDeg(in)) {
                 startFeed(in);
             } else {
                 fail(Fault.ALIGN_TIMEOUT, in, out);
             }
+        }
+    }
+
+    /** The range to stand at: the planner's choice, or in camera-only mode the constant (kept inside the shot table). */
+    private double wantedRange() {
+        if (solution != null) {
+            return solution.rangeIn;
+        }
+        double margin = BioBuzzConstants.Shooter.RANGE_MARGIN_IN;
+        return Math.max(table.minRange() + margin, Math.min(table.maxRange() - margin, cfg.wantedRangeIn));
+    }
+
+    /** Camera-only: remembers the aim point in the Pinpoint's own frame, so the Pinpoint can carry it while no tag is in view. */
+    private void updateLatch(Inputs in, ClusterView cam) {
+        // The camera gives the vector from the ball exit to the aim point (the aim point is at bearing PI + aim error).
+        double vf = -cam.rangeIn * Math.cos(cam.aimErrorRad);
+        double vl = -cam.rangeIn * Math.sin(cam.aimErrorRad);
+        double af = cfg.launchForwardIn + vf;     // aim point in the robot frame (forward, left)
+        double al = cfg.launchLeftIn + vl;
+        double h = in.pose.heading;
+        latchX = in.pose.x + af * Math.cos(h) - al * Math.sin(h);
+        latchY = in.pose.y + af * Math.sin(h) + al * Math.cos(h);
+        latchSeenSec = in.nowSec;
+        latchValid = true;
+    }
+
+    /** Camera-only: the aim error (rad, counter-clockwise positive) and range (in) of the carried aim point from the current Pinpoint pose. */
+    private double[] latchAim(Inputs in) {
+        double dx = latchX - in.pose.x;
+        double dy = latchY - in.pose.y;
+        double h = in.pose.heading;
+        double af = dx * Math.cos(h) + dy * Math.sin(h);
+        double al = -dx * Math.sin(h) + dy * Math.cos(h);
+        double vf = af - cfg.launchForwardIn;
+        double vl = al - cfg.launchLeftIn;
+        return new double[]{Angles.error(Math.PI, Math.atan2(vl, vf)), Math.hypot(vf, vl)};
+    }
+
+    /** The camera view that may steer now: the UP cell we aim at, with a position, from a fresh frame. Null = use the Pinpoint. */
+    private ClusterView servoView(Inputs in) {
+        if (!cfg.cameraServo || cfg.servo == null || servoLeashed || !in.frame.usable() || in.frame.ageSec > cfg.servoMaxFrameAgeSec) {
+            return null;
+        }
+        ClusterView v = upViewFor(in);
+        return v != null && v.hasGeometry ? v : null;
+    }
+
+    /**
+     * CAMERA-FIRST ALIGN: robot-centric aim, move and turn from what the Limelight measures (bearing and range to the aim point), no field
+     * pose or odometry heading involved. Settled = aimed, at the wanted range, and still, for alignSettleSec; then FEED holds that pose.
+     */
+    private void cameraAlign(Inputs in, Outputs out, double aimErrorRad, double rangeIn) {
+        if (servo == null) {
+            servo = new CameraServo(cfg.servo);
+        }
+        alignHold = null;
+        double stepSec = Double.isNaN(lastServoSec) ? FIRST_SERVO_STEP_SEC : Math.max(0.0, Math.min(in.nowSec - lastServoSec, cfg.maxLoopDtSec));
+        lastServoSec = in.nowSec;
+        // Turn-only (autonomous): the wanted range is the measured one, so the servo never drives, it only turns.
+        double wanted = cfg.servoMove ? wantedRange() : rangeIn;
+        CameraServo.Command c = servo.update(stepSec, aimErrorRad, rangeIn, wanted);
+        if (!cfg.servoMove && solution != null) {
+            double max = Math.toRadians(cfg.servoLeashTurnDeg);
+            headingTrimRad = Math.max(-max, Math.min(max, Angles.error(solution.pose.heading, in.pose.heading)));
+        }
+        out.driveMode = DriveMode.ROBOT;
+        out.cmdForward = c.forward;
+        out.cmdStrafe = c.strafe;
+        out.cmdTurn = c.turn;
+        out.flywheelTargetTps = table.velocityAt(rangeIn);
+        out.rangeIn = rangeIn;
+        out.aimErrorDeg = Math.toDegrees(aimErrorRad);
+
+        double omegaDegS = Math.toDegrees(Math.abs(in.omegaRadS));
+        boolean settled = c.aimed && c.ranged && in.speedInS <= cfg.alignSpeedTol && omegaDegS <= cfg.alignOmegaTolDegS;
+        if (settled) {
+            if (Double.isNaN(settledSince)) {
+                settledSince = in.nowSec;
+            }
+        } else {
+            settledSince = Double.NaN;
+        }
+        boolean settledLongEnough = !Double.isNaN(settledSince) && in.nowSec - settledSince >= cfg.alignSettleSec;
+        boolean timedOut = in.nowSec - stateSince >= cfg.alignTimeoutSec;
+        if (settledLongEnough || (timedOut && Math.toDegrees(Math.abs(aimErrorRad)) <= cfg.shotHeadingTolDeg
+                && Math.abs(rangeIn - wanted) <= cfg.servoRangeToleranceOnTimeoutIn())) {
+            feedHold = new Pose2(in.pose.x, in.pose.y, in.pose.heading);   // FEED holds the pose the camera aligned us at
+            startFeed(in);
+        } else if (timedOut) {
+            fail(Fault.ALIGN_TIMEOUT, in, out);
         }
     }
 
@@ -777,6 +985,33 @@ public final class AutoShootController {
         }
     }
 
+    /** True when the camera has a fresh view of the UP cell we aim at, with a bearing: the aim is then camera-based. */
+    private boolean cameraAims(Inputs in) {
+        ClusterView v = upViewFor(in);
+        return v != null && v.hasBearing && in.frame.usable();
+    }
+
+    /**
+     * How far (deg) the shooter points away from the aim point. CAMERA-BASED when the camera sees the UP cell (its own bearing,
+     * which does not depend on odometry or the driver's heading); odometry only when no tag is in view.
+     */
+    private double aimErrorDeg(Inputs in) {
+        if (cameraAims(in)) {
+            return Math.toDegrees(Math.abs(upViewFor(in).aimErrorRad));
+        }
+        if (cfg.cameraOnly) {
+            // No field map: only the Pinpoint-carried aim point can say, and only for a few seconds after the last camera frame.
+            return latchValid && in.nowSec - latchSeenSec <= cfg.gapMaxSec ? Math.toDegrees(Math.abs(latchAim(in)[0])) : Double.POSITIVE_INFINITY;
+        }
+        return Math.toDegrees(Math.abs(ShotGeometry.aimError(in.pose, cfg.launchForwardIn,
+                cfg.launchLeftIn, cell.originX, cell.originY)));
+    }
+
+    /** The aim error the gate accepts: the plain tolerance with the camera, the tolerance plus the camera trim by odometry. */
+    private double aimToleranceDeg(Inputs in) {
+        return cameraAims(in) ? cfg.shotHeadingTolDeg : shotAimToleranceDeg();
+    }
+
     /**
      * Largest odometry aim error (deg) the gate accepts. The camera trim moves the hold heading on purpose (the camera sees where the
      * cell really is, which can differ from odometry far from the start), so the odometry aim error may be that much larger and
@@ -788,7 +1023,7 @@ public final class AutoShootController {
 
     /** The fail-closed gate: the first reason a ball may NOT be fed now, or NONE (most basic problem first). */
     private Refusal evaluateGate(Inputs in, boolean atSpeed) {
-        if (!in.poseTrusted) {
+        if (!in.poseTrusted && !cfg.cameraOnly) {
             return Refusal.POSE_UNTRUSTED;
         }
         // G417: only launch into an UP cell. If a working camera has not confirmed which cell is up, refuse.
@@ -812,9 +1047,7 @@ public final class AutoShootController {
             return Refusal.ROBOT_MOVING;
         }
         // The shooter (the robot's back) must point at the aim point.
-        double aimErr = Math.toDegrees(Math.abs(ShotGeometry.aimError(in.pose, cfg.launchForwardIn,
-                cfg.launchLeftIn, cell.originX, cell.originY)));
-        if (aimErr > shotAimToleranceDeg()) {
+        if (aimErrorDeg(in) > aimToleranceDeg(in)) {
             return Refusal.HEADING_ERROR;
         }
         if (!atSpeed) {
@@ -897,6 +1130,9 @@ public final class AutoShootController {
 
     /** Range from the ball exit to the aim point, inches, from odometry only. */
     private double odometryRange(Inputs in) {
+        if (cfg.cameraOnly) {
+            return latchValid ? latchAim(in)[1] : cfg.wantedRangeIn;
+        }
         return ShotGeometry.rangeTo(in.pose, cfg.launchForwardIn, cfg.launchLeftIn, cell.originX, cell.originY);
     }
 

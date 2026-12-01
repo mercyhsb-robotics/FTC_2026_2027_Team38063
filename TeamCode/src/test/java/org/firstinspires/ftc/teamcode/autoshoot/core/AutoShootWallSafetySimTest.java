@@ -30,7 +30,13 @@ public class AutoShootWallSafetySimTest {
         final CameraModel camera = CameraModel.fromConstants();
         final ClusterAnalyzer analyzer = new ClusterAnalyzer(field, ClusterAnalyzer.Config.fromConstants());
         final ScoringPlanner.Config plannerCfg = ScoringPlanner.Config.fromConstants(table);
-        final AutoShootController.Config ctrlCfg = AutoShootController.Config.fromConstants();
+        final AutoShootController.Config ctrlCfg = withoutServo(AutoShootController.Config.fromConstants());
+        // This test is about the wall-safe routes of the pose-based alignment, so the camera servo is switched off here.
+        static AutoShootController.Config withoutServo(AutoShootController.Config c) {
+            c.cameraServo = false;
+            c.cameraOnly = false;
+            return c;
+        }
         final Alliance alliance;
         final HiveTracker tracker;
         final AutoShootController controller;

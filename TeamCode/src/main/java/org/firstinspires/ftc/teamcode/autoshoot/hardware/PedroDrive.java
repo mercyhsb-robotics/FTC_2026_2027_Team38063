@@ -180,6 +180,10 @@ public final class PedroDrive {
             case LEG:
                 followLeg(command.leg, command.speedFraction);
                 break;
+            case ROBOT:
+                // The camera steers a volley's aim: robot-centric power.
+                manual(command.forward, command.strafe, command.turn);
+                break;
             case HOLD:
             default:
                 hold(command.pose);
@@ -195,6 +199,10 @@ public final class PedroDrive {
                 break;
             case HOLD:
                 hold(out.holdPose);
+                break;
+            case ROBOT:
+                // The camera steers: robot-centric power (forward +, strafe + = left, turn + = counter-clockwise).
+                manual(out.cmdForward, out.cmdStrafe, out.cmdTurn);
                 break;
             case MANUAL:
             default:

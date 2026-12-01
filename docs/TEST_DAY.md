@@ -107,9 +107,9 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
 
 - [ ] **2.6.1** Robot on the start place (front on the audience wall, in line with the HIVE). Load **1** POLLEN. Nobody behind the robot.
 - [ ] **2.6.2** TeleOp, group "AutoShoot", **"Shooter Tuner"**. INIT, PLAY. Press **A**. Wait for `at speed: true`. Hold **B** to feed the POLLEN. Watch it. (Kinetic's **Shooter** page shows the same speed, range and rows.)
-  You should see: "Flywheel RUNNING"; the POLLEN goes through the middle of the cell at about 1300 to 1400 ticks/s. If not: too high = **D-pad down** (10 ticks/s a press); step 46.
+  You should see: "Flywheel RUNNING"; the POLLEN goes through the middle of the cell at about 1300 ticks/s. If not: too high = **D-pad down** (10 ticks/s a press); step 46.
 - [ ] **2.6.3** Find the **lowest** speed that scores. Press **Y** to record a row. Then tape the distance from the ball exit to the middle of the cell opening (step 19).
-  You should see: the tape near 39.0 in (within about 0.5 in) and a row like `{39.0, 1400},`. If not: the computed 39.0 was off. Use the tape range, keep the speed.
+  You should see: the tape near 39.0 in (within about 0.5 in) and a row like `{39.0, 1300},`. If not: the computed 39.0 was off. Use the tape range, keep the speed.
 - [ ] **2.6.4** Go to 2 or 3 other spots between 30 and 44 in range (to one side, at most 20 degrees; or closer). At each: set the range with **D-pad left/right**, find the lowest speed that scores, press **Y**.
   You should see: at least 3 rows. Write them down; put them in `Shooter.SHOT_TABLE` at the end of the day (steps 48 to 51). Note the "Last feed ... (dip x%)" line (step 49).
   A wrong 39.0 row: fix it **now** and rebuild (0.2, 0.3) before 2.8.
@@ -127,7 +127,7 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
 ### 2.8 Auto-aim (TeleOp **"BioBuzzRobot"**, no group; robot on the start place, **no POLLEN**; steps 52 to 55)
 
 - [ ] **2.8.1** INIT. Press **D-pad left** (RED). Read the screen.
-  You should see: "Drive: Pedro + Pinpoint", the Vision line (camera running), "Start pose: default: center of tile C1, front against the audience wall". If not: "LEGACY drive" = Pedro or Pinpoint failed (name `pinpoint`, cable).
+  You should see: "Drive: Pedro + Pinpoint", the Vision line (camera running), "Start pose: none needed: the Limelight finds the HIVE". If not: "LEGACY drive" = Pedro or Pinpoint failed (name `pinpoint`, cable).
 - [ ] **2.8.2** PLAY. Hold **D-pad up**. Nobody near the robot.
   You should see, in order: `Planning`, `Driving to the scoring pose` (skipped at the start place), **`Aligning`** (the aim). If not: read `Waiting: ...` or `Stopped: ...` (tables at step 55). `HIVE_NOT_VISIBLE` = the camera sees no tags (2.5). Let go of D-pad up.
 
@@ -144,7 +144,7 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
 
 - [ ] **2.10.1** INIT. Press **Menu + A**. The screen opens on route 8 of 23, **`self_shoot_only`**. Press **D-pad left** (RED).
   You should see: `>>> READY` and the route name. If not: `>>> REFUSED` = read the reason. Every route refused = the Pinpoint did not start (steps 4, 23b).
-- [ ] **2.10.2** Read "where to put the robot". Place the robot with the tape, measuring from the wall to the robot's **edge**, not the tape mark (step 61). Clear the path. PLAY.
+- [ ] **2.10.2** (In autonomous the camera aims too: while it sees the UP cell it turns the robot onto it before feeding. It only turns, it does not drive; the route decides where to stand.) Read "where to put the robot". Place the robot with the tape, measuring from the wall to the robot's **edge**, not the tape mark (step 61). Clear the path. PLAY.
   You should see: the robot shoots 4 POLLEN and does not move, then stops. If not: press STOP, read the PROBLEM line.
 - [ ] **2.10.3** Same with **`self_shoot_step_off`** (route 7; **D-pad up/down** to choose).
   You should see: shoots 4, then steps off the wall (out of the LOADING ZONE). If not: STOP; write down the PROBLEM line.

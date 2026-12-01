@@ -14,8 +14,9 @@ public final class DriveCommand {
     /**
      * HOLD: stay at one pose, push back if bumped. WAYPOINTS: drive through points, turning once, evenly ({@code HeadingProfile}).
      * LEG: follow the {@link DrivePath} of a DRIVE step, the same path the validator swept.
+     * ROBOT: the camera steers a volley's aim: robot-centric power (forward +, strafe + = left, turn + = counter-clockwise).
      */
-    public enum Kind { HOLD, WAYPOINTS, LEG }
+    public enum Kind { HOLD, WAYPOINTS, LEG, ROBOT }
 
     public final Kind kind;
     /** HOLD: the pose to hold. WAYPOINTS: where the route ends, with its heading. LEG: the pose the leg ends in. */
@@ -30,6 +31,8 @@ public final class DriveCommand {
     public final DrivePath leg;
     /** LEG: the fraction (0, 1] of the cruise speed to drive at; 1 for the other kinds. */
     public final double speedFraction;
+    /** ROBOT: robot-centric power, each -1..1 (0 for the other kinds). */
+    public final double forward, strafe, turn;
 
     private DriveCommand(Kind kind, Pose2 pose, List<double[]> waypoints, double turnHoldIn, double turnSettleIn, DrivePath leg,
                          double speedFraction) {
@@ -40,6 +43,22 @@ public final class DriveCommand {
         this.turnSettleIn = turnSettleIn;
         this.leg = leg;
         this.speedFraction = speedFraction;
+        this.forward = 0.0;
+        this.strafe = 0.0;
+        this.turn = 0.0;
+    }
+
+    private DriveCommand(Pose2 pose, double forward, double strafe, double turn) {
+        this.kind = Kind.ROBOT;
+        this.pose = pose;
+        this.waypoints = Collections.<double[]>emptyList();
+        this.turnHoldIn = 0.0;
+        this.turnSettleIn = 0.0;
+        this.leg = null;
+        this.speedFraction = 1.0;
+        this.forward = forward;
+        this.strafe = strafe;
+        this.turn = turn;
     }
 
     /** Stay at {@code pose}. */
@@ -52,6 +71,11 @@ public final class DriveCommand {
         return new DriveCommand(Kind.WAYPOINTS, end, waypoints, turnHoldIn, turnSettleIn, null, 1.0);
     }
 
+    /** The camera steers: robot-centric power. {@code pose} is where the robot is now (kept for the screen and for a fallback hold). */
+    public static DriveCommand robot(Pose2 pose, double forward, double strafe, double turn) {
+        return new DriveCommand(pose, forward, strafe, turn);
+    }
+
     /** Follow a DRIVE leg at {@code speedFraction} of the cruise speed. */
     public static DriveCommand leg(DrivePath leg, double speedFraction) {
         return new DriveCommand(Kind.LEG, leg.end(), Collections.<double[]>emptyList(), 0.0, 0.0, leg, speedFraction);
@@ -62,6 +86,8 @@ public final class DriveCommand {
         switch (kind) {
             case WAYPOINTS:
                 return "WAYPOINTS(" + waypoints.size() + " points) to " + pose;
+            case ROBOT:
+                return String.format(java.util.Locale.ROOT, "ROBOT(camera: forward %.2f, strafe %.2f, turn %.2f)", forward, strafe, turn);
             case LEG:
                 return "LEG(" + leg.mode() + ", " + String.format(java.util.Locale.ROOT, "%.1f", leg.length()) + " in) to " + pose;
             default:

@@ -13,6 +13,8 @@ import org.junit.After;
 import org.junit.Test;
 
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
+import org.firstinspires.ftc.teamcode.autoshoot.core.CellSpec;
+import org.firstinspires.ftc.teamcode.autoshoot.core.ShotGeometry;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Alliance;
 import org.firstinspires.ftc.teamcode.autoshoot.core.PoseStore;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Pose2;
@@ -517,6 +519,32 @@ public class RouteExecutorSimTest {
         w.runFor(1.0);
         assertEquals(0.0, w.lastOut.flywheelTps, 0.0);
         assertFalse(w.lastOut.feederOn);
+    }
+
+    /**
+     * Situation: the wall shoot-and-park route; the robot was set down 3 degrees off, but the odometry is told the planned heading (so
+     * every pose-based check believes it is aimed). The camera sees the UP cell.
+     * Expected: the camera turns the robot onto the cell (a ROBOT drive command), the true aim error ends small, and no ball is badly aimed.
+     */
+    @Test
+    public void inAutonomousTheCameraTurnsARobotThatWasSetDownCrookedOntoTheCell() {
+        AutoRoute r = RouteCatalog.byId(RouteCatalog.WALL_SHOOT_PARK);
+        RouteWorld w = worldFor(r);
+        w.odoHeadingErrorRad = Math.toRadians(3.0);
+        double worstAimWhileFeedingDeg = 0.0;
+        CellSpec cell = w.field.cell(r.alliance(), w.trueUp);
+        while (!w.executor.finished() && w.t < LIMIT + 5.0) {
+            w.tick();
+            if (w.lastOut.feederOn) {
+                double aim = Math.toDegrees(Math.abs(ShotGeometry.aimError(w.pose(), BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN,
+                        BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN, cell.originX, cell.originY)));
+                worstAimWhileFeedingDeg = Math.max(worstAimWhileFeedingDeg, aim);
+            }
+        }
+        assertTrue("the camera steered the aim", w.cameraSteered);
+        assertTrue("shots were fired", w.shotTimes.size() >= 3);
+        assertEquals("no badly aimed ball", 0, w.badShots);
+        assertTrue("true aim error while feeding was " + worstAimWhileFeedingDeg + " deg (the robot started 3 deg off)", worstAimWhileFeedingDeg < 1.5);
     }
 
     @Test

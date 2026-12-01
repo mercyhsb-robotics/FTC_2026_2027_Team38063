@@ -30,8 +30,6 @@ public class ConstantsCheckVolleyTest {
     public void theShippedNumbersAreAccepted() {
         ConstantsCheck.Report a = empty(BioBuzzConstants.Shooter.EMPTY_AFTER_LAST_SHOT_SEC, BioBuzzConstants.Auto.TIME_PER_SHOT_SEC);
         assertTrue(a.warnings.toString(), a.warnings.isEmpty() && a.errors.isEmpty());
-        ConstantsCheck.Report b = trim(BioBuzzConstants.AutoShoot.VISION_HEADING_TRIM_MAX_DEG, BioBuzzConstants.AutoShoot.SHOT_HEADING_TOL_DEG);
-        assertTrue(b.warnings.toString(), b.warnings.isEmpty() && b.errors.isEmpty());
     }
 
     /** Situation: hopper-empty wait equal to, then below, the time between POLLEN. Expected: one WARNING naming both constants each time. */

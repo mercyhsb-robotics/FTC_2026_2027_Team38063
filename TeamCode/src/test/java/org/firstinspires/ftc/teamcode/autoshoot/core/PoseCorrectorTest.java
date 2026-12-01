@@ -100,6 +100,8 @@ public class PoseCorrectorTest {
      */
     @Test
     public void repeatedSightingsPullADriftedPositionBackToTheTruth() {
+        config.gain = 0.5;                                       // the mechanism with a partial step (the shipped gain is 1.0)
+        config.maxStepIn = 4.0;
         PoseCorrector corrector = new PoseCorrector(config);
         Pose2 odo = drifted(4.0, -3.0);                          // 5 in of drift, inside the 10 in gate
         double previousError = errorOf(odo);
@@ -128,6 +130,8 @@ public class PoseCorrectorTest {
      */
     @Test
     public void oneCorrectionIsAFractionOfTheDisagreementAndNeverLargerThanTheStepLimit() {
+        config.gain = 0.5;                                       // the mechanism with a partial step (the shipped gain is 1.0)
+        config.maxStepIn = 4.0;
         PoseCorrector corrector = new PoseCorrector(config);
         Pose2 odo = drifted(2.0, 0.0);                           // 2 in: gain decides
         PoseCorrector.Correction small = corrector.update(1.0, odo, 0, 0, freshFrame(1.0), viewsFor(odo, true, ALL_FOUR));
@@ -186,6 +190,20 @@ public class PoseCorrectorTest {
         }
         double after = Math.hypot(odo.x - blueTruth.x, odo.y - blueTruth.y);
         assertTrue("error " + before + " -> " + after, after < 0.1 && after < before);
+    }
+
+    /**
+     * Situation: the shipped settings, odometry 6 in off (inside the gate), one clean sighting of four tags, robot still.
+     * Expected: one correction puts the position on the camera's position (within 0.1 in): the pose follows the camera.
+     */
+    @Test
+    public void withTheShippedSettingsOneSightingPutsThePoseOnTheCameraPosition() {
+        PoseCorrector corrector = new PoseCorrector(config);
+        Pose2 odo = drifted(5.0, -3.0);
+        PoseCorrector.Correction fix = corrector.update(1.0, odo, 0, 0, freshFrame(1.0), viewsFor(odo, true, ALL_FOUR));
+        assertNotNull(fix);
+        Pose2 after = new Pose2(odo.x + fix.dx, odo.y + fix.dy, odo.heading);
+        assertTrue("error after one sighting " + errorOf(after), errorOf(after) < 0.1);
     }
 
     /**

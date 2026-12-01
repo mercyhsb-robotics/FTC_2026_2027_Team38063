@@ -1054,6 +1054,13 @@ public final class RouteExecutor {
             if (controller == null) {
                 AutoShootController.Config c = AutoShootController.Config.fromConstants();
                 c.maxShots = volley;
+                // Camera-first AIM: while the camera sees the UP cell it turns the robot onto it and the shot gate reads it. The route still
+                // decides WHERE to stand (routes are validated poses, some against a wall), so the camera only turns, it never drives,
+                // and a leash sends the robot back to the planned pose if the camera pulls it too far (CameraServo.LEASH_*).
+                c.cameraServo = BioBuzzConstants.CameraServo.ENABLED;
+                c.cameraOnly = false;
+                c.servoMove = false;
+                c.headingTrimMaxDeg = Math.min(c.headingTrimMaxDeg, c.servoLeashTurnDeg);
                 // AUTO has no driver, so it never guesses the other cell: a camera that sees no tags ends the volley with a problem line.
                 c.maxUnseenFlips = 0;
                 // The first volley at the cell that is UP from the match start needs no camera (the plan and the rules say so). If the
@@ -1106,6 +1113,9 @@ public final class RouteExecutor {
                     break;
                 case HOLD:
                     out.drive = DriveCommand.hold(co.holdPose);
+                    break;
+                case ROBOT:
+                    out.drive = DriveCommand.robot(pose, co.cmdForward, co.cmdStrafe, co.cmdTurn);
                     break;
                 default:
                     out.drive = DriveCommand.hold(holdPose);

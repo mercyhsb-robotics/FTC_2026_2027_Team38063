@@ -22,7 +22,13 @@ public class ShootWorld {
     /** Planner settings (also used to score shots). */
     public final ScoringPlanner.Config plannerCfg = ScoringPlanner.Config.fromConstants(table);
     /** Controller settings, from BioBuzzConstants. */
-    public final AutoShootController.Config ctrlCfg = AutoShootController.Config.fromConstants();
+    public final AutoShootController.Config ctrlCfg = poseBased(AutoShootController.Config.fromConstants());
+
+    /** The closed-loop tests of the planner path run the pose-based controller; the camera-only tests switch {@code cameraOnly} on. */
+    private static AutoShootController.Config poseBased(AutoShootController.Config c) {
+        c.cameraOnly = false;
+        return c;
+    }
 
     /** Alliance of the simulated robot. */
     public final Alliance alliance;
@@ -239,6 +245,14 @@ public class ShootWorld {
                 tvy = speed * dy / dist;
             }
             tw = Math.max(-MAX_OMEGA, Math.min(MAX_OMEGA, 6.0 * Angles.error(heading, out.holdPose.heading)));
+        }
+        if (out.driveMode == AutoShootController.DriveMode.ROBOT) {
+            // Robot-centric power: forward / left in the robot frame, turned into the field frame by the heading.
+            double vf = out.cmdForward * MAX_SPEED;
+            double vl = out.cmdStrafe * MAX_SPEED;
+            tvx = vf * Math.cos(heading) - vl * Math.sin(heading);
+            tvy = vf * Math.sin(heading) + vl * Math.cos(heading);
+            tw = out.cmdTurn * MAX_OMEGA;
         }
         // Lag: each tick the velocity closes part of the gap to the target velocity.
         double a = Math.min(1.0, DT / 0.12);

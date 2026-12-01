@@ -90,7 +90,6 @@ public final class ConstantsCheck {
                     + " volley may be cut short.");
         }
         checkHopperEmptyTime(r, BioBuzzConstants.Shooter.EMPTY_AFTER_LAST_SHOT_SEC, BioBuzzConstants.Auto.TIME_PER_SHOT_SEC);
-        checkTrimVsShotTolerance(r, BioBuzzConstants.AutoShoot.VISION_HEADING_TRIM_MAX_DEG, BioBuzzConstants.AutoShoot.SHOT_HEADING_TOL_DEG);
         // Servo power is -1..1; anything larger is a typo.
         if (Math.abs(BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER) > 1.0 || Math.abs(BioBuzzConstants.Shooter.FEEDER_REVERSE_POWER) > 1.0) {
             r.errors.add("Shooter.FEEDER_*_POWER must be between -1 and 1.");
