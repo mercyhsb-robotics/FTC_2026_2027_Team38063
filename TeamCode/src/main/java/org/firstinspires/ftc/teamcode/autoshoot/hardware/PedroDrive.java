@@ -21,7 +21,7 @@ import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 
 /**
  * The only class that talks to Pedro Pathing (the path library). It owns the drive motors: never write drive power from another class.
- * Units: inches, radians, field frame. {@link #apply} picks MANUAL (driver sticks), FOLLOW (waypoints) or HOLD (one pose).
+ * Units: inches, radians, odometry frame (the field frame, except in BioBuzzRobot, which keeps the field pose apart). {@link #apply} picks MANUAL (driver sticks), FOLLOW (waypoints) or HOLD (one pose).
  */
 public final class PedroDrive {
     /** Re-issue a hold only if the target moved more than this (inches, radians); re-issuing resets Pedro. */
@@ -40,6 +40,8 @@ public final class PedroDrive {
     private DrivePath activeLeg;
     // Pedro's max path speed setting, or null: then a slow leg runs at full speed.
     private ConfigVar<Double> pathSpeedLimit;
+    // False = draw nothing on the laptop dashboard (BioBuzzRobot draws the FIELD pose itself; this class only knows odometry).
+    private boolean dashboard = true;
 
     public PedroDrive(Follower follower) {
         this.follower = follower;
@@ -51,6 +53,12 @@ public final class PedroDrive {
         return this;
     }
 
+    /** Stops this class drawing the odometry pose, targets and routes on the dashboard (the OpMode draws field poses). Returns this. */
+    public PedroDrive withoutDashboard() {
+        this.dashboard = false;
+        return this;
+    }
+
     /** The Pedro Follower, for anything this wrapper lacks. Its {@code isBusy()} does not mean "arrived": check the pose. */
     public Follower follower() {
         return follower;
@@ -59,7 +67,9 @@ public final class PedroDrive {
     /** Runs the localizer and the motors. Call once per loop, first. */
     public void update() {
         follower.update();
-        DashboardHooks.pose(pose());           // robot on the laptop dashboard's field
+        if (dashboard) {
+            DashboardHooks.pose(pose());       // robot on the laptop dashboard's field
+        }
     }
 
     /** Odometry pose: field frame, inches and radians, heading in (-PI, PI]. */
@@ -79,7 +89,7 @@ public final class PedroDrive {
         return follower.velocity().omega;
     }
 
-    /** Tells odometry the real pose (field frame, inches and radians). Used at the start and by the drift corrector. */
+    /** Tells odometry the real pose (inches and radians). Used at the start (BioBuzzRobot: only at PLAY). */
     public void setPose(Pose2 pose) {
         follower.setPose(new Pose(pose.x, pose.y, pose.heading));
         applied = Applied.NONE;
@@ -105,7 +115,9 @@ public final class PedroDrive {
             return;
         }
         follower.hold(new Pose(target.x, target.y, target.heading));
-        DashboardHooks.target(target);
+        if (dashboard) {
+            DashboardHooks.target(target);
+        }
         applied = Applied.HOLD;
         lastHold = target;
         activeRoute = null;
@@ -140,7 +152,9 @@ public final class PedroDrive {
             return;
         }
         follower.follow(path);
-        DashboardHooks.route(start, waypoints);
+        if (dashboard) {
+            DashboardHooks.route(start, waypoints);
+        }
         applied = Applied.FOLLOW;
         activeRoute = waypoints;
         activeLeg = null;
@@ -164,7 +178,9 @@ public final class PedroDrive {
             path = path.with(pathSpeedLimit.at(BioBuzzConstants.Auto.CRUISE_SPEED_IN_PER_SEC * speedFraction));
         }
         follower.follow(path);
-        DashboardHooks.leg(leg);
+        if (dashboard) {
+            DashboardHooks.leg(leg);
+        }
         applied = Applied.LEG;
         activeLeg = leg;
         activeRoute = null;

@@ -388,6 +388,16 @@ public final class AutoShootController {
     }
 
     /**
+     * The field pose moved under the route being driven (a camera correction): plan again from where the robot is, on the next
+     * {@link #update}. Only a route (APPROACH) is planned again; holds and the camera steering need nothing. BioBuzzRobot calls it.
+     */
+    public void replan() {
+        if (state == State.APPROACH) {
+            enter(State.PLAN, lastNow);
+        }
+    }
+
+    /**
      * Runs one loop of the state machine; call it every loop, even while the button is not held (it must see the release).
      * The TeleOp updates the {@link HiveTracker} BEFORE each call.
      */

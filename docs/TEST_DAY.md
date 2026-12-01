@@ -16,7 +16,7 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
 ## 0. Before leaving the laptop
 
 - [ ] **0.1** Check the branch: `git branch --show-current` (or the Kinetic **Code & Deploy** page).
-  You should see: `limelight-field-centric` (the Limelight, field-centric and autonomous code plus the Kinetic dashboard: the only test branch). If not: `git checkout limelight-field-centric`.
+  You should see: `better-positioning` (the Limelight, field-centric and autonomous code, the Kinetic dashboard, plus the new field position in "BioBuzzRobot"; `limelight-field-centric` is the same without it). If not: `git checkout better-positioning`.
 - [ ] **0.2** Build with JDK 17 (Android Studio's own Java is broken). In Kinetic: **Code & Deploy**, JDK 17, **Build**. Or in PowerShell, in the project folder:
   `$env:JAVA_HOME="C:\Program Files\Eclipse Adoptium\jdk-17.0.19.10-hotspot"; ./gradlew :TeamCode:assembleDebug`
   You should see: `BUILD SUCCESSFUL`. If not: ask a mentor. Do not edit code to "fix" it.
@@ -124,12 +124,21 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
 - [ ] **2.7.3** Autonomous, **"PedroPathingAuto_Forward"**: INIT, PLAY (4 ft / 120 cm clear in front). Then **"PedroPathingAuto_Strafe"** (4 ft clear to the right). Each stops itself after 6 s or 60 in and shows `SAFETY STOP`; the screen shows Pedro's x and y: compare them with the tape.
   You should see: each ends within about 1 to 2 in of its start. If not: steps 25 and 26 again.
 
-### 2.8 Auto-aim (TeleOp **"BioBuzzRobot"**, no group; robot on the start place, **no POLLEN**; steps 52 to 55)
+### 2.8 Position, auto-aim and park (TeleOp **"BioBuzzRobot"**, no group; robot on the start place, **no POLLEN**; steps 52 to 55 and 59)
 
 - [ ] **2.8.1** INIT. Press **D-pad left** (RED). Read the screen.
-  You should see: "Drive: Pedro + Pinpoint", the Vision line (camera running), "Start pose: none needed: the Limelight finds the HIVE". If not: "LEGACY drive" = Pedro or Pinpoint failed (name `pinpoint`, cable).
-- [ ] **2.8.2** PLAY. Hold **D-pad up**. Nobody near the robot.
-  You should see, in order: `Planning`, `Driving to the scoring pose` (skipped at the start place), **`Aligning`** (the aim). If not: read `Waiting: ...` or `Stopped: ...` (tables at step 55). `HIVE_NOT_VISIBLE` = the camera sees no tags (2.5). Let go of D-pad up.
+  You should see: "Drive: Pedro + Pinpoint", "Gyro: hub IMU ok", the Vision line (camera running), "START POSE: NONE ..." (leave it on NONE: the camera must find the position). If not: "LEGACY drive" = Pedro or Pinpoint failed (name `pinpoint`, cable). No hub IMU = box 1.6.
+- [ ] **2.8.2** PLAY. Do not touch the sticks. Read the `Position` lines.
+  You should see: within a second `Position: KNOWN` near x 59 in, y 10 in, heading -90 deg (the start place), `set by: the camera (HIVE tags)`, `last camera fix` under 0.5 s, and a `gyro` line with the two gyros under about 2 deg apart. If not: `UNKNOWN` = the camera sees no tags (2.5; the `[last image: ...]` text says why). Numbers more than about 3 in off: write them down.
+  > **STOP: position never KNOWN or more than 3 in off.** Skip 2.8.4 to 2.8.6.
+- [ ] **2.8.3** Hold **D-pad up**. Nobody near the robot.
+  You should see, in order: `Planning`, **`Aligning`** (the camera steers the aim, as before). If not: read `Waiting: ...` or `Stopped: ...` (tables at step 55). `HIVE_NOT_VISIBLE` = the camera sees no tags (2.5). Let go of D-pad up.
+- [ ] **2.8.4** Walk away from the tags and back: drive the robot about 1 ft off the wall, turn it to face the HIVE (the camera looks away), drive slowly about 3 ft sideways and back, then turn its back to the HIVE again.
+  You should see: `Position` stays `KNOWN` while `last camera fix` counts up; when the camera sees the tags again it drops under 0.5 s and the position moves by less than about 2 in. If not: write down how far it jumped.
+- [ ] **2.8.5** Turn the robot to face the HIVE again (no tags in view), still on the scoring side. Hold **D-pad up**.
+  You should see: `Driving to the scoring pose` (it turns its back to the cell on the way), then `Aligning` near 39 in. Let go at once if it heads anywhere else, and write down the `Position` line.
+- [ ] **2.8.6** Park assist: hold **Menu**.
+  You should see: "Parking: driving to the LOADING ZONE", then "Parked: release the button". Let go. If not: "Park refused: ... does not know where it is" = `Position` was `UNKNOWN`; "no safe route" = try from the open floor.
 
 ### 2.9 Auto-shoot volley (**"BioBuzzRobot"**; field, **4 POLLEN**, shoot only into the UP cell; steps 55 to 57)
 

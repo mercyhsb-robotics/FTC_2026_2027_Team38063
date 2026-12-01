@@ -221,6 +221,16 @@ public final class ParkAssist {
         return zone;
     }
 
+    /**
+     * The field pose moved under the road being driven (a camera correction): choose the spot and road again from where the robot is,
+     * on the next {@link #update}. Only DRIVING is affected. BioBuzzRobot calls it.
+     */
+    public void replan() {
+        if (state == State.DRIVING) {
+            enter(State.PLAN, stateSince);
+        }
+    }
+
     /** Priority rule: park yields to the shoot button, a jam-clear button or a running auto-shoot. */
     public static boolean otherFeatureActive(boolean shootButtonHeld, boolean unjamHeld, boolean autoShootActive) {
         return shootButtonHeld || unjamHeld || autoShootActive;
@@ -524,7 +534,7 @@ public final class ParkAssist {
     private String faultText() {
         switch (fault) {
             case NO_POSE:
-                return "Park refused: the robot does not know where it is on the field (this OpMode keeps no field position: park by hand)";
+                return "Park refused: the robot does not know where it is on the field yet (let the camera see HIVE tags, then press again)";
             case NO_SAFE_ROUTE:
                 return "Park refused: no safe route to the LOADING ZONE from here (a wall, the HIVE or a FLOWER is in the way)";
             case TIMEOUT:

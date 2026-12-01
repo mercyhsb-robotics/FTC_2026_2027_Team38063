@@ -437,7 +437,7 @@ A **pipeline** is one saved set of detection settings inside the Limelight. The 
 
 - [ ] **44. Tidy up.** The four camera numbers are the team's measurements, so they are already out of `PLACEHOLDERS`. If you changed one, keep its marker VERIFY. Run the code again (step 2).
   **After step 36b, run the Limelight Diagnostic once more** (steps 39 to 43): the picture's orientation changes what the camera sees, so check the frame, the three-move test and the implied position again.
-  In **"BioBuzzRobot"** the camera does not correct the odometry at all: the Limelight steers the aim, the move and the turn directly (`CameraServo.*` in `BioBuzzConstants`), and the Pinpoint carries the aim point for up to `CameraServo.GAP_MAX_SEC` seconds while no tag is in view. There is no start pose and no field map in that OpMode.
+  In **"BioBuzzRobot"** the camera never writes the odometry. It gives the robot's **position on the field**: any HIVE tag of either alliance, UP or DOWN cell, works (2 or more tags of one cell also give the heading). The Pinpoint carries the position between sightings. While the camera sees the UP cell it also steers the aim, the move and the turn directly (`CameraServo.*`). The numbers are `Positioning.*` in `BioBuzzConstants`.
 
 ### Limelight go / no-go (before the field test)
 
@@ -451,7 +451,7 @@ Tick each box. If one fails, use the step in brackets.
 - [ ] If the Frame line says `NO_RESULT` or `STALLED` at any time, look at the "Frame clock" line under it and write down what it says (step 39).
 - [ ] The three-move test passes (step 41), with `Vision.CAMERA_RESULTS_ROLLED_180` set as the test says.
 - [ ] The cell that is tipped up toward the robot says `UP` (step 42), and the implied position agrees with the stated pose within about 1 in (step 43).
-- [ ] `CameraServo.ENABLED` and `CameraServo.CAMERA_ONLY` are `true` (the camera steers the auto-aim; step 59).
+- [ ] `CameraServo.ENABLED` is `true` (the camera steers the auto-aim; step 59).
 - [ ] `AutoShoot.REQUIRE_HIVE_CONFIRMATION` is still `true` (the robot never shoots at a cell the camera has not seen UP).
 - [ ] You did not update the Limelight software before the field test. (If you did, upload the pipeline again: step 37.)
 - [ ] You wrote down the exposure you used: ____.
@@ -564,9 +564,9 @@ It drives with Pedro and the Pinpoint, so run the Pedro tuners (steps 22 to 29) 
 
 | Control | What it does | Setting that changes it |
 |---|---|---|
-| Left stick | Drive: forward and back, slide left and right. **Field-centric by default:** stick up = away from the audience wall, however the robot is turned (while auto-aim, auto-shoot or park assist is working the sticks are robot-centric, and field-centric comes back the moment you let go) (it uses the odometry heading, so the start pose must be right). **Y** switches to robot-centric (the robot's own directions) and back. Pushing it hard (past 0.6 for 0.15 s) while the robot drives itself cancels the automatic drive. | `Controls.MANUAL_FORWARD_SIGN`, `MANUAL_STRAFE_SIGN`, `MANUAL_DRIVE_SCALE`, `STICK_DEADBAND`; `AutoShoot.DRIVER_OVERRIDE_STICK`, `DRIVER_OVERRIDE_SEC` |
+| Left stick | Drive: forward and back, slide left and right. **Field-centric by default:** stick up = away from you, however the robot is turned (while auto-aim, auto-shoot or park assist is working the sticks are robot-centric, and field-centric comes back the moment you let go). It uses the robot's field heading (from the camera or your View hold); before it has one, the odometry heading. **D-pad right** switches to robot-centric (the robot's own directions) and back. Pushing it hard (past 0.6 for 0.15 s) while the robot drives itself cancels the automatic drive. | `Controls.MANUAL_FORWARD_SIGN`, `MANUAL_STRAFE_SIGN`, `MANUAL_DRIVE_SCALE`, `STICK_DEADBAND`; `AutoShoot.DRIVER_OVERRIDE_STICK`, `DRIVER_OVERRIDE_SEC` |
 | Right stick | Left and right: turn (right = clockwise). | `Controls.MANUAL_TURN_SIGN`, `MANUAL_TURN_SCALE`, `STICK_DEADBAND` |
-| D-pad up | **Hold:** auto-score. The robot drives to the scoring spot, aims and shoots. Let go to stop and take over. | `Controls.SHOOT_BUTTON` |
+| D-pad up | **Before PLAY (INIT): press** to choose the start pose: NONE (the camera finds the position), AUTO (where the autonomous just ended; offered only for 30 s after it, same alliance, and then the default) or START PLACE (the start place of step 38: the robot must stand exactly there). The screen shows the choice. **After PLAY: hold** to auto-score: the robot goes to the closest spot 39 in from the UP cell (around the HIVE if needed), aims and shoots. Let go to stop and take over. | `Controls.SHOOT_BUTTON`, `Positioning.START_CARRYOVER_MAX_AGE_SEC` |
 | D-pad down | **Press:** "the other cell is up". Flips which cell the robot thinks is UP. | `Controls.TOGGLE_HIVE_BUTTON` |
 | D-pad left | Before PLAY (INIT) only: choose the RED alliance. After PLAY: not used. | `Controls.ALLIANCE_RED_BUTTON` |
 | D-pad right | Before PLAY (INIT): choose the BLUE alliance. **After PLAY: press to switch between field-centric and robot-centric drive** (one buzz = field-centric, two blips = robot-centric). | `Controls.ALLIANCE_BLUE_BUTTON`, `Controls.FIELD_CENTRIC_TOGGLE_BUTTON` |
@@ -574,8 +574,8 @@ It drives with Pedro and the Pinpoint, so run the Pedro tuners (steps 22 to 29) 
 | Right bumper (RB) | Hold: take POLLEN in. | `Controls.INTAKE_BUTTON` |
 | Left bumper (LB) | **Hold: slow mode** (a third of the speed) for careful aiming. It is on the left hand, so you can drive slowly and take POLLEN in at the same time. | `Manual.SLOW_MODE_BUTTON`, `Manual.SLOW_MODE_SCALE` |
 | Y, B, A, X | Hold: indexer / shooter flywheel / intake roller / corner servos run backward (see the Manual TeleOp above). Y and B (on gamepad 1 or gamepad 2) also cancel auto-score. | `Controls.UNJAM_INDEXER_BUTTON`, `UNJAM_SHOOTER_BUTTON`, `REVERSE_INTAKE_BUTTON`, `REVERSE_FEELERS_BUTTON` |
-| View (Back) | **Hold half a second** with the robot's FRONT facing AWAY from you: it sets the robot's heading (the only thing a person sets). The position comes from odometry and is corrected by the Limelight whenever HIVE AprilTags are in view. Works only when it is not auto-scoring. | `Controls.HEADING_ZERO_BUTTON`, `Manual.HEADING_RESET_HOLD_SEC` |
-| Menu (Start) | Park assist is **switched off** in this OpMode for now: it needs a position on the field, and "BioBuzzRobot" keeps none any more (the camera steers the auto-aim, there is no start pose). The screen says "Park refused". Park by hand. | `Controls.PARK_BUTTON` |
+| View (Back) | **Hold half a second** with the robot's FRONT facing AWAY from you: it tells the robot its heading (the only thing a person sets; the odometry is not changed). The position comes from the camera (HIVE tags). If the camera sees 2 or more tags of a cell and disagrees, the camera wins. Works only when it is not auto-scoring. | `Controls.HEADING_ZERO_BUTTON`, `Manual.HEADING_RESET_HOLD_SEC` |
+| Menu (Start) | **Hold:** park assist. The robot drives into its own LOADING ZONE and holds. Let go to drive again. It needs the screen line `Position: KNOWN`; before that it says "Park refused" (let the camera see HIVE tags, then press again). | `Controls.PARK_BUTTON` |
 | Xbox button, stick buttons (LS, RS), left trigger | Not used. | none |
 
 While the robot auto-scores, the right trigger, the right bumper, A and X do nothing (the intake and the corner servos are switched off), because it may hold at most 4 POLLEN. A jam button (right bumper or B, on gamepad 1 or gamepad 2) cancels the auto-score and then works as written.
@@ -636,10 +636,11 @@ The Menu button (park assist) is a TeleOp button: it is in the table of "BioBuzz
   Measure the robot's **edges**, never the tape mark, when you place it.
 
 - [ ] **53. Start "BioBuzzRobot".** INIT. Choose the alliance with D-pad left (red) or D-pad right (blue). The gamepad light turns red or blue.
-  **You should see:** "Drive: Pedro + Pinpoint", any constants warnings, "Placeholders still to measure", the Vision line (the camera running), and "Start pose: none needed: the Limelight finds the HIVE".
+  **You should see:** "Drive: Pedro + Pinpoint", "Gyro: hub IMU ok", any constants warnings, "Placeholders still to measure", the Vision line (the camera running), and "START POSE: NONE ...". Press **D-pad up** until it says **START PLACE** (the robot stands on the start place).
   **If not:** in BioBuzzRobot, "LEGACY drive" (the simple drive, without Pedro) means Pedro or the Pinpoint failed to start (check the name `pinpoint` and the cable). An error that names a constant means that number is wrong: fix it and run again.
 
-- [ ] **54. Press PLAY.** The robot now believes it stands on the start place. (If you restart within 5 minutes, it keeps the old position. If you moved the robot by hand, put it on the start place and **hold View for 0.6 s**.)
+- [ ] **54. Press PLAY.** The robot now believes it stands on the start place until the camera checks it.
+  **You should see:** `Position: KNOWN ... (start pose: the camera has not checked it yet)`, and within a second (the camera sees the UP cell from here) `Position: KNOWN` with `set by: the camera (HIVE tags)`. With START POSE: NONE the line says `UNKNOWN` until the camera sees HIVE tags.
 
 - [ ] **55. Hold D-pad up.** Watch the screen and your hands.
   **You should see, in this order:** `Planning` (it may flash by), `Driving to the scoring pose` (skipped if you are already in place), `Aligning`, `Feeding`, `Done: 4 shot(s)`. The gamepad buzzes briefly when the robot arrives, and twice when it is done.
@@ -655,9 +656,10 @@ The Menu button (park assist) is a TeleOp button: it is in the table of "BioBuzz
 - [ ] **58. Repeat for BLUE.** Choose BLUE at INIT with D-pad right. Start in tile D6, with the front against the wall opposite the audience wall.
   **You should see:** the same messages as in step 55.
 
-- [ ] **59. Check the camera-first auto-aim.** No start pose is needed. Stand the robot anywhere that its back faces the HIVE and the camera sees the tags (a few feet from the cell), INIT "BioBuzzRobot", PLAY, hold D-pad up.
-  **You should see:** `Aligning`: the robot turns and drives (along the line to the cell) until it points at the cell at about `AutoShoot.PREFERRED_RANGE_IN`, then `Feeding`. Cover the camera for a second: the robot keeps going on the Pinpoint for up to `CameraServo.GAP_MAX_SEC` s, then stops with `HIVE_NOT_VISIBLE`.
-  **If not:** it turns the wrong way = check the upside-down switch (step 41); it overshoots or wobbles = lower `CameraServo.MOVE_KP` / `TURN_KP`; it stalls short = raise `MOVE_MIN_POWER` / `TURN_MIN_POWER`; it never says `Aligning` = the camera does not see 2 or more tags (Limelight Diagnostic).
+- [ ] **59. Check the auto-aim with and without tags in view.** No start pose is needed (START POSE: NONE). Stand the robot anywhere that its back faces the HIVE and the camera sees the tags (a few feet from the cell), INIT "BioBuzzRobot", PLAY. Wait for `Position: KNOWN`, then hold D-pad up.
+  **You should see:** `Aligning`: the robot turns and drives (along the line to the cell) until it points at the cell at about `AutoShoot.PREFERRED_RANGE_IN` (39 in), then `Feeding`. This is the camera steering, as before.
+  **Then without tags:** drive the robot by hand so its front faces the HIVE (the camera looks away), still on the scoring side, and hold D-pad up. **You should see:** `Driving to the scoring pose` (it drives by its field position onto the 39 in arc, turning its back to the cell), then `Aligning` (the camera takes over) and `Feeding`. Try once more from the far side of the HIVE: it drives around the HIVE, never through it.
+  **If not:** `NO_POSE (position unknown ...)` = the `Position` line said `UNKNOWN`: let the camera see HIVE tags first. It drives to a wrong place = let go, read the `Position` line and compare it with the tape (step 43); write it down. It turns the wrong way while the camera steers = check the upside-down switch (step 41); it overshoots or wobbles = lower `CameraServo.MOVE_KP` / `TURN_KP`; it stalls short = raise `MOVE_MIN_POWER` / `TURN_MIN_POWER`.
 - [ ] **60. Start the picker and choose.** Do steps 22 to 29 first: the picker needs Pedro and the Pinpoint. If they failed at INIT, every route is REFUSED and the first line of the screen says `EVERY route is refused because odometry failed (reason)`: in the Robot Configuration the Pinpoint must be named `pinpoint`, and its I2C cable and port must be good (steps 4 and 23b). Restart the robot app, and use the Manual TeleOp meanwhile. Then choose Autonomous, "Auto Route Picker", press INIT, and connect gamepad 1 (**Menu and A** together).
   The screen opens on a route that can run: **route 8 of 23, `self_shoot_only`** (the robot never moves), and its first line says `>>> READY`. **D-pad down** and **D-pad up** move through the list (it goes round at the ends). Routes 1 to 3 (`red_b1`, `red_c1`, `red_leave_park`) are still REFUSED. Routes 6, 7 and 8 are the Safe routes that shoot; route 9, `self_leave_park`, is the Safe route that never shoots. Then press D-pad left (RED) or D-pad right (BLUE).
   **First runs, in this order:** route 8 `self_shoot_only`, then route 7 `self_shoot_step_off`, then route 6 `self_anchor_shoot_park`.
@@ -718,7 +720,8 @@ With the front touching the wall, the center of rotation is `Robot.FRONT_EXTENT_
 | The camera says DOWN for the up cell | Do the three-move test (step 41). The camera is upside down (step 36b): if `tx` **and** `ty` are both backwards, set `Vision.CAMERA_RESULTS_ROLLED_180` the other way (`true` to `false`, or `false` to `true`). Do **not** flip the two single switches instead. (From very close, about 24 in, DOWN is normal: use the start place of step 38.) |
 | Tags are detected but no cluster line appears in the Limelight Diagnostic | The Diagnostic only shows the HIVE of the alliance you chose at INIT (D-pad left = RED, D-pad right = BLUE). RED reads tags 30 to 37 (audience side 34 to 37, far side 30 to 33). BLUE reads tags 38 to 45 (audience side 38 to 41, far side 42 to 45). Check that the tag numbers on the tag lines belong to your alliance. Check that the whole cluster of four tags is in view. Check the marker size (82.55 mm) and Full 3D (step 36): without Full 3D there is no `centre` line. |
 | In the Pedro tuners or tests the robot drives much farther than 48 in (or the tuner prints offsets of exactly 0) | The Pinpoint is not measuring the real distance. Run "Pinpoint Live" (step 23b): a FAULT status or zero ticks means a pod cable or port. The team's pods are 4-bar pods, so a distance of 32 in for a real 48 in means a pod wheel is not pressed on the floor or does not turn freely (step 23b), not a wrong pod kind. |
-| The position slowly drifts | Auto-aim does not depend on the position: it steers from the camera (step 59). If the camera cannot see tags, the Pinpoint carries the aim point for `CameraServo.GAP_MAX_SEC` s only. |
+| The position slowly drifts | Normal between camera sightings: the Pinpoint carries it, and the next HIVE tag in view corrects it (the `last camera fix` line says how long ago). If the `gyro` line says the gyros DISAGREED, check the Pinpoint cable: the heading then follows the hub IMU (`Positioning.HEADING_SOURCE`). |
+| The `Position` line stays `UNKNOWN` | The camera must see 2 or more tags of one HIVE cell (back of the robot toward the HIVE, step 40), or hold View and let it see one tag. The text in `[last image: ...]` says why the last image was not used. |
 
 ## Reference: the robot configuration
 
@@ -743,8 +746,8 @@ These are `BioBuzzConstants.Hardware`. A **continuous-rotation servo** spins lik
 
 1. The Pinpoint (two small wheels and a gyro) tracks the robot's pose. Pedro drives to a pose using it.
 2. The Limelight finds the four AprilTags of each HIVE cell. Their order and height tell the code which cell is UP.
-3. The tags are on the cells, and the cells move, so the camera cannot say where the robot is on the field. The Pinpoint does that. The camera gives alignment, and an optional small correction of drift.
-4. In "BioBuzzRobot", hold D-pad up and the controller **plans**: it picks the closest legal spot in front of the UP cell, with the robot's back (the shooter) toward the cell and the range inside the shot table.
+3. The tags are on the cells. A cell is UP or DOWN and the code knows where both tag rows are, so any HIVE tag in view tells the robot where it is on the field. The Pinpoint carries that between sightings; the camera never writes the odometry (`FieldPoseEstimator`).
+4. In "BioBuzzRobot", hold D-pad up: while the camera sees the UP cell it steers the robot straight onto the 39 in arc; otherwise the controller **plans** with the field position: the closest safe spot on the arc, with the robot's back (the shooter) toward the cell.
 5. It **drives** there around the walls, the HIVE frame and the FLOWERS (the POLLEN holders on the walls), checking the whole robot rectangle, not just its center.
 6. It **aligns** and holds the spot. The camera trims the heading toward the aim point.
 7. It **feeds**: the feeder runs only while every condition is true: the pose is trusted, the UP cell is confirmed, the tags are in view, the range is in the table, the robot is still, the shooter points at the cell, and the flywheel is at speed.

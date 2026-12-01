@@ -97,6 +97,21 @@ public final class ScoringPlanner {
             c.detourAngleStepDeg = BioBuzzConstants.AutoShoot.PATH_DETOUR_ANGLE_STEP_DEG;
             return c;
         }
+
+        /**
+         * TeleOp auto-aim (BioBuzzRobot): only the scoring arc. One range, AutoShoot.PREFERRED_RANGE_IN kept inside the band above,
+         * within Positioning.ARC_HALF_ANGLE_DEG of the opening's center line, no cost for standing off it: the answer is the closest
+         * safe point on the arc.
+         */
+        public static Config scoringArc(ShotTable table) {
+            Config c = fromConstants(table);
+            double arc = Math.max(c.rangeMinIn, Math.min(c.rangeMaxIn, BioBuzzConstants.AutoShoot.PREFERRED_RANGE_IN));
+            c.rangeMinIn = arc;
+            c.rangeMaxIn = arc;
+            c.coneHalfAngleDeg = BioBuzzConstants.Positioning.ARC_HALF_ANGLE_DEG;
+            c.azimuthCostPerDeg = 0.0;
+            return c;
+        }
     }
 
     /** Whether the search found a usable pose. */

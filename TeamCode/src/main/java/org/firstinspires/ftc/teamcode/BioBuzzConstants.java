@@ -893,9 +893,9 @@ public final class BioBuzzConstants {
         /** TUNE: use the camera to aim, move and turn in the final alignment (false = old pose-hold alignment). */
         public static boolean ENABLED = true;
         /**
-         * TUNE: TeleOp auto-aim uses NO field map and NO start pose: the Limelight finds the UP cell, steers to the wanted range and
-         * aims; the Pinpoint carries the aim point while no tag is in view. false = the old planner with a start pose (autonomous
-         * always uses the old way).
+         * TUNE: a controller made from AutoShootController.Config.fromConstants() aims by the camera only (no field map, no start pose;
+         * the Pinpoint carries the aim point while no tag is in view). BioBuzzRobot does not use it: it always runs the fused mode
+         * (the camera steers when it sees the UP cell, the field pose drives the rest). Autonomous always uses its planned poses.
          */
         public static boolean CAMERA_ONLY = true;
         /** TUNE: how long (s) the Pinpoint may carry the aim point after the last camera frame before auto-aim gives up. */
@@ -954,9 +954,9 @@ public final class BioBuzzConstants {
          */
         public static double FIELD_CENTRIC_FORWARD_DEG = 90.0;
         /**
-         * TUNE: hold this (Manual.HEADING_RESET_HOLD_SEC) with the robot's FRONT facing AWAY from you. The robot then knows its
-         * heading (odometry heading = FIELD_CENTRIC_FORWARD_DEG, turned half a turn for BLUE). It is the only thing a person sets:
-         * the position comes from odometry and is corrected by the Limelight whenever AprilTags are in view.
+         * TUNE: hold this (Manual.HEADING_RESET_HOLD_SEC) with the robot's FRONT facing AWAY from you. The robot then knows its field
+         * heading (FIELD_CENTRIC_FORWARD_DEG, turned half a turn for BLUE); odometry is not changed. It is the only thing a person sets:
+         * the position comes from the Limelight (any HIVE tag) and odometry carries it between sightings. The camera wins if it disagrees.
          */
         public static Button HEADING_ZERO_BUTTON = Button.BACK;
         /** TUNE: during INIT, press this to choose the RED alliance. */
@@ -1006,8 +1006,8 @@ public final class BioBuzzConstants {
         public static double MANUAL_TURN_SCALE = 1.0;
 
         /**
-         * VERIFY: TeleOp start pose if autonomous gave none (RED; BLUE = half-turn): CENTER of tile C1 (58.924 in from the red wall),
-         * FRONT on the audience wall, back toward the HIVE (also the anchor shot spot). Place the robot exactly here.
+         * VERIFY: the TeleOp's START PLACE choice (D-pad up at INIT; RED; BLUE = half-turn): CENTER of tile C1 (58.924 in from the red
+         * wall), FRONT on the audience wall, back toward the HIVE (also the anchor shot spot). Place the robot exactly here.
          */
         public static double DEFAULT_START_X_IN = Field.CENTER_IN - Field.TILE_PITCH_IN / 2.0;
         public static double DEFAULT_START_Y_IN = Robot.FRONT_EXTENT_IN;

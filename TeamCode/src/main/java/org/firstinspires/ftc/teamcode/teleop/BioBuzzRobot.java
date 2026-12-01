@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.teleop;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -18,19 +19,25 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.ClusterAnalyzer;
 import org.firstinspires.ftc.teamcode.autoshoot.core.ConstantsCheck;
 import org.firstinspires.ftc.teamcode.autoshoot.core.ClusterView;
 import org.firstinspires.ftc.teamcode.autoshoot.core.FieldModel;
+import org.firstinspires.ftc.teamcode.autoshoot.core.FieldPoseEstimator;
 import org.firstinspires.ftc.teamcode.autoshoot.core.HiveTracker;
+import org.firstinspires.ftc.teamcode.autoshoot.core.OdomTargets;
 import org.firstinspires.ftc.teamcode.autoshoot.core.ParkAssist;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Pose2;
-import org.firstinspires.ftc.teamcode.autoshoot.core.PoseCorrector;
 import org.firstinspires.ftc.teamcode.autoshoot.core.FieldCentric;
 import org.firstinspires.ftc.teamcode.autoshoot.core.PoseStore;
 import org.firstinspires.ftc.teamcode.autoshoot.core.RobotCheckText;
 import org.firstinspires.ftc.teamcode.autoshoot.core.ScoringPlanner;
 import org.firstinspires.ftc.teamcode.autoshoot.core.ShotTable;
+import org.firstinspires.ftc.teamcode.autoshoot.core.StartChoice;
+import org.firstinspires.ftc.teamcode.autoshoot.core.TagPoseSolver;
+import org.firstinspires.ftc.teamcode.autoshoot.core.TeleOpTipGate;
 import org.firstinspires.ftc.teamcode.autoshoot.core.VisionFrame;
 import org.firstinspires.ftc.teamcode.autoshoot.hardware.GamepadButtons;
+import org.firstinspires.ftc.teamcode.autoshoot.hardware.HubImu;
 import org.firstinspires.ftc.teamcode.autoshoot.hardware.LimelightVision;
 import org.firstinspires.ftc.teamcode.autoshoot.hardware.PedroDrive;
+import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 import org.firstinspires.ftc.teamcode.mechanisms.intake.Intake;
 import org.firstinspires.ftc.teamcode.mechanisms.launcher.Launcher;
 import org.firstinspires.ftc.teamcode.mechanisms.mecanumdrive.MecanumDrive;
@@ -39,6 +46,8 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 /**
  * The driver-controlled TeleOp (gamepad 1): sticks drive, hold D-pad up to auto-shoot, hold Menu to park. Logic: {@code autoshoot.core}.
  * Buttons: {@code BioBuzzConstants.Controls}. Auto-shooting turns off the intake and manual buttons (the robot holds at most 4 POLLEN).
+ * Position: {@link FieldPoseEstimator} keeps the robot's FIELD pose from the Pinpoint, both gyros and every HIVE tag the camera sees.
+ * Odometry is set once at PLAY and never written again: field targets are turned into odometry targets ({@link OdomTargets}).
  */
 @TeleOp
 public class BioBuzzRobot extends OpMode {
@@ -58,6 +67,8 @@ public class BioBuzzRobot extends OpMode {
     // Fallback drive without odometry; only made if Pedro failed.
     private MecanumDrive legacyDrive;
     private String driveNote = "";
+    // The Control Hub's own gyro, compared with the Pinpoint's (yaw is NaN if it is missing).
+    private HubImu imu;
 
     // ---- vision
     // Limelight camera; null if not found.
@@ -75,30 +86,42 @@ public class BioBuzzRobot extends OpMode {
     private final CameraModel camera = CameraModel.fromConstants();
     // Turns the AprilTags in a frame into facts per HIVE cell (up/down, range, turn needed).
     private ClusterAnalyzer analyzer;
-    // Picks the closest legal place to shoot from.
-    private ScoringPlanner planner;
+    // Auto-aim's planner: the closest safe point on the scoring arc. Park assist's planner: the normal settings.
+    private ScoringPlanner arcPlanner;
+    private ScoringPlanner parkPlanner;
+    // Turns the HIVE tags of one image into a field pose; the estimator keeps the field pose between images.
+    private TagPoseSolver solver;
+    private FieldPoseEstimator estimator;
+    // Field targets of auto-aim and park assist, turned into the odometry frame for the drive.
+    private final OdomTargets shootTargets = OdomTargets.fromConstants();
+    private final OdomTargets parkTargets = OdomTargets.fromConstants();
+    // Optional start pose, chosen at INIT.
+    private final StartChoice startChoice = new StartChoice();
+    // Pose the Auto Route Picker saved, if fresh (Positioning.START_CARRYOVER_MAX_AGE_SEC); null if none.
+    private PoseStore.Snapshot autoSnap;
     // Our alliance; RED until changed in INIT.
     private Alliance alliance = Alliance.RED;
     // Which cell of our HIVE we believe is tipped UP.
     private HiveTracker tracker;
+    // When the tracker may guess a tip from vanished tags (only while auto-aim aims at the cell).
+    private final TeleOpTipGate tipGate = new TeleOpTipGate();
     // Hold-to-shoot state machine (plan, drive, align, feed).
     private AutoShootController controller;
     private ParkAssist parkAssist;
-    // Camera fix for odometry drift (off unless BioBuzzConstants.Vision.POSE_CORRECTION_ENABLED).
-    private PoseCorrector corrector;
 
     // ---- state
     // System.nanoTime() (ns) at PLAY; nowSec() counts from it.
     private long startNanos;
-    // True once odometry has a start pose we believe; auto-shoot needs it.
-    private boolean poseTrusted;
-    private String poseSource = "";
+    // The start choice used at PLAY, for the screen.
+    private String startNote = "";
     // Toggle button on the previous loop (to catch a new press).
     private boolean prevToggle;
-    // True = the sticks mean field directions (needs the odometry pose); Y switches it. prevFieldToggle catches a new Y press.
+    // Start-choice button on the previous INIT loop (true at first, so a button held when INIT begins needs a release).
+    private boolean prevStartButton = true;
+    // True = the sticks mean field directions; D-pad right switches it. prevFieldToggle catches a new press.
     private boolean fieldCentric = BioBuzzConstants.Controls.FIELD_CENTRIC_START;
     private boolean prevFieldToggle;
-    // nowSec time (s) when the heading-zero button was first held; NaN = not held. zeroLatched = it already fired for this hold.
+    // nowSec time (s) when the heading button was first held; NaN = not held. zeroLatched = it already fired for this hold.
     private double zeroHeldSinceSec = Double.NaN;
     private boolean zeroLatched;
     // Auto-shoot state on the previous loop (to catch the shoot button release).
@@ -106,12 +129,12 @@ public class BioBuzzRobot extends OpMode {
     // True while a jam-clearing button is held (shown on screen).
     private boolean unjamIndexerNow;
     private boolean unjamShooterNow;
-    // Latest auto-shoot output (stored only).
-    private AutoShootController.Outputs lastOut;
     // Latest park-assist output; null before the first loop or without Pedro.
     private ParkAssist.Outputs lastPark;
     private List<ClusterView> lastViews = Collections.emptyList();
     private VisionFrame lastFrame;
+    // Latest odometry pose (Pinpoint frame) and gyro reading, for the screen.
+    private Pose2 lastOdom;
 
     /** INIT: checks the constants, finds the hardware and builds the logic objects. */
     @Override
@@ -137,7 +160,8 @@ public class BioBuzzRobot extends OpMode {
 
         // Pedro builds the Pinpoint localizer first, so a failure leaves the drive motors untouched.
         try {
-            drive = new PedroDrive(Constants.create(hardwareMap));
+            // This OpMode draws the FIELD pose on the dashboard itself (PedroDrive only knows odometry).
+            drive = new PedroDrive(Constants.create(hardwareMap)).withoutDashboard();
             driveNote = "Pedro + Pinpoint";
         } catch (RuntimeException e) {
             drive = null;
@@ -145,8 +169,10 @@ public class BioBuzzRobot extends OpMode {
             legacyDrive = new MecanumDrive();
             legacyDrive.init(hardwareMap);
         }
+        // Second gyro; it never throws (missing = NaN). The legacy drive sets up the same IMU for itself.
+        imu = new HubImu(hardwareMap);
 
-        // The camera is optional: without it the robot cannot confirm which cell is up.
+        // The camera is optional: without it the robot cannot find its field position or confirm which cell is up.
         try {
             vision = new LimelightVision(hardwareMap, camera);
             vision.start();
@@ -157,18 +183,24 @@ public class BioBuzzRobot extends OpMode {
         }
 
         analyzer = new ClusterAnalyzer(field, ClusterAnalyzer.Config.fromConstants());
-        planner = new ScoringPlanner(field, ScoringPlanner.Config.fromConstants(table));
-        corrector = new PoseCorrector(PoseCorrector.Config.fromConstants());
+        arcPlanner = new ScoringPlanner(field, ScoringPlanner.Config.scoringArc(table));
+        parkPlanner = new ScoringPlanner(field, ScoringPlanner.Config.fromConstants(table));
+        solver = new TagPoseSolver(field, TagPoseSolver.Config.fromConstants());
+        estimator = new FieldPoseEstimator(field, solver, FieldPoseEstimator.Config.fromConstants());
 
         // If a recent OpMode saved its pose, start with the same alliance.
-        PoseStore.Snapshot snap = PoseStore.load(System.nanoTime(), BioBuzzConstants.Controls.POSE_CARRYOVER_MAX_AGE_SEC);
+        long nowNanos = System.nanoTime();
+        PoseStore.Snapshot snap = PoseStore.load(nowNanos, BioBuzzConstants.Controls.POSE_CARRYOVER_MAX_AGE_SEC);
         if (snap != null) {
             alliance = snap.alliance;
         }
+        // Only a pose the autonomous saved moments ago may be offered as the start (an older one is a held-over pose).
+        autoSnap = PoseStore.load(nowNanos, BioBuzzConstants.Positioning.START_CARRYOVER_MAX_AGE_SEC);
+        updateStartChoice();
         showAllianceColor();
     }
 
-    /** INIT loop: lets the driver pick the alliance and shows the pre-match checks. */
+    /** INIT loop: lets the driver pick the alliance and the start pose, and shows the pre-match checks. */
     @Override
     public void init_loop() {
         // Only on a change, so the light is not rewritten every loop.
@@ -179,9 +211,21 @@ public class BioBuzzRobot extends OpMode {
             alliance = Alliance.BLUE;
             showAllianceColor();
         }
+        updateStartChoice();
+        // The shoot button (D-pad up) does nothing else before PLAY: a press steps through the start choices.
+        boolean startButton = GamepadButtons.pressed(gamepad1, BioBuzzConstants.Controls.SHOOT_BUTTON);
+        if (startButton && !prevStartButton) {
+            startChoice.next();
+        }
+        prevStartButton = startButton;
+
         telemetry.addData("ALLIANCE", alliance + "  (" + BioBuzzConstants.Controls.ALLIANCE_RED_BUTTON + " = red, "
                 + BioBuzzConstants.Controls.ALLIANCE_BLUE_BUTTON + " = blue)");
+        telemetry.addData("START POSE", startChoice.describe());
+        telemetry.addLine("  " + RobotCheckText.button(BioBuzzConstants.Controls.SHOOT_BUTTON)
+                + " = next choice (NONE / AUTO / START PLACE). Any start pose is checked and replaced by the camera.");
         telemetry.addData("Drive", driveNote);
+        telemetry.addData("Gyro", imu.note() + "  (the Pinpoint's gyro is compared with it)");
         if (!constantsReport.warnings.isEmpty()) {
             telemetry.addData("Constants WARNINGS", constantsReport.warnings);
         }
@@ -192,26 +236,50 @@ public class BioBuzzRobot extends OpMode {
         // link = whether the Control Hub can reach the camera.
         telemetry.addData("Vision", visionNote + (vision != null ? "  link=" + vision.connected()
                 + (vision.pipelineSelected() ? "" : "  (waiting for the camera to accept pipeline 0)") : ""));
-        telemetry.addData("Start pose", "none needed: the Limelight finds the HIVE; the Pinpoint fills the gaps. Hold "
-                + RobotCheckText.button(BioBuzzConstants.Controls.HEADING_ZERO_BUTTON) + " with the robot's front facing away from you.");
     }
 
-    /** PLAY: starts the clock, builds the alliance-dependent logic and sets the start pose. */
+    /** Gives the start choice this alliance's poses: the autonomous one (same alliance only) and the start place. */
+    private void updateStartChoice() {
+        Pose2 auto = autoSnap != null && autoSnap.alliance == alliance ? autoSnap.pose : null;
+        startChoice.update(auto, startPlace());
+    }
+
+    /** The start place for the chosen alliance (Controls.DEFAULT_START_*, RED; BLUE is turned half a turn about the field center). */
+    private Pose2 startPlace() {
+        Pose2 red = Pose2.ofDegrees(BioBuzzConstants.Controls.DEFAULT_START_X_IN,
+                BioBuzzConstants.Controls.DEFAULT_START_Y_IN, BioBuzzConstants.Controls.DEFAULT_START_HEADING_DEG);
+        return alliance.fromRed(red, field.size());
+    }
+
+    /** PLAY: starts the clock, builds the alliance-dependent logic and sets odometry once. */
     @Override
     public void start() {
         startNanos = System.nanoTime();
         // These need the final alliance.
         tracker = new HiveTracker(field, alliance, HiveTracker.Config.fromConstants());
-        controller = new AutoShootController(alliance, field, planner, table, tracker,
-                AutoShootController.Config.fromConstants());
-        parkAssist = new ParkAssist(alliance, field, planner, ParkAssist.Config.fromConstants());
+        AutoShootController.Config cc = AutoShootController.Config.fromConstants();
+        // Fused: the camera steers whenever it sees the UP cell; with a known field pose the planner drives to the arc first.
+        cc.fused = true;
+        cc.cameraOnly = false;
+        cc.servoLeashTurnDeg = Double.POSITIVE_INFINITY;
+        cc.servoLeashMoveIn = Double.POSITIVE_INFINITY;
+        controller = new AutoShootController(alliance, field, arcPlanner, table, tracker, cc);
+        parkAssist = new ParkAssist(alliance, field, parkPlanner, ParkAssist.Config.fromConstants());
 
-        // No start pose and no field map: the Limelight finds the HIVE, the Pinpoint fills the gaps. Odometry starts at its own origin,
-        // facing "away from the driver" (the heading is the one thing a person sets: hold View with the robot's front facing away).
-        poseSource = "camera-first (no start pose); the Pinpoint's own frame";
+        updateStartChoice();
+        Pose2 start = startChoice.pose();
+        startNote = startChoice.option() == StartChoice.Option.NONE ? "NONE (the camera finds the position)" : startChoice.describe();
+        if (startChoice.option() == StartChoice.Option.AUTO && autoSnap != null) {
+            tracker.reset(autoSnap.hiveUpSide, autoSnap.hiveConfirmed);     // the autonomous' belief about which cell is up
+        }
         if (drive != null) {
-            drive.setPose(new Pose2(0.0, 0.0, awayFromDriverRad()));
-            poseTrusted = true;        // the pose is only used relative to itself, so there is nothing to trust or distrust
+            // Odometry is set here ONCE and never again. Without a start pose it starts at its own origin, facing "away from the
+            // driver"; the field pose then stays unknown until the camera sees HIVE tags.
+            Pose2 odomStart = start != null ? start : new Pose2(0.0, 0.0, awayFromDriverRad());
+            drive.setPose(odomStart);
+            if (start != null) {
+                estimator.seedStart(start, odomStart);     // a first guess only: the camera replaces it
+            }
         }
     }
 
@@ -240,27 +308,42 @@ public class BioBuzzRobot extends OpMode {
         if (drive != null) {
             drive.update();
         }
-        // Current pose (in, rad); null without a Pedro drive.
-        Pose2 pose = drive != null ? drive.pose() : null;
+        // Odometry pose (in, rad, the Pinpoint's own frame); null without a Pedro drive.
+        Pose2 odom = drive != null ? drive.pose() : null;
+        lastOdom = odom;
         // Camera snapshot; without a Limelight an "unavailable" frame avoids special cases.
         VisionFrame frame = vision != null ? vision.read(now)
                 : VisionFrame.unavailable(VisionFrame.Status.NOT_CONNECTED, now);
-        // What the camera says about each cell of our HIVE (uses the odometry heading).
-        List<ClusterView> views = pose != null ? analyzer.analyze(alliance, pose.heading, frame.tags)
+        // The field pose: odometry + both gyros + every HIVE tag in view. It never writes odometry.
+        if (odom != null) {
+            estimator.update(now, odom, drive.speedInPerSec(), drive.omegaRadPerSec(), imu.yawRad(), frame);
+        }
+        boolean fieldKnown = odom != null && estimator.poseKnown();
+        Pose2 fieldPose = fieldKnown ? estimator.fieldPose() : null;
+        // Auto-aim and park assist get the FIELD pose when it is known, else the plain odometry pose (auto-aim then steers by the
+        // camera alone; park assist refuses).
+        Pose2 pose = fieldKnown ? fieldPose : odom;
+        // The heading the camera math and field-centric drive use: the field heading when known, else the odometry heading.
+        double heading = odom == null ? Double.NaN : estimator.headingKnown() ? estimator.fieldHeading() : odom.heading;
+        if (!fieldKnown) {
+            shootTargets.reset();          // targets are already in the odometry frame
+            parkTargets.reset();
+        }
+        if (fieldPose != null) {
+            DashboardHooks.pose(fieldPose);     // the robot on the laptop dashboard's field
+        }
+        // What the camera says about each cell of our HIVE.
+        List<ClusterView> views = odom != null ? analyzer.analyze(alliance, heading, frame.tags)
                 : Collections.<ClusterView>emptyList();
-        if (pose != null) {
-            // No field pose: the tracker gets the side that disables its lost-tag tip guess (the camera reads UP / DOWN itself).
-            tracker.update(now, frame, views, tracker.upSide().opposite());
-            // The position fix may use an UP cell of either HIVE (red or blue), so it works on both sides of the field.
-            // Pose correction is OFF on purpose: the camera steers the aim, move and turn directly and the Pinpoint fills the gaps.
-            // pose = correctDrift(now, pose, frame, analyzer.analyzeBothAlliances(pose.heading, frame.tags));
+        if (odom != null) {
+            tracker.update(now, frame, views, tipGate.side(tracker, field, fieldPose, controller.state(), frame, views));
         }
         lastFrame = frame;
         lastViews = views;
 
         // 2. Driver inputs.
         double[] sticks = readSticks();
-        applyFieldCentric(sticks, pose, now);
+        applyFieldCentric(sticks, odom, heading, now);
         boolean toggle = GamepadButtons.pressed(gamepad1, BioBuzzConstants.Controls.TOGGLE_HIVE_BUTTON);
         // Act on the press itself (rising edge), not while held.
         if (toggle && !prevToggle) {
@@ -274,25 +357,32 @@ public class BioBuzzRobot extends OpMode {
 
         // 3. Decide. Without Pedro there is no pose, so no auto-shoot and out stays null.
         AutoShootController.Outputs out = null;
+        double[] correction = estimator.correction();
         if (drive != null) {
+            // The camera moved the field pose under a route being driven: plan the route again from the new pose.
+            if (fieldKnown && shootTargets.routeShifted(correction)) {
+                controller.replan();
+            }
             AutoShootController.Inputs in = new AutoShootController.Inputs();
             in.nowSec = now;                             // s since PLAY
             in.shootHeld = shootHeld;
-            in.pose = pose;
+            in.pose = pose;                              // field pose when known, else odometry
             in.speedInS = drive.speedInPerSec();         // in/s
             in.omegaRadS = drive.omegaRadPerSec();       // rad/s
-            in.poseTrusted = poseTrusted;
+            in.poseTrusted = fieldKnown;
             in.flywheelTps = launcher.velocity();        // ticks/s
             in.frame = frame;
             in.views = views;
             in.stickMagnitude = sticks[3];               // 0..1; lets the controller see the driver taking over
             out = controller.update(in);
-            lastOut = out;
         }
 
         // Park assist (hold the park button). Shoot, jam buttons and a running auto-shoot take priority and stop it.
         ParkAssist.Outputs park = null;
         if (drive != null) {
+            if (fieldKnown && parkTargets.routeShifted(correction)) {
+                parkAssist.replan();
+            }
             boolean autoShootActive = out != null && out.state != AutoShootController.State.IDLE;
             ParkAssist.Inputs pin = new ParkAssist.Inputs();
             pin.nowSec = now;
@@ -301,9 +391,8 @@ public class BioBuzzRobot extends OpMode {
                     GamepadButtons.pressed(gamepad1, BioBuzzConstants.Controls.SHOOT_BUTTON), unjamRequested, autoShootActive);
             pin.pose = pose;
             pin.speedInS = drive.speedInPerSec();
-            // Park assist needs a FIELD position. This OpMode keeps none any more (camera-first auto-aim, no start pose), so park
-            // assist is refused here: driving a field route from the Pinpoint's own origin would send the robot the wrong way.
-            pin.poseTrusted = false;
+            // Park assist drives a field route, so it needs the field pose (it refuses until the camera or a start pose gives one).
+            pin.poseTrusted = fieldKnown;
             pin.stickMagnitude = sticks[3];
             park = parkAssist.update(pin);
             lastPark = park;
@@ -321,8 +410,8 @@ public class BioBuzzRobot extends OpMode {
             servoRight.setPower(0);
             launcher.setTargetVelocity(out.flywheelTargetTps);   // ticks/s
             launcher.setFeederOn(out.feederOn);                  // controller decides when to feed
-            // Do the controller's drive command: follow a route, hold a pose, or (FAULT) use the sticks.
-            drive.apply(out, sticks[0], sticks[1], sticks[2]);
+            // Do the controller's drive command: follow a route, hold a pose, camera steering, or (FAULT) the sticks.
+            drive.apply(toOdometry(out, shootTargets, fieldKnown, fieldPose), sticks[0], sticks[1], sticks[2]);
             unjamIndexerNow = false;
             unjamShooterNow = false;
             mechanisms.clearStatus();                // manual buttons are off: clear old status
@@ -332,7 +421,8 @@ public class BioBuzzRobot extends OpMode {
             }
             if (drive != null) {
                 // Parking uses the same follow/hold code as shooting; the mechanisms stay manual.
-                drive.apply(parkDriving ? park.toDriveCommand() : out, sticks[0], sticks[1], sticks[2]);
+                AutoShootController.Outputs cmd = parkDriving ? toOdometry(park.toDriveCommand(), parkTargets, fieldKnown, fieldPose) : out;
+                drive.apply(cmd, sticks[0], sticks[1], sticks[2]);
             } else {
                 // Legacy drive takes raw stick values (signs: see MecanumDrive.drive).
                 legacyDrive.drive(gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
@@ -348,22 +438,27 @@ public class BioBuzzRobot extends OpMode {
         }
 
         // 5. Report.
-        report(out, pose);
+        report(out, now);
     }
 
-    /** Nudges odometry toward the truth after a good HIVE tag sighting (skipped while feeding). Returns the pose to use. */
-    private Pose2 correctDrift(double now, Pose2 pose, VisionFrame frame, List<ClusterView> views) {
-        if (controller != null && controller.state() == AutoShootController.State.FEED) {
-            return pose;
+    /**
+     * The drive command in the odometry frame. A command made from the FIELD pose has its route or hold turned into odometry
+     * (the same converted route is kept while it is unchanged); one made from odometry (field pose unknown) is used as it is.
+     * New field targets are drawn on the dashboard.
+     */
+    private AutoShootController.Outputs toOdometry(AutoShootController.Outputs cmd, OdomTargets targets, boolean fieldKnown,
+                                                   Pose2 fieldPose) {
+        if (!fieldKnown) {
+            return cmd;
         }
-        PoseCorrector.Correction fix = corrector.update(now, pose, drive.speedInPerSec(), drive.omegaRadPerSec(),
-                frame, views);
-        if (fix == null) {
-            return pose;                   // no correction this loop
+        AutoShootController.Outputs odomCmd = targets.convert(cmd, estimator.correction());
+        if (targets.changed() && cmd.holdPose != null) {
+            if (cmd.driveMode == AutoShootController.DriveMode.FOLLOW) {
+                DashboardHooks.route(fieldPose, cmd.waypoints);
+            }
+            DashboardHooks.target(cmd.holdPose);
         }
-        Pose2 corrected = new Pose2(pose.x + fix.dx, pose.y + fix.dy, pose.heading);   // heading stays with the gyro
-        drive.setPose(corrected);
-        return corrected;
+        return odomCmd;
     }
 
     /**
@@ -399,18 +494,18 @@ public class BioBuzzRobot extends OpMode {
                 || (parkAssist != null && parkAssist.state() != ParkAssist.State.IDLE);
     }
 
-    /** The field direction "away from the driver" in odometry radians (RED frame; BLUE is the RED field turned half a turn). */
+    /** The field direction "away from the driver" in radians (RED frame; BLUE is the RED field turned half a turn). */
     private double awayFromDriverRad() {
         return Angles.normalize(Math.toRadians(BioBuzzConstants.Controls.FIELD_CENTRIC_FORWARD_DEG)
                 + (alliance == Alliance.BLUE ? Math.PI : 0.0));
     }
 
     /**
-     * Field-centric drive: Y switches it on or off (one buzz = field-centric, two blips = robot-centric). When on, the stick
-     * push is turned by the robot's odometry heading so "up" always means the same field direction. Changes sticks[0] (forward)
-     * and sticks[1] (strafe, + = left) in place. Needs a trusted pose; without one the sticks stay robot-centric.
+     * Field-centric drive: D-pad right switches it on or off (one buzz = field-centric, two blips = robot-centric). When on, the stick
+     * push is turned by {@code headingRad} (the field heading when known, else odometry) so "up" always means the same field
+     * direction. Changes sticks[0] (forward) and sticks[1] (strafe, + = left) in place. Also handles the View hold.
      */
-    private void applyFieldCentric(double[] sticks, Pose2 pose, double now) {
+    private void applyFieldCentric(double[] sticks, Pose2 odom, double headingRad, double now) {
         boolean button = GamepadButtons.pressed(gamepad1, BioBuzzConstants.Controls.FIELD_CENTRIC_TOGGLE_BUTTON);
         if (button && !prevFieldToggle) {
             fieldCentric = !fieldCentric;
@@ -421,14 +516,15 @@ public class BioBuzzRobot extends OpMode {
             }
         }
         prevFieldToggle = button;
-        // Hold the zero button with the robot's front facing away from you: that sets the odometry heading (only when not auto-shooting).
+        // Hold View with the robot's front facing away from you: the robot then knows its field heading (only when not auto-shooting).
+        // Odometry is not touched: the estimator turns its correction about the robot. The camera's heading still wins if it disagrees.
         boolean idle = !autoActive();
-        if (pose != null && drive != null && idle && GamepadButtons.pressed(gamepad1, BioBuzzConstants.Controls.HEADING_ZERO_BUTTON)) {
+        if (odom != null && idle && GamepadButtons.pressed(gamepad1, BioBuzzConstants.Controls.HEADING_ZERO_BUTTON)) {
             if (Double.isNaN(zeroHeldSinceSec)) {
                 zeroHeldSinceSec = now;
             }
             if (!zeroLatched && now - zeroHeldSinceSec >= BioBuzzConstants.Manual.HEADING_RESET_HOLD_SEC) {
-                drive.setPose(new Pose2(pose.x, pose.y, awayFromDriverRad()));   // position kept; only the heading is set
+                estimator.setHeading(awayFromDriverRad(), odom);
                 zeroLatched = true;
                 gamepad1.rumbleBlips(BioBuzzConstants.Controls.RUMBLE_DONE_BLIPS);
             }
@@ -437,15 +533,14 @@ public class BioBuzzRobot extends OpMode {
             zeroLatched = false;
         }
         // While auto-aim, auto-shoot or auto-park is active the sticks stay robot-centric (only a driver takeover or a fault uses
-        // them), so the field-centric heading and the Limelight can never skew the alignment. Field-centric returns when it ends.
-        if (!fieldCentric || pose == null || !poseTrusted || autoActive()) {
+        // them), so the field-centric heading can never skew the alignment. Field-centric returns when it ends.
+        if (!fieldCentric || odom == null || autoActive()) {
             return;
         }
-        // The direction "stick up" means, in field radians: the zeroed heading, else the field default (BLUE is the RED field
-        // turned half a turn).
+        // The direction "stick up" means, in field radians (BLUE is the RED field turned half a turn).
         double upRad = awayFromDriverRad();
         // Robot heading measured from that direction; stick right = -strafe because strafe + is LEFT.
-        FieldCentric.Push push = FieldCentric.toRobotFrame(-sticks[1], sticks[0], pose.heading - upRad);
+        FieldCentric.Push push = FieldCentric.toRobotFrame(-sticks[1], sticks[0], headingRad - upRad);
         sticks[0] = push.forward;
         sticks[1] = -push.right;
     }
@@ -472,17 +567,19 @@ public class BioBuzzRobot extends OpMode {
     }
 
     /** Shows the key numbers on the Driver Station (docs/START_HERE.md explains the Waiting / Stopped reasons). */
-    private void report(AutoShootController.Outputs out, Pose2 pose) {
+    private void report(AutoShootController.Outputs out, double now) {
         telemetry.addData("Alliance", alliance + "   Drive: " + driveNote);
-        telemetry.addData("Sticks", fieldCentric && poseTrusted && autoActive()
+        reportPosition(now);
+        telemetry.addData("Sticks", fieldCentric && autoActive()
                 ? "robot-centric while the robot aims, shoots or parks (field-centric returns when you let go)"
-                : fieldCentric && poseTrusted
-                ? "FIELD-CENTRIC, up = away from the audience wall (" + BioBuzzConstants.Controls.FIELD_CENTRIC_TOGGLE_BUTTON + " = robot-centric)"
+                : fieldCentric
+                ? "FIELD-CENTRIC, up = away from you (" + BioBuzzConstants.Controls.FIELD_CENTRIC_TOGGLE_BUTTON + " = robot-centric)"
+                + (estimator.headingKnown() ? "" : "  heading NOT known yet: hold View")
                 : "robot-centric (" + BioBuzzConstants.Controls.FIELD_CENTRIC_TOGGLE_BUTTON + " = field-centric)");
         telemetry.addLine("Heading wrong? Face the robot's FRONT away from you and hold "
                 + RobotCheckText.button(BioBuzzConstants.Controls.HEADING_ZERO_BUTTON) + " half a second.");
-        telemetry.addData("Auto-aim", "camera-first: the Limelight steers; the Pinpoint carries the aim point for up to "
-                + RobotCheckText.f1(BioBuzzConstants.CameraServo.GAP_MAX_SEC) + " s with no tag in view");
+        telemetry.addData("Auto-aim", "the camera steers when it sees the UP cell; otherwise the robot drives to the "
+                + RobotCheckText.f1(arcPlanner.config().rangeMinIn) + " in arc by its field position (needs Position KNOWN)");
         if (unjamIndexerNow || unjamShooterNow) {
             telemetry.addData("CLEARING A JAM", (unjamIndexerNow ? "indexer BACKWARD (slow)  " : "")
                     + (unjamShooterNow ? "shooter wheel BACKWARD (slow)" : ""));
@@ -499,31 +596,81 @@ public class BioBuzzRobot extends OpMode {
                 telemetry.addData("  shots", out.shotsFired + " / " + BioBuzzConstants.Shooter.MAX_SHOTS_PER_VOLLEY
                         + "   target side " + out.targetSide);
                 // range = in from the ball exit to the aim point; aim error = deg still to turn.
-                telemetry.addData("  range / aim error", String.format("%.1f in / %.1f deg", out.rangeIn, out.aimErrorDeg));
-                telemetry.addData("  flywheel", String.format("%.0f / %.0f tps  feeder=%s", launcher.velocity(),
+                telemetry.addData("  range / aim error", String.format(Locale.US, "%.1f in / %.1f deg", out.rangeIn, out.aimErrorDeg));
+                telemetry.addData("  flywheel", String.format(Locale.US, "%.0f / %.0f tps  feeder=%s", launcher.velocity(),
                         out.flywheelTargetTps, out.feederOn));
             }
             if (out.fault != AutoShootController.Fault.NONE) {
-                telemetry.addData("  stopped because", out.fault);
+                telemetry.addData("  stopped because", controller.faultText());
             }
         }
         if (lastPark != null) {
             telemetry.addData("Park assist", lastPark.message);
             if (lastPark.state != ParkAssist.State.IDLE && !Double.isNaN(lastPark.overlapIn)) {
-                telemetry.addData("  in the LOADING ZONE by", String.format("%.1f in", lastPark.overlapIn));
+                telemetry.addData("  in the LOADING ZONE by", String.format(Locale.US, "%.1f in", lastPark.overlapIn));
             }
         }
         telemetry.addData("HIVE up side", tracker.upSide() + (tracker.confirmed() ? " (seen)" : " (not confirmed)")
                 + "   toggle: " + BioBuzzConstants.Controls.TOGGLE_HIVE_BUTTON);
         telemetry.addData("Vision", lastFrame.status + "  tags=" + lastFrame.tags.size() + "  clusters=" + lastViews.size()
                 + (lastViews.isEmpty() ? "" : "  " + lastViews.get(0)));
-        if (pose != null) {
-            // The Pinpoint's own frame, not a field position (pose correction from the camera is switched off).
-            telemetry.addData("Pose", pose + "  [" + poseSource + "]");
+    }
+
+    /** The position lines: known or not and why, what set it, the last camera fix, the gyros and the start choice. */
+    private void reportPosition(double now) {
+        if (drive == null) {
+            telemetry.addData("Position", "UNKNOWN: no odometry (" + driveNote + ")");
+            return;
+        }
+        String where;
+        if (estimator.poseKnown()) {
+            Pose2 p = estimator.fieldPose();
+            where = String.format(Locale.US, "KNOWN  x %.1f in, y %.1f in, heading %.0f deg", p.x, p.y, p.headingDegrees());
+            if (!estimator.cameraConfirmed()) {
+                where += "  (start pose: the camera has not checked it yet)";
+            }
+        } else if (estimator.headingKnown()) {
+            where = String.format(Locale.US, "UNKNOWN (heading %.0f deg known): let the camera see a HIVE tag",
+                    Math.toDegrees(estimator.fieldHeading()));
+        } else {
+            where = "UNKNOWN: let the camera see 2 or more tags of one HIVE cell (back of the robot toward the HIVE)";
+        }
+        String skip = solver.lastSkipReason();
+        if (!estimator.poseKnown() && !skip.isEmpty()) {
+            where += "  [last image: " + skip + "]";
+        }
+        telemetry.addData("Position", where);
+        telemetry.addData("  set by", sourceText(estimator.source()));
+        double age = estimator.secondsSinceCamera(now);
+        telemetry.addData("  last camera fix", Double.isInfinite(age) ? "never"
+                : String.format(Locale.US, "%.1f s ago, %d tag(s) used", age, estimator.lastTagCount()));
+        double gap = estimator.gyroDisagreeDeg();
+        telemetry.addData("  gyro", "heading follows the " + estimator.usingGyro()
+                + (Double.isNaN(gap) ? "  (no hub IMU: " + imu.note() + ")"
+                : String.format(Locale.US, "  (Pinpoint vs hub IMU: %.1f deg apart%s)", gap,
+                estimator.gyrosDisagree() ? ", THEY DISAGREED: check the Pinpoint cable" : "")));
+        telemetry.addData("  start pose", startNote);
+        if (lastOdom != null) {
+            telemetry.addData("  odometry (own frame)", lastOdom.toString());
         }
     }
 
-    /** STOP: switches the mechanisms off, stops the camera and saves the pose for the next OpMode. */
+    /** Plain words for what last set the field pose. */
+    private static String sourceText(FieldPoseEstimator.Source source) {
+        switch (source) {
+            case CAMERA:
+                return "the camera (HIVE tags)";
+            case START_POSE:
+                return "the start pose chosen at INIT";
+            case DRIVER_HEADING:
+                return "your View hold (heading only)";
+            case NONE:
+            default:
+                return "nothing yet";
+        }
+    }
+
+    /** STOP: switches the mechanisms off, stops the camera and the drive. */
     @Override
     public void stop() {
         // null if init() failed, so check first.
