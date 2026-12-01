@@ -1,3 +1,5 @@
+> **Test day? Use the short tick-box list [`docs/TEST_DAY.md`](TEST_DAY.md): it follows this guide step by step.**
+
 # Start here: your first day with the robot
 
 This is the one guide for the robot day. You do not need to have run an FTC robot before. Do the steps in
@@ -638,7 +640,7 @@ The Menu button (park assist) is a TeleOp button: it is in the table of "BioBuzz
 
 - [ ] **55. Hold D-pad up.** Watch the screen and your hands.
   **You should see, in this order:** `Planning` (it may flash by), `Driving to the scoring pose` (skipped if you are already in place), `Aligning`, `Feeding`, `Done: 4 shot(s)`. The gamepad buzzes briefly when the robot arrives, and twice when it is done.
-  **If not:** read the line `Waiting: ...` or `Stopped: ...` and use the tables below. If the Vision line shows no tags, let go of D-pad up: the robot may drive across the HIVE to look for them (see `HIVE_NOT_VISIBLE`).
+  **If not:** read the line `Waiting: ...` or `Stopped: ...` and use the tables below. If the Vision line shows no tags, the volley stops with `HIVE_NOT_VISIBLE` after about 1 s (`AutoShoot.MAX_UNSEEN_FLIPS` is 0, so it does not drive across the HIVE: see the `HIVE_NOT_VISIBLE` row).
 
 - [ ] **56. Let go mid-way.** Start again and let go of D-pad up while the robot drives.
   **You should see:** the robot stops and gives control back at once.
@@ -684,7 +686,7 @@ the camera has seen it), the Vision line and the Pose.
 | `ALIGN_TIMEOUT` | It would not settle. A mecanum robot rarely settles under 1 in. `AutoShoot.ALIGN_POS_TOL_IN`, `ALIGN_HEADING_TOL_DEG`, `ALIGN_TIMEOUT_SEC`. |
 | `SPINUP_TIMEOUT` | The shot gate never opened in 3.5 s (`AutoShoot.SPINUP_TIMEOUT_SEC`). The screen names the last refusal: `Stopped: SPINUP_TIMEOUT (gate: REASON)`. REASON is one of the `Waiting:` reasons above: use that row. Only `FLYWHEEL_NOT_AT_SPEED` points at the flywheel (see the problem table). |
 | `DRIVER_OVERRIDE` | You pushed the left stick hard. If it happens by accident: `AutoShoot.DRIVER_OVERRIDE_STICK`, `DRIVER_OVERRIDE_SEC`. |
-| `HIVE_NOT_VISIBLE` | At the spot the camera saw no tags. While it waits the screen says `(camera sees no tags)`. After `AutoShoot.HIVE_UNSEEN_FLIP_SEC` (1 s) the robot drives once to the other side of the HIVE (`AutoShoot.MAX_UNSEEN_FLIPS` is 1), waits 1 s again, then stops with `HIVE_NOT_VISIBLE (camera sees no tags)`. Let go of D-pad up to stop the drive at once. **For the first camera test set `AutoShoot.MAX_UNSEEN_FLIPS` to 0:** it then stops at once and does not drive across. Check the camera steps. |
+| `HIVE_NOT_VISIBLE` | At the spot the camera saw no tags. While it waits the screen says `(camera sees no tags)`. `AutoShoot.MAX_UNSEEN_FLIPS` is **0**: after `AutoShoot.HIVE_UNSEEN_FLIP_SEC` (1 s) of seeing no tags the volley stops with `HIVE_NOT_VISIBLE (camera sees no tags)` and the robot does not drive across the HIVE. Check the camera steps. **Set `AutoShoot.MAX_UNSEEN_FLIPS` to 1 only if you want the robot to drive once to the other side of the HIVE** (it waits 1 s there, then stops); let go of D-pad up to stop that drive at once. |
 | `HIVE_UNCONFIRMED` | Same as the `Waiting:` reason. |
 | `FEED_TIMEOUT` | No POLLEN seen (only when `Shooter.SHOT_COUNT_MODE` is `DIP`). Use `HYBRID` or `TIMED`. |
 
@@ -709,8 +711,9 @@ If the first line of the picker screen (the `>>>` line) says **REFUSED**, the ro
 **What the robot does by itself.** It runs the route you chose, step by step. It **never fires at a cell the camera has not seen UP**. The first volley, at the cell that is UP from the start of the match, needs no camera. If the camera works but sees no tags, the robot waits 1 s (`AutoShoot.HIVE_UNSEEN_FLIP_SEC`) and then shoots the start cell as it would with no camera (the screen says `camera sees no tags: start cell assumed up`). If the camera shows any of our tags, the normal rules apply. Later volleys still need the camera. AUTO never guesses the other cell: a blind camera later ends the volley with `HIVE_NOT_VISIBLE (camera sees no tags)`. When AUTO ends it **stops everything** (the wheels, the shooter and the intake). It **keeps its position** (and the alliance) for "BioBuzzRobot", so you can start it without resetting. Nobody has run the picker on the real robot yet: stay next to it with the Driver Station, ready to press **STOP**.
 
 - [ ] **60. Start the picker and choose.** Do steps 22 to 29 first: the picker needs Pedro and the Pinpoint. If they failed at INIT, every route is REFUSED and the first line of the screen says `EVERY route is refused because odometry failed (reason)`: in the Robot Configuration the Pinpoint must be named `pinpoint`, and its I2C cable and port must be good (steps 4 and 23b). Restart the robot app, and use the Manual TeleOp meanwhile. Then choose Autonomous, "Auto Route Picker", press INIT, and connect gamepad 1 (**Menu and A** together).
-  The screen opens on a route that can run: **route 8 of 22, `self_shoot_only`** (the robot never moves), and its first line says `>>> READY`. **D-pad down** and **D-pad up** move through the list (it goes round at the ends). Routes 1 to 3 (`red_b1`, `red_c1`, `red_leave_park`) are still REFUSED. Routes 6, 7 and 8 are the Safe routes. Then press D-pad left (RED) or D-pad right (BLUE).
+  The screen opens on a route that can run: **route 8 of 23, `self_shoot_only`** (the robot never moves), and its first line says `>>> READY`. **D-pad down** and **D-pad up** move through the list (it goes round at the ends). Routes 1 to 3 (`red_b1`, `red_c1`, `red_leave_park`) are still REFUSED. Routes 6, 7 and 8 are the Safe routes that shoot; route 9, `self_leave_park`, is the Safe route that never shoots. Then press D-pad left (RED) or D-pad right (BLUE).
   **First runs, in this order:** route 8 `self_shoot_only`, then route 7 `self_shoot_step_off`, then route 6 `self_anchor_shoot_park`.
+  **If the shooter is broken:** run route 9 `self_leave_park` instead (no shooting, no camera: it leaves the wall and parks, 8 points).
   **You should see:** the route name and `[id]`, and the chosen alliance.
   **If not:** if the D-pad does nothing, the gamepad is not connected: press Menu and A again.
 

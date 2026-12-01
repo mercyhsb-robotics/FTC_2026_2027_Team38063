@@ -31,3 +31,6 @@ dependencies {
     //   ./gradlew :TeamCode:testDebugUnitTest
     testImplementation 'junit:junit:4.13.2'
 }
+
+// Kinetic dashboard: packs the source code and git commit into the app (see kinetic.gradle).
+apply from: 'kinetic.gradle'

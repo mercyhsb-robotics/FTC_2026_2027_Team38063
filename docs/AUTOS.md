@@ -31,10 +31,10 @@ in its data and on its picture (`first tip: SELF` or `PARTNER`).
 
 | Family | What the route assumes | Where it is written | Needs the camera? |
 |---|---|---|---|
-| **We tip first** (`FirstTip.SELF`) | Our own 4 pre-loads, together with the 3 NECTAR already in the UP cell, tip the HIVE. The route works whatever the partner's auto does, as long as the partner does not shoot into our HIVE first. | Five routes are written in `RouteCatalog.java` itself (the three copies of the old OpModes, `wall_shoot_park` and `garden_cycle`). `SelfTipRoutes.java` holds **8 routes** and is the file where new routes of this family go. | Not for a volley at the cell that is UP from the start (a camera that works but sees no tags only makes the robot wait 1 s, then it shoots as with no camera). Only `self_rear_bank` (a volley at the cell that comes up) needs it. A second volley of a top-up route (`self_garden_topup_*`) fires only if the camera sees the cell still UP; without a camera the robot skips it. |
+| **We tip first** (`FirstTip.SELF`) | Our own 4 pre-loads, together with the 3 NECTAR already in the UP cell, tip the HIVE. The route works whatever the partner's auto does, as long as the partner does not shoot into our HIVE first. | Five routes are written in `RouteCatalog.java` itself (the three copies of the old OpModes, `wall_shoot_park` and `garden_cycle`). `SelfTipRoutes.java` holds **9 routes** and is the file where new routes of this family go. | Not for a volley at the cell that is UP from the start (a camera that works but sees no tags only makes the robot wait 1 s, then it shoots as with no camera). Only `self_rear_bank` (a volley at the cell that comes up) needs it. A second volley of a top-up route (`self_garden_topup_*`) fires only if the camera sees the cell still UP; without a camera the robot skips it. |
 | **The partner tips first** (`FirstTip.PARTNER`) | The partner's volley tips the HIVE (we agree a time with the partner team; today's guess is 12 s) and the OTHER cell comes up. Our robot waits until its camera has SEEN that cell up and steady, then shoots. | `PartnerTipRoutes.java` holds **9 routes** | **Yes.** Without a working Limelight the route is useless, so the Auto Route Picker is to refuse it at INIT. |
 
-The routes of the catalog today: **22 routes**, 13 in the we-tip-first family and 9 in the partner family (`RouteCatalog.all()`). The numbers are the gallery's at the time of writing, made with the **placeholder timing** of "About the numbers"; open
+The routes of the catalog today: **23 routes**, 14 in the we-tip-first family and 9 in the partner family (`RouteCatalog.all()`). The numbers are the gallery's at the time of writing, made with the **placeholder timing** of "About the numbers"; open
 [`docs/autos/index.html`](autos/index.html) for the current ones. The **tier** is the word the title of a route starts with: **Safe** (easy to set up, no extras), **Standard** (one extra job or a harder start), **Aggressive** (more risk or more time used); **Advanced** is for experts. The five first routes have no tier.
 
 | Route (`id`) | Tier | Family | Starts in | What it does | Time | Our points (ceiling) | Expected points (estimate) | Validator |
@@ -47,6 +47,7 @@ The routes of the catalog today: **22 routes**, 13 in the we-tip-first family an
 | `self_anchor_shoot_park` | Safe | we tip first | C1 | Shoot 4 from the start, drive up the side corridor and park in the LOADING ZONE. | 10.5 s | 28 | 17.5 | 1 WARN |
 | `self_shoot_step_off` | Safe | we tip first | C1 | Shoot 4 from the start and step off the wall (stay out of the LOADING ZONE). | 6.9 s | 23 | 12.5 | 1 WARN |
 | `self_shoot_only` | Safe | we tip first | C1 | Shoot 4 from the start and do not move (use when you do not trust the drive path; the Pinpoint must still start at INIT, otherwise use the Manual TeleOp). | 5.5 s | 20 | 9.5 | 1 WARN |
+| `self_leave_park` | Safe | we tip first (it shoots nothing, so it does not care) | C1 | The shooter-is-broken fallback: no shooting, no camera. Slide along the wall, drive up the side corridor and park in the LOADING ZONE: LEAVE and PARK only. | 5.0 s | 8 | 8.0 | no findings |
 | `self_garden_carry_park` | Standard | we tip first | C1 | Shoot 4, take the 4 GARDEN POLLEN and park in the LOADING ZONE with them. | 15.1 s | 28 | 17.5 | 1 WARN |
 | `self_garden_refill_ready` | Standard | we tip first | C1 | Shoot 4, take the 4 GARDEN POLLEN and wait 5 in off the wall at the shooting spot. | 12.2 s | 23 | 12.5 | 1 WARN |
 | `self_garden_topup_step_off` | Aggressive | we tip first | C1 | Shoot 4, refill at the GARDEN, shoot again only if the HIVE did not tip, step off (no park). | 19.1 s | 23 | 12.5 | 2 WARN |
@@ -102,7 +103,7 @@ Go through these questions in order. Each one removes some routes from the list.
    legal. "Where to set the robot up (rule G304)" below tells you, with a tape measure, how to place the robot.
 4. **Does the validator say 0 ERROR?** An ERROR means the route breaks a rule or cannot work: do not choose it as it stands. A WARN means
    "probably fine, check it on the field". Today `red_b1`, `red_c1` and `red_leave_park` have ERRORs (their start is 0.57 in through the wall,
-   for example): fix the numbers in the OpMode first, or take one of the routes with no ERROR (the other 19 of the 22 have none).
+   for example): fix the numbers in the OpMode first, or take one of the routes with no ERROR (the other 20 of the 23 have none).
 5. **Is the time safely under 30 s?** AUTO lasts 30 s. The times are estimates from numbers nobody has measured yet ("About the numbers"), so do
    not trust a route that finishes within a few seconds of the limit.
 6. **Which of the routes that are left earns the most of OUR points?** Compare "Our points" in the table or in the footer of the picture. LEAVE and
@@ -117,6 +118,8 @@ With today's catalog that gives, as a suggestion from the data (the team decides
   is probably launched before the feeder can stop, and it is only the spare);
 * the same, but the robot must not drive far (or the partner will use the LOADING ZONE): **`self_shoot_step_off`** (Safe, 23 points in about 7 s);
   and **`self_shoot_only`** (Safe, 20 points, the robot never moves) only if you do not trust the drive path (the Pinpoint must still start at INIT; if it does not, every route is refused, so use the Manual TeleOp);
+* the shooter is broken (or the flywheel cannot be trusted): **`self_leave_park`** (Safe, 8 points in about 5 s, 0 ERROR and no WARN for both alliances). It never shoots and needs no camera:
+  it only leaves and parks (LEAVE 3 + PARK 5), with the same start and drive as `self_anchor_shoot_park`; the drive base and the Pinpoint must still work;
 * we also want 4 GARDEN POLLEN in the robot for TELEOP: **`self_garden_carry_park`** (Standard, 28 points in about 15 s);
 * we want a second chance at the tip, because only about half of the first volleys tip the HIVE: **`self_garden_topup_step_off`** or
   **`self_garden_topup_park`** (Aggressive, 22 s or less; the second volley fires only if the camera still sees the cell UP);
@@ -909,7 +912,7 @@ The screen then shows, for the route and alliance you chose: the route and **who
 * the route **waits for the HIVE to tip** (a `waitForTip`) and the Limelight is not working: the robot could never see the tip. The message says what is wrong with the camera (cable, power, the name in the robot configuration, the pipeline). A route with only later volleys that depend on its own tip gets a WARNING instead, or
 * **odometry failed** (Pedro or the Pinpoint did not start at INIT). Then **every** route is refused, and the first line says `EVERY route is refused because odometry failed (reason)`, with the fix: the Pinpoint must be named `pinpoint` in the Robot Configuration and its I2C cable and port must be good; restart the robot app and use the Manual TeleOp meanwhile. The lines below it only show the route you picked; it cannot run.
 
-At the moment `red_b1`, `red_c1` and `red_leave_park` are refused (their start is through the wall, see "What the validator says about today's autos"), and so is any route whose FLOWER pick-up has an ERROR. The other 19 routes of the catalog can run.
+At the moment `red_b1`, `red_c1` and `red_leave_park` are refused (their start is through the wall, see "What the validator says about today's autos"), and so is any route whose FLOWER pick-up has an ERROR. The other 20 routes of the catalog can run.
 
 **What the robot does on PLAY** (the code is `autoshoot/run/RouteExecutor`, plain Java; `RouteExecutorSimTest` drives every catalog route that has no ERROR, for both alliances, against a simulated robot, HIVE and camera):
 

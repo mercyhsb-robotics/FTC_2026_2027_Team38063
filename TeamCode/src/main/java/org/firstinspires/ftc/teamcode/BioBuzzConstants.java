@@ -7,6 +7,10 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Side;
 /**
  * ONE CONSTANTS FILE: retune here, not in the logic classes (except pedro/Constants.java). RED frame; BLUE = RED turned 180 degrees.
  * Markers: FIXED (manual/CAD), ADD (measure), VERIFY (check), TUNE (adjust). Units: _IN in, _DEG deg, _SEC s, _TPS ticks/s, _FRAC 0-1.
+ * LIVE TUNING: FIXED values and the Hardware names stay {@code static final}. Every other value is plain {@code public static}
+ * so the Kinetic laptop dashboard can change it while the robot runs (javac copies {@code static final} numbers into the code,
+ * so those could not change without a redeploy). Logic code must still only READ these values. A value read once at INIT
+ * takes effect at the next INIT. The dashboard writes tuned values back into this file for you.
  */
 public final class BioBuzzConstants {
     private BioBuzzConstants() {
@@ -103,32 +107,32 @@ public final class BioBuzzConstants {
          * VERIFY (FIRST field guides): an EMPTY cell tips with the 8th POLLEN; with the 3 staged NECTAR it tips with the 3rd.
          * So each NECTAR counts as 5/3 POLLEN; this is the numerator (two whole numbers keep the tip arithmetic exact).
          */
-        public static final int NECTAR_POLLEN_EQUIVALENT_NUMERATOR = 5;
+        public static int NECTAR_POLLEN_EQUIVALENT_NUMERATOR = 5;
         /** VERIFY: the denominator of the NECTAR fraction (see {@link #NECTAR_POLLEN_EQUIVALENT_NUMERATOR}). */
-        public static final int NECTAR_POLLEN_EQUIVALENT_DENOMINATOR = 3;
+        public static int NECTAR_POLLEN_EQUIVALENT_DENOMINATOR = 3;
         /** VERIFY: the fraction as a decimal (5/3 = 1.667 POLLEN per NECTAR), for printing only. */
-        public static final double NECTAR_POLLEN_EQUIVALENT =
+        public static double NECTAR_POLLEN_EQUIVALENT =
                 (double) NECTAR_POLLEN_EQUIVALENT_NUMERATOR / NECTAR_POLLEN_EQUIVALENT_DENOMINATOR;
         /** VERIFY (FIRST): a cell tips when POLLEN plus {@link #NECTAR_POLLEN_EQUIVALENT} per NECTAR reach this total (8). */
-        public static final int TIP_POLLEN_EQUIVALENT_THRESHOLD = 8;
+        public static int TIP_POLLEN_EQUIVALENT_THRESHOLD = 8;
         /** TUNE: spare POLLEN planned beyond the minimum to tip a cell (a real HIVE may be stiffer); do not count on a spare in TELEOP. */
-        public static final int TIP_PLANNING_MARGIN_POLLEN = 1;
+        public static int TIP_PLANNING_MARGIN_POLLEN = 1;
         /** VERIFY: time (s from AUTO start) when the PARTNER's first tip (FirstTip.PARTNER) is done. A guess: agree it with the partner. */
-        public static final double PARTNER_FIRST_TIP_DONE_SEC = 12.0;
+        public static double PARTNER_FIRST_TIP_DONE_SEC = 12.0;
         /** TUNE: least slack (s) of a route that waits for the partner's tip (how late it may be and still finish). WARN below it. */
-        public static final double PARTNER_TIP_MIN_SLACK_SEC = 3.0;
+        public static double PARTNER_TIP_MIN_SLACK_SEC = 3.0;
         /**
          * VERIFY (G409): a robot may not catch or deflect what falls out of a tipped cell. For this many seconds after a tip (a guess)
          * the robot must stay out of that cell's spill zone (TIP_SPILL_REACH_IN, TIP_SPILL_MARGIN_IN).
          */
-        public static final double TIP_SPILL_CLEAR_SEC = 3.0;
+        public static double TIP_SPILL_CLEAR_SEC = 3.0;
         /**
          * VERIFY (G409): how far OUT from the HIVE pivot line (y = Field.CENTER_IN) a tipped cell's spill zone reaches (in).
          * Shooting poses stand outside it. Tip a real HIVE on day one (docs/START_HERE.md); if balls reach the robot's rear, raise this.
          */
-        public static final double TIP_SPILL_REACH_IN = 40.0;
+        public static double TIP_SPILL_REACH_IN = 40.0;
         /** VERIFY (G409): spill zone margin around the cell's top-view footprint, on each side and past the pivot line (in). A guess. */
-        public static final double TIP_SPILL_MARGIN_IN = 6.0;
+        public static double TIP_SPILL_MARGIN_IN = 6.0;
         /** FIXED (manual Table 10-2): LEAVE is worth 3 points in AUTO. */
         public static final int LEAVE_POINTS = 3;
         /** FIXED (manual Table 10-2): PARK is worth 5 points in AUTO. */
@@ -163,33 +167,33 @@ public final class BioBuzzConstants {
         public static final double DOWN_CELL_PLAN_OUT_FAR_IN = 25.13;
 
         /** TUNE: an INTAKE step belongs to a FLOWER or GARDEN when its target is within this distance of its center or zone (in). */
-        public static final double INTAKE_TARGET_MATCH_RADIUS_IN = 12.0;
+        public static double INTAKE_TARGET_MATCH_RADIUS_IN = 12.0;
 
         // ---- drive model for the timing estimate: starting values, NOT measured (see docs/AUTOS.md, "About the numbers") ----
 
         /** ADD: cruise speed on a path (in/s), below top speed so it can brake. Start 48 (40 to 56); then 0.8 x Pedro velocity tuner. */
-        public static final double CRUISE_SPEED_IN_PER_SEC = 48.0;
+        public static double CRUISE_SPEED_IN_PER_SEC = 48.0;
         /** ADD: acceleration and braking along a path (in/s per s). Start 110 (range 70 to 160); later 0.8 x the Pedro tuner result. */
-        public static final double ACCEL_IN_PER_SEC2 = 110.0;
+        public static double ACCEL_IN_PER_SEC2 = 110.0;
         /** ADD: how fast the robot turns (deg/s); a turn overlaps the drive. Start 150 (range 100 to 200); later time a 90 degree turn. */
-        public static final double TURN_RATE_DEG_PER_SEC = 150.0;
+        public static double TURN_RATE_DEG_PER_SEC = 150.0;
         /** ADD: time to settle inside the end tolerance after every stop (s). Start 0.4 (range 0.2 to 0.6). */
-        public static final double SETTLE_SEC = 0.4;
+        public static double SETTLE_SEC = 0.4;
         /** ADD: default time to scoop POLLEN off the floor (s); an INTAKE step may override it. Start 2.0 (range 1.5 to 3.0). */
-        public static final double INTAKE_DWELL_FLOOR_SEC = 2.0;
+        public static double INTAKE_DWELL_FLOOR_SEC = 2.0;
         /** ADD: default time to sweep up the GARDEN POLLEN line (s). Start 3.0 (range 2.0 to 5.0). */
-        public static final double INTAKE_DWELL_GARDEN_SEC = 3.0;
+        public static double INTAKE_DWELL_GARDEN_SEC = 3.0;
         /** ADD: time to aim and spin the flywheel up before a volley (s). Start 1.5 (range 0.9 to 2.2); later time 20 spin-ups. */
-        public static final double AIM_SPINUP_SEC = 1.5;
+        public static double AIM_SPINUP_SEC = 1.5;
         /** VERIFY (vendor figure): time for the feeder to push ONE POLLEN at FULL power (s); used only by {@link #TIME_PER_SHOT_SEC}. */
-        public static final double FEED_SEC_PER_POLLEN_AT_FULL_POWER = 0.30;
+        public static double FEED_SEC_PER_POLLEN_AT_FULL_POWER = 0.30;
         /** TUNE: least time between two POLLEN of a volley (s), however fast the feeder runs: the flywheel must recover. Start 0.35. */
-        public static final double TIME_PER_SHOT_MIN_SEC = 0.35;
+        public static double TIME_PER_SHOT_MIN_SEC = 0.35;
         /**
          * ADD: time to feed one POLLEN (s): {@link #FEED_SEC_PER_POLLEN_AT_FULL_POWER} / {@code Shooter.FEEDER_FORWARD_POWER}, at least
          * {@link #TIME_PER_SHOT_MIN_SEC}. Later: time ten volleys of 4 and divide by 4.
          */
-        public static final double TIME_PER_SHOT_SEC = timePerShotAt(Shooter.FEEDER_FORWARD_POWER);
+        public static double TIME_PER_SHOT_SEC = timePerShotAt(Shooter.FEEDER_FORWARD_POWER);
 
         /**
          * The time between two POLLEN (s) at {@code feederPower} (0-1): full-power time / power, at least {@link #TIME_PER_SHOT_MIN_SEC}.
@@ -199,26 +203,26 @@ public final class BioBuzzConstants {
             return feederPower > 0.0 ? Math.max(FEED_SEC_PER_POLLEN_AT_FULL_POWER / feederPower, TIME_PER_SHOT_MIN_SEC) : Double.POSITIVE_INFINITY;
         }
         /** TUNE: chance that one POLLEN scores, used ONLY for the "expected points" estimate. Start 0.6 (range 0.55 to 0.70). */
-        public static final double PLAN_SHOT_SUCCESS = 0.6;
+        public static double PLAN_SHOT_SUCCESS = 0.6;
         /**
          * TUNE: time from the tipping POLLEN leaving the shooter until the tip is complete (s). Start 5.5 (range 3.4 to 6.5).
          * A tip done before TELEOP counts as AUTO (manual 10.5): after the 30 s buzzer is fine if it ends within {@link #TRANSITION_SEC}.
          */
-        public static final double TIP_SETTLE_PLAN_SEC = 5.5;
+        public static double TIP_SETTLE_PLAN_SEC = 5.5;
         /** FIXED (manual Table 9-1): the pause between AUTO and TELEOP is 8 s; no robot may move under power in it (G403). */
         public static final double TRANSITION_SEC = 8.0;
         /** VERIFY: time from a POLLEN leaving the shooter to landing in the cell (s); a tip counts from the moment it LANDS. */
-        public static final double BALL_FLIGHT_SEC = 0.5;
+        public static double BALL_FLIGHT_SEC = 0.5;
         /**
          * ADD: time from the tipping POLLEN LANDING until the camera sees the tip and the feeder STOPS (s). Slow on purpose:
          * the cell must swing half way, then {@code AutoShoot.VISION_LOSS_PAUSE_SEC}. A spare POLLEN may be launched: the validator warns.
          */
-        public static final double TIP_STOP_LATENCY_SEC = 0.85;
+        public static double TIP_STOP_LATENCY_SEC = 0.85;
 
         // ---- validator limits ------------------------------------------------------------------
 
         /** TUNE: finish this long (s) before the 30 s limit; an estimate inside the margin is a WARN. */
-        public static final double TIME_SAFETY_MARGIN_SEC = 2.0;
+        public static double TIME_SAFETY_MARGIN_SEC = 2.0;
         /** FIXED: spacing of the COARSE samples the validator checks along every leg (in); see routes/Sweep.java. */
         public static final double PATH_SAMPLE_STEP_IN = 1.0;
         /** FIXED: angular spacing of the coarse samples while the robot turns, in place or along a leg (deg). */
@@ -231,144 +235,144 @@ public final class BioBuzzConstants {
          * TUNE (G417 / G409 design guard): extra clearance on EVERY side of the HIVE frame footprint (in); covers field error and drift.
          * Solid keep-out (G409, G417): the lane under the HIVE only with {@code allowUnderHive}; WARN if the HIVE could still tip.
          */
-        public static final double HIVE_KEEPOUT_MARGIN_IN = 3.0;
+        public static double HIVE_KEEPOUT_MARGIN_IN = 3.0;
         /**
          * TUNE: height below which a HIVE part is an obstacle (in): robot height (Robot.HEIGHT_IN) plus 1 in.
          * Keep below {@code Field.HIVE_LOWEST_CELL_POINT_IN}.
          */
-        public static final double HIVE_SOLID_HEIGHT_IN = 16.0;
+        public static double HIVE_SOLID_HEIGHT_IN = 16.0;
         /** TUNE (G409 / G417): clearance on both sides of the HIVE foot bars and leg stubs (in); same as the footprint margin. */
-        public static final double HIVE_LANE_MARGIN_IN = 3.0;
+        public static double HIVE_LANE_MARGIN_IN = 3.0;
         /** TUNE: extra clearance around a FLOWER plate for all of the robot except the flat wheel pressing into the POLLEN (in). */
-        public static final double FLOWER_KEEPOUT_MARGIN_IN = 0.5;
+        public static double FLOWER_KEEPOUT_MARGIN_IN = 0.5;
 
         // ---- FLOWER pick-up: the WIGGLE (autoshoot.routes.FlowerWiggle): one flat wheel rolls the bottom POLLEN over the ring lip ----
         //   APPROACH: drive straight at the wall, off center, one wheel beside the POLLEN. PUSH: turn toward it.
         //   RELEASE: turn back so the next POLLEN drops. REPEAT once per POLLEN wanted, then back straight out.
 
         /** ADD: wheel-to-POLLEN distance along the wall (middle to middle) at the wiggle start (in); a small turn must reach it. */
-        public static final double FLOWER_WHEEL_START_OFFSET_IN = 3.8;
+        public static double FLOWER_WHEEL_START_OFFSET_IN = 3.8;
         /** ADD: how close the pressing wheel's middle gets to the POLLEN's middle at the end of the push (in); closer jams the ball. */
-        public static final double FLOWER_WHEEL_PRESS_OFFSET_IN = 1.8;
+        public static double FLOWER_WHEEL_PRESS_OFFSET_IN = 1.8;
         /** ADD: true if the POLLEN starts INBOARD of the pressing wheel (toward the center line), false if OUTBOARD. Check both wheels. */
-        public static final boolean FLOWER_WHEEL_BALL_INBOARD = true;
+        public static boolean FLOWER_WHEEL_BALL_INBOARD = true;
         /** TUNE: biggest turn of the push (deg). If the wheel needs more to reach the ball, the validator reports a failed pick-up. */
-        public static final double FLOWER_WIGGLE_MAX_TURN_DEG = 20.0;
+        public static double FLOWER_WIGGLE_MAX_TURN_DEG = 20.0;
         /** ADD: how long the robot stays turned in, wheel pressed on the ball and spinning, before it turns back (s). */
-        public static final double FLOWER_WIGGLE_PUSH_HOLD_SEC = 0.25;
+        public static double FLOWER_WIGGLE_PUSH_HOLD_SEC = 0.25;
         /** ADD: how long the robot stays turned back, so the next POLLEN can drop into the ring hole before the next push (s). */
-        public static final double FLOWER_WIGGLE_RELEASE_HOLD_SEC = 0.4;
+        public static double FLOWER_WIGGLE_RELEASE_HOLD_SEC = 0.4;
         /** ADD: wiggle cycles per POLLEN (guess 1); a FLOWER (4 POLLEN) needs 4 times this, at most {@link #FLOWER_WIGGLE_MAX_CYCLES}. */
-        public static final int FLOWER_WIGGLE_CYCLES_PER_POLLEN = 1;
+        public static int FLOWER_WIGGLE_CYCLES_PER_POLLEN = 1;
         /** TUNE: most cycles planned per pick-up; keep at least FLOWER_POLLEN (4) times the cycles per POLLEN (ConstantsCheck warns). */
-        public static final int FLOWER_WIGGLE_MAX_CYCLES = 6;
+        public static int FLOWER_WIGGLE_MAX_CYCLES = 6;
         /** ADD: time for one half of a cycle's turn (in or out) (s); never less than {@link #TURN_RATE_DEG_PER_SEC} allows. */
-        public static final double FLOWER_WIGGLE_TURN_SEC = 0.35;
+        public static double FLOWER_WIGGLE_TURN_SEC = 0.35;
         /** TUNE: a wiggle turn is done when its heading is within this many degrees of the wanted one. */
-        public static final double FLOWER_WIGGLE_HEADING_TOLERANCE_DEG = 2.0;
+        public static double FLOWER_WIGGLE_HEADING_TOLERANCE_DEG = 2.0;
         /** TUNE: longest a wiggle turn may take (s); then the robot gives up, turns back and backs out (it never keeps pushing). */
-        public static final double FLOWER_WIGGLE_TURN_TIMEOUT_SEC = 1.5;
+        public static double FLOWER_WIGGLE_TURN_TIMEOUT_SEC = 1.5;
         /** ADD: length of the straight final approach to the wiggle start pose (in), so the robot is straight and slow at the ball. */
-        public static final double FLOWER_APPROACH_LENGTH_IN = 6.0;
+        public static double FLOWER_APPROACH_LENGTH_IN = 6.0;
         /** ADD: fraction (0-1) of the cruise speed used for the final approach and for the retreat. */
-        public static final double FLOWER_APPROACH_SPEED_FRACTION = 0.3;
+        public static double FLOWER_APPROACH_SPEED_FRACTION = 0.3;
         /** ADD: how far (inches) the robot backs straight out after the last cycle. */
-        public static final double FLOWER_RETREAT_LENGTH_IN = 6.0;
+        public static double FLOWER_RETREAT_LENGTH_IN = 6.0;
         /**
          * ADD: gap the CHASSIS (without the two flat wheels) keeps from the FLOWER plate during the WHOLE wiggle (in).
          * The robot stands out so the swinging corner keeps it; if the flat wheels reach too little, the validator says by how much.
          */
-        public static final double FLOWER_CHASSIS_CLEARANCE_IN = 0.5;
+        public static double FLOWER_CHASSIS_CLEARANCE_IN = 0.5;
         /** TUNE (G304.C): a start footprint within this distance of a perimeter wall counts as touching it (in). */
-        public static final double START_WALL_CONTACT_TOLERANCE_IN = 0.75;
+        public static double START_WALL_CONTACT_TOLERANCE_IN = 0.75;
 
         // ---- where to set the robot up: search over every legal start (rule G304; autoshoot.routes.StartPoseSearch) ----
         // G304: any heading, anywhere on its own half if it touches a perimeter wall and stays clear of the HIVE, FLOWERS and LOADING ZONE.
         // The search tries places along the three own walls.
 
         /** TUNE: the search tries a start every this many inches along each own wall. */
-        public static final double START_SEARCH_STEP_IN = 0.25;
+        public static double START_SEARCH_STEP_IN = 0.25;
         /** TUNE: heading step of the search (deg); it must divide 90 evenly so 0, 90, 180 and -90 are tried (ConstantsCheck checks). */
-        public static final double START_SEARCH_HEADING_STEP_DEG = 5.0;
+        public static double START_SEARCH_HEADING_STEP_DEG = 5.0;
         /** TUNE ("placement margin"): a person sets the robot by hand, so a route must still work this many inches off along the wall. */
-        public static final double START_PLACEMENT_MARGIN_IN = 1.0;
+        public static double START_PLACEMENT_MARGIN_IN = 1.0;
         /** TUNE: the same margin for heading (deg): a person setting the robot by eye is easily this far off. */
-        public static final double START_PLACEMENT_MARGIN_DEG = 3.0;
+        public static double START_PLACEMENT_MARGIN_DEG = 3.0;
         /** TUNE: most full validator checks the search makes (fastest start first) before it gives up, so it cannot run for minutes. */
-        public static final int START_SEARCH_MAX_VALIDATIONS = 3000;
+        public static int START_SEARCH_MAX_VALIDATIONS = 3000;
         /** TUNE: starts whose routes differ by less than this (s) count as equally fast; the search then prefers the easier to place. */
-        public static final double START_SEARCH_TIE_SEC = 0.001;
+        public static double START_SEARCH_TIE_SEC = 0.001;
         /** TUNE: a heading within this many degrees of 0, 90, 180 or -90 is called "straight" by {@code StartPlacement.placementText}. */
-        public static final double PLACEMENT_ALIGNED_TOLERANCE_DEG = 1.0;
+        public static double PLACEMENT_ALIGNED_TOLERANCE_DEG = 1.0;
         /** TUNE: how far the robot may overlap a field wall before the validator reports it (in). Rounding only: never clip a wall. */
-        public static final double FIELD_BOUNDS_TOLERANCE_IN = 0.1;
+        public static double FIELD_BOUNDS_TOLERANCE_IN = 0.1;
         /**
          * TUNE (QA21, manual 10.5.4): touching ANY wall at the END of AUTO loses LEAVE (3), even in the LOADING ZONE (PARK (5) stays).
          * So the whole footprint must end this far off every wall (in). Only the robot counts, not a POLLEN squeezed on the wall (QA47).
          */
-        public static final double LEAVE_WALL_MARGIN_IN = 1.5;
+        public static double LEAVE_WALL_MARGIN_IN = 1.5;
         /** TUNE (manual Fig 10-7, field tolerance +/- 1 in): a PARK that overlaps the zone by less than this (in) is a WARN. */
-        public static final double PARK_MIN_OVERLAP_IN = 3.0;
+        public static double PARK_MIN_OVERLAP_IN = 3.0;
         /** TUNE: an explicit INTAKE/SHOOT/PARK pose farther than this (in) from where the robot is gets a WARN (add a DRIVE). */
-        public static final double IMPLICIT_MOVE_WARN_IN = 3.0;
+        public static double IMPLICIT_MOVE_WARN_IN = 3.0;
         /** VERIFY: closest launch-point distance to the cell aim point (in). */
-        public static final double SHOOT_STANDOFF_MIN_IN = 30.0;
+        public static double SHOOT_STANDOFF_MIN_IN = 30.0;
         /** VERIFY: farthest launch-point distance to the aim point (in); it must reach the anchor shot (front on the wall, 39.0 in). */
-        public static final double SHOOT_STANDOFF_MAX_IN = 39.5;
+        public static double SHOOT_STANDOFF_MAX_IN = 39.5;
         /** TUNE: standoff (in) used for the nominal pose drawn when a SHOOT leaves its pose to the solver. */
-        public static final double SHOOT_STANDOFF_NOMINAL_IN = 34.0;
+        public static double SHOOT_STANDOFF_NOMINAL_IN = 34.0;
         /** TUNE: largest aim error of the robot's back toward the cell before a WARN (deg). */
-        public static final double SHOOT_AIM_TOLERANCE_DEG = 15.0;
+        public static double SHOOT_AIM_TOLERANCE_DEG = 15.0;
 
         // ---- route diagrams (autoshoot.render; SVG, top view, audience at the bottom) ---------------
 
         /** TUNE: width and height of the SVG (px); the diagrams must stay readable at this size. */
-        public static final double RENDER_CANVAS_PX = 900.0;
+        public static double RENDER_CANVAS_PX = 900.0;
         /** TUNE: pixels per field inch (px/in); leaves room for the title above and the footer below. */
-        public static final double RENDER_FIELD_SCALE_PX_PER_IN = 4.6;
+        public static double RENDER_FIELD_SCALE_PX_PER_IN = 4.6;
         /** TUNE: distance from the top of the SVG to the rear wall of the field (px). */
-        public static final double RENDER_FIELD_TOP_PX = 64.0;
+        public static double RENDER_FIELD_TOP_PX = 64.0;
         /** TUNE: how much of the ALLIANCE AREA (54 in deep, manual 9.5) is drawn outside the field wall, faded out (in). */
-        public static final double RENDER_ALLIANCE_AREA_SHOWN_IN = 20.0;
+        public static double RENDER_ALLIANCE_AREA_SHOWN_IN = 20.0;
         /** FIXED (CAD, outer edges of the tape): the ALLIANCE AREA spans y 22.26 to 119.08 in along the wall. */
         public static final double RENDER_ALLIANCE_AREA_Y_MIN_IN = 22.26;
         public static final double RENDER_ALLIANCE_AREA_Y_MAX_IN = 119.08;
         /** TUNE: ink of a RED alliance route. */
-        public static final String RENDER_INK_RED = "#c62828";
+        public static String RENDER_INK_RED = "#c62828";
         /** TUNE: ink of a BLUE alliance route. */
-        public static final String RENDER_INK_BLUE = "#1565c0";
+        public static String RENDER_INK_BLUE = "#1565c0";
         /** TUNE: colour of the FRONT (intake) end of a robot footprint. */
-        public static final String RENDER_FRONT_COLOR = "#2e7d32";
+        public static String RENDER_FRONT_COLOR = "#2e7d32";
         /** TUNE: colour of the BACK (shooter) end of a robot footprint. */
-        public static final String RENDER_BACK_COLOR = "#ef6c00";
+        public static String RENDER_BACK_COLOR = "#ef6c00";
         /** TUNE: light and dark floor tile fills (they alternate like the real checkerboard of tiles). */
-        public static final String RENDER_TILE_LIGHT = "#f3f1ea";
-        public static final String RENDER_TILE_DARK = "#e0ddd2";
+        public static String RENDER_TILE_LIGHT = "#f3f1ea";
+        public static String RENDER_TILE_DARK = "#e0ddd2";
         /** TUNE: page background and text colour of the diagram. */
-        public static final String RENDER_BACKGROUND = "#ffffff";
-        public static final String RENDER_TEXT_COLOR = "#222222";
+        public static String RENDER_BACKGROUND = "#ffffff";
+        public static String RENDER_TEXT_COLOR = "#222222";
         /** TUNE: base font size of labels, in SVG pixels (smaller items scale from it). */
-        public static final double RENDER_FONT_PX = 11.0;
+        public static double RENDER_FONT_PX = 11.0;
         /** TUNE: average glyph width as a fraction of the font size; only used to keep labels from overlapping. */
-        public static final double RENDER_LABEL_CHAR_WIDTH_EM = 0.58;
+        public static double RENDER_LABEL_CHAR_WIDTH_EM = 0.58;
         /** TUNE: radius of the numbered circle that marks each step, in SVG pixels. */
-        public static final double RENDER_BADGE_RADIUS_PX = 8.5;
+        public static double RENDER_BADGE_RADIUS_PX = 8.5;
         /** TUNE: radius of the ringed dot at the robot's center of rotation on every outline (px); it is off-center on the robot. */
-        public static final double RENDER_POSE_MARK_RADIUS_PX = 3.4;
+        public static double RENDER_POSE_MARK_RADIUS_PX = 3.4;
         /** TUNE: radius, in field inches, of the dashed ring drawn around an INTAKE target of each source. */
-        public static final double RENDER_INTAKE_RING_FLOOR_IN = 5.0;
-        public static final double RENDER_INTAKE_RING_FLOWER_IN = 7.5;
-        public static final double RENDER_INTAKE_RING_GARDEN_IN = 7.0;
+        public static double RENDER_INTAKE_RING_FLOOR_IN = 5.0;
+        public static double RENDER_INTAKE_RING_FLOWER_IN = 7.5;
+        public static double RENDER_INTAKE_RING_GARDEN_IN = 7.0;
         /** TUNE: validator findings that fit under a diagram; with more, the last line says how many are left out. */
-        public static final int RENDER_MAX_ISSUE_LINES = 5;
+        public static int RENDER_MAX_ISSUE_LINES = 5;
         /** TUNE: gap between the bottom of the field (below its labels) and the legend (px). */
-        public static final double RENDER_LEGEND_GAP_PX = 56.0;
+        public static double RENDER_LEGEND_GAP_PX = 56.0;
         /** TUNE: thickness of the tinted strip along a wall that shows where a start may stand (rule G304) (in). */
-        public static final double RENDER_START_BAND_THICKNESS_IN = 2.5;
+        public static double RENDER_START_BAND_THICKNESS_IN = 2.5;
         /** TUNE: how strongly (0 to 1) the legal start stretches are tinted in the alliance's ink. */
-        public static final double RENDER_START_BAND_OPACITY = 0.35;
+        public static double RENDER_START_BAND_OPACITY = 0.35;
         /** TUNE: true = the gallery (docs/autos) shows the legal start stretches. After a change run tools/render-autos.sh (or .bat). */
-        public static final boolean RENDER_GALLERY_SHOWS_START_BANDS = true;
+        public static boolean RENDER_GALLERY_SHOWS_START_BANDS = true;
     }
 
     // =========================================================================================
@@ -384,29 +388,29 @@ public final class BioBuzzConstants {
          */
         public static final double LENGTH_IN = 17.80;
         /** MEASURED (team, 2026-11-13): overall width, side to side (in); with the length it fits the 18 in start cube (R102). */
-        public static final double WIDTH_IN = 17.62;
+        public static double WIDTH_IN = 17.62;
 
         // ---- where the perimeter lies around the center of rotation ----
         // The robot's POSITION is the point it spins about (about mid-way between the axles), NOT the middle of the perimeter.
         // These four numbers are the distances from that point to the perimeter in each direction.
 
         /** VERIFY: distance from the center of rotation to the FRONT edge (the flat wheels' outer edge) (in). FRONT + REAR = LENGTH_IN. */
-        public static final double FRONT_EXTENT_IN = 9.77;
+        public static double FRONT_EXTENT_IN = 9.77;
         /** MEASURED (team, 2026-11-13): distance from the center of rotation to the REAR edge, the back of the robot frame (in). */
-        public static final double REAR_EXTENT_IN = 8.03;
+        public static double REAR_EXTENT_IN = 8.03;
         /** MEASURED (team, 2026-11-13): distance from the center of rotation to the LEFT edge (in). LEFT + RIGHT must equal WIDTH_IN. */
-        public static final double LEFT_EXTENT_IN = 8.81;
+        public static double LEFT_EXTENT_IN = 8.81;
         /** MEASURED (team, 2026-11-13): distance from the center of rotation to the RIGHT edge (in). See {@link #LEFT_EXTENT_IN}. */
-        public static final double RIGHT_EXTENT_IN = 8.81;
+        public static double RIGHT_EXTENT_IN = 8.81;
         /** VERIFY: height of the tallest part, the top of the Limelight (in): about 15. Measure it with a tape. */
-        public static final double HEIGHT_IN = 15.0;
+        public static double HEIGHT_IN = 15.0;
         /** FIXED (goBILDA drawing): mecanum wheel diameter (in), 104 mm. */
         public static final double WHEEL_DIAMETER_IN = 4.09;
 
         /** MEASURED (team, 2026-11-13): ball exit point, forward of the rotation center (in); negative = behind (it fires out the BACK). */
-        public static final double LAUNCH_POINT_FORWARD_IN = -5.38;
+        public static double LAUNCH_POINT_FORWARD_IN = -5.38;
         /** VERIFY: sideways offset of the ball's path from the center line (in); positive = robot's LEFT, negative = RIGHT. */
-        public static final double LAUNCH_POINT_LEFT_IN = -0.16;
+        public static double LAUNCH_POINT_LEFT_IN = -0.16;
 
         // ---- the two flat intake wheels ----
         // Two small wheels lie FLAT (discs parallel to the floor) at the two front corners; only they stick out in front of the frame.
@@ -416,24 +420,24 @@ public final class BioBuzzConstants {
          * ADD: how far the flat wheels stick out in front of the chassis frame (in), from its front edge to a wheel tip.
          * {@link #LENGTH_IN} includes them. They must still reach the ball after a corner swings; the validator says how much is missing.
          */
-        public static final double INTAKE_REACH_IN = 2.7;
+        public static double INTAKE_REACH_IN = 2.7;
         /**
          * Derived, not a setting (in): the chassis FRAME's reach in front of the center of rotation,
          * {@link #FRONT_EXTENT_IN} minus {@link #INTAKE_REACH_IN}.
          */
-        public static final double CHASSIS_FRONT_EXTENT_IN = FRONT_EXTENT_IN - INTAKE_REACH_IN;
+        public static double CHASSIS_FRONT_EXTENT_IN = FRONT_EXTENT_IN - INTAKE_REACH_IN;
         /**
          * ADD: how far the middle of each flat wheel is from the center line (in). Too far apart to straddle a 2.8 in POLLEN, so the robot
          * stands off center at a FLOWER and wiggles one wheel in. The wheel is {@code hypot(forward distance, this)} from the spin point.
          */
-        public static final double INTAKE_WHEEL_OFFSET_IN = 6.1;
+        public static double INTAKE_WHEEL_OFFSET_IN = 6.1;
         /** VERIFY: diameter of a flat intake wheel (in); sets the size of the square the validator keeps out of FLOWER plates. */
-        public static final double INTAKE_WHEEL_DIAMETER_IN = 2.8;
+        public static double INTAKE_WHEEL_DIAMETER_IN = 2.8;
 
         /** MEASURED (team, 2026-11-13): height of the ball's CENTER above the floor at launch (in); for the ballistics print-out. */
-        public static final double LAUNCH_HEIGHT_IN = 5.975;
+        public static double LAUNCH_HEIGHT_IN = 5.975;
         /** VERIFY: the fixed launch angle above horizontal (deg), about 68.5. For the physics check on the Shooter Tuner screen. */
-        public static final double LAUNCH_ANGLE_DEG = 68.5;
+        public static double LAUNCH_ANGLE_DEG = 68.5;
     }
 
     // =========================================================================================
@@ -462,9 +466,9 @@ public final class BioBuzzConstants {
         }
 
         /** TUNE: flywheel speed for the manual launch button and the existing autonomous routines (ticks/s). */
-        public static final int MANUAL_TARGET_TPS = 1200;
+        public static int MANUAL_TARGET_TPS = 1200;
         /** TUNE: the manual launch feeds only once the flywheel is faster than this (ticks/s). */
-        public static final int MANUAL_MIN_TPS = 950;
+        public static int MANUAL_MIN_TPS = 950;
 
         /** FIXED (rule G407): a robot may control at most 4 POLLEN, so a volley is at most 4 shots. */
         public static final int MAX_SHOTS_PER_VOLLEY = 4;
@@ -473,68 +477,68 @@ public final class BioBuzzConstants {
          * ADD: flywheel speed (ticks/s) by distance (in), BALL EXIT to aim point: {distance_in, velocity_tps}, sorted. Other rows: guesses.
          * 39.0 = anchor (front on the wall), computed: re-measure the distance from the ball exit to the cell opening center with a tape.
          */
-        public static final double[][] SHOT_TABLE = {
+        public static double[][] SHOT_TABLE = {
                 {30.0, 1150.0},
                 // Anchor shot: front on the audience wall, in line with the HIVE. The ball went slightly high: less speed may be better.
                 {39.0, 1200.0},
                 {44.0, 1250.0}};
 
         /** TUNE: Shooter Tuner speed steps (ticks/s): normal, then big (left bumper held). */
-        public static final double TUNER_SPEED_STEP_TPS = 10.0;
-        public static final double TUNER_SPEED_BIG_STEP_TPS = 50.0;
+        public static double TUNER_SPEED_STEP_TPS = 10.0;
+        public static double TUNER_SPEED_BIG_STEP_TPS = 50.0;
         /** TUNE: Shooter Tuner range steps (in): normal, then big. */
-        public static final double TUNER_RANGE_STEP_IN = 0.5;
-        public static final double TUNER_RANGE_BIG_STEP_IN = 2.0;
+        public static double TUNER_RANGE_STEP_IN = 0.5;
+        public static double TUNER_RANGE_BIG_STEP_IN = 2.0;
         /** TUNE: range the Shooter Tuner starts at (in): the anchor spot where the team saw the shot work. */
-        public static final double TUNER_START_RANGE_IN = 39.0;
+        public static double TUNER_START_RANGE_IN = 39.0;
 
         /** TUNE: slack on each end of the table when choosing a shooting range, so the planner aims inside it (in). */
-        public static final double RANGE_MARGIN_IN = 1.5;
+        public static double RANGE_MARGIN_IN = 1.5;
 
         /** VERIFY: apply the PIDF values below at init (goBILDA StarterBot values for a 6000 rpm motor, max about 2800 ticks/s). */
-        public static final boolean FLYWHEEL_APPLY_PIDF = true;
-        public static final double FLYWHEEL_PIDF_P = 40.0;
-        public static final double FLYWHEEL_PIDF_I = 0.0;
-        public static final double FLYWHEEL_PIDF_D = 0.0;
-        public static final double FLYWHEEL_PIDF_F = 12.5;
+        public static boolean FLYWHEEL_APPLY_PIDF = true;
+        public static double FLYWHEEL_PIDF_P = 40.0;
+        public static double FLYWHEEL_PIDF_I = 0.0;
+        public static double FLYWHEEL_PIDF_D = 0.0;
+        public static double FLYWHEEL_PIDF_F = 12.5;
         /** TUNE: true = the flywheel BRAKES to a stop when told to stop; coasting can throw a loose POLLEN out, so keep true. */
-        public static final boolean FLYWHEEL_BRAKE_ON_STOP = true;
+        public static boolean FLYWHEEL_BRAKE_ON_STOP = true;
         /** TUNE: speed to hold while idle between volleys, in ticks per second. 0 = stop completely. */
-        public static final double FLYWHEEL_IDLE_TPS = 0.0;
+        public static double FLYWHEEL_IDLE_TPS = 0.0;
 
         /** TUNE: the flywheel counts as "at speed" this far BELOW its target (fraction of target). */
-        public static final double AT_SPEED_BELOW_FRAC = 0.06;
+        public static double AT_SPEED_BELOW_FRAC = 0.06;
         /** TUNE: ... and this far ABOVE its target. */
-        public static final double AT_SPEED_ABOVE_FRAC = 0.06;
+        public static double AT_SPEED_ABOVE_FRAC = 0.06;
         /** TUNE: absolute slack in ticks per second added to both ends (covers encoder quantization noise). */
-        public static final double AT_SPEED_FLOOR_TPS = 20.0;
+        public static double AT_SPEED_FLOOR_TPS = 20.0;
         /** TUNE: the speed must stay inside the window this long (s) before the shooter is declared ready. */
-        public static final double AT_SPEED_RISE_SEC = 0.10;
+        public static double AT_SPEED_RISE_SEC = 0.10;
         /** TUNE: ... and must stay outside it this long (s) before it is declared not ready (keep short). */
-        public static final double AT_SPEED_FALL_SEC = 0.03;
+        public static double AT_SPEED_FALL_SEC = 0.03;
 
         /** VERIFY: feeder servo power while pushing a ball (the stock StarterBot uses 1.0). */
-        public static final double FEEDER_FORWARD_POWER = 0.3;
+        public static double FEEDER_FORWARD_POWER = 0.3;
         /** VERIFY: feeder power when run BACKWARD by hand to clear a jam (0 to 1). Slow on purpose: it must free a ball, not throw it. */
-        public static final double FEEDER_REVERSE_POWER = 0.15;
+        public static double FEEDER_REVERSE_POWER = 0.15;
         /** VERIFY: flywheel power (0 to 1) when run BACKWARD by hand to clear a jam. No speed control; raise it only a little at a time. */
-        public static final double FLYWHEEL_UNJAM_POWER = 0.15;
+        public static double FLYWHEEL_UNJAM_POWER = 0.15;
         /** VERIFY: set true if "forward" feeds the ball the wrong way. */
-        public static final boolean FEEDER_INVERTED = false;
+        public static boolean FEEDER_INVERTED = false;
 
-        public static final ShotCountMode SHOT_COUNT_MODE = ShotCountMode.HYBRID;
-        public static final FeedMode FEED_MODE = FeedMode.GATED_PER_BALL;
+        public static ShotCountMode SHOT_COUNT_MODE = ShotCountMode.HYBRID;
+        public static FeedMode FEED_MODE = FeedMode.GATED_PER_BALL;
 
         /** TUNE: a ball counts as fired when the speed drops this far below target (fraction of target). Measure with the shooter tuner. */
-        public static final double SHOT_DIP_FRAC = 0.05;
+        public static double SHOT_DIP_FRAC = 0.05;
         /** TUNE: after a counted dip, no second shot is counted for this long (s). Keep below the time between balls. */
-        public static final double SHOT_REFRACTORY_SEC = 0.15;
+        public static double SHOT_REFRACTORY_SEC = 0.15;
         /** TUNE: seconds the feeder may run per ball in TIMED/HYBRID mode. */
-        public static final double FEED_SECONDS_PER_SHOT = 0.9;
+        public static double FEED_SECONDS_PER_SHOT = 0.9;
         /** TUNE: absolute limit for one whole volley in seconds, whatever the count says. */
-        public static final double VOLLEY_MAX_SEC = 5.0;
+        public static double VOLLEY_MAX_SEC = 5.0;
         /** TUNE: if no new ball is seen for this long (s) while feeding, the hopper is empty. Keep above the time between balls; a volley of only 1-2 shots means too small. */
-        public static final double EMPTY_AFTER_LAST_SHOT_SEC = 1.8;
+        public static double EMPTY_AFTER_LAST_SHOT_SEC = 1.8;
     }
 
     // =========================================================================================
@@ -545,141 +549,141 @@ public final class BioBuzzConstants {
         }
 
         /** TUNE: extra clearance (in) kept between the robot and the HIVE frame / FLOWERS, beyond the robot's own size. */
-        public static final double KEEPOUT_MARGIN_IN = 1.5;
+        public static double KEEPOUT_MARGIN_IN = 1.5;
         /**
          * TUNE (default false; G409 / G417): may the TeleOp planner drive UNDER the HIVE, between its foot bars? It saves about 20 in,
          * but the planner cannot know the HIVE is at rest. If on, only the foot bars and leg stubs are solid.
          */
-        public static final boolean ALLOW_UNDER_HIVE = false;
+        public static boolean ALLOW_UNDER_HIVE = false;
         /** TUNE: how close to a perimeter wall the edge of the robot may be placed (in; 0 = touching). */
-        public static final double WALL_CLEARANCE_IN = 0.25;
+        public static double WALL_CLEARANCE_IN = 0.25;
 
         /** VERIFY: half-angle of the cone (deg) around the direction the cell opening faces, in which the shooter may stand. */
-        public static final double SHOOT_CONE_HALF_ANGLE_DEG = 20.0;
+        public static double SHOOT_CONE_HALF_ANGLE_DEG = 20.0;
         /** TUNE: resolution of the search over the cone (deg). */
-        public static final double SHOOT_CONE_STEP_DEG = 2.5;
+        public static double SHOOT_CONE_STEP_DEG = 2.5;
         /** TUNE: resolution of the search over range (in). */
-        public static final double SHOOT_RANGE_STEP_IN = 1.0;
+        public static double SHOOT_RANGE_STEP_IN = 1.0;
         /** TUNE: range the solver prefers when several poses are equally close (in); 39.0 is the anchor shot spot. */
-        public static final double PREFERRED_RANGE_IN = 39.0;
+        public static double PREFERRED_RANGE_IN = 39.0;
 
         /** TUNE: planning cost of turning the robot, in inches of travel per degree. */
-        public static final double PLAN_ROTATION_COST_IN_PER_DEG = 0.15;
+        public static double PLAN_ROTATION_COST_IN_PER_DEG = 0.15;
         /** TUNE: planning cost of being away from the preferred range, in inches of travel per inch. */
-        public static final double PLAN_RANGE_COST_IN_PER_IN = 0.40;
+        public static double PLAN_RANGE_COST_IN_PER_IN = 0.40;
         /** TUNE: planning cost of standing off the opening's centre line, in inches of travel per degree. */
-        public static final double PLAN_AZIMUTH_COST_IN_PER_DEG = 0.20;
+        public static double PLAN_AZIMUTH_COST_IN_PER_DEG = 0.20;
 
         // ---- driving to the scoring pose -------------------------------------------------
         /** TUNE: the drive hands over to fine alignment when the robot is this close to the scoring pose (inches). */
-        public static final double APPROACH_HANDOFF_IN = 6.0;
+        public static double APPROACH_HANDOFF_IN = 6.0;
         /** TUNE: ... and its heading is within this of the scoring heading (degrees). */
-        public static final double APPROACH_HANDOFF_DEG = 25.0;
+        public static double APPROACH_HANDOFF_DEG = 25.0;
         /** TUNE: ... and it is moving slower than this (inches per second). */
-        public static final double APPROACH_HANDOFF_SPEED_IN_S = 14.0;
+        public static double APPROACH_HANDOFF_SPEED_IN_S = 14.0;
         /** TUNE: the approach gives up after distance / this speed plus a fixed allowance (inches per second). */
-        public static final double APPROACH_TIMEOUT_SPEED_IN_S = 25.0;
+        public static double APPROACH_TIMEOUT_SPEED_IN_S = 25.0;
         /** TUNE: fixed allowance added to the approach timeout (seconds). */
-        public static final double APPROACH_TIMEOUT_EXTRA_SEC = 2.0;
+        public static double APPROACH_TIMEOUT_EXTRA_SEC = 2.0;
         /** TUNE: slower than this for the stall time while still far from the pose means the robot is stuck (inches per second). */
-        public static final double APPROACH_STALL_SPEED_IN_S = 1.6;
+        public static double APPROACH_STALL_SPEED_IN_S = 1.6;
         /** TUNE: how long the robot must be stalled before the approach is abandoned (seconds). */
-        public static final double APPROACH_STALL_SEC = 0.7;
+        public static double APPROACH_STALL_SEC = 0.7;
         /** TUNE: stall detection is ignored for this long after the approach starts, while the robot accelerates (seconds). */
-        public static final double APPROACH_STALL_GRACE_SEC = 0.8;
+        public static double APPROACH_STALL_GRACE_SEC = 0.8;
         /** TUNE: stall detection only applies while farther than this from the pose (inches). */
-        public static final double APPROACH_STALL_MIN_DIST_IN = 4.0;
+        public static double APPROACH_STALL_MIN_DIST_IN = 4.0;
         /** TUNE: in a Pedro path, a waypoint closer than this (in) to the previous point is dropped (a zero-length line fails). */
-        public static final double PATH_MIN_LEG_IN = 0.5;
+        public static double PATH_MIN_LEG_IN = 0.5;
 
         // ---- keeping the whole robot (not just its center) off the walls while it drives ----
         // The route checker (core/RouteSweep) slides the robot's real outline along the route and tests it against walls, HIVE, FLOWERS.
 
         /** TUNE: the route checker looks at the robot at least every this many inches of driving (smaller = slower but finer). */
-        public static final double PATH_SWEEP_STEP_IN = 1.0;
+        public static double PATH_SWEEP_STEP_IN = 1.0;
         /** TUNE: ... and at least every this many degrees of turning (a turning rectangle sweeps its corners through a wide arc). */
-        public static final double PATH_SWEEP_STEP_DEG = 3.0;
+        public static double PATH_SWEEP_STEP_DEG = 3.0;
         /** VERIFY: how much closer than a clearance margin the checker forgives (in), for rounding. Keep far below WALL_CLEARANCE_IN. */
-        public static final double PATH_SWEEP_TOLERANCE_IN = 0.05;
+        public static double PATH_SWEEP_TOLERANCE_IN = 0.05;
         /** TUNE: the finest spacing the checker refines to when the robot is very close to something (inches). */
-        public static final double PATH_SWEEP_MIN_STEP_IN = 0.02;
+        public static double PATH_SWEEP_MIN_STEP_IN = 0.02;
         /** TUNE: most turning per inch driven (deg/in) when the planner squeezes a turn into a route (robot against a wall). */
-        public static final double PATH_MAX_TURN_DEG_PER_IN = 4.0;
+        public static double PATH_MAX_TURN_DEG_PER_IN = 4.0;
         /** TUNE: a turn squeezed into the part of a route far from walls ends this many inches early, so the heading can catch up (in). */
-        public static final double PATH_TURN_SETTLE_IN = 3.0;
+        public static double PATH_TURN_SETTLE_IN = 3.0;
         /** TUNE: for a long turn against a wall, the planner adds a bend on open floor: tries points on a ring this many degrees apart. */
-        public static final double PATH_DETOUR_ANGLE_STEP_DEG = 15.0;
+        public static double PATH_DETOUR_ANGLE_STEP_DEG = 15.0;
 
         // ---- fine alignment ---------------------------------------------------------------
         /** TUNE: alignment is settled when the position error is below this (inches). Mecanum drives rarely settle below about 1 in. */
-        public static final double ALIGN_POS_TOL_IN = 1.5;
+        public static double ALIGN_POS_TOL_IN = 1.5;
         /** TUNE: ... the heading error is below this (degrees). */
-        public static final double ALIGN_HEADING_TOL_DEG = 2.0;
+        public static double ALIGN_HEADING_TOL_DEG = 2.0;
         /** TUNE: ... the speed is below this (inches per second). */
-        public static final double ALIGN_SPEED_TOL_IN_S = 1.5;
+        public static double ALIGN_SPEED_TOL_IN_S = 1.5;
         /** TUNE: ... the turn rate is below this (degrees per second). */
-        public static final double ALIGN_OMEGA_TOL_DEG_S = 8.0;
+        public static double ALIGN_OMEGA_TOL_DEG_S = 8.0;
         /** TUNE: ... and all of that has held for this long (seconds). */
-        public static final double ALIGN_SETTLE_SEC = 0.20;
+        public static double ALIGN_SETTLE_SEC = 0.20;
         /** TUNE: alignment gives up after this long (seconds); it still shoots if the relaxed shot tolerances are met. */
-        public static final double ALIGN_TIMEOUT_SEC = 3.0;
+        public static double ALIGN_TIMEOUT_SEC = 3.0;
         /** TUNE: if pushed this far from the scoring pose after alignment, drive back to it (inches). */
-        public static final double REAPPROACH_IN = 8.0;
+        public static double REAPPROACH_IN = 8.0;
         /**
          * TUNE: if a shove turns the robot this far (deg) from its hold heading, the controller plans a NEW route (it is wall-checked).
          * Must be MORE than {@link #APPROACH_HANDOFF_DEG}, or ALIGN would send the robot back to PLAN.
          */
-        public static final double REAPPROACH_HEADING_DEG = 45.0;
+        public static double REAPPROACH_HEADING_DEG = 45.0;
 
         /** TUNE: let the camera nudge the hold pose (heading toward the aim point, range toward the planned range). */
-        public static final boolean VISION_TRIM_ENABLED = true;
+        public static boolean VISION_TRIM_ENABLED = true;
         /** TUNE: fraction of the camera's heading error applied per update. */
-        public static final double VISION_HEADING_GAIN = 0.6;
+        public static double VISION_HEADING_GAIN = 0.6;
         /** TUNE: largest heading change per update (degrees). */
-        public static final double VISION_HEADING_STEP_DEG = 3.0;
+        public static double VISION_HEADING_STEP_DEG = 3.0;
         /** TUNE: largest total heading trim (degrees). Keep below SHOT_HEADING_TOL_DEG: the shot gate uses odometry, so a bigger trim could block every shot. */
-        public static final double VISION_HEADING_TRIM_MAX_DEG = 3.0;
+        public static double VISION_HEADING_TRIM_MAX_DEG = 3.0;
         /** TUNE: fraction of the camera's range error applied per update. */
-        public static final double VISION_RANGE_GAIN = 0.5;
+        public static double VISION_RANGE_GAIN = 0.5;
         /** TUNE: largest range change per update (inches). */
-        public static final double VISION_RANGE_STEP_IN = 1.5;
+        public static double VISION_RANGE_STEP_IN = 1.5;
         /** TUNE: largest total range trim (inches). */
-        public static final double VISION_RANGE_TRIM_MAX_IN = 4.0;
+        public static double VISION_RANGE_TRIM_MAX_IN = 4.0;
         /** TUNE: minimum seconds between two camera trims. */
-        public static final double VISION_TRIM_PERIOD_SEC = 0.10;
+        public static double VISION_TRIM_PERIOD_SEC = 0.10;
         /** TUNE: the camera only trims once the robot is within this many alignment tolerances of the hold position. */
-        public static final double VISION_TRIM_ENTER_POS_FACTOR = 2.0;
+        public static double VISION_TRIM_ENTER_POS_FACTOR = 2.0;
         /** TUNE: ... and within this heading error of the hold heading (degrees). */
-        public static final double VISION_TRIM_ENTER_HEADING_DEG = 6.0;
+        public static double VISION_TRIM_ENTER_HEADING_DEG = 6.0;
         /** TUNE: the logic clock never advances more than this per loop, so one long loop cannot trip a timer (seconds). */
-        public static final double MAX_LOOP_DT_SEC = 0.2;
+        public static double MAX_LOOP_DT_SEC = 0.2;
 
         // ---- the shot gate -----------------------------------------------------------------
         /** TUNE: the robot must be slower than this to feed a ball (inches per second). */
-        public static final double SHOT_MAX_SPEED_IN_S = 3.0;
+        public static double SHOT_MAX_SPEED_IN_S = 3.0;
         /** TUNE: ... and turning slower than this (degrees per second). */
-        public static final double SHOT_MAX_OMEGA_DEG_S = 15.0;
+        public static double SHOT_MAX_OMEGA_DEG_S = 15.0;
         /** TUNE: ... and the shooter must point at the aim point within this (degrees). */
-        public static final double SHOT_HEADING_TOL_DEG = 4.0;
+        public static double SHOT_HEADING_TOL_DEG = 4.0;
         /** TUNE: if alignment times out, shooting is still allowed when the robot is within this of the scoring pose (inches). */
-        public static final double SHOT_RELAXED_POS_TOL_IN = 3.0;
+        public static double SHOT_RELAXED_POS_TOL_IN = 3.0;
         /** TUNE: seconds the flywheel may take to reach speed once the robot is in place before the volley is abandoned. */
-        public static final double SPINUP_TIMEOUT_SEC = 3.5;
+        public static double SPINUP_TIMEOUT_SEC = 3.5;
 
         /** TUNE: a feeder paused for this long because the up cell's tags vanished (it may be tipping) (seconds). */
-        public static final double VISION_LOSS_PAUSE_SEC = 0.15;
+        public static double VISION_LOSS_PAUSE_SEC = 0.15;
         /** VERIFY: refuse to feed until the camera (or the driver) has confirmed which cell is up, when a camera is working. */
-        public static final boolean REQUIRE_HIVE_CONFIRMATION = true;
+        public static boolean REQUIRE_HIVE_CONFIRMATION = true;
         /** TUNE: if standing at the scoring pose this long without ever seeing the HIVE's tags, assume the other cell is up (seconds). */
-        public static final double HIVE_UNSEEN_FLIP_SEC = 1.0;
+        public static double HIVE_UNSEEN_FLIP_SEC = 1.0;
         /** TUNE: how many times one button press may flip to the other side because the tags were not seen. 0 = stop at once (safe for first tests); 1 = drive across the HIVE once. */
-        public static final int MAX_UNSEEN_FLIPS = 0;
+        public static int MAX_UNSEEN_FLIPS = 0;
 
         // ---- driver ------------------------------------------------------------------------
         /** TUNE: moving the translation stick beyond this (0-1) cancels the automatic drive. */
-        public static final double DRIVER_OVERRIDE_STICK = 0.6;
+        public static double DRIVER_OVERRIDE_STICK = 0.6;
         /** TUNE: ... if held beyond it for this long (seconds). */
-        public static final double DRIVER_OVERRIDE_SEC = 0.15;
+        public static double DRIVER_OVERRIDE_SEC = 0.15;
     }
 
     // =========================================================================================
@@ -694,19 +698,19 @@ public final class BioBuzzConstants {
          * TUNE (as {@link Auto#PARK_MIN_OVERLAP_IN}): the assist parks with at least this much of the robot in its LOADING ZONE (in).
          * More than AUTO's 3 in: the Pinpoint drifts and the drive may stop {@link #ARRIVE_IN} short. Wall contact is fine in TeleOp.
          */
-        public static final double MIN_OVERLAP_IN = 8.0;
+        public static double MIN_OVERLAP_IN = 8.0;
         /** TUNE: spacing of the grid of park spots the assist considers (in); smaller = finer choice but a slower plan. */
-        public static final double GRID_STEP_IN = 1.0;
+        public static double GRID_STEP_IN = 1.0;
         /** TUNE: the assist also tries parking at every this many degrees (90 = square to the walls). */
-        public static final double HEADING_STEP_DEG = 90.0;
+        public static double HEADING_STEP_DEG = 90.0;
         /** TUNE: most park spots wall-checked (nearest first) before the assist says "no safe route"; limits the wait after a press. */
-        public static final int MAX_ROUTE_CHECKS = 150;
+        public static int MAX_ROUTE_CHECKS = 150;
         /** TUNE: the robot counts as arrived when it is this close to its park spot (inches) ... */
-        public static final double ARRIVE_IN = 2.0;
+        public static double ARRIVE_IN = 2.0;
         /** TUNE: ... and facing within this many degrees of it ... */
-        public static final double ARRIVE_DEG = 10.0;
+        public static double ARRIVE_DEG = 10.0;
         /** TUNE: ... and slower than this (inches per second). The screen then says "Parked". */
-        public static final double ARRIVE_SPEED_IN_S = 4.0;
+        public static double ARRIVE_SPEED_IN_S = 4.0;
     }
 
     // =========================================================================================
@@ -725,91 +729,91 @@ public final class BioBuzzConstants {
         }
 
         /** VERIFY: how the Limelight reports camera-space positions. Flip if the diagnostic OpMode shows left/right or up/down swapped. */
-        public static final CameraSpaceConvention CAMERA_SPACE_CONVENTION = CameraSpaceConvention.OPENCV_RIGHT_DOWN_FORWARD;
+        public static CameraSpaceConvention CAMERA_SPACE_CONVENTION = CameraSpaceConvention.OPENCV_RIGHT_DOWN_FORWARD;
         /** VERIFY: true if a positive tx means the tag is to the RIGHT of the camera's crosshair (as the docs say). */
-        public static final boolean TX_POSITIVE_IS_RIGHT = true;
+        public static boolean TX_POSITIVE_IS_RIGHT = true;
         /** VERIFY: true if a positive ty means the tag is ABOVE the crosshair (the docs disagree with themselves). */
-        public static final boolean TY_POSITIVE_IS_UP = true;
+        public static boolean TY_POSITIVE_IS_UP = true;
         /**
          * VERIFY: true if the camera is UPSIDE DOWN, so every left/right and up/down value (tx, ty, 3D) is backwards together.
          * Ships TRUE; confirm with the guide step 41 test (if tx and ty are right, set false). Do NOT flip the two switches above.
          */
-        public static final boolean CAMERA_RESULTS_ROLLED_180 = true;
+        public static boolean CAMERA_RESULTS_ROLLED_180 = true;
 
         /** MEASURED (team, 2026-11-13): lens position forward of the rotation center (in); negative = behind. */
-        public static final double CAMERA_FORWARD_IN = -3.655;
+        public static double CAMERA_FORWARD_IN = -3.655;
         /** MEASURED (team, 2026-11-13): sideways offset of the lens from the center line (in; positive = robot's left). */
-        public static final double CAMERA_LEFT_IN = 0.0;
+        public static double CAMERA_LEFT_IN = 0.0;
         /** MEASURED (team, 2026-11-13): height of the center of the lens above the floor: 14.25 in. */
-        public static final double CAMERA_HEIGHT_IN = 14.25;
+        public static double CAMERA_HEIGHT_IN = 14.25;
         /** FIXED by the mounting: the camera looks out the back, 180 degrees from the robot's forward direction. */
         public static final double CAMERA_YAW_DEG = 180.0;
         /** MEASURED (team, 2026-11-13): how far the camera is tilted UP from level (deg), about 40, to keep the tag rows in view. */
-        public static final double CAMERA_PITCH_UP_DEG = 40.0;
+        public static double CAMERA_PITCH_UP_DEG = 40.0;
 
         /** FIXED by the setup checklist (docs/START_HERE.md): the AprilTag pipeline is index 0. */
         public static final int PIPELINE_INDEX = 0;
         /** FIXED by the setup checklist: hardware-configuration name of the Limelight. */
         public static final String DEVICE_NAME = "limelight";
         /** TUNE: how often the Control Hub polls the Limelight (1-250 Hz; set before start). */
-        public static final int POLL_RATE_HZ = 50;
+        public static int POLL_RATE_HZ = 50;
         /** VERIFY: the tag family string the Limelight reports for 36h11 tags. */
-        public static final String EXPECTED_TAG_FAMILY = "36H11C";
+        public static String EXPECTED_TAG_FAMILY = "36H11C";
         /** TUNE: during INIT, how often the code asks again until the camera accepts pipeline 0 (s). */
-        public static final double PIPELINE_RETRY_SEC = 2.0;
+        public static double PIPELINE_RETRY_SEC = 2.0;
 
         /** TUNE: a result older than this is ignored, in milliseconds. */
-        public static final double MAX_FRAME_AGE_MS = 250.0;
+        public static double MAX_FRAME_AGE_MS = 250.0;
         /** TUNE: if the camera link is up but no NEW frame has arrived for this long, vision is treated as stalled, in milliseconds. */
-        public static final double FRAME_STALL_MS = 400.0;
+        public static double FRAME_STALL_MS = 400.0;
         /**
          * TUNE: a NEW camera picture is told by the camera's timestamp (ts), or the Control Hub's clock if ts is missing.
          * If ts stays the same while capture and targeting times change, it is distrusted after this many in a row (at least 1).
          */
-        public static final int TS_DISTRUST_AFTER_REPLIES = 3;
+        public static int TS_DISTRUST_AFTER_REPLIES = 3;
         /** TUNE: tags closer than this to the lens are ignored (inches). */
-        public static final double TAG_MIN_RANGE_IN = 8.0;
+        public static double TAG_MIN_RANGE_IN = 8.0;
         /** TUNE: tags farther than this are ignored; 3.25 in tags are hard to read beyond about 100 in (inches). */
-        public static final double TAG_MAX_RANGE_IN = 110.0;
+        public static double TAG_MAX_RANGE_IN = 110.0;
         /** TUNE: a tag whose measured height is this far from an UP or DOWN cell's tag row is rejected (inches). */
-        public static final double TAG_HEIGHT_TOLERANCE_IN = 7.0;
+        public static double TAG_HEIGHT_TOLERANCE_IN = 7.0;
         /** TUNE: UP/DOWN is judged from the left-to-right tag ID order only if the tags are this far apart in the image (deg of tx). */
-        public static final double ORDER_MIN_TX_SPAN_DEG = 1.0;
+        public static double ORDER_MIN_TX_SPAN_DEG = 1.0;
 
         /** TUNE: the HIVE state belief changes only after this many NEW frames in a row agree. */
-        public static final int HIVE_CONFIRM_FRAMES = 3;
+        public static int HIVE_CONFIRM_FRAMES = 3;
         /** TUNE: ... spread over at least this many seconds. */
-        public static final double HIVE_CONFIRM_SEC = 0.15;
+        public static double HIVE_CONFIRM_SEC = 0.15;
         /**
          * TUNE: after seeing the up cell's tags for this long, losing all of them means a possible tip (s). Also the AUTO SETTLE TIME:
          * a HIVE counts as tipped only after the camera sees the new up cell for this long: do not launch at a rocking HIVE (G417).
          */
-        public static final double HIVE_STABLE_SEEN_SEC = 0.5;
+        public static double HIVE_STABLE_SEEN_SEC = 0.5;
         /** TUNE: tags missing this long (s, with the camera link healthy) after a steady sighting count as a suspected tip. */
-        public static final double HIVE_LOST_SEC = 0.6;
+        public static double HIVE_LOST_SEC = 0.6;
 
         // ---- using the camera to correct odometry drift ---------------------------------
         /**
          * VERIFY: let a sighting of the HIVE's AprilTags nudge the odometry position (not heading). Keep false until the diagnostic shows
          * the implied position within about an inch of the real one, or a wrong camera mount pulls the position the wrong way.
          */
-        public static final boolean POSE_CORRECTION_ENABLED = false;
+        public static boolean POSE_CORRECTION_ENABLED = false;
         /** TUNE: fraction of the disagreement corrected each time (0-1). Small is smooth and safe. */
-        public static final double POSE_CORRECTION_GAIN = 0.35;
+        public static double POSE_CORRECTION_GAIN = 0.35;
         /** TUNE: largest single correction, in inches. */
-        public static final double POSE_CORRECTION_MAX_STEP_IN = 3.0;
+        public static double POSE_CORRECTION_MAX_STEP_IN = 3.0;
         /** TUNE: a sighting that disagrees with odometry by more than this is assumed to be wrong and ignored, in inches. */
-        public static final double POSE_CORRECTION_GATE_IN = 10.0;
+        public static double POSE_CORRECTION_GATE_IN = 10.0;
         /** TUNE: only correct while the robot is slower than this, in inches per second (the image is a little old). */
-        public static final double POSE_CORRECTION_MAX_SPEED_IN_S = 3.0;
+        public static double POSE_CORRECTION_MAX_SPEED_IN_S = 3.0;
         /** TUNE: ... and turning slower than this, in degrees per second. */
-        public static final double POSE_CORRECTION_MAX_OMEGA_DEG_S = 20.0;
+        public static double POSE_CORRECTION_MAX_OMEGA_DEG_S = 20.0;
         /** TUNE: ... and the image is no older than this, in seconds. */
-        public static final double POSE_CORRECTION_MAX_FRAME_AGE_SEC = 0.12;
+        public static double POSE_CORRECTION_MAX_FRAME_AGE_SEC = 0.12;
         /** TUNE: at least this many of the cluster's four tags must be seen. */
-        public static final int POSE_CORRECTION_MIN_TAGS = 2;
+        public static int POSE_CORRECTION_MIN_TAGS = 2;
         /** TUNE: at least this long between two corrections, in seconds (writing the position costs an I2C transaction). */
-        public static final double POSE_CORRECTION_MIN_INTERVAL_SEC = 0.25;
+        public static double POSE_CORRECTION_MIN_INTERVAL_SEC = 0.25;
     }
 
     // =========================================================================================
@@ -820,71 +824,71 @@ public final class BioBuzzConstants {
         }
 
         /** TUNE: hold this to drive to the scoring pose and shoot every stored POLLEN. */
-        public static final Button SHOOT_BUTTON = Button.DPAD_UP;
+        public static Button SHOOT_BUTTON = Button.DPAD_UP;
         /** TUNE: press this if the HIVE tipped and the robot does not know: it flips which cell it believes is up. */
-        public static final Button TOGGLE_HIVE_BUTTON = Button.DPAD_DOWN;
+        public static Button TOGGLE_HIVE_BUTTON = Button.DPAD_DOWN;
         /** TUNE: hold this to tell the robot it is standing exactly on the default start pose (resets odometry). */
-        public static final Button RESET_POSE_BUTTON = Button.BACK;
+        public static Button RESET_POSE_BUTTON = Button.BACK;
         /** TUNE: ... for this long, so it cannot be hit by accident (seconds). */
-        public static final double RESET_POSE_HOLD_SEC = 0.6;
+        public static double RESET_POSE_HOLD_SEC = 0.6;
         /** TUNE: during INIT, press this to choose the RED alliance. */
-        public static final Button ALLIANCE_RED_BUTTON = Button.DPAD_LEFT;
+        public static Button ALLIANCE_RED_BUTTON = Button.DPAD_LEFT;
         /** TUNE: during INIT, press this to choose the BLUE alliance. */
-        public static final Button ALLIANCE_BLUE_BUTTON = Button.DPAD_RIGHT;
+        public static Button ALLIANCE_BLUE_BUTTON = Button.DPAD_RIGHT;
         /** FIXED (safety): the jam-clearing reverse powers may never be set above this (0 to 1), so a typo cannot make them fast. */
         public static final double UNJAM_MAX_POWER = 0.5;
         /** TUNE: HOLD to run the feeder slowly BACKWARD to free a jam (Shooter.FEEDER_REVERSE_POWER). Stops any shooting. */
-        public static final Button UNJAM_INDEXER_BUTTON = Button.RIGHT_BUMPER;
+        public static Button UNJAM_INDEXER_BUTTON = Button.RIGHT_BUMPER;
         /** TUNE: HOLD to run the flywheel BACKWARD to free a jam (Shooter.FLYWHEEL_UNJAM_POWER). Brakes on release; stops any shooting. */
-        public static final Button UNJAM_SHOOTER_BUTTON = Button.B;
+        public static Button UNJAM_SHOOTER_BUTTON = Button.B;
         /** TUNE: HOLD to run the intake ROLLER BACKWARD and push a POLLEN out (INTAKE_REVERSE_POWER). Beats the intake trigger. */
-        public static final Button REVERSE_INTAKE_BUTTON = Button.A;
+        public static Button REVERSE_INTAKE_BUTTON = Button.A;
         /** TUNE: HOLD to run BOTH corner servos ("feelers") BACKWARD (FEELER_REVERSE_POWER). Beats the intake trigger. */
-        public static final Button REVERSE_FEELERS_BUTTON = Button.X;
+        public static Button REVERSE_FEELERS_BUTTON = Button.X;
         /** TUNE: power of the intake roller while REVERSE_INTAKE_BUTTON is held (0 to 1). */
-        public static final double INTAKE_REVERSE_POWER = 0.5;
+        public static double INTAKE_REVERSE_POWER = 0.5;
         /** TUNE: power of each corner servo while REVERSE_FEELERS_BUTTON is held (0 to 1; 1 = the full speed they pull in at). */
-        public static final double FEELER_REVERSE_POWER = 0.5;
+        public static double FEELER_REVERSE_POWER = 0.5;
         /**
          * TUNE: HOLD to park: the robot drives into its own LOADING ZONE (PARK, 5 points) and holds. Needs a trusted pose
          * (see {@link #RESET_POSE_BUTTON}). Shoot or jam buttons cancel it. Do not hold START with A or B (re-assigns the gamepad).
          */
-        public static final Button PARK_BUTTON = Button.START;
+        public static Button PARK_BUTTON = Button.START;
         /** FIXED: manual buttons that are not settings: none (shoot and intake triggers). ConstantsCheck uses it to refuse a clash. */
         public static final Button[] FIXED_MANUAL_BUTTONS = {};
 
         /** TUNE: a trigger counts as pressed beyond this (0-1). */
-        public static final double TRIGGER_THRESHOLD = 0.3;
+        public static double TRIGGER_THRESHOLD = 0.3;
         /** TUNE: stick values smaller than this are treated as zero. */
-        public static final double STICK_DEADBAND = 0.05;
+        public static double STICK_DEADBAND = 0.05;
         /** VERIFY: +1 or -1. If pushing the left stick forward drives the robot backward, flip this. */
-        public static final double MANUAL_FORWARD_SIGN = 1.0;
+        public static double MANUAL_FORWARD_SIGN = 1.0;
         /** VERIFY: +1 or -1. If pushing the left stick right strafes left, flip this. */
-        public static final double MANUAL_STRAFE_SIGN = 1.0;
+        public static double MANUAL_STRAFE_SIGN = 1.0;
         /** VERIFY: +1 or -1. If pushing the right stick right turns the robot counter-clockwise, flip this. */
-        public static final double MANUAL_TURN_SIGN = 1.0;
+        public static double MANUAL_TURN_SIGN = 1.0;
         /** TUNE: manual drive power multipliers (0-1). */
-        public static final double MANUAL_DRIVE_SCALE = 1.0;
-        public static final double MANUAL_TURN_SCALE = 1.0;
+        public static double MANUAL_DRIVE_SCALE = 1.0;
+        public static double MANUAL_TURN_SCALE = 1.0;
 
         /**
          * VERIFY: TeleOp start pose if autonomous gave none (RED; BLUE = half-turn): CENTER of tile C1 (58.924 in from the red wall),
          * FRONT on the audience wall, back toward the HIVE (also the anchor shot spot). Place the robot exactly here.
          */
-        public static final double DEFAULT_START_X_IN = Field.CENTER_IN - Field.TILE_PITCH_IN / 2.0;
-        public static final double DEFAULT_START_Y_IN = Robot.FRONT_EXTENT_IN;
-        public static final double DEFAULT_START_HEADING_DEG = -90.0;
+        public static double DEFAULT_START_X_IN = Field.CENTER_IN - Field.TILE_PITCH_IN / 2.0;
+        public static double DEFAULT_START_Y_IN = Robot.FRONT_EXTENT_IN;
+        public static double DEFAULT_START_HEADING_DEG = -90.0;
         /** TUNE: a pose saved by an earlier OpMode is only trusted if it is newer than this (seconds). */
-        public static final double POSE_CARRYOVER_MAX_AGE_SEC = 300.0;
+        public static double POSE_CARRYOVER_MAX_AGE_SEC = 300.0;
 
         /** TUNE: driver feedback, in milliseconds. */
-        public static final int RUMBLE_STARTED_MS = 60;
-        public static final int RUMBLE_ARRIVED_MS = 100;
-        public static final int RUMBLE_DONE_BLIPS = 2;
-        public static final int RUMBLE_FAULT_MS = 500;
+        public static int RUMBLE_STARTED_MS = 60;
+        public static int RUMBLE_ARRIVED_MS = 100;
+        public static int RUMBLE_DONE_BLIPS = 2;
+        public static int RUMBLE_FAULT_MS = 500;
         /** TUNE: gamepad light colors for the alliance (red, green, blue, each 0-1). */
-        public static final double[] RED_LED = {1.0, 0.0, 0.0};
-        public static final double[] BLUE_LED = {0.0, 0.0, 1.0};
+        public static double[] RED_LED = {1.0, 0.0, 0.0};
+        public static double[] BLUE_LED = {0.0, 0.0, 1.0};
     }
 
     // =========================================================================================
@@ -896,29 +900,29 @@ public final class BioBuzzConstants {
         }
 
         /** TUNE: true = Manual TeleOp starts FIELD-CENTRIC (stick up = away from the driver, any heading); false = robot-centric. */
-        public static final boolean FIELD_CENTRIC_START = true;
+        public static boolean FIELD_CENTRIC_START = true;
         /** TUNE: press this to switch between field-centric and robot-centric drive (the screen says which, and the gamepad rumbles). */
-        public static final Button DRIVE_MODE_BUTTON = Button.Y;
+        public static Button DRIVE_MODE_BUTTON = Button.Y;
         /** TUNE: HOLD while the robot faces away from the driver to zero the field-centric heading: at match start and after gyro drift. */
-        public static final Button HEADING_RESET_BUTTON = Button.BACK;
+        public static Button HEADING_RESET_BUTTON = Button.BACK;
         /** TUNE: how long HEADING_RESET_BUTTON must be held, in seconds, so a brush of the button cannot turn the controls. */
-        public static final double HEADING_RESET_HOLD_SEC = 0.5;
+        public static double HEADING_RESET_HOLD_SEC = 0.5;
         /** TUNE: HOLD this to drive and turn slowly, for careful aiming. */
-        public static final Button SLOW_MODE_BUTTON = Button.LEFT_BUMPER;
+        public static Button SLOW_MODE_BUTTON = Button.LEFT_BUMPER;
         /** TUNE: in slow mode every stick request is multiplied by this (0.1 to 1): 0.35 is about a third of the speed. */
-        public static final double SLOW_MODE_SCALE = 0.35;
+        public static double SLOW_MODE_SCALE = 0.35;
         /** TUNE: press this to make the shooting speed one step faster (on either gamepad). */
-        public static final Button SPEED_UP_BUTTON = Button.DPAD_UP;
+        public static Button SPEED_UP_BUTTON = Button.DPAD_UP;
         /** TUNE: press this to make the shooting speed one step slower. */
-        public static final Button SPEED_DOWN_BUTTON = Button.DPAD_DOWN;
+        public static Button SPEED_DOWN_BUTTON = Button.DPAD_DOWN;
         /** TUNE: press this to go back to the normal shooting speed (Shooter.MANUAL_TARGET_TPS). */
-        public static final Button SPEED_RESET_BUTTON = Button.DPAD_LEFT;
+        public static Button SPEED_RESET_BUTTON = Button.DPAD_LEFT;
         /** TUNE: how much one press of the speed buttons changes the shooting speed, in ticks per second. */
-        public static final double SPEED_STEP_TPS = 25.0;
+        public static double SPEED_STEP_TPS = 25.0;
         /** TUNE: the slowest shooting speed the buttons can set, in ticks per second. */
-        public static final double SPEED_MIN_TPS = 800.0;
+        public static double SPEED_MIN_TPS = 800.0;
         /** TUNE: the fastest shooting speed the buttons can set, in ticks per second (the flywheel motor tops out near 2800). */
-        public static final double SPEED_MAX_TPS = 1600.0;
+        public static double SPEED_MAX_TPS = 1600.0;
     }
 
     // =========================================================================================
@@ -933,7 +937,7 @@ public final class BioBuzzConstants {
         /** FIXED (goBILDA data sheet): encoder ticks per millimeter of the goBILDA SWINGARM odometry pod. */
         public static final double SWINGARM_TICKS_PER_MM = 13.26291192;
         /** TUNE: how far the student pushes the robot by hand (in), the same 48 in as the Pedro tuners and tests. */
-        public static final double PUSH_DISTANCE_IN = 48.0;
+        public static double PUSH_DISTANCE_IN = 48.0;
     }
 
     // =========================================================================================
@@ -947,17 +951,17 @@ public final class BioBuzzConstants {
         // ---- the INIT menu of the Auto Route Picker (gamepad 1) --------------------------------------------
 
         /** TUNE: during INIT, press this to go to the PREVIOUS route in the list (up the list). */
-        public static final Button MENU_PREVIOUS_ROUTE_BUTTON = Button.DPAD_UP;
+        public static Button MENU_PREVIOUS_ROUTE_BUTTON = Button.DPAD_UP;
         /** TUNE: during INIT, press this to go to the NEXT route in the list (down the list). */
-        public static final Button MENU_NEXT_ROUTE_BUTTON = Button.DPAD_DOWN;
+        public static Button MENU_NEXT_ROUTE_BUTTON = Button.DPAD_DOWN;
         /** TUNE: during INIT, press this to choose the RED alliance (the same button the TeleOp uses). */
-        public static final Button MENU_RED_BUTTON = Button.DPAD_LEFT;
+        public static Button MENU_RED_BUTTON = Button.DPAD_LEFT;
         /** TUNE: during INIT, press this to choose the BLUE alliance (the same button the TeleOp uses). */
-        public static final Button MENU_BLUE_BUTTON = Button.DPAD_RIGHT;
+        public static Button MENU_BLUE_BUTTON = Button.DPAD_RIGHT;
         /** TUNE: how many validator findings (ERROR first, then WARN) the INIT screen lists; the rest are only counted. */
-        public static final int MENU_MAX_ISSUE_LINES = 6;
+        public static int MENU_MAX_ISSUE_LINES = 6;
         /** TUNE: how many names of values still waiting for a measurement (marked ADD) the INIT screen lists; the rest are only counted. */
-        public static final int MENU_MAX_PLACEHOLDER_NAMES = 5;
+        public static int MENU_MAX_PLACEHOLDER_NAMES = 5;
 
         // ---- the clock ----------------------------------------------------------------------------------------
 
@@ -967,37 +971,37 @@ public final class BioBuzzConstants {
         // ---- when a move is finished and when to give up on it -------------------------------------------------
 
         /** TUNE: a move counts as arrived when the robot's center is within this many inches of where it was sent. */
-        public static final double ARRIVE_POS_TOL_IN = 1.5;
+        public static double ARRIVE_POS_TOL_IN = 1.5;
         /** TUNE: ... and it is moving slower than this (inches per second): a robot still rolling has not arrived. */
-        public static final double ARRIVE_SPEED_IN_S = 6.0;
+        public static double ARRIVE_SPEED_IN_S = 6.0;
         /** TUNE: a turn on the spot counts as finished when the heading is within this many degrees of the wanted one. */
-        public static final double TURN_DONE_DEG = 4.0;
+        public static double TURN_DONE_DEG = 4.0;
         /** TUNE: looser arrival distance (in): still this close to a move's end = arrived after {@link #ARRIVE_LOOSE_STILL_SEC}. */
-        public static final double ARRIVE_LOOSE_IN = 4.0;
+        public static double ARRIVE_LOOSE_IN = 4.0;
         /** TUNE: how long (seconds) the robot must stand still within {@link #ARRIVE_LOOSE_IN} of the end of a move to count as arrived. */
-        public static final double ARRIVE_LOOSE_STILL_SEC = 0.6;
+        public static double ARRIVE_LOOSE_STILL_SEC = 0.6;
         /** TUNE: before a DRIVE leg the robot turns in place to the leg's starting heading; a turn under this (deg) is skipped. */
-        public static final double PRE_TURN_MIN_DEG = 5.0;
+        public static double PRE_TURN_MIN_DEG = 5.0;
         /** TUNE: a turn on the spot gives up after this many seconds (robot blocked or heading controller not working); it then goes on. */
-        public static final double TURN_TIMEOUT_SEC = 2.5;
+        public static double TURN_TIMEOUT_SEC = 2.5;
         /** TUNE: a move gives up after (length / this speed, in/s) plus {@code AutoShoot.APPROACH_TIMEOUT_EXTRA_SEC}. */
-        public static final double MOVE_TIMEOUT_SPEED_IN_S = AutoShoot.APPROACH_TIMEOUT_SPEED_IN_S;
+        public static double MOVE_TIMEOUT_SPEED_IN_S = AutoShoot.APPROACH_TIMEOUT_SPEED_IN_S;
 
         // ---- taking POLLEN ------------------------------------------------------------------------------------
 
         /** VERIFY: power of the LEFT corner intake servo while the intake is on in AUTO (-1 to 1); same as the TeleOp's left trigger. */
-        public static final double INTAKE_LEFT_SERVO_POWER = -1.0;
+        public static double INTAKE_LEFT_SERVO_POWER = -1.0;
         /** VERIFY: power of the RIGHT corner intake servo while the intake is on in AUTO (-1 to 1); same as the TeleOp's right trigger. */
-        public static final double INTAKE_RIGHT_SERVO_POWER = 1.0;
+        public static double INTAKE_RIGHT_SERVO_POWER = 1.0;
         /** TUNE: the straight approach to a FLOWER starts when the robot is within this many inches of its line-up pose. */
-        public static final double FLOWER_LINEUP_TOL_IN = 1.0;
+        public static double FLOWER_LINEUP_TOL_IN = 1.0;
         /** TUNE: the wiggle starts when the robot is within this many inches of the pose where the wheel is beside the ball. */
-        public static final double FLOWER_START_TOL_IN = 1.0;
+        public static double FLOWER_START_TOL_IN = 1.0;
 
         // ---- shooting -----------------------------------------------------------------------------------------
 
         /** TUNE: one SHOOT step (drive, wait, aim, volley) gives up after this many seconds, so a stuck volley cannot eat the AUTO. */
-        public static final double SHOOT_STEP_TIMEOUT_SEC = 12.0;
+        public static double SHOOT_STEP_TIMEOUT_SEC = 12.0;
     }
 
     // =========================================================================================
@@ -1011,7 +1015,7 @@ public final class BioBuzzConstants {
         /** FIXED (CAD v26-27.2): the field is 141.348 in square, wall face to wall face (manual: about 144 in; we trust the CAD). */
         public static final double SIZE_IN = 141.348;
         /** Derived from {@link #SIZE_IN}, not a setting: the field's middle on each axis (in). The HIVE frame is centered on it. */
-        public static final double CENTER_IN = SIZE_IN / 2.0;
+        public static double CENTER_IN = SIZE_IN / 2.0;
 
         /** FIXED (CAD + AndyMark): tile pitch (center to center) is 23.5 in, not 24 in; seams at {@code CENTER_IN +/- 23.5, +/- 47.0}. */
         public static final double TILE_PITCH_IN = 23.5;
@@ -1120,7 +1124,7 @@ public final class BioBuzzConstants {
          * Derived, not a setting: the plate's FIELD-SIDE edge from the wall, 5.033 in (gap + depth above).
          * Checked as a box from the wall out to here: the robot cannot reach into the gap behind it.
          */
-        public static final double FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN = FLOWER_PLATE_GAP_TO_WALL_IN + FLOWER_PLATE_DEPTH_IN;
+        public static double FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN = FLOWER_PLATE_GAP_TO_WALL_IN + FLOWER_PLATE_DEPTH_IN;
         /** FIXED (CAD): the plate is 5.95 in long along the wall, centered on the FLOWER's center point. */
         public static final double FLOWER_PLATE_ALONG_WALL_IN = 5.95;
         /**
@@ -1129,9 +1133,9 @@ public final class BioBuzzConstants {
          */
         public static final double FLOWER_POLLEN_CENTER_FROM_WALL_IN = 2.634;
         /** Derived (the plate): FLOWER keep-out extent measured along the wall, 5.95 in; the TeleOp planner grows it by its own margin. */
-        public static final double FLOWER_KEEPOUT_ALONG_WALL_IN = FLOWER_PLATE_ALONG_WALL_IN;
+        public static double FLOWER_KEEPOUT_ALONG_WALL_IN = FLOWER_PLATE_ALONG_WALL_IN;
         /** Derived (the plate): FLOWER keep-out depth out from the wall, 5.033 in. */
-        public static final double FLOWER_KEEPOUT_DEPTH_IN = FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN;
+        public static double FLOWER_KEEPOUT_DEPTH_IN = FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN;
 
         // ---- the rest of the FLOWER, from the CAD (what the robot can meet) ----
         // Stack, z in inches: bottom ring 0 to 0.354, supports with the retrieval opening 0.354 to 3.904, middle ring 3.904 to 5.254,
@@ -1145,7 +1149,7 @@ public final class BioBuzzConstants {
          * The hole diameter used for ANY clearance decision: the SMALLER of the two figures, 2.79 in (no real ring is measured).
          * What works with 2.79 in works with 3.04 in too.
          */
-        public static final double FLOWER_BOTTOM_HOLE_PLANNING_IN = FLOWER_BOTTOM_HOLE_CAD_IN < FLOWER_BOTTOM_HOLE_MANUAL_IN
+        public static double FLOWER_BOTTOM_HOLE_PLANNING_IN = FLOWER_BOTTOM_HOLE_CAD_IN < FLOWER_BOTTOM_HOLE_MANUAL_IN
                 ? FLOWER_BOTTOM_HOLE_CAD_IN : FLOWER_BOTTOM_HOLE_MANUAL_IN;
         /** FIXED (CAD; manual: about 0.43 in): the bottom ring lip is 0.354 in tall; the POLLEN rolls over it. Size a lift for 0.43 in. */
         public static final double FLOWER_BOTTOM_RING_LIP_CAD_IN = 0.354;
@@ -1180,18 +1184,18 @@ public final class BioBuzzConstants {
         // ---- gamepad 1 buttons (Xbox names) ------------------------------------------------
 
         /** TUNE: "yes" and "continue": the answer to a question, and the button that starts a step or goes to the next one. */
-        public static final Button YES_BUTTON = Button.A;
+        public static Button YES_BUTTON = Button.A;
         /** TUNE: "no" and "there is a problem". While a motor is running it also stops the motor at once. */
-        public static final Button NO_BUTTON = Button.B;
+        public static Button NO_BUTTON = Button.B;
         /** TUNE: skip the step you are on (the safety step can never be skipped). */
-        public static final Button SKIP_BUTTON = Button.Y;
+        public static Button SKIP_BUTTON = Button.Y;
         /** TUNE: do the part you are on again (spin a wheel again, or repeat a whole step from its result screen). */
-        public static final Button REPEAT_BUTTON = Button.X;
+        public static Button REPEAT_BUTTON = Button.X;
         /** TUNE: finish the gamepad step early. It must not be one of the buttons that step asks you to press. */
-        public static final Button GAMEPAD_FINISH_BUTTON = Button.RIGHT_STICK_BUTTON;
+        public static Button GAMEPAD_FINISH_BUTTON = Button.RIGHT_STICK_BUTTON;
         /** TUNE: scroll the summary list up and down when it is longer than the screen. */
-        public static final Button SCROLL_UP_BUTTON = Button.DPAD_UP;
-        public static final Button SCROLL_DOWN_BUTTON = Button.DPAD_DOWN;
+        public static Button SCROLL_UP_BUTTON = Button.DPAD_UP;
+        public static Button SCROLL_DOWN_BUTTON = Button.DPAD_DOWN;
         /**
          * FIXED (the buttons BioBuzzRobot uses): the buttons the gamepad step asks you to press once (the two triggers are checked too).
          * The yes / no / skip / repeat buttons are in this list too: here they are only tested, they do not act.
@@ -1201,7 +1205,7 @@ public final class BioBuzzConstants {
                 Button.DPAD_UP, Button.DPAD_DOWN, Button.DPAD_LEFT, Button.DPAD_RIGHT,
                 Button.LEFT_BUMPER, Button.RIGHT_BUMPER, Button.BACK, Button.START};
         /** TUNE: a press is ignored this soon (s) after the screen changes, so a double click cannot skip a screen or start a motor. */
-        public static final double BUTTON_LOCKOUT_SEC = 0.4;
+        public static double BUTTON_LOCKOUT_SEC = 0.4;
 
         // ---- safety limits ---------------------------------------------------------------------------
 
@@ -1211,73 +1215,73 @@ public final class BioBuzzConstants {
         // ---- step 1: battery (volts, read from the Control Hub) --------------------------------------
 
         /** TUNE: this many volts or more is a PASS. A freshly charged 12 volt robot battery reads about 13 volts. */
-        public static final double BATTERY_PASS_VOLTS = 12.4;
+        public static double BATTERY_PASS_VOLTS = 12.4;
         /** TUNE: below this many volts is a FAIL. Between this and the PASS voltage is a WARN. */
-        public static final double BATTERY_FAIL_VOLTS = 11.0;
+        public static double BATTERY_FAIL_VOLTS = 11.0;
 
         // ---- step 3: drive wheels ----------------------------------------------------------------------
 
         /** TUNE: power for each wheel test, as a fraction of full power (0 to 1). Gentle on purpose. */
-        public static final double DRIVE_TEST_POWER = 0.25;
+        public static double DRIVE_TEST_POWER = 0.25;
         /** TUNE: how long each wheel spins, in seconds. */
-        public static final double DRIVE_TEST_SEC = 0.6;
+        public static double DRIVE_TEST_SEC = 0.6;
 
         // ---- step 4: Pinpoint odometry (distances in inches, angles in degrees) ------------------------
 
         /** FIXED (a ruler is 12 inches, half a floor tile): how far the student pushes the robot forward, in inches. */
         public static final double PINPOINT_PUSH_DISTANCE_IN = 12.0;
         /** TUNE: the push counts as the right size when the measured forward distance is within this many inches of it. */
-        public static final double PINPOINT_PUSH_TOLERANCE_IN = 3.0;
+        public static double PINPOINT_PUSH_TOLERANCE_IN = 3.0;
         /** TUNE: more sideways drift than this (in) in the forward push is a WARN (crooked push, or a strafe pod that reads too much). */
-        public static final double PINPOINT_PUSH_SIDEWAYS_MAX_IN = 3.0;
+        public static double PINPOINT_PUSH_SIDEWAYS_MAX_IN = 3.0;
         /** TUNE: the position changed by less than this many inches means "nothing moved" (the Pinpoint or its pods are not working). */
-        public static final double PINPOINT_NO_MOVEMENT_IN = 1.0;
+        public static double PINPOINT_NO_MOVEMENT_IN = 1.0;
         /** FIXED: how far the student turns the robot counter-clockwise: a quarter turn, in degrees. */
         public static final double PINPOINT_TURN_DEG = 90.0;
         /** TUNE: the turn counts as a quarter turn when the heading changed by this many degrees either side of it. */
-        public static final double PINPOINT_TURN_TOLERANCE_DEG = 15.0;
+        public static double PINPOINT_TURN_TOLERANCE_DEG = 15.0;
         /** TUNE: the heading changed by less than this many degrees means "the heading did not change". */
-        public static final double PINPOINT_NO_TURN_DEG = 5.0;
+        public static double PINPOINT_NO_TURN_DEG = 5.0;
         /** TUNE: position drift (in) during the turn before a WARN (robot slid, or the pod offsets in pedro/Constants.java are wrong). */
-        public static final double PINPOINT_TURN_DRIFT_WARN_IN = 3.0;
+        public static double PINPOINT_TURN_DRIFT_WARN_IN = 3.0;
 
         // ---- step 5: intake (power is a fraction of full power) ---------------------------------------
 
         /** TUNE: power of the front intake roller motor during its test (0 to 1). */
-        public static final double INTAKE_MOTOR_POWER = 0.4;
+        public static double INTAKE_MOTOR_POWER = 0.4;
         /** TUNE: power size of each corner servo during its test (0 to 1). */
-        public static final double INTAKE_SERVO_POWER = 0.5;
+        public static double INTAKE_SERVO_POWER = 0.5;
         /** FIXED (same sign as Run.INTAKE_LEFT_SERVO_POWER, -1): sign that pulls POLLEN inward. Change both together. */
         public static final double INTAKE_LEFT_SERVO_SIGN = -1.0;
         /** FIXED (same sign as Run.INTAKE_RIGHT_SERVO_POWER, +1): sign that pulls POLLEN inward. Change both together. */
         public static final double INTAKE_RIGHT_SERVO_SIGN = 1.0;
         /** TUNE: how long the roller motor, and then each corner servo, runs, in seconds. */
-        public static final double INTAKE_RUN_SEC = 1.5;
+        public static double INTAKE_RUN_SEC = 1.5;
 
         // ---- step 6: flywheel (speed in encoder ticks per second; the target is Shooter.MANUAL_TARGET_TPS) --
 
         /** FIXED: the TeleOp's spin-up timeout (AutoShoot.SPINUP_TIMEOUT_SEC): the flywheel may take this many seconds to reach speed. */
         public static final double FLYWHEEL_TIMEOUT_SEC = AutoShoot.SPINUP_TIMEOUT_SEC;
         /** TUNE: a flywheel that never went faster than this many ticks per second (either way) counts as "not turning at all". */
-        public static final double FLYWHEEL_NOT_TURNING_TPS = 50.0;
+        public static double FLYWHEEL_NOT_TURNING_TPS = 50.0;
 
         // ---- step 7: feeder -------------------------------------------------------------------------------
 
         /** TUNE: power size of the feeder servo during its test (0 to 1). */
-        public static final double FEEDER_TEST_POWER = 0.3;
+        public static double FEEDER_TEST_POWER = 0.3;
         /** TUNE: the feeder runs forward (pushing toward the flywheel) this many seconds... */
-        public static final double FEEDER_FORWARD_SEC = 1.0;
+        public static double FEEDER_FORWARD_SEC = 1.0;
         /** TUNE: ... and then backward this many seconds. */
-        public static final double FEEDER_REVERSE_SEC = 0.5;
+        public static double FEEDER_REVERSE_SEC = 0.5;
 
         // ---- step 8: Limelight camera ---------------------------------------------------------------------
 
         /** TUNE: how long the camera is watched for new pictures, in seconds. */
-        public static final double LIMELIGHT_CHECK_SEC = 1.0;
+        public static double LIMELIGHT_CHECK_SEC = 1.0;
         /** TUNE: at least this many NEW camera pictures must arrive during the check. */
-        public static final int LIMELIGHT_MIN_NEW_FRAMES = 3;
+        public static int LIMELIGHT_MIN_NEW_FRAMES = 3;
         /** TUNE: how long the student has to hold a HIVE tag in front of the camera, in seconds. */
-        public static final double LIMELIGHT_TAG_TIMEOUT_SEC = 20.0;
+        public static double LIMELIGHT_TAG_TIMEOUT_SEC = 20.0;
         /** FIXED (manual 9.9, same as Field): the lowest HIVE AprilTag ID, 30. */
         public static final int HIVE_TAG_ID_MIN = Field.RED_REAR_BASE_TAG_ID;
         /** FIXED (manual 9.9, same as Field): the highest HIVE AprilTag ID, 45 (the last cell's base ID plus its 4 tags). */
@@ -1286,11 +1290,11 @@ public final class BioBuzzConstants {
         // ---- step 9: gamepad ---------------------------------------------------------------------------------
 
         /** TUNE: the gamepad step ends by itself after this many seconds, with whatever buttons it has seen. */
-        public static final double GAMEPAD_TIMEOUT_SEC = 90.0;
+        public static double GAMEPAD_TIMEOUT_SEC = 90.0;
 
         // ---- step 10: summary --------------------------------------------------------------------------------
 
         /** TUNE: lines of the summary shown at once; with more lines the scroll buttons move the list. */
-        public static final int SUMMARY_LINES_PER_PAGE = 12;
+        public static int SUMMARY_LINES_PER_PAGE = 12;
     }
 }

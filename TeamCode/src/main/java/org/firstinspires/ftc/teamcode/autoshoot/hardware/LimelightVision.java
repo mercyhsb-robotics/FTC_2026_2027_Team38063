@@ -18,6 +18,7 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.CameraSignFix;
 import org.firstinspires.ftc.teamcode.autoshoot.core.NewFrameDetector;
 import org.firstinspires.ftc.teamcode.autoshoot.core.TagObservation;
 import org.firstinspires.ftc.teamcode.autoshoot.core.VisionFrame;
+import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 
 /**
  * The only class that knows the Limelight SDK. Each loop it turns the latest result into a {@link VisionFrame} (in, deg, robot frame).
@@ -103,12 +104,15 @@ public final class LimelightVision {
 
     /** Builds this loop's snapshot. Never throws; a problem becomes a status. */
     public VisionFrame read(double nowSec) {
+        VisionFrame frame;
         try {
-            return readInternal(nowSec);
+            frame = readInternal(nowSec);
         } catch (RuntimeException e) {
             lastProblem = e.getClass().getSimpleName() + ": " + e.getMessage();
-            return VisionFrame.unavailable(VisionFrame.Status.NO_RESULT, nowSec);
+            frame = VisionFrame.unavailable(VisionFrame.Status.NO_RESULT, nowSec);
         }
+        DashboardHooks.vision(frame, framesSeen);      // tx, ty, tags, and range on the laptop dashboard
+        return frame;
     }
 
     /**

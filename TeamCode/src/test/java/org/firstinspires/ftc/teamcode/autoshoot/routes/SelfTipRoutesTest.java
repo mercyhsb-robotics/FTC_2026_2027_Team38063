@@ -30,6 +30,17 @@ public class SelfTipRoutesTest {
         return SelfTipRoutes.routes();
     }
 
+    /** The routes that fire at least one volley: every route of the family except {@link SelfTipRoutes#LEAVE_PARK}. */
+    private static List<AutoRoute> shootingRoutes() {
+        List<AutoRoute> out = new ArrayList<AutoRoute>();
+        for (AutoRoute r : routes()) {
+            if (!r.id().equals(SelfTipRoutes.LEAVE_PARK)) {
+                out.add(r);
+            }
+        }
+        return out;
+    }
+
     private static AutoRoute route(String id) {
         for (AutoRoute r : routes()) {
             if (r.id().equals(id)) {
@@ -137,7 +148,7 @@ public class SelfTipRoutesTest {
             for (String part : new String[] {"POINTS", "SPARE POLLEN", "WHAT CAN GO WRONG", "THE PARTNER"}) {
                 assertTrue(r.id() + " says " + part, d.contains(part));
             }
-            assertTrue(r.id() + " has a start note that says why", r.step(0).note().contains("shooting pose"));
+            assertTrue(r.id() + " has a start note that says why", r.step(0).note().contains(r.id().equals(SelfTipRoutes.LEAVE_PARK) ? "already checked" : "shooting pose"));
         }
     }
 
@@ -169,7 +180,7 @@ public class SelfTipRoutesTest {
             assertEquals(id, leave + tip, route(id).claimablePoints());
         }
         assertEquals("no LEAVE (the robot ends on the wall), no PARK: the tip only", tip, route(SelfTipRoutes.SHOOT_ONLY).claimablePoints());
-        for (AutoRoute r : routes()) {
+        for (AutoRoute r : shootingRoutes()) {
             RouteAnalysis a = r.analyze();
             assertEquals(r.id() + " tips the HIVE once, with its own first volley", 1, a.tips());
             assertEquals(r.id() + " claims no tip of the partner", 0, a.partnerTipPoints());
@@ -178,12 +189,37 @@ public class SelfTipRoutesTest {
     }
 
     /**
+     * Situation: the broken-shooter route {@code self_leave_park}, both alliances.
+     * Expected: no ERROR or WARN, no SHOOT or camera wait, LEAVE 3 + PARK 5 = 8 points and no tip, a Safe title, the start of the basic route.
+     */
+    @Test
+    public void theLeaveParkRouteNeverShootsAndEarnsLeaveAndPark() {
+        AutoRoute red = route(SelfTipRoutes.LEAVE_PARK);
+        assertTrue(red.title().startsWith("Safe:"));
+        assertEquals(0.0, route(SelfTipRoutes.ANCHOR_SHOOT_PARK).startPose().distanceTo(red.startPose()), 1e-9);
+        for (Alliance a : Alliance.values()) {
+            AutoRoute r = red.forAlliance(a);
+            assertEquals(r.id() + " " + a + ": no ERROR and no WARN", new ArrayList<Issue>(), RouteValidator.check(r));
+            for (Step s : r.steps()) {
+                assertFalse(a + ": " + s.kind(), s.kind() == StepKind.SHOOT || s.kind() == StepKind.WAIT_FOR_TIP || s.kind() == StepKind.INTAKE);
+            }
+            RouteAnalysis an = r.analyze();
+            assertEquals(a + " no tip", 0, an.tips());
+            assertTrue(a + " LEAVE", an.leave());
+            assertTrue(a + " PARK", an.park());
+            assertFalse(a + " needs no camera", an.dependsOnTipConfirmation());
+            assertEquals(a + " LEAVE + PARK", BioBuzzConstants.Auto.LEAVE_POINTS + BioBuzzConstants.Auto.PARK_POINTS, r.claimablePoints());
+        }
+        assertEquals(8, red.claimablePoints());
+    }
+
+    /**
      * Situation: each route's first volley.
      * Expected: the first SHOOT fires 4 from the start pose (no drive) and tips the HIVE with 3 POLLEN.
      */
     @Test
     public void theFirstVolleyIsFiredFromTheStartPoseAndTipsTheHiveWithThreePollen() {
-        for (AutoRoute r : routes()) {
+        for (AutoRoute r : shootingRoutes()) {
             RouteAnalysis a = r.analyze();
             RouteAnalysis.StepInfo first = a.step(1);
             assertEquals(r.id(), StepKind.SHOOT, first.step.kind());
@@ -201,7 +237,7 @@ public class SelfTipRoutesTest {
      */
     @Test
     public void everyVolleyIsInsideTheShootingCone() {
-        for (AutoRoute r : routes()) {
+        for (AutoRoute r : shootingRoutes()) {
             RouteAnalysis a = r.analyze();
             for (RouteAnalysis.StepInfo info : a.steps()) {
                 if (!(info.step instanceof Step.Shoot)) {
@@ -367,7 +403,7 @@ public class SelfTipRoutesTest {
         for (AutoRoute r : routes()) {
             ids.add(r.id());
         }
-        assertEquals(Arrays.asList(SelfTipRoutes.ANCHOR_SHOOT_PARK, SelfTipRoutes.SHOOT_STEP_OFF, SelfTipRoutes.SHOOT_ONLY, SelfTipRoutes.GARDEN_CARRY_PARK,
+        assertEquals(Arrays.asList(SelfTipRoutes.ANCHOR_SHOOT_PARK, SelfTipRoutes.SHOOT_STEP_OFF, SelfTipRoutes.SHOOT_ONLY, SelfTipRoutes.LEAVE_PARK, SelfTipRoutes.GARDEN_CARRY_PARK,
                 SelfTipRoutes.GARDEN_REFILL_READY, SelfTipRoutes.GARDEN_TOPUP_STEP_OFF, SelfTipRoutes.GARDEN_TOPUP_PARK, SelfTipRoutes.REAR_BANK), ids);
     }
 

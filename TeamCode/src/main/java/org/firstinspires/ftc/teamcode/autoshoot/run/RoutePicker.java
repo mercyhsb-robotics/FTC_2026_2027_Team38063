@@ -171,6 +171,20 @@ public final class RoutePicker {
         prevBlue = blue;
     }
 
+    /** Jumps to the route at {@code routeIndex} (from the laptop dashboard's menu); an index outside the list is ignored. */
+    public void select(int routeIndex) {
+        if (routeIndex >= 0 && routeIndex < routes.size()) {
+            index = routeIndex;
+        }
+    }
+
+    /** Sets the alliance (from the laptop dashboard's menu), like the RED / BLUE buttons. */
+    public void setAlliance(Alliance alliance) {
+        if (alliance != null) {
+            this.alliance = alliance;
+        }
+    }
+
     public Alliance alliance() {
         return alliance;
     }

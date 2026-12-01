@@ -12,6 +12,8 @@ import org.firstinspires.ftc.teamcode.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.autoshoot.core.FlywheelReady;
 import org.firstinspires.ftc.teamcode.autoshoot.core.ShotCounter;
 import org.firstinspires.ftc.teamcode.mechanisms.launcher.Launcher;
+import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
+import com.kinetic.Kinetic;
 
 /**
  * Builds the shot table (guide steps 45 to 50): park at a known range from the HIVE, set a flywheel speed (ticks/s), fire, record a row.
@@ -101,6 +103,15 @@ public class ShooterTuner extends OpMode {
         prevRight = gamepad1.dpad_right;
         prevLeft = gamepad1.dpad_left;
         prevA = gamepad1.a;
+        // The laptop dashboard can set the same three things (whichever changed last wins).
+        targetTps = Math.max(0.0, DashboardHooks.syncNumber("Shooter Tuner/Speed (tps)", targetTps));
+        rangeIn = Math.max(0.0, DashboardHooks.syncNumber("Shooter Tuner/Range (in)", rangeIn));
+        boolean wasRunning = running;
+        running = DashboardHooks.syncToggle("Shooter Tuner/Flywheel on", running);
+        if (running != wasRunning) {
+            counter.start(now);
+        }
+        DashboardHooks.range(rangeIn);
 
         // Command the flywheel (0 = off) and read its measured speed.
         launcher.setTargetVelocity(running ? targetTps : 0.0);
@@ -125,11 +136,15 @@ public class ShooterTuner extends OpMode {
         prevFeeding = feeding;
 
         // Y records a row "{range, speed}," (also logged); X forgets all rows.
-        if (gamepad1.y && !prevY) {
+        if ((gamepad1.y && !prevY) || DashboardHooks.button("Shooter Tuner/Record row")) {
             String row = String.format(Locale.US, "{%.1f, %.0f},", rangeIn, targetTps);
             rows.add(row);
             RobotLog.ii("ShooterTuner", "SHOT_TABLE row: " + row);
+            Kinetic.notify("info", "Shot row recorded", row);
         }
+        Kinetic.put("Shooter Tuner/Rows", rows.toArray(new String[0]));
+        Kinetic.put("Shooter Tuner/Dip (fraction)", Double.isNaN(lastDipDepthFrac) ? 0.0 : lastDipDepthFrac);
+        Kinetic.put("Shooter/ShotsCounted", counter.count());
         if (gamepad1.x && !prevX) {
             rows.clear();
         }

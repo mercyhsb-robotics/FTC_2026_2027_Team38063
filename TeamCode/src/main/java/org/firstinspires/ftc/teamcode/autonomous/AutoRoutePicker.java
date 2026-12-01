@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.autoshoot.run.RoutePicker;
 import org.firstinspires.ftc.teamcode.autoshoot.run.RouteExecutor;
 import org.firstinspires.ftc.teamcode.autoshoot.run.RunSettingsCheck;
+import org.firstinspires.ftc.teamcode.dashboard.RouteMenuSync;
 import org.firstinspires.ftc.teamcode.mechanisms.intake.Intake;
 import org.firstinspires.ftc.teamcode.mechanisms.launcher.Launcher;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
@@ -40,6 +41,7 @@ public class AutoRoutePicker extends OpMode {
     private RouteRunnerHardware hardware;
 
     private RoutePicker picker;
+    private RouteMenuSync menuSync;
     private ConstantsCheck.Report constantsReport;
     private Alliance shownAlliance;
     private RouteExecutor executor;
@@ -92,6 +94,7 @@ public class AutoRoutePicker extends OpMode {
             hardware = new RouteRunnerHardware(drive, launcher, intake, servoLeft, servoRight, vision);
         }
         picker = new RoutePicker(RouteCatalog.all(), Alliance.RED);
+        menuSync = new RouteMenuSync(RouteCatalog.all());
         showAllianceColor();
     }
 
@@ -103,6 +106,8 @@ public class AutoRoutePicker extends OpMode {
                 GamepadButtons.pressed(gamepad1, BioBuzzConstants.Run.MENU_NEXT_ROUTE_BUTTON),
                 GamepadButtons.pressed(gamepad1, BioBuzzConstants.Run.MENU_RED_BUTTON),
                 GamepadButtons.pressed(gamepad1, BioBuzzConstants.Run.MENU_BLUE_BUTTON));
+        // The laptop dashboard can pick the route and alliance too (whichever changed last wins).
+        menuSync.sync(picker);
         if (picker.alliance() != shownAlliance) {
             showAllianceColor();
         }

@@ -74,6 +74,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <tr class="summary-row" data-route="self_anchor_shoot_park"><td><a href="#self_anchor_shoot_park">Safe: shoot 4 from the start, drive up the side corridor and park in the LOADING ZONE</a><br /><code>self_anchor_shoot_park</code></td><td>C1 / D6</td><td>we shoot the first tip</td><td>6</td><td>10.5 s</td><td>28</td><td>17.5</td><td>-4</td><td><span class="status-warn">1 WARN</span></td></tr>
 <tr class="summary-row" data-route="self_shoot_step_off"><td><a href="#self_shoot_step_off">Safe: shoot 4 from the start and step off the wall (stay out of the LOADING ZONE)</a><br /><code>self_shoot_step_off</code></td><td>C1 / D6</td><td>we shoot the first tip</td><td>3</td><td>6.9 s</td><td>23</td><td>12.5</td><td>-4</td><td><span class="status-warn">1 WARN</span></td></tr>
 <tr class="summary-row" data-route="self_shoot_only"><td><a href="#self_shoot_only">Safe: shoot 4 from the start and do not move (the drive or the odometry cannot be trusted)</a><br /><code>self_shoot_only</code></td><td>C1 / D6</td><td>we shoot the first tip</td><td>2</td><td>5.5 s</td><td>20</td><td>9.5</td><td>-4</td><td><span class="status-warn">1 WARN</span></td></tr>
+<tr class="summary-row" data-route="self_leave_park"><td><a href="#self_leave_park">Safe: no shooting, drive up the side corridor and park in the LOADING ZONE (the shooter is broken)</a><br /><code>self_leave_park</code></td><td>C1 / D6</td><td>we shoot the first tip</td><td>5</td><td>5.0 s</td><td>8</td><td>8.0</td><td>0</td><td><span class="status-ok">no findings</span></td></tr>
 <tr class="summary-row" data-route="self_garden_carry_park"><td><a href="#self_garden_carry_park">Standard: shoot 4, take the 4 GARDEN POLLEN and park in the LOADING ZONE with them</a><br /><code>self_garden_carry_park</code></td><td>C1 / D6</td><td>we shoot the first tip</td><td>8</td><td>15.1 s</td><td>28</td><td>17.5</td><td>0</td><td><span class="status-warn">1 WARN</span></td></tr>
 <tr class="summary-row" data-route="self_garden_refill_ready"><td><a href="#self_garden_refill_ready">Standard: shoot 4, take the 4 GARDEN POLLEN and wait 5 in off the wall at the shooting spot</a><br /><code>self_garden_refill_ready</code></td><td>C1 / D6</td><td>we shoot the first tip</td><td>5</td><td>12.2 s</td><td>23</td><td>12.5</td><td>0</td><td><span class="status-warn">1 WARN</span></td></tr>
 <tr class="summary-row" data-route="self_garden_topup_step_off"><td><a href="#self_garden_topup_step_off">Aggressive: shoot 4, refill at the GARDEN, shoot again only if the HIVE did not tip, step off (no park)</a><br /><code>self_garden_topup_step_off</code></td><td>C1 / D6</td><td>we shoot the first tip</td><td>7</td><td>19.1 s</td><td>23</td><td>12.5</td><td>-4</td><td><span class="status-warn">2 WARN</span></td></tr>
@@ -500,6 +501,55 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <p class="muted">Same for RED and BLUE.</p>
 <ul class="issues">
 <li class="issue warn" data-severity="WARN" data-step="2"><strong>WARN</strong> step 2 <code>G417</code> shoot at an UP cell: step 2 (SHOOT): the HIVE tips with POLLEN 3 of the 4 (3 NECTAR in the cell; a cell tips at 8 POLLEN-equivalents (each POLLEN counts 1, each NECTAR 5/3)), but the camera cannot stop the feeder at once: the POLLEN that tips it is in the air for 0.50 s and the feeder stops about 0.85 s after it lands (Auto.TIP_STOP_LATENCY_SEC), while the next POLLEN leaves 1.00 s after the last. So the next 1 POLLEN will probably be launched into the cell while it swings down (G417: a launch at a rocking HIVE can spoil the tip; QA12 lets you add elements to a HIVE that is moving) and is spent: the plan counts 4 fired and 0 of the spare kept. The spare is for a field that needs one more POLLEN, not a POLLEN to carry on. Fire only 3 to keep it for sure (no spare then), or measure the real stop time on day one: with a latency under 0.50 s the spare stays in the robot</li>
+</ul>
+</section>
+<section class="route" id="self_leave_park" data-route="self_leave_park">
+<h2>Safe: no shooting, drive up the side corridor and park in the LOADING ZONE (the shooter is broken)</h2>
+<p class="muted"><code>self_leave_park</code></p>
+<p class="readingkey muted">How to read this for BLUE: the title, description and step notes are written for the RED alliance (the left picture). For BLUE turn them half a turn about the field center: the audience wall and the rear wall swap, left and right of the field swap, red and blue swap, and tile names turn too (this route&apos;s start tile C1 is D6 for BLUE; A and F, B and E, C and D swap, and so do rows 1 and 6, 2 and 5, 3 and 4). The robot&apos;s own left and right do not swap. The x and y numbers in the text are RED numbers: the BLUE number is 141.35 minus the RED one. The start tile and start pose rows are worked out for each alliance.</p>
+<p>THE BROKEN-SHOOTER FALLBACK. Use it when the shooter or the flywheel cannot be trusted: the robot never shoots, never uses the camera and picks nothing up. It stands where the basic route starts (front on the audience wall, in line with the HIVE), slides along the wall, goes up the left corridor and parks in the LOWER half of the LOADING ZONE, the same drive as the basic route. It is over in about 5 s. POINTS: LEAVE 3 + PARK 5 = 8; no HIVE tip. SPARE POLLEN: none, nothing is fired, so the robot keeps its 4 pre-loads (never more than 4 held, G407). WHAT CAN GO WRONG: it gives up the 20 points of the tip; it needs a working drive base and odometry (the Pinpoint). THE PARTNER: it may park in the upper half of the zone, and it may shoot the first tip itself.</p>
+<table class="meta">
+<tr><th>Start tile</th><td>RED C1, BLUE D6</td></tr>
+<tr><th>Start pose, RED</th><td>(57.9, 9.8) in, heading -90 deg</td></tr>
+<tr><th>Start pose, BLUE</th><td>(83.4, 131.6) in, heading 90 deg</td></tr>
+<tr><th>Place the robot, RED</th><td>Front on the audience wall. Right edge 49.1 in from the red wall. Facing the audience wall.</td></tr>
+<tr><th>Place the robot, BLUE</th><td>Front on the rear wall. Right edge 49.1 in from the blue wall. Facing the rear wall.</td></tr>
+<tr><th>Steps</th><td>5</td></tr>
+<tr><th>First tip</th><td>we shoot the first tip</td></tr>
+<tr><th>Estimated time</th><td>5.0 s of the 30.0 s AUTO (placeholder timing)</td></tr>
+<tr><th>Our AUTO points</th><td>8 = LEAVE 3 + PARK 5 + our HIVE TIP 0</td></tr>
+<tr><th>Expected AUTO points (estimate)</th><td>about 8.0 (an estimate, not a promise): LEAVE 3 + PARK 5 are certain if the route gets there; no volley of this route tips the HIVE by itself (a partner&apos;s assumed tip is never counted), so no tip is counted. Each POLLEN is assumed to land with the chance 60.0 percent (Auto.PLAN_SHOT_SUCCESS: a guess, real teams land 2 of 5 to 4 of 6 shots)</td></tr>
+<tr><th>POLLEN</th><td>hold 4 at the start, +0 taken, -0 fired, 4 at the end (balance 0)</td></tr>
+<tr><th>Our HIVE TIPs</th><td>0</td></tr>
+<tr><th>Ends</th><td>LEAVE yes, PARK yes, 6.50 in inside the LOADING ZONE, at (12.0, 92.3) in, heading 0 deg</td></tr>
+<tr><th>Validator</th><td><span class="status-ok">no findings</span></td></tr>
+</table>
+<div class="pair">
+<figure class="red">
+<figcaption>RED alliance</figcaption>
+<a href="self_leave_park_red.svg"><img class="diagram" src="self_leave_park_red.svg" alt="Safe: no shooting, drive up the side corridor and park in the LOADING ZONE (the shooter is broken), RED alliance: top view of the field with the route drawn on it" width="900" height="900" loading="lazy" /></a>
+</figure>
+<figure class="blue">
+<figcaption>BLUE alliance</figcaption>
+<a href="self_leave_park_blue.svg"><img class="diagram" src="self_leave_park_blue.svg" alt="Safe: no shooting, drive up the side corridor and park in the LOADING ZONE (the shooter is broken), BLUE alliance: top view of the field with the route drawn on it" width="900" height="900" loading="lazy" /></a>
+</figure>
+</div>
+<h3>Steps</h3>
+<ol class="steps">
+<li class="step" data-kind="START"><span class="kind">START</span> at (57.9, 9.8, -90 deg) <span class="time">t = 0.0 to 0.0 s</span><div class="note">Front edge ON the audience wall (the center of rotation is 9.77 in out), facing the wall, the middle of the robot over the HIVE&apos;s line (x 57.92400000000001 in): the same start as the basic route. It is not used for a shot here; it is kept because this start is already checked and easy to place.</div></li>
+<li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> along the wall constant to 30.0, 14.8 <span class="time">t = 0.0 to 1.4 s</span><div class="note">Slides sideways along the audience wall with the front still toward it, 5 in off the wall, until it is beside the left corridor.</div></li>
+<li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> corridor reverse tangent to 30.0, 84.0 <span class="time">t = 1.4 to 3.7 s</span><div class="note">Backwards (the shooter end first) up the left corridor, 13 in clear of the HIVE keep-out and of the spill zone of the cell that tipped.</div></li>
+<li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> to the zone linear to 12.0, 92.3 <span class="time">t = 3.7 to 5.0 s</span><div class="note">Turns to face +x while it slides into the LOADING ZONE.</div></li>
+<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.0, 92.3, 0 deg) <span class="time">t = 5.0 to 5.0 s</span><div class="note">Parks in the LOWER half of the LOADING ZONE, overlapping it by 6.5 in (PARK needs 3), the whole robot 4 in off the red wall so the LEAVE is kept too (touching ANY wall at the end of AUTO loses it, QA21). The upper half of the zone stays free for the partner.</div></li>
+</ol>
+<h3>HIVE tips</h3>
+<ul class="tips">
+<li class="tipline none">This route launches no POLLEN, so it does not tip the HIVE.</li>
+</ul>
+<h3>Validator findings</h3>
+<p class="muted">Same for RED and BLUE.</p>
+<ul class="issues">
+<li class="issue ok"><strong>OK</strong> no findings</li>
 </ul>
 </section>
 <section class="route" id="self_garden_carry_park" data-route="self_garden_carry_park">

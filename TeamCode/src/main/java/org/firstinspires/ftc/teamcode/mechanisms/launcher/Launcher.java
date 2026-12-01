@@ -8,6 +8,7 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
+import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 
 /**
  * The launcher: a flywheel (closed-loop speed in ticks/s, "tps", positive = FORWARD, max near 2800) and a feeder servo (power -1..1).
@@ -138,7 +139,9 @@ public class Launcher {
 
     /** Measured flywheel speed in ticks per second (a hub read: call once per loop). */
     public double velocity() {
-        return flywheel.getVelocity();
+        double v = flywheel.getVelocity();
+        DashboardHooks.shooter(targetTps, v);       // laptop dashboard graph (no extra hub read)
+        return v;
     }
 
     /** Seconds since the target last changed. */

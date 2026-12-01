@@ -69,7 +69,8 @@ public class ConstantsDisciplineTest {
         String src = read(source("BioBuzzConstants.java"));
         Set<String> marked = new TreeSet<String>();
         // Group 1 = the /** */ comment text, group 2 = the name of the constant that follows it.
-        Pattern doc = Pattern.compile("/\\*\\*(.*?)\\*/\\s*public static final [\\w\\[\\]<>.]+ (\\w+)", Pattern.DOTALL);
+        // 'final' is optional: tunable constants are plain 'public static' so the Kinetic dashboard can change them live.
+        Pattern doc = Pattern.compile("/\\*\\*(.*?)\\*/\\s*public static (?:final )?[\\w\\[\\]<>.]+ (\\w+)", Pattern.DOTALL);
         Matcher m = doc.matcher(src);
         while (m.find()) {
             // Strip the leading * of each comment line.

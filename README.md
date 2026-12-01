@@ -94,10 +94,20 @@ docs/                          <- guides (below)
 
 ## Guides
 
+* [`docs/TEST_DAY.md`](docs/TEST_DAY.md) — the short tick-box checklist for the robot test day (laptop, hardware, Driver Station tests, field tests, what to write down)
 * [`docs/START_HERE.md`](docs/START_HERE.md) — **read this first.** The one guide for the robot day, in order: connect, Robot Check,
   measure, Pedro tuning, Limelight, shot table, the controller map, auto-shoot, autonomous, "if something goes wrong", and how it works
 * [`docs/AUTOS.md`](docs/AUTOS.md) — autonomous routes as data: the table of all routes, how to choose a route, where to place the robot, the rules checks
   and how the Auto Route Picker runs a route (the pictures are in [`docs/autos/index.html`](docs/autos/index.html))
+
+## Kinetic laptop dashboard
+
+The test branch `limelight-field-centric` carries the **Kinetic** robot library (`TeamCode/src/main/java/com/kinetic/`, plus `TeamCode/kinetic.gradle`) for the Kinetic
+laptop app ([`XrxcGH/Kinetic-Dashboard`](https://github.com/XrxcGH/Kinetic-Dashboard)). Join the robot's Wi-Fi, open Kinetic, and it connects to `192.168.43.1:5810` by itself:
+live telemetry and graphs of every OpMode, OpMode INIT / START / STOP, the BIOBUZZ field with the robot on it, the Limelight stream,
+live tuning of `BioBuzzConstants` (every value that is not FIXED is now plain `public static`), the shot table builder, the Test Day
+checklist, and Build & Deploy over Wi-Fi or USB. The few hooks are in `dashboard/` (`DashboardSetup`, `DashboardHooks`, `RouteMenuSync`);
+the Driver Station stays the emergency stop, and with no laptop connected the library only waits.
 
 ## Build and test
 

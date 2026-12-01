@@ -308,10 +308,14 @@ public class RoutePickerTest {
             }
         }
         RoutePicker p = new RoutePicker(noFirstRuns, Alliance.RED);
-        // The other Safe routes all wait for the partner, so the first route that needs no camera and has no ERROR is taken.
+        // The other Safe routes with a camera wait are skipped; the Safe route that never shoots (self_leave_park) is the first with no camera and no ERROR.
         assertEquals(0, p.choice().errors);
         assertFalse("no camera wait", p.choice().waitsForTip);
-        assertEquals(RouteCatalog.WALL_SHOOT_PARK, p.choice().route.id());
+        assertEquals(SelfTipRoutes.LEAVE_PARK, p.choice().route.id());
+        // Without it too, the first non-Safe route that needs no camera and has no ERROR is taken.
+        List<AutoRoute> noSafeNoShoot = new ArrayList<AutoRoute>(noFirstRuns);
+        noSafeNoShoot.remove(all.get(indexOf(SelfTipRoutes.LEAVE_PARK)));
+        assertEquals(RouteCatalog.WALL_SHOOT_PARK, new RoutePicker(noSafeNoShoot, Alliance.RED).choice().route.id());
         // Only refused routes: opens on route 1 (everything is refused anyway).
         RoutePicker bad = new RoutePicker(Arrays.asList(all.get(indexOf(RouteCatalog.RED_B1)), all.get(indexOf(RouteCatalog.RED_C1))), Alliance.RED);
         assertEquals(0, bad.routeIndex());

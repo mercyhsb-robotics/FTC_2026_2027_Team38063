@@ -20,6 +20,7 @@ public final class SelfTipRoutes {
     public static final String ANCHOR_SHOOT_PARK = "self_anchor_shoot_park";
     public static final String SHOOT_STEP_OFF = "self_shoot_step_off";
     public static final String SHOOT_ONLY = "self_shoot_only";
+    public static final String LEAVE_PARK = "self_leave_park";
     public static final String GARDEN_CARRY_PARK = "self_garden_carry_park";
     public static final String GARDEN_TOPUP_PARK = "self_garden_topup_park";
     public static final String GARDEN_TOPUP_STEP_OFF = "self_garden_topup_step_off";
@@ -87,6 +88,7 @@ public final class SelfTipRoutes {
 
     /**
      * Every route of this family, for RED (BLUE is the half turn). AUTO scores LEAVE 3, PARK 5 and a HIVE TIP 20 (points).
+     * {@link #LEAVE_PARK} is the one that never shoots (the broken-shooter fallback).
      * A second tip needs 8 POLLEN and does not fit in 30 s. No route takes POLLEN from a FLOWER (ERROR until the wheel reach is measured).
      */
     public static List<AutoRoute> routes() {
@@ -97,6 +99,7 @@ public final class SelfTipRoutes {
         routes.add(anchorShootPark());
         routes.add(shootStepOff());
         routes.add(shootOnly());
+        routes.add(leavePark());
         routes.add(gardenCarryPark());
         routes.add(gardenRefillReady());
         routes.add(gardenTopUpStepOff());
@@ -205,7 +208,22 @@ public final class SelfTipRoutes {
                 .build();
     }
 
-    // ---- 4. Standard: anchor start, shoot 4, take the GARDEN, park with 4 ----
+    // ---- 4. Safe: anchor start, no shooting, leave and park ----
+
+    private static AutoRoute leavePark() {
+        return toTheZoneAndPark(opening(LEAVE_PARK, ANCHOR_START,
+                "Safe: no shooting, drive up the side corridor and park in the LOADING ZONE (the shooter is broken)",
+                "THE BROKEN-SHOOTER FALLBACK. Use it when the shooter or the flywheel cannot be trusted: the robot never shoots, never uses the camera and picks nothing up. It stands "
+                        + "where the basic route starts (front on the audience wall, in line with the HIVE), slides along the wall, goes up the left corridor and parks in the LOWER half "
+                        + "of the LOADING ZONE, the same drive as the basic route. It is over in about 5 s. POINTS: LEAVE 3 + PARK 5 = 8; no HIVE tip. SPARE POLLEN: none, nothing is "
+                        + "fired, so the robot keeps its 4 pre-loads (never more than 4 held, G407). WHAT CAN GO WRONG: it gives up the 20 points of the tip; it needs a working drive base and "
+                        + "odometry (the Pinpoint). THE PARTNER: it may park in the upper half of the zone, and it may shoot the first tip itself.",
+                "Front edge ON the audience wall (the center of rotation is " + FRONT + " in out), facing the wall, the middle of the robot over the HIVE's line (x "
+                        + BioBuzzConstants.Field.RED_HIVE_AXIS_X_IN + " in): the same start as the basic route. It is not used for a shot here; it is kept because this start is "
+                        + "already checked and easy to place.")).build();
+    }
+
+    // ---- 5. Standard: anchor start, shoot 4, take the GARDEN, park with 4 ----
 
     private static AutoRoute gardenCarryPark() {
         return toTheZoneAndPark(takeTheGarden(firstVolley(opening(GARDEN_CARRY_PARK, ANCHOR_START,
@@ -220,7 +238,7 @@ public final class SelfTipRoutes {
                         + "would save only about 0.3 s here, which is not worth the harder placement."), ANCHOR_START))).build();
     }
 
-    // ---- 5. Standard: anchor start, shoot 4, take the GARDEN, wait ready ----
+    // ---- 6. Standard: anchor start, shoot 4, take the GARDEN, wait ready ----
 
     private static AutoRoute gardenRefillReady() {
         return takeTheGarden(firstVolley(opening(GARDEN_REFILL_READY, ANCHOR_START,
@@ -239,7 +257,7 @@ public final class SelfTipRoutes {
                 .build();
     }
 
-    // ---- 6. Aggressive: anchor start, shoot 4, GARDEN, top-up, step off ----
+    // ---- 7. Aggressive: anchor start, shoot 4, GARDEN, top-up, step off ----
 
     private static AutoRoute gardenTopUpStepOff() {
         return topUp(takeTheGarden(firstVolley(opening(GARDEN_TOPUP_STEP_OFF, ANCHOR_START,
@@ -259,7 +277,7 @@ public final class SelfTipRoutes {
                 .build();
     }
 
-    // ---- 7. Aggressive: turned start, shoot 4, GARDEN, top-up, park ----
+    // ---- 8. Aggressive: turned start, shoot 4, GARDEN, top-up, park ----
 
     private static AutoRoute gardenTopUpPark() {
         return gardenTopUpPark(TURNED_START);
@@ -284,7 +302,7 @@ public final class SelfTipRoutes {
                 .build();
     }
 
-    // ---- 8. Advanced: anchor start, shoot 4, GARDEN, drive round to the rear cell and bank 4 ----
+    // ---- 9. Advanced: anchor start, shoot 4, GARDEN, drive round to the rear cell and bank 4 ----
 
     private static AutoRoute rearBank() {
         return takeTheGarden(firstVolley(opening(REAR_BANK, ANCHOR_START,

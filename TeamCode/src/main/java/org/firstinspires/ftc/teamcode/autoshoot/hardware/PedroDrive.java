@@ -17,6 +17,7 @@ import org.firstinspires.ftc.teamcode.autoshoot.core.Point2;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Pose2;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.DrivePath;
 import org.firstinspires.ftc.teamcode.autoshoot.run.DriveCommand;
+import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 
 /**
  * The only class that talks to Pedro Pathing (the path library). It owns the drive motors: never write drive power from another class.
@@ -58,6 +59,7 @@ public final class PedroDrive {
     /** Runs the localizer and the motors. Call once per loop, first. */
     public void update() {
         follower.update();
+        DashboardHooks.pose(pose());           // robot on the laptop dashboard's field
     }
 
     /** Odometry pose: field frame, inches and radians, heading in (-PI, PI]. */
@@ -103,6 +105,7 @@ public final class PedroDrive {
             return;
         }
         follower.hold(new Pose(target.x, target.y, target.heading));
+        DashboardHooks.target(target);
         applied = Applied.HOLD;
         lastHold = target;
         activeRoute = null;
@@ -137,6 +140,7 @@ public final class PedroDrive {
             return;
         }
         follower.follow(path);
+        DashboardHooks.route(start, waypoints);
         applied = Applied.FOLLOW;
         activeRoute = waypoints;
         activeLeg = null;
@@ -160,6 +164,7 @@ public final class PedroDrive {
             path = path.with(pathSpeedLimit.at(BioBuzzConstants.Auto.CRUISE_SPEED_IN_PER_SEC * speedFraction));
         }
         follower.follow(path);
+        DashboardHooks.leg(leg);
         applied = Applied.LEG;
         activeLeg = leg;
         activeRoute = null;
