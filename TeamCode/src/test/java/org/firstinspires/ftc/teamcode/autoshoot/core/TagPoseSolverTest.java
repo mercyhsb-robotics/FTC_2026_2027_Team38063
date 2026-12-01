@@ -139,6 +139,13 @@ public class TagPoseSolverTest {
         return fixes.get(0);
     }
 
+    /** True if the tags of this cell row face a robot at {@code truth}: its camera is on the open side of the tag row. */
+    private boolean facesRobot(CellSpec cell, boolean down, Pose2 truth) {
+        double rowY = down ? cell.downTagRowY : cell.tagRowY;
+        double camY = truth.fieldY(cfg.cameraForwardIn, cfg.cameraLeftIn);
+        return (camY - rowY) * cell.side.ySign() > 0.0;
+    }
+
     /** Position error (in) of a fix against the truth. */
     private static double positionError(Pose2 got, Pose2 truth) {
         return got.distanceTo(truth);
@@ -319,15 +326,21 @@ public class TagPoseSolverTest {
     // ---- one tag ----
 
     /**
-     * Situation: each single tag of every cell, UP and DOWN, with the true heading as the hint.
+     * Situation: each single tag of every cell that faces the robot (a camera sees a tag only from the front), UP and DOWN, with the true
+     * heading as the hint.
      * Expected: a fix with the heading NOT measured (it is the hint), 1 tag, fit error 0, and the exact position.
      */
     @Test
     public void oneTagGivesThePositionWhenTheHeadingIsKnown() {
+        int checked = 0;
         for (Pose2 truth : TRUTHS) {
             for (CellSpec cell : allCells()) {
                 for (boolean down : new boolean[]{false, true}) {
+                    if (!facesRobot(cell, down, truth)) {
+                        continue;
+                    }
                     for (int i = 0; i < 4; i++) {
+                        checked++;
                         TagPoseSolver.Fix fix = only(solver().solve(observe(truth, cell, down, i), truth.heading));
                         String what = cell + " tag " + i + (down ? " DOWN" : " UP") + " from " + truth;
                         assertFalse(what, fix.hasHeading);
@@ -340,6 +353,7 @@ public class TagPoseSolverTest {
                 }
             }
         }
+        assertTrue("cases " + checked, checked >= 40);
     }
 
     /**
@@ -356,6 +370,38 @@ public class TagPoseSolverTest {
         assertEquals(0.0, Angles.distance(fix.robot.heading, hint), EXACT);
         double range = nearest(tags);
         assertEquals(2.0 * range * Math.sin(Math.toRadians(1.5)), positionError(fix.robot, truth), EXACT);
+    }
+
+    /**
+     * Situation: one tag of a cell that faces the robot, with the hint half a turn (180 deg) wrong, from every test pose.
+     * Expected: no fix. The mirrored robot lands behind the tag row (reason "seen from behind") or off the field; most cases hit the
+     * behind-the-row rule.
+     */
+    @Test
+    public void aOneTagHintHalfATurnWrongGivesNoFix() {
+        int checked = 0;
+        int behind = 0;
+        for (Pose2 truth : TRUTHS) {
+            for (CellSpec cell : allCells()) {
+                for (boolean down : new boolean[]{false, true}) {
+                    if (!facesRobot(cell, down, truth)) {
+                        continue;
+                    }
+                    for (int i = 0; i < 4; i++) {
+                        TagPoseSolver s = solver();
+                        List<TagPoseSolver.Fix> fixes = s.solve(observe(truth, cell, down, i), truth.heading + Math.PI);
+                        String what = cell + " tag " + i + (down ? " DOWN" : " UP") + " from " + truth;
+                        assertTrue(what + ": " + fixes, fixes.isEmpty());
+                        boolean fromBehind = s.lastSkipReason().contains("from behind");
+                        assertTrue(what + ": " + s.lastSkipReason(), fromBehind || s.lastSkipReason().contains("outside the field"));
+                        behind += fromBehind ? 1 : 0;
+                        checked++;
+                    }
+                }
+            }
+        }
+        assertTrue("cases " + checked, checked >= 40);
+        assertTrue("behind-the-row drops " + behind, behind >= 20);
     }
 
     /**

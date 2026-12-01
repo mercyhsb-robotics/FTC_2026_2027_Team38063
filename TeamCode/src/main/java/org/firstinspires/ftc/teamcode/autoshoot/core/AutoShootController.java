@@ -243,6 +243,8 @@ public final class AutoShootController {
         public double turnSettleIn;
         /** FOLLOW: the destination. HOLD: the pose to hold. Unused in other modes. */
         public Pose2 holdPose;
+        /** HOLD: true = "stay here" (where the camera aligned the robot, or where it stands): a correction change never moves this spot. */
+        public boolean holdInPlace;
         /** ROBOT: robot-centric power (0-1, Pedro signs): forward +, strafe + = left, turn + = counter-clockwise. */
         public double cmdForward, cmdStrafe, cmdTurn;
         /** Flywheel speed to command, ticks/s. */
@@ -483,6 +485,7 @@ public final class AutoShootController {
                 // Finished: hold still here (not at the old target) and wait for the release.
                 out.driveMode = DriveMode.HOLD;
                 out.holdPose = in.pose;
+                out.holdInPlace = true;
                 break;
             case FAULT:
             default:
@@ -681,6 +684,11 @@ public final class AutoShootController {
         }
     }
 
+    /** True if {@link #holdPose} is "stay here" (the camera aligned us, or there is no plan), not a planned spot. */
+    private boolean holdIsInPlace() {
+        return feedHold != null || alignHold != null || solution == null;
+    }
+
     /** The pose ALIGN and FEED hold: the planned pose plus the camera trims. */
     private Pose2 holdPose() {
         if (feedHold != null) {
@@ -754,6 +762,7 @@ public final class AutoShootController {
         Pose2 hold = holdPose();
         out.driveMode = DriveMode.HOLD;
         out.holdPose = hold;
+        out.holdInPlace = holdIsInPlace();
         // Use the camera's range if available, else the odometry range.
         out.flywheelTargetTps = table.velocityAt(bestRange(in));
 
@@ -775,6 +784,7 @@ public final class AutoShootController {
             applyVisionTrim(in);
             hold = holdPose();
             out.holdPose = hold;
+            out.holdInPlace = holdIsInPlace();
             posErr = in.pose.distanceTo(hold);
             headErr = Math.toDegrees(Angles.distance(in.pose.heading, hold.heading));
         }
@@ -998,6 +1008,7 @@ public final class AutoShootController {
         Pose2 hold = holdPose();
         out.driveMode = DriveMode.HOLD;
         out.holdPose = hold;
+        out.holdInPlace = holdIsInPlace();
         out.flywheelTargetTps = frozenTps;
         out.rangeIn = frozenRange;
 
@@ -1061,6 +1072,7 @@ public final class AutoShootController {
             out.feederOn = false;
             out.driveMode = DriveMode.HOLD;
             out.holdPose = in.pose;
+            out.holdInPlace = true;
             return;
         }
         if (cfg.countMode == BioBuzzConstants.Shooter.ShotCountMode.TIMED && timed >= remaining) {

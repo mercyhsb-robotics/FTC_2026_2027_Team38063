@@ -734,6 +734,36 @@ public class FieldPoseEstimatorTest {
         assertTrue(sim.est.status(), sim.est.status().contains("2+ tags"));
     }
 
+    /**
+     * Situation: the driver holds View with the robot facing the wrong way (heading 180 deg off) and the camera only ever sees ONE tag.
+     * Expected: the one-tag fix would mirror the robot through the tag, behind the HIVE, so it is thrown away: after 40 images the
+     * position is still unknown and not camera-confirmed (only 2+ tags of a cell can correct a heading).
+     */
+    @Test
+    public void aHeading180WrongWithOneTagNeverLocksTheMirroredPose() {
+        Sim sim = new Sim(P0, ODOM0, 17);
+        sim.onlyTagId = field.cell(Alliance.RED, Side.AUDIENCE).baseTagId + 1;
+        sim.est.setHeading(P0.heading + Math.PI, sim.odom);
+        sim.holdUntilImages(40);
+        assertFalse(sim.est.positionKnown());
+        assertFalse(sim.est.cameraConfirmed());
+        assertNull(sim.est.fieldPose());
+    }
+
+    /**
+     * Situation: the pose is locked on the camera, then the driver sets a heading 180 deg wrong, and the camera sees only ONE tag.
+     * Expected: the mirrored one-tag fix never replaces the good position: after 40 more images it is still within 1 in of the truth.
+     */
+    @Test
+    public void aLockedPoseSurvivesAWrongViewHoldAndOneTagImages() {
+        Sim sim = lockedAtP0(18);
+        sim.est.setHeading(P0.heading + Math.PI, sim.odom);
+        sim.onlyTagId = field.cell(Alliance.RED, Side.AUDIENCE).baseTagId + 2;
+        sim.holdUntilImages(sim.images + 40);
+        assertTrue(sim.est.positionKnown());
+        assertTrue("error " + sim.posErr(), sim.posErr() < 1.0);
+    }
+
     // =========================================================================================
     // Heading changes turn T about the robot
     // =========================================================================================

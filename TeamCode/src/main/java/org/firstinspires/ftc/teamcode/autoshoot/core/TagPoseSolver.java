@@ -29,6 +29,9 @@ public final class TagPoseSolver {
         public double maxTagRangeIn;
         /** The cell's mean tag height must be this close (in) to its UP or DOWN row, else the cell is skipped. */
         public double tagHeightToleranceIn;
+        /** Camera lens position in the robot frame (in): forward and left of the robot center. */
+        public double cameraForwardIn;
+        public double cameraLeftIn;
 
         /** The values from {@code BioBuzzConstants}. */
         public static Config fromConstants() {
@@ -38,6 +41,8 @@ public final class TagPoseSolver {
             c.fieldMarginIn = BioBuzzConstants.Positioning.FIELD_MARGIN_IN;
             c.maxTagRangeIn = BioBuzzConstants.Positioning.MAX_TAG_RANGE_IN;
             c.tagHeightToleranceIn = BioBuzzConstants.Vision.TAG_HEIGHT_TOLERANCE_IN;
+            c.cameraForwardIn = BioBuzzConstants.Vision.CAMERA_FORWARD_IN;
+            c.cameraLeftIn = BioBuzzConstants.Vision.CAMERA_LEFT_IN;
             return c;
         }
     }
@@ -257,6 +262,15 @@ public final class TagPoseSolver {
         if (!insideField(fix.robot)) {
             lastSkip = cell + ": robot would be outside the field " + fix.robot;
             return null;
+        }
+        // One tag: the heading is only the driver's hint. A hint 180 deg wrong mirrors the robot through the tag, BEHIND the
+        // tag row, where no tag can be read. The camera must be on the open side of the row (AUDIENCE: smaller y, REAR: larger y).
+        if (!measured) {
+            double cameraY = fix.robot.fieldY(cfg.cameraForwardIn, cfg.cameraLeftIn);
+            if ((cameraY - rowY) * cell.side.ySign() <= 0.0) {
+                lastSkip = cell + ": one tag seen from behind, the driver heading looks wrong";
+                return null;
+            }
         }
         return fix;
     }

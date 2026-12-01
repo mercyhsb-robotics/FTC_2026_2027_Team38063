@@ -10,12 +10,18 @@ import org.firstinspires.ftc.teamcode.BioBuzzConstants;
  * Turns a drive command from the FIELD frame into the odometry frame, for the drive (the camera never writes odometry, so field
  * targets must be moved into the Pinpoint's own frame). Uses the estimator's correction T = {tx, ty, theta}:
  * field = R(theta) * odom + (tx, ty). A route or hold is converted once and the SAME result is handed out again while the source
- * is the same and T moved it less than the rebuild limits, so the drive does not restart every loop. One per user (auto-aim, park).
+ * is the same and T moved it less than the limits, so the drive does not restart every loop. One per user (auto-aim, park).
+ * Two limits: the route limit (any route point moved: plan the route again) and the much smaller target limit (a HOLD spot moved:
+ * convert it again; a route's END moved: plan again), so the robot never stops short of its spot's arrive tolerance.
+ * A "stay here" hold ({@code holdInPlace}, where the camera aligned the robot) is never moved by T.
  */
 public final class OdomTargets {
-    // Rebuild limits: inches a target point moved in the odometry frame, radians T turned.
-    private final double rebuildShiftIn;
-    private final double rebuildShiftRad;
+    // Route limits: inches any route point moved in the odometry frame, radians T turned.
+    private final double routeShiftIn;
+    private final double routeShiftRad;
+    // Target limits (smaller): inches a HOLD spot or a route's end moved, radians T turned.
+    private final double targetShiftIn;
+    private final double targetShiftRad;
 
     // FOLLOW: the field route last converted (same list object), its end pose, the odometry copy and the T used.
     private List<double[]> srcRoute;
@@ -31,15 +37,18 @@ public final class OdomTargets {
     private AutoShootController.DriveMode lastMode = AutoShootController.DriveMode.MANUAL;
     private boolean changed;
 
-    /** {@code rebuildShiftIn} in inches, {@code rebuildShiftDeg} in degrees. */
-    public OdomTargets(double rebuildShiftIn, double rebuildShiftDeg) {
-        this.rebuildShiftIn = rebuildShiftIn;
-        this.rebuildShiftRad = Math.toRadians(rebuildShiftDeg);
+    /** Route limits {@code routeShiftIn} (in), {@code routeShiftDeg} (deg); target limits {@code targetShiftIn} (in), {@code targetShiftDeg} (deg). */
+    public OdomTargets(double routeShiftIn, double routeShiftDeg, double targetShiftIn, double targetShiftDeg) {
+        this.routeShiftIn = routeShiftIn;
+        this.routeShiftRad = Math.toRadians(routeShiftDeg);
+        this.targetShiftIn = targetShiftIn;
+        this.targetShiftRad = Math.toRadians(targetShiftDeg);
     }
 
-    /** Limits from {@code Positioning.ROUTE_REBUILD_SHIFT_IN} and {@code ROUTE_REBUILD_SHIFT_DEG}. */
+    /** Limits from {@code Positioning.ROUTE_REBUILD_SHIFT_IN / _DEG} and {@code Positioning.TARGET_REBUILD_SHIFT_IN / _DEG}. */
     public static OdomTargets fromConstants() {
-        return new OdomTargets(BioBuzzConstants.Positioning.ROUTE_REBUILD_SHIFT_IN, BioBuzzConstants.Positioning.ROUTE_REBUILD_SHIFT_DEG);
+        return new OdomTargets(BioBuzzConstants.Positioning.ROUTE_REBUILD_SHIFT_IN, BioBuzzConstants.Positioning.ROUTE_REBUILD_SHIFT_DEG,
+                BioBuzzConstants.Positioning.TARGET_REBUILD_SHIFT_IN, BioBuzzConstants.Positioning.TARGET_REBUILD_SHIFT_DEG);
     }
 
     /** A field pose in the odometry frame of correction {@code t} = {tx, ty, theta}. */
@@ -60,6 +69,8 @@ public final class OdomTargets {
     /**
      * The drive command of {@code field} with its FOLLOW or HOLD target in the odometry frame of {@code t}. MANUAL and ROBOT
      * (robot-centric power) pass through. Only the drive fields are filled: give the result to {@code PedroDrive.apply}.
+     * A route's odometry copy is kept until a route point moved past the route limit (a new list restarts the drive's path from the
+     * robot, through every waypoint). A HOLD spot is converted again past the target limit, unless it is a "stay here" hold.
      */
     public AutoShootController.Outputs convert(AutoShootController.Outputs field, double[] t) {
         AutoShootController.Outputs out = new AutoShootController.Outputs();
@@ -69,7 +80,8 @@ public final class OdomTargets {
         out.cmdTurn = field.cmdTurn;
         changed = false;
         if (field.driveMode == AutoShootController.DriveMode.FOLLOW && field.holdPose != null) {
-            boolean same = field.waypoints == srcRoute && samePose(field.holdPose, srcRouteEnd) && !moved(routeShift(t), t, routeT);
+            boolean same = field.waypoints == srcRoute && samePose(field.holdPose, srcRouteEnd)
+                    && !moved(routeShift(t), t, routeT, routeShiftIn, routeShiftRad);
             if (!same) {
                 srcRoute = field.waypoints;
                 srcRouteEnd = field.holdPose;
@@ -83,7 +95,9 @@ public final class OdomTargets {
             out.turnHoldIn = field.turnHoldIn;
             out.turnSettleIn = field.turnSettleIn;
         } else if (field.driveMode == AutoShootController.DriveMode.HOLD && field.holdPose != null) {
-            boolean same = samePose(field.holdPose, srcHold) && !moved(holdShift(t), t, holdT);
+            // A "stay here" hold keeps its odometry spot: the robot is already where the camera put it, whatever T does now.
+            boolean same = samePose(field.holdPose, srcHold)
+                    && (field.holdInPlace || !moved(holdShift(t), t, holdT, targetShiftIn, targetShiftRad));
             if (!same) {
                 srcHold = field.holdPose;
                 holdT = t.clone();
@@ -97,11 +111,16 @@ public final class OdomTargets {
     }
 
     /**
-     * True if the last command was a route and T has moved it past the rebuild limits since it was converted. Then the route's
-     * owner should plan again from the robot's new field pose (a route planned from a wrong position may not be safe from the right one).
+     * True if the last command was a route and, since it was converted, T moved any route point past the route limit or its END past
+     * the target limit. Then the route's owner should plan again from the robot's new field pose: a route planned from a wrong
+     * position may not be safe from the right one, and an end that moved would leave the robot short of its spot.
      */
     public boolean routeShifted(double[] t) {
-        return lastMode == AutoShootController.DriveMode.FOLLOW && srcRoute != null && moved(routeShift(t), t, routeT);
+        if (lastMode != AutoShootController.DriveMode.FOLLOW || srcRoute == null) {
+            return false;
+        }
+        double endShift = shiftOf(srcRouteEnd.x, srcRouteEnd.y, routeT, t);
+        return moved(routeShift(t), t, routeT, routeShiftIn, routeShiftRad) || moved(endShift, t, routeT, targetShiftIn, targetShiftRad);
     }
 
     /** True if the last {@link #convert} made a new odometry target (a new route or hold). */
@@ -143,12 +162,15 @@ public final class OdomTargets {
         return shiftOf(srcHold.x, srcHold.y, holdT, t);
     }
 
-    /** True if a target moved {@code shiftIn} (in) or T turned past the limit since {@code oldT}. Nothing kept = not moved. */
-    private boolean moved(double shiftIn, double[] t, double[] oldT) {
+    /**
+     * True if a target moved {@code shiftIn} (in) more than {@code limitIn}, or T turned more than {@code limitRad} since {@code oldT}.
+     * Nothing kept = not moved.
+     */
+    private static boolean moved(double shiftIn, double[] t, double[] oldT, double limitIn, double limitRad) {
         if (oldT == null) {
             return false;
         }
-        return shiftIn > rebuildShiftIn || Angles.distance(t[2], oldT[2]) > rebuildShiftRad;
+        return shiftIn > limitIn || Angles.distance(t[2], oldT[2]) > limitRad;
     }
 
     /** Distance (in) between a field point's odometry positions under two corrections. */
