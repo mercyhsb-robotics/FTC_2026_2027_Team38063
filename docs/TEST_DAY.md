@@ -40,7 +40,7 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
   **`imu` missing:** Configure Robot, open the configuration, **Control Hub Portal**, **Control Hub**, **I2C Bus 0**, add the built-in IMU (**REV Internal IMU**; pick BHI260AP unless the hub says BNO055) and name it `imu`. Save and activate.
   **`limelight` missing:** the camera must be on (green light, 20 s) in the blue USB 3 port. Configure Robot, open the configuration, **Control Hub Portal**, **Ethernet Devices**, scan, add **Limelight 3A**, name it `limelight`. Save and activate (step 34).
 - [ ] **1.7** Look at the OpMode lists (step 5).
-  You should see: TeleOp "Manual TeleOp", "00 Robot Check", "Pinpoint Live", "BioBuzzRobot", "Limelight Diagnostic", "Shooter Tuner"; Autonomous "Auto Route Picker". Also there: TeleOp group "Kinetic", "Kinetic Device Tester" (used only by the laptop app; do not run it today). If not: do 0.3 again.
+  You should see: TeleOp "Manual TeleOp", "00 Robot Check", "Pinpoint Live", "Pedro Pose Live", "BioBuzzRobot", "Limelight Diagnostic", "Shooter Tuner"; Autonomous "Auto Route Picker". Also there: TeleOp group "Kinetic", "Kinetic Device Tester" (used only by the laptop app; do not run it today). If not: do 0.3 again.
 - [ ] **1.8** (Only with the laptop app.) Laptop on the robot's Wi-Fi. Open Kinetic.
   You should see: the robot connected (`192.168.43.1:5810`), live telemetry, and on **Code & Deploy** "the robot runs your current commit". If not: Wi-Fi again; no laptop app is fine, use the Driver Station for everything (the robot behaves the same).
 
@@ -118,7 +118,10 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
 
 - [ ] **2.7.1** Pedro tuners done? If not, run them in order on the web page `http://192.168.43.1:10158`: Mecanum, Pinpoint, Foresight (steps 22 to 26), and paste the results.
   > **STOP: no time, or tuners fail.** Skip 2.8 to 2.10. Use "Manual TeleOp".
-- [ ] **2.7.2** Autonomous, **"PedroPathingAuto_Forward"**: INIT, PLAY (4 ft / 120 cm clear in front). Then **"PedroPathingAuto_Strafe"** (4 ft clear to the right).
+- [ ] **2.7.2** TeleOp, group "1 Start here", **"Pedro Pose Live"** (motors stay off). Robot on the floor, PLAY. Push it **forward 24 in**, then **left 24 in**, then turn it **left** a quarter turn.
+  You should see: x about **+24**, then y about **+24**, then heading about **+90**. If not: a sign goes the other way = that pod direction is wrong in `pedro/Constants.java` (`xPodDirection` / `yPodDirection`: flip it, rebuild). A strafe that runs away is almost always the y sign.
+  > **STOP: a sign is wrong or the numbers are far from 24.** Do not run 2.7.3 or any Pedro test. Fix it first.
+- [ ] **2.7.3** Autonomous, **"PedroPathingAuto_Forward"**: INIT, PLAY (4 ft / 120 cm clear in front). Then **"PedroPathingAuto_Strafe"** (4 ft clear to the right). Each stops itself after 6 s or 60 in and shows `SAFETY STOP`; the screen shows Pedro's x and y: compare them with the tape.
   You should see: each ends within about 1 to 2 in of its start. If not: steps 25 and 26 again.
 
 ### 2.8 Auto-aim (TeleOp **"BioBuzzRobot"**, no group; robot on the start place, **no POLLEN**; steps 52 to 55)

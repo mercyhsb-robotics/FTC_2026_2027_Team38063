@@ -308,7 +308,7 @@ Run them in this order: each one needs the one before it to be right.
   **You should see:** the robot returns to its place, and ends the Line Test within about 1 to 2 in of its target with no wobble.
   **If not:** run the Foresight Tuner again (step 26).
 
-- [ ] **28. Run "PedroPathingAuto_Forward".** On the Driver Station choose Autonomous, "PedroPathingAuto_Forward", INIT, PLAY, with 4 ft (120 cm) of clear floor in front. The robot drives 48 in forward and 48 in back.
+- [ ] **28. Run "PedroPathingAuto_Forward".** First check the signs with TeleOp "Pedro Pose Live" (group "1 Start here", motors off): push the robot forward 24 in (x about +24), left 24 in (y about +24) and turn it left (heading up); a wrong sign is a wrong pod direction in `pedro/Constants.java` and makes a strafe run away. Both path tests stop themselves after 6 s or 60 in (`SAFETY STOP`) and show Pedro's x and y. On the Driver Station choose Autonomous, "PedroPathingAuto_Forward", INIT, PLAY, with 4 ft (120 cm) of clear floor in front. The robot drives 48 in forward and 48 in back.
   **You should see:** it ends within about 1 to 2 in of where it began.
   **If not:** run steps 25 and 26 again.
 

@@ -474,14 +474,15 @@ public final class BioBuzzConstants {
         public static final int MAX_SHOTS_PER_VOLLEY = 4;
 
         /**
-         * ADD: flywheel speed (ticks/s) by distance (in), BALL EXIT to aim point: {distance_in, velocity_tps}, sorted. Other rows: guesses.
-         * 39.0 = anchor (front on the wall), computed: re-measure the distance from the ball exit to the cell opening center with a tape.
+         * ADD: flywheel speed (ticks/s) by distance (in), BALL EXIT to aim point: {distance_in, velocity_tps}, sorted.
+         * Measured on the robot 2026-11-30: 1300 scored at 30 in and 37 in straight at the HIVE, and at 43 in from 30 degrees to
+         * either side (the 43 in is the straight line to the cell).
+         * The 39.0 in anchor (front on the wall) is computed: re-measure the distance from the ball exit to the cell opening center with a tape.
          */
         public static double[][] SHOT_TABLE = {
-                {30.0, 1150.0},
-                // Anchor shot: front on the audience wall, in line with the HIVE. The ball went slightly high: less speed may be better.
-                {39.0, 1200.0},
-                {44.0, 1250.0}};
+                {30.0, 1300.0},
+                {37.0, 1300.0},
+                {43.0, 1300.0}};
 
         /** TUNE: Shooter Tuner speed steps (ticks/s): normal, then big (left bumper held). */
         public static double TUNER_SPEED_STEP_TPS = 10.0;

@@ -41,10 +41,10 @@ public class Constants {
         c.name.set(BioBuzzConstants.Hardware.PINPOINT);
         // Kind of goBILDA pod fitted; it sets how many encoder ticks make one inch.
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        // Pod offsets from the center of rotation, in inches (MEASURED with a tape by the team on 2026-11-13).
+        // Pod offsets from the center of rotation, in inches (Pinpoint Tuner result, 2026-11-30, after the loose cable was fixed).
         // xPodOffset: positive = forward pod is LEFT of center. yPodOffset: positive = strafe pod is FORWARD of center.
-        c.xPodOffset.set(-0.42);
-        c.yPodOffset.set(-2.8425);
+        c.xPodOffset.set(-0.16526798563679373);
+        c.yPodOffset.set(-1.2908457958792139);
         // Pod counting direction: FORWARD = keep, REVERSED = flip (x pod counts negative when pushed forward, y pod when pushed left).
         c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
         c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
@@ -53,35 +53,34 @@ public class Constants {
         c.offsetUnits.set(DistanceUnit.INCH);
     });
 
-    // PROVISIONAL: Foresight (turns "be at this point" into motor powers) uses Pedro's example values, NOT measured here (less accurate).
-    // To replace: run "Foresight Tuner" (see Tuning.java), paste its block over the lambda body, delete this note.
+    // Foresight (turns "be at this point" into motor powers): Foresight Tuner result, 2026-11-30, after the loose cable was fixed.
     // Units: distances in inches, speeds in inches per second, turn angles in radians.
     public static ForesightConfig foresightConfig = new ForesightConfig(c -> {
-        // Position correction (forward and sideways): output = error x kP. kP is 0.1 under 2.5 in of error, 0.3 above.
-        Controller forwardPrimary = Controller.proportional(0.3);
-        Controller forwardSecondary = Controller.proportional(0.1);
-        Controller strafePrimary = Controller.proportional(0.3);
-        Controller strafeSecondary = Controller.proportional(0.1);
+        // Position correction (forward and sideways): output = error x kP. The smaller kP is used under 2.5 in of error.
+        Controller forwardPrimary = Controller.proportional(0.21947691209783385);
+        Controller forwardSecondary = Controller.proportional(0.08109085448904974);
+        Controller strafePrimary = Controller.proportional(0.2625500610094982);
+        Controller strafeSecondary = Controller.proportional(0.09700523207617369);
         c.forwardTranslational.set(Controller.piecewise(forwardSecondary).put(2.5, forwardPrimary));
         c.strafeTranslational.set(Controller.piecewise(strafeSecondary).put(2.5, strafePrimary));
         // Feedforward: the power a given speed needs (kV = power per unit of speed).
         // "coast" is for cruising along a path, "brake" for slowing down.
-        c.coast.set(Controller.proportionalFeedforward(0.010978350889324107));
-        c.brake.set(Controller.proportionalFeedforward(0.008731598255925491));
+        c.coast.set(Controller.proportionalFeedforward(0.017090031785460313));
+        c.brake.set(Controller.proportionalFeedforward(0.014526527017641266));
         // How hard the robot turns to correct a heading error (proportional kP).
-        c.headingFeedback.set(Controller.proportional(5.258721785960744));
+        c.headingFeedback.set(Controller.proportional(4.363295253364479));
         // Turning after power is cut: angle (rad) = first number x turn speed + second number x turn speed squared (rad/s).
-        c.headingBrakeCoefficients.set(Vector2D.cartesian(0.05642143125655298, 0.0063829525363003695));
+        c.headingBrakeCoefficients.set(Vector2D.cartesian(0.04404318438977835, 0.005062298345053596));
         // Sliding after power is cut: braking distance (inches) = linear number x speed + quadratic number x speed squared.
         // In each pair the first value is FORWARD, the second STRAFE (sideways).
-        c.linearBrakeCoefficients.set(Matrix.diag(0.10605894992901523, 0.08719146175596092));
-        c.quadraticBrakeCoefficients.set(Matrix.diag(0.0014663966976606565, 0.0013837064502458813));
+        c.linearBrakeCoefficients.set(Matrix.diag(0.08545190171248285, 0.03776262216454572));
+        c.quadraticBrakeCoefficients.set(Matrix.diag(7.867748276082713E-4, 0.0016683811214108432));
         // Top speed the robot can really reach, in inches per second (forward, then sideways).
-        c.maxAchievableForwardVelocity.set(72.72923108818539);
-        c.maxAchievableStrafeVelocity.set(52.34323936525474);
+        c.maxAchievableForwardVelocity.set(62.965180376536885);
+        c.maxAchievableStrafeVelocity.set(52.76981865144997);
         // How fast the robot slows down by itself with the motors off, in inches per second per second (forward, then sideways).
-        c.naturalForwardDeceleration.set(85.01144677379789);
-        c.naturalStrafeDeceleration.set(104.49787535782846);
+        c.naturalForwardDeceleration.set(31.244187272286222);
+        c.naturalStrafeDeceleration.set(61.53369793155477);
     });
 
     /**
