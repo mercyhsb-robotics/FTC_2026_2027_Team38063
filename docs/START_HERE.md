@@ -4,7 +4,7 @@ This is the guide for a robot day. You do not need to have run an FTC robot befo
 Do the steps in order and tick each box. After every step, read the **You should see** line.
 If you do not see it, read the **If not** line. If that does not help, ask a mentor before you go on.
 
-- Test day? Use the short tick list [`TEST_DAY.md`](TEST_DAY.md). It follows this guide.
+- Test day? Use the short tick list [`TEST_DAY.md`](TEST_DAY.md). It follows this guide. Its section 4 is the order to test the autonomous routes.
 - Every button of every OpMode: [`CONTROLS.md`](CONTROLS.md).
 
 **Contents**
@@ -31,7 +31,7 @@ If you do not see it, read the **If not** line. If that does not help, ask a men
 **The game.** The game is BIOBUZZ. Each alliance has one **HIVE** with two **cells**: one on the audience side and one on the far side.
 Exactly one cell is tipped **UP**, and only the UP cell can score. You score by launching **POLLEN** (the balls) into it.
 Enough POLLEN **tips** the HIVE: the UP cell swings down and the other cell comes up.
-At the start the UP cell holds 3 **NECTAR** (heavier balls), so the first tip needs only 3 POLLEN. After a tip the new UP cell is empty and needs 8.
+At the start the UP cell holds 3 **NECTAR** (heavier balls), so 3 POLLEN can tip it and 4 make it sure. After a tip the new UP cell is empty and needs 8.
 A robot may hold at most 4 POLLEN. Launching into the DOWN cell, or at the outside of a cell, is a foul (rule G417).
 
 **The robot.** A goBILDA StarterBot with mecanum wheels (wheels that let it slide sideways).
@@ -61,7 +61,7 @@ A robot may hold at most 4 POLLEN. Launching into the DOWN cell, or at the outsi
 2. Keep hands, hair and sleeves away from the wheels, the front roller and the back flywheel.
 3. Take the POLLEN out before a motor test (the shot table steps need one POLLEN).
 4. One person always holds the Driver Station, ready to press **STOP**.
-5. When the robot drives itself (only in "BioBuzzRobot"), stand clear. Let go of D-pad up to take control back.
+5. When the robot drives itself ("BioBuzzRobot" or an autonomous route), stand clear. In "BioBuzzRobot" let go of D-pad up to take control back; in an autonomous press STOP.
 6. Shoot only into the cell that is UP.
 
 ## Match day
@@ -167,7 +167,7 @@ If you add a part that sticks out, measure again: the Robot Check and both TeleO
 
 - [ ] **5. Look at the OpMode lists.**
   **You should see:** under TeleOp: "Manual TeleOp" (group "0 Competition"); "00 Robot Check", "Pinpoint Live" and "Pedro Pose Live" (group "1 Start here");
-  "BioBuzzRobot", "Limelight Diagnostic" and "Shooter Tuner" (group "AutoShoot"); "Kinetic Device Tester" (group "Kinetic", only for the laptop app).
+  "BioBuzzRobot", "Limelight Diagnostic" and "Shooter Tuner" (group "AutoShoot"); "Kinetic Device Tester" and "Kinetic Competition Mode" (group "Kinetic", only with the laptop app).
   Under Autonomous: "Auto Route Picker" (group "2 Autonomous"), "PedroPathingAuto_Forward" and "PedroPathingAuto_Strafe".
   **If not:** step 2 did not finish. Run it again.
 
@@ -436,7 +436,7 @@ Tick each box. If one fails, go to the step in brackets.
 
 The shooter has one fixed angle. To reach the HIVE from different distances, the flywheel spins at different speeds.
 The **shot table** `Shooter.SHOT_TABLE` lists, for several distances, the speed that scores. Each row is `{range in inches, speed in ticks per second}`.
-Today it has three rows, `{30, 1300}`, `{37, 1300}` and `{43, 1300}`: 1300 ticks/s scored from 30 to 43 in. It is still marked ADD, so measure it properly (steps 45 to 51).
+Today it has three rows, `{30, 1300}`, `{37, 1300}` and `{43, 1300}`: 1300 ticks/s scored from 30 to 43 in on the robot. It is marked TUNE: improve it with steps 45 to 51.
 
 **The range** is the distance from the **ball exit** (step 15) to the aim point, the middle of the cell's opening.
 To measure it: a tape from the ball exit to the **foot line** of the HIVE frame at the end you shoot into, level with the floor, then **add 3 in** (2.95 in exactly).
@@ -551,8 +551,8 @@ The "Auto Route Picker" runs an autonomous route. All routes, and how to choose 
   Autonomous, group "2 Autonomous", "Auto Route Picker". INIT. Connect gamepad 1 (**Menu and A** together).
   The screen opens on **route 8 of 25, `self_shoot_only`** (the robot never moves), and the first line says `>>> READY`.
   D-pad down and D-pad up move through the list (it wraps round). Then press D-pad left (RED) or D-pad right (BLUE).
-  Routes 1 to 3 (`red_b1`, `red_c1`, `red_leave_park`) are REFUSED (their start is through the wall). They are kept only as examples.
-  **First runs, in this order:** route 8 `self_shoot_only`, route 7 `self_shoot_step_off`, route 6 `self_anchor_shoot_park`.
+  Routes 1 and 2 (`red_b1`, `red_c1`) are REFUSED (they drive through a wall or the HIVE). They are kept only as examples.
+  **The order to test the routes, safest first, is section 4 of [`TEST_DAY.md`](TEST_DAY.md).** It starts with route 9 `self_leave_park` (no shooting) and route 8 `self_shoot_only`.
   **If the shooter is broken:** route 9 `self_leave_park` (no shooting, no camera: it leaves the wall and parks).
   **You should see:** the route name with its `[id]`, and the alliance.
   **If not:**
@@ -611,18 +611,18 @@ On the Driver Station open the three-dot menu, then Configure Robot, and make on
 * **The names must be exactly as written, capital letters included.**
 * **Each part must be set on the port it is really plugged into.** A part on the wrong port shows up as dead. For the Pinpoint the error is "Error communicating with I2C device(s) 'pinpoint'". The Pinpoint is on I2C **bus 3**.
 
-| Name | Part | Type |
-|---|---|---|
-| `frontLeft`, `backLeft`, `frontRight`, `backRight` | the four wheel motors | motor |
-| `pinpoint` | goBILDA Pinpoint (odometry computer) | I2C device |
-| `flywheel` | the flywheel at the back | motor |
-| `feeder` | the feeder at the back | continuous-rotation servo |
-| `intakeMotor` | the front roller | motor |
-| `servoLeft`, `servoRight` | the two corner intake servos | continuous-rotation servo |
-| `limelight` | the Limelight 3A camera | Ethernet device (scan for it, then rename it) |
-| `imu` | the Control Hub's built-in gyro (field-centric drive needs it) | built in, I2C bus 0 |
+| Name | Part | Type | Where (the configuration that worked) |
+|---|---|---|---|
+| `frontLeft`, `frontRight`, `backLeft`, `backRight` | the four wheel motors | goBILDA 5202 motor | Control Hub motor ports 0, 1, 2, 3 |
+| `pinpoint` | goBILDA Pinpoint (odometry computer) | goBILDA Pinpoint | Control Hub I2C **bus 3** |
+| `imu` | the Control Hub's built-in gyro (field-centric drive needs it) | REV internal IMU (BHI260AP) | Control Hub I2C bus 0 |
+| `servoLeft`, `servoRight` | the two corner intake servos | continuous-rotation servo | Control Hub servo ports 0, 1 |
+| `intakeMotor` | the front roller | goBILDA 5202 motor | Expansion Hub motor port 0 |
+| `flywheel` | the flywheel at the back | goBILDA 5202 motor | Expansion Hub motor port 1 |
+| `feeder` | the feeder at the back | continuous-rotation servo | Expansion Hub servo port 0 |
+| `limelight` | the Limelight 3A camera | Ethernet device (scan for it, then rename it) | Control Hub **blue** USB 3 port |
 
-These names are in `HardwareNames.java`. A **continuous-rotation servo** spins like a motor instead of turning to an angle. Save the configuration and make it active.
+A copy of that configuration is `robot-config/Competition.xml`. These names are in `HardwareNames.java`. A **continuous-rotation servo** spins like a motor instead of turning to an angle. Save the configuration and make it active.
 **You should see:** the configuration name on the Driver Station main screen.
 **If not:** a name wrong by one letter or one capital is the usual reason.
 

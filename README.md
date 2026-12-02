@@ -4,7 +4,8 @@ Robot code for our goBILDA StarterBot (converted to mecanum wheels) in the FIRST
 It uses the FTC SDK, Pedro Pathing with a goBILDA Pinpoint for odometry, and a Limelight 3A camera.
 The intake is at the front. The shooter (a flywheel and a feeder servo) and the camera face the back.
 
-**New here? Read [`docs/START_HERE.md`](docs/START_HERE.md) first.** Test day tick list: [`docs/TEST_DAY.md`](docs/TEST_DAY.md).
+**New here? Read [`docs/START_HERE.md`](docs/START_HERE.md) first.** Test day tick list: [`docs/TEST_DAY.md`](docs/TEST_DAY.md) (section 4: the order to test the autos).
+The autonomous routes and their pictures: [`docs/AUTOS.md`](docs/AUTOS.md) and [`docs/autos/index.html`](docs/autos/index.html).
 
 ## OpModes on the Driver Station
 
@@ -18,6 +19,7 @@ The intake is at the front. The shooter (a flywheel and a feeder servo) and the 
 | Limelight Diagnostic, Shooter Tuner | AutoShoot | Check the camera; build the shot table. |
 | PedroPathingAuto_Forward, _Strafe | Autonomous | Pedro path tests. They stop if a leg takes over 6 s or the robot gets 60 in from its start. |
 | Kinetic Device Tester | Kinetic | Used only by the Kinetic laptop app. |
+| Kinetic Competition Mode | Kinetic | Turns the Kinetic laptop link off (or on) for an event: PLAY switches it. |
 
 The Pedro tuners are a web page, not a list item: `http://192.168.43.1:10158` on the robot's Wi-Fi.
 

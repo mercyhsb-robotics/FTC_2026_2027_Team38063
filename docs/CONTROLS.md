@@ -146,3 +146,4 @@ No other buttons. The robot does not drive.
 - "Pinpoint Live" and "Pedro Pose Live" (group "1 Start here"): the motors stay off; you push the robot by hand.
 - "PedroPathingAuto_Forward" and "PedroPathingAuto_Strafe" (Autonomous): path tests, no buttons.
 - "Kinetic Device Tester" (group "Kinetic"): only for the Kinetic laptop app.
+- "Kinetic Competition Mode" (group "Kinetic"): INIT shows whether the Kinetic laptop link is off for competition; PLAY switches it.

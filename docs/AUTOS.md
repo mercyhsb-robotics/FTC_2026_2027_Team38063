@@ -104,8 +104,8 @@ The picker's screen says, in words, where to put the robot. Follow it with a tap
 Examples of the words:
 
 ```
-Front on the audience wall. Right edge 51.4 in from the red wall. Facing the audience wall.
-Front-left corner on the audience wall, 35.8 in from the red wall. Turned 40 degrees clockwise (seen from above, as in the diagram) from facing the audience wall.
+Front on the audience wall. Right edge 49.0 in from the red wall. Facing the audience wall.
+Front-left corner on the audience wall, 49.7 in from the red wall. Turned 20 degrees clockwise (seen from above, as in the diagram) from facing the audience wall.
 ```
 
 The gallery shows the same words for every route ("Place the robot, RED" and "Place the robot, BLUE").
@@ -165,7 +165,7 @@ For the route and alliance you chose, the screen shows:
 During the run the screen shows the step, what the robot is doing, the POLLEN it holds and the time left.
 The runner's tolerances and time-outs are `AutoPlanning.Run`. The slow FLOWER approach speed is `Auto.FLOWER_APPROACH_SPEED_FRACTION`.
 
-**Not yet checked on the robot (2026-12-02).** Run the Safe routes of START_HERE step 60 first, then check these in order:
+**Not yet checked on the robot (2026-12-02).** The order to test every route, safest first, is section 4 of [`TEST_DAY.md`](TEST_DAY.md). While doing it, check these:
 
 1. A plain DRIVE route (`wall_shoot_park` or `self_anchor_shoot_park`): does each leg end where the picture says, and does the turn on the spot at the start of a leg look right?
    A leg that stops short counts as arrived after `AutoPlanning.Run.ARRIVE_LOOSE_STILL_SEC`.
@@ -318,7 +318,7 @@ with the robot **pushed against the wall exactly**. That is about 37 thousand st
 
 **The placement margin.** A person never sets the robot down exactly. `StartRobustness` moves the start 1 in along the wall and 3 degrees of heading in every combination,
 pushes the robot back against the wall, and runs the checker on each. An ERROR that appears only because of the move means the start is too close to the edge of what is legal.
-`StartRobustnessTest` runs it on every route; today only `red_c1` fails it (its start is already through the wall).
+`StartRobustnessTest` runs it on every route; today no route fails it.
 
 **The best start for a route.** `StartPoseSearch.bestStart(template, standardStarts)` takes a route with its start left open (`RouteTemplate`), tries every legal start that keeps the margin,
 and returns the fastest whose route passes the full check. It also says how much it saves against the standard start (B1 or C1, front on the audience wall).
@@ -328,22 +328,22 @@ Among equally fast starts it prefers the easier one to place (straight at a wall
 
 | Route | Standard start | Best start (with the margin) | Saves |
 |---|---|---|---|
-| Shoot 4, left corridor, park | C1 front on the wall | turned 40 degrees, a front corner on the audience wall 35.8 in from the red wall | about 0.6 s |
-| Shoot 4, take 3 GARDEN POLLEN, step off | C1 | turned 35 degrees, 36.9 in from the red wall | about 0.5 s |
-| Shoot 4, take 3 from the red-wall FLOWER, park | C1 | the first start above | about 0.6 s |
-| Partner tips first: wait, shoot 4 at the rear cell, park | straight on the rear wall: **fails the margin** | turned 35 degrees, a corner on the rear wall 37.9 in from the red wall (`partner_rear_shoot_park` starts here) | about 0.6 s |
-| Partner tips first, then 3 from the rear FLOWER | fails the margin | the same kind of start | about 0.2 s |
-| Leave and park only | B1 | a back corner on the red wall above the LOADING ZONE, turned 25 degrees | about 1.7 s |
+| Shoot 4, left corridor, park | C1 front on the wall | turned 40 degrees, a front corner on the audience wall 30.9 in from the red wall | about 0.8 s |
+| Shoot 4, take 3 GARDEN POLLEN, step off | C1 | the first start above | about 0.6 s |
+| Shoot 4, take 3 from the red-wall FLOWER, park | C1 | the first start above | about 0.8 s |
+| Partner tips first: wait, shoot 4 at the rear cell, park | straight on the rear wall: **fails the margin** | turned 40 degrees, a front corner on the rear wall 34.2 in from the red wall (`partner_rear_shoot_park` uses the same kind: 35 degrees, 38.3 in) | about 0.7 s |
+| Partner tips first, then 3 from the rear FLOWER | fails the margin | turned 35 degrees, a front corner on the rear wall 38.5 in from the red wall | about 0.2 s |
+| Leave and park only | B1 | in the corner above the LOADING ZONE: a back corner on the red wall, a front corner on the rear wall, turned 40 degrees | about 1.7 s |
 
 What this says:
 
 * **Start in a shooting pose** (front on the audience wall, in line with the HIVE, x = 58): the ball leaves 39.0 in from the aim point, inside the 30 to 43 in band, so the pre-loads are fired with no drive.
-  Turning about 40 degrees with the back toward the cell saves about 0.6 s for every route that goes up the left side, and is still a shooting pose.
+  Turning about 40 degrees with the back toward the cell saves about 0.8 s for every route that goes up the left side, and is still a shooting pose.
 * **The rear-wall equivalent**: the gap between the rear-wall FLOWER and the center line is only about 20 in wide, and a 17.80 in robot plus the margin does not fit straight. The turned start does.
 * **Start beside the first pick-up**: the robot already holds 4, so the first action cannot be a pick-up. It only helps if the start is also a shooting pose.
 * **Start next to the LOADING ZONE**: saves about 1.7 s for a route that only leaves and parks.
 
-Only `partner_rear_shoot_park` uses one of these starts so far. Each is a plain `start(x, y, heading)` call.
+Only `partner_rear_shoot_park` (turned 35 degrees) and `self_garden_topup_park` (turned 20 degrees) use turned starts so far. Each is a plain `start(x, y, heading)` call.
 
 **The placement words** come from `StartPlacement.placementText(route)` (see "Place the robot" in Part 1). A test follows the words for every straight start and checks they give the start back.
 
@@ -461,7 +461,7 @@ NECTAR x 5  +  POLLEN x 3  >=  8 x 3 = 24
 
 `ConstantsCheck` refuses settings that do not reproduce this table, and `TipModelTest` pins it. Weigh your own balls ("Measure later" in START_HERE).
 
-* **The first tip needs 3 POLLEN.** The UP cell starts with 3 NECTAR, so a volley of 4 pre-loads tips it with **1 spare**.
+* **The first tip: 3 POLLEN can do it, 4 make it sure.** The UP cell starts with 3 NECTAR, so the plan is a volley of all 4 pre-loads: 3 to tip it plus **1 POLLEN to spare** (see "Plan one more" below).
   The spare is **probably spent**: the feeder stops only after the camera sees the cell move, about 0.85 s after the tipping POLLEN lands, and the next POLLEN leaves 1.0 s after the last.
 * **Every later tip needs 8 POLLEN.** The cell that comes up is empty. That is two volleys of 4, with a pick-up in between (the robot holds at most 4).
   A second volley at the SAME side does nothing: that cell has just tipped DOWN.
@@ -487,7 +487,7 @@ NECTAR x 5  +  POLLEN x 3  >=  8 x 3 = 24
 
 | Assumption | Builder | What it means |
 |---|---|---|
-| **We tip first** (`FirstTip.SELF`, the default) | nothing | The 3rd of our 4 pre-loads, with the 3 NECTAR, is the first tip. The 4th is the spare. In `SelfTipRoutes.java`. |
+| **We tip first** (`FirstTip.SELF`, the default) | nothing | Our 4 pre-loads, with the 3 NECTAR, are the first tip: 3 can tip it, the 4th makes it sure. In `SelfTipRoutes.java`. |
 | **The partner tips first** (`FirstTip.PARTNER`) | `.partnerTipsFirst()` | The HIVE tips by itself at `Auto.PARTNER_FIRST_TIP_DONE_SEC` (12 s, a guess: agree it with the partner) and the OTHER cell comes up, empty. In `PartnerTipRoutes.java`. |
 
 For red the UP cell at the start is on the audience side, so a partner tip brings the REAR cell up. A partner route is best started in the rear half, near that cell.
