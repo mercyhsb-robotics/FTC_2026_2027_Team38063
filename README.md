@@ -53,7 +53,7 @@ TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
 TeamCode/src/main/java/com/kinetic/   Kinetic dashboard library (copied in: do not edit)
 TeamCode/src/test/                    unit tests
 docs/           guides; docs/autos/ = route pictures (generated: do not edit); docs/limelight/ = camera pipeline backup
-robot-config/   an old saved Driver Station configuration (no imu; Limelight not yet named limelight): use the name table in START_HERE
+robot-config/   the robot configuration that worked on the robot (with imu and limelight); the name table is in START_HERE
 tools/          scripts that draw the route pictures and search start poses
 doc/legal/      FTC SDK licence notices
 ```
