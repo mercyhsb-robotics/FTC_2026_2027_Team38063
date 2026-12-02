@@ -62,17 +62,20 @@ public class RouteCatalogTest {
         for (String id : new String[] {"red_b1", "red_c1", "red_leave_park", "wall_shoot_park", "garden_cycle"}) {
             assertTrue(id, seen.contains(id));
         }
-        assertEquals("the five routes of the catalog itself plus whatever the two family files hold",
-                5 + SelfTipRoutes.routes().size() + PartnerTipRoutes.routes().size(), RouteCatalog.all().size());
+        assertEquals("the five routes of the catalog itself plus whatever the two family files and the TEST file hold",
+                5 + SelfTipRoutes.routes().size() + PartnerTipRoutes.routes().size() + TestRoutes.routes().size(), RouteCatalog.all().size());
     }
 
     @Test
-    public void theCatalogIsItsOwnRoutesThenTheSelfFamilyThenThePartnerFamily() {
+    public void theCatalogIsItsOwnRoutesThenTheSelfFamilyThenThePartnerFamilyThenTheTests() {
         List<String> expected = new ArrayList<String>(Arrays.asList(OWN_ROUTES));
         for (AutoRoute r : SelfTipRoutes.routes()) {
             expected.add(r.id());
         }
         for (AutoRoute r : PartnerTipRoutes.routes()) {
+            expected.add(r.id());
+        }
+        for (AutoRoute r : TestRoutes.routes()) {
             expected.add(r.id());
         }
         List<String> actual = new ArrayList<String>();

@@ -7,7 +7,8 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 
 /**
  * The wiggle of a FLOWER pick-up, one loop at a time: call {@link #update}, drive to the {@link Command#hold} pose.
- * Cycle ({@code press.cycles} times): TURN_IN, HOLD_PUSH, TURN_BACK, HOLD_RELEASE. Then RETREAT, also when full (G407) or a turn times out.
+ * Cycle ({@code press.cycles} times): TURN_IN, HOLD_PUSH, TURN_BACK, HOLD_RELEASE (a slide push uses the same phases).
+ * Then RETREAT, also when full (G407) or a push times out.
  */
 public final class FlowerWiggleSequence {
     /** Where in the cycle the robot is. */
@@ -43,6 +44,7 @@ public final class FlowerWiggleSequence {
     private final FlowerPress press;
     private final int pollenHeldAtStart;
     private final double toleranceRad;
+    private final double toleranceIn;
     private Phase phase = Phase.TURN_IN;
     private double phaseStartSec;
     private int cyclesDone;
@@ -57,6 +59,7 @@ public final class FlowerWiggleSequence {
         this.press = press;
         this.pollenHeldAtStart = pollenHeldAtStart;
         this.toleranceRad = Math.toRadians(BioBuzzConstants.Auto.FLOWER_WIGGLE_HEADING_TOLERANCE_DEG);
+        this.toleranceIn = BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN;
         this.phaseStartSec = startSec;
     }
 
@@ -78,7 +81,7 @@ public final class FlowerWiggleSequence {
     }
 
     /**
-     * Safety: true if a turn never reached its heading within {@code Auto.FLOWER_WIGGLE_TURN_TIMEOUT_SEC} (robot blocked?): fail closed.
+     * Safety: true if a push never reached its pose within {@code Auto.FLOWER_WIGGLE_TURN_TIMEOUT_SEC} (robot blocked?): fail closed.
      * The robot turns back, retreats and skips the rest of this pick-up.
      */
     public boolean failed() {
@@ -95,17 +98,29 @@ public final class FlowerWiggleSequence {
         return pollenHeldAtStart + pollenTaken() >= GameRules.POLLEN_CAPACITY;
     }
 
+    /** As {@link #update(double, Pose2)} with only the heading: for a turning push. A slide needs the position, so it throws. */
+    public Command update(double nowSec, double headingRad) {
+        if (press.slides()) {
+            throw new IllegalStateException("a slide push needs the robot position: call update(nowSec, pose)");
+        }
+        return update(nowSec, null, headingRad);
+    }
+
     /**
      * Advances the sequence and says what to do. Call it every loop.
      *
-     * @param nowSec     clock in s (any origin, must run forward)
-     * @param headingRad robot heading in radians
+     * @param nowSec clock in s (any origin, must run forward)
+     * @param pose   robot pose (in, rad)
      */
-    public Command update(double nowSec, double headingRad) {
+    public Command update(double nowSec, Pose2 pose) {
+        return update(nowSec, pose, pose.heading);
+    }
+
+    private Command update(double nowSec, Pose2 pose, double headingRad) {
         double waited = nowSec - phaseStartSec;
         switch (phase) {
             case TURN_IN:
-                if (arrived(headingRad, press.pushed.heading)) {
+                if (arrived(pose, headingRad, press.pushed)) {
                     enter(Phase.HOLD_PUSH, nowSec);
                 } else if (waited >= BioBuzzConstants.Auto.FLOWER_WIGGLE_TURN_TIMEOUT_SEC) {
                     failed = true;
@@ -118,7 +133,7 @@ public final class FlowerWiggleSequence {
                 }
                 break;
             case TURN_BACK:
-                if (arrived(headingRad, press.start.heading)) {
+                if (arrived(pose, headingRad, press.start)) {
                     if (failed) {
                         enter(Phase.RETREAT, nowSec);
                     } else {
@@ -150,8 +165,10 @@ public final class FlowerWiggleSequence {
         phaseStartSec = nowSec;
     }
 
-    private boolean arrived(double headingRad, double targetRad) {
-        return Math.abs(Angles.error(headingRad, targetRad)) <= toleranceRad;
+    /** True if the heading is within tolerance of the target and, for a slide, the position too. */
+    private boolean arrived(Pose2 pose, double headingRad, Pose2 target) {
+        boolean heading = Math.abs(Angles.error(headingRad, target.heading)) <= toleranceRad;
+        return heading && (!press.slides() || Math.hypot(pose.x - target.x, pose.y - target.y) <= toleranceIn);
     }
 
     /** The command for the current phase. */

@@ -184,7 +184,7 @@
 <polygon class="arrowhead" points="262.9,646.12 254.32,653.29 252.02,643.56" fill="#c62828"/>
 </g>
 <g class="drive-leg" data-step="6" data-mode="REVERSE_TANGENT">
-<title>step 6: DRIVE corridor reverse tangent to 30.0, 84.0 (t = 11.6 to 13.9 s) - Backwards (the shooter end first) up the left corridor, 13 in clear of the HIVE keep-out and of the spill zone of the cell that tipped.</title>
+<title>step 6: DRIVE corridor reverse tangent to 30.0, 84.0 (t = 11.6 to 13.9 s) - Backwards (the shooter end first) up the left corridor, the robot&apos;s right edge 4.0 in clear of the HIVE keep-out and of the spill zone of the cell that tipped.</title>
 <path class="leg" d="M 262.9 646.12 L 262.9 327.8" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <polygon class="arrowhead" points="262.9,486.96 267.9,496.96 257.9,496.96" fill="#c62828"/>
 <polygon class="arrowhead" points="262.9,327.8 267.9,337.8 257.9,337.8" fill="#c62828"/>
@@ -211,7 +211,7 @@
 <polygon class="arrowhead" points="391.35,709.2 386.35,699.2 396.35,699.2" fill="#c62828"/>
 </g>
 <g class="shoot-pose" data-step="2" data-nominal="false">
-<title>step 2: SHOOT 4 at UP cell from (57.9, 9.1, -90 deg) (t = 0.0 to 5.5 s) - The first tip. The UP cell holds 3 NECTAR, so the 3rd POLLEN tips the HIVE (+20) and the 4th is the spare: 3 NECTAR + 3 POLLEN do not always tip. The camera stops the feeder only about 0.85 s after the tip, so the 4th is probably launched too and spent: that is the WARN on this step, and it is fine, it is only the spare. The robot fires from where it was put, with no drive first. Real teams land only about 6 shots in 10, so plan on this volley tipping the HIVE less than half of the time (the top-up routes are for that).</title>
+<title>step 2: SHOOT 4 at UP cell from (57.9, 9.1, -90 deg) (t = 0.0 to 5.5 s) - The first tip. The UP cell holds 3 NECTAR, so 3 POLLEN can tip the HIVE (+20) and 4 make it reliable (3 tip only if the NECTAR sit right). If the 3rd already tips it, the camera stops the feeder only about 0.85 s later, so the 4th is probably launched too and spent: that is the WARN on this step, and it is fine. The robot fires from where it was put, with no drive first. Real teams land only about 6 shots in 10, so plan on this volley tipping the HIVE less than half of the time (the top-up routes are for that).</title>
 <polygon class="outline" points="432.25,714.2 432.25,632.32 350.45,632.32 350.45,714.2" fill="#c62828" fill-opacity="0.1" stroke="#c62828" stroke-width="1.8" stroke-linejoin="round"/>
 <polygon class="chassis" points="432.25,701.98 432.25,632.32 350.45,632.32 350.45,701.98" fill="#c62828" fill-opacity="0.2" stroke="#c62828" stroke-width="0.8" stroke-linejoin="round"/>
 <line class="front-edge" x1="432.25" y1="714.2" x2="350.45" y2="714.2" stroke="#2e7d32" stroke-width="4.5"/>
@@ -262,7 +262,7 @@
 <text x="391.35" y="675.96" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">1</text>
 </g>
 <g class="badge" data-step="2" data-kind="SHOOT">
-<title>step 2: SHOOT 4 at UP cell from (57.9, 9.1, -90 deg) (t = 0.0 to 5.5 s) - The first tip. The UP cell holds 3 NECTAR, so the 3rd POLLEN tips the HIVE (+20) and the 4th is the spare: 3 NECTAR + 3 POLLEN do not always tip. The camera stops the feeder only about 0.85 s after the tip, so the 4th is probably launched too and spent: that is the WARN on this step, and it is fine, it is only the spare. The robot fires from where it was put, with no drive first. Real teams land only about 6 shots in 10, so plan on this volley tipping the HIVE less than half of the time (the top-up routes are for that).</title>
+<title>step 2: SHOOT 4 at UP cell from (57.9, 9.1, -90 deg) (t = 0.0 to 5.5 s) - The first tip. The UP cell holds 3 NECTAR, so 3 POLLEN can tip the HIVE (+20) and 4 make it reliable (3 tip only if the NECTAR sit right). If the 3rd already tips it, the camera stops the feeder only about 0.85 s later, so the 4th is probably launched too and spent: that is the WARN on this step, and it is fine. The robot fires from where it was put, with no drive first. Real teams land only about 6 shots in 10, so plan on this volley tipping the HIVE less than half of the time (the top-up routes are for that).</title>
 <circle cx="404.79" cy="658.73" r="8.5" fill="#ffffff" stroke="#c62828" stroke-width="2.5"/>
 <text x="404.79" y="662.53" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">2</text>
 </g>
@@ -282,7 +282,7 @@
 <text x="215.75" y="661.1" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">5</text>
 </g>
 <g class="badge" data-step="6" data-kind="DRIVE">
-<title>step 6: DRIVE corridor reverse tangent to 30.0, 84.0 (t = 11.6 to 13.9 s) - Backwards (the shooter end first) up the left corridor, 13 in clear of the HIVE keep-out and of the spill zone of the cell that tipped.</title>
+<title>step 6: DRIVE corridor reverse tangent to 30.0, 84.0 (t = 11.6 to 13.9 s) - Backwards (the shooter end first) up the left corridor, the robot&apos;s right edge 4.0 in clear of the HIVE keep-out and of the spill zone of the cell that tipped.</title>
 <circle cx="262.9" cy="486.96" r="8.5" fill="#ffffff" stroke="#c62828" stroke-width="2.5"/>
 <text x="262.9" y="490.76" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">6</text>
 </g>

@@ -73,8 +73,8 @@ public final class PartnerTipRoutes {
                         + "the audience wall), with its back (the shooter) toward that cell, and WAITS: it never shoots because a time has passed, only after its camera "
                         + "has SEEN that cell come up and stay steady. Then it fires its 4 pre-loads into it (the cell holds no NECTAR, so 4 POLLEN do not tip it: they "
                         + "are 4 of the 8 the second tip needs, which is for TELEOP), drives off the wall and parks in its own LOADING ZONE. LEAVE 3 + PARK 5 are ours; "
-                        + "the partner's 20 is an assumption, not counted. The second tip does NOT fit in AUTO with the shipped numbers (see PartnerTipRoutes): a partner "
-                        + "that tips by about 6 s and wheels that reach the FLOWER are needed first. If the tip never comes the robot gives up waiting at "
+                        + "the partner's 20 is an assumption, not counted. The second tip does NOT fit in AUTO after a tip at 12 s: it needs a partner "
+                        + "that tips by about 6 s (the TEST route " + TestRoutes.SECOND_TIP + " tries it). If the tip never comes the robot gives up waiting at "
                         + seconds(GIVE_UP_SEC) + ", leaves the volley out and still leaves and parks.")
                 .startTile("B6")
                 .start(START_X_IN, START_Y_IN, START_HEADING_DEG)
@@ -110,11 +110,11 @@ public final class PartnerTipRoutes {
     // ---- routes from other starts: drive to a shooting pose at the rear cell, wait for the camera, shoot 4, leave and park ----
 
     /** Y (in) of a robot whose front edge is on the rear wall. */
-    private static final double REAR_WALL_FRONT_ON_Y = FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN;
+    static final double REAR_WALL_FRONT_ON_Y = FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double AXIS_X = FieldGeometry.RED_HIVE_AXIS_X_IN;
     private static final double SIDE_ON_WALL_X = BioBuzzConstants.Robot.LEFT_EXTENT_IN;
     /** Y (in) of the long drive east along the rear side: the front edge stays about 4.2 in below the FLOWER plate. */
-    private static final double ACROSS_Y = 123.0;
+    static final double ACROSS_Y = 123.0;
     /** X (in) of the drive up the left corridor: right edge 8 in short of the HIVE keep-out, left edge 17 in off the wall. */
     private static final double CORRIDOR_X = 26.0;
     /** Y (in) where the drive away from the rear wall ends, before the turn toward the zone. */
@@ -135,7 +135,7 @@ public final class PartnerTipRoutes {
      * Park pose 1: facing +x, 3.3 in off the wall, 8.2 in into the zone.
      * Park pose 2: facing the red wall, 3.4 in off it, 8.2 in into the zone.
      */
-    private static final double[] PARK_1 = {12.0, 108.0, 0.0};
+    static final double[] PARK_1 = {12.0, 108.0, 0.0};
     private static final double[] PARK_2 = {12.5, 106.0, 180.0};
 
     /** The steps of a route after the start; the give-up time is only known after a first build (see {@link #make}). */
@@ -383,7 +383,7 @@ public final class PartnerTipRoutes {
         throw new IllegalStateException("a partner route needs a WAIT_FOR_TIP");
     }
 
-    private static double latestGiveUp(RouteAnalysis a) {
+    static double latestGiveUp(RouteAnalysis a) {
         return a.latestGiveUpSec(waitStep(a));
     }
 
@@ -399,7 +399,7 @@ public final class PartnerTipRoutes {
     }
 
     private static String partnerText(RouteAnalysis a, double giveUp) {
-        return String.format(Locale.ROOT, "THE PARTNER MUST shoot into the audience cell of our HIVE until it tips (the cell holds our 3 staged NECTAR, so 3 POLLEN tip it), "
+        return String.format(Locale.ROOT, "THE PARTNER MUST shoot into the audience cell of our HIVE until it tips (the cell holds our 3 staged NECTAR, so 3 POLLEN can tip it and 4 make it reliable), "
                 + "done by about %.0f s: agree that time with the partner team before the match. A partner that tips as late as %.1f s still works, which is %.1f s of slack "
                 + "over %.0f s. If the tip comes later than that, never comes, or the camera is not working, the robot gives up waiting at %.1f s, skips the volley and still leaves "
                 + "and parks.", a.partnerTipSec(), a.latestPartnerTipSec(), a.partnerTipSlackSec(), a.partnerTipSec(), giveUp);
@@ -414,11 +414,12 @@ public final class PartnerTipRoutes {
     private static String secondTipText() {
         return String.format(Locale.ROOT, "WHY NO SECOND TIP: our own tip needs 8 POLLEN landed in that cell, our 4 and 4 more fetched from the rear FLOWER and shot in a second volley. "
                 + "After a partner that tips at %.0f s that is more than the %.0f s of AUTO in the timing estimate, and real robots land only about 60 percent of their shots, "
-                + "so 8 landed out of 8 shot is unlikely. The safe alternative, which this route takes: bank 4, and take the sure 8 points.",
+                + "so 8 landed out of 8 shot is unlikely. The safe alternative, which this route takes: bank 4, and take the sure 8 points. "
+                + "The TEST route " + TestRoutes.SECOND_TIP + " tries the second tip with a partner that tips by " + seconds(TestRoutes.SECOND_TIP_PARTNER_SEC) + ".",
                 BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC, GameRules.AUTO_DURATION_SEC);
     }
 
-    private static String waitNote(double giveUp) {
+    static String waitNote(double giveUp) {
         return "Waits for the CAMERA to see the rear cell up and steady (0.5 s), never for a time. " + seconds(giveUp) + " on the route clock is the give-up time, the latest the rest "
                 + "of the route allows rounded down to a tenth: a partner that tips later gets no volley from us, the robot skips it and goes on to LEAVE and PARK.";
     }
@@ -431,23 +432,23 @@ public final class PartnerTipRoutes {
         return "Straight away from the rear wall toward the open floor, keeping the heading, so the robot does not turn next to the FLOWER.";
     }
 
-    private static String zoneNote() {
+    static String zoneNote() {
         return "Across the open floor above the HIVE keep-out while turning to face the zone, into the own LOADING ZONE.";
     }
 
     /** The park note: how far the pose reaches into the zone and how far off the wall it stands (LEAVE needs 1.5 in, QA21). */
-    private static String parkNote(double[] park) {
+    static String parkNote(double[] park) {
         Rect bounds = Footprint.of(Pose2.ofDegrees(park[0], park[1], park[2])).bounds();
         return String.format(Locale.ROOT, "Overlaps the LOADING ZONE by %.1f in (the zone is %.1f in deep), standing %.1f in off the wall so the LEAVE is kept too (QA21).",
                 FieldGeometry.RED_LOADING_ZONE_X_MAX_IN - bounds.minX,
                 FieldGeometry.RED_LOADING_ZONE_X_MAX_IN - FieldGeometry.RED_LOADING_ZONE_X_MIN_IN, bounds.minX);
     }
 
-    private static String seconds(double v) {
+    static String seconds(double v) {
         return String.format(Locale.ROOT, "%.1f s", v);
     }
 
-    private static String oneDecimal(double v) {
+    static String oneDecimal(double v) {
         return String.format(Locale.ROOT, "%.1f", v);
     }
 
@@ -456,7 +457,7 @@ public final class PartnerTipRoutes {
     }
 
     /** Distance in inches (one decimal) from the ball exit of a robot at this pose to the aim point of the RED REAR cell. */
-    private static String standoffText(double x, double y, double headingDeg) {
+    static String standoffText(double x, double y, double headingDeg) {
         CellSpec rear = redField().cell(Side.REAR);
         return oneDecimal(RouteShotGeometry.standoff(Pose2.ofDegrees(x, y, headingDeg), rear));
     }

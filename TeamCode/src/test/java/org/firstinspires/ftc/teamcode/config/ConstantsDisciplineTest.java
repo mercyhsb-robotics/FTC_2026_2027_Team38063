@@ -135,7 +135,7 @@ public class ConstantsDisciplineTest {
 
     /** Files of logic/routes that are DATA (poses, headings, counts an author types in); the rest of that package is scanned. */
     private static final Set<String> ROUTE_DATA_FILES = new HashSet<String>(Arrays.asList(
-            "RouteCatalog.java", "SelfTipRoutes.java", "PartnerTipRoutes.java", "StartShortcuts.java"));
+            "RouteCatalog.java", "SelfTipRoutes.java", "PartnerTipRoutes.java", "TestRoutes.java", "StartShortcuts.java"));
 
     /**
      * Files that decide or command hardware, so no tunable number may appear: logic/, hardware/ and subsystems/ with all their

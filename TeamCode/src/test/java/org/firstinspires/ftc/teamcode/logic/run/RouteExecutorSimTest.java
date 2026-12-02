@@ -159,19 +159,20 @@ public class RouteExecutorSimTest {
     public void thePartnerRoutesShootOnlyAfterTheCameraHasSeenTheCellUpForTheSettleTime() {
         assertFalse(partnerRoutes().isEmpty());
         for (AutoRoute r : partnerRoutes()) {
-            // The latest tip the plan promises still works; 4 s and 12 s are well inside it.
-            for (double tipAt : new double[] {4.0, 12.0}) {
+            // The latest tip the plan promises still works; 4 s and 12 s (or the route's own assumed time, if earlier: a TEST route) are inside it.
+            int planned = r.analyze().pollenShot();
+            for (double tipAt : new double[] {4.0, Math.min(12.0, r.partnerTipSec())}) {
                 RouteWorld w = worldFor(r);
                 w.partnerTipAt = tipAt;
                 w.runUntilFinished(LIMIT + 1.0);
                 String what = name(r) + ", tip at " + tipAt;
                 assertSafeRun(what, w);
-                assertEquals(what + ": the four POLLEN were fired", 4, w.shotTimes.size());
+                assertEquals(what + ": the planned POLLEN were fired", planned, w.shotTimes.size());
                 for (double shot : w.shotTimes) {
                     assertTrue(what + ": a POLLEN left at " + shot + " s, before the camera could have seen the cell UP for " + SETTLE + " s after " + tipAt,
                             shot >= tipAt + SETTLE);
                 }
-                assertEquals(what + ": every ball into the cell that came up", 4, w.shotsIntoUpCell);
+                assertEquals(what + ": every ball into the cell that came up", planned, w.shotsIntoUpCell);
                 assertFalse(what, w.executor.tipNeverConfirmed());
                 assertTrue(what + ": it parked in the zone and kept its LEAVE", w.executor.failures().isEmpty());
                 assertParkedInTheZone(what, w);
@@ -242,7 +243,9 @@ public class RouteExecutorSimTest {
                 for (double shot : w.shotTimes) {
                     assertTrue(what + ": a ball at " + shot, shot >= tipAt + SETTLE);
                 }
-                assertTrue(what + ": " + w.shotTimes.size() + " balls", w.shotTimes.size() == 0 || w.shotTimes.size() == 4);
+                // whole volleys of 4 only, never more than the plan fires
+                int planned = r.analyze().pollenShot();
+                assertTrue(what + ": " + w.shotTimes.size() + " balls", w.shotTimes.size() % 4 == 0 && w.shotTimes.size() <= planned);
                 assertParkedInTheZone(what, w);
             }
         }
@@ -465,7 +468,7 @@ public class RouteExecutorSimTest {
         w.runUntilFinished(LIMIT + 1.0);
         assertTrue("finished", w.executor.finished());
         assertEquals("no POLLEN were taken: the first turn never got there", 0, w.takenFromFlowers);
-        assertTrue("the failure is recorded: " + w.executor.failures(), w.executor.failures().toString().contains("never reached its heading"));
+        assertTrue("the failure is recorded: " + w.executor.failures(), w.executor.failures().toString().contains("never reached its pose"));
         assertTrue("it backed out and the route went on", w.phases.contains(RouteExecutor.Phase.FLOWER_RETREAT));
         assertEquals(4 - w.shotsFired, w.executor.pollenHeld());
     }

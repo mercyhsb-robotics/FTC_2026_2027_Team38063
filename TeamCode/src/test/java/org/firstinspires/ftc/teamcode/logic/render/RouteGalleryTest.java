@@ -34,6 +34,7 @@ import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.Side;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.FirstTip;
+import org.firstinspires.ftc.teamcode.logic.routes.FlowerWiggle;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteValidator;
@@ -651,14 +652,19 @@ public class RouteGalleryTest {
     }
 
     @Test
-    public void withTheShippedWheelsThePageSaysTheyFallShortAndByHowMuch() throws Exception {
-        // the shipped robot (ball outboard): no wheel length reaches the ball once the chassis keeps clear of the plate
-        String html = RouteGallery.indexHtml(Collections.singletonList(flowerRoute()));
+    public void withTheBallInboardThePageSaysTheWheelsFallShortAndByHowMuch() throws Exception {
+        // the shipped wheels with the ball INBOARD (a turn): they fall short once the chassis keeps clear of the plate
+        TimingModel inboard = new TimingModel().withFlowerSpec(FlowerWiggle.Spec.fromConstants().withBallInboard(true));
+        String html = RouteGallery.indexHtml(Collections.singletonList(flowerRoute()), inboard);
         assertTrue(html, html.contains("THE WHEEL CANNOT REACH"));
-        assertTrue(html, html.contains("no length of wheel would help"));
+        assertTrue(html, html.contains("in more than they do"));
         assertTrue(html, html.contains("status-error"));
         assertTrue("the text of the step is still there, so the page is not empty", html.contains("FLOWER pick-up: 3 POLLEN in about "));
-        assertEquals(html, RouteGallery.indexHtml(Collections.singletonList(flowerRoute()), new TimingModel()));
+        // the shipped robot (ball outboard) slides the wheel into the POLLEN and reaches
+        String shipped = RouteGallery.indexHtml(Collections.singletonList(flowerRoute()));
+        assertFalse(shipped, shipped.contains("THE WHEEL CANNOT REACH"));
+        assertTrue(shipped, shipped.contains("in sideways toward the POLLEN and back"));
+        assertEquals(shipped, RouteGallery.indexHtml(Collections.singletonList(flowerRoute()), new TimingModel()));
     }
 
     // ---- the committed copy ------------------------------------------------------------------------

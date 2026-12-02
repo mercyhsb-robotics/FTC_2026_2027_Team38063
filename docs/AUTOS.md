@@ -34,12 +34,13 @@ Each route's picture says its family (`first tip: SELF` or `PARTNER`).
 ## The routes
 
 The number is the route's place in the picker's list. The **tier** is the first word of its title:
-**Safe** (easy to set up), **Standard** (one extra job or a harder start), **Aggressive** (more risk or more time), **Advanced** (for experts).
-Routes 1 to 5 have no tier. Routes 1 to 3 are the team's first hand-written autos, kept as examples of starts the picker refuses (their start is through the wall).
+**Safe** (easy to set up), **Standard** (one extra job or a harder start), **Aggressive** (more risk or more time), **Advanced** (for experts),
+**TEST** (for practice on a real field, not a match plan; `TestRoutes.java`).
+Routes 1 to 5 have no tier. Routes 1 to 3 are the team's first hand-written autos; the picker refuses 1 and 2 (see "Notes on the first routes").
 
 | # | Route (`id`) | Tier | Family | Starts in | What it does |
 |---|---|---|---|---|---|
-| 1 | `red_b1` | - | we tip first | B1 | Shoot 4 for a fixed time, then along the side wall to the LOADING ZONE. |
+| 1 | `red_b1` | - | we tip first | B1 | Shoot 4 for a fixed time, then along the side wall to the LOADING ZONE (do not run). |
 | 2 | `red_c1` | - | we tip first | C1 | Shoot 4 for a fixed time, then through the HIVE to the LOADING ZONE (do not run). |
 | 3 | `red_leave_park` | - | (shoots nothing) | A3 | Leave the wall and park. |
 | 4 | `wall_shoot_park` | - | we tip first | C1 | Shoot 4 from the start wall, side corridor to the LOADING ZONE, park. |
@@ -62,6 +63,8 @@ Routes 1 to 5 have no tier. Routes 1 to 3 are the team's first hand-written auto
 | 21 | `partner_standard_c1_corridor` | Standard | partner tips first | C1 | Start in line with the HIVE, slide over, up the side corridor, wait, shoot 4, park. |
 | 22 | `partner_standard_b1_back_first` | Standard | partner tips first | B1 | Start at the usual spot but turned round, straight up the side corridor, wait, shoot 4, park. |
 | 23 | `partner_aggressive_rear_edge` | Aggressive | partner tips first | B6 | Start as near the cell as allowed, shoot from beside its axis, park by the shortest way. |
+| 24 | `test_flower_pickup` | TEST | we tip first | C1 | Shoot 4 (first tip), take the 4 POLLEN of the red-wall FLOWER, park. |
+| 25 | `test_second_tip` | TEST | partner tips first (by 6 s) | B6 | Wait for the tip, shoot 4, take 4 at the rear FLOWER, shoot 4 more (the second tip), park. |
 
 **Points.** Our robot earns LEAVE 3, PARK 5, and 20 for a HIVE tip that **our** volley makes. A tip by the partner is the alliance's and is never counted in our points.
 The gallery shows each route's time, its points if every POLLEN lands, and its **expected points** (with 6 of 10 shots landing).
@@ -389,10 +392,11 @@ So **ONE wheel does it with a small wiggle**:
 
 1. **Approach.** The robot faces the wall and drives **straight in, slowly** (30 % speed, 6 in), standing off center so one flat wheel ends up **beside** the ball:
    3.8 in from the ball's middle along the wall (`Auto.FLOWER_WHEEL_START_OFFSET_IN`). `Auto.FLOWER_WHEEL_BALL_INBOARD` says on which side:
-   true = the ball between the wheel and the robot's center line (the picture below); false = outboard (the robot: it works best on the field).
-2. **Push.** It **turns on the spot** toward the ball. The wheel is about 9.9 in from the pose point, so a few degrees swing it into the ball,
-   until the wheel's middle is 1.8 in from the ball's middle (`Auto.FLOWER_WHEEL_PRESS_OFFSET_IN`). It holds 0.25 s with the wheel spinning (`FLOWER_WIGGLE_PUSH_HOLD_SEC`).
-3. **Release.** It turns **back the same angle, never past straight**, and holds 0.4 s so the next POLLEN can drop (`FLOWER_WIGGLE_RELEASE_HOLD_SEC`).
+   false = the ball OUTBOARD of the wheel (the robot: it works best on the field); true = the ball between the wheel and the robot's center line.
+2. **Push.** Ball OUTBOARD: the robot **slides sideways** along the wall, still facing it, until the wheel's middle is 1.8 in from the ball's middle
+   (`Auto.FLOWER_WHEEL_PRESS_OFFSET_IN`); with the measured robot that is a 3.1 in slide. A turn cannot do it: turning the wheel outward also swings it away from the wall.
+   Ball INBOARD: it **turns on the spot** toward the ball (the picture below). Either way it holds 0.25 s with the wheel spinning (`FLOWER_WIGGLE_PUSH_HOLD_SEC`).
+3. **Release.** It slides or turns **back to the start, never past it**, and holds 0.4 s so the next POLLEN can drop (`FLOWER_WIGGLE_RELEASE_HOLD_SEC`).
 4. **Repeat** once per POLLEN (`FLOWER_WIGGLE_CYCLES_PER_POLLEN`, at most `FLOWER_WIGGLE_MAX_CYCLES`), then **back straight out** 6 in.
 
 Top view (wall at the bottom, robot facing it, wheels that stick out 4 in, ball inboard). `(L)` is the left flat wheel's middle, `( o )` the bottom POLLEN. Not to scale:
@@ -411,23 +415,26 @@ Top view (wall at the bottom, robot facing it, wheels that stick out 4 in, ball 
 
 You write only `intakeFlower(2.634, 47.281, 4)` (the FLOWER's center and the count). The rest is derived from the settings:
 
-* **The turn angle.** The wheel moves on a circle about the pose point (radius `hypot(7.74, 6.142)` = 9.88 in). The turn is where that circle first reaches the press offset from the ball:
+* **The slide (ball outboard).** The robot stands where the chassis front is 0.5 in off the plate (a straight press-in), and slides until the wheel is 1.8 in
+  from the ball: no turn, so no corner swings toward the plate. The checker sweeps the slide like any leg.
+* **The turn angle (ball inboard).** The wheel moves on a circle about the pose point (radius `hypot(7.74, 6.142)` = 9.88 in). The turn is where that circle first reaches the press offset from the ball:
   two circles meeting, solved exactly (`FlowerWiggle`). Never more than `Auto.FLOWER_WIGGLE_MAX_TURN_DEG` (20 degrees).
 * **The standoff.** When the robot turns, the body corner nearest the plate swings toward it. So the robot stands farther out than a straight press needs:
   the smallest distance where the chassis keeps `Auto.FLOWER_CHASSIS_CLEARANCE_IN` (0.5 in) off the plate through the whole swing, and the wheel never passes the POLLEN's center line.
   It uses the same rules as the checker (`PressRules`).
-* **Can the wheel still reach?** Standing farther out costs reach. **With the measured wheels (2.657 in) and the ball outboard the model finds no turn that reaches the ball;
-  with the ball inboard the wheel falls 0.86 in short.** The checker says so as an ERROR.
+* **Can the wheel still reach?** **With the measured wheels (2.657 in) and the ball outboard the slide reaches.** With the ball inboard the turn makes the robot
+  stand farther out and the wheel falls 0.86 in short; the checker says so as an ERROR.
   Longer wheels, a smaller `FLOWER_CHASSIS_CLEARANCE_IN` or a smaller `FLOWER_WHEEL_START_OFFSET_IN` help. Measure the real robot first ("Measure later" in START_HERE).
 * **Which wheel.** `intakeFlower(x, y, count)` leaves it to `IntakeWheel.AUTO`. The code plans the pick-up with each wheel, keeps only the legal ones, and takes the cheaper:
   the move in + the pick-up + the move to the next step. One function (`WheelChoice.choose`) decides for the checker, the picture, the timing and the robot.
-* **The time.** `approach + cycles x (turn + push hold + turn back + release hold) + retreat`. With the placeholder numbers 3 POLLEN take about 6 s.
+* **The time.** `approach + cycles x (push + push hold + back + release hold) + retreat`. With the placeholder numbers 4 POLLEN take about 7.3 s.
 
 What the checker holds you to: the chassis never within 0.5 in of a plate; only the working wheel over the plate; walls and the HIVE keep-out at every pose.
 The FLOWER's wall bracket sticks out 1.67 in from the wall at 11.44 to 11.84 in up, inside the robot's 15 in height: the 0.5 in margin around the plate covers it for driving.
 
-**On the robot.** `FlowerWiggleSequence` is the runner's script. The follower HOLDS the pose point and only the target heading alternates.
-A turn ends within `Auto.FLOWER_WIGGLE_HEADING_TOLERANCE_DEG`; if it does not get there within `Auto.FLOWER_WIGGLE_TURN_TIMEOUT_SEC` the robot turns back, backs out and skips the rest.
+**On the robot.** `FlowerWiggleSequence` is the runner's script. The follower HOLDS the start and the pushed pose in turn.
+A push ends within `Auto.FLOWER_WIGGLE_HEADING_TOLERANCE_DEG` (and, for a slide, `Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN`); if it does not get there within
+`Auto.FLOWER_WIGGLE_TURN_TIMEOUT_SEC` the robot goes back, backs out and skips the rest.
 `FlowerWiggleSequenceTest` runs it against a simulated heading controller. It does not simulate the pose point sliding while the robot turns, and the margin is thin
 (with wheels that reach 3.5 in, the chassis touches the plate after 0.66 in of slide). So "Measure later" asks to watch the pose during one wiggle.
 
@@ -538,7 +545,7 @@ The gallery shows it, and the checker WARNs if that plan loses a LEAVE or PARK. 
 * **When a tip counts.** A tip counts as AUTO if it is complete before TELEOP starts, 8 s after the buzzer (`GameRules.TRANSITION_SEC`).
   Filmed tips settle a median 3.9 s after their POLLEN leaves the shooter, so `Auto.TIP_SETTLE_PLAN_SEC` = 5.5 is the planning time. Keep the tip early if you can.
 * **The FLOWER numbers are placeholders too** (ADD): `Auto.FLOWER_WHEEL_START_OFFSET_IN`, `FLOWER_WHEEL_PRESS_OFFSET_IN`, `Auto.FLOWER_WIGGLE_*` and `Auto.FLOWER_CHASSIS_CLEARANCE_IN`.
-  The wheels are measured, but with the ball outboard the model finds no reachable wiggle: check the pick-up first, at a real FLOWER, with both wheels.
+  The wheels are measured and the slide reaches in the model, but nobody has run it yet: try `test_flower_pickup` at a real FLOWER first.
 * **The tip and partner numbers:** `GameRules.NECTAR_POLLEN_EQUIVALENT_*` (5/3) and `TIP_POLLEN_EQUIVALENT_THRESHOLD` (8) come from FIRST's calibration.
   `Auto.PARTNER_FIRST_TIP_DONE_SEC` (12 s) is a guess. `GameRules.TIP_SPILL_*` (3 s, 40 in, 6 in) are guesses to check by watching a real tip.
 * **Rule limits** (30 s, 4 POLLEN, 3/5/20 points) are FIXED from the manual (`GameRules`). The checker's margins are in `AutoPlanning.Checker`.
@@ -552,7 +559,8 @@ The gallery shows it, and the checker WARNs if that plan loses a LEAVE or PARK. 
 * **`wall_shoot_park`** and **`garden_cycle`** start with the front edge on the audience wall (`start(x, 9.139, -90)`) and have no ERROR. Their one WARN is the spare POLLEN that is probably spent.
 * **`partner_rear_shoot_park`** waits for the partner's tip, steps about 2 in toward the rear cell and shoots 4 into it (4 of the 8 the second tip needs), then parks.
   It cannot also make the second tip: 12 s (partner) + 0.5 s (settle) + 5.5 s (a volley) + about 7.3 s (a FLOWER pick-up) + 5.5 s (another volley) = 30.8 s with no driving at all.
-  `RouteCatalogTest` writes this out.
+  `PartnerTipRoutesTest` writes this out. **`test_second_tip`** does it with a partner that tips by 6 s (a tip as late as 6.4 s still works): it shoots from
+  the spot where its LEFT wheel lines up with the rear FLOWER (30.1 in from the aim point, a range the team scored from), so nothing is driven between the jobs.
 * **A start with the front exactly on the wall** cannot turn toward that wall at all: the leading corner would poke through. A route that starts with a reverse-tangent leg
   (which turns a degree or two) should start a few tenths of an inch off the wall (the start check allows 0.75 in), or begin with a SHOOT the solver plans.
 

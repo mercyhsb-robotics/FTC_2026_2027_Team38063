@@ -382,7 +382,7 @@ public class PartnerTipRoutesTest {
 
     /**
      * Situation: a second tip: 4 into the rear cell, fetch 4 from the rear FLOWER, shoot 4 again (8 in the cell), partner tip at 12 s.
-     * Expected: the validator refuses the pick-up (the wheels fall short); with wheels that reach, the plan ends after the AUTO budget.
+     * Expected: the wheels reach (a slide), but the plan ends after the AUTO budget: only an early partner makes it fit (TestRoutes).
      */
     @Test
     public void aSecondTipDoesNotFitSoNoRouteTriesIt() {
@@ -403,7 +403,7 @@ public class PartnerTipRoutesTest {
         for (Issue i : RouteValidator.check(second)) {
             wheelError |= i.severity == Severity.ERROR && i.rule == Rule.FLOWER_PRESS;
         }
-        assertTrue("the shipped wheels cannot reach the POLLEN, so the pick-up is an ERROR", wheelError);
+        assertFalse("the shipped wheels reach the POLLEN with a slide", wheelError);
         TimingModel reaching = StartShortcuts.wheelsThatReach();
         RouteAnalysis a = RouteAnalysis.of(second, new FieldModel(), reaching);
         assertNotNull(a.step(0));

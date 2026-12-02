@@ -294,7 +294,8 @@ public final class BioBuzzConstants {
         /** VERIFY: when the partner's first tip is done (s from AUTO start). A guess: agree it with the partner. */
         public static double PARTNER_FIRST_TIP_DONE_SEC = 12.0;
 
-        // FLOWER pick-up (the WIGGLE): drive at the wall beside the POLLEN, turn in (PUSH), turn back (RELEASE), repeat, back out.
+        // FLOWER pick-up (the WIGGLE): drive at the wall beside the POLLEN, push in (PUSH), back (RELEASE), repeat, back out.
+        // The push is a turn on the spot (ball inboard) or a sideways slide (ball outboard).
         /** ADD: wheel middle to POLLEN middle along the wall at the wiggle start (in). */
         public static double FLOWER_WHEEL_START_OFFSET_IN = 3.8;
         /** ADD: wheel middle to POLLEN middle at the end of the push (in); closer jams the ball. */
@@ -311,11 +312,13 @@ public final class BioBuzzConstants {
         public static int FLOWER_WIGGLE_CYCLES_PER_POLLEN = 1;
         /** TUNE: most cycles per pick-up; keep at least GameRules.FLOWER_POLLEN x cycles per POLLEN. */
         public static int FLOWER_WIGGLE_MAX_CYCLES = 6;
-        /** ADD: time for one half turn of a cycle, in or out (s). */
+        /** ADD: least time for one half push of a cycle (turn or slide), in or out (s). */
         public static double FLOWER_WIGGLE_TURN_SEC = 0.35;
         /** TUNE: a wiggle turn is done within this error (deg), or gives up after this time (s). */
         public static double FLOWER_WIGGLE_HEADING_TOLERANCE_DEG = 2.0;
         public static double FLOWER_WIGGLE_TURN_TIMEOUT_SEC = 1.5;
+        /** TUNE: a wiggle slide (ball outboard) is done within this distance (in); same give-up time as a turn. */
+        public static double FLOWER_WIGGLE_POSITION_TOLERANCE_IN = 0.3;
         /** ADD: straight, slow final approach to the wiggle start (in). */
         public static double FLOWER_APPROACH_LENGTH_IN = 6.0;
         /** ADD: share of cruise speed for the final approach and the retreat (0-1). */

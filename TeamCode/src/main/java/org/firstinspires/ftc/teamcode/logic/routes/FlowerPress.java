@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 
 /**
- * A FLOWER pick-up with ONE flat wheel (two cannot pinch a POLLEN): drive in off center, turn to the ball and back per POLLEN, back out.
+ * A FLOWER pick-up with ONE flat wheel (two cannot pinch a POLLEN): drive in off center, push to the ball and back per POLLEN, back out.
  * Rules ({@link RouteValidator}): I1 no wall hit; I2 CHASSIS off the plate; I3 only the pressing wheel on it; I4 straight in; I5 reach.
  */
 public final class FlowerPress {
@@ -27,7 +27,7 @@ public final class FlowerPress {
     public final Pose2 lineUp;
     /** Pose where the approach ends and the wiggle begins (facing the wall, wheel beside the ball). */
     public final Pose2 start;
-    /** The pose at the end of the push: {@link #start} turned toward the ball. */
+    /** The pose at the end of the push: {@link #start} turned or slid toward the ball. */
     public final Pose2 pushed;
     /** The pose after backing straight out. The INTAKE step ends here. */
     public final Pose2 retreat;
@@ -41,7 +41,7 @@ public final class FlowerPress {
     public final double retreatLengthIn;
     /** The straight, slow final approach {@code lineUp -> start}. */
     public final DrivePath approach;
-    /** The turn on the spot {@code start -> pushed} (the way back sweeps the same poses). */
+    /** The push {@code start -> pushed}, a turn or a slide (the way back sweeps the same poses). */
     public final DrivePath swing;
     /** The straight, slow retreat {@code start -> retreat}. */
     public final DrivePath retreatPath;
@@ -79,7 +79,7 @@ public final class FlowerPress {
         double approachLen = BioBuzzConstants.Auto.FLOWER_APPROACH_LENGTH_IN;
         Pose2 lineUp = field.flowerPose(flower, s.standoffIn + approachLen, s.lateralIn, Math.PI);
         Pose2 start = field.flowerPose(flower, s.standoffIn, s.lateralIn, Math.PI);
-        Pose2 pushed = field.flowerPose(flower, s.standoffIn, s.lateralIn, Math.PI + s.turnRad);
+        Pose2 pushed = field.flowerPose(flower, s.standoffIn, s.lateralIn + s.slideIn, Math.PI + s.turnRad);
         Pose2 retreat = field.flowerPose(flower, s.standoffIn + retreatLengthIn, s.lateralIn, Math.PI);
         return new FlowerPress(flower, s.wheel, requested, spec, s, lineUp, start, pushed, retreat, count,
                 FlowerWiggle.cyclesFor(spec, count), approachLen, retreatLengthIn);
@@ -150,9 +150,13 @@ public final class FlowerPress {
         return field.flowerCenter(flower);
     }
 
-    /** One short line for lists: FLOWER number, wheel, turn (degrees) and number of cycles. */
+    /** True if the push is a sideways slide (ball outboard of the wheel), false if it is a turn on the spot. */
+    public boolean slides() {
+        return solution.slides;
+    }
+
+    /** One short line for lists: FLOWER number, wheel, push (turn in degrees or slide in inches) and number of cycles. */
     public String describe() {
-        return String.format(Locale.ROOT, "FLOWER %d with the %s wheel: %.1f deg wiggle x%d",
-                flower + 1, wheel, Math.abs(turnDeg()), cycles);
+        return String.format(Locale.ROOT, "FLOWER %d with the %s wheel: %s wiggle x%d", flower + 1, wheel, solution.pushText(), cycles);
     }
 }

@@ -162,11 +162,12 @@ public final class TimingModel {
     }
 
     /**
-     * Time of the wiggle: {@code press.cycles} cycles of turn in, hold, turn back, hold.
-     * A half turn takes {@code Auto.FLOWER_WIGGLE_TURN_SEC} or longer if the drive needs it.
+     * Time of the wiggle: {@code press.cycles} cycles of push in, hold, push back, hold.
+     * A half push (turn or slide) takes {@code Auto.FLOWER_WIGGLE_TURN_SEC} or longer if the drive needs it (slide at the FLOWER speed).
      */
     public double wiggleSeconds(FlowerPress press) {
-        double half = Math.max(p.wiggleTurnSec, turnSeconds(press.turnRad()));
+        double move = Math.max(turnSeconds(press.turnRad()), translationSeconds(press.swing.length(), p.flowerSpeedFraction));
+        double half = Math.max(p.wiggleTurnSec, move);
         return press.cycles * (half + p.wigglePushHoldSec + half + p.wiggleReleaseHoldSec);
     }
 

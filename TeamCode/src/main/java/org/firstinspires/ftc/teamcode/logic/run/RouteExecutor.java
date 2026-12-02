@@ -873,7 +873,7 @@ public final class RouteExecutor {
                     phase = Phase.FLOWER_WIGGLE;
                     return tick(out);
                 case 2: {
-                    FlowerWiggleSequence.Command c = seq.update(now, pose.heading);
+                    FlowerWiggleSequence.Command c = seq.update(now, pose);
                     if (seq.finished()) {
                         startRetreat();
                         return tick(out);
@@ -896,7 +896,7 @@ public final class RouteExecutor {
                     }
                     if (seq != null) {
                         if (seq.failed()) {
-                            fail("a turn of the wiggle never reached its heading: the rest of this pick-up was skipped after "
+                            fail("a push of the wiggle never reached its pose: the rest of this pick-up was skipped after "
                                     + seq.cyclesDone() + " cycles");
                         }
                         held = Math.min(cfg.capacity, held + seq.pollenTaken());

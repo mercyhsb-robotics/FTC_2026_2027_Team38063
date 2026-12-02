@@ -318,6 +318,7 @@ public final class WheelChoice {
         List<Pose2> poses = new ArrayList<Pose2>();
         poses.addAll(press.approach.sample(AutoPlanning.Checker.PATH_SAMPLE_STEP_IN));
         poses.addAll(press.swing.turnInPlaceSamples(Math.toRadians(AutoPlanning.Checker.TURN_SAMPLE_STEP_DEG)));
+        poses.addAll(press.swing.sample(AutoPlanning.Checker.PATH_SAMPLE_STEP_IN));       // a slide moves; a turn adds only its start
         poses.addAll(press.retreatPath.sample(AutoPlanning.Checker.PATH_SAMPLE_STEP_IN));
         for (Pose2 p : poses) {
             Footprint fp = Footprint.of(p);

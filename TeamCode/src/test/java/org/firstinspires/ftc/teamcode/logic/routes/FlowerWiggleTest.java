@@ -148,7 +148,7 @@ public class FlowerWiggleTest {
     }
 
     @Test
-    public void withTheBallOutboardOfTheWheelTheStartMovesToTheOtherSideAndTheTurnReverses() {
+    public void withTheBallOutboardOfTheWheelTheStartMovesToTheOtherSideAndThePushIsASlide() {
         FlowerWiggle.Spec outboard = LONG.withBallInboard(false);
         for (IntakeWheel w : IntakeWheel.physical()) {
             FlowerWiggle.Solution in = FlowerWiggle.solve(w, LONG);
@@ -159,8 +159,33 @@ public class FlowerWiggleTest {
             double wheelToCenter = out.lateralIn - wheel.y;
             assertTrue(w + " the wheel is between the ball and the center line", ballToWheel * wheelToCenter > 0.0);
             assertEquals(BioBuzzConstants.Auto.FLOWER_WHEEL_START_OFFSET_IN, Math.abs(ballToWheel), 1e-9);
-            assertTrue(w + " the turn goes the other way", in.turnRad * out.turnRad < 0.0);
+            assertFalse("ball inboard: a turn", in.slides);
+            assertTrue("ball outboard: a slide with no turn", out.slides);
+            assertEquals(0.0, out.turnRad, 0.0);
+            assertTrue(w + " the slide moves the wheel toward the ball", out.slideIn * ballToWheel < 0.0);
             assertTrue("the pose point is farther along the wall from the ball", Math.abs(out.lateralIn) > Math.abs(in.lateralIn));
+        }
+    }
+
+    @Test
+    public void aTurnCannotPushABallThatIsOutboardOfTheWheelButASlideCan() {
+        // Situation: the shipped robot, ball outboard. A turn swings the wheel outward AND away from the wall.
+        // Expected: the best any turn up to the limit can do is far from the press offset; the slide presses at the offset, chassis kept clear.
+        for (IntakeWheel w : IntakeWheel.physical()) {
+            FlowerWiggle.Solution slide = FlowerWiggle.solve(w, REAL);
+            FlowerWiggle.Push turn = FlowerWiggle.turnFor(REAL, w, slide.standoffIn, slide.lateralIn);
+            assertFalse(w + " no turn reaches", turn.reaches);
+            assertTrue(w + " a turn gets no closer than " + turn.closest, turn.closest > PRESS + 1.5);
+            assertTrue(w + " the slide reaches", slide.reaches);
+            // independent check: the wheel middle at the end of the slide is the press offset from the ball, never past its line
+            Point2 start = Footprint.wheelCenter(slide.startPose(), w);
+            Point2 end = Footprint.wheelCenter(slide.pushedPose(), w);
+            assertEquals(PRESS, end.distanceTo(BALL), 1e-9);
+            assertEquals(start.x, end.x, 1e-9);
+            assertTrue(w + " stays on its own side of the ball", (start.y - BALL.y) * (end.y - BALL.y) > 0.0);
+            // the slide is a straight press-in: the chassis front sits on its clearance line, no extra standoff
+            assertEquals(slide.noSwingStandoffIn, slide.standoffIn, 1e-6);
+            assertTrue(slide.pushText(), slide.pushText().endsWith(" in slide"));
         }
     }
 
@@ -211,7 +236,7 @@ public class FlowerWiggleTest {
         assertEquals("the chassis just touches its clearance line", 0.0, g[0], 1e-4);
         // a robot standing even 0.01 in closer, turning by the angle that is right FOR THAT standoff, breaks a rule
         double closer = s.standoffIn - 0.01;
-        FlowerWiggle.Turn t = FlowerWiggle.turnFor(JUST_ENOUGH, IntakeWheel.LEFT, closer, s.lateralIn);
+        FlowerWiggle.Push t = FlowerWiggle.turnFor(JUST_ENOUGH, IntakeWheel.LEFT, closer, s.lateralIn);
         double worst = Double.POSITIVE_INFINITY;
         int steps = (int) Math.ceil(Math.abs(Math.toDegrees(t.phi)) / 0.01);
         for (int k = 0; k <= steps; k++) {
@@ -244,13 +269,13 @@ public class FlowerWiggleTest {
     }
 
     @Test
-    public void withTheShippedNumbersTheWheelFallsShortAndTheSolutionSaysByHowManyInches() {
+    public void withTheBallInboardTheWheelFallsShortAndTheSolutionSaysByHowManyInches() {
         for (IntakeWheel w : IntakeWheel.physical()) {
-            // the shipped robot (ball outboard): no wheel length helps
+            // the shipped robot (ball outboard) reaches with a slide
             FlowerWiggle.Solution out = FlowerWiggle.solve(w, REAL);
-            assertFalse(w + " cannot reach with the ball outboard", out.reaches);
-            assertTrue(out.shortfallText(), out.shortfallText().contains("no length of wheel would help"));
-            // with the ball inboard the wheels fall short by a figure
+            assertTrue(w + " reaches with the ball outboard", out.reaches);
+            assertEquals("", out.shortfallText());
+            // with the ball inboard (a turn) the wheels fall short by a figure
             FlowerWiggle.Solution s = FlowerWiggle.solve(w, INBOARD);
             assertFalse(w + " cannot reach with the measured 2.657 in", s.reaches);
             assertTrue("it gets no closer than " + s.closestIn, s.closestIn > PRESS + 0.5);

@@ -743,8 +743,8 @@ public final class RouteSvgRenderer {
         }
 
         /**
-         * The wiggle of a FLOWER pick-up: adds the PUSHED pose (faint outline), a CURVED ARROW along the pressing wheel's circle
-         * and a label {@code wiggle xN} (N cycles).
+         * The wiggle of a FLOWER pick-up: adds the PUSHED pose (faint outline), an ARROW for the pressing wheel (curved for a turn,
+         * straight for a slide) and a label {@code wiggle xN} (N cycles).
          */
         private void wiggle(RouteAnalysis.StepInfo info, FlowerPress press) {
             Point2 from = Footprint.wheelCenter(press.lineUp, press.wheel);
@@ -753,8 +753,10 @@ public final class RouteSvgRenderer {
             w.open("g", "class", "wiggle", "data-step", Integer.toString(info.index + 1), "data-wheel", press.wheel.name(), "data-flower",
                     Integer.toString(press.flower + 1), "data-turn-deg", n(press.turnDeg()), "data-cycles", Integer.toString(press.cycles),
                     "data-reaches", press.reaches() ? "true" : "false");
-            w.element("title", "wiggle: the " + press.wheel + " flat wheel waits beside the bottom POLLEN of FLOWER " + (press.flower + 1) + ", the robot turns "
-                    + String.format(Locale.ROOT, "%.1f", Math.abs(press.turnDeg())) + " deg on the spot toward it and back " + press.cycles
+            String push = press.slides() ? "slides " + String.format(Locale.ROOT, "%.1f", Math.abs(press.solution.slideIn)) + " in sideways"
+                    : "turns " + String.format(Locale.ROOT, "%.1f", Math.abs(press.turnDeg())) + " deg on the spot";
+            w.element("title", "wiggle: the " + press.wheel + " flat wheel waits beside the bottom POLLEN of FLOWER " + (press.flower + 1) + ", the robot "
+                    + push + " toward it and back " + press.cycles
                     + " time" + (press.cycles == 1 ? "" : "s") + ", then backs straight out " + String.format(Locale.ROOT, "%.0f", press.retreatLengthIn) + " in");
             Footprint pushed = Footprint.of(press.pushed);
             w.empty("polygon", "class", "pushed-outline", "points", points(pushed), "fill", ink, "fill-opacity", "0.05", "stroke", ink, "stroke-width", "1.2",
@@ -784,6 +786,14 @@ public final class RouteSvgRenderer {
                 if (norm > 1e-9) {
                     arrowhead(sx(wheel1.x), sy(wheel1.y), dx / norm, dy / norm, 8.0);
                 }
+            } else if (press.slides() && wheel0.distanceTo(wheel1) > 1e-6) {
+                // a slide: the wheel moves straight along the wall
+                w.empty("path", "class", "wiggle-arc", "d", "M " + n(sx(wheel0.x)) + " " + n(sy(wheel0.y)) + " L " + n(sx(wheel1.x)) + " " + n(sy(wheel1.y)),
+                        "fill", "none", "stroke", ink, "stroke-width", "2.6", "stroke-linecap", "round");
+                double dx = sx(wheel1.x) - sx(wheel0.x);
+                double dy = sy(wheel1.y) - sy(wheel0.y);
+                double norm = Math.hypot(dx, dy);
+                arrowhead(sx(wheel1.x), sy(wheel1.y), dx / norm, dy / norm, 8.0);
             }
             double ux = sx(wheel0.x) - sx(from.x);
             double uy = sy(wheel0.y) - sy(from.y);

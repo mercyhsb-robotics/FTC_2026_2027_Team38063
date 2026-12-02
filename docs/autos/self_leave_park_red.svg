@@ -179,7 +179,7 @@
 <polygon class="arrowhead" points="262.9,646.12 273.69,643.21 271.71,653.01" fill="#c62828"/>
 </g>
 <g class="drive-leg" data-step="3" data-mode="REVERSE_TANGENT">
-<title>step 3: DRIVE corridor reverse tangent to 30.0, 84.0 (t = 1.4 to 3.7 s) - Backwards (the shooter end first) up the left corridor, 13 in clear of the HIVE keep-out and of the spill zone of the cell that tipped.</title>
+<title>step 3: DRIVE corridor reverse tangent to 30.0, 84.0 (t = 1.4 to 3.7 s) - Backwards (the shooter end first) up the left corridor, the robot&apos;s right edge 4.0 in clear of the HIVE keep-out and of the spill zone of the cell that tipped.</title>
 <path class="leg" d="M 262.9 646.12 L 262.9 327.8" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <polygon class="arrowhead" points="262.9,486.96 267.9,496.96 257.9,496.96" fill="#c62828"/>
 <polygon class="arrowhead" points="262.9,327.8 267.9,337.8 257.9,337.8" fill="#c62828"/>
@@ -231,7 +231,7 @@
 <text x="327.12" y="662.94" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">2</text>
 </g>
 <g class="badge" data-step="3" data-kind="DRIVE">
-<title>step 3: DRIVE corridor reverse tangent to 30.0, 84.0 (t = 1.4 to 3.7 s) - Backwards (the shooter end first) up the left corridor, 13 in clear of the HIVE keep-out and of the spill zone of the cell that tipped.</title>
+<title>step 3: DRIVE corridor reverse tangent to 30.0, 84.0 (t = 1.4 to 3.7 s) - Backwards (the shooter end first) up the left corridor, the robot&apos;s right edge 4.0 in clear of the HIVE keep-out and of the spill zone of the cell that tipped.</title>
 <circle cx="262.9" cy="486.96" r="8.5" fill="#ffffff" stroke="#c62828" stroke-width="2.5"/>
 <text x="262.9" y="490.76" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">3</text>
 </g>

@@ -69,7 +69,9 @@ public final class RouteWorld extends ShootWorld {
     /** POLLEN the robot took from FLOWERs and from the GARDEN. */
     public int takenFromFlowers;
     public int takenFromGarden;
-    /** Seconds the intake ran while the robot held 4 or more POLLEN (must be 0: G407). */
+    /** Robot center this close (in) to an emptied FLOWER: the intake can take nothing more there. */
+    private static final double EMPTIED_FLOWER_NEAR_IN = 24.0;
+    /** Seconds the intake ran while the robot held 4 or more POLLEN where it could take another (must be 0: G407). */
     public double intakeOnWhenFullSec;
     /** Ticks on which the robot's rectangle broke a field rule (wall, HIVE frame, chassis over a FLOWER plate). */
     public int clipTicks;
@@ -320,10 +322,15 @@ public final class RouteWorld extends ShootWorld {
             return;
         }
         if (balls >= GameRules.POLLEN_CAPACITY) {
-            // At the emptied GARDEN, running the intake longer takes nothing more, so it is no G407 risk; anywhere else it counts.
+            // At the emptied GARDEN or an emptied FLOWER, running the intake longer takes nothing more, so it is no G407 risk;
+            // anywhere else it counts (also at a FLOWER that still holds POLLEN).
             Point2 g = allianceField.ownGardenPollenCenter();
-            boolean emptiedGarden = gardenBalls == 0 && Math.hypot(x - g.x, y - g.y) <= gardenReachIn;
-            if (!emptiedGarden) {
+            boolean emptiedSource = gardenBalls == 0 && Math.hypot(x - g.x, y - g.y) <= gardenReachIn;
+            for (int f = 0; f < flowerBalls.length; f++) {
+                Point2 ball = allianceField.flowerCenter(f);
+                emptiedSource |= flowerBalls[f] == 0 && Math.hypot(x - ball.x, y - ball.y) <= EMPTIED_FLOWER_NEAR_IN;
+            }
+            if (!emptiedSource) {
                 intakeOnWhenFullSec += DT;
             }
         }

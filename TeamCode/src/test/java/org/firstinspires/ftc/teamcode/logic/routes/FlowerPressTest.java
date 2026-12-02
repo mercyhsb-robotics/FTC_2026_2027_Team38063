@@ -207,15 +207,12 @@ public class FlowerPressTest {
     }
 
     @Test
-    public void withTheShippedNumbersTheWheelsFallShortAndTheErrorSaysByHowManyInches() {
+    public void withTheBallInboardTheWheelsFallShortAndTheErrorSaysByHowManyInches() {
         AutoRoute forced = base().intakeFlower(FLOWER_1[0], FLOWER_1[1], IntakeWheel.LEFT, 3).build();
-        // the shipped robot (ball outboard): no wheel length would help
+        // the shipped robot (ball outboard): the slide reaches, so there is no press ERROR
         List<Issue> l = onStep(RouteValidator.check(forced), INTAKE);
-        Issue reach = first(l, Rule.FLOWER_PRESS, Severity.ERROR);
-        assertTrue(reach.message, reach.message.contains("cannot reach the POLLEN"));
-        assertTrue(reach.message, reach.message.contains("no length of wheel would help"));
-        assertFalse(RouteValidator.isRunnable(RouteValidator.check(forced)));
-        // with the ball inboard the error gives the missing reach
+        assertEquals(l.toString(), 0, count(l, Rule.FLOWER_PRESS, Severity.ERROR));
+        // with the ball inboard (a turn) the error gives the missing reach
         TimingModel inboard = new TimingModel().withFlowerSpec(FlowerWiggle.Spec.fromConstants().withBallInboard(true));
         RouteValidator inboardRobot = new RouteValidator(new FieldModel(), inboard);
         Issue inboardReach = first(onStep(inboardRobot.validate(forced), INTAKE), Rule.FLOWER_PRESS, Severity.ERROR);

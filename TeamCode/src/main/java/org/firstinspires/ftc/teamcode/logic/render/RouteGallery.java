@@ -451,8 +451,9 @@ public final class RouteGallery {
     private static String describeRest(RouteAnalysis.StepInfo info) {
         if (info.press != null) {
             // a FLOWER pick-up: POLLEN count, time, wheel, why that wheel, what the wiggle does
-            return info.pickupText() + " (" + info.sourceName + "; " + info.choice.reason() + "; the robot turns "
-                    + String.format(Locale.ROOT, "%.1f", Math.abs(info.press.turnDeg())) + " deg toward the POLLEN and back, " + info.press.cycles
+            String push = info.press.slides() ? "slides " + String.format(Locale.ROOT, "%.1f", Math.abs(info.press.solution.slideIn)) + " in sideways"
+                    : "turns " + String.format(Locale.ROOT, "%.1f", Math.abs(info.press.turnDeg())) + " deg";
+            return info.pickupText() + " (" + info.sourceName + "; " + info.choice.reason() + "; the robot " + push + " toward the POLLEN and back, " + info.press.cycles
                     + " time" + (info.press.cycles == 1 ? "" : "s") + ")" + (info.press.reaches() ? "" : "; THE WHEEL CANNOT REACH: "
                     + info.press.solution.shortfallText());
         }

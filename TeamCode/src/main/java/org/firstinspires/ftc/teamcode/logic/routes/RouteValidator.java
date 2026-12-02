@@ -144,7 +144,7 @@ public final class RouteValidator {
             // the pick-up: only here does this FLOWER's plate follow the pick-up rules; the swing is a leg swept at every pose of the turn
             String pickup = describeStep(info);
             checkLeg(a, info, press.approach, pickup + ", the straight approach to the FLOWER", press, out);
-            checkLeg(a, info, press.swing, pickup + ", the wiggle (the turn on the spot toward the POLLEN)", press, out);
+            checkLeg(a, info, press.swing, pickup + ", the wiggle (the push toward the POLLEN)", press, out);
             checkLeg(a, info, press.retreatPath, pickup + ", the retreat from the FLOWER", press, out);
             checkPress(info, press, out);
         }
@@ -207,7 +207,7 @@ public final class RouteValidator {
             out.add(error(info.index, Rule.FLOWER_KEEPOUT, what + ": the CHASSIS (the robot body, without the " + in(reach)
                     + " the flat wheels stick out in front) comes within " + in(press.spec.chassisClearanceIn)
                     + " of the plate of FLOWER " + (press.flower + 1) + " by up to " + in(chassis.worst + EPS) + " (first at "
-                    + pose(chassis.firstPose) + "); only a wheel may be over the plate, and the turn of the wiggle swings the chassis corner toward it"));
+                    + pose(chassis.firstPose) + "); only a wheel may be over the plate, and the push of the wiggle moves the chassis corner toward it"));
         }
         if (pressing.broken()) {
             out.add(error(info.index, Rule.FLOWER_PRESS, what + ": the " + press.wheel + " wheel goes " + in(pressing.worst + EPS)

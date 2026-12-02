@@ -152,7 +152,7 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
 
 ### 2.10 Auto Route Picker (Autonomous, group "2 Autonomous", **"Auto Route Picker"**; needs 2.7; steps 60 to 62; stay next to the robot, ready to press STOP)
 
-- [ ] **2.10.1** INIT. Press **Menu + A**. The screen opens on route 8 of 23, **`self_shoot_only`**. Press **D-pad left** (RED).
+- [ ] **2.10.1** INIT. Press **Menu + A**. The screen opens on route 8 of 25, **`self_shoot_only`**. Press **D-pad left** (RED).
   You should see: `>>> READY` and the route name. If not: `>>> REFUSED` = read the reason. Every route refused = the Pinpoint did not start (steps 4, 23b).
 - [ ] **2.10.2** (In autonomous the camera aims too: while it sees the UP cell it turns the robot onto it before feeding. It only turns, it does not drive; the route decides where to stand.) Read "where to put the robot". Place the robot with the tape, measuring from the wall to the robot's **edge**, not the tape mark (step 61). Clear the path. PLAY.
   You should see: the robot shoots 4 POLLEN and does not move, then stops. If not: press STOP, read the PROBLEM line.
@@ -164,6 +164,10 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
   > **STOP: any of the first three fails.** Do not try partner routes. Use "Manual TeleOp".
 - [ ] **2.10.5** Only if all three worked: one partner route, for example `partner_safe_rear_wall_b6` ([`AUTOS.md`](AUTOS.md)). It waits for the partner's tip and needs the camera.
   You should see: `>>> READY` (REFUSED if the camera is down). If not: skip it.
+- [ ] **2.10.6** (If time) TEST route **`test_flower_pickup`** (route 24): shoots 4, then takes the 4 POLLEN of the red-wall FLOWER with a sideways slide, then parks.
+  You should see: each slide rolls one POLLEN into the robot and the chassis never touches the FLOWER plate. If not: STOP; write down how far the wheel got and the PROBLEM line.
+- [ ] **2.10.7** (If time) TEST route **`test_second_tip`** (route 25): someone tips our HIVE's audience cell by 6 s (by hand or a partner robot).
+  You should see: after the camera sees the rear cell up it shoots 4, takes 4 from the rear FLOWER, shoots 4 more (8 = the second tip), parks. Write down the time of each part.
 
 ## 3. Field tests with the tape measure
 

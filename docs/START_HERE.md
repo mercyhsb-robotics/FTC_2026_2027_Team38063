@@ -549,7 +549,7 @@ The "Auto Route Picker" runs an autonomous route. All routes, and how to choose 
 
 - [ ] **60. Start the picker and choose.** Do steps 22 to 29 first: the picker needs Pedro and the Pinpoint.
   Autonomous, group "2 Autonomous", "Auto Route Picker". INIT. Connect gamepad 1 (**Menu and A** together).
-  The screen opens on **route 8 of 23, `self_shoot_only`** (the robot never moves), and the first line says `>>> READY`.
+  The screen opens on **route 8 of 25, `self_shoot_only`** (the robot never moves), and the first line says `>>> READY`.
   D-pad down and D-pad up move through the list (it wraps round). Then press D-pad left (RED) or D-pad right (BLUE).
   Routes 1 to 3 (`red_b1`, `red_c1`, `red_leave_park`) are REFUSED (their start is through the wall). They are kept only as examples.
   **First runs, in this order:** route 8 `self_shoot_only`, route 7 `self_shoot_step_off`, route 6 `self_anchor_shoot_park`.
@@ -655,13 +655,15 @@ You do not need these on a normal robot day. They feed the route planner ([`AUTO
 * **Does the 4th POLLEN go in?** Film a volley of 4 at a HIVE that the 3rd POLLEN tips. Count frames: how long a POLLEN is in the air (`Auto.BALL_FLIGHT_SEC`, 0.5 s), and how long from the tipping POLLEN landing until the feeder stops (`Auto.TIP_STOP_LATENCY_SEC`, 0.85 s).
 * **The partner team.** Ask whether their autonomous shoots the first tip of the HIVE, and when it is done: `Auto.PARTNER_FIRST_TIP_DONE_SEC` (12 s is a guess).
 * **LEAVE and the wall.** Ask a referee whether a robot touching the wall in the LOADING ZONE at the end of AUTO keeps LEAVE (`AutoPlanning.Checker.LEAVE_WALL_MARGIN_IN`, 1.5 in).
-* **The FLOWER pick-up.** One flat intake wheel turns into the bottom POLLEN of a FLOWER and rolls it out over the ring's lip. Try it by hand with both wheels.
+* **The FLOWER pick-up.** One flat intake wheel slides into the bottom POLLEN of a FLOWER and rolls it out over the ring's lip. Try it by hand with both wheels,
+  then run the route `test_flower_pickup`.
   The numbers: `Auto.FLOWER_WHEEL_START_OFFSET_IN`, `FLOWER_WHEEL_PRESS_OFFSET_IN`, `FLOWER_WIGGLE_PUSH_HOLD_SEC`, `FLOWER_WIGGLE_RELEASE_HOLD_SEC`, `FLOWER_WIGGLE_TURN_SEC`, `FLOWER_WIGGLE_CYCLES_PER_POLLEN` and `FLOWER_CHASSIS_CLEARANCE_IN`.
   The POLLEN starts OUTBOARD of the pressing wheel (`FLOWER_WHEEL_BALL_INBOARD` = false): that works best on the robot.
-  The spinning wheel must pull the ball toward the robot. Watch the robot's pose during one wiggle: it must not slide more than about 0.3 in.
+  The robot slides sideways about 3.1 in toward the ball and back, facing the wall. The spinning wheel must pull the ball toward the robot.
+  Watch the robot during one wiggle: the chassis must stay off the FLOWER plate and the heading must not drift.
   Also measure the real FLOWER: wall to the middle of the POLLEN stack (drawing: 2.634 in), the hole the bottom POLLEN sits in (3.04 in; rule book 2.79 in), the height of the ring's lip (0.35 in; rule book 0.43 in),
   and which parts of the robot are taller than 11.44 in (the FLOWER's wall bracket sticks out 1.67 in from the wall at 11.44 to 11.84 in up).
-  With the ball outboard the model finds no turn that reaches the POLLEN (with it inboard the wheels fall about 0.9 in short). Check whether the robot body can drive over the 0.35 in bottom ring (ground clearance is about 0.94 in), and tell a mentor.
+  With the ball outboard the slide reaches in the model (a turn cannot: with the ball inboard the wheels fall about 0.9 in short). Check whether the robot body can drive over the 0.35 in bottom ring (ground clearance is about 0.94 in), and tell a mentor.
   Details: "Taking POLLEN from a FLOWER" in [`AUTOS.md`](AUTOS.md).
 * **The real top of the Limelight** (`Robot.HEIGHT_IN`, about 15 in): measure from the floor to the very top of the camera. The planner adds 1 in (`AutoPlanning.Checker.HIVE_SOLID_HEIGHT_IN`, 16 in) to decide which parts of the HIVE the robot can pass under.
 * **The lane under the HIVE** (only if a route uses it): the distance between the inner faces of the two foot bars (about 45.5 in), and between the leg stubs at your tallest part's height. Push the robot through by hand with the camera on: nothing may touch.

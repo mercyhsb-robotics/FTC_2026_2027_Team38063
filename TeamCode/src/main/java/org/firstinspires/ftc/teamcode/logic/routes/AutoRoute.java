@@ -24,16 +24,19 @@ public final class AutoRoute {
     private final String startTile;
     private final Alliance alliance;
     private final FirstTip firstTip;
+    /** Partner tip time this route assumes (s), or NaN for {@code Auto.PARTNER_FIRST_TIP_DONE_SEC}. */
+    private final double partnerTipDoneSec;
     private final List<Step> steps;
 
     private AutoRoute(String id, String title, String description, String startTile, Alliance alliance,
-                      FirstTip firstTip, List<Step> steps) {
+                      FirstTip firstTip, double partnerTipDoneSec, List<Step> steps) {
         this.id = id;
         this.title = title;
         this.description = description;
         this.startTile = startTile;
         this.alliance = alliance;
         this.firstTip = firstTip;
+        this.partnerTipDoneSec = partnerTipDoneSec;
         this.steps = Collections.unmodifiableList(new ArrayList<Step>(steps));
     }
 
@@ -65,9 +68,15 @@ public final class AutoRoute {
         return firstTip;
     }
 
-    /** Route time (s) when the partner's tip is assumed done ({@code Auto.PARTNER_FIRST_TIP_DONE_SEC}); NaN for SELF. */
+    /**
+     * Route time (s) when the partner's tip is assumed done: {@code Auto.PARTNER_FIRST_TIP_DONE_SEC}, or the route's own time
+     * ({@link Builder#partnerTipsFirst(double)}); NaN for SELF.
+     */
     public double partnerTipSec() {
-        return firstTip == FirstTip.PARTNER ? BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC : Double.NaN;
+        if (firstTip != FirstTip.PARTNER) {
+            return Double.NaN;
+        }
+        return Double.isNaN(partnerTipDoneSec) ? BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC : partnerTipDoneSec;
     }
 
     /** One line for people: "we shoot the first tip" or "partner tips first, assumed at 12.0 s". */
@@ -96,7 +105,7 @@ public final class AutoRoute {
     public AutoRoute withStartPose(Pose2 start) {
         List<Step> moved = new ArrayList<Step>(steps);
         moved.set(0, new Step.Start(start, steps.get(0).note()));
-        return new AutoRoute(id, title, description, startTile, alliance, firstTip, moved);
+        return new AutoRoute(id, title, description, startTile, alliance, firstTip, partnerTipDoneSec, moved);
     }
 
     /** This route in the given alliance's frame (the other alliance: poses turn half a turn about the field center, HIVE sides flip). */
@@ -111,7 +120,7 @@ public final class AutoRoute {
         // the tile name says WHERE the robot starts, so it turns with the pose (B1 for red is E6 for blue)
         Pose2 turnedStart = ((Step.Start) turned.get(0)).pose();
         String turnedTile = startTile.isEmpty() ? "" : TileGrid.nameAt(turnedStart.x, turnedStart.y);
-        return new AutoRoute(id, title, description, turnedTile, target, firstTip, turned);
+        return new AutoRoute(id, title, description, turnedTile, target, firstTip, partnerTipDoneSec, turned);
     }
 
     /** Plays the route through (poses, times, POLLEN, HIVE state) in its own alliance's frame. */
@@ -165,6 +174,7 @@ public final class AutoRoute {
         private String description = "";
         private String startTile = "";
         private FirstTip firstTip = FirstTip.SELF;
+        private double partnerTipDoneSec = Double.NaN;
         private final List<Step> steps = new ArrayList<Step>();
 
         private Builder(String id) {
@@ -204,6 +214,18 @@ public final class AutoRoute {
          * Do not launch into that cell before then (use {@link #waitForTip}). Agree the time with the partner team.
          */
         public Builder partnerTipsFirst() {
+            return firstTip(FirstTip.PARTNER);
+        }
+
+        /**
+         * As {@link #partnerTipsFirst()}, with this route's own assumed tip time (s from AUTO start) instead of
+         * {@code Auto.PARTNER_FIRST_TIP_DONE_SEC}. For a route that only works with an early partner: say so in its title.
+         */
+        public Builder partnerTipsFirst(double tipDoneSec) {
+            if (!(tipDoneSec > 0.0)) {
+                throw new IllegalArgumentException("the partner's tip time must be more than 0 s, not " + tipDoneSec);
+            }
+            this.partnerTipDoneSec = tipDoneSec;
             return firstTip(FirstTip.PARTNER);
         }
 
@@ -410,7 +432,7 @@ public final class AutoRoute {
                 }
             }
             return new AutoRoute(id, title == null ? id : title, description == null ? "" : description,
-                    startTile == null ? "" : startTile, Alliance.RED, firstTip, steps);
+                    startTile == null ? "" : startTile, Alliance.RED, firstTip, partnerTipDoneSec, steps);
         }
 
         private Step last(String what) {
