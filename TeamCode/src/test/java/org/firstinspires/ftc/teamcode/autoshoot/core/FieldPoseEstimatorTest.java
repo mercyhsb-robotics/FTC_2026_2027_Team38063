@@ -693,9 +693,9 @@ public class FieldPoseEstimatorTest {
     // =========================================================================================
 
     /**
-     * Situation: the camera only ever sees ONE tag, and nobody gave a heading.
-     * Expected: the pose stays unknown (one tag cannot give a heading) and the screen says so. Once the driver sets the heading,
-     * the same single tag gives the position after FIRST_LOCK_FRAMES images (within 0.5 in).
+     * Situation: the camera only ever sees ONE tag; first nobody gave a heading, then the driver sets the TRUE heading.
+     * Expected: the pose stays unknown both times: one tag needs a heading the camera checked (a driver heading may be half a turn
+     * wrong, which one tag cannot tell), and the screen says to show it 2+ tags.
      */
     @Test
     public void oneTagAndNoHeadingKeepsThePoseUnknown() {
@@ -708,12 +708,10 @@ public class FieldPoseEstimatorTest {
         assertTrue(sim.est.status(), sim.est.status().contains("UNKNOWN"));
 
         sim.est.setHeading(P0.heading, sim.odom);
-        sim.holdUntilImages(40 + cfg.firstLockFrames - 1);
+        sim.holdUntilImages(80);
         assertFalse(sim.est.positionKnown());
-        sim.holdUntilImages(40 + cfg.firstLockFrames);
-        assertTrue(sim.est.poseKnown());
-        assertEquals(1, sim.est.lastTagCount());
-        assertTrue("error " + sim.posErr(), sim.posErr() < 0.5);
+        assertFalse(sim.est.cameraConfirmed());
+        assertTrue(sim.est.status(), sim.est.status().contains("2+ tags"));
     }
 
     /**
@@ -761,6 +759,23 @@ public class FieldPoseEstimatorTest {
         sim.onlyTagId = field.cell(Alliance.RED, Side.AUDIENCE).baseTagId + 2;
         sim.holdUntilImages(sim.images + 40);
         assertTrue(sim.est.positionKnown());
+        assertTrue("error " + sim.posErr(), sim.posErr() < 1.0);
+    }
+
+    /**
+     * Situation: the pose is locked on 2+ tags (the camera checked the heading); then the camera sees only ONE tag while the wheels
+     * read 30 % long and the robot drives 8 in sideways (the odometry alone would be 2.4 in off).
+     * Expected: the single-tag images are still used (one tag per image, camera time fresh) and keep the position within 1 in.
+     */
+    @Test
+    public void oneTagStillCorrectsThePositionAfterACameraCheckedHeading() {
+        Sim sim = lockedAtP0(19);
+        sim.onlyTagId = field.cell(Alliance.RED, Side.AUDIENCE).baseTagId + 1;
+        sim.wheelScaleError = 0.3;
+        sim.drive(2.0, 0.0, 0.0, 4.0);
+        sim.hold(1.0);
+        assertEquals(1, sim.est.lastTagCount());
+        assertTrue("camera age " + sim.est.secondsSinceCamera(sim.t()), sim.est.secondsSinceCamera(sim.t()) < 0.2);
         assertTrue("error " + sim.posErr(), sim.posErr() < 1.0);
     }
 

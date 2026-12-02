@@ -82,12 +82,14 @@ public class OdomTargetsTest {
     }
 
     /**
-     * Situation: a route converted, then the same list again with T moved a little (under the limits), then past each limit.
-     * Expected: the same list object while under the limits, the turn window passed through; a new list past either limit.
+     * Situation: a route converted; the same list again with T moved a little (under all limits); then the END moved past the target
+     * limit but no point past the route limit; then past the route limit; then a turn.
+     * Expected: the same list while under all limits; an END drift gives a NEW odometry list (the drive restarts toward the right
+     * end) without asking the owner to re-plan; past the route limit the owner is asked to re-plan.
      */
     @Test
     public void aRouteIsKeptUntilTheCorrectionMovesPastTheLimits() {
-        OdomTargets ot = OdomTargets.fromConstants();
+        OdomTargets ot = new OdomTargets(3.0, 3.0, 0.75, 1.0);
         List<double[]> route = new ArrayList<double[]>(Arrays.asList(new double[]{40.0, 30.0}, new double[]{60.0, 50.0}));
         Pose2 end = Pose2.ofDegrees(60.0, 50.0, 90.0);
         double[] t0 = {10.0, -5.0, Math.toRadians(30.0)};
@@ -103,51 +105,49 @@ public class OdomTargetsTest {
         assertEquals(50.0, w1.y, 1e-9);
         assertEquals(0.0, Angles.distance(toField(a.holdPose, t0).heading, end.heading), 1e-9);
 
-        // Under all limits (translation and turn): same list, not changed, not shifted.
-        double[] small = {t0[0] + 0.8 * TARGET_IN, t0[1], t0[2] + Math.toRadians(0.1)};
+        // Under all limits: same list, not changed, not shifted.
+        double[] small = {t0[0] + 0.5, t0[1], t0[2] + Math.toRadians(0.1)};
         AutoShootController.Outputs b = ot.convert(follow(route, end), small);
         assertSame(a.waypoints, b.waypoints);
         assertFalse(ot.changed());
         assertFalse(ot.routeShifted(small));
 
-        // The END moved past the target limit but no point past the route limit: the owner must plan again (shifted), but a
-        // convert of the SAME list keeps the odometry copy; a new plan (a new list) is converted at once.
-        double[] endMoved = {t0[0] + 0.5 * (TARGET_IN + LIMIT_IN), t0[1], t0[2]};
-        assertTrue(ot.routeShifted(endMoved));
-        assertSame(a.waypoints, ot.convert(follow(route, end), endMoved).waypoints);
-
-        // Translation past the route limit: shifted, and a convert makes a new list.
-        double[] moved = {t0[0] + 1.2 * LIMIT_IN, t0[1], t0[2]};
-        assertTrue(ot.routeShifted(moved));
-        AutoShootController.Outputs c = ot.convert(follow(route, end), moved);
-        assertNotSame(a.waypoints, c.waypoints);
+        // END moved 2 in (past 0.75, under 3): no re-plan, but the same field route gets a fresh odometry copy ending on the spot.
+        double[] endMoved = {t0[0] + 2.0, t0[1], t0[2]};
+        assertFalse(ot.routeShifted(endMoved));
+        AutoShootController.Outputs c = ot.convert(follow(route, end), endMoved);
         assertTrue(ot.changed());
+        assertNotSame(a.waypoints, c.waypoints);
+        Pose2 e = toField(c.holdPose, endMoved);
+        assertEquals(60.0, e.x, 1e-9);
+        assertEquals(50.0, e.y, 1e-9);
 
-        // Turn past the limit (about the origin, far from the route, so the points also move): shifted.
-        double[] turned = {moved[0], moved[1], moved[2] + Math.toRadians(LIMIT_DEG * 1.2)};
-        assertTrue(ot.routeShifted(turned));
+        // Past the route limit since the last conversion: the owner should plan again.
+        double[] moved = {endMoved[0] + 3.5, endMoved[1], endMoved[2]};
+        assertTrue(ot.routeShifted(moved));
 
         // A new route list (a new plan) is converted at once, even with the same T.
         List<double[]> other = new ArrayList<double[]>(route);
-        AutoShootController.Outputs d = ot.convert(follow(other, end), moved);
+        AutoShootController.Outputs d = ot.convert(follow(other, end), endMoved);
         assertNotSame(c.waypoints, d.waypoints);
         assertTrue(ot.changed());
     }
 
     /**
-     * Situation: a turn of T past the target angle limit about the route's own end point (so that point does not move).
-     * Expected: still counted as shifted (the heading limit alone); a turn just under it is not.
+     * Situation: T turns about the route's own end point (so the end does not move), the route has a far point.
+     * Expected: a re-plan past the 3 deg route limit, none under it; the END did not move, so no fresh copy either.
      */
     @Test
     public void aTurnAloneCountsAsAShift() {
-        OdomTargets ot = new OdomTargets(LIMIT_IN, LIMIT_DEG, TARGET_IN, TARGET_DEG);
+        OdomTargets ot = new OdomTargets(3.0, 3.0, 0.75, 1.0);
         List<double[]> route = new ArrayList<double[]>();
         route.add(new double[]{0.0, 0.0});
-        double[] t0 = {0.0, 0.0, 0.0};
-        ot.convert(follow(route, new Pose2(0.0, 0.0, 0.0)), t0);
-        double[] turned = {0.0, 0.0, Math.toRadians(TARGET_DEG + 0.2)};
-        assertTrue(ot.routeShifted(turned));
-        assertFalse(ot.routeShifted(new double[]{0.0, 0.0, Math.toRadians(TARGET_DEG - 0.2)}));
+        ot.convert(follow(route, new Pose2(0.0, 0.0, 0.0)), new double[]{0.0, 0.0, 0.0});
+        assertTrue(ot.routeShifted(new double[]{0.0, 0.0, Math.toRadians(3.5)}));
+        double[] small = {0.0, 0.0, Math.toRadians(2.5)};
+        assertFalse(ot.routeShifted(small));
+        ot.convert(follow(route, new Pose2(0.0, 0.0, 0.0)), small);
+        assertFalse(ot.changed());
     }
 
     /**
@@ -227,14 +227,24 @@ public class OdomTargetsTest {
         assertFalse(ot.routeShifted(new double[]{50.0, 0.0, 0.0}));
     }
 
-    /** Situation: the shipped limits. Expected: a route END counts as moved past Positioning.TARGET_REBUILD_SHIFT_IN, not before. */
+    /**
+     * Situation: the shipped limits.
+     * Expected: the route limit is Positioning.ROUTE_REBUILD_SHIFT_IN; the END refresh happens past TARGET_REBUILD_SHIFT_IN; both
+     * target limits are under the arrive and align tolerances (else the robot could stop short of its spot).
+     */
     @Test
     public void limitsComeFromTheConstants() {
         OdomTargets ot = OdomTargets.fromConstants();
         List<double[]> route = new ArrayList<double[]>();
         route.add(new double[]{0.0, 0.0});
         ot.convert(follow(route, new Pose2(0.0, 0.0, 0.0)), new double[]{0, 0, 0});
-        assertFalse(ot.routeShifted(new double[]{TARGET_IN - 0.01, 0, 0}));
-        assertTrue(ot.routeShifted(new double[]{TARGET_IN + 0.01, 0, 0}));
+        assertFalse(ot.routeShifted(new double[]{LIMIT_IN - 0.01, 0, 0}));
+        assertTrue(ot.routeShifted(new double[]{LIMIT_IN + 0.01, 0, 0}));
+        ot.convert(follow(route, new Pose2(0.0, 0.0, 0.0)), new double[]{TARGET_IN - 0.01, 0, 0});
+        assertFalse(ot.changed());
+        ot.convert(follow(route, new Pose2(0.0, 0.0, 0.0)), new double[]{TARGET_IN + 0.01, 0, 0});
+        assertTrue(ot.changed());
+        assertTrue(TARGET_IN < BioBuzzConstants.Park.ARRIVE_IN && TARGET_IN < BioBuzzConstants.AutoShoot.ALIGN_POS_TOL_IN);
+        assertTrue(TARGET_DEG < BioBuzzConstants.AutoShoot.ALIGN_HEADING_TOL_DEG);
     }
 }

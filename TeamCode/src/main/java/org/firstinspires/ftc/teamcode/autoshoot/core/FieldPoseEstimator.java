@@ -93,6 +93,8 @@ public final class FieldPoseEstimator {
     private boolean positionLocked;
     // True once the camera has set the position (a start pose or a driver heading alone does not count).
     private boolean cameraConfirmed;
+    // True once the camera has measured the heading (2+ tags of a cell); false after a driver heading or a start pose.
+    private boolean headingFromCamera;
     private Source source = Source.NONE;
 
     // The newest odometry pose (from update, seedStart or setHeading); null before the first one.
@@ -150,6 +152,7 @@ public final class FieldPoseEstimator {
         headingLocked = false;
         positionLocked = false;
         cameraConfirmed = false;
+        headingFromCamera = false;
         source = Source.START_POSE;
         clearRuns();
         note = "start pose (waiting for the camera)";
@@ -167,6 +170,7 @@ public final class FieldPoseEstimator {
         setTheta(fieldHeadingRad - odomNow.heading);
         headingKnown = true;
         headingLocked = true;
+        headingFromCamera = false;
         source = Source.DRIVER_HEADING;
         clearRuns();
         note = "heading set by the driver";
@@ -284,7 +288,7 @@ public final class FieldPoseEstimator {
         if (!headingKnown) {
             sb.append("pose UNKNOWN: let the camera see 2+ tags of a HIVE cell, or hold View");
         } else if (!positionKnown) {
-            sb.append(String.format(Locale.US, "heading %.0f deg (%s), position UNKNOWN: let the camera see a HIVE tag",
+            sb.append(String.format(Locale.US, "heading %.0f deg (%s), position UNKNOWN: let the camera see 2+ tags of a HIVE cell",
                     Math.toDegrees(fieldHeading()), source));
         } else {
             sb.append(source).append(' ').append(fieldPose());
@@ -393,6 +397,12 @@ public final class FieldPoseEstimator {
             firstLock(nowSec, fix, odomCap);
             return;
         }
+        // One tag leans on the heading. A driver heading can be half a turn wrong, which mirrors the robot through the tag to the
+        // far side of the HIVE, and one tag cannot tell. So one tag is used only after the camera checked the heading (2+ tags).
+        if (!fix.hasHeading && !headingFromCamera) {
+            note = "one tag needs a camera-checked heading: let the camera see 2+ tags of a cell";
+            return;
+        }
         if (fix.hasHeading) {
             headingStep(nowSec, fix, odomCap);
         }
@@ -434,6 +444,7 @@ public final class FieldPoseEstimator {
         headingLocked = true;
         positionLocked = true;
         cameraConfirmed = true;
+        headingFromCamera = true;
         clearRuns();
         cameraUsed(nowSec, "camera locked");
     }
@@ -446,6 +457,7 @@ public final class FieldPoseEstimator {
         if (Math.abs(err) <= gate) {
             headingOutliers.clear();
             turnBy(cfg.headingFilterAlpha * err);
+            headingFromCamera = true;
             cameraUsed(nowSec, "");
             return;
         }
@@ -460,6 +472,7 @@ public final class FieldPoseEstimator {
         }
         setTheta(meanAngle(headingOutliers));
         headingOutliers.clear();
+        headingFromCamera = true;
         // Position errors measured with the old heading are no longer valid.
         positionLockRun.clear();
         positionOutliers.clear();

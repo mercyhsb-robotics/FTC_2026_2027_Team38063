@@ -876,15 +876,15 @@ public final class BioBuzzConstants {
 
         /** TUNE: a driving route is planned again if the odometry-to-field correction moved any of its points more than this (inches) ... */
         public static double ROUTE_REBUILD_SHIFT_IN = 3.0;
-        /** TUNE: ... or turned more than this (degrees). Its END uses the smaller TARGET_REBUILD_SHIFT_* below. */
+        /** TUNE: ... or turned more than this (degrees). */
         public static double ROUTE_REBUILD_SHIFT_DEG = 3.0;
         /**
-         * TUNE: a park spot or planned aim spot is turned into odometry again (and a route is planned again when its END moved) once the
-         * correction moved it more than this (inches). Keep it well under Park.ARRIVE_IN and AutoShoot.ALIGN_POS_TOL_IN, or the robot
-         * can stop that far from its spot and never count as arrived. A spot where the camera aligned the robot is never moved.
+         * TUNE: a hold spot or a route's END is turned into odometry again (same route, no new plan) once the correction moved it more
+         * than this (inches). Keep it well under Park.ARRIVE_IN and AutoShoot.ALIGN_POS_TOL_IN, or the robot can stop short of its spot.
+         * A spot where the camera aligned the robot is never moved.
          */
         public static double TARGET_REBUILD_SHIFT_IN = 0.75;
-        /** TUNE: ... or turned it more than this (degrees). Keep it under Park.ARRIVE_DEG and AutoShoot.ALIGN_HEADING_TOL_DEG. */
+        /** TUNE: ... or a hold spot's heading turned more than this (degrees). Keep it under AutoShoot.ALIGN_HEADING_TOL_DEG. */
         public static double TARGET_REBUILD_SHIFT_DEG = 1.0;
 
         /** TUNE: TeleOp auto-aim stands on the arc AutoShoot.PREFERRED_RANGE_IN from the UP cell's opening, within this angle (degrees) each side of its center line. */

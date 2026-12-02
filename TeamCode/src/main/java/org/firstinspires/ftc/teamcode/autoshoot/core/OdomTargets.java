@@ -11,8 +11,8 @@ import org.firstinspires.ftc.teamcode.BioBuzzConstants;
  * targets must be moved into the Pinpoint's own frame). Uses the estimator's correction T = {tx, ty, theta}:
  * field = R(theta) * odom + (tx, ty). A route or hold is converted once and the SAME result is handed out again while the source
  * is the same and T moved it less than the limits, so the drive does not restart every loop. One per user (auto-aim, park).
- * Two limits: the route limit (any route point moved: plan the route again) and the much smaller target limit (a HOLD spot moved:
- * convert it again; a route's END moved: plan again), so the robot never stops short of its spot's arrive tolerance.
+ * Two limits: the route limit (any route point moved: the owner plans the route again) and the much smaller target limit (a HOLD
+ * spot or a route's END moved: convert the same route or spot again, no new plan), so the robot never stops short of its spot.
  * A "stay here" hold ({@code holdInPlace}, where the camera aligned the robot) is never moved by T.
  */
 public final class OdomTargets {
@@ -69,8 +69,8 @@ public final class OdomTargets {
     /**
      * The drive command of {@code field} with its FOLLOW or HOLD target in the odometry frame of {@code t}. MANUAL and ROBOT
      * (robot-centric power) pass through. Only the drive fields are filled: give the result to {@code PedroDrive.apply}.
-     * A route's odometry copy is kept until a route point moved past the route limit (a new list restarts the drive's path from the
-     * robot, through every waypoint). A HOLD spot is converted again past the target limit, unless it is a "stay here" hold.
+     * A route's odometry copy is kept until a route point moved past the route limit or its END moved past the target limit (a new
+     * list restarts the drive's path from the robot). A HOLD spot is converted again past the target limit, unless it is "stay here".
      */
     public AutoShootController.Outputs convert(AutoShootController.Outputs field, double[] t) {
         AutoShootController.Outputs out = new AutoShootController.Outputs();
@@ -80,8 +80,10 @@ public final class OdomTargets {
         out.cmdTurn = field.cmdTurn;
         changed = false;
         if (field.driveMode == AutoShootController.DriveMode.FOLLOW && field.holdPose != null) {
+            // The END is judged by how far it moved (a turn of T about a nearby robot barely moves it).
             boolean same = field.waypoints == srcRoute && samePose(field.holdPose, srcRouteEnd)
-                    && !moved(routeShift(t), t, routeT, routeShiftIn, routeShiftRad);
+                    && !moved(routeShift(t), t, routeT, routeShiftIn, routeShiftRad)
+                    && shiftOf(srcRouteEnd.x, srcRouteEnd.y, routeT, t) <= targetShiftIn;
             if (!same) {
                 srcRoute = field.waypoints;
                 srcRouteEnd = field.holdPose;
@@ -111,16 +113,13 @@ public final class OdomTargets {
     }
 
     /**
-     * True if the last command was a route and, since it was converted, T moved any route point past the route limit or its END past
-     * the target limit. Then the route's owner should plan again from the robot's new field pose: a route planned from a wrong
-     * position may not be safe from the right one, and an end that moved would leave the robot short of its spot.
+     * True if the last command was a route and T moved a route point past the route limit since it was converted. Then the owner
+     * should plan again from the new field pose (a route planned from a wrong position may not be safe). A smaller END drift is not a
+     * re-plan: {@link #convert} refreshes the same route, so camera noise never restarts the planner or its timers.
      */
     public boolean routeShifted(double[] t) {
-        if (lastMode != AutoShootController.DriveMode.FOLLOW || srcRoute == null) {
-            return false;
-        }
-        double endShift = shiftOf(srcRouteEnd.x, srcRouteEnd.y, routeT, t);
-        return moved(routeShift(t), t, routeT, routeShiftIn, routeShiftRad) || moved(endShift, t, routeT, targetShiftIn, targetShiftRad);
+        return lastMode == AutoShootController.DriveMode.FOLLOW && srcRoute != null
+                && moved(routeShift(t), t, routeT, routeShiftIn, routeShiftRad);
     }
 
     /** True if the last {@link #convert} made a new odometry target (a new route or hold). */
