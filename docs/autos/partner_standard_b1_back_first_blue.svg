@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" width="900" height="900" role="img" aria-labelledby="svg-title svg-desc" font-family="Helvetica, Arial, sans-serif">
 <title id="svg-title">Standard: start at the usual spot but turned round, drive straight up the side corridor, wait, shoot 4, park - BLUE alliance</title>
-<desc id="svg-desc">Top view of the 141.35 by 141.35 inch BIOBUZZ field, audience at the bottom, red alliance on the left. Route partner_standard_b1_back_first for the BLUE alliance, starting in tile E6, with 9 steps: 1 START at (106.3, 133.3, -90 deg); 2 DRIVE up the left corridor constant to 114.3, 23.3; 3 DRIVE across constant to 80.8, 18.3; 4 DRIVE to the shooting pose constant to 80.8, 10.4; 5 WAIT_FOR_TIP until the camera sees the HIVE tipped, giving up at 19.4 s on the route clock; 6 SHOOT 4 at UP cell from (80.8, 10.4, -90 deg); 7 DRIVE off the wall constant to 80.8, 29.3; 8 DRIVE to zone linear to 128.8, 35.3; 9 PARK at (128.8, 35.3, 0 deg). First tip: partner tips first, assumed at 12.0 s; latest that works 18.9 s. Estimated 21.1 s, POLLEN balance -4, up to 8 points for our robot; 0 errors and 0 warnings.</desc>
+<desc id="svg-desc">Top view of the 141.35 by 141.35 inch BIOBUZZ field, audience at the bottom, red alliance on the left. Route partner_standard_b1_back_first for the BLUE alliance, starting in tile E6, with 9 steps: 1 START at (106.3, 132.7, -90 deg); 2 DRIVE up the left corridor constant to 114.3, 23.3; 3 DRIVE across constant to 80.8, 18.3; 4 DRIVE to the shooting pose constant to 80.8, 9.7; 5 WAIT_FOR_TIP until the camera sees the HIVE tipped, giving up at 19.4 s on the route clock; 6 SHOOT 4 at UP cell from (80.8, 9.7, -90 deg); 7 DRIVE off the wall constant to 80.8, 29.3; 8 DRIVE to zone linear to 128.8, 35.3; 9 PARK at (128.8, 35.3, 0 deg). First tip: partner tips first, assumed at 12.0 s; latest that works 18.9 s. Estimated 21.1 s, POLLEN balance -4, up to 8 points for our robot; 0 errors and 0 warnings.</desc>
 <defs>
 <linearGradient id="area-red" x1="1" y1="0" x2="0" y2="0">
 <stop offset="0" stop-color="#c62828" stop-opacity="0.30"/>
@@ -164,20 +164,20 @@
 </g>
 <g id="start-bands" data-heading="-90">
 <title>Where a robot facing -90 degrees may be set up (rule G304): the tinted stretches of the own walls. The gaps are the FLOWERS, the LOADING ZONE, the corners and the center line.</title>
-<rect class="start-band" data-wall="BLUE" data-from="9.77" data-to="16.04" x="763.6" y="640.4" width="11.5" height="28.86" fill="#1565c0" fill-opacity="0.35"/>
-<rect class="start-band" data-wall="BLUE" data-from="56.53" data-to="82.7" x="763.6" y="333.77" width="11.5" height="120.37" fill="#1565c0" fill-opacity="0.35"/>
-<rect class="start-band" data-wall="BLUE" data-from="107.17" data-to="133.32" x="763.6" y="100.94" width="11.5" height="120.27" fill="#1565c0" fill-opacity="0.35"/>
-<rect class="start-band" data-wall="AUDIENCE" data-from="79.38" data-to="81.92" x="490.07" y="702.7" width="11.67" height="11.5" fill="#1565c0" fill-opacity="0.35"/>
-<rect class="start-band" data-wall="AUDIENCE" data-from="106.21" data-to="132.54" x="613.47" y="702.7" width="121.1" height="11.5" fill="#1565c0" fill-opacity="0.35"/>
-<rect class="start-band" data-wall="REAR" data-from="79.38" data-to="132.54" x="490.07" y="64" width="244.51" height="11.5" fill="#1565c0" fill-opacity="0.35"/>
+<rect class="start-band" data-wall="BLUE" data-from="9.14" data-to="15.41" x="763.6" y="643.3" width="11.5" height="28.86" fill="#1565c0" fill-opacity="0.35"/>
+<rect class="start-band" data-wall="BLUE" data-from="55.9" data-to="82.07" x="763.6" y="336.67" width="11.5" height="120.37" fill="#1565c0" fill-opacity="0.35"/>
+<rect class="start-band" data-wall="BLUE" data-from="106.54" data-to="132.69" x="763.6" y="103.84" width="11.5" height="120.27" fill="#1565c0" fill-opacity="0.35"/>
+<rect class="start-band" data-wall="AUDIENCE" data-from="79.47" data-to="81.84" x="490.44" y="702.7" width="10.92" height="11.5" fill="#1565c0" fill-opacity="0.35"/>
+<rect class="start-band" data-wall="AUDIENCE" data-from="106.29" data-to="132.46" x="613.85" y="702.7" width="120.35" height="11.5" fill="#1565c0" fill-opacity="0.35"/>
+<rect class="start-band" data-wall="REAR" data-from="79.47" data-to="132.46" x="490.44" y="64" width="243.75" height="11.5" fill="#1565c0" fill-opacity="0.35"/>
 <text class="start-band-label" x="124.9" y="58" font-size="9" fill="#555555">tinted: where this start may stand (G304)</text>
 </g>
 <g id="route" data-ink="#1565c0" data-alliance="BLUE" data-route="partner_standard_b1_back_first">
 <g class="drive-leg" data-step="2" data-mode="CONSTANT">
 <title>step 2: DRIVE up the left corridor constant to 114.3, 23.3 (t = 0.0 to 3.1 s)</title>
-<path class="leg" d="M 614.1 100.94 L 650.9 606.8" fill="none" stroke="#1565c0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<polygon class="arrowhead" points="632.5,353.87 626.79,344.26 636.76,343.53" fill="#1565c0"/>
-<polygon class="arrowhead" points="650.9,606.8 645.19,597.19 655.16,596.46" fill="#1565c0"/>
+<path class="leg" d="M 614.1 103.84 L 650.9 606.8" fill="none" stroke="#1565c0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon class="arrowhead" points="632.5,355.32 626.78,345.71 636.76,344.98" fill="#1565c0"/>
+<polygon class="arrowhead" points="650.9,606.8 645.18,597.19 655.16,596.46" fill="#1565c0"/>
 </g>
 <g class="drive-leg" data-step="3" data-mode="CONSTANT">
 <title>step 3: DRIVE across constant to 80.8, 18.3 (t = 3.1 to 4.7 s)</title>
@@ -186,13 +186,13 @@
 <polygon class="arrowhead" points="496.8,629.8 505.95,623.38 507.43,633.27" fill="#1565c0"/>
 </g>
 <g class="drive-leg" data-step="4" data-mode="CONSTANT">
-<title>step 4: DRIVE to the shooting pose constant to 80.8, 10.4 (t = 4.7 to 5.6 s)</title>
-<path class="leg" d="M 496.8 629.8 L 496.8 666.5" fill="none" stroke="#1565c0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<polygon class="arrowhead" points="496.8,666.5 491.8,656.5 501.8,656.5" fill="#1565c0"/>
+<title>step 4: DRIVE to the shooting pose constant to 80.8, 9.7 (t = 4.7 to 5.6 s)</title>
+<path class="leg" d="M 496.8 629.8 L 496.8 669.4" fill="none" stroke="#1565c0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon class="arrowhead" points="496.8,669.4 491.8,659.4 501.8,659.4" fill="#1565c0"/>
 </g>
 <g class="drive-leg" data-step="7" data-mode="CONSTANT">
 <title>step 7: DRIVE off the wall constant to 80.8, 29.3 (t = 18.0 to 19.2 s)</title>
-<path class="leg" d="M 496.8 666.5 L 496.8 579.2" fill="none" stroke="#1565c0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="leg" d="M 496.8 669.4 L 496.8 579.2" fill="none" stroke="#1565c0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <polygon class="arrowhead" points="496.8,579.2 501.8,589.2 491.8,589.2" fill="#1565c0"/>
 </g>
 <g class="drive-leg" data-step="8" data-mode="LINEAR">
@@ -202,45 +202,45 @@
 <polygon class="arrowhead" points="717.6,551.6 708.3,557.8 707.06,547.88" fill="#1565c0"/>
 </g>
 <g id="start-footprint" class="footprint start" data-step="1">
-<title>step 1: START at (106.3, 133.3, -90 deg) (t = 0.0 to 0.0 s)</title>
-<polygon class="outline" points="654.63,145.88 654.63,64 573.57,64 573.57,145.88" fill="#1565c0" fill-opacity="0.14" stroke="#1565c0" stroke-width="1.8" stroke-linejoin="round"/>
-<polygon class="chassis" points="654.63,133.46 654.63,64 573.57,64 573.57,133.46" fill="#1565c0" fill-opacity="0.2" stroke="#1565c0" stroke-width="0.8" stroke-linejoin="round"/>
-<line class="front-edge" x1="654.63" y1="145.88" x2="573.57" y2="145.88" stroke="#2e7d32" stroke-width="4.5"/>
-<line class="back-edge" x1="654.63" y1="64" x2="573.57" y2="64" stroke="#ef6c00" stroke-width="4.5"/>
-<circle class="wheel" data-wheel="LEFT" cx="642.16" cy="139.44" r="6.44" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
-<circle class="wheel" data-wheel="RIGHT" cx="586.04" cy="139.44" r="6.44" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
-<g class="pose-point" data-x="106.35" data-y="133.32">
-<circle cx="614.1" cy="100.94" r="3.4" fill="#ffffff" fill-opacity="0.92" stroke="#1565c0" stroke-width="1.6"/>
-<line x1="610.7" y1="100.94" x2="617.5" y2="100.94" stroke="#1565c0" stroke-width="1"/>
-<line x1="614.1" y1="97.54" x2="614.1" y2="104.34" stroke="#1565c0" stroke-width="1"/>
+<title>step 1: START at (106.3, 132.7, -90 deg) (t = 0.0 to 0.0 s)</title>
+<polygon class="outline" points="655,145.88 655,64 573.2,64 573.2,145.88" fill="#1565c0" fill-opacity="0.14" stroke="#1565c0" stroke-width="1.8" stroke-linejoin="round"/>
+<polygon class="chassis" points="655,133.66 655,64 573.2,64 573.2,133.66" fill="#1565c0" fill-opacity="0.2" stroke="#1565c0" stroke-width="0.8" stroke-linejoin="round"/>
+<line class="front-edge" x1="655" y1="145.88" x2="573.2" y2="145.88" stroke="#2e7d32" stroke-width="4.5"/>
+<line class="back-edge" x1="655" y1="64" x2="573.2" y2="64" stroke="#ef6c00" stroke-width="4.5"/>
+<circle class="wheel" data-wheel="LEFT" cx="642.35" cy="139.45" r="6.43" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
+<circle class="wheel" data-wheel="RIGHT" cx="585.85" cy="139.45" r="6.43" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
+<g class="pose-point" data-x="106.35" data-y="132.69">
+<circle cx="614.1" cy="103.84" r="3.4" fill="#ffffff" fill-opacity="0.92" stroke="#1565c0" stroke-width="1.6"/>
+<line x1="610.7" y1="103.84" x2="617.5" y2="103.84" stroke="#1565c0" stroke-width="1"/>
+<line x1="614.1" y1="100.44" x2="614.1" y2="107.24" stroke="#1565c0" stroke-width="1"/>
 </g>
-<line class="heading-arrow" x1="614.1" y1="111.94" x2="614.1" y2="132.88" stroke="#1565c0" stroke-width="2.5"/>
+<line class="heading-arrow" x1="614.1" y1="114.84" x2="614.1" y2="132.88" stroke="#1565c0" stroke-width="2.5"/>
 <polygon class="arrowhead" points="614.1,140.88 609.1,130.88 619.1,130.88" fill="#1565c0"/>
 </g>
 <g class="shoot-pose" data-step="6" data-nominal="false">
-<title>step 6: SHOOT 4 at UP cell from (80.8, 10.4, -90 deg) (t = 12.5 to 18.0 s)</title>
-<polygon class="outline" points="537.33,711.44 537.33,629.56 456.27,629.56 456.27,711.44" fill="#1565c0" fill-opacity="0.1" stroke="#1565c0" stroke-width="1.8" stroke-linejoin="round"/>
-<polygon class="chassis" points="537.33,699.02 537.33,629.56 456.27,629.56 456.27,699.02" fill="#1565c0" fill-opacity="0.2" stroke="#1565c0" stroke-width="0.8" stroke-linejoin="round"/>
-<line class="front-edge" x1="537.33" y1="711.44" x2="456.27" y2="711.44" stroke="#2e7d32" stroke-width="4.5"/>
-<line class="back-edge" x1="537.33" y1="629.56" x2="456.27" y2="629.56" stroke="#ef6c00" stroke-width="4.5"/>
-<circle class="wheel" data-wheel="LEFT" cx="524.86" cy="705" r="6.44" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
-<circle class="wheel" data-wheel="RIGHT" cx="468.74" cy="705" r="6.44" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
-<g class="pose-point" data-x="80.85" data-y="10.37">
-<circle cx="496.8" cy="666.5" r="3.4" fill="#ffffff" fill-opacity="0.92" stroke="#1565c0" stroke-width="1.6"/>
-<line x1="493.4" y1="666.5" x2="500.2" y2="666.5" stroke="#1565c0" stroke-width="1"/>
-<line x1="496.8" y1="663.1" x2="496.8" y2="669.9" stroke="#1565c0" stroke-width="1"/>
+<title>step 6: SHOOT 4 at UP cell from (80.8, 9.7, -90 deg) (t = 12.5 to 18.0 s)</title>
+<polygon class="outline" points="537.7,711.44 537.7,629.56 455.9,629.56 455.9,711.44" fill="#1565c0" fill-opacity="0.1" stroke="#1565c0" stroke-width="1.8" stroke-linejoin="round"/>
+<polygon class="chassis" points="537.7,699.22 537.7,629.56 455.9,629.56 455.9,699.22" fill="#1565c0" fill-opacity="0.2" stroke="#1565c0" stroke-width="0.8" stroke-linejoin="round"/>
+<line class="front-edge" x1="537.7" y1="711.44" x2="455.9" y2="711.44" stroke="#2e7d32" stroke-width="4.5"/>
+<line class="back-edge" x1="537.7" y1="629.56" x2="455.9" y2="629.56" stroke="#ef6c00" stroke-width="4.5"/>
+<circle class="wheel" data-wheel="LEFT" cx="525.05" cy="705.01" r="6.43" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
+<circle class="wheel" data-wheel="RIGHT" cx="468.55" cy="705.01" r="6.43" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
+<g class="pose-point" data-x="80.85" data-y="9.74">
+<circle cx="496.8" cy="669.4" r="3.4" fill="#ffffff" fill-opacity="0.92" stroke="#1565c0" stroke-width="1.6"/>
+<line x1="493.4" y1="669.4" x2="500.2" y2="669.4" stroke="#1565c0" stroke-width="1"/>
+<line x1="496.8" y1="666" x2="496.8" y2="672.8" stroke="#1565c0" stroke-width="1"/>
 </g>
-<line class="shot" x1="496.06" y1="641.75" x2="508.01" y2="474.06" stroke="#1565c0" stroke-width="2.5" stroke-dasharray="8 5" stroke-linecap="round"/>
-<polygon class="arrowhead" points="508.65,465.08 512.93,475.41 502.95,474.7" fill="#1565c0"/>
+<line class="shot" x1="495.89" y1="641.75" x2="508" y2="474.06" stroke="#1565c0" stroke-width="2.5" stroke-dasharray="8 5" stroke-linecap="round"/>
+<polygon class="arrowhead" points="508.65,465.08 512.92,475.42 502.94,474.7" fill="#1565c0"/>
 </g>
 <g class="park-outline" data-step="9">
 <title>step 9: PARK at (128.8, 35.3, 0 deg) (t = 21.1 to 21.1 s)</title>
-<polygon class="outline" points="762.54,511.07 680.66,511.07 680.66,592.13 762.54,592.13" fill="#1565c0" fill-opacity="0.12" stroke="#1565c0" stroke-width="3" stroke-dasharray="9 4" stroke-linejoin="round"/>
-<polygon class="chassis" points="750.12,511.07 680.66,511.07 680.66,592.13 750.12,592.13" fill="#1565c0" fill-opacity="0.2" stroke="#1565c0" stroke-width="0.8" stroke-linejoin="round"/>
-<line class="front-edge" x1="762.54" y1="511.07" x2="762.54" y2="592.13" stroke="#2e7d32" stroke-width="4.5"/>
-<line class="back-edge" x1="680.66" y1="511.07" x2="680.66" y2="592.13" stroke="#ef6c00" stroke-width="4.5"/>
-<circle class="wheel" data-wheel="LEFT" cx="756.1" cy="523.54" r="6.44" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
-<circle class="wheel" data-wheel="RIGHT" cx="756.1" cy="579.66" r="6.44" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
+<polygon class="outline" points="759.64,510.7 677.76,510.7 677.76,592.5 759.64,592.5" fill="#1565c0" fill-opacity="0.12" stroke="#1565c0" stroke-width="3" stroke-dasharray="9 4" stroke-linejoin="round"/>
+<polygon class="chassis" points="747.42,510.7 677.76,510.7 677.76,592.5 747.42,592.5" fill="#1565c0" fill-opacity="0.2" stroke="#1565c0" stroke-width="0.8" stroke-linejoin="round"/>
+<line class="front-edge" x1="759.64" y1="510.7" x2="759.64" y2="592.5" stroke="#2e7d32" stroke-width="4.5"/>
+<line class="back-edge" x1="677.76" y1="510.7" x2="677.76" y2="592.5" stroke="#ef6c00" stroke-width="4.5"/>
+<circle class="wheel" data-wheel="LEFT" cx="753.21" cy="523.35" r="6.43" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
+<circle class="wheel" data-wheel="RIGHT" cx="753.21" cy="579.85" r="6.43" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
 <g class="pose-point" data-x="128.85" data-y="35.35">
 <circle cx="717.6" cy="551.6" r="3.4" fill="#ffffff" fill-opacity="0.92" stroke="#1565c0" stroke-width="1.6"/>
 <line x1="714.2" y1="551.6" x2="721" y2="551.6" stroke="#1565c0" stroke-width="1"/>
@@ -249,14 +249,14 @@
 </g>
 <g id="badges">
 <g class="badge" data-step="1" data-kind="START">
-<title>step 1: START at (106.3, 133.3, -90 deg) (t = 0.0 to 0.0 s)</title>
-<circle cx="614.1" cy="100.94" r="8.5" fill="#ffffff" stroke="#1565c0" stroke-width="2.5"/>
-<text x="614.1" y="104.74" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">1</text>
+<title>step 1: START at (106.3, 132.7, -90 deg) (t = 0.0 to 0.0 s)</title>
+<circle cx="614.1" cy="103.84" r="8.5" fill="#ffffff" stroke="#1565c0" stroke-width="2.5"/>
+<text x="614.1" y="107.64" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">1</text>
 </g>
 <g class="badge" data-step="2" data-kind="DRIVE">
 <title>step 2: DRIVE up the left corridor constant to 114.3, 23.3 (t = 0.0 to 3.1 s)</title>
-<circle cx="632.5" cy="353.87" r="8.5" fill="#ffffff" stroke="#1565c0" stroke-width="2.5"/>
-<text x="632.5" y="357.67" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">2</text>
+<circle cx="632.5" cy="355.32" r="8.5" fill="#ffffff" stroke="#1565c0" stroke-width="2.5"/>
+<text x="632.5" y="359.12" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">2</text>
 </g>
 <g class="badge" data-step="3" data-kind="DRIVE">
 <title>step 3: DRIVE across constant to 80.8, 18.3 (t = 3.1 to 4.7 s)</title>
@@ -264,24 +264,24 @@
 <text x="573.85" y="622.1" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">3</text>
 </g>
 <g class="badge" data-step="4" data-kind="DRIVE">
-<title>step 4: DRIVE to the shooting pose constant to 80.8, 10.4 (t = 4.7 to 5.6 s)</title>
-<circle cx="496.8" cy="648.15" r="8.5" fill="#ffffff" stroke="#1565c0" stroke-width="2.5"/>
-<text x="496.8" y="651.95" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">4</text>
+<title>step 4: DRIVE to the shooting pose constant to 80.8, 9.7 (t = 4.7 to 5.6 s)</title>
+<circle cx="496.8" cy="649.6" r="8.5" fill="#ffffff" stroke="#1565c0" stroke-width="2.5"/>
+<text x="496.8" y="653.4" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">4</text>
 </g>
 <g class="badge" data-step="5" data-kind="WAIT_FOR_TIP">
 <title>step 5: WAIT_FOR_TIP until the camera sees the HIVE tipped, giving up at 19.4 s on the route clock (t = 5.6 to 12.5 s)</title>
-<circle cx="515.8" cy="666.5" r="8.5" fill="#ffffff" stroke="#1565c0" stroke-width="2.5"/>
-<text x="515.8" y="670.3" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">5</text>
+<circle cx="496.8" cy="669.4" r="8.5" fill="#ffffff" stroke="#1565c0" stroke-width="2.5"/>
+<text x="496.8" y="673.2" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">5</text>
 </g>
 <g class="badge" data-step="6" data-kind="SHOOT">
-<title>step 6: SHOOT 4 at UP cell from (80.8, 10.4, -90 deg) (t = 12.5 to 18.0 s)</title>
-<circle cx="496.8" cy="685.5" r="8.5" fill="#ffffff" stroke="#1565c0" stroke-width="2.5"/>
-<text x="496.8" y="689.3" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">6</text>
+<title>step 6: SHOOT 4 at UP cell from (80.8, 9.7, -90 deg) (t = 12.5 to 18.0 s)</title>
+<circle cx="515.8" cy="669.4" r="8.5" fill="#ffffff" stroke="#1565c0" stroke-width="2.5"/>
+<text x="515.8" y="673.2" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">6</text>
 </g>
 <g class="badge" data-step="7" data-kind="DRIVE">
 <title>step 7: DRIVE off the wall constant to 80.8, 29.3 (t = 18.0 to 19.2 s)</title>
-<circle cx="496.8" cy="622.85" r="8.5" fill="#ffffff" stroke="#1565c0" stroke-width="2.5"/>
-<text x="496.8" y="626.65" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">7</text>
+<circle cx="496.8" cy="624.3" r="8.5" fill="#ffffff" stroke="#1565c0" stroke-width="2.5"/>
+<text x="496.8" y="628.1" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">7</text>
 </g>
 <g class="badge" data-step="8" data-kind="DRIVE">
 <title>step 8: DRIVE to zone linear to 128.8, 35.3 (t = 19.2 to 21.1 s)</title>
@@ -295,17 +295,17 @@
 </g>
 </g>
 <g id="step-labels">
-<text class="step-label" x="629.1" y="118.94" font-size="11" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">START E6</text>
-<text class="step-label" x="647.5" y="371.87" font-size="10" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">up the left corridor</text>
+<text class="step-label" x="629.1" y="121.84" font-size="11" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">START E6</text>
+<text class="step-label" x="647.5" y="373.32" font-size="10" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">up the left corridor</text>
 <text class="step-label" x="588.85" y="636.3" font-size="10" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">across</text>
-<text class="step-label" x="481.8" y="666.15" font-size="10" font-weight="bold" fill="#1565c0" text-anchor="end" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">to the shooting pose</text>
+<text class="step-label" x="481.8" y="667.6" font-size="10" font-weight="bold" fill="#1565c0" text-anchor="end" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">to the shooting pose</text>
 <g class="clock">
-<circle cx="521.8" cy="680.5" r="5.5" fill="#ffffff" stroke="#1565c0" stroke-width="1.6"/>
-<polyline points="521.8,677 521.8,680.5 524.6,682.1" fill="none" stroke="#1565c0" stroke-width="1.4" stroke-linecap="round"/>
+<circle cx="268.64" cy="683.4" r="5.5" fill="#ffffff" stroke="#1565c0" stroke-width="1.6"/>
+<polyline points="268.64,679.9 268.64,683.4 271.44,685" fill="none" stroke="#1565c0" stroke-width="1.4" stroke-linecap="round"/>
 </g>
-<text class="step-label" x="530.8" y="684.5" font-size="11" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">WAIT FOR TIP (give up at 19.4 s)</text>
-<text class="step-label" x="517.36" y="571.42" font-size="11" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">SHOOT 4</text>
-<text class="step-label" x="511.8" y="640.85" font-size="10" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">off the wall</text>
+<text class="step-label" x="481.8" y="687.4" font-size="11" font-weight="bold" fill="#1565c0" text-anchor="end" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">WAIT FOR TIP (give up at 19.4 s)</text>
+<text class="step-label" x="517.27" y="571.42" font-size="11" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">SHOOT 4</text>
+<text class="step-label" x="511.8" y="642.3" font-size="10" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">off the wall</text>
 <text class="step-label" x="622.2" y="583.4" font-size="10" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">to zone</text>
 <text class="step-label" x="732.6" y="569.6" font-size="11" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PARK</text>
 </g>

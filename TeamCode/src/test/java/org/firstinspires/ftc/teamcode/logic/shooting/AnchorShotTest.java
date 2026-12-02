@@ -69,7 +69,7 @@ public class AnchorShotTest {
         assertEquals("the ball exit is the front extent plus its distance behind the center of rotation from the wall",
                 BioBuzzConstants.Robot.FRONT_EXTENT_IN - BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN, exitY, 1e-9);
         assertEquals("the CAD aim point is 54.156 in from the wall", 54.156, cell.originY, 1e-6);
-        assertEquals("range = aim point minus the exit distance (the ball is a hair off the axis: 0.16 in)", cell.originY - exitY, range, 0.01);
+        assertEquals("range = aim point minus the exit distance (the ball is a hair off the axis: 0.197 in)", cell.originY - exitY, range, 0.01);
         assertEquals("the range the model works out for the anchor spot", 39.0, range, 0.05);
         // The ball leaves slightly to one side of the middle, so the shooter is off the HIVE axis by that much only.
         double hair = Math.toDegrees(Math.atan2(Math.abs(BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN), range));
@@ -84,7 +84,7 @@ public class AnchorShotTest {
     }
 
     /**
-     * Situation: same pose with the drawing's ball exit (8.03 in behind the center of rotation) and the measured one (5.38 in behind).
+     * Situation: same pose with the drawing's ball exit (8.661 in behind the center of rotation) and the measured one (6.011 in behind).
      * Expected: the measured exit is 2.65 in nearer the front, so the ball is 2.65 in farther from the HIVE.
      */
     @Test

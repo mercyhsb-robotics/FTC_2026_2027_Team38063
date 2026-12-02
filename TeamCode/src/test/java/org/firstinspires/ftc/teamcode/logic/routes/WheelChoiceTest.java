@@ -153,7 +153,7 @@ public class WheelChoiceTest {
 
     @Test
     public void whenNeitherWheelIsLegalTheCheapestIsReturnedMarkedNotLegalWithTheReason() {
-        // The shipped robot: wheels of 2.7 in cannot reach the ball, so neither wheel is legal.
+        // The shipped robot (ball outboard): no wheel length reaches the ball, so neither wheel is legal.
         Step.Intake auto = step(IntakeWheel.AUTO);
         WheelChoice.Choice c = WheelChoice.choose(RED, new TimingModel(), auto, 0, new Pose2(30, 30, Math.PI), WheelChoice.Lookahead.none());
         assertFalse(c.anyLegal());
@@ -161,7 +161,7 @@ public class WheelChoiceTest {
         assertNotNull(c.press());
         assertFalse(c.press().reaches());
         assertTrue(c.reason(), c.reason().startsWith("neither wheel is legal: "));
-        assertTrue(c.reason(), c.reason().contains("0.8 in more than they do"));
+        assertTrue(c.reason(), c.reason().contains("no length of wheel would help"));
         assertEquals("the cheaper of the two is still returned, so that a diagram and a time can be shown", IntakeWheel.RIGHT, c.wheel());
     }
 

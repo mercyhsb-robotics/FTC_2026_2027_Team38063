@@ -241,7 +241,7 @@ public class RoutePickerTest {
 
     @Test
     public void aRouteThatHasAnErrorAndNeedsTheCameraGivesBothReasons() {
-        // The start is 5 in from the wall, so the front edge (9.77 in) would be through it: an ERROR; and the route waits for the tip.
+        // The start is 5 in from the wall, so the front edge (9.139 in) would be through it: an ERROR; and the route waits for the tip.
         RoutePicker p = new RoutePicker(Arrays.asList(AutoRoute.builder("bad_partner").partnerTipsFirst()
                 .start(35, 5.0, -90).waitForTip(20.0).shootUp(4).build()), Alliance.RED);
         assertTrue(p.choice().errors > 0);
@@ -309,10 +309,10 @@ public class RoutePickerTest {
         assertEquals(0, p.choice().errors);
         assertFalse("no camera wait", p.choice().waitsForTip);
         assertEquals(SelfTipRoutes.LEAVE_PARK, p.choice().route.id());
-        // Without it too, the first non-Safe route that needs no camera and has no ERROR is taken.
+        // Without it too, the first non-Safe route that needs no camera and has no ERROR is taken (red_leave_park: its old start is legal).
         List<AutoRoute> noSafeNoShoot = new ArrayList<AutoRoute>(noFirstRuns);
         noSafeNoShoot.remove(all.get(indexOf(SelfTipRoutes.LEAVE_PARK)));
-        assertEquals(RouteCatalog.WALL_SHOOT_PARK, new RoutePicker(noSafeNoShoot, Alliance.RED).choice().route.id());
+        assertEquals(RouteCatalog.RED_LEAVE_PARK, new RoutePicker(noSafeNoShoot, Alliance.RED).choice().route.id());
         // Only refused routes: opens on route 1 (everything is refused anyway).
         RoutePicker bad = new RoutePicker(Arrays.asList(all.get(indexOf(RouteCatalog.RED_B1)), all.get(indexOf(RouteCatalog.RED_C1))), Alliance.RED);
         assertEquals(0, bad.routeIndex());

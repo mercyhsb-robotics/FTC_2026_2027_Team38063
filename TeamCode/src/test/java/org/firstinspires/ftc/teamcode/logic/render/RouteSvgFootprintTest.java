@@ -122,7 +122,7 @@ public class RouteSvgFootprintTest {
         return Y_BOTTOM - fieldY * S;
     }
 
-    /** A robot whose flat wheels reach far enough for the wiggle (the shipped 2.7 in cannot reach the ball: pick-up draws an ERROR). */
+    /** A robot whose flat wheels reach far enough for the wiggle (the shipped robot cannot reach the ball: pick-up draws an ERROR). */
     private static final TimingModel LONG_WHEELS = WiggleTestRobot.timing();
 
     /** A route with a FLOWER wiggle (the INTAKE is step 3, index 2) that a robot with {@link #LONG_WHEELS} may run. */

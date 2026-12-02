@@ -66,16 +66,16 @@ public class StartRulesTest {
         }
     }
 
-    /** G304.A, the robot overhangs a wall: front first at 9.2 in from the audience wall is 0.57 in through it. */
+    /** G304.A, the robot overhangs a wall: front first at 8.6 in from the audience wall is 0.54 in through it. */
     @Test
     public void aRobotOverhangingAWallBreaksOnlyPartA() {
-        Pose2 over = Pose2.ofDegrees(35.0, 9.2, -90);
+        Pose2 over = Pose2.ofDegrees(35.0, 8.6, -90);
         assertEquals(only(StartRules.Part.FIELD), parts(RED, over));
         assertEquals(only(StartRules.Part.FIELD), parts(BLUE, blue(over)));
         StartRules.Finding f = StartRules.check(RED, over).get(0);
         assertTrue(f.error);
         assertEquals("G304.A", f.part.rule);
-        assertTrue(f.message, f.message.contains("sticks out of the field by 0.6 in"));
+        assertTrue(f.message, f.message.contains("sticks out of the field by 0.5 in"));
         assertTrue("it says how to place the real robot", f.message.contains("ON the wall"));
         assertFalse(StartRules.isLegal(RED, over));
         // Measurement noise of 0.1 in is forgiven, a little more is not.
@@ -173,7 +173,7 @@ public class StartRulesTest {
     @Test
     public void theValidatorShowsExactlyWhatTheRuleFinds() {
         Pose2[] starts = {
-                Pose2.ofDegrees(35.0, 9.2, -90), Pose2.ofDegrees(70.0, FRONT, -90), Pose2.ofDegrees(35.0, 20.0, -90),
+                Pose2.ofDegrees(35.0, 8.6, -90), Pose2.ofDegrees(70.0, FRONT, -90), Pose2.ofDegrees(35.0, 20.0, -90),
                 Pose2.ofDegrees(FRONT, 108.0, 180), Pose2.ofDegrees(FRONT, 48.0, 180), Pose2.ofDegrees(60.0, 70.0, 0),
                 Pose2.ofDegrees(58.0, FRONT, -90), Pose2.ofDegrees(REAR, 112.0 + BioBuzzConstants.Robot.RIGHT_EXTENT_IN, 0),
         };

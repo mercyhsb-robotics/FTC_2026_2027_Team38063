@@ -129,7 +129,7 @@ public class FlowerPressTest {
                 assertEquals(where + " and its size is the derived turn", Math.abs(s.turnRad), p.swing.totalTurnRadians(), EPS);
                 assertEquals(where + " cycles", 3, p.cycles);
                 assertTrue(where, p.reaches());
-                assertEquals(where + " the lever arm", 10.357, p.leverArmIn(), 0.001);
+                assertEquals(where + " the lever arm", 9.882, p.leverArmIn(), 0.001);
             }
         }
     }
@@ -141,8 +141,9 @@ public class FlowerPressTest {
         double along = RED.flowerCenter(0).y;
         // facing the left wall (heading 180) the robot's left is -y: the LEFT wheel works from the +y side of the ball's line,
         // the RIGHT wheel from -y
-        assertEquals(along + 2.3, left.start.y, 1e-9);
-        assertEquals(along - 2.3, right.start.y, 1e-9);
+        double lateral = BioBuzzConstants.Robot.INTAKE_WHEEL_OFFSET_IN - BioBuzzConstants.Auto.FLOWER_WHEEL_START_OFFSET_IN;   // 2.342 in
+        assertEquals(along + lateral, left.start.y, 1e-9);
+        assertEquals(along - lateral, right.start.y, 1e-9);
         assertEquals(left.start.x, right.start.x, EPS);
         assertEquals(-left.turnRad(), right.turnRad(), EPS);
         assertTrue(left.turnRad() < 0.0 && right.turnRad() > 0.0);
@@ -208,26 +209,32 @@ public class FlowerPressTest {
     @Test
     public void withTheShippedNumbersTheWheelsFallShortAndTheErrorSaysByHowManyInches() {
         AutoRoute forced = base().intakeFlower(FLOWER_1[0], FLOWER_1[1], IntakeWheel.LEFT, 3).build();
+        // the shipped robot (ball outboard): no wheel length would help
         List<Issue> l = onStep(RouteValidator.check(forced), INTAKE);
         Issue reach = first(l, Rule.FLOWER_PRESS, Severity.ERROR);
         assertTrue(reach.message, reach.message.contains("cannot reach the POLLEN"));
-        assertTrue(reach.message, reach.message.contains("0.8 in more than they do"));
-        assertTrue(reach.message, reach.message.contains("3.5 in in front of the chassis"));
+        assertTrue(reach.message, reach.message.contains("no length of wheel would help"));
         assertFalse(RouteValidator.isRunnable(RouteValidator.check(forced)));
+        // with the ball inboard the error gives the missing reach
+        TimingModel inboard = new TimingModel().withFlowerSpec(FlowerWiggle.Spec.fromConstants().withBallInboard(true));
+        RouteValidator inboardRobot = new RouteValidator(new FieldModel(), inboard);
+        Issue inboardReach = first(onStep(inboardRobot.validate(forced), INTAKE), Rule.FLOWER_PRESS, Severity.ERROR);
+        assertTrue(inboardReach.message, inboardReach.message.contains("0.9 in more than they do"));
+        assertTrue(inboardReach.message, inboardReach.message.contains("3.5 in in front of the chassis"));
         // with AUTO neither wheel is legal: one finding, same figure
         AutoRoute auto = base().intakeFlower(FLOWER_1[0], FLOWER_1[1], 3).build();
-        List<Issue> a = onStep(RouteValidator.check(auto), INTAKE);
+        List<Issue> a = onStep(inboardRobot.validate(auto), INTAKE);
         Issue neither = first(a, Rule.FLOWER_PRESS, Severity.ERROR);
         assertTrue(neither.message, neither.message.contains("neither wheel is legal"));
-        assertTrue(neither.message, neither.message.contains("0.8 in more than they do"));
+        assertTrue(neither.message, neither.message.contains("0.9 in more than they do"));
         assertEquals(a.toString(), 1, count(a, Rule.FLOWER_PRESS, Severity.ERROR));
         // a robot whose wheels reach 4 in has no finding: the ERROR is the wheels, not the route
         assertTrue(onStep(WiggleTestRobot.check(auto), INTAKE).isEmpty());
         // a validator told the wheels reach exactly what is missing agrees
-        double need = FlowerWiggle.solve(IntakeWheel.LEFT, FlowerWiggle.Spec.fromConstants()).missingReachIn;
-        RouteValidator justEnough = new RouteValidator(new FieldModel(), new TimingModel(), BioBuzzConstants.Robot.INTAKE_REACH_IN + need + 0.002);
+        double need = FlowerWiggle.solve(IntakeWheel.LEFT, inboard.flowerSpec()).missingReachIn;
+        RouteValidator justEnough = new RouteValidator(new FieldModel(), inboard, BioBuzzConstants.Robot.INTAKE_REACH_IN + need + 0.002);
         assertTrue(onStep(justEnough.validate(auto), INTAKE).isEmpty());
-        RouteValidator aHairShort = new RouteValidator(new FieldModel(), new TimingModel(), BioBuzzConstants.Robot.INTAKE_REACH_IN + need - 0.002);
+        RouteValidator aHairShort = new RouteValidator(new FieldModel(), inboard, BioBuzzConstants.Robot.INTAKE_REACH_IN + need - 0.002);
         assertEquals(1, count(onStep(aHairShort.validate(auto), INTAKE), Rule.FLOWER_PRESS, Severity.ERROR));
     }
 
@@ -245,13 +252,13 @@ public class FlowerPressTest {
 
     /** A pick-up with a given standoff and turn (not derived), to test the rules on a faulty plan. */
     private static FlowerPress handMade(IntakeWheel wheel, double standoff, double lateral, double turnRad) {
-        FlowerWiggle.Solution s = new FlowerWiggle.Solution(wheel, LONG, standoff, lateral, turnRad, true, 1.8, 0.0, standoff, 10.357);
+        FlowerWiggle.Solution s = new FlowerWiggle.Solution(wheel, LONG, standoff, lateral, turnRad, true, 1.8, 0.0, standoff, FlowerWiggle.leverArmIn());
         return FlowerPress.plan(RED, LONG, 0, s, wheel, 3, RETREAT);
     }
 
     @Test
     public void aStandoffThatForgetsTheSwingClipsTheChassisAndTheDerivedOneDoesNot() {
-        FlowerWiggle.Spec justEnough = FlowerWiggle.Spec.fromConstants().withIntakeReach(3.5);
+        FlowerWiggle.Spec justEnough = FlowerWiggle.Spec.fromConstants().withBallInboard(true).withIntakeReach(3.53);
         FlowerWiggle.Solution derived = FlowerWiggle.solve(IntakeWheel.LEFT, justEnough);
         FlowerPress good = FlowerPress.plan(RED, justEnough, 0, IntakeWheel.LEFT, IntakeWheel.LEFT, 3, RETREAT);
         LegSweeps clean = LegSweeps.run(RED, good.swing, good, false);
@@ -259,7 +266,7 @@ public class FlowerPressTest {
         // standoff of a straight press-in (chassis front exactly on its clearance line) with the matching turn
         double straight = derived.noSwingStandoffIn;
         double turn = FlowerWiggle.turnFor(justEnough, IntakeWheel.LEFT, straight, derived.lateralIn).phi;
-        FlowerWiggle.Solution naive = new FlowerWiggle.Solution(IntakeWheel.LEFT, justEnough, straight, derived.lateralIn, turn, true, 1.8, 0.0, straight, 10.357);
+        FlowerWiggle.Solution naive = new FlowerWiggle.Solution(IntakeWheel.LEFT, justEnough, straight, derived.lateralIn, turn, true, 1.8, 0.0, straight, FlowerWiggle.leverArmIn());
         FlowerPress clipped = FlowerPress.plan(RED, justEnough, 0, naive, IntakeWheel.LEFT, 3, RETREAT);
         // fine before the turn; during it the corner swings into the clearance zone, so only the SWING leg catches it
         assertFalse(LegSweeps.run(RED, clipped.approach, clipped, false).chassis.broken());
@@ -291,7 +298,7 @@ public class FlowerPressTest {
 
     @Test
     public void nothingMayGoThroughTheWallEvenWhileTurning() {
-        // a standoff of 9 in puts the wheel tips (9.77 in in front of the pose point) 0.77 in into the wall
+        // a standoff of 9 in puts the wheel tips (9.139 in in front of the pose point) 0.14 in into the wall
         FlowerPress through = handMade(IntakeWheel.LEFT, 9.0, 2.3, Math.toRadians(-10.0));
         LegSweeps s = LegSweeps.run(RED, through.swing, through, false);
         assertTrue(s.bounds.broken());

@@ -49,8 +49,8 @@ public class FootprintShapesTest {
         assertEquals(Footprint.frontExtentIn(), e[1], EPS);
         assertEquals(-Footprint.rightExtentIn(), e[2], EPS);
         assertEquals(Footprint.leftExtentIn(), e[3], EPS);
-        assertEquals(BioBuzzConstants.Robot.LENGTH_IN, Footprint.frontExtentIn() + Footprint.rearExtentIn(), EPS);
-        assertEquals(BioBuzzConstants.Robot.WIDTH_IN, Footprint.leftExtentIn() + Footprint.rightExtentIn(), EPS);
+        assertEquals(BioBuzzConstants.Robot.LENGTH_IN, Footprint.frontExtentIn() + Footprint.rearExtentIn(), 0.005);
+        assertEquals(BioBuzzConstants.Robot.WIDTH_IN, Footprint.leftExtentIn() + Footprint.rightExtentIn(), 0.005);
     }
 
     /** Situation: the perimeter, chassis and both wheel discs at one pose. Expected: no corner is beyond the circumscribed radius. */
@@ -62,11 +62,11 @@ public class FootprintShapesTest {
             far = Math.max(far, Footprint.of(p).corner(i).distanceTo(new Point2(p.x, p.y)));
         }
         assertEquals(far, Footprint.circumscribedRadiusIn(), EPS);
-        // The pose point is NOT the middle: the farthest corner is a FRONT one, hypot(front, side) = 13.16 in (centered: 12.52 in).
+        // The pose point is NOT the middle: the farthest corner is a FRONT one, hypot(front, side) = 12.75 in (centered: 12.58 in).
         double side = Math.max(Footprint.leftExtentIn(), Footprint.rightExtentIn());
         assertTrue("the front is the long end", Footprint.frontExtentIn() > Footprint.rearExtentIn());
         assertEquals(Math.hypot(Footprint.frontExtentIn(), side), far, EPS);
-        assertTrue(far > Math.hypot(BioBuzzConstants.Robot.LENGTH_IN / 2.0, BioBuzzConstants.Robot.WIDTH_IN / 2.0) + 0.5);
+        assertTrue(far > Math.hypot(BioBuzzConstants.Robot.LENGTH_IN / 2.0, BioBuzzConstants.Robot.WIDTH_IN / 2.0) + 0.1);
         Footprint[] parts = {Footprint.chassis(p), Footprint.wheelDisc(p, IntakeWheel.LEFT), Footprint.wheelDisc(p, IntakeWheel.RIGHT)};
         for (Footprint part : parts) {
             for (int i = 0; i < 4; i++) {

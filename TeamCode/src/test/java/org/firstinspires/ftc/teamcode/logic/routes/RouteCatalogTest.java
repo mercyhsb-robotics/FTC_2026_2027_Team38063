@@ -332,21 +332,16 @@ public class RouteCatalogTest {
                 assertEquals("path1", 3, i.stepIndex);
             }
         }
-        // the old shot pose is 0.1 in too far for the band (39.6 in from the aim point, band ends at 39.5 in): kept as a finding
+        // the old shot pose is inside the band now (the ball exit is 9.2 + 6.011 in from the wall): no SHOOT_POSE finding
         assertEquals(0, count(l, Rule.PARK_ZONE, Severity.WARN));
-        assertEquals(1, count(l, Rule.SHOOT_POSE, Severity.WARN));
-        for (Issue i : l) {
-            if (i.rule == Rule.SHOOT_POSE) {
-                assertTrue(i.message, i.message.contains("39.6 in from the aim point") && i.message.contains("39.5 in"));
-            }
-        }
-        // the old start y = 9.2 puts the front edge 0.57 in through the audience wall (the first leg that turns toward the HIVE: 0.9 in)
-        assertEquals(1, count(l, Rule.START_G304, Severity.ERROR));
+        assertEquals(0, count(l, Rule.SHOOT_POSE, Severity.WARN));
+        // the old start y = 9.2 leaves the front edge 0.06 in off the audience wall: legal; the first leg turns a corner through it
+        assertEquals(0, count(l, Rule.START_G304, Severity.ERROR));
         assertEquals(1, count(l, Rule.FIELD_BOUNDS, Severity.ERROR));
         // the old OpMode feeds for a fixed 5 s: the 4th POLLEN goes into a cell already tipping down (WARN: QA12 allows it, G417 does not)
         assertEquals(1, count(l, Rule.SHOOT_TARGET, Severity.WARN));
-        // 3 ERRORs (the start, the first leg at the wall, the HIVE) and 2 WARNs (the shot 0.1 in too far, the timed volley); nothing else
-        assertEquals(5, l.size());
+        // 2 ERRORs (the first leg at the wall, the HIVE) and 1 WARN (the timed volley); nothing else
+        assertEquals(3, l.size());
         assertFalse(RouteValidator.isRunnable(l));
     }
 
@@ -356,7 +351,7 @@ public class RouteCatalogTest {
         for (String id : new String[] {"red_b1", "red_c1", "red_leave_park"}) {
             String note = RouteCatalog.byId(id).step(0).note();
             assertTrue(id + ": " + note, note.contains("FRONT ON the wall"));
-            assertTrue(id + ": " + note, note.contains("9.77"));
+            assertTrue(id + ": " + note, note.contains(String.valueOf(BioBuzzConstants.Robot.FRONT_EXTENT_IN)));
         }
     }
 
@@ -373,12 +368,12 @@ public class RouteCatalogTest {
     @Test
     public void redB1TurnsThroughTheWallAndShootsFromTooFar() {
         List<Issue> l = issues("red_b1", Alliance.RED);
-        // the -115 deg hold swings a corner 3.4 in through the audience wall (9.2 in out, it needs 12.6); so does turning back for path1
+        // the -115 deg hold swings a corner 2.8 in through the audience wall (9.2 in out, it needs 12.0); so does turning back for path1
         assertEquals(2, count(l, Rule.FIELD_BOUNDS, Severity.ERROR));
         assertEquals(1, count(l, Rule.SHOOT_POSE, Severity.WARN));
         // the zone starts at y 94.58 (CAD tape), so the park is 4.3 in deep, more than the 3 in the field tolerance asks for (no WARN)
         assertEquals(0, count(l, Rule.PARK_ZONE, Severity.WARN));
-        // the robot's right edge (35.8 + 8.81 = 44.61 in) is 1.67 in inside the keep-out (frame x = 45.94 minus the 3 in margin):
+        // the robot's right edge (35.8 + 8.892 = 44.69 in) is 1.75 in inside the keep-out (frame x = 45.94 minus the 3 in margin):
         // path1 (step 4) enters it, and path2 (step 5) turns at (35.8, 90) with a corner even closer.
         assertEquals(2, count(l, Rule.HIVE_KEEPOUT, Severity.ERROR));
         List<Integer> keepOutSteps = new ArrayList<Integer>();
@@ -392,18 +387,14 @@ public class RouteCatalogTest {
     }
 
     @Test
-    public void redLeaveParkClipsTheRedWallByItsOldStartNumberButStillClaimsLeaveAndPark() {
-        // the OpMode starts at x = 9.2112 facing the red wall (180 deg); the front edge is 9.77 in out, so it is 0.56 in through the wall
+    public void redLeaveParkIsLegalWithTheMeasuredRobotAndClaimsLeaveAndPark() {
+        // the OpMode starts at x = 9.2112 facing the red wall (180 deg); the front edge is 9.139 in out, so it is 0.07 in off the wall: legal
         List<Issue> l = issues("red_leave_park", Alliance.RED);
-        assertEquals("findings: " + l, 2, l.size());
-        assertEquals(Rule.START_G304, l.get(0).rule);
-        assertEquals(0, l.get(0).stepIndex);
-        assertTrue(l.get(0).message, l.get(0).message.contains("sticks out of the field by 0.6 in"));
-        assertEquals(Rule.FIELD_BOUNDS, l.get(1).rule);
-        assertEquals(1, l.get(1).stepIndex);
+        assertEquals("findings: " + l, 0, l.size());
+        assertTrue(RouteValidator.isRunnable(l));
         assertEquals(GameRules.LEAVE_POINTS + GameRules.PARK_POINTS,
                 RouteCatalog.byId("red_leave_park").claimablePoints());
-        // the same route placed with the front ON the wall (x = 9.77) is clean
+        // the same route placed with the front ON the wall (x = 9.139) is clean too
         AutoRoute placed = AutoRoute.builder("placed").start(BioBuzzConstants.Robot.FRONT_EXTENT_IN, 70.2702, 180)
                 .driveLinear(24.8608, 83.6152, 135).driveLinear(16.0, 91.5, 135).park(16.0, 91.5, 135).build();
         assertTrue(RouteValidator.check(placed).toString(), RouteValidator.check(placed).isEmpty());

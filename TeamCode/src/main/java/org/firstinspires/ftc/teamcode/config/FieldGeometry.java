@@ -11,7 +11,7 @@ public final class FieldGeometry {
     private FieldGeometry() {
     }
 
-    /** FIXED (CAD): field size, wall face to wall face (in; the manual says about 144). */
+    /** MEASURED (2026-12-02, = CAD): field size, wall face to wall face (in; the manual says about 144). */
     public static final double SIZE_IN = 141.348;
     /** Derived: the field middle on each axis (in). */
     public static final double CENTER_IN = SIZE_IN / 2.0;
@@ -67,7 +67,7 @@ public final class FieldGeometry {
     public static final double HIVE_LOWEST_CELL_POINT_IN = 30.652;
 
     // ---- HIVE cells ("out" = distance from the pivot plane y = CENTER_IN) ----
-    /** FIXED (manual Fig 9-10): distance between the two HIVE axes (in). */
+    /** MEASURED (2026-12-02, = manual Fig 9-10): distance between the two HIVE axes (in). */
     public static final double HIVE_AXIS_SPACING_IN = 25.5;
     /** FIXED: x of the red HIVE axis, the center line of its cell openings (in). */
     public static final double RED_HIVE_AXIS_X_IN = CENTER_IN - HIVE_AXIS_SPACING_IN / 2.0;
@@ -81,7 +81,7 @@ public final class FieldGeometry {
     /** FIXED (CAD): the same for a DOWN cell; it is 35.5 in or more up, so a robot passes under it. */
     public static final double DOWN_CELL_PLAN_OUT_NEAR_IN = 2.72;
     public static final double DOWN_CELL_PLAN_OUT_FAR_IN = 25.13;
-    /** FIXED (CAD): UP cell aim point (opening center): out (in) and height (in). */
+    /** MEASURED (2026-12-02, = CAD): UP cell aim point (opening center): out (in) and height (in). */
     public static final double UP_CELL_ORIGIN_OUT_IN = 16.518;
     public static final double UP_CELL_ORIGIN_Z_IN = 58.254;
     /** FIXED (CAD): UP cell AprilTag row middle: out (in) and height (in). */

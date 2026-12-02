@@ -28,7 +28,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 
 /**
  * Tests that the drawn robot outline is the SAME rectangle the validator checks: body, wheels, front and back edge, rotation-center dot.
- * The robot is not centered on its pose: 9.77 in from the front edge, 8.03 in from the back edge.
+ * The robot is not centered on its pose: 9.139 in from the front edge, 8.661 in from the back edge.
  */
 public class RouteSvgOutlineMatchesFootprintTest {
     private static final double S = AutoPlanning.Diagram.RENDER_FIELD_SCALE_PX_PER_IN;
@@ -108,7 +108,7 @@ public class RouteSvgOutlineMatchesFootprintTest {
 
     /**
      * Situation: the start footprint at (30, 40), (60, 15) and (20, 100), each turned to 12 headings, RED and the half-turn for BLUE.
-     * Expected: outline, body, wheels, edges, dot match {@code Footprint}; the dot (the pose) is 0.87 in off the middle, along the length.
+     * Expected: outline, body, wheels, edges, dot match {@code Footprint}; the dot (the pose) is 0.24 in off the middle, along the length.
      */
     @Test
     public void theDrawnOutlineBodyWheelsAndCenterDotAreExactlyTheFootprint() throws Exception {
@@ -163,7 +163,7 @@ public class RouteSvgOutlineMatchesFootprintTest {
 
     /**
      * Situation: a start facing -90 (front toward the bottom of the picture); the drawn edges are measured from the dot.
-     * Expected: front edge 9.77 in below the dot, back edge 8.03 in above it, side edges 8.81 in left and right (BioBuzzConstants).
+     * Expected: front edge 9.139 in below the dot, back edge 8.661 in above it, side edges 8.892 in left and right (BioBuzzConstants).
      */
     @Test
     public void facingTheAudienceWallTheFrontEdgeIsTheFrontExtentBelowTheDot() throws Exception {

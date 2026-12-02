@@ -12,10 +12,10 @@ If you do not see it, read the **If not** line. If that does not help, ask a men
 * [What this robot does and what you need](#what-this-robot-does-and-what-you-need)
 * [Match day](#match-day)
 * [How to read this guide](#how-to-read-this-guide)
-* [Measured values (2026-11-13)](#measured-values-2026-11-13) (steps 4, 11 to 16, 20, 32 and 33 are done)
+* [Measured values (2026-12-02)](#measured-values-2026-12-02) (steps 4, 11 to 17, 20, 21, 32 and 33 are done)
 * [Get the code onto the robot and connect](#get-the-code-onto-the-robot-and-connect) (steps 1 to 6)
 * [Run the Robot Check](#run-the-robot-check) (steps 7 to 10)
-* [Measure the robot](#measure-the-robot) (steps 17, 18 and 21)
+* [Measure the robot](#measure-the-robot) (step 18)
 * [Tune driving with Pedro](#tune-driving-with-pedro) (steps 22 to 31)
 * [Set up the Limelight camera](#set-up-the-limelight-camera) (steps 34 to 44)
 * [Build the shot table](#build-the-shot-table) (steps 19 and 45 to 51)
@@ -87,7 +87,7 @@ The robot is probably not facing away from you now. Turn it to face away and hol
 ## How to read this guide
 
 * Each step has a box and a number: `- [ ] 12.` Numbers go from 1 to 62. A few also have a letter (23b, 25b, 36b).
-  Numbers never change, because other files point to them. Steps that are already done are in the [Measured values](#measured-values-2026-11-13) table.
+  Numbers never change, because other files point to them. Steps that are already done are in the [Measured values](#measured-values-2026-12-02) table.
 * Names in `code style` are real names in the code. The unit is in the name: `_IN` inches, `_DEG` degrees, `_SEC` seconds, `_TPS` ticks per second.
   A **tick** is one count of a motor's encoder (its rotation counter), so ticks per second is a speed.
 * An **OpMode** is one program the Driver Station can start. Its name is shown in quotes, like "00 Robot Check".
@@ -129,7 +129,7 @@ Above every number is a comment that starts with one word. You will see these wo
 
 If a TeleOp refuses to start at INIT, its message names the setting that is wrong.
 
-## Measured values (2026-11-13)
+## Measured values (2026-12-02)
 
 These steps are done. Measure again only if the robot changes.
 
@@ -137,14 +137,16 @@ These steps are done. Measure again only if the robot changes.
 |---|---|---|
 | 4 | Robot configuration | Saved and active on the Control Hub. The Pinpoint is on I2C **bus 3**. If it is ever lost, rebuild it from [the reference table](#reference-the-robot-configuration). |
 | 11 | Open the settings file | Nothing to do: see "How to read this guide". |
-| 12 | Center of rotation | Marked on the robot with tape: 8.03 in from the back, half way across. |
-| 13 | ★ Center of rotation to each edge | `Robot.FRONT_EXTENT_IN` 9.77 (the length minus the rear distance), `REAR_EXTENT_IN` 8.03, `LEFT_EXTENT_IN` 8.81, `RIGHT_EXTENT_IN` 8.81. |
-| 14 | Outline | `Robot.LENGTH_IN` 17.80, `Robot.WIDTH_IN` 17.62. Fits the 18 in start cube (rule R102). |
-| 15 | ★ Where the ball leaves | `Robot.LAUNCH_POINT_FORWARD_IN` -5.38 (behind the center), `Robot.LAUNCH_POINT_LEFT_IN` -0.16 (slightly right). |
+| 12 | Center of rotation | Marked on the robot with tape: 8.661 in (220 mm) from the back, half way across (8.892 in, 225.85 mm, to each side). |
+| 13 | ★ Center of rotation to each edge | `Robot.FRONT_EXTENT_IN` 9.139 (the length minus the rear distance), `REAR_EXTENT_IN` 8.661, `LEFT_EXTENT_IN` 8.892, `RIGHT_EXTENT_IN` 8.892. |
+| 14 | Outline | `Robot.LENGTH_IN` 17.80, `Robot.WIDTH_IN` 17.785 (451.7 mm). Fits the 18 in start cube (rule R102). |
+| 15 | ★ Where the ball leaves | `Robot.LAUNCH_POINT_FORWARD_IN` -6.011 (2.65 in in from the back edge), `Robot.LAUNCH_POINT_LEFT_IN` -0.197 (the flywheel middle is 5 mm right). |
 | 16 | How high the ball leaves | 5.975 in above the floor (for reference only). |
-| 20 | Pinpoint pods (tape) | Forward (x) pod: 0.42 in right of the center line. Sideways (y) pod: 5.1875 in from the back. As offsets: `xPodOffset` -0.42, `yPodOffset` -2.8425 (left and forward are positive). The Pedro file holds the Pinpoint Tuner result instead (2026-11-30: -0.17 and -1.29); step 25b decides which is right. |
-| 32 | Camera mount | Faces the back, upside down, tilted about 40 degrees up, in the Control Hub's **blue** USB 3 port. |
-| 33 | ★ Camera position | `Vision.CAMERA_FORWARD_IN` -3.655, `CAMERA_LEFT_IN` 0.0, `CAMERA_HEIGHT_IN` 14.25, `CAMERA_PITCH_UP_DEG` 40.0. Step 43 checks them. |
+| 17 | Flat intake wheels | `Robot.INTAKE_REACH_IN` 2.657 (67.5 mm past the front of the chassis U-channel; the intake pivots, so measure from the U-channel), `INTAKE_WHEEL_OFFSET_IN` 6.142 (156 mm from the center line to each axle), `INTAKE_WHEEL_DIAMETER_IN` 2.795 (71 mm). Axle 1.575 in (40 mm) up, wheel 0.945 in (24 mm) thick: for reference only. |
+| 20 | Pinpoint pods | The Pinpoint Tuner result (2026-11-30) in the Pedro file: `xPodOffset` -0.17, `yPodOffset` -1.29 (in; left and forward are positive). Use these, not tape numbers. |
+| 21 | Finish the list | Done: the step 17 numbers are no longer in `PLACEHOLDERS`. |
+| 32 | Camera mount | Faces the back (`Vision.CAMERA_YAW_DEG` 180), upside down, tilted 40 degrees up, in the Control Hub's **blue** USB 3 port. |
+| 33 | ★ Camera position | `Vision.CAMERA_FORWARD_IN` -4.286 (4.375 in in from the back edge), `CAMERA_LEFT_IN` 0.0, `CAMERA_HEIGHT_IN` 14.25, `CAMERA_PITCH_UP_DEG` 40.0. Step 43 checks them. |
 
 Front plus rear must equal the length, and left plus right the width. "BioBuzzRobot" refuses to start if they do not.
 If you add a part that sticks out, measure again: the Robot Check and both TeleOps warn when the robot is larger than the 18 in cube.
@@ -213,25 +215,16 @@ The code treats the robot as **one point** with a direction. That point is the *
 The point plus the direction is the **pose**: a position in inches and a **heading** (the way the robot faces). The Pinpoint reports the pose.
 
 **The center of rotation is not the middle of the robot.** The intake sticks out at the front. From the center of rotation the outline reaches
-9.77 in to the front, 8.03 in to the rear and 8.81 in to each side (step 13). Every "does the robot fit here?" check uses these distances.
+9.139 in to the front, 8.661 in to the rear and 8.892 in to each side (step 13). Every "does the robot fit here?" check uses these distances.
 
 **The field frame.** Positions are in inches from the inside corner where the red wall meets the audience wall.
 Stand behind the audience wall, looking at the field: the red wall is on your left. "The wall" always means its inside face.
-
-- [ ] **17. Later (only for FLOWER pick-ups): measure the two flat intake wheels** (the discs that lie flat at the front corners). With a ruler, in inches:
-  `Robot.INTAKE_REACH_IN` (how far a wheel tip sticks out in front of the metal frame; the file says 2.7),
-  `Robot.INTAKE_WHEEL_OFFSET_IN` (from the middle of a wheel to the robot's center line; 6.1) and
-  `Robot.INTAKE_WHEEL_DIAMETER_IN` (how wide a wheel is; 2.8).
 
 - [ ] **18. Later: measure your field once.** Every field number in the code comes from the official drawing. Real fields differ by about 1 in.
   Along the middle of the field, measure: (a) from the inside of the red wall to the inside of the blue wall (the code says 141.348 in);
   (b) from the audience wall to the near end of the HIVE's two foot bars (the metal bars of the HIVE frame on the floor; the code says 51.2 in).
   **You should see:** numbers within about 1.5 in of the code.
   **If not:** tell a mentor. Do not change `FieldGeometry.java` yourself: other numbers depend on it.
-
-- [ ] **21. Later (after step 17): finish the list.** For each number of step 17 that is marked ADD, change ADD to VERIFY and delete its name from `PLACEHOLDERS` (see "How to change a number"). Install the code (step 2).
-  **You should see:** the INIT screen of both TeleOps no longer lists those names. (Names that start with `Auto.` are for planning autonomous routes on a computer. Ignore them for now.)
-  **If not:** a name still listed is still in `PLACEHOLDERS`.
 
 ## Tune driving with Pedro
 
@@ -265,8 +258,8 @@ The Pinpoint and Foresight Tuners last ran on 2026-11-30; their results are in t
 - [ ] **25. Pinpoint Tuner, second half: offsets.** On the last screen ("Offsets Identification"), turn the robot slowly **counter-clockwise** on the spot until the heading reads about **3.14** (half a turn), then press stop. It prints the two pod offsets in inches.
   **Run the whole Pinpoint Tuner three times** and use the **average** of each offset.
   Copy `xPodOffset`, `yPodOffset`, `xPodDirection` and `yPodDirection` into `localizerConfig` in the Pedro file.
-  **You should see:** offsets within about 0.5 in of the tape numbers (step 20: -0.42 and -2.8425).
-  **If not:** if the three runs differ by more than 0.5 in, the spin was uneven: spin slower, exactly to 3.14. If the average and the tape still disagree by more than 0.5 in, do step 25b.
+  **You should see:** offsets within about 0.5 in of step 20 (-0.17 and -1.29).
+  **If not:** if the three runs differ by more than 0.5 in, the spin was uneven: spin slower, exactly to 3.14. If the average and step 20 still disagree by more than 0.5 in, do step 25b.
 
 - [ ] **25b. Spin test: does the robot really turn about the center-of-rotation mark?** Clear floor, 3 ft (1 m) all around, fresh battery.
   On the tuner page choose Tests, then "Localization Test". INIT and PLAY. The screen shows the **Pose**: x and y in inches, heading in radians, all starting at zero.
@@ -278,7 +271,7 @@ The Pinpoint and Foresight Tuners last ran on 2026-11-30; their results are in t
   Then tell a mentor: every distance measured from the center of rotation must move by the same amount.
   With s = x/2 and t = y/2: `Robot.FRONT_EXTENT_IN` minus s, `REAR_EXTENT_IN` plus s, `LAUNCH_POINT_FORWARD_IN` minus s, `Vision.CAMERA_FORWARD_IN` minus s;
   `Robot.LEFT_EXTENT_IN` minus t, `RIGHT_EXTENT_IN` plus t, `LAUNCH_POINT_LEFT_IN` minus t, `Vision.CAMERA_LEFT_IN` minus t.
-  Example: x = -5.8 in means the robot turns 2.9 in behind the mark, so `FRONT_EXTENT_IN` becomes 9.77 + 2.9 = 12.67 and `REAR_EXTENT_IN` becomes 8.03 - 2.9 = 5.13.
+  Example: x = -5.8 in means the robot turns 2.9 in behind the mark, so `FRONT_EXTENT_IN` becomes 9.139 + 2.9 = 12.039 and `REAR_EXTENT_IN` becomes 8.661 - 2.9 = 5.761.
 
 - [ ] **26. Foresight Tuner** (6 ft / 180 cm of clear floor in front and beside, fresh battery). It runs short tests: top speed forward and sideways, braking, turning and position correction.
   The robot drives, brakes and **coasts past its target** on every run. Keep the start values it shows (drive 48 in; 30 in/s; braking 36 in, minimum 15 in). Stand clear.
@@ -453,7 +446,7 @@ Its range, **39.0 in**, is computed from the field and robot numbers, not taped.
 
 - [ ] **19. Check the anchor range.** Work it out from your numbers: 51.2 (audience wall to the HIVE foot bar, or your step 18 number)
   minus (`Robot.FRONT_EXTENT_IN` plus the step 15 distance without its minus sign) plus 2.95.
-  Example: 51.2 - (9.77 + 5.38) + 2.95 = 39.0 in.
+  Example: 51.2 - (9.139 + 6.011) + 2.95 = 39.0 in.
   Then re-measure the distance from the ball exit to the cell opening center with a tape: robot front-on to the audience wall, in line with the HIVE, tape level from the lip of the ramp to the middle of the cell's opening (look from the side).
   **You should see:** the sum and the tape agree within about 0.5 in, near 39.0 in.
   **If not:** measure steps 15 and 18 again. If both still say something else (for example 38 in), write it down and tell a mentor:
@@ -472,7 +465,7 @@ Its range, **39.0 in**, is computed from the field and robot numbers, not taped.
   Against the audience wall, in line, the range is at most 39.0 in. For longer ranges stand to one side (at most 20 degrees off the line: `AutoAimSettings.AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG`). For shorter ones stand closer.
   **You should see:** at least three rows like `{30.0, 1300},`.
 
-- [ ] **48. Paste the rows into `Shooter.SHOT_TABLE`**, sorted by range. Change its word from ADD to TUNE and delete `Shooter.SHOT_TABLE` from `PLACEHOLDERS`.
+- [ ] **48. Paste the rows into `Shooter.SHOT_TABLE`**, sorted by range. The shipped rows ({30, 1300}, {37, 1300}, {43, 1300}) scored on the robot.
   The robot only stands where the table covers: from the first range + 1.5 in to the last range - 1.5 in (`Shooter.RANGE_MARGIN_IN`). A table that is too narrow gives `NO_FEASIBLE_POSE`.
 
 - [ ] **49. Look at the dip.** Each POLLEN slows the flywheel a little. The tuner shows "Last feed: lowest speed ... (dip x%)".
@@ -663,11 +656,12 @@ You do not need these on a normal robot day. They feed the route planner ([`AUTO
 * **The partner team.** Ask whether their autonomous shoots the first tip of the HIVE, and when it is done: `Auto.PARTNER_FIRST_TIP_DONE_SEC` (12 s is a guess).
 * **LEAVE and the wall.** Ask a referee whether a robot touching the wall in the LOADING ZONE at the end of AUTO keeps LEAVE (`AutoPlanning.Checker.LEAVE_WALL_MARGIN_IN`, 1.5 in).
 * **The FLOWER pick-up.** One flat intake wheel turns into the bottom POLLEN of a FLOWER and rolls it out over the ring's lip. Try it by hand with both wheels.
-  The numbers: `Auto.FLOWER_WHEEL_START_OFFSET_IN`, `FLOWER_WHEEL_PRESS_OFFSET_IN`, `FLOWER_WHEEL_BALL_INBOARD`, `FLOWER_WIGGLE_PUSH_HOLD_SEC`, `FLOWER_WIGGLE_RELEASE_HOLD_SEC`, `FLOWER_WIGGLE_TURN_SEC`, `FLOWER_WIGGLE_CYCLES_PER_POLLEN`, `FLOWER_CHASSIS_CLEARANCE_IN`, and `Robot.INTAKE_REACH_IN`.
+  The numbers: `Auto.FLOWER_WHEEL_START_OFFSET_IN`, `FLOWER_WHEEL_PRESS_OFFSET_IN`, `FLOWER_WIGGLE_PUSH_HOLD_SEC`, `FLOWER_WIGGLE_RELEASE_HOLD_SEC`, `FLOWER_WIGGLE_TURN_SEC`, `FLOWER_WIGGLE_CYCLES_PER_POLLEN` and `FLOWER_CHASSIS_CLEARANCE_IN`.
+  The POLLEN starts OUTBOARD of the pressing wheel (`FLOWER_WHEEL_BALL_INBOARD` = false): that works best on the robot.
   The spinning wheel must pull the ball toward the robot. Watch the robot's pose during one wiggle: it must not slide more than about 0.3 in.
   Also measure the real FLOWER: wall to the middle of the POLLEN stack (drawing: 2.634 in), the hole the bottom POLLEN sits in (3.04 in; rule book 2.79 in), the height of the ring's lip (0.35 in; rule book 0.43 in),
   and which parts of the robot are taller than 11.44 in (the FLOWER's wall bracket sticks out 1.67 in from the wall at 11.44 to 11.84 in up).
-  The model says the flat wheels fall about 0.8 in short of the POLLEN. Check whether the robot body can drive over the 0.35 in bottom ring (ground clearance is about 0.94 in), and tell a mentor.
+  With the ball outboard the model finds no turn that reaches the POLLEN (with it inboard the wheels fall about 0.9 in short). Check whether the robot body can drive over the 0.35 in bottom ring (ground clearance is about 0.94 in), and tell a mentor.
   Details: "Taking POLLEN from a FLOWER" in [`AUTOS.md`](AUTOS.md).
 * **The real top of the Limelight** (`Robot.HEIGHT_IN`, about 15 in): measure from the floor to the very top of the camera. The planner adds 1 in (`AutoPlanning.Checker.HIVE_SOLID_HEIGHT_IN`, 16 in) to decide which parts of the HIVE the robot can pass under.
 * **The lane under the HIVE** (only if a route uses it): the distance between the inner faces of the two foot bars (about 45.5 in), and between the leg stubs at your tallest part's height. Push the robot through by hand with the camera on: nothing may touch.

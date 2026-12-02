@@ -40,15 +40,15 @@ public final class PartnerTipRoutes {
      * A straight start is squeezed between the rear FLOWER and the center line (see {@code StartRobustness}).
      */
     private static final double START_X_IN = 36.25;
-    private static final double START_Y_IN = 128.24;
+    private static final double START_Y_IN = 128.76;
     private static final double START_HEADING_DEG = 125.0;
 
     /**
      * Shooting pose (x in, y in): the start moved about 2 in toward the cell, so the launch point is 39.0 in from the aim point.
-     * From the start it is 41.1 in, outside the 30 to 39.5 in band.
+     * From the start it is 41.0 in, outside the 30 to 39.5 in band.
      */
-    private static final double SHOOT_X_IN = 37.5;
-    private static final double SHOOT_Y_IN = 126.5;
+    private static final double SHOOT_X_IN = 37.39;
+    private static final double SHOOT_Y_IN = 127.14;
 
     /**
      * Give-up time (s, route clock) of the wait for the partner's tip: the latest the route allows ({@code RouteAnalysis.latestGiveUpSec}).
@@ -113,7 +113,7 @@ public final class PartnerTipRoutes {
     private static final double REAR_WALL_FRONT_ON_Y = FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double AXIS_X = FieldGeometry.RED_HIVE_AXIS_X_IN;
     private static final double SIDE_ON_WALL_X = BioBuzzConstants.Robot.LEFT_EXTENT_IN;
-    /** Y (in) of the long drive east along the rear side: the front edge stays about 3.5 in below the FLOWER plate. */
+    /** Y (in) of the long drive east along the rear side: the front edge stays about 4.2 in below the FLOWER plate. */
     private static final double ACROSS_Y = 123.0;
     /** X (in) of the drive up the left corridor: right edge 8 in short of the HIVE keep-out, left edge 17 in off the wall. */
     private static final double CORRIDOR_X = 26.0;
@@ -122,18 +122,18 @@ public final class PartnerTipRoutes {
 
     /**
      * Shooting pose 1 (x in, y in, heading deg): rear wall right of the FLOWER, 38.5 in from the aim point (band 30 to 39.5 in).
-     * Left edge 0.9 in past the FLOWER keep-out, right edge 1.4 in short of the center line.
+     * Left edge 0.9 in past the FLOWER keep-out, right edge 1.3 in short of the center line.
      */
     private static final double[] SHOOT_1 = {60.5, REAR_WALL_FRONT_ON_Y - 0.6, 90.0};
-    /** Shooting pose 2: in line with the cell, 32.8 in from the aim point (band 30 to 39.5 in), well below the FLOWER plate. */
+    /** Shooting pose 2: in line with the cell, 32.2 in from the aim point (band 30 to 39.5 in), well below the FLOWER plate. */
     private static final double[] SHOOT_2 = {AXIS_X, 125.4, 90.0};
-    /** Shooting pose 3: 10 degrees left of the cell's axis, 33.0 in out, LOADING ZONE side, inside the 20 degree cone. */
+    /** Shooting pose 3: 10 degrees left of the cell's axis, 32.3 in out, LOADING ZONE side, inside the 20 degree cone. */
     private static final double[] SHOOT_3 = {51.27, 124.94, 100.0};
     /** X (in) of the Aggressive start: the nearest straight spot to the rear FLOWER that clears it when placed 1 in and 3 degrees off. */
     private static final double AGGRESSIVE_START_X = 32.5;
     /**
-     * Park pose 1: facing +x, 4 in off the wall, 7.6 in into the zone.
-     * Park pose 2: facing the red wall, 2.7 in off it, 8.8 in into the zone.
+     * Park pose 1: facing +x, 3.3 in off the wall, 8.2 in into the zone.
+     * Park pose 2: facing the red wall, 3.4 in off it, 8.2 in into the zone.
      */
     private static final double[] PARK_1 = {12.0, 108.0, 0.0};
     private static final double[] PARK_2 = {12.5, 106.0, 180.0};
@@ -181,7 +181,7 @@ public final class PartnerTipRoutes {
                         + "facing the red wall (front first).",
                 "WHAT COULD GO WRONG: the shooting pose is " + standoffText(SHOOT_2[0], SHOOT_2[1], SHOOT_2[2]) + " in from the aim point (the band is "
                         + oneDecimal(AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN) + " to " + oneDecimal(AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN) + " in), the nearest of the three poses to the HIVE, "
-                        + "and the robot parks front first, so its front intake wheels end 2.7 in from the red wall.",
+                        + "and the robot parks front first, so its front intake wheels end " + oneDecimal(PARK_2[0] - BioBuzzConstants.Robot.FRONT_EXTENT_IN) + " in from the red wall.",
                 new Plan() {
                     @Override
                     public AutoRoute.Builder steps(AutoRoute.Builder b, double g) {
@@ -265,7 +265,7 @@ public final class PartnerTipRoutes {
                     @Override
                     public AutoRoute.Builder steps(AutoRoute.Builder b, double g) {
                         return b.start(35.0, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90.0)
-                                    .note("Front edge ON the audience wall, facing it, in tile B1 (the pose is 9.77 in from the wall).")
+                                    .note("Front edge ON the audience wall, facing it, in tile B1 (the pose is " + BioBuzzConstants.Robot.FRONT_EXTENT_IN + " in from the wall).")
                                 .driveConstant(CORRIDOR_X + 1.0, 118.0, -90.0).label("up the left corridor")
                                     .note("Backwards up the corridor (the intake still faces the audience wall), so the robot does not have to turn next to the wall.")
                                 .driveConstant(SHOOT_1[0], ACROSS_Y, 90.0).label("across")
@@ -316,7 +316,7 @@ public final class PartnerTipRoutes {
                     @Override
                     public AutoRoute.Builder steps(AutoRoute.Builder b, double g) {
                         return b.start(35.0, BioBuzzConstants.Robot.REAR_EXTENT_IN, 90.0)
-                                    .note("BACK edge ON the audience wall, facing up the field, in tile B1 (the pose is 8.03 in from the wall).")
+                                    .note("BACK edge ON the audience wall, facing up the field, in tile B1 (the pose is " + BioBuzzConstants.Robot.REAR_EXTENT_IN + " in from the wall).")
                                 .driveConstant(CORRIDOR_X + 1.0, 118.0, 90.0).label("up the left corridor")
                                     .note("Forward and a little left, keeping the heading, clear of the HIVE keep-out.")
                                 .driveConstant(SHOOT_1[0], ACROSS_Y, 90.0).label("across")
@@ -339,7 +339,7 @@ public final class PartnerTipRoutes {
                         + "seen the rear cell up and steady; 3) shoot 4; 4) drive off the wall and park front first, with the shortest drive of any route here.",
                 "WHAT COULD GO WRONG: everything is tight. The start is at the edge of what a hand can place; the shooting pose is " + standoffText(SHOOT_3[0], SHOOT_3[1], SHOOT_3[2]) + " in from the aim point (the band is " + oneDecimal(AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN)
                         + " to " + oneDecimal(AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN) + " in) and "
-                        + "1.3 in from the FLOWER plate, and a shot from the side sees a narrower window in the cell opening (the TeleOp solver allows 20 degrees, this uses 10).",
+                        + oneDecimal(Footprint.of(Pose2.ofDegrees(SHOOT_3[0], SHOOT_3[1], SHOOT_3[2])).signedGap(redField().flowerPlate(1))) + " in from the FLOWER plate, and a shot from the side sees a narrower window in the cell opening (the TeleOp solver allows 20 degrees, this uses 10).",
                 new Plan() {
                     @Override
                     public AutoRoute.Builder steps(AutoRoute.Builder b, double g) {

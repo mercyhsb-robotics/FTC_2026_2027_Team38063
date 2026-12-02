@@ -4,7 +4,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import java.util.Locale;
 
 import org.junit.Test;
 
@@ -50,7 +49,7 @@ public class ConstantsCheckRobotGeometryTest {
         assertTrue(r.warnings.toString(), r.warnings.isEmpty());
         ConstantsCheck.Report all = ConstantsCheck.run();
         assertTrue(all.errors.toString(), all.ok());
-        // The robot (17.62 x 17.80 in) fits the 18 in start cube (rule R102), so INIT gives no size warning.
+        // The robot (17.785 x 17.80 in) fits the 18 in start cube (rule R102), so INIT gives no size warning.
         assertTrue(all.warnings.toString(), all.warnings.isEmpty());
     }
 
@@ -65,7 +64,7 @@ public class ConstantsCheckRobotGeometryTest {
     // ---- Sums ----
 
     /**
-     * Situation: front and rear distances that do not add up to the length (typo: 9.77 and 9.03).
+     * Situation: front and rear distances that do not add up to the length (typo: 9.139 and 9.03).
      * Expected: an ERROR naming the constants and both numbers.
      */
     @Test
@@ -73,7 +72,7 @@ public class ConstantsCheckRobotGeometryTest {
         ConstantsCheck.Report r = edges(null, 9.03, null, null, null, null, null, null, null);
         assertEquals(r.errors.toString(), 1, r.errors.size());
         String m = r.errors.get(0);
-        assertTrue(m, m.contains("FRONT_EXTENT_IN (9.77)") && m.contains("REAR_EXTENT_IN (9.03)") && m.contains("LENGTH_IN is 17.8"));
+        assertTrue(m, m.contains("FRONT_EXTENT_IN (9.139)") && m.contains("REAR_EXTENT_IN (9.03)") && m.contains("LENGTH_IN is 17.8"));
         assertTrue(m, m.contains("add up to the robot's length"));
         // A rounding hair (0.004 in) is forgiven, 0.02 in is not.
         assertTrue(edges(null, REAR + 0.004, null, null, null, null, null, null, null).errors.isEmpty());
@@ -88,7 +87,7 @@ public class ConstantsCheckRobotGeometryTest {
         assertEquals(r.errors.toString(), 1, r.errors.size());
         String m = r.errors.get(0);
         assertTrue(m, m.contains("LEFT_EXTENT_IN (" + SIDE + ")") && m.contains("RIGHT_EXTENT_IN (" + wrongRight + ")")
-                && m.contains(String.format(Locale.ROOT, "WIDTH_IN is %.2f", BioBuzzConstants.Robot.WIDTH_IN)));
+                && m.contains("WIDTH_IN is " + BioBuzzConstants.Robot.WIDTH_IN));
         // An off-center center of rotation (0.4 in) is fine while the two sides still add up to the width.
         double wide = BioBuzzConstants.Robot.WIDTH_IN;
         assertTrue(edges(null, null, SIDE + 0.4, wide - (SIDE + 0.4), null, null, null, null, null).errors.isEmpty());
@@ -99,8 +98,8 @@ public class ConstantsCheckRobotGeometryTest {
         // The length re-measured as 18.2 in, but the extents forgotten.
         ConstantsCheck.Report r = edges(null, null, null, null, 18.2, null, null, null, null);
         assertEquals(r.errors.toString(), 1, r.errors.size());
-        // Matching extents (front 10.17, rear 8.03) pass again.
-        assertTrue(edges(10.17, null, null, null, 18.2, null, null, null, null).errors.isEmpty());
+        // Matching extents (front 9.539, rear 8.661) pass again.
+        assertTrue(edges(18.2 - REAR, null, null, null, 18.2, null, null, null, null).errors.isEmpty());
     }
 
     @Test
@@ -114,21 +113,21 @@ public class ConstantsCheckRobotGeometryTest {
 
     @Test
     public void theWheelReachMustBeLessThanTheFrontExtent() {
-        // Reach 9.77 would put the chassis front on the center of rotation; more would put it behind.
-        assertFalse(edges(null, null, null, null, null, null, 9.77, null, null).errors.isEmpty());
+        // Reach = FRONT (9.139) would put the chassis front on the center of rotation; more would put it behind.
+        assertFalse(edges(null, null, null, null, null, null, FRONT, null, null).errors.isEmpty());
         assertFalse(edges(null, null, null, null, null, null, 0.0, null, null).errors.isEmpty());
         assertTrue(edges(null, null, null, null, null, null, 2.7, null, null).errors.isEmpty());
     }
 
     @Test
     public void theBallExitMustLieOnTheRobot() {
-        // -8.03 is the rear edge itself: on the robot.
+        // -8.661 is the rear edge itself: on the robot.
         assertTrue(edges(null, null, null, null, null, null, null, -REAR, null).warnings.isEmpty());
         // 0.5 in behind the rear edge: off the robot.
         ConstantsCheck.Report off = edges(null, null, null, null, null, null, null, -REAR - 0.5, null);
         assertEquals(off.warnings.toString(), 1, off.warnings.size());
         assertTrue(off.warnings.get(0), off.warnings.get(0).contains("outside the robot's perimeter"));
-        // -8.9 in (as if the robot were centered) is 0.87 in behind the rear edge.
+        // -8.9 in (as if the robot were centered) is 0.24 in behind the rear edge.
         assertFalse(edges(null, null, null, null, null, null, null, -8.9, null).warnings.isEmpty());
         // Millimeters mixed with inches, and a sign mistake (the shooter is at the BACK).
         assertFalse(edges(null, null, null, null, null, null, null, -203.0, null).warnings.isEmpty());
@@ -147,7 +146,7 @@ public class ConstantsCheckRobotGeometryTest {
 
     /**
      * Situation: front on the wall; back on the wall; front 8.9 in from it; back 0.3 in into it; 0.5 in into a side wall;
-     * on the HIVE; 0.09 in of noise. Expected: on-wall and noise pass; the rest are one ERROR each (8.9 in pokes 0.87 in through).
+     * on the HIVE; 0.09 in of noise. Expected: on-wall and noise pass; the rest are one ERROR each (8.9 in pokes 0.24 in through).
      */
     @Test
     public void aStartWhoseRealFootprintPokesThroughAWallIsRejected() {
@@ -155,16 +154,16 @@ public class ConstantsCheckRobotGeometryTest {
         ConstantsCheck.Report good = new ConstantsCheck.Report();
         ConstantsCheck.checkStartPose(good, field, "default start", Pose2.ofDegrees(60.0, FRONT, -90.0));
         assertTrue(good.errors.toString(), good.errors.isEmpty());
-        // Facing away: the back edge is only 8.03 in from the center, so y = 8.03 is legal.
+        // Facing away: the back edge is only 8.661 in from the center, so y = 8.661 is legal.
         ConstantsCheck.Report away = new ConstantsCheck.Report();
         ConstantsCheck.checkStartPose(away, field, "back to the wall", Pose2.ofDegrees(60.0, REAR, 90.0));
         assertTrue(away.errors.toString(), away.errors.isEmpty());
-        // 8.9 in from the wall facing it: 0.87 in too close for a front edge 9.77 in from the center.
+        // 8.9 in from the wall facing it: 0.24 in too close for a front edge 9.139 in from the center.
         ConstantsCheck.Report old = new ConstantsCheck.Report();
         ConstantsCheck.checkStartPose(old, field, "old default", Pose2.ofDegrees(60.0, 8.9, -90.0));
         assertEquals(old.errors.toString(), 1, old.errors.size());
-        assertTrue(old.errors.get(0), old.errors.get(0).contains("old default puts the robot's real footprint 0.87"));
-        assertTrue(old.errors.get(0), old.errors.get(0).contains("9.77"));
+        assertTrue(old.errors.get(0), old.errors.get(0).contains("old default puts the robot's real footprint 0.24"));
+        assertTrue(old.errors.get(0), old.errors.get(0).contains("9.139"));
         ConstantsCheck.Report tooClose = new ConstantsCheck.Report();
         ConstantsCheck.checkStartPose(tooClose, field, "too close", Pose2.ofDegrees(60.0, REAR - 0.3, 90.0));
         assertEquals(tooClose.errors.toString(), 1, tooClose.errors.size());

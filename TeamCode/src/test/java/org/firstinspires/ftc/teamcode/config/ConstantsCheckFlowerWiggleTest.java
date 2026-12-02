@@ -60,10 +60,14 @@ public class ConstantsCheckFlowerWiggleTest {
     @Test
     public void thePlaceholdersTheWiggleNeedsAreListedForTheTeamToMeasure() {
         List<String> listed = Arrays.asList(BioBuzzConstants.PLACEHOLDERS);
-        for (String name : new String[] {"Auto.FLOWER_WHEEL_START_OFFSET_IN", "Auto.FLOWER_WHEEL_PRESS_OFFSET_IN", "Auto.FLOWER_WHEEL_BALL_INBOARD",
+        for (String name : new String[] {"Auto.FLOWER_WHEEL_START_OFFSET_IN", "Auto.FLOWER_WHEEL_PRESS_OFFSET_IN",
                 "Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC", "Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC", "Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN",
-                "Auto.FLOWER_WIGGLE_TURN_SEC", "Auto.FLOWER_CHASSIS_CLEARANCE_IN", "Robot.INTAKE_REACH_IN", "Robot.INTAKE_WHEEL_OFFSET_IN"}) {
+                "Auto.FLOWER_WIGGLE_TURN_SEC", "Auto.FLOWER_CHASSIS_CLEARANCE_IN"}) {
             assertTrue(name + " is an estimate and must be on the list", listed.contains(name));
+        }
+        // Measured on the robot: not on the list.
+        for (String measured : new String[] {"Robot.INTAKE_REACH_IN", "Robot.INTAKE_WHEEL_OFFSET_IN", "Auto.FLOWER_WHEEL_BALL_INBOARD"}) {
+            assertFalse(measured + " is measured", listed.contains(measured));
         }
         // Deleted press-in settings must not be listed.
         for (String gone : new String[] {"Auto.FLOWER_PRESS_DEPTH_IN", "Auto.INTAKE_DWELL_FLOWER_SEC",

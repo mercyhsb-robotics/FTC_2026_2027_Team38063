@@ -177,8 +177,8 @@ The runner's tolerances and time-outs are `AutoPlanning.Run`. The slow FLOWER ap
 ## Add an auto in five steps
 
 1. **Pick a start.** The robot must touch a field wall, be completely inside its own half, not in the LOADING ZONE, and not touch a FLOWER or the HIVE frame (rule G304).
-   A pose is the robot's **center of rotation**, which is not the middle of its outline: the front edge is 9.77 in ahead of it, the back edge 8.03 in behind it, the sides 8.81 in.
-   So a robot facing the audience wall with its **front edge on the wall** has its center 9.77 in from the wall: `start(35.0, 9.77, -90)`.
+   A pose is the robot's **center of rotation**, which is not the middle of its outline: the front edge is 9.139 in ahead of it, the back edge 8.661 in behind it, the sides 8.892 in.
+   So a robot facing the audience wall with its **front edge on the wall** has its center 9.139 in from the wall: `start(35.0, 9.139, -90)`.
    Tile B1 or C1 is only the usual choice: a turned or shooting start can save time. Run `tools/start-shortcuts.sh` and read "Where to set the robot up" below.
 2. **Add one entry** to the file of its family: `SelfTipRoutes.java` if our own pre-loads tip the HIVE, `PartnerTipRoutes.java` if the partner tips it.
    Both are in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/logic/routes/`. (`RouteCatalog.java` gathers the lists and holds routes 1 to 5.)
@@ -189,7 +189,7 @@ The runner's tolerances and time-outs are `AutoPlanning.Run`. The slow FLOWER ap
            .title("C1: shoot 4, then park")                  // what people read
            .description("Fires the 4 pre-loads, then drives up the left corridor into the LOADING ZONE.")
            .startTile("C1")                                  // must match the tile of the start pose
-           .start(58.0, 9.77, -90)                           // x, y in inches (front edge on the wall), heading in degrees
+           .start(58.0, 9.139, -90)                          // x, y in inches (front edge on the wall), heading in degrees
            .shootUp(4)                                       // 4 POLLEN at the UP cell, pose chosen by the solver
            .driveReverseTangent(30.0, 45.0).via(30.0, 12.6)  // a curve: shooter first, bends toward (30, 12.6)
            .driveReverseTangent(30.0, 100.0).label("corridor")
@@ -219,16 +219,16 @@ The field is **141.348 in** between the walls (the manual says "about 144"), so 
 Tiles have a **23.5 in** pitch: columns A-F along x, rows 1-6 along y, A1 in the corner. The seams are at 23.674, 47.174, 70.674, 94.174 and 117.674 in.
 `logic/field/TileGrid` turns a position into its tile name.
 
-**The robot** has its intake at the **FRONT** and its shooter at the **BACK**, so it shoots with its back toward the HIVE. The ball leaves 5.38 in behind the center of rotation (`Robot.LAUNCH_POINT_FORWARD_IN`).
+**The robot** has its intake at the **FRONT** and its shooter at the **BACK**, so it shoots with its back toward the HIVE. The ball leaves 6.011 in behind the center of rotation (`Robot.LAUNCH_POINT_FORWARD_IN`).
 
-**The outline** reaches 9.77 in in front of the center of rotation, 8.03 in behind and 8.81 in to each side (`Robot.FRONT_EXTENT_IN`, `REAR_EXTENT_IN`, `LEFT_EXTENT_IN`, `RIGHT_EXTENT_IN`). So:
+**The outline** reaches 9.139 in in front of the center of rotation, 8.661 in behind and 8.892 in to each side (`Robot.FRONT_EXTENT_IN`, `REAR_EXTENT_IN`, `LEFT_EXTENT_IN`, `RIGHT_EXTENT_IN`). So:
 
-* front on a wall: the pose is 9.77 in from it; back on a wall: 8.03 in; a side: 8.81 in;
-* the farthest corner is 13.16 in from the pose (`hypot(9.77, 8.81)`), so a robot spinning on the spot needs 13.16 in from every wall.
+* front on a wall: the pose is 9.139 in from it; back on a wall: 8.661 in; a side: 8.892 in;
+* the farthest corner is 12.75 in from the pose (`hypot(9.139, 8.892)`), so a robot spinning on the spot needs 12.75 in from every wall.
 
 The intake has **two flat wheels** at the front corners (discs parallel to the floor). So the robot is checked as **three shapes** (`Footprint`, built from `RobotShape`):
-the whole **perimeter** (walls, the HIVE, the start rule, the center line), the **chassis** (without the wheel tips, `Robot.INTAKE_REACH_IN`; its front is 7.07 in ahead of the pose)
-and the **two wheel discs** (2.8 in across, 6.1 in either side of the center line). The split matters only at a FLOWER.
+the whole **perimeter** (walls, the HIVE, the start rule, the center line), the **chassis** (without the wheel tips, `Robot.INTAKE_REACH_IN`; its front is 6.48 in ahead of the pose)
+and the **two wheel discs** (2.795 in across, 6.142 in either side of the center line). The split matters only at a FLOWER.
 
 ## The steps you can write
 
@@ -298,7 +298,7 @@ Two rules the checker enforces:
 Every finding names its step number (as in the picture) and quotes the numbers: how far through the wall, how far the shot is from the cell, and so on.
 
 **Nothing slips between two samples.** The checker tests the robot every 1 in along a path and every 5 degrees of turning. Between two samples a corner can move up to
-1 + 13.16 x 5 degrees (in radians) = 2.15 in. So every obstacle is grown by half of that, and where the gap cannot be proven clear it is cut in half and tested again, down to 1/1000 in.
+1 + 12.75 x 5 degrees (in radians) = 2.11 in. So every obstacle is grown by half of that, and where the gap cannot be proven clear it is cut in half and tested again, down to 1/1000 in.
 The result equals sampling infinitely densely. `logic/routes/Sweep.java` does this; `SweepTest` tries to break it.
 
 ## Where to set the robot up (rule G304)
@@ -384,24 +384,25 @@ Measure the real lane first ("Measure later" in START_HERE).
 ## Taking POLLEN from a FLOWER (the wiggle)
 
 The bottom POLLEN of a FLOWER sits in the hole of a ring about 0.4 in tall. The hole is 3.04 in wide in the CAD and 2.79 in in the manual; the code uses the smaller one.
-To get the ball out, something must roll it **up and over the ring's lip**. Our two flat wheels are 12.2 in apart, too far to pinch a 2.8 in ball.
+To get the ball out, something must roll it **up and over the ring's lip**. Our two flat wheels are 12.3 in apart, too far to pinch a 2.8 in ball.
 So **ONE wheel does it with a small wiggle**:
 
 1. **Approach.** The robot faces the wall and drives **straight in, slowly** (30 % speed, 6 in), standing off center so one flat wheel ends up **beside** the ball:
-   3.8 in from the ball's middle along the wall (`Auto.FLOWER_WHEEL_START_OFFSET_IN`), with the ball between the wheel and the robot's center line (`Auto.FLOWER_WHEEL_BALL_INBOARD`).
-2. **Push.** It **turns on the spot** toward the ball. The wheel is about 10.4 in from the pose point, so a few degrees swing it into the ball,
+   3.8 in from the ball's middle along the wall (`Auto.FLOWER_WHEEL_START_OFFSET_IN`). `Auto.FLOWER_WHEEL_BALL_INBOARD` says on which side:
+   true = the ball between the wheel and the robot's center line (the picture below); false = outboard (the robot: it works best on the field).
+2. **Push.** It **turns on the spot** toward the ball. The wheel is about 9.9 in from the pose point, so a few degrees swing it into the ball,
    until the wheel's middle is 1.8 in from the ball's middle (`Auto.FLOWER_WHEEL_PRESS_OFFSET_IN`). It holds 0.25 s with the wheel spinning (`FLOWER_WIGGLE_PUSH_HOLD_SEC`).
 3. **Release.** It turns **back the same angle, never past straight**, and holds 0.4 s so the next POLLEN can drop (`FLOWER_WIGGLE_RELEASE_HOLD_SEC`).
 4. **Repeat** once per POLLEN (`FLOWER_WIGGLE_CYCLES_PER_POLLEN`, at most `FLOWER_WIGGLE_MAX_CYCLES`), then **back straight out** 6 in.
 
-Top view (wall at the bottom, robot facing it, wheels that stick out 4 in). `(L)` is the left flat wheel's middle, `( o )` the bottom POLLEN. Not to scale:
+Top view (wall at the bottom, robot facing it, wheels that stick out 4 in, ball inboard). `(L)` is the left flat wheel's middle, `( o )` the bottom POLLEN. Not to scale:
 
 ```
- 5.4 in                                  (L)    start: the wheel is 3.8 in to the side of the ball's middle,
+ 5.5 in                                  (L)    start: the wheel is 3.8 in to the side of the ball's middle,
                                           :                         the robot faces the wall, the chassis is 0.5 in off the plate
                                           :
-                                          : the robot turns about its pose point (10.4 in from the wheel),
-                                          :  17 degrees toward the ball: the wheel sweeps sideways and a little forward
+                                          : the robot turns about its pose point (9.9 in from the wheel),
+                                          :  18 degrees toward the ball: the wheel sweeps sideways and a little forward
  4.0 in                  (L)  . . . . . .'     end of the push: 1.8 in from the ball's middle, 1.0 in into the ball
                        ( o )                   the ball rolls out over the lip toward the robot
  2.6 in
@@ -410,12 +411,13 @@ Top view (wall at the bottom, robot facing it, wheels that stick out 4 in). `(L)
 
 You write only `intakeFlower(2.634, 47.281, 4)` (the FLOWER's center and the count). The rest is derived from the settings:
 
-* **The turn angle.** The wheel moves on a circle about the pose point (radius `hypot(8.37, 6.1)` = 10.36 in). The turn is where that circle first reaches the press offset from the ball:
+* **The turn angle.** The wheel moves on a circle about the pose point (radius `hypot(7.74, 6.142)` = 9.88 in). The turn is where that circle first reaches the press offset from the ball:
   two circles meeting, solved exactly (`FlowerWiggle`). Never more than `Auto.FLOWER_WIGGLE_MAX_TURN_DEG` (20 degrees).
 * **The standoff.** When the robot turns, the body corner nearest the plate swings toward it. So the robot stands farther out than a straight press needs:
   the smallest distance where the chassis keeps `Auto.FLOWER_CHASSIS_CLEARANCE_IN` (0.5 in) off the plate through the whole swing, and the wheel never passes the POLLEN's center line.
   It uses the same rules as the checker (`PressRules`).
-* **Can the wheel still reach?** Standing farther out costs reach. **With the drawing's numbers (wheels that stick out 2.7 in) the wheel falls 0.77 in short**, and the checker says so as an ERROR.
+* **Can the wheel still reach?** Standing farther out costs reach. **With the measured wheels (2.657 in) and the ball outboard the model finds no turn that reaches the ball;
+  with the ball inboard the wheel falls 0.86 in short.** The checker says so as an ERROR.
   Longer wheels, a smaller `FLOWER_CHASSIS_CLEARANCE_IN` or a smaller `FLOWER_WHEEL_START_OFFSET_IN` help. Measure the real robot first ("Measure later" in START_HERE).
 * **Which wheel.** `intakeFlower(x, y, count)` leaves it to `IntakeWheel.AUTO`. The code plans the pick-up with each wheel, keeps only the legal ones, and takes the cheaper:
   the move in + the pick-up + the move to the next step. One function (`WheelChoice.choose`) decides for the checker, the picture, the timing and the robot.
@@ -534,8 +536,8 @@ The gallery shows it, and the checker WARNs if that plan loses a LEAVE or PARK. 
   A later tip needs 8 of 8 into an empty cell (0.0168). Change `PLAN_SHOT_SUCCESS` after shooting 20 POLLEN from the anchor spot and counting how many land.
 * **When a tip counts.** A tip counts as AUTO if it is complete before TELEOP starts, 8 s after the buzzer (`GameRules.TRANSITION_SEC`).
   Filmed tips settle a median 3.9 s after their POLLEN leaves the shooter, so `Auto.TIP_SETTLE_PLAN_SEC` = 5.5 is the planning time. Keep the tip early if you can.
-* **The FLOWER numbers are placeholders too** (ADD): `Robot.INTAKE_REACH_IN`, `Robot.INTAKE_WHEEL_OFFSET_IN`, `Auto.FLOWER_WHEEL_*`, `Auto.FLOWER_WIGGLE_*` and `Auto.FLOWER_CHASSIS_CLEARANCE_IN`.
-  With the drawing's numbers the wheel falls 0.77 in short: check that first, at a real FLOWER, with both wheels.
+* **The FLOWER numbers are placeholders too** (ADD): `Auto.FLOWER_WHEEL_START_OFFSET_IN`, `FLOWER_WHEEL_PRESS_OFFSET_IN`, `Auto.FLOWER_WIGGLE_*` and `Auto.FLOWER_CHASSIS_CLEARANCE_IN`.
+  The wheels are measured, but with the ball outboard the model finds no reachable wiggle: check the pick-up first, at a real FLOWER, with both wheels.
 * **The tip and partner numbers:** `GameRules.NECTAR_POLLEN_EQUIVALENT_*` (5/3) and `TIP_POLLEN_EQUIVALENT_THRESHOLD` (8) come from FIRST's calibration.
   `Auto.PARTNER_FIRST_TIP_DONE_SEC` (12 s) is a guess. `GameRules.TIP_SPILL_*` (3 s, 40 in, 6 in) are guesses to check by watching a real tip.
 * **Rule limits** (30 s, 4 POLLEN, 3/5/20 points) are FIXED from the manual (`GameRules`). The checker's margins are in `AutoPlanning.Checker`.
@@ -543,10 +545,10 @@ The gallery shows it, and the checker WARNs if that plan loses a LEAVE or PARK. 
 
 ## Notes on the first routes
 
-* **`red_b1`, `red_c1` and `red_leave_park`** are the team's first hand-written autos, kept as examples of starts the checker refuses. Their start puts the center of rotation 9.2 in from the wall,
-  but the front edge is 9.77 in ahead of it, so the robot would be **0.57 in through the wall**. Each has a start ERROR, and the picker refuses them.
-  `red_c1` also drives through the HIVE frame. `red_b1` turns a corner through the wall and shoots from outside the 30 to 39.5 in band. Both use a timed volley.
-* **`wall_shoot_park`** and **`garden_cycle`** start with the front edge on the audience wall (`start(x, 9.77, -90)`) and have no ERROR. Their one WARN is the spare POLLEN that is probably spent.
+* **`red_b1`, `red_c1` and `red_leave_park`** are the team's first hand-written autos. Their start puts the center of rotation 9.2 in from the wall;
+  the front edge is 9.139 in ahead of it, so the front edge is 0.06 in off the wall: a legal start. `red_leave_park` has no finding.
+  The picker refuses the other two: `red_c1` drives through the HIVE frame and `red_b1` turns a corner through the wall and shoots from outside the 30 to 39.5 in band. Both use a timed volley.
+* **`wall_shoot_park`** and **`garden_cycle`** start with the front edge on the audience wall (`start(x, 9.139, -90)`) and have no ERROR. Their one WARN is the spare POLLEN that is probably spent.
 * **`partner_rear_shoot_park`** waits for the partner's tip, steps about 2 in toward the rear cell and shoots 4 into it (4 of the 8 the second tip needs), then parks.
   It cannot also make the second tip: 12 s (partner) + 0.5 s (settle) + 5.5 s (a volley) + about 7.3 s (a FLOWER pick-up) + 5.5 s (another volley) = 30.8 s with no driving at all.
   `RouteCatalogTest` writes this out.

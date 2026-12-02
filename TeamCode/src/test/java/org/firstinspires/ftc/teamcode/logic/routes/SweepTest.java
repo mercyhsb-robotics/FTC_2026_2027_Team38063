@@ -23,7 +23,7 @@ import org.junit.Test;
 
 /**
  * Tests the sweep guarantee ({@link Sweep}): legs are tested at samples (every 1 in, 5 degrees), yet no 0.02 in post slips between two.
- * R = 13.16 in is the distance from the center of rotation to the farthest corner (9.77 in ahead, 8.81 in to the side).
+ * R = 12.75 in is the distance from the center of rotation to the farthest corner (9.139 in ahead, 8.892 in to the side).
  */
 public class SweepTest {
     private static final double R = Footprint.circumscribedRadiusIn();
@@ -62,7 +62,7 @@ public class SweepTest {
                 + Math.hypot(BioBuzzConstants.Robot.FRONT_EXTENT_IN, BioBuzzConstants.Robot.LEFT_EXTENT_IN)
                 * Math.toRadians(AutoPlanning.Checker.TURN_SAMPLE_STEP_DEG);
         assertEquals(expected, Sweep.maxTravelBetweenSamples(), 1e-12);
-        assertEquals("1 in + 13.16 in * 5 degrees", 2.148, Sweep.maxTravelBetweenSamples(), 0.001);
+        assertEquals("1 in + 12.75 in * 5 degrees", 2.113, Sweep.maxTravelBetweenSamples(), 0.001);
         assertEquals(Sweep.maxTravelBetweenSamples() / 2.0, Sweep.obstacleGrowthIn(), 1e-12);
         Footprint fp = Footprint.of(Pose2.ofDegrees(10, 20, 33));
         double farthest = 0.0;
@@ -113,17 +113,17 @@ public class SweepTest {
     @Test
     public void theSignedGapIsADistanceWhenApartAndADepthWhenOverlapping() {
         Rect wall = new Rect(0, 100, -10, 0);
-        // Facing -y, center 20 in above the wall: the FRONT edge is 20 - 9.77 = 10.23 in from it.
-        assertEquals(10.23, Footprint.of(Pose2.ofDegrees(35, 20, -90)).signedGap(wall), 1e-9);
-        // Touching: the front edge is 9.77 in from the center of rotation.
-        assertEquals(0.0, Footprint.of(Pose2.ofDegrees(35, 9.77, -90)).signedGap(wall), 1e-9);
-        assertEquals(-0.4, Footprint.of(Pose2.ofDegrees(35, 9.37, -90)).signedGap(wall), 1e-9);
-        // Facing away from the wall the BACK edge is the near one, 8.03 in from the center.
-        assertEquals(0.0, Footprint.of(Pose2.ofDegrees(35, 8.03, 90)).signedGap(wall), 1e-9);
-        assertEquals(-0.4, Footprint.of(Pose2.ofDegrees(35, 7.63, 90)).signedGap(wall), 1e-9);
+        // Facing -y, center 20 in above the wall: the FRONT edge is 20 - 9.139 = 10.861 in from it.
+        assertEquals(10.861, Footprint.of(Pose2.ofDegrees(35, 20, -90)).signedGap(wall), 1e-9);
+        // Touching: the front edge is 9.139 in from the center of rotation.
+        assertEquals(0.0, Footprint.of(Pose2.ofDegrees(35, 9.139, -90)).signedGap(wall), 1e-9);
+        assertEquals(-0.4, Footprint.of(Pose2.ofDegrees(35, 8.739, -90)).signedGap(wall), 1e-9);
+        // Facing away from the wall the BACK edge is the near one, 8.661 in from the center.
+        assertEquals(0.0, Footprint.of(Pose2.ofDegrees(35, 8.661, 90)).signedGap(wall), 1e-9);
+        assertEquals(-0.4, Footprint.of(Pose2.ofDegrees(35, 8.261, 90)).signedGap(wall), 1e-9);
         // A diamond (45 degrees) at (40, 40): its FRONT edge faces the box corner.
         Rect box = new Rect(60, 70, 60, 70);
-        double edgeToCorner = (60 + 60 - 80 - 9.77 * Math.sqrt(2.0)) / Math.sqrt(2.0);
+        double edgeToCorner = (60 + 60 - 80 - 9.139 * Math.sqrt(2.0)) / Math.sqrt(2.0);
         assertEquals(edgeToCorner, Footprint.of(Pose2.ofDegrees(40, 40, 45)).signedGap(box), 1e-9);
         // Corner to corner: a gap measured only along the four edge directions would be wrong.
         assertEquals(Math.hypot(60 - (40 + BioBuzzConstants.Robot.FRONT_EXTENT_IN), 60 - (40 + BioBuzzConstants.Robot.LEFT_EXTENT_IN)),
@@ -242,7 +242,7 @@ public class SweepTest {
     @Test
     public void aLegThatTurnsAQuarterTurnInOneInchIsCheckedWhileItTurns() {
         // 1 in long, from -90 to 0 degrees, center about 11.5 in from the audience wall: both END poses are clear,
-        // but half way the front corner swings about 1.6 in through the wall.
+        // but half way the front corner swings about 1.3 in through the wall.
         AutoRoute.Builder b = AutoRoute.builder("x").start(58, BioBuzzConstants.Robot.FRONT_EXTENT_IN + 0.5, -90)
                 .driveConstant(58, 12.0, -90).driveLinear(58, 11.0, 0);
         Pose2 start = Pose2.ofDegrees(58, 12.0, -90);
@@ -251,11 +251,11 @@ public class SweepTest {
         assertTrue("the start pose is clear", Footprint.of(start).signedOvershoot(field) < 0);
         assertTrue("the end pose is clear", Footprint.of(end).signedOvershoot(field) < 0);
         assertEquals(1, errors(b, Rule.FIELD_BOUNDS));
-        // The report names the depth reached mid-turn: R - 11.5 = 1.6 in.
+        // The report names the depth reached mid-turn: about R - 11.5 = 1.25, shown as 1.3 in.
         List<Issue> l = RouteValidator.check(b.build());
         boolean found = false;
         for (Issue i : l) {
-            found |= i.rule == Rule.FIELD_BOUNDS && i.message.contains("1.6 in");
+            found |= i.rule == Rule.FIELD_BOUNDS && i.message.contains("1.3 in");
         }
         assertTrue(l.toString(), found);
     }

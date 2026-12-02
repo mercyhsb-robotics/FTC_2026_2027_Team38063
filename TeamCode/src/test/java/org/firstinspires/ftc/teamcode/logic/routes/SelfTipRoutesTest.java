@@ -409,7 +409,7 @@ public class SelfTipRoutesTest {
 
     /**
      * Situation: the shared poses.
-     * Expected: anchor start = anchor shot spot; park is 6.5 in into the LOADING ZONE, 4 in off the red wall; rear shot clears the plate.
+     * Expected: anchor start = anchor shot spot; park is 6.5 in into the LOADING ZONE, 3.3 in off the red wall; rear shot clears the plate.
      */
     @Test
     public void theSharedPosesAreWhatTheTextsSay() {
@@ -419,7 +419,7 @@ public class SelfTipRoutesTest {
         Pose2 park = SelfTipRoutes.PARK_LOW;
         double overlapY = park.y + BioBuzzConstants.Robot.LEFT_EXTENT_IN - FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN;
         assertEquals(6.5, overlapY, 1e-9);
-        assertEquals("4 in off the red wall", 4.0, park.x - BioBuzzConstants.Robot.REAR_EXTENT_IN, 0.05);
+        assertEquals("3.3 in off the red wall", 3.3, park.x - BioBuzzConstants.Robot.REAR_EXTENT_IN, 0.05);
         Pose2 rear = SelfTipRoutes.REAR_SHOT;
         double plateRight = FieldGeometry.FLOWER_CENTERS_IN[1][0] + FieldGeometry.FLOWER_PLATE_ALONG_WALL_IN / 2.0;
         double robotLeft = rear.x - BioBuzzConstants.Robot.LEFT_EXTENT_IN;
@@ -431,7 +431,7 @@ public class SelfTipRoutesTest {
             said |= s.note().contains(gap + " in clear of the rear-wall FLOWER's plate");
         }
         assertTrue("the note of the move says it", said);
-        assertEquals("the text says 3.6 in off the rear wall", 3.6,
+        assertEquals("the text says 4.2 in off the rear wall", 4.2,
                 FieldGeometry.SIZE_IN - (rear.y + BioBuzzConstants.Robot.FRONT_EXTENT_IN), 0.05);
     }
 }

@@ -21,7 +21,7 @@ import org.junit.Test;
 
 /** The route simulation: effective poses, time, POLLEN, HIVE state and the points a route can claim. */
 public class RouteAnalysisTest {
-    /** Distance (in) from the center of rotation to a wall its FRONT edge touches (9.77 in); see RobotShape. */
+    /** Distance (in) from the center of rotation to a wall its FRONT edge touches (9.139 in); see RobotShape. */
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double EPS = 1e-9;
     /** Time (s) the camera must see a tipped cell steady before the HIVE counts as fully tipped. */

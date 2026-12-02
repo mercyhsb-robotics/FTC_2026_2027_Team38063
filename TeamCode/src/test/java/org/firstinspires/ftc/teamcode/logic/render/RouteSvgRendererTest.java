@@ -355,11 +355,11 @@ public class RouteSvgRendererTest {
         assertEquals(BioBuzzConstants.Robot.WIDTH_IN * S, b[1] - b[0], 0.05);
         assertEquals(BioBuzzConstants.Robot.LENGTH_IN * S, b[3] - b[2], 0.05);
         assertEquals("center x", X0 + 58.0 * S, (b[0] + b[1]) / 2.0, 0.05);
-        // The pose is the center of rotation, not the middle of the outline: facing -90 the FRONT edge is 9.77 in below it
-        // (toward the audience wall) and the BACK edge 8.03 in above it.
+        // The pose is the center of rotation, not the middle of the outline: facing -90 the FRONT edge is 9.139 in below it
+        // (toward the audience wall) and the BACK edge 8.661 in above it.
         assertEquals("front edge", Y_BOTTOM - (9.2 - BioBuzzConstants.Robot.FRONT_EXTENT_IN) * S, b[3], 0.05);
         assertEquals("back edge", Y_BOTTOM - (9.2 + BioBuzzConstants.Robot.REAR_EXTENT_IN) * S, b[2], 0.05);
-        assertTrue("the outline is not centered on the pose", Math.abs((b[2] + b[3]) / 2.0 - (Y_BOTTOM - 9.2 * S)) > 3.0);
+        assertTrue("the outline is not centered on the pose", Math.abs((b[2] + b[3]) / 2.0 - (Y_BOTTOM - 9.2 * S)) > 0.2 * S);
         Element mark = withClass(start, "g", "pose-point").get(0);
         Element dot = all(mark, "circle").get(0);
         assertEquals("pose point x", X0 + 58.0 * S, Double.parseDouble(dot.getAttribute("cx")), 0.05);
@@ -419,7 +419,7 @@ public class RouteSvgRendererTest {
         Element shoot = withClass(byId(d, "route"), "g", "shoot-pose").get(0);
         Element shot = withClass(shoot, "line", "shot").get(0);
         assertFalse("dashed", shot.getAttribute("stroke-dasharray").isEmpty());
-        // the ball leaves 5.38 in behind the center and 0.16 in to the robot's right (toward -x when facing -90)
+        // the ball leaves 6.011 in behind the center and 0.197 in to the robot's right (toward -x when facing -90)
         assertEquals(X0 + (58.0 + BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN) * S, Double.parseDouble(shot.getAttribute("x1")), 0.05);
         assertEquals(Y_BOTTOM - (9.2 - BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN) * S, Double.parseDouble(shot.getAttribute("y1")), 0.05);
         assertTrue(Double.parseDouble(shot.getAttribute("y2")) < Double.parseDouble(shot.getAttribute("y1")));
@@ -458,10 +458,10 @@ public class RouteSvgRendererTest {
         Document d = parse(RouteSvgRenderer.render(r, Alliance.RED));
         Element park = withClass(byId(d, "route"), "g", "park-outline").get(0);
         double[] b = polygonBounds(all(park, "polygon").get(0));
-        // end pose (12, 108, 0) facing +x: BACK edge 8.03 in behind the center of rotation, FRONT 9.77 in ahead:
-        // the outline runs x 3.97..21.77, y 99.19..116.81 and overlaps the zone x 0..11.573, y 94.584..117.274
+        // end pose (12, 108, 0) facing +x: BACK edge 8.661 in behind the center of rotation, FRONT 9.139 in ahead:
+        // the outline runs x 3.34..21.14, y 99.11..116.89 and overlaps the zone x 0..11.573, y 94.584..117.274
         assertEquals(X0 + (12.0 - BioBuzzConstants.Robot.REAR_EXTENT_IN) * S, b[0], 0.1);
-        assertEquals(X0 + 3.97 * S, b[0], 0.1);
+        assertEquals(X0 + 3.34 * S, b[0], 0.1);
         assertEquals(X0 + (12.0 + BioBuzzConstants.Robot.FRONT_EXTENT_IN) * S, b[1], 0.1);
         assertEquals(Y_BOTTOM - (108.0 + BioBuzzConstants.Robot.LEFT_EXTENT_IN) * S, b[2], 0.1);
         Element dot = all(withClass(park, "g", "pose-point").get(0), "circle").get(0);

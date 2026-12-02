@@ -277,7 +277,7 @@ public class RouteSvgLayoutTest {
         assertEquals(1, end.size());
         assertEquals("2", end.get(0).getAttribute("data-step"));
         double[] b = polygonBounds(all(end.get(0), "polygon").get(0));
-        // last pose (30, 30, -90): FRONT edge 9.77 in below the center of rotation, BACK edge 8.03 in above it
+        // last pose (30, 30, -90): FRONT edge 9.139 in below the center of rotation, BACK edge 8.661 in above it
         assertEquals(X0 + 30.0 * S, (b[0] + b[1]) / 2.0, 0.05);
         assertEquals(Y_BOTTOM - (30.0 - BioBuzzConstants.Robot.FRONT_EXTENT_IN) * S, b[3], 0.05);
         assertEquals(Y_BOTTOM - (30.0 + BioBuzzConstants.Robot.REAR_EXTENT_IN) * S, b[2], 0.05);

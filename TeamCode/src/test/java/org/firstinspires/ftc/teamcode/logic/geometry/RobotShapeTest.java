@@ -34,7 +34,7 @@ public class RobotShapeTest {
         assertEquals(BioBuzzConstants.Robot.LENGTH_IN, s.lengthIn(), 0.005);
         assertEquals(BioBuzzConstants.Robot.WIDTH_IN, s.widthIn(), 0.005);
         // The robot is NOT centered on its center of rotation.
-        assertTrue(s.frontIn() > s.rearIn() + 1.0);
+        assertTrue(s.frontIn() > s.rearIn() + 0.4);
     }
 
     /** Situation: a centered 17.8 x 17.8 in shape. Expected: every extent is 8.9 in. */
@@ -75,7 +75,7 @@ public class RobotShapeTest {
         double side = Math.max(BioBuzzConstants.Robot.LEFT_EXTENT_IN, BioBuzzConstants.Robot.RIGHT_EXTENT_IN);
         assertTrue("the front is the long end", front > rear);
         assertEquals(Math.hypot(front, side), s.reachIn(), EPS);
-        assertTrue(s.reachIn() > Math.hypot(BioBuzzConstants.Robot.LENGTH_IN / 2.0, BioBuzzConstants.Robot.WIDTH_IN / 2.0) + 0.5);
+        assertTrue(s.reachIn() > Math.hypot(BioBuzzConstants.Robot.LENGTH_IN / 2.0, BioBuzzConstants.Robot.WIDTH_IN / 2.0) + 0.1);
         assertEquals(rear, s.smallestExtentIn(), EPS);
         // Brute-force check over the four corners.
         double far = 0.0;

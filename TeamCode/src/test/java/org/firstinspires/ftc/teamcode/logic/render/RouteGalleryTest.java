@@ -222,7 +222,7 @@ public class RouteGalleryTest {
                 rowValue(garden, "Our HIVE TIPs"));
         assertEquals("the one WARN: the spare is probably spent", "1 WARN", rowValue(garden, "Validator"));
         Element c1 = section(page, "red_c1");
-        // red_c1 keeps its real findings: 3 ERRORs and 2 WARNs
+        // red_c1 keeps its real findings: 2 ERRORs and 1 WARN
         int c1Errors = 0;
         int c1Warns = 0;
         for (Issue i : RouteValidator.check(RouteCatalog.byId("red_c1"))) {
@@ -232,8 +232,8 @@ public class RouteGalleryTest {
                 c1Warns++;
             }
         }
-        assertEquals("3 ERROR, 2 WARN", c1Errors + " ERROR, " + c1Warns + " WARN");
-        assertEquals("3 ERROR, 2 WARN", rowValue(c1, "Validator"));
+        assertEquals("2 ERROR, 1 WARN", c1Errors + " ERROR, " + c1Warns + " WARN");
+        assertEquals("2 ERROR, 1 WARN", rowValue(c1, "Validator"));
         assertTrue(rowValue(c1, "Ends"), rowValue(c1, "Ends").startsWith("LEAVE yes, PARK yes"));
     }
 
@@ -500,13 +500,13 @@ public class RouteGalleryTest {
         Document page = parse(RouteGallery.indexHtml(RouteCatalog.all()));
         Element b1 = section(page, "red_b1");
         List<Element> issues = withClass(b1, "li", "issue");
-        assertEquals("5 ERRORs and 2 WARNs (one WARN is the timed volley's 4th POLLEN)", 7, issues.size());
+        assertEquals("4 ERRORs and 2 WARNs (one WARN is the timed volley's 4th POLLEN)", 6, issues.size());
         int errors = 0;
         for (Element i : issues) {
             errors += i.getAttribute("data-severity").equals("ERROR") ? 1 : 0;
             assertTrue(i.getTextContent(), i.getTextContent().contains("step "));
         }
-        assertEquals(5, errors);
+        assertEquals(4, errors);
         assertTrue("one shared list when red and blue agree", b1.getTextContent().contains("Same for RED and BLUE."));
         // wall_shoot_park has no ERROR; its one finding is the WARN that the spare is probably spent
         Element demo = section(page, "wall_shoot_park");
@@ -602,7 +602,7 @@ public class RouteGalleryTest {
             assertTrue(new File(dir, r.id() + "_red.svg").isFile());
             assertTrue(new File(dir, r.id() + "_blue.svg").isFile());
         }
-        assertTrue(out, out.contains("5 ERROR, 2 WARN"));
+        assertTrue(out, out.contains("4 ERROR, 2 WARN"));
         assertTrue(out, out.contains("1 WARN"));
         assertTrue(out, out.contains("1st tip"));
         for (String line : out.split("\\r?\\n")) {
@@ -652,10 +652,10 @@ public class RouteGalleryTest {
 
     @Test
     public void withTheShippedWheelsThePageSaysTheyFallShortAndByHowMuch() throws Exception {
-        // the wheel falls 0.77 in short of the ball once the chassis keeps clear of the plate through the swing
+        // the shipped robot (ball outboard): no wheel length reaches the ball once the chassis keeps clear of the plate
         String html = RouteGallery.indexHtml(Collections.singletonList(flowerRoute()));
         assertTrue(html, html.contains("THE WHEEL CANNOT REACH"));
-        assertTrue(html, html.contains("0.8 in more than they do"));
+        assertTrue(html, html.contains("no length of wheel would help"));
         assertTrue(html, html.contains("status-error"));
         assertTrue("the text of the step is still there, so the page is not empty", html.contains("FLOWER pick-up: 3 POLLEN in about "));
         assertEquals(html, RouteGallery.indexHtml(Collections.singletonList(flowerRoute()), new TimingModel()));

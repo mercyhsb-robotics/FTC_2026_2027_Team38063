@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" width="900" height="900" role="img" aria-labelledby="svg-title svg-desc" font-family="Helvetica, Arial, sans-serif">
 <title id="svg-title">Shoot 4 for a fixed time, then drive along the side wall to the LOADING ZONE - BLUE alliance</title>
-<desc id="svg-desc">Top view of the 141.35 by 141.35 inch BIOBUZZ field, audience at the bottom, red alliance on the left. Route red_b1 for the BLUE alliance, starting in tile E6, with 6 steps: 1 START at (106.3, 132.1, 90 deg); 2 SHOOT 4 at UP cell from (106.3, 132.1, 65 deg); 3 WAIT 4.5 s; 4 DRIVE path1 reverse tangent to 105.5, 51.3; 5 DRIVE path2 reverse tangent to 129.3, 51.3; 6 PARK at (129.3, 51.3, 180 deg). First tip: we shoot the first tip. Estimated 13.9 s, POLLEN balance -4, up to 28 points for our robot; 5 errors and 2 warnings.</desc>
+<desc id="svg-desc">Top view of the 141.35 by 141.35 inch BIOBUZZ field, audience at the bottom, red alliance on the left. Route red_b1 for the BLUE alliance, starting in tile E6, with 6 steps: 1 START at (106.3, 132.1, 90 deg); 2 SHOOT 4 at UP cell from (106.3, 132.1, 65 deg); 3 WAIT 4.5 s; 4 DRIVE path1 reverse tangent to 105.5, 51.3; 5 DRIVE path2 reverse tangent to 129.3, 51.3; 6 PARK at (129.3, 51.3, 180 deg). First tip: we shoot the first tip. Estimated 13.9 s, POLLEN balance -4, up to 28 points for our robot; 4 errors and 2 warnings.</desc>
 <defs>
 <linearGradient id="area-red" x1="1" y1="0" x2="0" y2="0">
 <stop offset="0" stop-color="#c62828" stop-opacity="0.30"/>
@@ -163,12 +163,12 @@
 </g>
 <g id="start-bands" data-heading="90">
 <title>Where a robot facing 90 degrees may be set up (rule G304): the tinted stretches of the own walls. The gaps are the FLOWERS, the LOADING ZONE, the corners and the center line.</title>
-<rect class="start-band" data-wall="BLUE" data-from="8.03" data-to="14.3" x="763.6" y="648.4" width="11.5" height="28.86" fill="#1565c0" fill-opacity="0.35"/>
-<rect class="start-band" data-wall="BLUE" data-from="54.79" data-to="80.96" x="763.6" y="341.78" width="11.5" height="120.37" fill="#1565c0" fill-opacity="0.35"/>
-<rect class="start-band" data-wall="BLUE" data-from="105.43" data-to="131.58" x="763.6" y="108.94" width="11.5" height="120.27" fill="#1565c0" fill-opacity="0.35"/>
-<rect class="start-band" data-wall="AUDIENCE" data-from="79.38" data-to="81.92" x="490.07" y="702.7" width="11.67" height="11.5" fill="#1565c0" fill-opacity="0.35"/>
-<rect class="start-band" data-wall="AUDIENCE" data-from="106.21" data-to="132.54" x="613.47" y="702.7" width="121.1" height="11.5" fill="#1565c0" fill-opacity="0.35"/>
-<rect class="start-band" data-wall="REAR" data-from="79.38" data-to="132.54" x="490.07" y="64" width="244.51" height="11.5" fill="#1565c0" fill-opacity="0.35"/>
+<rect class="start-band" data-wall="BLUE" data-from="8.66" data-to="14.94" x="763.6" y="645.5" width="11.5" height="28.86" fill="#1565c0" fill-opacity="0.35"/>
+<rect class="start-band" data-wall="BLUE" data-from="55.42" data-to="81.59" x="763.6" y="338.87" width="11.5" height="120.37" fill="#1565c0" fill-opacity="0.35"/>
+<rect class="start-band" data-wall="BLUE" data-from="106.06" data-to="132.21" x="763.6" y="106.04" width="11.5" height="120.27" fill="#1565c0" fill-opacity="0.35"/>
+<rect class="start-band" data-wall="AUDIENCE" data-from="79.47" data-to="81.84" x="490.44" y="702.7" width="10.92" height="11.5" fill="#1565c0" fill-opacity="0.35"/>
+<rect class="start-band" data-wall="AUDIENCE" data-from="106.29" data-to="132.46" x="613.85" y="702.7" width="120.35" height="11.5" fill="#1565c0" fill-opacity="0.35"/>
+<rect class="start-band" data-wall="REAR" data-from="79.47" data-to="132.46" x="490.44" y="64" width="243.75" height="11.5" fill="#1565c0" fill-opacity="0.35"/>
 <text class="start-band-label" x="124.9" y="58" font-size="9" fill="#555555">tinted: where this start may stand (G304)</text>
 </g>
 <g id="route" data-ink="#1565c0" data-alliance="BLUE" data-route="red_b1">
@@ -185,44 +185,44 @@
 </g>
 <g id="start-footprint" class="footprint start" data-step="1">
 <title>step 1: START at (106.3, 132.1, 90 deg) (t = 0.0 to 0.0 s)</title>
-<polygon class="outline error" points="573.57,61.38 573.57,143.26 654.63,143.26 654.63,61.38" fill="#f9a825" fill-opacity="0.3" stroke="#f9a825" stroke-width="3.4" stroke-linejoin="round"/>
-<polygon class="chassis" points="573.57,73.8 573.57,143.26 654.63,143.26 654.63,73.8" fill="#1565c0" fill-opacity="0.2" stroke="#1565c0" stroke-width="0.8" stroke-linejoin="round"/>
-<line class="front-edge" x1="573.57" y1="61.38" x2="654.63" y2="61.38" stroke="#2e7d32" stroke-width="4.5"/>
-<line class="back-edge" x1="573.57" y1="143.26" x2="654.63" y2="143.26" stroke="#ef6c00" stroke-width="4.5"/>
-<circle class="wheel" data-wheel="LEFT" cx="586.04" cy="67.82" r="6.44" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
-<circle class="wheel" data-wheel="RIGHT" cx="642.16" cy="67.82" r="6.44" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
+<polygon class="outline" points="573.2,64.28 573.2,146.16 655,146.16 655,64.28" fill="#1565c0" fill-opacity="0.14" stroke="#1565c0" stroke-width="1.8" stroke-linejoin="round"/>
+<polygon class="chassis" points="573.2,76.5 573.2,146.16 655,146.16 655,76.5" fill="#1565c0" fill-opacity="0.2" stroke="#1565c0" stroke-width="0.8" stroke-linejoin="round"/>
+<line class="front-edge" x1="573.2" y1="64.28" x2="655" y2="64.28" stroke="#2e7d32" stroke-width="4.5"/>
+<line class="back-edge" x1="573.2" y1="146.16" x2="655" y2="146.16" stroke="#ef6c00" stroke-width="4.5"/>
+<circle class="wheel" data-wheel="LEFT" cx="585.85" cy="70.71" r="6.43" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
+<circle class="wheel" data-wheel="RIGHT" cx="642.35" cy="70.71" r="6.43" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
 <g class="pose-point" data-x="106.35" data-y="132.15">
 <circle cx="614.1" cy="106.32" r="3.4" fill="#ffffff" fill-opacity="0.92" stroke="#1565c0" stroke-width="1.6"/>
 <line x1="610.7" y1="106.32" x2="617.5" y2="106.32" stroke="#1565c0" stroke-width="1"/>
 <line x1="614.1" y1="102.92" x2="614.1" y2="109.72" stroke="#1565c0" stroke-width="1"/>
 </g>
-<line class="heading-arrow" x1="614.1" y1="95.32" x2="614.1" y2="74.38" stroke="#1565c0" stroke-width="2.5"/>
-<polygon class="arrowhead" points="614.1,66.38 619.1,76.38 609.1,76.38" fill="#1565c0"/>
+<line class="heading-arrow" x1="614.1" y1="95.32" x2="614.1" y2="77.28" stroke="#1565c0" stroke-width="2.5"/>
+<polygon class="arrowhead" points="614.1,69.28 619.1,79.28 609.1,79.28" fill="#1565c0"/>
 </g>
 <g class="shoot-pose" data-step="2" data-nominal="false">
 <title>step 2: SHOOT 4 at UP cell from (106.3, 132.1, 65 deg) (t = 0.0 to 5.6 s)</title>
-<polygon class="outline error" points="596.36,48.46 561.76,122.67 635.22,156.92 669.82,82.72" fill="#f9a825" fill-opacity="0.3" stroke="#f9a825" stroke-width="3.4" stroke-linejoin="round"/>
-<polygon class="chassis" points="591.12,59.72 561.76,122.67 635.22,156.92 664.57,93.97" fill="#1565c0" fill-opacity="0.2" stroke="#1565c0" stroke-width="0.8" stroke-linejoin="round"/>
-<line class="front-edge" x1="596.36" y1="48.46" x2="669.82" y2="82.72" stroke="#2e7d32" stroke-width="4.5"/>
-<line class="back-edge" x1="561.76" y1="122.67" x2="635.22" y2="156.92" stroke="#ef6c00" stroke-width="4.5"/>
-<circle class="wheel" data-wheel="LEFT" cx="604.94" cy="59.57" r="6.44" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
-<circle class="wheel" data-wheel="RIGHT" cx="655.8" cy="83.28" r="6.44" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
+<polygon class="outline error" points="594.8,50.93 560.19,125.14 634.33,159.71 668.94,85.51" fill="#f9a825" fill-opacity="0.3" stroke="#f9a825" stroke-width="3.4" stroke-linejoin="round"/>
+<polygon class="chassis" points="589.63,62.01 560.19,125.14 634.33,159.71 663.77,96.58" fill="#1565c0" fill-opacity="0.2" stroke="#1565c0" stroke-width="0.8" stroke-linejoin="round"/>
+<line class="front-edge" x1="594.8" y1="50.93" x2="668.94" y2="85.51" stroke="#2e7d32" stroke-width="4.5"/>
+<line class="back-edge" x1="560.19" y1="125.14" x2="634.33" y2="159.71" stroke="#ef6c00" stroke-width="4.5"/>
+<circle class="wheel" data-wheel="LEFT" cx="603.54" cy="62.11" r="6.43" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
+<circle class="wheel" data-wheel="RIGHT" cx="654.76" cy="85.99" r="6.43" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
 <g class="pose-point" data-x="106.35" data-y="132.15">
 <circle cx="614.1" cy="106.32" r="3.4" fill="#ffffff" fill-opacity="0.92" stroke="#1565c0" stroke-width="1.6"/>
 <line x1="610.7" y1="106.32" x2="617.5" y2="106.32" stroke="#1565c0" stroke-width="1"/>
 <line x1="614.1" y1="102.92" x2="614.1" y2="109.72" stroke="#1565c0" stroke-width="1"/>
 </g>
-<line class="shot" x1="604.31" y1="129.06" x2="512.8" y2="305.13" stroke="#1565c0" stroke-width="2.5" stroke-dasharray="8 5" stroke-linecap="round"/>
-<polygon class="arrowhead" points="508.65,313.12 508.82,301.94 517.7,306.55" fill="#1565c0"/>
+<line class="shot" x1="603.24" y1="131.76" x2="512.81" y2="305.14" stroke="#1565c0" stroke-width="2.5" stroke-dasharray="8 5" stroke-linecap="round"/>
+<polygon class="arrowhead" points="508.65,313.12 508.84,301.94 517.71,306.56" fill="#1565c0"/>
 </g>
 <g class="park-outline" data-step="6">
 <title>step 6: PARK at (129.3, 51.3, 180 deg) (t = 13.9 to 13.9 s)</title>
-<polygon class="outline" points="674.96,518.53 756.84,518.53 756.84,437.47 674.96,437.47" fill="#1565c0" fill-opacity="0.12" stroke="#1565c0" stroke-width="3" stroke-dasharray="9 4" stroke-linejoin="round"/>
-<polygon class="chassis" points="687.38,518.53 756.84,518.53 756.84,437.47 687.38,437.47" fill="#1565c0" fill-opacity="0.2" stroke="#1565c0" stroke-width="0.8" stroke-linejoin="round"/>
-<line class="front-edge" x1="674.96" y1="518.53" x2="674.96" y2="437.47" stroke="#2e7d32" stroke-width="4.5"/>
-<line class="back-edge" x1="756.84" y1="518.53" x2="756.84" y2="437.47" stroke="#ef6c00" stroke-width="4.5"/>
-<circle class="wheel" data-wheel="LEFT" cx="681.4" cy="506.06" r="6.44" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
-<circle class="wheel" data-wheel="RIGHT" cx="681.4" cy="449.94" r="6.44" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
+<polygon class="outline" points="677.86,518.9 759.74,518.9 759.74,437.1 677.86,437.1" fill="#1565c0" fill-opacity="0.12" stroke="#1565c0" stroke-width="3" stroke-dasharray="9 4" stroke-linejoin="round"/>
+<polygon class="chassis" points="690.08,518.9 759.74,518.9 759.74,437.1 690.08,437.1" fill="#1565c0" fill-opacity="0.2" stroke="#1565c0" stroke-width="0.8" stroke-linejoin="round"/>
+<line class="front-edge" x1="677.86" y1="518.9" x2="677.86" y2="437.1" stroke="#2e7d32" stroke-width="4.5"/>
+<line class="back-edge" x1="759.74" y1="518.9" x2="759.74" y2="437.1" stroke="#ef6c00" stroke-width="4.5"/>
+<circle class="wheel" data-wheel="LEFT" cx="684.29" cy="506.25" r="6.43" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
+<circle class="wheel" data-wheel="RIGHT" cx="684.29" cy="449.75" r="6.43" fill="#37474f" fill-opacity="0.88" stroke="#37474f" stroke-width="0.8"/>
 <g class="pose-point" data-x="129.35" data-y="51.35">
 <circle cx="719.9" cy="478" r="3.4" fill="#ffffff" fill-opacity="0.92" stroke="#1565c0" stroke-width="1.6"/>
 <line x1="716.5" y1="478" x2="723.3" y2="478" stroke="#1565c0" stroke-width="1"/>
@@ -263,7 +263,7 @@
 </g>
 <g id="step-labels">
 <text class="step-label" x="599.1" y="124.32" font-size="11" font-weight="bold" fill="#1565c0" text-anchor="end" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">START E6</text>
-<text class="step-label" x="571.48" y="239.09" font-size="11" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">SHOOT 4</text>
+<text class="step-label" x="570.94" y="240.44" font-size="11" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">SHOOT 4</text>
 <text class="step-label" x="523.65" y="331.12" font-size="11" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">HIVE TIP +20</text>
 <g class="clock">
 <circle cx="633.54" cy="133.76" r="5.5" fill="#ffffff" stroke="#1565c0" stroke-width="1.6"/>
@@ -275,10 +275,6 @@
 <text class="step-label" x="734.9" y="496" font-size="11" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PARK</text>
 </g>
 <g id="issue-marks">
-<g class="issue-mark" data-step="1" data-severity="ERROR">
-<polygon points="626.1,86.32 634.1,100.32 618.1,100.32" fill="#b71c1c" stroke="#ffffff" stroke-width="1"/>
-<text x="626.1" y="98.92" font-size="10" font-weight="bold" text-anchor="middle" fill="#ffffff">!</text>
-</g>
 <g class="issue-mark" data-step="2" data-severity="ERROR">
 <polygon points="639.54,72.88 647.54,86.88 631.54,86.88" fill="#b71c1c" stroke="#ffffff" stroke-width="1"/>
 <text x="639.54" y="85.48" font-size="10" font-weight="bold" text-anchor="middle" fill="#ffffff">!</text>
@@ -359,23 +355,23 @@
 </g>
 <g id="footer">
 <text id="footer-metrics" x="24" y="809.2" font-size="12" font-weight="bold" fill="#222222">Estimated time 13.9 s of the 30.0 s AUTO (placeholder timing)   |   Our AUTO points: 28  (LEAVE 3, PARK 5, HIVE TIP 20)</text>
-<text id="footer-pollen" x="24" y="825.2" font-size="12" fill="#b71c1c">POLLEN: hold 4 at start, +0 taken, -4 fired, 0 at the end (balance -4)   |   Validator: 5 ERROR, 2 WARN</text>
+<text id="footer-pollen" x="24" y="825.2" font-size="12" fill="#b71c1c">POLLEN: hold 4 at start, +0 taken, -4 fired, 0 at the end (balance -4)   |   Validator: 4 ERROR, 2 WARN</text>
 <g class="issue-line" data-severity="ERROR">
-<title>ERROR step 1 [G304] start footprint at (106.3, 132.1, 90 deg) sticks out of the field by 0.6 in (G304.A): its center of rotation is 9.2 in from the wall at y = 141.3 but the robot&apos;s edge that faces that wall reaches 9.8 in from the center (front 9.8 in, rear 8.0 in, sides 8.8 in); place the real robot with that edge ON the wall, its center 9.8 in out</title>
-<text x="24" y="838.2" font-size="10" fill="#b71c1c">ERROR step 1: start footprint at (106.3, 132.1, 90 deg) sticks out of the field by 0.6 in (G304.A): its center of rotation is 9.2 in from the wall at y = 1...</text>
-</g>
-<g class="issue-line" data-severity="ERROR">
-<title>ERROR step 2 [9.2/G412] step 2 (SHOOT, the move to its pose): the robot footprint leaves the field by up to 3.4 in (first at (106.3, 132.1, 90 deg)); a robot cannot drive or turn through a wall</title>
-<text x="24" y="849.4" font-size="10" fill="#b71c1c">ERROR step 2 (SHOOT, the move to its pose): the robot footprint leaves the field by up to 3.4 in (first at (106.3, 132.1, 90 deg)); a robot cannot drive or...</text>
+<title>ERROR step 2 [9.2/G412] step 2 (SHOOT, the move to its pose): the robot footprint leaves the field by up to 2.8 in (first at (106.3, 132.1, 89 deg)); a robot cannot drive or turn through a wall</title>
+<text x="24" y="838.2" font-size="10" fill="#b71c1c">ERROR step 2 (SHOOT, the move to its pose): the robot footprint leaves the field by up to 2.8 in (first at (106.3, 132.1, 89 deg)); a robot cannot drive or...</text>
 </g>
 <g class="issue-line" data-severity="WARN">
-<title>WARN step 2 [G417] step 2 (SHOOT, the move to its pose) from (106.3, 132.1, 65 deg): the launch point is 45.1 in from the aim point of the BLUE REAR cell (tags 42-45); the standoff band is 30.0 in to 39.5 in for the fixed-angle shooter</title>
-<text x="24" y="860.6" font-size="10" fill="#7a5a00">WARN step 2 (SHOOT, the move to its pose) from (106.3, 132.1, 65 deg): the launch point is 45.1 in from the aim point of the BLUE REAR cell (tags 42-45); t...</text>
+<title>WARN step 2 [G417] step 2 (SHOOT, the move to its pose) from (106.3, 132.1, 65 deg): the launch point is 44.5 in from the aim point of the BLUE REAR cell (tags 42-45); the standoff band is 30.0 in to 39.5 in for the fixed-angle shooter</title>
+<text x="24" y="849.4" font-size="10" fill="#7a5a00">WARN step 2 (SHOOT, the move to its pose) from (106.3, 132.1, 65 deg): the launch point is 44.5 in from the aim point of the BLUE REAR cell (tags 42-45); t...</text>
 </g>
 <g class="issue-line" data-severity="WARN">
 <title>WARN step 2 [G417] step 2 (SHOOT, the move to its pose): this volley is TIMED (it feeds for 5.0 s whatever happens, it cannot stop when the camera sees the tip) and the HIVE tips with POLLEN 3 of the 4 (3 NECTAR in the cell; a cell tips at 8 POLLEN-equivalents (each POLLEN counts 1, each NECTAR 5/3)), so the last 1 would be launched into a cell that is already tipping down. FIRST&apos;s Q&amp;A QA12 lets you add elements to a HIVE that is moving, but G417 allows launching only into an upward-facing CELL and a launch at a rocking HIVE can spoil the tip. Drop launchSeconds() so the volley is gated by the camera (it stops at the tip and keeps the spare), or fire only 3</title>
-<text x="24" y="871.8" font-size="10" fill="#7a5a00">WARN step 2 (SHOOT, the move to its pose): this volley is TIMED (it feeds for 5.0 s whatever happens, it cannot stop when the camera sees the tip) and the ...</text>
+<text x="24" y="860.6" font-size="10" fill="#7a5a00">WARN step 2 (SHOOT, the move to its pose): this volley is TIMED (it feeds for 5.0 s whatever happens, it cannot stop when the camera sees the tip) and the ...</text>
 </g>
-<text x="24" y="883" font-size="10" fill="#555555">+ 3 more findings (see the gallery page)</text>
+<g class="issue-line" data-severity="ERROR">
+<title>ERROR step 4 [9.2/G412] step 4 (DRIVE &apos;path1&apos;): the robot footprint leaves the field by up to 2.8 in (first at (106.3, 132.1, 65 deg)); a robot cannot drive or turn through a wall</title>
+<text x="24" y="871.8" font-size="10" fill="#b71c1c">ERROR step 4 (DRIVE &apos;path1&apos;): the robot footprint leaves the field by up to 2.8 in (first at (106.3, 132.1, 65 deg)); a robot cannot drive or turn through ...</text>
+</g>
+<text x="24" y="883" font-size="10" fill="#555555">+ 2 more findings (see the gallery page)</text>
 </g>
 </svg>

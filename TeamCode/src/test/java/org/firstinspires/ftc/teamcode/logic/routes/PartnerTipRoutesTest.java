@@ -296,7 +296,7 @@ public class PartnerTipRoutesTest {
 
     /**
      * Situation: the three shooting poses and the numbers the route texts quote.
-     * Expected: pose 1: 38.5 in from the aim point, 0.9 in past the FLOWER keep-out; pose 2: 32.8 in out; pose 3: 33.0 in, 10 degrees left.
+     * Expected: pose 1: 38.5 in from the aim point, 0.9 in past the FLOWER keep-out; pose 2: 32.2 in out; pose 3: 32.3 in, 10 degrees left.
      */
     @Test
     public void theQuotedShootingPoseNumbersAreRight() {
@@ -313,7 +313,7 @@ public class PartnerTipRoutesTest {
         assertEquals("38.5 in", 38.5, RouteShotGeometry.standoff(one, cell), 0.06);
         assertTrue("inside the band", RouteShotGeometry.standoff(one, cell) <= AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN);
         assertEquals("0.9 in past the FLOWER keep-out", 0.9, (one.x - BioBuzzConstants.Robot.LEFT_EXTENT_IN) - keepOutRight, 0.05);
-        assertEquals("1.4 in short of the center line", 1.4, FieldGeometry.CENTER_IN - (one.x + BioBuzzConstants.Robot.RIGHT_EXTENT_IN), 0.05);
+        assertEquals("1.3 in short of the center line", 1.3, FieldGeometry.CENTER_IN - (one.x + BioBuzzConstants.Robot.RIGHT_EXTENT_IN), 0.05);
         String b6 = byId(PartnerTipRoutes.SAFE_REAR_WALL_B6).description();
         assertTrue(b6, b6.contains(String.format(Locale.ROOT, "ends %.1f in from the FLOWER keep-out and %.1f in from the center line",
                 PartnerTipRoutes.keepOutGap1(), PartnerTipRoutes.centerGap1())));
@@ -321,22 +321,18 @@ public class PartnerTipRoutesTest {
         // pose 2
         Pose2 two = firstOf(byId(PartnerTipRoutes.SAFE_RED_CORNER_A6).analyze(), Step.Shoot.class).shootPose;
         assertEquals("on the HIVE axis", FieldGeometry.RED_HIVE_AXIS_X_IN, two.x, 1e-9);
-        assertEquals("32.8 in", 32.8, RouteShotGeometry.standoff(two, cell), 0.05);
+        assertEquals("32.2 in", 32.2, RouteShotGeometry.standoff(two, cell), 0.05);
         assertTrue("the text says so: " + byId(PartnerTipRoutes.SAFE_RED_CORNER_A6).description(),
-                byId(PartnerTipRoutes.SAFE_RED_CORNER_A6).description().contains("the shooting pose is 32.8 in from the aim point"));
+                byId(PartnerTipRoutes.SAFE_RED_CORNER_A6).description().contains("the shooting pose is 32.2 in from the aim point"));
         // pose 3
         Pose2 three = firstOf(byId(PartnerTipRoutes.AGGRESSIVE_REAR_EDGE).analyze(), Step.Shoot.class).shootPose;
-        assertEquals("33.0 in", 33.0, RouteShotGeometry.standoff(three, cell), 0.06);
+        assertEquals("32.3 in", 32.3, RouteShotGeometry.standoff(three, cell), 0.06);
         Point2 launch = RouteShotGeometry.launchPoint(three);
         assertEquals("about 10 degrees left of the axis", 10.0, Math.toDegrees(Math.atan2(cell.originX - launch.x, launch.y - cell.originY)), 0.5);
-        double clear = -1;
-        for (double g = 0.0; g < 6.0; g += 0.05) {
-            if (Footprint.of(three).overlaps(plate.inflate(g))) {
-                break;
-            }
-            clear = g;
-        }
-        assertEquals("1.3 in from the FLOWER plate", 1.3, clear, 0.15);
+        double clear = Footprint.of(three).signedGap(plate);
+        assertEquals("2.2 in from the FLOWER plate", 2.2, clear, 0.05);
+        assertTrue(byId(PartnerTipRoutes.AGGRESSIVE_REAR_EDGE).description(), byId(PartnerTipRoutes.AGGRESSIVE_REAR_EDGE).description()
+                .contains(String.format(Locale.ROOT, "%.1f in from the FLOWER plate", clear)));
     }
 
     /** Situation: each route's park note. Expected: it quotes the real LOADING ZONE overlap and wall gap; the gap keeps LEAVE. */

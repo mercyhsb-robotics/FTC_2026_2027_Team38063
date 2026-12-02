@@ -119,7 +119,7 @@ public class StartPlacementTest {
                 + " Turned 40 degrees clockwise (seen from above, as in the diagram) from facing the audience wall.", cornerX), red(start));
         // The other way (counter-clockwise), also with a heading that is not a whole number of degrees.
         assertTrue(red(Pose2.ofDegrees(40.0, 12.0, -65.0)).contains("Turned 25 degrees counter-clockwise"));
-        assertTrue(red(Pose2.ofDegrees(40.0, 12.0, -77.5)).contains("Turned 12.5 degrees counter-clockwise"));
+        assertTrue(red(Pose2.ofDegrees(40.0, 11.0, -77.5)).contains("Turned 12.5 degrees counter-clockwise"));
     }
 
     /** Situation: a robot turned 30 degrees in the audience/red corner. Expected: a sentence for each wall. */
@@ -133,12 +133,12 @@ public class StartPlacementTest {
         assertTrue(text, text.contains("Turned 30 degrees clockwise") && text.endsWith("from facing the red wall."));
     }
 
-    /** Situation: a robot 10.2 in from the audience wall. Expected: the words say it is not a legal start and give the wall distance. */
+    /** Situation: a robot 10.9 in from the audience wall. Expected: the words say it is not a legal start and give the wall distance. */
     @Test
     public void aStartThatTouchesNoWallSaysSo() {
         String text = red(Pose2.ofDegrees(35.0, 20.0, -90));
         assertEquals("This is not a legal start: the robot touches no wall (rule G304.C)."
-                + " Its nearest edge is 10.2 in from the audience wall.", text);
+                + " Its nearest edge is 10.9 in from the audience wall.", text);
     }
 
     /**

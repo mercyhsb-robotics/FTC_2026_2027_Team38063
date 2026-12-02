@@ -56,7 +56,7 @@ public final class RouteCatalog {
     private static List<AutoRoute> build() {
         List<AutoRoute> routes = new ArrayList<AutoRoute>();
 
-        // Fixed-time volley from tile B1 (a first hand-written auto; refused: its start is through the wall)
+        // Fixed-time volley from tile B1 (a first hand-written auto; refused: its turn swings through the wall)
         routes.add(AutoRoute.builder(RED_B1)
                 .title("Shoot 4 for a fixed time, then drive along the side wall to the LOADING ZONE")
                 .description("Starts in tile B1, turns to -115 deg and fires the 4 "
@@ -66,9 +66,7 @@ public final class RouteCatalog {
                         + "so its 4th POLLEN goes into a cell that is already tipping: the validator says so. Kept as an example the picker refuses.")
                 .startTile("B1")
                 .start(35.0, 9.2, -90)
-                    .note("The center of rotation is 9.2 in from the audience wall, but the front edge is " + FRONT_ON_WALL_IN
-                            + " in ahead of the center, so the footprint reaches 0.57 in through the wall. A real robot stands with its "
-                            + "FRONT ON the wall (center " + FRONT_ON_WALL_IN + " in out).")
+                    .note(oldStartNote("audience", 9.2))
                 .shootUp(35.0, 9.2, -115, 4).launchSeconds(5.0)
                     .note("A timed volley: turn to -115 deg, then feed for a fixed 5 s. The model charges only the 5 s, not the "
                             + "flywheel spin-up before it (about 1.9 s), so the real tip and finish times are about that much later than shown.")
@@ -86,7 +84,7 @@ public final class RouteCatalog {
                             FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN))
                 .build());
 
-        // Fixed-time volley from tile C1 (a first hand-written auto; refused: its start is through the wall)
+        // Fixed-time volley from tile C1 (a first hand-written auto; refused: it drives through the HIVE)
         routes.add(AutoRoute.builder(RED_C1)
                 .title("Shoot 4 for a fixed time, then through the HIVE to the LOADING ZONE (do not run)")
                 .description("Starts in tile C1 with the back toward the UP cell, "
@@ -96,9 +94,7 @@ public final class RouteCatalog {
                         + "so its 4th POLLEN goes into a cell that is already tipping: the validator says so. Kept as an example the picker refuses.")
                 .startTile("C1")
                 .start(58.0, 9.2, -90)
-                    .note("The center of rotation is 9.2 in from the audience wall, but the front edge is " + FRONT_ON_WALL_IN
-                            + " in ahead of it, so the footprint reaches 0.57 in through the wall. A real robot stands with its "
-                            + "FRONT ON the wall (center " + FRONT_ON_WALL_IN + " in out).")
+                    .note(oldStartNote("audience", 9.2))
                 .shootUp(58.0, 9.2, -90, 4).launchSeconds(5.0)
                     .note("A timed volley: feed for a fixed 5 s. The model does not charge the flywheel spin-up before it "
                             + "(about 1.9 s), so the real times are later than shown.")
@@ -111,21 +107,19 @@ public final class RouteCatalog {
                 .driveReverseTangent(12.0, 118.1, -90).label("path3")
                     .note("Drives backwards toward -x, so the robot ends facing 0 deg.")
                 .park(12.0, 118.1, 0)
-                    .note(String.format(Locale.ROOT, "This pose overlaps the red LOADING ZONE by %s in (the back edge is 8.03 in behind the center of rotation; the zone ends at y 117.27).",
-                            parkSizes(12.0, 118.1, 0)))
+                    .note(String.format(Locale.ROOT, "This pose overlaps the red LOADING ZONE by %s in (the back edge is %.3f in behind the center of rotation; the zone ends at y 117.27).",
+                            parkSizes(12.0, 118.1, 0), BioBuzzConstants.Robot.REAR_EXTENT_IN))
                 .build());
 
-        // Leave and park from tile A3, no shooting (a first hand-written auto; refused: its start is through the wall)
+        // Leave and park from tile A3, no shooting (a first hand-written auto; valid with the measured robot)
         routes.add(AutoRoute.builder(RED_LEAVE_PARK)
                 .title("Leave the wall and park (no shooting)")
                 .description("Starts on the left wall in tile A3 facing 180 deg, "
                         + "drives to (24.86, 83.62) turning to 135 deg, then to (16, 91.5): LEAVE and a PARK with only a corner in the zone. "
-                        + "The 4 pre-loads are never fired. Kept as an example the picker refuses.")
+                        + "The 4 pre-loads are never fired. Its old start number is legal with the measured robot, so it passes the validator.")
                 .startTile("A3")
                 .start(9.2112, 70.2702, 180)
-                    .note("The center of rotation is 9.21 in from the red wall, but the front edge is " + FRONT_ON_WALL_IN
-                            + " in ahead of it, so the footprint reaches 0.56 in through the wall. A real robot stands with its "
-                            + "FRONT ON the wall (center " + FRONT_ON_WALL_IN + " in out).")
+                    .note(oldStartNote("red", 9.2112))
                 .driveLinear(24.8608, 83.6152, 135).label("path1")
                     .note("Straight line; the heading turns evenly from 180 to 135 deg.")
                 .driveLinear(16.0, 91.5, 135).label("path2")
@@ -144,7 +138,7 @@ public final class RouteCatalog {
                         + "the HIVE (FIRST's calibration), so the 4 pre-loads tip it with 1 spare for a HIVE that needs one more POLLEN. "
                         + "The camera sees the tip only about 0.85 s after the 3rd POLLEN lands, so the 4th is probably launched into the cell "
                         + "while it swings down and is spent (the validator says so; measure the real time on day one). The route "
-                        + "claims LEAVE 3 + PARK 5 + our TIP 20: it parks standing about 4 in off the red wall, because a robot that "
+                        + "claims LEAVE 3 + PARK 5 + our TIP 20: it parks standing about 3.3 in off the red wall, because a robot that "
                         + "touches ANY wall at the end of AUTO, the one inside the LOADING ZONE too, loses its LEAVE (QA21).")
                 .startTile("C1")
                 .start(58.0, FRONT_ON_WALL_IN, -90)
@@ -160,7 +154,8 @@ public final class RouteCatalog {
                             + "the center is %.1f in from the wall, only %.1f in more than the %.1f in a robot needs to turn on the spot there). ",
                             nominalAudienceY(), nominalAudienceY() - Footprint.circumscribedRadiusIn(), Footprint.circumscribedRadiusIn())
                             + "Staying low matters for the tip: what falls out of the tipped cell lands up to 40 in out from the HIVE's middle line, "
-                            + "and the robot's rear edge (14.8 + 8.03 = 22.8 in from the wall) is 47.8 in out, so it is clear of the spill (G409) "
+                            + String.format(Locale.ROOT, "and the robot's rear edge (14.8 + %.2f = %.1f in from the wall) is %.1f in out, so it is clear of the spill (G409) ",
+                                    BioBuzzConstants.Robot.REAR_EXTENT_IN, 14.8 + BioBuzzConstants.Robot.REAR_EXTENT_IN, FieldGeometry.CENTER_IN - 14.8 - BioBuzzConstants.Robot.REAR_EXTENT_IN)
                             + "until it is beside the cell, where it turns up the corridor.")
                 .driveReverseTangent(30.0, 100.0).label("corridor")
                     .note("Straight up the left corridor, backwards (the shooter end first), 12.9 in (center to keep-out) clear of the HIVE frame "
@@ -211,6 +206,15 @@ public final class RouteCatalog {
     }
 
     // ---- numbers the notes quote, computed from the constants ----
+
+    /** START note of an old OpMode start, {@code centerIn} from the {@code wall} wall and facing it: where the front edge is. */
+    private static String oldStartNote(String wall, double centerIn) {
+        double gap = centerIn - FRONT_ON_WALL_IN;
+        String edge = gap >= 0.0 ? String.format(Locale.ROOT, "%.2f in off the wall (it counts as touching)", gap)
+                : String.format(Locale.ROOT, "%.2f in through the wall", -gap);
+        return String.format(Locale.ROOT, "Old OpMode number: the center of rotation is %.2f in from the %s wall and the front edge is %s in ahead of it, "
+                + "so the front edge is %s. A real robot stands with its FRONT ON the wall (center %s in out).", centerIn, wall, FRONT_ON_WALL_IN, edge, FRONT_ON_WALL_IN);
+    }
 
     /** Depth in inches (the smaller of the two overlaps) that the robot parked at this pose reaches into the red LOADING ZONE. */
     private static double parkDepth(double x, double y, double headingDeg) {

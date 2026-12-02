@@ -131,8 +131,8 @@ public class StartRobustnessTest {
     }
 
     /**
-     * Situation: a robot facing the rear wall between the rear FLOWER and the center line (gap 20.42 in, robot 17.62 in wide).
-     * Expected: full margin (1 in, 3 degrees): NO position (17.62 + 2 x (1.0 + 0.51) exceeds 20.42 in); a smaller one fits (x about 60.5).
+     * Situation: a robot facing the rear wall between the rear FLOWER and the center line (gap 20.42 in, robot 17.785 in wide).
+     * Expected: full margin (1 in, 3 degrees): NO position (17.785 + 2 x (1.0 + 0.51) exceeds 20.42 in); a smaller one fits (x about 60.5).
      */
     @Test
     public void theSlotBetweenTheRearFlowerAndTheCenterLineIsTooNarrowForTheFullMargin() {
@@ -163,12 +163,12 @@ public class StartRobustnessTest {
     }
 
     /**
-     * Situation: a start with an ERROR of its own (0.57 in through the audience wall).
+     * Situation: a start with an ERROR of its own (0.54 in through the audience wall).
      * Expected: not placement safe, and {@code newErrors} does not list its own ERRORs.
      */
     @Test
     public void anErrorTheStartAlreadyHasIsNotBlamedOnThePlacement() {
-        AutoRoute old = AutoRoute.builder("old").start(35.0, 9.2, -90).waitSeconds(1).build();
+        AutoRoute old = AutoRoute.builder("old").start(35.0, 8.6, -90).waitSeconds(1).build();
         StartRobustness.Report r = StartRobustness.check(old);
         assertFalse(r.nominalErrors.isEmpty());
         assertFalse(r.placementSafe());
@@ -204,13 +204,10 @@ public class StartRobustnessTest {
     }
 
     /**
-     * Known placement findings (ERRORs caused only by moving the robot); delete a route here when it is fixed.
-     * {@code red_c1}: its start is 0.57 in through the audience wall, so moving it 1 in makes a new FIELD_BOUNDS ERROR at step 2.
+     * Known placement findings (ERRORs caused only by moving the robot); delete a route here when it is fixed. None at the moment.
      */
     private static Map<String, Set<Rule>> knownPlacementFindings() {
-        Map<String, Set<Rule>> known = new HashMap<String, Set<Rule>>();
-        known.put("red_c1", EnumSet.of(Rule.FIELD_BOUNDS));
-        return known;
+        return new HashMap<String, Set<Rule>>();
     }
 
     /**

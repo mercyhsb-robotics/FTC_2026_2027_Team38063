@@ -35,7 +35,7 @@ public class TipConfirmationPlanTest {
     private static final double REAR_Y = 130.0;
     private static final double OFF_WALL_Y = 112.0;
     /** Robot center y (in) whose rear edge, facing the audience wall, is 0.14 in short of the spill zone (zone starts at y 30.67 in). */
-    private static final double AT_THE_ZONE_Y = 22.5;
+    private static final double AT_THE_ZONE_Y = 21.87;
 
     private static AutoRoute.Builder partnerRear() {
         return AutoRoute.builder("partner_rear").start(REAR_X, FieldGeometry.SIZE_IN - FRONT, 90).partnerTipsFirst();

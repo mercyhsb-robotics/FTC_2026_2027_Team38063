@@ -217,7 +217,7 @@ public class HiveLaneTest {
         AutoRoute.Builder lane = AutoRoute.builder("lane").start(58.0, FRONT, -90)
                 .driveConstant(64.0, 38.0, -90).driveConstant(64.0, 105.0, -90).allowUnderHive().driveConstant(58.0, 125.0, -90);
         AutoRoute.Builder around = AutoRoute.builder("around").start(58.0, FRONT, -90)
-                .driveConstant(30.0, 45.0, -90).driveConstant(30.0, 105.0, -90).driveConstant(58.0, 125.0, -90);
+                .driveConstant(28.0, 45.0, -90).driveConstant(28.0, 105.0, -90).driveConstant(58.0, 125.0, -90);
         AutoRoute laneRoute = lane.build();
         AutoRoute aroundRoute = around.build();
         assertEquals(0, count(RouteValidator.check(laneRoute), Rule.HIVE_KEEPOUT, Severity.ERROR));

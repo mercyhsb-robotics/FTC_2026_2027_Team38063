@@ -13,9 +13,6 @@ public final class BioBuzzConstants {
 
     /** "Group.NAME" of each constant still marked ADD; INIT lists them. Remove a name when its marker changes. */
     public static final String[] PLACEHOLDERS = {
-            "Robot.INTAKE_REACH_IN",
-            "Robot.INTAKE_WHEEL_OFFSET_IN",
-            "Shooter.SHOT_TABLE",
             "Auto.CRUISE_SPEED_IN_PER_SEC",
             "Auto.ACCEL_IN_PER_SEC2",
             "Auto.TURN_RATE_DEG_PER_SEC",
@@ -23,7 +20,6 @@ public final class BioBuzzConstants {
             "Auto.INTAKE_DWELL_FLOOR_SEC",
             "Auto.FLOWER_WHEEL_START_OFFSET_IN",
             "Auto.FLOWER_WHEEL_PRESS_OFFSET_IN",
-            "Auto.FLOWER_WHEEL_BALL_INBOARD",
             "Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC",
             "Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC",
             "Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN",
@@ -44,28 +40,28 @@ public final class BioBuzzConstants {
 
         /** FIXED (goBILDA drawing): outer length with the wheels (in); FRONT + REAR extents add up to it. Start cube 18 in (R102). */
         public static final double LENGTH_IN = 17.80;
-        /** MEASURED: outer width (in); LEFT + RIGHT extents add up to it. Start cube 18 in (R102). */
-        public static double WIDTH_IN = 17.62;
+        /** MEASURED (2026-12-02): outer width (in), 451.7 mm; LEFT + RIGHT extents add up to it. Start cube 18 in (R102). */
+        public static double WIDTH_IN = 17.785;
 
         // Distances from the center of rotation (the robot's POSITION) to each edge; it is NOT the middle of the robot.
-        /** VERIFY: center of rotation to the FRONT edge, the flat wheels' tips (in). */
-        public static double FRONT_EXTENT_IN = 9.77;
-        /** MEASURED: center of rotation to the REAR (back of the frame), LEFT and RIGHT edges (in). */
-        public static double REAR_EXTENT_IN = 8.03;
-        public static double LEFT_EXTENT_IN = 8.81;
-        public static double RIGHT_EXTENT_IN = 8.81;
+        /** Derived: center of rotation to the FRONT edge, the flat wheels' tips (in) = LENGTH_IN - REAR_EXTENT_IN. */
+        public static double FRONT_EXTENT_IN = 9.139;
+        /** MEASURED (2026-12-02): center of rotation to the REAR (back of the frame, 220 mm), LEFT and RIGHT edges (225.85 mm) (in). */
+        public static double REAR_EXTENT_IN = 8.661;
+        public static double LEFT_EXTENT_IN = 8.892;
+        public static double RIGHT_EXTENT_IN = 8.892;
         /** VERIFY: height of the tallest part, the top of the Limelight (in). Measure it with a tape. */
         public static double HEIGHT_IN = 15.0;
-        /** MEASURED: ball exit forward of the center of rotation (in); negative = behind (it fires out the BACK). */
-        public static double LAUNCH_POINT_FORWARD_IN = -5.38;
-        /** VERIFY: ball path left of the center line (in); negative = right. */
-        public static double LAUNCH_POINT_LEFT_IN = -0.16;
-        /** ADD: how far the flat wheel tips stick out in front of the chassis frame (in); LENGTH_IN includes them. */
-        public static double INTAKE_REACH_IN = 2.7;
-        /** ADD: flat wheel middle to the center line (in); too wide to straddle a POLLEN, so one wheel wiggles in. */
-        public static double INTAKE_WHEEL_OFFSET_IN = 6.1;
-        /** VERIFY: flat intake wheel diameter (in). */
-        public static double INTAKE_WHEEL_DIAMETER_IN = 2.8;
+        /** MEASURED: ball exit forward of the center of rotation (in), 2.65 in from the back edge; negative = behind (out the BACK). */
+        public static double LAUNCH_POINT_FORWARD_IN = -6.011;
+        /** MEASURED (2026-12-02): ball path left of the center line (in); negative = right. The flywheel middle is 5 mm right. */
+        public static double LAUNCH_POINT_LEFT_IN = -0.197;
+        /** MEASURED (2026-12-02): flat wheel tips past the front of the chassis U-channel (in), 67.5 mm; LENGTH_IN includes them. */
+        public static double INTAKE_REACH_IN = 2.657;
+        /** MEASURED (2026-12-02): flat wheel axle to the center line (in), 156 mm; too wide to straddle a POLLEN, so one wheel wiggles. */
+        public static double INTAKE_WHEEL_OFFSET_IN = 6.142;
+        /** MEASURED (2026-12-02): flat intake wheel diameter (in), 71 mm. */
+        public static double INTAKE_WHEEL_DIAMETER_IN = 2.795;
     }
 
     /** SHOOTER (one fixed-angle flywheel and a feeder servo that pushes POLLEN into it). */
@@ -96,7 +92,7 @@ public final class BioBuzzConstants {
         public static double MANUAL_SPEED_MIN_TPS = 800.0;
         public static double MANUAL_SPEED_MAX_TPS = 1600.0;
         /**
-         * ADD: flywheel speed by range, {range_in, velocity_tps} sorted; range = ball exit to aim point. 1300 scored at 30-43 in.
+         * TUNE: flywheel speed by range {range_in, velocity_tps}, sorted; range = ball exit to aim point. Scored on the robot (30-43 in).
          * The 39.0 in anchor is computed: re-measure the distance from the ball exit to the cell opening center with a tape.
          */
         public static double[][] SHOT_TABLE = {
@@ -170,13 +166,13 @@ public final class BioBuzzConstants {
         public static boolean TY_POSITIVE_IS_UP = true;
         /** VERIFY: true if the camera is mounted UPSIDE DOWN (tx, ty and 3D all flip). Do NOT flip the two above for this. */
         public static boolean CAMERA_RESULTS_ROLLED_180 = true;
-        /** MEASURED: lens forward of the center of rotation, left of the center line, height above the floor (in). */
-        public static double CAMERA_FORWARD_IN = -3.655;
+        /** MEASURED (2026-12-02): lens forward of the center of rotation (4.375 in from the back), left of the center line, height (in). */
+        public static double CAMERA_FORWARD_IN = -4.286;
         public static double CAMERA_LEFT_IN = 0.0;
         public static double CAMERA_HEIGHT_IN = 14.25;
-        /** FIXED by the mount: the camera looks out the back (deg; 0 = front, counter-clockwise +). */
+        /** MEASURED (2026-12-02): the camera looks out the back (deg; 0 = front, counter-clockwise +). */
         public static final double CAMERA_YAW_DEG = 180.0;
-        /** MEASURED: camera tilt UP from level (deg). */
+        /** MEASURED (2026-12-02): camera tilt UP from level (deg). */
         public static double CAMERA_PITCH_UP_DEG = 40.0;
     }
 
@@ -303,8 +299,8 @@ public final class BioBuzzConstants {
         public static double FLOWER_WHEEL_START_OFFSET_IN = 3.8;
         /** ADD: wheel middle to POLLEN middle at the end of the push (in); closer jams the ball. */
         public static double FLOWER_WHEEL_PRESS_OFFSET_IN = 1.8;
-        /** ADD: true if the POLLEN starts INBOARD of the pressing wheel (toward the center line). Check both wheels. */
-        public static boolean FLOWER_WHEEL_BALL_INBOARD = true;
+        /** MEASURED (2026-12-02): false = the POLLEN starts OUTBOARD of the pressing wheel (easier); true = inboard (toward the center). */
+        public static boolean FLOWER_WHEEL_BALL_INBOARD = false;
         /** TUNE: biggest push turn (deg); needing more is a failed pick-up. */
         public static double FLOWER_WIGGLE_MAX_TURN_DEG = 20.0;
         /** ADD: time turned in with the wheel pressing the ball (s). */

@@ -224,7 +224,7 @@ public class ParkAssistSimTest {
 
     /** RED start poses {x in inches, y in inches, heading in degrees}. */
     private static final double[][] STARTS = {
-            {58.924, 9.77, -90.0},     // TeleOp default start: front on the audience wall under the HIVE axis
+            {58.924, 9.139, -90.0},    // TeleOp default start: front on the audience wall under the HIVE axis
             {30.0, 30.0, 0.0},         // open floor, own half
             {35.0, 38.0, 135.0},       // near the red FLOWER and the HIVE corner, facing away from the zone
             {100.0, 110.0, 180.0},     // other half, behind the blue side, facing the zone
@@ -232,8 +232,8 @@ public class ParkAssistSimTest {
             {60.0, 125.0, 0.0},        // near the rear wall above the HIVE, facing away
             {70.674, 100.0, 0.0},      // right above the HIVE frame, inside its keep-out ring
             {12.0, 105.0, 0.0},        // already inside the zone
-            {8.4, 60.0, 0.0},          // back on the red wall, 35 in below the zone
-            {20.0, 9.77, -90.0},       // front on the audience wall, on the far side of the red FLOWER
+            {8.661, 60.0, 0.0},        // back on the red wall, 35 in below the zone
+            {20.0, 9.139, -90.0},      // front on the audience wall, on the far side of the red FLOWER
             {130.0, 35.0, 0.0},        // inside the OTHER alliance's zone
             {70.674, 125.0, -90.0},    // near the rear wall facing it
     };
@@ -462,7 +462,7 @@ public class ParkAssistSimTest {
     }
 
     /**
-     * Situation: parked, nudged 3 in, then shoved 25 in away.
+     * Situation: parked, nudged 3 in, then shoved 24 in away (clear of the HIVE frame).
      * Expected: nudge: still PARKED at the same spot; shove: new road, ends PARKED, nothing clipped.
      */
     @Test
@@ -480,7 +480,7 @@ public class ParkAssistSimTest {
         assertSame(spot, s.assist.plan().pose);
         assertTrue("pulled back to the spot: " + s.pose(), s.pose().distanceTo(spot) < 1.0);
 
-        s.x += 25.0;
+        s.x += 24.0;
         s.y -= 5.0;
         s.vx = 0.0;
         s.vy = 0.0;

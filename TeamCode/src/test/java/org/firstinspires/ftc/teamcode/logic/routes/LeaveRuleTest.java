@@ -174,6 +174,6 @@ public class LeaveRuleTest {
         AutoRoute r = RouteCatalog.byId(RouteCatalog.WALL_SHOOT_PARK);
         assertTrue(r.analyze().park() && r.analyze().leave());
         assertTrue(r.description(), r.description().contains("QA21"));
-        assertTrue("the description's 4 in is the real gap: " + r.analyze().endWallGapIn(), Math.abs(r.analyze().endWallGapIn() - 4.0) < 0.1);
+        assertTrue("the description's 3.3 in is the real gap: " + r.analyze().endWallGapIn(), Math.abs(r.analyze().endWallGapIn() - 3.3) < 0.1);
     }
 }

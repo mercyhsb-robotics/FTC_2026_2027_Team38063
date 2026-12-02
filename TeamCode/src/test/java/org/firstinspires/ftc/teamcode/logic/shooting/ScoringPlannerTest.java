@@ -52,7 +52,7 @@ public class ScoringPlannerTest {
     // ---------------------------------------------------------------- ShotGeometry
 
     /**
-     * Situation: the robot at the C1 start (58, 9.77) facing -90 degrees (front edge on the audience wall), RED audience cell.
+     * Situation: the robot at the C1 start (58, 9.139) facing -90 degrees (front edge on the audience wall), RED audience cell.
      * Expected: range about 39.01 in; shooter points within 3.5 degrees of the aim point (heading = bearing + half a turn).
      */
     @Test
@@ -192,7 +192,7 @@ public class ScoringPlannerTest {
     }
 
     /**
-     * Situation: the robot starts at the C1 start (58, 9.77, -90), almost in place for the RED audience cell.
+     * Situation: the robot starts at the C1 start (58, 9.139, -90), almost in place for the RED audience cell.
      * Expected: a good solution, under 5 in of travel, final heading within 4 degrees of -90 (no big pointless moves).
      */
     @Test
@@ -206,7 +206,7 @@ public class ScoringPlannerTest {
     }
 
     /**
-     * Situation: the robot starts at the B1 start (35, 9.77, -90), on the red-wall side of the HIVE axis (x = 57.92).
+     * Situation: the robot starts at the B1 start (35, 9.139, -90), on the red-wall side of the HIVE axis (x = 57.92).
      * Expected: a good solution ending nearer the HIVE axis (larger x) with under 25 in of travel.
      */
     @Test
@@ -322,10 +322,10 @@ public class ScoringPlannerTest {
         CellSpec cell = field.cell(Alliance.RED, Side.AUDIENCE);
         Pose2 wallShot = new Pose2(cell.axisX, cfg.robot.frontIn(), -Math.PI / 2.0);
         double range = ShotGeometry.rangeTo(wallShot, cfg.launchForwardIn, cfg.launchLeftIn, cell.originX, cell.originY);
-        assertEquals(cell.originY - (cfg.robot.frontIn() - cfg.launchForwardIn), range, 0.01);        // 0.16 in sideways hardly changes it
+        assertEquals(cell.originY - (cfg.robot.frontIn() - cfg.launchForwardIn), range, 0.01);        // 0.197 in sideways hardly changes it
         assertEquals("the model's range for the anchor spot is the anchor row", AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN, range, 0.05);
         assertEquals(1300.0, table.velocityAt(AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN), EPS);
-        // The robot middle is on the axis; the ball leaves 0.16 in to one side (a quarter of a degree at 39 in).
+        // The robot middle is on the axis; the ball leaves 0.197 in to one side (a third of a degree at 39 in).
         double offAxisDeg = Math.abs(Math.toDegrees(ShotGeometry.azimuthOffAxis(wallShot, cfg.launchForwardIn, cfg.launchLeftIn, cell)));
         assertEquals(Math.toDegrees(Math.atan2(Math.abs(cfg.launchLeftIn), range)), offAxisDeg, 1e-3);
         // From there the planner only settles a few inches.

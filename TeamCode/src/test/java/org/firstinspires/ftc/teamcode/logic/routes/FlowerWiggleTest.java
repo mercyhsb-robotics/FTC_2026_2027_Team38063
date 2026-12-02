@@ -19,14 +19,16 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 
 /**
  * Tests the FLOWER WIGGLE geometry ({@link FlowerWiggle}: turn angle, standoff, reach) against a brute-force search in tiny turn steps.
- * Wall at x = 0 (y along it), POLLEN at (2.634, 0), heading 180 deg faces it. {@link #LONG}: 4 in wheels; {@link #REAL}: 2.7 in, too short.
+ * Wall at x = 0 (y along it), POLLEN at (2.634, 0), heading 180 deg faces it. {@link #LONG}: 4 in wheels, ball inboard.
+ * {@link #REAL}: the shipped robot (ball outboard: no wheel length reaches); {@link #INBOARD}: the same with the ball inboard (2.657 in, too short).
  */
 public class FlowerWiggleTest {
     private static final double EPS = 1e-6;
     private static final FlowerWiggle.Spec LONG = WiggleTestRobot.spec();
     private static final FlowerWiggle.Spec REAL = FlowerWiggle.Spec.fromConstants();
-    /** Least wheel reach (shipped clearance) where the chassis, not the stop line, sets the standoff: 3.5 in works, 3.4 in does not. */
-    private static final FlowerWiggle.Spec JUST_ENOUGH = FlowerWiggle.Spec.fromConstants().withIntakeReach(3.5);
+    private static final FlowerWiggle.Spec INBOARD = REAL.withBallInboard(true);
+    /** A wheel reach (shipped clearance) where the chassis, not the stop line, sets the standoff: 3.53 in works, 3.51 in does not. */
+    private static final FlowerWiggle.Spec JUST_ENOUGH = INBOARD.withIntakeReach(3.53);
     private static final Point2 BALL = new Point2(FieldGeometry.FLOWER_POLLEN_CENTER_FROM_WALL_IN, 0.0);
     private static final double HALF_PLATE = FieldGeometry.FLOWER_PLATE_ALONG_WALL_IN / 2.0;
     private static final double PRESS = BioBuzzConstants.Auto.FLOWER_WHEEL_PRESS_OFFSET_IN;
@@ -100,7 +102,7 @@ public class FlowerWiggleTest {
     public void theLeverArmIsTheHypotOfTheWheelsForwardDistanceAndSidewaysOffsetAndItNeverChanges() {
         double forward = BioBuzzConstants.Robot.FRONT_EXTENT_IN - BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN / 2.0;
         double lever = Math.hypot(forward, BioBuzzConstants.Robot.INTAKE_WHEEL_OFFSET_IN);
-        assertEquals(10.357, lever, 0.001);
+        assertEquals(9.882, lever, 0.001);
         assertEquals(lever, FlowerWiggle.leverArmIn(), 1e-12);
         FlowerWiggle.Solution s = FlowerWiggle.solve(IntakeWheel.LEFT, LONG);
         assertEquals(lever, s.leverArmIn, 1e-12);
@@ -203,7 +205,7 @@ public class FlowerWiggleTest {
 
     @Test
     public void theStandoffIsTheSmallestOneThatKeepsEveryRule() {
-        // wheels sticking out 3.5 in: the CHASSIS decides; it just touches its clearance line at the worst moment of the swing
+        // wheels sticking out 3.53 in: the CHASSIS decides; it just touches its clearance line at the worst moment of the swing
         FlowerWiggle.Solution s = FlowerWiggle.solve(IntakeWheel.LEFT, JUST_ENOUGH);
         double[] g = swingGaps(s);
         assertEquals("the chassis just touches its clearance line", 0.0, g[0], 1e-4);
@@ -225,15 +227,15 @@ public class FlowerWiggleTest {
 
     @Test
     public void theSwingCostsStandoffThatAStraightPressWouldNotNeed() {
-        // straight press: front on the clearance line = plate depth + clearance + (front extent - reach); decides with 2.7 in wheels
-        // (the stop line needs only 12.404 in)
+        // straight press: front on the clearance line = plate depth + clearance + (front extent - reach); decides with 2.657 in wheels
+        // (the stop line needs only 11.773 in)
         double straight = FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN + BioBuzzConstants.Auto.FLOWER_CHASSIS_CLEARANCE_IN
                 + BioBuzzConstants.Robot.FRONT_EXTENT_IN - REAL.intakeReachIn;
-        assertEquals(12.603, straight, 1e-9);
-        FlowerWiggle.Solution real = FlowerWiggle.solve(IntakeWheel.LEFT, REAL);
+        assertEquals(12.015, straight, 1e-9);
+        FlowerWiggle.Solution real = FlowerWiggle.solve(IntakeWheel.LEFT, INBOARD);
         assertEquals(straight, real.noSwingStandoffIn, 1e-9);
         assertTrue("the swing makes the robot stand more than two inches farther out: " + real.swingExtraStandoffIn(), real.swingExtraStandoffIn() > 2.0);
-        // wheels reaching 3.5 in: the stop line (12.404 in) limits a straight press; the swing still costs more than an inch
+        // wheels reaching 3.53 in: the stop line (11.773 in) limits a straight press; the swing still costs more than an inch
         FlowerWiggle.Solution s = FlowerWiggle.solve(IntakeWheel.LEFT, JUST_ENOUGH);
         assertEquals(FieldGeometry.FLOWER_POLLEN_CENTER_FROM_WALL_IN + BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN / 2.0
                 + BioBuzzConstants.Robot.FRONT_EXTENT_IN - BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN / 2.0, s.noSwingStandoffIn, 1e-9);
@@ -244,35 +246,40 @@ public class FlowerWiggleTest {
     @Test
     public void withTheShippedNumbersTheWheelFallsShortAndTheSolutionSaysByHowManyInches() {
         for (IntakeWheel w : IntakeWheel.physical()) {
-            FlowerWiggle.Solution s = FlowerWiggle.solve(w, REAL);
-            assertFalse(w + " cannot reach with the 2.7 in of the drawing", s.reaches);
+            // the shipped robot (ball outboard): no wheel length helps
+            FlowerWiggle.Solution out = FlowerWiggle.solve(w, REAL);
+            assertFalse(w + " cannot reach with the ball outboard", out.reaches);
+            assertTrue(out.shortfallText(), out.shortfallText().contains("no length of wheel would help"));
+            // with the ball inboard the wheels fall short by a figure
+            FlowerWiggle.Solution s = FlowerWiggle.solve(w, INBOARD);
+            assertFalse(w + " cannot reach with the measured 2.657 in", s.reaches);
             assertTrue("it gets no closer than " + s.closestIn, s.closestIn > PRESS + 0.5);
-            assertEquals("the missing reach is about three quarters of an inch", 0.77, s.missingReachIn, 0.01);
+            assertEquals("the missing reach is about 0.86 in", 0.86, s.missingReachIn, 0.01);
             // the figure is right: that much more reach works, a hair less does not
             assertTrue(w + " works with the missing reach added",
-                    FlowerWiggle.solve(w, REAL.withIntakeReach(REAL.intakeReachIn + s.missingReachIn + 0.002)).reaches);
+                    FlowerWiggle.solve(w, INBOARD.withIntakeReach(INBOARD.intakeReachIn + s.missingReachIn + 0.002)).reaches);
             assertFalse(w + " does not work with a hair less",
-                    FlowerWiggle.solve(w, REAL.withIntakeReach(REAL.intakeReachIn + s.missingReachIn - 0.002)).reaches);
+                    FlowerWiggle.solve(w, INBOARD.withIntakeReach(INBOARD.intakeReachIn + s.missingReachIn - 0.002)).reaches);
             String text = s.shortfallText();
-            assertTrue(text, text.contains("0.8 in more than they do"));
+            assertTrue(text, text.contains("0.9 in more than they do"));
             assertTrue(text, text.contains("3.5 in in front of the chassis"));
         }
     }
 
     @Test
     public void longerWheelsOrLessClearanceBothBringTheBallWithinReach() {
-        assertTrue(FlowerWiggle.solve(IntakeWheel.LEFT, REAL.withIntakeReach(3.6)).reaches);
-        assertFalse(FlowerWiggle.solve(IntakeWheel.LEFT, REAL.withIntakeReach(3.3)).reaches);
+        assertTrue(FlowerWiggle.solve(IntakeWheel.LEFT, INBOARD.withIntakeReach(3.6)).reaches);
+        assertFalse(FlowerWiggle.solve(IntakeWheel.LEFT, INBOARD.withIntakeReach(3.3)).reaches);
         // less clearance (0.1 in) lets the chassis stand closer, so shorter wheels reach
-        assertTrue(FlowerWiggle.solve(IntakeWheel.LEFT, REAL.withChassisClearance(0.1).withIntakeReach(3.2)).reaches);
+        assertTrue(FlowerWiggle.solve(IntakeWheel.LEFT, INBOARD.withChassisClearance(0.1).withIntakeReach(3.2)).reaches);
         // more clearance costs reach: the same 3.6 in wheels no longer do it with 1.5 in of clearance
-        assertFalse(FlowerWiggle.solve(IntakeWheel.LEFT, REAL.withChassisClearance(1.5).withIntakeReach(3.6)).reaches);
+        assertFalse(FlowerWiggle.solve(IntakeWheel.LEFT, INBOARD.withChassisClearance(1.5).withIntakeReach(3.6)).reaches);
     }
 
     @Test
     public void wheelsThatAreLongerThanNeededChangeNothingOnceTheStopLineDecides() {
-        FlowerWiggle.Solution a = FlowerWiggle.solve(IntakeWheel.LEFT, REAL.withIntakeReach(4.0));
-        FlowerWiggle.Solution b = FlowerWiggle.solve(IntakeWheel.LEFT, REAL.withIntakeReach(6.0));
+        FlowerWiggle.Solution a = FlowerWiggle.solve(IntakeWheel.LEFT, INBOARD.withIntakeReach(4.0));
+        FlowerWiggle.Solution b = FlowerWiggle.solve(IntakeWheel.LEFT, INBOARD.withIntakeReach(6.0));
         assertEquals(a.standoffIn, b.standoffIn, 1e-6);
         assertEquals(a.turnRad, b.turnRad, 1e-9);
     }
