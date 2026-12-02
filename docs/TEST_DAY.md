@@ -1,12 +1,12 @@
 # Test day checklist
 
 One action per box. Do the boxes in order. Read **You should see** after each one. If you do not, read **If not**.
-"Step N" means step N of [`START_HERE.md`](START_HERE.md) (it has the long text). Buttons: [Controller map](START_HERE.md#controller-map).
+"Step N" means step N of [`START_HERE.md`](START_HERE.md) (it has the long text). Buttons: [`CONTROLS.md`](CONTROLS.md).
 
 > **STOP** boxes: if the check fails, do **not** do the later boxes that the STOP names. Ask a mentor.
 
 **Already decided (do not change today unless a box says so):**
-`Vision.CAMERA_RESULTS_ROLLED_180` = `true`. `AutoShoot.MAX_UNSEEN_FLIPS` = `0` (a camera that sees no tags stops the shot after 1 s; set `1` only if you want the robot to drive across the HIVE once). `Shooter.EMPTY_AFTER_LAST_SHOT_SEC` = `1.8`.
+`Vision.CAMERA_RESULTS_ROLLED_180` = `true`. `AutoAimSettings.AutoShoot.MAX_UNSEEN_FLIPS` = `0` (a camera that sees no tags stops the shot after 1 s; set `1` only if you want the robot to drive across the HIVE once). `Shooter.EMPTY_AFTER_LAST_SHOT_SEC` = `1.8`.
 The 39.0 in shot anchor is **computed, not taped**: the first shots correct it (box 2.6.3).
 
 One person always holds the Driver Station, ready to press **STOP**. Hands, hair and sleeves away from the wheels, roller and flywheel.
@@ -15,23 +15,25 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
 
 ## 0. Before leaving the laptop
 
-- [ ] **0.1** Check the branch: `git branch --show-current` (or the Kinetic **Code & Deploy** page).
-  You should see: `better-positioning` (the Limelight, field-centric and autonomous code, the Kinetic dashboard, plus the new field position in "BioBuzzRobot"; `limelight-field-centric` is the same without it). If not: `git checkout better-positioning`.
-- [ ] **0.2** Build with JDK 17 (Android Studio's own Java is broken). In Kinetic: **Code & Deploy**, JDK 17, **Build**. Or in PowerShell, in the project folder:
-  `$env:JAVA_HOME="C:\Program Files\Eclipse Adoptium\jdk-17.0.19.10-hotspot"; ./gradlew :TeamCode:assembleDebug`
+- [ ] **0.1** Get the code to test: open the project in Android Studio and pull the latest version (**Git**, **Pull**). Ask a mentor which version to test.
+  You should see: no red errors after Android Studio finishes loading. If not: ask a mentor.
+- [ ] **0.2** Build with JDK 17. In Kinetic: **Code & Deploy**, JDK 17, **Build**. Or in a terminal in the project folder, with `JAVA_HOME` set to a JDK 17: `./gradlew :TeamCode:assembleDebug`
   You should see: `BUILD SUCCESSFUL`. If not: ask a mentor. Do not edit code to "fix" it.
 - [ ] **0.3** Deploy by USB: plug the laptop into the Control Hub, then `adb install -r TeamCode/build/outputs/apk/debug/TeamCode-debug.apk`.
   Or by Wi-Fi: join the robot's Wi-Fi, `adb connect 192.168.43.1:5555`, then the same `adb install`.
   (`adb` is in `%LOCALAPPDATA%\Android\Sdk\platform-tools`.) In Kinetic: **Code & Deploy**, pick Wi-Fi or USB, **Build & Deploy**.
   You should see: `Success` (Kinetic: every step ✓ and "the robot runs your current commit"). If not: try another USB cable (some only charge), or the other way.
 - [ ] **0.4** Pack: charged batteries (2 or more), gamepad, USB cables, tape measure, painter's tape, blocks, 4 POLLEN, a printout of this list.
+- [ ] **0.5** Old Kinetic tuned values: values saved before 2026-12-02 use old setting names and are now ignored with no error.
+  Ask a mentor to copy any wanted ones into the code, then delete the old file: `adb shell rm /sdcard/FIRST/kinetic/tunables.json`
+  You should see: no output, or `No such file`. If not: ask a mentor.
 
 ## 1. Hardware checks
 
 - [ ] **1.1** Fresh battery, plugged in tight. Robot on blocks (all wheels in the air).
 - [ ] **1.2** Pinpoint cable is in **I2C bus 3**. Both pod cables are in: forward pod = X port, sideways pod = Y port.
 - [ ] **1.3** Both pod wheels touch the floor, are pushed down by their springs and spin freely by hand (no rubbing).
-- [ ] **1.4** Control Hub stands on a short edge: the "Control Hub" text faces the robot's **left**, the motor ports are on **top** (`Hardware.HUB_LOGO_FACING = LEFT`, `HUB_USB_FACING = BACKWARD`).
+- [ ] **1.4** Control Hub stands on a short edge: the "Control Hub" text faces the robot's **left**, the motor ports are on **top** (`HardwareNames.HUB_LOGO_FACING = LEFT`, `HUB_USB_FACING = BACKWARD`).
 - [ ] **1.5** Limelight is upside down, faces the back, cable in the Control Hub's **blue** USB 3 port. Switch the robot on. Wait 20 s.
   You should see: a green light on the camera. If not: check the cable and the blue port.
 - [ ] **1.6** Pair the Driver Station (step 3). Check that the configuration name shows on its main screen.
@@ -40,7 +42,7 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
   **`imu` missing:** Configure Robot, open the configuration, **Control Hub Portal**, **Control Hub**, **I2C Bus 0**, add the built-in IMU (**REV Internal IMU**; pick BHI260AP unless the hub says BNO055) and name it `imu`. Save and activate.
   **`limelight` missing:** the camera must be on (green light, 20 s) in the blue USB 3 port. Configure Robot, open the configuration, **Control Hub Portal**, **Ethernet Devices**, scan, add **Limelight 3A**, name it `limelight`. Save and activate (step 34).
 - [ ] **1.7** Look at the OpMode lists (step 5).
-  You should see: TeleOp "Manual TeleOp", "00 Robot Check", "Pinpoint Live", "Pedro Pose Live", "BioBuzzRobot", "Limelight Diagnostic", "Shooter Tuner"; Autonomous "Auto Route Picker". Also there: TeleOp group "Kinetic", "Kinetic Device Tester" (used only by the laptop app; do not run it today). If not: do 0.3 again.
+  You should see: TeleOp "Manual TeleOp", "00 Robot Check", "Pinpoint Live", "Pedro Pose Live", "BioBuzzRobot", "Limelight Diagnostic", "Shooter Tuner"; Autonomous "Auto Route Picker", "PedroPathingAuto_Forward", "PedroPathingAuto_Strafe". Also there: TeleOp group "Kinetic", "Kinetic Device Tester" (used only by the laptop app; do not run it today). If not: do 0.3 again.
 - [ ] **1.8** (Only with the laptop app.) Laptop on the robot's Wi-Fi. Open Kinetic.
   You should see: the robot connected (`192.168.43.1:5810`), live telemetry, and on **Code & Deploy** "the robot runs your current commit". If not: Wi-Fi again; no laptop app is fine, use the Driver Station for everything (the robot behaves the same).
 
@@ -109,10 +111,9 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
 - [ ] **2.6.2** TeleOp, group "AutoShoot", **"Shooter Tuner"**. INIT, PLAY. Press **A**. Wait for `at speed: true`. Hold **B** to feed the POLLEN. Watch it. (Kinetic's **Shooter** page shows the same speed, range and rows.)
   You should see: "Flywheel RUNNING"; the POLLEN goes through the middle of the cell at about 1300 ticks/s. If not: too high = **D-pad down** (10 ticks/s a press); step 46.
 - [ ] **2.6.3** Find the **lowest** speed that scores. Press **Y** to record a row. Then tape the distance from the ball exit to the middle of the cell opening (step 19).
-  You should see: the tape near 39.0 in (within about 0.5 in) and a row like `{39.0, 1300},`. If not: the computed 39.0 was off. Use the tape range, keep the speed.
+  You should see: the tape near 39.0 in (within about 0.5 in) and a row like `{39.0, 1300},`. If not: the computed 39.0 was off. Record the row at the tape range and tell a mentor (step 19).
 - [ ] **2.6.4** Go to 2 or 3 other spots between 30 and 44 in range (to one side, at most 20 degrees; or closer). At each: set the range with **D-pad left/right**, find the lowest speed that scores, press **Y**.
   You should see: at least 3 rows. Write them down; put them in `Shooter.SHOT_TABLE` at the end of the day (steps 48 to 51). Note the "Last feed ... (dip x%)" line (step 49).
-  A wrong 39.0 row: fix it **now** and rebuild (0.2, 0.3) before 2.8.
 
 ### 2.7 Pedro tests (needed for 2.8 to 2.10; 6 ft / 180 cm clear floor; steps 22 to 29)
 
@@ -121,10 +122,10 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
 - [ ] **2.7.2** TeleOp, group "1 Start here", **"Pedro Pose Live"** (motors stay off). Robot on the floor, PLAY. Push it **forward 24 in**, then **left 24 in**, then turn it **left** a quarter turn.
   You should see: x about **+24**, then y about **+24**, then heading about **+90**. If not: a sign goes the other way = that pod direction is wrong in `pedro/Constants.java` (`xPodDirection` / `yPodDirection`: flip it, rebuild). A strafe that runs away is almost always the y sign.
   > **STOP: a sign is wrong or the numbers are far from 24.** Do not run 2.7.3 or any Pedro test. Fix it first.
-- [ ] **2.7.3** Autonomous, **"PedroPathingAuto_Forward"**: INIT, PLAY (4 ft / 120 cm clear in front). Then **"PedroPathingAuto_Strafe"** (4 ft clear to the right). Each stops itself after 6 s or 60 in and shows `SAFETY STOP`; the screen shows Pedro's x and y: compare them with the tape.
+- [ ] **2.7.3** Autonomous, **"PedroPathingAuto_Forward"**: INIT, PLAY (4 ft / 120 cm clear in front). Then **"PedroPathingAuto_Strafe"** (4 ft clear to the right). Each stops itself if a leg takes over 6 s or the robot gets 60 in from its start, and shows `SAFETY STOP`; the screen shows Pedro's x and y: compare them with the tape.
   You should see: each ends within about 1 to 2 in of its start. If not: steps 25 and 26 again.
 
-### 2.8 Position, auto-aim and park (TeleOp **"BioBuzzRobot"**, no group; robot on the start place, **no POLLEN**; steps 52 to 55 and 59)
+### 2.8 Position, auto-aim and park (TeleOp **"BioBuzzRobot"**, group "AutoShoot"; robot on the start place, **no POLLEN**; steps 52 to 55 and 59)
 
 - [ ] **2.8.1** INIT. Press **D-pad left** (RED). Read the screen.
   You should see: "Drive: Pedro + Pinpoint", "Gyro: hub IMU ok", the Vision line (camera running), "START POSE: NONE ..." (leave it on NONE: the camera must find the position). If not: "LEGACY drive" = Pedro or Pinpoint failed (name `pinpoint`, cable). No hub IMU = box 1.6.
@@ -132,7 +133,7 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
   You should see: within a second `Position: KNOWN` near x 59 in, y 10 in, heading -90 deg (the start place), `set by: the camera (HIVE tags)`, `last camera fix` under 0.5 s, and a `gyro` line with the two gyros under about 2 deg apart. If not: `UNKNOWN` = the camera sees no tags (2.5; the `[last image: ...]` text says why). Numbers more than about 3 in off: write them down.
   > **STOP: position never KNOWN or more than 3 in off.** Skip 2.8.4 to 2.8.6.
 - [ ] **2.8.3** Hold **D-pad up**. Nobody near the robot.
-  You should see, in order: `Planning`, **`Aligning`** (the camera steers the aim, as before). If not: read `Waiting: ...` or `Stopped: ...` (tables at step 55). `HIVE_NOT_VISIBLE` = the camera sees no tags (2.5). Let go of D-pad up.
+  You should see, in order: `Planning`, **`Aligning`** (the camera steers the aim). If not: read `Waiting: ...` or `Stopped: ...` (tables at step 55). `HIVE_NOT_VISIBLE` = the camera sees no tags (2.5). Let go of D-pad up.
 - [ ] **2.8.4** Walk away from the tags and back: drive the robot about 1 ft off the wall, turn it to face the HIVE (the camera looks away), drive slowly about 3 ft sideways and back, then turn its back to the HIVE again.
   You should see: `Position` stays `KNOWN` while `last camera fix` counts up; when the camera sees the tags again it drops under 0.5 s and the position moves by less than about 2 in. If not: write down how far it jumped.
 - [ ] **2.8.5** Turn the robot to face the HIVE again (no tags in view), still on the scoring side. Hold **D-pad up**.
@@ -198,5 +199,5 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
 | Shots high or short | Shooter Tuner (steps 45 to 49). Problem-table rows on shots. |
 | Volley ends with fewer than 4 | Raise `Shooter.EMPTY_AFTER_LAST_SHOT_SEC` (1.8) or check `SHOT_DIP_FRAC` (step 49, problem table). |
 | Robot will not shoot or stops | Read `Waiting:` or `Stopped:`. Tables at step 55. |
-| Route REFUSED or fails | Steps 60 to 62. [`AUTOS.md`](AUTOS.md) "Running an auto on the robot". Use "Manual TeleOp". |
+| Route REFUSED or fails | Steps 60 to 62. [`AUTOS.md`](AUTOS.md) "Run it on the robot". Use "Manual TeleOp". |
 | Anything unsafe | Press **STOP**. Switch the robot off. Tell a mentor. |

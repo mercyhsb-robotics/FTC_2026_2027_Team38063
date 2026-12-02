@@ -1,0 +1,436 @@
+package org.firstinspires.ftc.teamcode.logic.routes;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
+import org.firstinspires.ftc.teamcode.config.FieldGeometry;
+import org.firstinspires.ftc.teamcode.logic.field.Alliance;
+import org.firstinspires.ftc.teamcode.logic.field.Side;
+import org.firstinspires.ftc.teamcode.logic.field.TileGrid;
+import org.firstinspires.ftc.teamcode.logic.geometry.IntakeWheel;
+import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
+import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
+
+/**
+ * An autonomous route as DATA: an id, a title and a list of {@link Step}s. To add an auto, add ONE entry to {@link RouteCatalog}.
+ * Written for RED; {@link #forAlliance} gives BLUE (turned half a turn, NOT mirrored). Headings: DEGREES, counter-clockwise, 0 = +x.
+ */
+public final class AutoRoute {
+    private final String id;
+    private final String title;
+    private final String description;
+    private final String startTile;
+    private final Alliance alliance;
+    private final FirstTip firstTip;
+    private final List<Step> steps;
+
+    private AutoRoute(String id, String title, String description, String startTile, Alliance alliance,
+                      FirstTip firstTip, List<Step> steps) {
+        this.id = id;
+        this.title = title;
+        this.description = description;
+        this.startTile = startTile;
+        this.alliance = alliance;
+        this.firstTip = firstTip;
+        this.steps = Collections.unmodifiableList(new ArrayList<Step>(steps));
+    }
+
+    /** Stable machine name, e.g. "red_b1". Never changes once a route is in use. */
+    public String id() {
+        return id;
+    }
+
+    public String title() {
+        return title;
+    }
+
+    public String description() {
+        return description;
+    }
+
+    /** The START tile in THIS route's alliance frame, e.g. "B1" (column A-F, row 1-6). A name for people only; the pose is the truth. */
+    public String startTile() {
+        return startTile;
+    }
+
+    /** The alliance whose frame the poses are in: RED for authored routes, BLUE for derived ones. */
+    public Alliance alliance() {
+        return alliance;
+    }
+
+    /** Who shoots the first tip: this robot ({@link FirstTip#SELF}, default) or the partner ({@link FirstTip#PARTNER}). */
+    public FirstTip firstTip() {
+        return firstTip;
+    }
+
+    /** Route time (s) when the partner's tip is assumed done ({@code Auto.PARTNER_FIRST_TIP_DONE_SEC}); NaN for SELF. */
+    public double partnerTipSec() {
+        return firstTip == FirstTip.PARTNER ? BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC : Double.NaN;
+    }
+
+    /** One line for people: "we shoot the first tip" or "partner tips first, assumed at 12.0 s". */
+    public String firstTipSummary() {
+        return firstTip.summary(partnerTipSec());
+    }
+
+    public List<Step> steps() {
+        return steps;
+    }
+
+    public Step step(int index) {
+        return steps.get(index);
+    }
+
+    public int size() {
+        return steps.size();
+    }
+
+    /** The start pose (the first step is always a START). */
+    public Pose2 startPose() {
+        return ((Step.Start) steps.get(0)).pose();
+    }
+
+    /** The same route from another start pose (own alliance frame); all other steps stay. For "what if we are placed a bit off?". */
+    public AutoRoute withStartPose(Pose2 start) {
+        List<Step> moved = new ArrayList<Step>(steps);
+        moved.set(0, new Step.Start(start, steps.get(0).note()));
+        return new AutoRoute(id, title, description, startTile, alliance, firstTip, moved);
+    }
+
+    /** This route in the given alliance's frame (the other alliance: poses turn half a turn about the field center, HIVE sides flip). */
+    public AutoRoute forAlliance(Alliance target) {
+        if (target == alliance) {
+            return this;
+        }
+        List<Step> turned = new ArrayList<Step>();
+        for (Step s : steps) {
+            turned.add(s.halfTurn(FieldGeometry.SIZE_IN));
+        }
+        // the tile name says WHERE the robot starts, so it turns with the pose (B1 for red is E6 for blue)
+        Pose2 turnedStart = ((Step.Start) turned.get(0)).pose();
+        String turnedTile = startTile.isEmpty() ? "" : TileGrid.nameAt(turnedStart.x, turnedStart.y);
+        return new AutoRoute(id, title, description, turnedTile, target, firstTip, turned);
+    }
+
+    /** Plays the route through (poses, times, POLLEN, HIVE state) in its own alliance's frame. */
+    public RouteAnalysis analyze() {
+        return RouteAnalysis.of(this);
+    }
+
+    /** Estimated duration in seconds, from the placeholder {@link TimingModel}. */
+    public double estimatedSeconds() {
+        return analyze().totalSeconds();
+    }
+
+    /**
+     * AUTO points we can claim: LEAVE 3 (end off every wall), PARK 5 (end in the own LOADING ZONE), 20 per HIVE TIP our volleys cause.
+     * A tip the partner is assumed to shoot ({@link FirstTip#PARTNER}) does not count ({@link RouteAnalysis#partnerTipPoints()}).
+     */
+    public int claimablePoints() {
+        return analyze().points();
+    }
+
+    /** POLLEN taken in minus POLLEN fired over the whole route. */
+    public int pollenBalance() {
+        return analyze().pollenBalance();
+    }
+
+    /** The robot pose after each step (with the effective end heading of every DRIVE). */
+    public List<Pose2> endPoses() {
+        List<Pose2> out = new ArrayList<Pose2>();
+        for (RouteAnalysis.StepInfo info : analyze().steps()) {
+            out.add(info.to);
+        }
+        return out;
+    }
+
+    @Override
+    public String toString() {
+        return "AutoRoute{" + id + ", " + alliance + ", " + steps.size() + " steps}";
+    }
+
+    public static Builder builder(String id) {
+        return new Builder(id);
+    }
+
+    /**
+     * Fluent builder. Step methods add a step; modifier methods ({@link #via}, {@link #speed}, {@link #label}, {@link #wallContact},
+     * {@link #allowUnderHive}, {@link #launchSeconds}, {@link #note}) change the step added last. {@link #build()} checks the structure.
+     */
+    public static final class Builder {
+        private final String id;
+        private String title;
+        private String description = "";
+        private String startTile = "";
+        private FirstTip firstTip = FirstTip.SELF;
+        private final List<Step> steps = new ArrayList<Step>();
+
+        private Builder(String id) {
+            if (id == null || id.trim().isEmpty()) {
+                throw new IllegalArgumentException("a route needs an id");
+            }
+            this.id = id.trim();
+            this.title = this.id;
+        }
+
+        public Builder title(String title) {
+            this.title = title;
+            return this;
+        }
+
+        public Builder description(String description) {
+            this.description = description;
+            return this;
+        }
+
+        public Builder startTile(String startTile) {
+            this.startTile = startTile;
+            return this;
+        }
+
+        /** Says who shoots the first tip. The default is {@link FirstTip#SELF}; see {@link #partnerTipsFirst()}. */
+        public Builder firstTip(FirstTip firstTip) {
+            if (firstTip == null) {
+                throw new IllegalArgumentException("firstTip must not be null");
+            }
+            this.firstTip = firstTip;
+            return this;
+        }
+
+        /**
+         * The PARTNER shoots the first tip: the HIVE tips at {@code Auto.PARTNER_FIRST_TIP_DONE_SEC} and the OTHER cell comes up then.
+         * Do not launch into that cell before then (use {@link #waitForTip}). Agree the time with the partner team.
+         */
+        public Builder partnerTipsFirst() {
+            return firstTip(FirstTip.PARTNER);
+        }
+
+        /** The start pose in the RED frame (inches, heading in degrees). Must be the first step. */
+        public Builder start(double x, double y, double headingDeg) {
+            steps.add(new Step.Start(Pose2.ofDegrees(x, y, headingDeg), ""));
+            return this;
+        }
+
+        /** Drive with the FRONT of the robot along the travel direction (heading ignored). */
+        public Builder driveTangent(double x, double y) {
+            return driveTangent(x, y, 0.0);
+        }
+
+        /** As {@link #driveTangent(double, double)}; the heading is ignored. */
+        public Builder driveTangent(double x, double y, double nominalHeadingDeg) {
+            return addDrive(x, y, nominalHeadingDeg, HeadingMode.TANGENT, null, false);
+        }
+
+        /** Drive backwards: the BACK (shooter) of the robot along the travel direction (heading ignored). */
+        public Builder driveReverseTangent(double x, double y) {
+            return driveReverseTangent(x, y, 0.0);
+        }
+
+        /** As {@link #driveReverseTangent(double, double)}; the heading is ignored. */
+        public Builder driveReverseTangent(double x, double y, double nominalHeadingDeg) {
+            return addDrive(x, y, nominalHeadingDeg, HeadingMode.REVERSE_TANGENT, null, false);
+        }
+
+        /** Turn evenly from the heading the leg starts with to the given heading. */
+        public Builder driveLinear(double x, double y, double headingDeg) {
+            return addDrive(x, y, headingDeg, HeadingMode.LINEAR, null, false);
+        }
+
+        /** Turn to the given heading at the start and hold it along the leg (strafes if needed). */
+        public Builder driveConstant(double x, double y, double headingDeg) {
+            return addDrive(x, y, headingDeg, HeadingMode.CONSTANT, null, false);
+        }
+
+        /** Keep the FRONT of the robot facing the point (px, py) along the whole leg. */
+        public Builder driveFacing(double x, double y, double px, double py) {
+            return addDrive(x, y, 0.0, HeadingMode.FACE_POINT, new Point2(px, py), false);
+        }
+
+        /** Keep the BACK (shooter) of the robot facing the point (px, py) along the whole leg. */
+        public Builder driveBackFacing(double x, double y, double px, double py) {
+            return addDrive(x, y, 0.0, HeadingMode.FACE_POINT, new Point2(px, py), true);
+        }
+
+        private Builder addDrive(double x, double y, double headingDeg, HeadingMode mode, Point2 face, boolean back) {
+            steps.add(new Step.Drive(Collections.<Point2>emptyList(), Pose2.ofDegrees(x, y, headingDeg), mode, face,
+                    back, 1.0, "", false, ""));
+            return this;
+        }
+
+        /** Adds a Bezier control point to the DRIVE added last: the path bends toward (x, y) without passing through it. */
+        public Builder via(double x, double y) {
+            Step.Drive d = lastDrive("via");
+            List<Point2> v = new ArrayList<Point2>(d.via());
+            v.add(new Point2(x, y));
+            return replaceLast(d.withVia(v));
+        }
+
+        /** Drives the DRIVE added last at this fraction (0, 1] of the cruise speed. */
+        public Builder speed(double fraction) {
+            return replaceLast(lastDrive("speed").withSpeed(fraction));
+        }
+
+        /** Names the DRIVE added last. */
+        public Builder label(String label) {
+            return replaceLast(lastDrive("label").withLabel(label));
+        }
+
+        /** Marks the last DRIVE as touching a wall on purpose (a note only). It gives NO extra room: a wall push is still an ERROR. */
+        public Builder wallContact() {
+            return replaceLast(lastDrive("wallContact").withWallContact(true));
+        }
+
+        /**
+         * Lets the DRIVE added last go UNDER the HIVE, along the open lane between its foot bars (saves about 20 in).
+         * Safety (G409 / G417): never be under a tipping HIVE. Put a {@link #waitForTip} (or a shot that has not tipped it) before it.
+         */
+        public Builder allowUnderHive() {
+            return replaceLast(lastDrive("allowUnderHive").withAllowUnderHive(true));
+        }
+
+        /** Picks up loose POLLEN from the tiles at the target point, robot standing at the given pose. */
+        public Builder intakeFloor(double targetX, double targetY, double robotX, double robotY, double robotHeadingDeg,
+                                   int count) {
+            return intake(IntakeSource.FLOOR, targetX, targetY, robotX, robotY, robotHeadingDeg,
+                    BioBuzzConstants.Auto.INTAKE_DWELL_FLOOR_SEC, count);
+        }
+
+        /**
+         * Empties a FLOWER by wiggling an intake wheel into its bottom POLLEN ({@link FlowerPress}). Give the FLOWER center and count.
+         * The robot reaches the line-up pose by an implicit straight move: put a DRIVE before this step if that line would hit something.
+         */
+        public Builder intakeFlower(double targetX, double targetY, int count) {
+            return intakeFlower(targetX, targetY, IntakeWheel.AUTO, count);
+        }
+
+        /** As {@link #intakeFlower(double, double, int)}, with the wheel forced: LEFT or RIGHT ({@link IntakeWheel}), or AUTO. */
+        public Builder intakeFlower(double targetX, double targetY, IntakeWheel wheel, int count) {
+            steps.add(Step.Intake.flower(new Point2(targetX, targetY), count, BioBuzzConstants.Auto.FLOWER_RETREAT_LENGTH_IN, wheel, ""));
+            return this;
+        }
+
+        /** FLOWER INTAKE added last: how far (inches) the robot backs straight out after the last wiggle cycle. */
+        public Builder retreat(double inches) {
+            Step last = last("retreat");
+            if (!(last instanceof Step.Intake)) {
+                throw new IllegalStateException("retreat() applies to an INTAKE, but the last step is " + last.kind());
+            }
+            return replaceLast(((Step.Intake) last).withRetreatLengthIn(inches));
+        }
+
+        /** Takes POLLEN from a GARDEN line at the target point, robot standing at the given pose. */
+        public Builder intakeGarden(double targetX, double targetY, double robotX, double robotY, double robotHeadingDeg,
+                                    int count) {
+            return intake(IntakeSource.GARDEN, targetX, targetY, robotX, robotY, robotHeadingDeg,
+                    BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC, count);
+        }
+
+        /** General INTAKE: source, target point, robot pose, dwell (s) and POLLEN count. A FLOWER ignores the robot pose and dwell. */
+        public Builder intake(IntakeSource source, double targetX, double targetY, double robotX, double robotY,
+                              double robotHeadingDeg, double dwellSec, int count) {
+            if (source == IntakeSource.FLOWER) {
+                return intakeFlower(targetX, targetY, count);
+            }
+            steps.add(new Step.Intake(source, new Point2(targetX, targetY),
+                    Pose2.ofDegrees(robotX, robotY, robotHeadingDeg), dwellSec, count, ""));
+            return this;
+        }
+
+        /** Fire {@code count} POLLEN at the UP cell from the pose the solver picks at runtime (AUTO pose). */
+        public Builder shootUp(int count) {
+            steps.add(new Step.Shoot(ShootTarget.upCell(), null, count, Double.NaN, ""));
+            return this;
+        }
+
+        /** Fire {@code count} POLLEN at the UP cell from an explicit pose. */
+        public Builder shootUp(double x, double y, double headingDeg, int count) {
+            steps.add(new Step.Shoot(ShootTarget.upCell(), Pose2.ofDegrees(x, y, headingDeg), count, Double.NaN, ""));
+            return this;
+        }
+
+        /** Fire at a fixed side of the own HIVE (it must be the UP side then, rule G417). */
+        public Builder shootSide(Side side, int count) {
+            steps.add(new Step.Shoot(ShootTarget.fixedSide(side), null, count, Double.NaN, ""));
+            return this;
+        }
+
+        /** As {@link #shootSide(Side, int)}, from an explicit pose. */
+        public Builder shootSide(Side side, double x, double y, double headingDeg, int count) {
+            steps.add(new Step.Shoot(ShootTarget.fixedSide(side), Pose2.ofDegrees(x, y, headingDeg), count, Double.NaN, ""));
+            return this;
+        }
+
+        /** Makes the SHOOT added last take exactly this long (seconds) instead of the timing model's estimate. */
+        public Builder launchSeconds(double seconds) {
+            Step last = last("launchSeconds");
+            if (!(last instanceof Step.Shoot)) {
+                throw new IllegalStateException("launchSeconds() applies to a SHOOT, but the last step is " + last.kind());
+            }
+            return replaceLast(((Step.Shoot) last).withFixedSeconds(seconds));
+        }
+
+        /** Waits this many seconds. */
+        public Builder waitSeconds(double seconds) {
+            steps.add(new Step.Wait(seconds, ""));
+            return this;
+        }
+
+        /**
+         * Wait until the camera sees the HIVE tip, or give up at {@code giveUpSec} (route clock, s; latest that still fits).
+         * A SHOOT at the cell that comes up with the partner's tip needs this first, else ERROR (G417). If time runs out: LEAVE and PARK.
+         */
+        public Builder waitForTip(double giveUpSec) {
+            steps.add(new Step.WaitForTip(giveUpSec, ""));
+            return this;
+        }
+
+        /** Finish partly inside the own LOADING ZONE at this pose. */
+        public Builder park(double x, double y, double headingDeg) {
+            steps.add(new Step.Park(Pose2.ofDegrees(x, y, headingDeg), ""));
+            return this;
+        }
+
+        /** Sets the free-text note of the step added last. */
+        public Builder note(String note) {
+            return replaceLast(last("note").withNote(note));
+        }
+
+        public AutoRoute build() {
+            if (steps.isEmpty()) {
+                throw new IllegalStateException("route " + id + " has no steps");
+            }
+            if (steps.get(0).kind() != StepKind.START) {
+                throw new IllegalStateException("route " + id + " must begin with a START step");
+            }
+            for (int i = 1; i < steps.size(); i++) {
+                if (steps.get(i).kind() == StepKind.START) {
+                    throw new IllegalStateException("route " + id + " has a second START at step " + (i + 1));
+                }
+            }
+            return new AutoRoute(id, title == null ? id : title, description == null ? "" : description,
+                    startTile == null ? "" : startTile, Alliance.RED, firstTip, steps);
+        }
+
+        private Step last(String what) {
+            if (steps.isEmpty()) {
+                throw new IllegalStateException(what + "() needs a step to apply to, but none was added yet");
+            }
+            return steps.get(steps.size() - 1);
+        }
+
+        private Step.Drive lastDrive(String what) {
+            Step last = last(what);
+            if (!(last instanceof Step.Drive)) {
+                throw new IllegalStateException(what + "() applies to a DRIVE, but the last step is " + last.kind());
+            }
+            return (Step.Drive) last;
+        }
+
+        private Builder replaceLast(Step replacement) {
+            steps.set(steps.size() - 1, replacement);
+            return this;
+        }
+    }
+}

@@ -1,0 +1,86 @@
+package org.firstinspires.ftc.teamcode.logic.run;
+
+import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
+import org.firstinspires.ftc.teamcode.config.AutoPlanning;
+import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
+import org.firstinspires.ftc.teamcode.config.Button;
+import org.firstinspires.ftc.teamcode.config.ConstantsCheck;
+import org.firstinspires.ftc.teamcode.config.Controls;
+
+/**
+ * Checks the route runner settings ({@code AutoPlanning.Run} and the values it uses from other files) for values that cannot work,
+ * as {@link ConstantsCheck} does for the rest.
+ * Errors stop the Auto Route Picker at INIT; warnings are only shown. Nothing is ever changed.
+ */
+public final class RunSettingsCheck {
+    private RunSettingsCheck() {
+    }
+
+    /** Runs every check below on the real settings. */
+    public static ConstantsCheck.Report run() {
+        ConstantsCheck.Report r = new ConstantsCheck.Report();
+        checkMenuButtons(r, Controls.MENU_PREVIOUS_ROUTE_BUTTON, Controls.MENU_NEXT_ROUTE_BUTTON,
+                Controls.ALLIANCE_RED_BUTTON, Controls.ALLIANCE_BLUE_BUTTON);
+        if (AutoPlanning.Run.MENU_MAX_ISSUE_LINES < 1 || AutoPlanning.Run.MENU_MAX_PLACEHOLDER_NAMES < 1) {
+            r.errors.add("AutoPlanning.Run.MENU_MAX_ISSUE_LINES and AutoPlanning.Run.MENU_MAX_PLACEHOLDER_NAMES must be at least 1, or the INIT screen would show nothing.");
+        }
+        checkMoves(r, AutoPlanning.Run.ARRIVE_POS_TOL_IN, AutoPlanning.Run.ARRIVE_LOOSE_IN, AutoPlanning.Run.ARRIVE_SPEED_IN_S,
+                AutoPlanning.Run.ARRIVE_LOOSE_STILL_SEC, AutoPlanning.Run.TURN_DONE_DEG, AutoPlanning.Run.PRE_TURN_MIN_DEG,
+                AutoPlanning.Run.TURN_TIMEOUT_SEC, AutoPlanning.Run.MOVE_TIMEOUT_SPEED_IN_S);
+        checkIntake(r, BioBuzzConstants.IntakePower.LEFT_SERVO_POWER, BioBuzzConstants.IntakePower.RIGHT_SERVO_POWER,
+                AutoPlanning.Run.FLOWER_LINEUP_TOL_IN, AutoPlanning.Run.FLOWER_START_TOL_IN);
+        checkShootStep(r, AutoPlanning.Run.SHOOT_STEP_TIMEOUT_SEC, BioBuzzConstants.Shooter.VOLLEY_MAX_SEC, AutoAimSettings.AutoShoot.SPINUP_TIMEOUT_SEC);
+        return r;
+    }
+
+    /** The four menu buttons must all be different buttons. */
+    static void checkMenuButtons(ConstantsCheck.Report r, Button previous, Button next, Button red, Button blue) {
+        Button[] all = {previous, next, red, blue};
+        String[] names = {"MENU_PREVIOUS_ROUTE_BUTTON", "MENU_NEXT_ROUTE_BUTTON", "ALLIANCE_RED_BUTTON", "ALLIANCE_BLUE_BUTTON"};
+        for (int i = 0; i < all.length; i++) {
+            for (int j = i + 1; j < all.length; j++) {
+                if (all[i] == all[j]) {
+                    r.errors.add("Controls." + names[i] + " and Controls." + names[j] + " are both " + all[i] + ": one button cannot do two things in the INIT menu.");
+                }
+            }
+        }
+    }
+
+    /** Tolerances and time-outs of a move: positive, in a sensible order. */
+    static void checkMoves(ConstantsCheck.Report r, double posTolIn, double looseIn, double speedInS, double looseStillSec, double turnDoneDeg,
+                           double preTurnMinDeg, double turnTimeoutSec, double timeoutSpeedInS) {
+        if (!(posTolIn > 0.0) || !(speedInS > 0.0) || !(turnDoneDeg > 0.0) || !(looseStillSec > 0.0)) {
+            r.errors.add("AutoPlanning.Run.ARRIVE_POS_TOL_IN, ARRIVE_SPEED_IN_S, ARRIVE_LOOSE_STILL_SEC and TURN_DONE_DEG must all be above 0, or a move could never count as arrived.");
+        }
+        if (looseIn < posTolIn) {
+            r.errors.add("AutoPlanning.Run.ARRIVE_LOOSE_IN (" + looseIn + " in) must be at least AutoPlanning.Run.ARRIVE_POS_TOL_IN (" + posTolIn + " in): it is the looser of the two.");
+        }
+        if (preTurnMinDeg <= turnDoneDeg) {
+            r.errors.add("AutoPlanning.Run.PRE_TURN_MIN_DEG (" + preTurnMinDeg + ") must be more than AutoPlanning.Run.TURN_DONE_DEG ("
+                    + turnDoneDeg + "): a turn that is finished must not be big enough to start another one.");
+        }
+        if (!(turnTimeoutSec > 0.0) || !(timeoutSpeedInS > 0.0)) {
+            r.errors.add("AutoPlanning.Run.TURN_TIMEOUT_SEC and AutoPlanning.Run.MOVE_TIMEOUT_SPEED_IN_S must be above 0: a move that is stuck must give up some day.");
+        }
+    }
+
+    /** Corner servo powers must be between -1 and 1 and not 0; the FLOWER tolerances must be positive. */
+    static void checkIntake(ConstantsCheck.Report r, double leftPower, double rightPower, double lineUpTolIn, double startTolIn) {
+        if (Math.abs(leftPower) > 1.0 || Math.abs(rightPower) > 1.0 || leftPower == 0.0 || rightPower == 0.0) {
+            r.errors.add("IntakePower.LEFT_SERVO_POWER and RIGHT_SERVO_POWER must be between -1 and 1 and not 0 (they are the corner servo powers while taking POLLEN in).");
+        }
+        if (!(lineUpTolIn > 0.0) || !(startTolIn > 0.0)) {
+            r.errors.add("AutoPlanning.Run.FLOWER_LINEUP_TOL_IN and AutoPlanning.Run.FLOWER_START_TOL_IN must be above 0.");
+        }
+    }
+
+    /** A shoot step must last at least the longest volley plus the spin-up wait. */
+    static void checkShootStep(ConstantsCheck.Report r, double stepTimeoutSec, double volleyMaxSec, double spinupTimeoutSec) {
+        if (!(stepTimeoutSec > 0.0)) {
+            r.errors.add("AutoPlanning.Run.SHOOT_STEP_TIMEOUT_SEC must be above 0.");
+        } else if (stepTimeoutSec < volleyMaxSec + spinupTimeoutSec) {
+            r.warnings.add("AutoPlanning.Run.SHOOT_STEP_TIMEOUT_SEC (" + stepTimeoutSec + " s) is shorter than Shooter.VOLLEY_MAX_SEC + AutoAimSettings.AutoShoot.SPINUP_TIMEOUT_SEC ("
+                    + (volleyMaxSec + spinupTimeoutSec) + " s): a slow volley could be cut off by the step time-out before the shooting sequence's own limits.");
+        }
+    }
+}

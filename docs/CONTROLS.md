@@ -1,0 +1,148 @@
+# Controller map
+
+Every button of every OpMode, in one place. The buttons are set in
+[`config/Controls.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/config/Controls.java) (Shooter Tuner's buttons are fixed in its code).
+How the robot drives (slow speed, stick signs) is the `Driving` group of `BioBuzzConstants`; intake and reverse powers are `IntakePower`.
+
+## The gamepad
+
+Use an Xbox-style gamepad (the Xbox controller or the Logitech F310).
+
+```
+  LT = left trigger                      RT = right trigger
+  LB = left bumper                       RB = right bumper
+.----------------------------------------------------------.
+|                                                          |
+|               VIEW      [ XBOX ]      MENU               |
+|                                                          |
+|  LEFT STICK                                FACE BUTTONS  |
+|  (push = LS)                                          Y  |
+|                                                   X   B  |
+|  D-PAD                                                A  |
+|     UP                                                   |
+|  LEFT  RIGHT                                RIGHT STICK  |
+|    DOWN                                     (push = RS)  |
+|                                                          |
+'----------------------------------------------------------'
+```
+
+- **Menu** is also called **Start**. **View** is also called **Back**.
+- LS and RS mean pushing a stick straight down, like a button.
+- A PlayStation pad works too: cross = A, circle = B, square = X, triangle = Y, Options = Menu, Share = View.
+- A trigger counts as pressed when it is more than 0.3 of the way down (`Driving.TRIGGER_THRESHOLD`).
+- **Hold** means keep it pressed. **Press** means one quick press.
+- To connect a gamepad, press **Menu and A** together on it.
+
+## "Manual TeleOp" (use this at competition)
+
+TeleOp, group "0 Competition". You aim and shoot by hand. No camera, no odometry.
+Gamepad 2 is optional. It can do everything in the "Either" rows, so one person can drive while another shoots.
+
+| Control | Gamepad | What it does | Setting |
+|---|---|---|---|
+| Left stick | 1 | Drive. **Field-centric**: stick up always drives away from you, however the robot is turned. If the gyro failed (the screen says IMU FAILED), it is robot-centric only. | `Driving.FIELD_CENTRIC_START` |
+| Right stick, left / right | 1 | Turn (right = clockwise). | |
+| **RT** (hold) | Either | **SHOOT.** The flywheel spins up. The feeder pushes POLLEN in once the flywheel is fast enough (950 ticks/s at the normal 1300). Let go: the flywheel brakes to a stop. | `Shooter.MANUAL_TARGET_TPS`, `Shooter.MANUAL_MIN_TPS` |
+| **RB** (hold) | Either | **INTAKE.** The front roller and both corner servos pull POLLEN in. | `Controls.INTAKE_BUTTON` |
+| LB (hold) | Either | Slow drive (0.35 of full speed), for careful aiming. | `Controls.SLOW_MODE_BUTTON`, `Driving.SLOW_MODE_SCALE` |
+| D-pad up / down (press) | Either | Shoot speed 25 ticks/s faster / slower (800 to 1600). | `Controls.SPEED_UP_BUTTON`, `SPEED_DOWN_BUTTON`, `Shooter.MANUAL_SPEED_*` |
+| D-pad left (press) | Either | Shoot speed back to normal (1300). | `Controls.SPEED_RESET_BUTTON` |
+| D-pad right (press) | 1 | Switch field-centric / robot-centric. One buzz = field-centric, two blips = robot-centric, one long rumble = refused (no gyro). | `Controls.DRIVE_MODE_BUTTON` |
+| View (hold 0.5 s) | 1 | "The robot faces away from me now": sets the field-centric heading. Works in INIT and after PLAY. Two blips = done. | `Controls.HEADING_RESET_BUTTON`, `Driving.HEADING_RESET_HOLD_SEC` |
+| Y (hold) | Either | Indexer (feeder) runs slowly **backward**: clears a jam. | `Controls.UNJAM_INDEXER_BUTTON`, `Shooter.FEEDER_REVERSE_POWER` |
+| B (hold) | Either | Flywheel runs slowly **backward**: clears a jam. Brakes when you let go. | `Controls.UNJAM_SHOOTER_BUTTON`, `Shooter.FLYWHEEL_UNJAM_POWER` |
+| A (hold) | Either | Intake roller runs **backward**: pushes a POLLEN out of the front. | `Controls.REVERSE_INTAKE_BUTTON`, `IntakePower.ROLLER_REVERSE_POWER` |
+| X (hold) | Either | Both corner servos run **backward**: push a POLLEN out. | `Controls.REVERSE_FEELERS_BUTTON`, `IntakePower.FEELER_REVERSE_POWER` |
+
+- If you hold several: Y or B (clear a jam) beats shooting, and shooting beats intake. A and X work at any time.
+- Until you hold View, the screen says `HEADING NOT ZEROED`. Hold View with the robot facing away from you before you drive.
+- Not used: LT, Menu, LS, RS.
+
+## "BioBuzzRobot" (auto-aim and park, for testing)
+
+TeleOp, group "AutoShoot". It drives with Pedro and the Pinpoint, and uses the camera to find its position.
+
+**During INIT (gamepad 1):**
+
+| Control | What it does | Setting |
+|---|---|---|
+| D-pad left / right (press) | Choose RED / BLUE. The gamepad light shows the alliance. | `Controls.ALLIANCE_RED_BUTTON`, `ALLIANCE_BLUE_BUTTON` |
+| D-pad up (press) | Next start pose: NONE (the camera finds the position), AUTO (where the autonomous ended; offered for 30 s after it) or START PLACE (the robot stands exactly on the start place). | `Controls.SHOOT_BUTTON`, `AutoAimSettings.Positioning.START_CARRYOVER_MAX_AGE_SEC` |
+
+**After PLAY:**
+
+| Control | Gamepad | What it does | Setting |
+|---|---|---|---|
+| Left stick | 1 | Drive. Field-centric by default. While auto-aim or park assist is driving, the sticks are robot-centric. | `Driving.BIOBUZZROBOT_FORWARD_SIGN`, `BIOBUZZROBOT_STRAFE_SIGN`, `BIOBUZZROBOT_DRIVE_SCALE`, `BIOBUZZROBOT_STICK_DEADBAND` |
+| Right stick, left / right | 1 | Turn (right = clockwise). | `Driving.BIOBUZZROBOT_TURN_SIGN`, `BIOBUZZROBOT_TURN_SCALE` |
+| **D-pad up** (hold) | 1 | **Auto-score:** the robot drives to the closest spot in front of the UP cell, aims and shoots every POLLEN. Let go to stop. | `Controls.SHOOT_BUTTON` |
+| D-pad down (press) | 1 | "The other cell is up": flips which HIVE cell the robot thinks is UP. | `Controls.TOGGLE_HIVE_BUTTON` |
+| **Menu** (hold) | 1 | **Park assist:** the robot drives into its own LOADING ZONE and holds there. Let go to stop. | `Controls.PARK_BUTTON` |
+| D-pad right (press) | 1 | Switch field-centric / robot-centric (one buzz = field, two blips = robot). | `Controls.DRIVE_MODE_BUTTON` |
+| View (hold 0.5 s) | 1 | "The robot's front faces away from me now": sets the field heading only. Works only when no automatic feature is running. | `Controls.HEADING_RESET_BUTTON` |
+| LB (hold) | 1 | Slow drive. | `Controls.SLOW_MODE_BUTTON` |
+| RT, RB, Y, B, A, X | Either | Same as in "Manual TeleOp". RT always shoots at 1300 (there is no speed trim here). | as above |
+
+- **Y or B** (either gamepad) cancels auto-score and park assist.
+- While the robot auto-scores, RT, RB, A and X do nothing and the intake is off (the robot may hold at most 4 POLLEN).
+- A hard push of the left stick (more than 0.6 for 0.15 s) cancels automatic driving. (`AutoAimSettings.AutoShoot.DRIVER_OVERRIDE_STICK`, `DRIVER_OVERRIDE_SEC`)
+- If Pedro failed to start (the screen says "LEGACY drive"): the sticks drive robot-centric only. No slow mode, no View, no auto-score, no park. RT, RB, Y, B, A and X still work.
+- Not used: LT, LS, RS, and D-pad left after PLAY.
+
+**Park assist, in more detail.**
+
+1. It needs the screen line `Position: KNOWN`. Before that it says "Park refused" (let the camera see HIVE tags, then hold Menu again).
+2. It picks the nearest safe spot at least 8 in inside your LOADING ZONE (`AutoAimSettings.Park.MIN_OVERLAP_IN`), clear of the walls, the HIVE and the FLOWERS.
+3. It drives there on the same safe road as auto-score, then holds the spot. The screen says "Parking: driving to the LOADING ZONE", then "Parked: release the button".
+4. It gives up with a plain message if there is no safe road, or the robot is stuck or too slow.
+5. A robot partly inside its LOADING ZONE at the end of TeleOp scores PARK (5 points).
+
+## "00 Robot Check"
+
+TeleOp, group "1 Start here". Gamepad 1 only.
+
+| Control | What it does | Setting |
+|---|---|---|
+| A | Yes. Continue. Start the check you are on. | `Controls.ROBOT_CHECK_YES_BUTTON` |
+| B | No, there is a problem. Also stops a running motor at once. | `Controls.ROBOT_CHECK_NO_BUTTON` |
+| Y | Skip this check (the safety check cannot be skipped). | `Controls.ROBOT_CHECK_SKIP_BUTTON` |
+| X | Do the check again. | `Controls.ROBOT_CHECK_REPEAT_BUTTON` |
+| RS (push) | Finish the gamepad check early. | `Controls.ROBOT_CHECK_GAMEPAD_FINISH_BUTTON` |
+| D-pad up / down | Scroll the summary. | `Controls.ROBOT_CHECK_SCROLL_UP_BUTTON`, `ROBOT_CHECK_SCROLL_DOWN_BUTTON` |
+
+- In the gamepad check the face buttons, D-pad, bumpers, View, Menu and both triggers are only tested. They do nothing else.
+- A press less than 0.4 s after the screen changed is ignored (`DiagnosticsSettings.RobotCheck.BUTTON_LOCKOUT_SEC`).
+
+## "Auto Route Picker"
+
+Autonomous, group "2 Autonomous". Buttons work during INIT only, on gamepad 1. After PLAY the robot drives itself.
+
+| Control | What it does | Setting |
+|---|---|---|
+| D-pad up / down (press) | Previous / next route. The list wraps round at the ends. | `Controls.MENU_PREVIOUS_ROUTE_BUTTON`, `MENU_NEXT_ROUTE_BUTTON` |
+| D-pad left / right (press) | Choose RED / BLUE. The gamepad light shows the alliance. | `Controls.ALLIANCE_RED_BUTTON`, `ALLIANCE_BLUE_BUTTON` |
+
+## "Shooter Tuner"
+
+TeleOp, group "AutoShoot". Gamepad 1 only.
+
+| Control | What it does | Setting |
+|---|---|---|
+| D-pad up / down (press) | Flywheel target speed +10 / -10 ticks/s. | `Shooter.TUNER_SPEED_STEP_TPS` |
+| D-pad right / left (press) | Range +0.5 / -0.5 in. | `Shooter.TUNER_RANGE_STEP_IN` |
+| LB (hold, with the D-pad) | Big steps: 50 ticks/s and 2 in. | `Shooter.TUNER_SPEED_BIG_STEP_TPS`, `TUNER_RANGE_BIG_STEP_IN` |
+| A (press) | Flywheel start / stop. | fixed in code |
+| B (hold) | Feed POLLEN (only while the flywheel runs). | fixed in code |
+| Y (press) | Record a row: the range and the speed. The Kinetic dashboard button does the same. | fixed in code |
+| X (press) | Forget all recorded rows. | fixed in code |
+
+## "Limelight Diagnostic"
+
+TeleOp, group "AutoShoot". During INIT: D-pad left = RED, D-pad right = BLUE (`Controls.ALLIANCE_*_BUTTON`).
+No other buttons. The robot does not drive.
+
+## No buttons
+
+- "Pinpoint Live" and "Pedro Pose Live" (group "1 Start here"): the motors stay off; you push the robot by hand.
+- "PedroPathingAuto_Forward" and "PedroPathingAuto_Strafe" (Autonomous): path tests, no buttons.
+- "Kinetic Device Tester" (group "Kinetic"): only for the Kinetic laptop app.

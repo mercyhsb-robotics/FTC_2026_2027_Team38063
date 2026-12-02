@@ -15,7 +15,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-import org.firstinspires.ftc.teamcode.BioBuzzConstants;
+import org.firstinspires.ftc.teamcode.config.HardwareNames;
 
 /**
  * Pedro Pathing settings, and {@link #create}, which builds Pedro's {@code Follower} (reads the odometry, powers the wheels) from them.
@@ -25,10 +25,10 @@ public class Constants {
     // Drivetrain (Mecanum Tuner): the four motor names (must match the robot configuration) and which way each turns.
     // Pedro drives forward with POSITIVE power, so a motor whose wheel then turns backward needs REVERSE.
     public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
-        c.frontLeftName.set(BioBuzzConstants.Hardware.FRONT_LEFT_MOTOR);
-        c.frontRightName.set(BioBuzzConstants.Hardware.FRONT_RIGHT_MOTOR);
-        c.backLeftName.set(BioBuzzConstants.Hardware.BACK_LEFT_MOTOR);
-        c.backRightName.set(BioBuzzConstants.Hardware.BACK_RIGHT_MOTOR);
+        c.frontLeftName.set(HardwareNames.FRONT_LEFT_MOTOR);
+        c.frontRightName.set(HardwareNames.FRONT_RIGHT_MOTOR);
+        c.backLeftName.set(HardwareNames.BACK_LEFT_MOTOR);
+        c.backRightName.set(HardwareNames.BACK_RIGHT_MOTOR);
         c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
         c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
         c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
@@ -38,10 +38,10 @@ public class Constants {
     // Localizer (Pinpoint Tuner): the Pinpoint is a goBILDA odometry computer with two pods (small wheels that roll on the floor)
     // and a gyro. Re-run the tuner after moving the pods. The "x pod" is the FORWARD pod, the "y pod" is the STRAFE (sideways) pod.
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
-        c.name.set(BioBuzzConstants.Hardware.PINPOINT);
+        c.name.set(HardwareNames.PINPOINT);
         // Kind of goBILDA pod fitted; it sets how many encoder ticks make one inch.
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        // Pod offsets from the center of rotation, in inches (Pinpoint Tuner result, 2026-11-30, after the loose cable was fixed).
+        // Pod offsets from the center of rotation, in inches (Pinpoint Tuner result, 2026-11-30).
         // xPodOffset: positive = forward pod is LEFT of center. yPodOffset: positive = strafe pod is FORWARD of center.
         c.xPodOffset.set(-0.16526798563679373);
         c.yPodOffset.set(-1.2908457958792139);
@@ -53,7 +53,7 @@ public class Constants {
         c.offsetUnits.set(DistanceUnit.INCH);
     });
 
-    // Foresight (turns "be at this point" into motor powers): Foresight Tuner result, 2026-11-30, after the loose cable was fixed.
+    // Foresight (turns "be at this point" into motor powers): Foresight Tuner result, 2026-11-30.
     // Units: distances in inches, speeds in inches per second, turn angles in radians.
     public static ForesightConfig foresightConfig = new ForesightConfig(c -> {
         // Position correction (forward and sideways): output = error x kP. The smaller kP is used under 2.5 in of error.
@@ -85,7 +85,7 @@ public class Constants {
 
     /**
      * Builds the Follower from the settings above (Pinpoint localizer, mecanum drivetrain, Foresight). Call once per OpMode, in init.
-     * It throws if a device is missing from the robot configuration; {@code BioBuzzRobot} catches that and falls back to the legacy drive.
+     * Throws if a device is missing from the robot configuration; {@code BioBuzzRobot} catches that and falls back to MecanumDrive.
      */
     public static Follower create(HardwareMap hardwareMap) {
         return new Follower(

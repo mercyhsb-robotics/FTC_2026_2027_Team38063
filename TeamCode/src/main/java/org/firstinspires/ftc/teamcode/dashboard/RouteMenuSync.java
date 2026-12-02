@@ -4,15 +4,14 @@ import java.util.List;
 
 import com.kinetic.Kinetic;
 
-import org.firstinspires.ftc.teamcode.autoshoot.core.Alliance;
-import org.firstinspires.ftc.teamcode.autoshoot.routes.AutoRoute;
-import org.firstinspires.ftc.teamcode.autoshoot.run.RoutePicker;
+import org.firstinspires.ftc.teamcode.logic.field.Alliance;
+import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
+import org.firstinspires.ftc.teamcode.logic.run.RoutePicker;
 
 /**
  * Lets the Kinetic dashboard pick the Auto Route Picker's route and alliance (two dropdowns, "Auto/Route" and
  * "Auto/Alliance"), while the D-pad keeps working: whichever changed last wins. Also shows the chosen route's start pose,
- * its whole plan ("Field/Auto", sent only when the route or alliance changes), and its verdict text. Call {@link #sync}
- * once per INIT loop, after {@code picker.buttons(...)}.
+ * its plan ("Field/Auto") and its verdict text. Call {@link #sync} once per INIT loop, after {@code picker.buttons(...)}.
  */
 public final class RouteMenuSync {
     private static final String ROUTE = "Auto/Route";
@@ -22,7 +21,7 @@ public final class RouteMenuSync {
     private final String[] ids;
     private String lastRoute;
     private String lastAlliance;
-    /** Route id and alliance of the route plan last sent to the Field widget ("Field/Auto"). */
+    /** Route id and alliance of the plan last sent to "Field/Auto". */
     private String lastPlanKey;
 
     /** @param routes the same list the picker was built from (RouteCatalog.all()) */
@@ -59,7 +58,7 @@ public final class RouteMenuSync {
             Kinetic.put("Auto/Errors", c.errors);
             Kinetic.put("Auto/Warnings", c.warnings);
             DashboardHooks.start(c.route.startPose());
-            // The whole route on the Field widget: rebuilt and sent only when the route or the alliance changes.
+            // The whole route plan: sent only when the route or alliance changes.
             String planKey = lastRoute + "/" + lastAlliance;
             if (!planKey.equals(lastPlanKey)) {
                 lastPlanKey = planKey;

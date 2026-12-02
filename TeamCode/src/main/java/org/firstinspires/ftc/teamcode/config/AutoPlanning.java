@@ -1,0 +1,155 @@
+// ADVANCED (ask a mentor): route checker limits, start search, the route runner and route diagram style.
+package org.firstinspires.ftc.teamcode.config;
+
+/**
+ * Settings of the autonomous route tools: the route checker and start search (Checker), how the robot follows a route
+ * (Run, the Auto Route Picker) and the PC route diagrams (Diagram). Robot-day auto timings are in BioBuzzConstants.Auto.
+ */
+public final class AutoPlanning {
+    private AutoPlanning() {
+    }
+
+    /** ROUTE CHECKER (logic.routes): planning margins, keep-outs, start search and shooting standoff. */
+    public static final class Checker {
+        private Checker() {
+        }
+
+        /** TUNE: spare POLLEN planned beyond the minimum to tip a cell. */
+        public static int TIP_PLANNING_MARGIN_POLLEN = 1;
+        /** TUNE: least slack of a route that waits for the partner's tip (s); WARN below it. */
+        public static double PARTNER_TIP_MIN_SLACK_SEC = 3.0;
+        /** TUNE: an INTAKE target this close to a FLOWER or GARDEN belongs to it (in). */
+        public static double INTAKE_TARGET_MATCH_RADIUS_IN = 12.0;
+        /** TUNE: a route must end this long before the 30 s limit, or WARN (s). */
+        public static double TIME_SAFETY_MARGIN_SEC = 2.0;
+        /** FIXED: coarse sample spacing of the route checker along a leg (in) and while turning (deg). */
+        public static final double PATH_SAMPLE_STEP_IN = 1.0;
+        public static final double TURN_SAMPLE_STEP_DEG = 5.0;
+        /** FIXED: how finely a collision is measured once near one (in); numeric precision. */
+        public static final double SWEEP_RESOLUTION_IN = 0.001;
+        /** FIXED (numeric guard): most halvings of a gap between samples. */
+        public static final int SWEEP_MAX_CUTS = 40;
+        /** TUNE (G409, G417): clearance on every side of the HIVE frame footprint (in). */
+        public static double HIVE_KEEPOUT_MARGIN_IN = 3.0;
+        /** TUNE: HIVE parts below this height are obstacles (in); robot height + 1, below HIVE_LOWEST_CELL_POINT_IN. */
+        public static double HIVE_SOLID_HEIGHT_IN = 16.0;
+        /** TUNE (G409, G417): clearance beside the HIVE foot bars and legs (in). */
+        public static double HIVE_LANE_MARGIN_IN = 3.0;
+        /** TUNE: clearance around a FLOWER plate for all but the pressing wheel (in). */
+        public static double FLOWER_KEEPOUT_MARGIN_IN = 0.5;
+
+        // ---- legal starts (rule G304: touch an own wall, clear of the HIVE, FLOWERS and LOADING ZONE) ----
+        /** TUNE (G304.C): a start this close to a wall counts as touching it (in). */
+        public static double START_WALL_CONTACT_TOLERANCE_IN = 0.75;
+        /** TUNE: start search step along each own wall (in). */
+        public static double START_SEARCH_STEP_IN = 0.25;
+        /** TUNE: start search heading step (deg); must divide 90. */
+        public static double START_SEARCH_HEADING_STEP_DEG = 5.0;
+        /** TUNE: a route must still work with the robot placed this far off by hand (in, deg). */
+        public static double START_PLACEMENT_MARGIN_IN = 1.0;
+        public static double START_PLACEMENT_MARGIN_DEG = 3.0;
+        /** TUNE: most full route checks the start search makes before it gives up. */
+        public static int START_SEARCH_MAX_VALIDATIONS = 3000;
+        /** TUNE: route times closer than this are a tie; then the easier start wins (s). */
+        public static double START_SEARCH_TIE_SEC = 0.001;
+        /** TUNE: a heading this close to 0, 90, 180 or -90 is called straight (deg). */
+        public static double PLACEMENT_ALIGNED_TOLERANCE_DEG = 1.0;
+        /** TUNE: wall overlap forgiven for rounding (in); never clip a wall. */
+        public static double FIELD_BOUNDS_TOLERANCE_IN = 0.1;
+
+        // ---- end of AUTO and shooting ----
+        /** TUNE (QA21): the robot must end AUTO this far off every wall to keep LEAVE (in). */
+        public static double LEAVE_WALL_MARGIN_IN = 1.5;
+        /** TUNE (manual Fig 10-7): a PARK overlapping the zone by less than this is a WARN (in). */
+        public static double PARK_MIN_OVERLAP_IN = 3.0;
+        /** TUNE: an INTAKE/SHOOT/PARK pose this far from the robot is a WARN: add a DRIVE (in). */
+        public static double IMPLICIT_MOVE_WARN_IN = 3.0;
+        /** VERIFY: closest and farthest ball exit to aim point distance (in); the max must reach the 39.0 in anchor. */
+        public static double SHOOT_STANDOFF_MIN_IN = 30.0;
+        public static double SHOOT_STANDOFF_MAX_IN = 39.5;
+        /** TUNE: standoff of the pose drawn for a SHOOT without its own pose (in). */
+        public static double SHOOT_STANDOFF_NOMINAL_IN = 34.0;
+        /** TUNE: largest aim error of the robot's back toward the cell before a WARN (deg). */
+        public static double SHOOT_AIM_TOLERANCE_DEG = 15.0;
+    }
+
+    /** RUNNING A ROUTE (the Auto Route Picker and logic.run): INIT menu, arrival, time-outs. */
+    public static final class Run {
+        private Run() {
+        }
+
+        /** TUNE: route findings and ADD names the INIT screen lists; the rest are only counted. */
+        public static int MENU_MAX_ISSUE_LINES = 6;
+        public static int MENU_MAX_PLACEHOLDER_NAMES = 5;
+
+        /** TUNE: an auto move has arrived within this distance (in) and below this speed (in/s). */
+        public static double ARRIVE_POS_TOL_IN = 1.5;
+        public static double ARRIVE_SPEED_IN_S = 6.0;
+        /** TUNE: a turn on the spot is done within this heading error (deg). */
+        public static double TURN_DONE_DEG = 4.0;
+        /** TUNE: also arrived within this distance (in) after standing still ARRIVE_LOOSE_STILL_SEC (s). */
+        public static double ARRIVE_LOOSE_IN = 4.0;
+        public static double ARRIVE_LOOSE_STILL_SEC = 0.6;
+        /** TUNE: a turn in place before a DRIVE leg smaller than this is skipped (deg). */
+        public static double PRE_TURN_MIN_DEG = 5.0;
+        /** TUNE: a turn on the spot gives up after this (s) and the route goes on. */
+        public static double TURN_TIMEOUT_SEC = 2.5;
+        /**
+         * TUNE: a move gives up after length / this speed (in/s) + AutoShoot.APPROACH_TIMEOUT_EXTRA_SEC.
+         * Starts as AutoShoot.APPROACH_TIMEOUT_SPEED_IN_S; a Kinetic change of that one does not reach this one.
+         */
+        public static double MOVE_TIMEOUT_SPEED_IN_S = AutoAimSettings.AutoShoot.APPROACH_TIMEOUT_SPEED_IN_S;
+        /** TUNE: start the FLOWER approach, then the wiggle, within this distance of their poses (in). */
+        public static double FLOWER_LINEUP_TOL_IN = 1.0;
+        public static double FLOWER_START_TOL_IN = 1.0;
+        /** TUNE: one SHOOT step (drive, wait, aim, volley) gives up after this (s). */
+        public static double SHOOT_STEP_TIMEOUT_SEC = 12.0;
+    }
+
+    /** ROUTE DIAGRAMS (logic.render; SVG top view, audience at the bottom; PC only). */
+    public static final class Diagram {
+        private Diagram() {
+        }
+
+        /** TUNE: SVG width and height (px). */
+        public static double RENDER_CANVAS_PX = 900.0;
+        /** TUNE: pixels per field inch (px/in). */
+        public static double RENDER_FIELD_SCALE_PX_PER_IN = 4.6;
+        /** TUNE: SVG top to the rear wall (px). */
+        public static double RENDER_FIELD_TOP_PX = 64.0;
+        /** TUNE: how much of the ALLIANCE AREA is drawn outside the wall (in). */
+        public static double RENDER_ALLIANCE_AREA_SHOWN_IN = 20.0;
+        /** TUNE: route ink per alliance. */
+        public static String RENDER_INK_RED = "#c62828";
+        public static String RENDER_INK_BLUE = "#1565c0";
+        /** TUNE: color of the robot outline's FRONT (intake) and BACK (shooter) end. */
+        public static String RENDER_FRONT_COLOR = "#2e7d32";
+        public static String RENDER_BACK_COLOR = "#ef6c00";
+        /** TUNE: tile, page background and text colors. */
+        public static String RENDER_TILE_LIGHT = "#f3f1ea";
+        public static String RENDER_TILE_DARK = "#e0ddd2";
+        public static String RENDER_BACKGROUND = "#ffffff";
+        public static String RENDER_TEXT_COLOR = "#222222";
+        /** TUNE: base label font size (px). */
+        public static double RENDER_FONT_PX = 11.0;
+        /** TUNE: average glyph width (share of the font size), to keep labels apart. */
+        public static double RENDER_LABEL_CHAR_WIDTH_EM = 0.58;
+        /** TUNE: radius of the numbered step circles (px). */
+        public static double RENDER_BADGE_RADIUS_PX = 8.5;
+        /** TUNE: radius of the dot at the center of rotation (px). */
+        public static double RENDER_POSE_MARK_RADIUS_PX = 3.4;
+        /** TUNE: radius of the dashed ring around a floor, FLOWER and GARDEN INTAKE target (in). */
+        public static double RENDER_INTAKE_RING_FLOOR_IN = 5.0;
+        public static double RENDER_INTAKE_RING_FLOWER_IN = 7.5;
+        public static double RENDER_INTAKE_RING_GARDEN_IN = 7.0;
+        /** TUNE: route findings listed under a diagram; the rest are counted. */
+        public static int RENDER_MAX_ISSUE_LINES = 5;
+        /** TUNE: gap between the field labels and the legend (px). */
+        public static double RENDER_LEGEND_GAP_PX = 56.0;
+        /** TUNE: thickness (in) and tint (0-1) of the legal-start strips along the walls. */
+        public static double RENDER_START_BAND_THICKNESS_IN = 2.5;
+        public static double RENDER_START_BAND_OPACITY = 0.35;
+        /** TUNE: the gallery (docs/autos) shows the legal-start strips. Then run tools/render-autos.sh. */
+        public static boolean RENDER_GALLERY_SHOWS_START_BANDS = true;
+    }
+}

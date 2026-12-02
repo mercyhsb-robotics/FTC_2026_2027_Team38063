@@ -12,25 +12,26 @@ import com.kinetic.core.Json;
 
 import org.junit.Test;
 
-import org.firstinspires.ftc.teamcode.BioBuzzConstants;
-import org.firstinspires.ftc.teamcode.autoshoot.core.Alliance;
-import org.firstinspires.ftc.teamcode.autoshoot.routes.AutoRoute;
-import org.firstinspires.ftc.teamcode.autoshoot.routes.DrivePath;
-import org.firstinspires.ftc.teamcode.autoshoot.routes.FirstTip;
-import org.firstinspires.ftc.teamcode.autoshoot.routes.RouteAnalysis;
-import org.firstinspires.ftc.teamcode.autoshoot.routes.RouteCatalog;
-import org.firstinspires.ftc.teamcode.autoshoot.routes.Step;
-import org.firstinspires.ftc.teamcode.autoshoot.routes.StepKind;
-import org.firstinspires.ftc.teamcode.autoshoot.run.RouteExecutor;
-import org.firstinspires.ftc.teamcode.autoshoot.run.RoutePicker;
-import org.firstinspires.ftc.teamcode.autoshoot.run.RouteWorld;
+import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
+import org.firstinspires.ftc.teamcode.config.FieldGeometry;
+import org.firstinspires.ftc.teamcode.logic.field.Alliance;
+import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
+import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
+import org.firstinspires.ftc.teamcode.logic.routes.DrivePath;
+import org.firstinspires.ftc.teamcode.logic.routes.FirstTip;
+import org.firstinspires.ftc.teamcode.logic.routes.Issue;
+import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
+import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
+import org.firstinspires.ftc.teamcode.logic.routes.Step;
+import org.firstinspires.ftc.teamcode.logic.routes.StepKind;
+import org.firstinspires.ftc.teamcode.logic.run.RouteExecutor;
+import org.firstinspires.ftc.teamcode.logic.run.RoutePicker;
+import org.firstinspires.ftc.teamcode.logic.run.RouteWorld;
 
-/**
- * Tests {@link AutoPlan}: every catalog route, for both alliances, becomes a well-formed Kinetic route plan (the RoutePlan
- * JSON shape in Kinetic's app/shared/protocol.ts) whose steps line up with the route steps the executor reports.
- */
+/** Tests {@link AutoPlan}: catalog routes become well-formed Kinetic route plans that follow the executor's steps. */
 public class AutoPlanTest {
-    private static final double FIELD_IN = 141.348;
+    private static final double FIELD_IN = FieldGeometry.SIZE_IN;
+    /** A point may sit this far (in) past a wall face. */
     private static final double EDGE_IN = 1.0;
 
     @SuppressWarnings("unchecked")
@@ -52,6 +53,10 @@ public class AutoPlanTest {
         assertTrue(what + " y " + y, y >= -EDGE_IN && y <= FIELD_IN + EDGE_IN);
     }
 
+    /**
+     * Situation: every catalog route, both alliances. Expected: a plan from start to end with no NaN, steps in route order,
+     * times, kinds, error flags, counts and poses that match the analysis, all on the field.
+     */
     @Test
     public void everyRouteBecomesAWellFormedPlan() {
         List<AutoRoute> routes = RouteCatalog.all();
@@ -90,7 +95,7 @@ public class AutoPlanTest {
                     Map<String, Object> s = steps.get(main);
                     double actionT0 = info.startSec;
                     if (approach >= 0) {
-                        // the approach drive takes the first part of the step and the action the rest: no overlap
+                        // the move takes the first part of the step, the action the rest: no overlap
                         Map<String, Object> ap = steps.get(approach);
                         assertEquals(where + " step " + info.index + " approach start", info.startSec, num(ap.get("t0")), 1e-9);
                         actionT0 = num(ap.get("t1"));
@@ -105,7 +110,7 @@ public class AutoPlanTest {
                             : kind == StepKind.PARK ? "park" : "wait";
                     assertEquals(where + " step " + info.index, expected, s.get("kind"));
                     boolean error = false;
-                    for (org.firstinspires.ftc.teamcode.autoshoot.routes.Issue i : c.issues) {
+                    for (Issue i : c.issues) {
                         error |= i.isError() && i.stepIndex == info.index;
                     }
                     assertEquals(where + " step " + info.index + " error flag", error, Boolean.TRUE.equals(s.get("error")));
@@ -136,7 +141,8 @@ public class AutoPlanTest {
                         assertEquals(where, in.target().x, num(t.get(0)), 1e-9);
                         assertEquals(where, in.target().y, num(t.get(1)), 1e-9);
                         if (info.press != null) {
-                            assertEquals(where + ": FLOWER stance = where the wiggle starts", info.press.start.x, num(list(s, "pose").get(0)), 1e-9);
+                            assertEquals(where + ": FLOWER stance = where the wiggle starts", info.press.start.x,
+                                    num(list(s, "pose").get(0)), 1e-9);
                         }
                     }
                 }
@@ -147,6 +153,10 @@ public class AutoPlanTest {
         }
     }
 
+    /**
+     * Situation: each route step in each executor phase (BLUE). Expected: the move is current while MOVING, the action while
+     * SHOOTING or STOPPED, the end step once FINISHED.
+     */
     @Test
     public void progressFollowsTheExecutor() {
         RoutePicker picker = new RoutePicker(RouteCatalog.all(), Alliance.BLUE);
@@ -162,15 +172,15 @@ public class AutoPlanTest {
             for (RouteAnalysis.StepInfo info : c.analysis.steps()) {
                 int approach = p.approachIndex(info.index);
                 assertEquals(p.mainIndex(info.index), p.planIndex(info.index, RouteExecutor.Phase.SHOOTING));
-                // a route stopped early (the AUTO clock) stays on the step it stopped in, not the end marker
+                // stopped early (AUTO clock): stays on its step, not the end marker
                 assertEquals(p.mainIndex(info.index), p.planIndex(info.index, RouteExecutor.Phase.STOPPED));
                 RouteExecutor.Phase moving = info.press != null ? RouteExecutor.Phase.FLOWER_LINE_UP : RouteExecutor.Phase.MOVING;
                 StepKind kind = info.step.kind();
                 if (approach >= 0 && (kind == StepKind.INTAKE || kind == StepKind.SHOOT)) {
-                    // while the robot moves to an intake, FLOWER line-up, or shooting pose, its approach drive is current
+                    // moving to an intake, FLOWER line-up or shooting pose: the move is current
                     assertEquals(approach, p.planIndex(info.index, moving));
                 } else if (approach < 0) {
-                    // no approach drive: the step's own marker stays current while it moves
+                    // no move step: the step's own marker stays current
                     assertEquals(p.mainIndex(info.index), p.planIndex(info.index, moving));
                 }
                 if (approach >= 0) {
@@ -181,11 +191,12 @@ public class AutoPlanTest {
         assertTrue("some catalog route has an implicit move (approach) to a shoot, intake, or park pose", sawApproach);
     }
 
+    /**
+     * Situation: every route the checker accepts, run in the simulated world. Expected: the highlighted step only moves
+     * forward, a long move to a shooting or intake pose is shown, and the end step is current at the end.
+     */
     @Test
     public void progressFollowsASimulatedRun() {
-        // Every catalog route the checker accepts, run in the executor's simulated world: the highlighted plan step only moves
-        // forward, the approach drive of a real move to a shooting or intake pose is current while the robot drives it, and
-        // the end step is current once the route is over.
         List<AutoRoute> routes = RouteCatalog.all();
         RoutePicker picker = new RoutePicker(routes, Alliance.RED);
         int runs = 0;
@@ -218,8 +229,8 @@ public class AutoPlanTest {
                 for (RouteAnalysis.StepInfo info : c.analysis.steps()) {
                     int approach = p.approachIndex(info.index);
                     StepKind kind = info.step.kind();
-                    // a long move (not one the mover finishes in its first tick) to a shooting or intake pose; an AUTO-pose
-                    // volley that needs no tip has no move of its own (the shooting controller drives while SHOOTING)
+                    // a long move to a shooting or intake pose; an AUTO-pose volley with no tip has no move of its own
+                    // (the shooting controller drives while SHOOTING)
                     boolean solverMoves = kind == StepKind.SHOOT && info.shootPoseIsNominal && !info.tipDependent;
                     if (approach >= 0 && (kind == StepKind.SHOOT || kind == StepKind.INTAKE) && !info.skipped && !solverMoves
                             && info.approach.length() > 6.0) {
@@ -229,14 +240,16 @@ public class AutoPlanTest {
                 }
             }
         }
-        // (the catalog reaches its explicit shooting poses with DRIVE legs, so the check above may never apply: the next test
-        // covers a real move to a shooting pose)
+        // the catalog may reach every shooting pose with DRIVE legs; the next test covers a real move
         assertTrue("some catalog route ran", runs > 0);
     }
 
+    /**
+     * Situation: a volley at a pose about 20 in from the start. Expected: the move is current while the robot drives there
+     * (MOVING), then the volley.
+     */
     @Test
     public void approachToAnExplicitShootingPoseIsCurrentWhileTheRobotDrivesIt() {
-        // A volley at an explicit pose 20 in from the start: the executor drives there (phase MOVING) before it shoots.
         AutoRoute route = AutoRoute.builder("approach_test").title("Approach test").description("d").startTile("C1")
                 .start(58, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90).shootUp(58, 30, -90, 4).build();
         RouteAnalysis a = route.analyze();
@@ -260,15 +273,16 @@ public class AutoPlanTest {
         assertTrue("then the volley was current", sawAction);
     }
 
+    /** Situation: a turn in place, a 100 in leg and a 1000 in leg. Expected: 2, 51 and MAX_POINTS points. */
     @Test
     public void legSamplingIsBounded() {
-        org.firstinspires.ftc.teamcode.autoshoot.core.Pose2 a = new org.firstinspires.ftc.teamcode.autoshoot.core.Pose2(10, 10, 0);
-        double[] shortLeg = AutoPlan.sample(DrivePath.straight(a, new org.firstinspires.ftc.teamcode.autoshoot.core.Pose2(10, 10, 1)));
+        Pose2 a = new Pose2(10, 10, 0);
+        double[] shortLeg = AutoPlan.sample(DrivePath.straight(a, new Pose2(10, 10, 1)));
         assertEquals("a turn in place is still 2 points", 4, shortLeg.length);
-        double[] leg = AutoPlan.sample(DrivePath.straight(a, new org.firstinspires.ftc.teamcode.autoshoot.core.Pose2(110, 10, 0)));
+        double[] leg = AutoPlan.sample(DrivePath.straight(a, new Pose2(110, 10, 0)));
         assertEquals("100 in every 2 in = 51 points", 102, leg.length);
         assertEquals(110.0, leg[leg.length - 2], 1e-9);
-        double[] longLeg = AutoPlan.sample(DrivePath.straight(a, new org.firstinspires.ftc.teamcode.autoshoot.core.Pose2(10, 10 + 1000, 0)));
+        double[] longLeg = AutoPlan.sample(DrivePath.straight(a, new Pose2(10, 10 + 1000, 0)));
         assertEquals("capped at " + AutoPlan.MAX_POINTS + " points", 2 * AutoPlan.MAX_POINTS, longLeg.length);
     }
 }

@@ -1,0 +1,246 @@
+package org.firstinspires.ftc.teamcode.logic.routes;
+
+import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
+import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
+import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
+import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
+
+/**
+ * Estimates the time of each route step (a PLAN, never a promise) from the placeholder numbers in {@link BioBuzzConstants.Auto}.
+ * A leg speeds up, cruises and brakes; turning happens while driving, so a leg costs the longer of the two, plus a settle time.
+ */
+public final class TimingModel {
+
+    /** All inputs of the model. Defaults come from {@link BioBuzzConstants.Auto}. */
+    public static final class Params {
+        public double cruiseInPerSec = BioBuzzConstants.Auto.CRUISE_SPEED_IN_PER_SEC;
+        public double accelInPerSec2 = BioBuzzConstants.Auto.ACCEL_IN_PER_SEC2;
+        public double turnRateDegPerSec = BioBuzzConstants.Auto.TURN_RATE_DEG_PER_SEC;
+        public double settleSec = BioBuzzConstants.Auto.SETTLE_SEC;
+        public double aimSpinUpSec = BioBuzzConstants.Auto.AIM_SPINUP_SEC;
+        public double timePerShotSec = BioBuzzConstants.Auto.TIME_PER_SHOT_SEC;
+        /** Seconds from a POLLEN leaving the shooter to landing in the HIVE cell (a tip happens when it lands). */
+        public double ballFlightSec = BioBuzzConstants.Auto.BALL_FLIGHT_SEC;
+        /** Seconds from the tipping POLLEN landing until the feeder has stopped (the camera has seen the tip). */
+        public double tipStopLatencySec = BioBuzzConstants.Auto.TIP_STOP_LATENCY_SEC;
+        /** Fraction of the cruise speed for the final approach to a FLOWER and the retreat from it. */
+        public double flowerSpeedFraction = BioBuzzConstants.Auto.FLOWER_APPROACH_SPEED_FRACTION;
+        /** One half of a wiggle turn, s, at least (the drive's turn rate can make it longer). */
+        public double wiggleTurnSec = BioBuzzConstants.Auto.FLOWER_WIGGLE_TURN_SEC;
+        /** Time the robot stays turned in with the wheel pressed on the ball, s. */
+        public double wigglePushHoldSec = BioBuzzConstants.Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC;
+        /** Time the robot stays turned back so the next POLLEN can drop into the hole, s. */
+        public double wiggleReleaseHoldSec = BioBuzzConstants.Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC;
+        /** Geometry of the FLOWER wiggle: the real robot's by default; for what-if questions use {@link TimingModel#withFlowerSpec}. */
+        public FlowerWiggle.Spec flowerSpec = FlowerWiggle.Spec.fromConstants();
+        /** Seconds the camera must see the tipped cell steady before the HIVE counts as FULLY tipped (G417). */
+        public double tipSettleSec = AutoAimSettings.Tags.HIVE_STABLE_SEEN_SEC;
+        /** Seconds from the tipping POLLEN leaving the shooter until the tip is complete ({@code Auto.TIP_SETTLE_PLAN_SEC}). */
+        public double tipCompletePlanSec = BioBuzzConstants.Auto.TIP_SETTLE_PLAN_SEC;
+
+        /** A copy of these inputs that can be changed without touching the original. */
+        public Params copy() {
+            Params c = new Params();
+            c.cruiseInPerSec = cruiseInPerSec;
+            c.accelInPerSec2 = accelInPerSec2;
+            c.turnRateDegPerSec = turnRateDegPerSec;
+            c.settleSec = settleSec;
+            c.aimSpinUpSec = aimSpinUpSec;
+            c.timePerShotSec = timePerShotSec;
+            c.ballFlightSec = ballFlightSec;
+            c.tipStopLatencySec = tipStopLatencySec;
+            c.flowerSpeedFraction = flowerSpeedFraction;
+            c.wiggleTurnSec = wiggleTurnSec;
+            c.wigglePushHoldSec = wigglePushHoldSec;
+            c.wiggleReleaseHoldSec = wiggleReleaseHoldSec;
+            c.flowerSpec = flowerSpec;
+            c.tipSettleSec = tipSettleSec;
+            c.tipCompletePlanSec = tipCompletePlanSec;
+            return c;
+        }
+    }
+
+    private static final double TINY = 1e-9;
+
+    private final Params p;
+
+    public TimingModel() {
+        this(new Params());
+    }
+
+    public TimingModel(Params params) {
+        this.p = params;
+    }
+
+    /** The FLOWER wiggle geometry this model works with. */
+    public FlowerWiggle.Spec flowerSpec() {
+        return p.flowerSpec;
+    }
+
+    /** A new model for a robot with other wiggle numbers (e.g. longer wheels); this one is unchanged. */
+    public TimingModel withFlowerSpec(FlowerWiggle.Spec spec) {
+        Params c = p.copy();
+        c.flowerSpec = spec;
+        return new TimingModel(c);
+    }
+
+    /** Time to travel {@code distanceIn} inches from rest to rest at the given fraction of the cruise speed. */
+    public double translationSeconds(double distanceIn, double speedFraction) {
+        if (distanceIn <= TINY) {
+            return 0.0;
+        }
+        double v = p.cruiseInPerSec * speedFraction;
+        double a = p.accelInPerSec2;
+        double rampDistance = v * v / a;          // distance used to reach v and to brake again
+        if (distanceIn >= rampDistance) {
+            return distanceIn / v + v / a;
+        }
+        return 2.0 * Math.sqrt(distanceIn / a);   // never reaches cruise speed
+    }
+
+    /** Time to turn through {@code radians}. */
+    public double turnSeconds(double radians) {
+        return Math.abs(radians) / Math.toRadians(p.turnRateDegPerSec);
+    }
+
+    /** Time the robot spends moving along a DRIVE leg: the longer of driving and turning (no settle time). */
+    public double legTravelSeconds(DrivePath path, double speedFraction) {
+        return Math.max(translationSeconds(path.length(), speedFraction), turnSeconds(path.totalTurnRadians()));
+    }
+
+    /** Duration of a DRIVE leg: the longer of driving and turning, plus the settle if the robot moved at all. */
+    public double legSeconds(DrivePath path, double speedFraction) {
+        double travel = legTravelSeconds(path, speedFraction);
+        if (travel <= TINY) {
+            return 0.0;
+        }
+        return travel + p.settleSec;
+    }
+
+    /** Distance covered, in, {@code seconds} after a path of {@code distanceIn} in starts (profile of {@link #translationSeconds}). */
+    public double distanceAfter(double distanceIn, double speedFraction, double seconds) {
+        if (seconds <= 0.0 || distanceIn <= TINY) {
+            return 0.0;
+        }
+        double total = translationSeconds(distanceIn, speedFraction);
+        if (seconds >= total) {
+            return distanceIn;
+        }
+        double v = p.cruiseInPerSec * speedFraction;
+        double a = p.accelInPerSec2;
+        boolean reachesCruise = distanceIn >= v * v / a;
+        double rampSec = reachesCruise ? v / a : total / 2.0;
+        if (seconds <= rampSec) {
+            return 0.5 * a * seconds * seconds;                  // speeding up
+        }
+        double left = total - seconds;
+        if (!reachesCruise || left <= rampSec) {
+            return distanceIn - 0.5 * a * left * left;           // braking
+        }
+        return 0.5 * a * rampSec * rampSec + v * (seconds - rampSec);     // cruising
+    }
+
+    /** Duration of the implicit straight move to an INTAKE, SHOOT or PARK pose (0 if the robot is already there). */
+    public double moveSeconds(Pose2 from, Pose2 to) {
+        double drive = translationSeconds(from.distanceTo(to), 1.0);
+        double turn = turnSeconds(Angles.error(from.heading, to.heading));
+        if (drive <= TINY && turn <= TINY) {
+            return 0.0;
+        }
+        return Math.max(drive, turn) + p.settleSec;
+    }
+
+    /** Time at the intake pose with the intake running (GARDEN or floor INTAKE; a FLOWER uses {@link #flowerSeconds}). */
+    public double intakeSeconds(Step.Intake step) {
+        return step.dwellSec();
+    }
+
+    /** Time of a FLOWER pick-up after the line-up pose: slow approach, the wiggle ({@link #wiggleSeconds}) and slow retreat. */
+    public double flowerSeconds(FlowerPress press) {
+        return legSeconds(press.approach, p.flowerSpeedFraction) + wiggleSeconds(press)
+                + legSeconds(press.retreatPath, p.flowerSpeedFraction);
+    }
+
+    /**
+     * Time of the wiggle: {@code press.cycles} cycles of turn in, hold, turn back, hold.
+     * A half turn takes {@code Auto.FLOWER_WIGGLE_TURN_SEC} or longer if the drive needs it.
+     */
+    public double wiggleSeconds(FlowerPress press) {
+        double half = Math.max(p.wiggleTurnSec, turnSeconds(press.turnRad()));
+        return press.cycles * (half + p.wigglePushHoldSec + half + p.wiggleReleaseHoldSec);
+    }
+
+    /** One wiggle cycle, s: turn in, push hold, turn back, release hold. */
+    public double wiggleCycleSeconds(FlowerPress press) {
+        return press.cycles == 0 ? 0.0 : wiggleSeconds(press) / press.cycles;
+    }
+
+    /** Aim and spin-up plus one feed time per POLLEN, or the step's fixed duration. */
+    public double shootSeconds(Step.Shoot step) {
+        return shootSeconds(step, step.count());
+    }
+
+    /** Volley time for only {@code shots} POLLEN: aim and spin-up plus one feed time per POLLEN (a fixed time is scaled). */
+    public double shootSeconds(Step.Shoot step, int shots) {
+        if (step.hasFixedSeconds()) {
+            return step.fixedSeconds() * shots / step.count();
+        }
+        return p.aimSpinUpSec + shots * p.timePerShotSec;
+    }
+
+    public double waitSeconds(Step.Wait step) {
+        return step.seconds();
+    }
+
+    /**
+     * Duration of a WAIT_FOR_TIP that starts at {@code nowSec}, s (route clock): until {@code tipSec + tipSettleSec} (the camera sees
+     * the cell steady, G417), never past {@code giveUpSec}. NaN {@code tipSec} (no tip): no wait.
+     */
+    public double waitForTipSeconds(double nowSec, double tipSec, double giveUpSec) {
+        if (Double.isNaN(tipSec)) {
+            return 0.0;
+        }
+        double endSec = Math.min(giveUpSec, Math.max(nowSec, confirmedAtSec(tipSec)));
+        return Math.max(0.0, endSec - nowSec);
+    }
+
+    /** The route time at which the camera has confirmed a tip that is complete at {@code tipSec}: the tip plus the settle time. */
+    public double confirmedAtSec(double tipSec) {
+        return tipSec + p.tipSettleSec;
+    }
+
+    /**
+     * Route time, s, when a tip is planned COMPLETE, if the tipping POLLEN lands at {@code landSec}. It left {@code ballFlightSec} earlier
+     * and settles {@code Auto.TIP_SETTLE_PLAN_SEC} after leaving. A tip complete before TELEOP counts as AUTO (manual 10.5).
+     */
+    public double tipCompleteAtSec(double landSec) {
+        return landSec - p.ballFlightSec + p.tipCompletePlanSec;
+    }
+
+    /** Seconds the camera needs before it calls a tipped HIVE fully tipped. */
+    public double tipSettleSec() {
+        return p.tipSettleSec;
+    }
+
+    /** Seconds between two POLLEN of a volley (feeding one through the shooter). */
+    public double timePerShotSec() {
+        return p.timePerShotSec;
+    }
+
+    /** Seconds from a POLLEN leaving the shooter to landing in the HIVE cell. */
+    public double ballFlightSec() {
+        return p.ballFlightSec;
+    }
+
+    /** Seconds from the tipping POLLEN landing until the feeder has stopped because the camera has seen the tip. */
+    public double tipStopLatencySec() {
+        return p.tipStopLatencySec;
+    }
+
+    /** A new model with another feeder-stop latency, s; this one is unchanged. */
+    public TimingModel withTipStopLatencySec(double seconds) {
+        Params c = p.copy();
+        c.tipStopLatencySec = seconds;
+        return new TimingModel(c);
+    }
+}

@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.pedro.procedures.PinpointTuner;
 import org.firstinspires.ftc.teamcode.pedro.procedures.Tests;
 
 /**
- * Pedro tuning list: each {@code @Tuner} method is one menu procedure (guide step 22: http://192.168.43.1:10158). Run them in order.
+ * Pedro tuning list: each {@code @Tuner} method is one menu procedure (START_HERE step 22: http://192.168.43.1:10158). Run them in order.
  * SAFETY: charged battery, clear about 6 ft of floor ahead and to the side: every run ends with the robot coasting past its target.
  */
 public class Tuning {

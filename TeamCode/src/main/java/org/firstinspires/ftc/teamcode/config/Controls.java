@@ -1,0 +1,87 @@
+// STUDENTS change this file: the gamepad buttons of the OpModes (Xbox names; Menu = START, View = BACK).
+package org.firstinspires.ftc.teamcode.config;
+
+/**
+ * Gamepad buttons of every OpMode except Shooter Tuner, plus rumble and light feedback. The full map is docs/CONTROLS.md.
+ * Hard-wired in code: right trigger = shoot (both TeleOps), the sticks = drive and turn, Robot Check triggers, all Shooter Tuner buttons.
+ */
+public final class Controls {
+    private Controls() {
+    }
+
+    // ---- both TeleOps (gamepad 1 or 2) ----
+    /** TUNE: HOLD to take POLLEN in (roller and both corner servos). */
+    public static Button INTAKE_BUTTON = Button.RIGHT_BUMPER;
+    /** TUNE: HOLD to run the feeder slowly BACKWARD (Shooter.FEEDER_REVERSE_POWER); beats shooting. */
+    public static Button UNJAM_INDEXER_BUTTON = Button.Y;
+    /** TUNE: HOLD to run the flywheel BACKWARD (Shooter.FLYWHEEL_UNJAM_POWER); brakes on release, beats shooting. */
+    public static Button UNJAM_SHOOTER_BUTTON = Button.B;
+    /** TUNE: HOLD to run the intake roller BACKWARD (IntakePower.ROLLER_REVERSE_POWER); beats intake. */
+    public static Button REVERSE_INTAKE_BUTTON = Button.A;
+    /** TUNE: HOLD to run both corner servos BACKWARD (IntakePower.FEELER_REVERSE_POWER); beats intake. */
+    public static Button REVERSE_FEELERS_BUTTON = Button.X;
+    /** TUNE: HOLD to drive and turn slowly (Driving.SLOW_MODE_SCALE). */
+    public static Button SLOW_MODE_BUTTON = Button.LEFT_BUMPER;
+    /** TUNE: HOLD with the robot's front facing away from you to set the field heading (Driving.HEADING_RESET_HOLD_SEC). */
+    public static Button HEADING_RESET_BUTTON = Button.BACK;
+    /** TUNE: press to switch field-centric / robot-centric drive (1 buzz = field, 2 blips = robot). */
+    public static Button DRIVE_MODE_BUTTON = Button.DPAD_RIGHT;
+
+    // ---- Manual TeleOp: shooting speed ----
+    /** TUNE: shoot speed one step faster (Shooter.MANUAL_SPEED_STEP_TPS). */
+    public static Button SPEED_UP_BUTTON = Button.DPAD_UP;
+    /** TUNE: shoot speed one step slower. */
+    public static Button SPEED_DOWN_BUTTON = Button.DPAD_DOWN;
+    /** TUNE: shoot speed back to Shooter.MANUAL_TARGET_TPS. */
+    public static Button SPEED_RESET_BUTTON = Button.DPAD_LEFT;
+
+    // ---- BioBuzzRobot (auto-aim TeleOp, gamepad 1) ----
+    /** TUNE: HOLD to drive to the scoring pose and shoot every POLLEN. In INIT: press for the next start pose (NONE, AUTO, START PLACE). */
+    public static Button SHOOT_BUTTON = Button.DPAD_UP;
+    /** TUNE: press if the HIVE tipped and the robot missed it: flips which cell it thinks is up. */
+    public static Button TOGGLE_HIVE_BUTTON = Button.DPAD_DOWN;
+    /** TUNE: HOLD to park in the own LOADING ZONE. Do not hold START with A or B (that re-assigns the gamepad). */
+    public static Button PARK_BUTTON = Button.START;
+
+    // ---- INIT menus (gamepad 1) ----
+    /** TUNE: press during INIT to choose RED; BLUE on the next button. */
+    public static Button ALLIANCE_RED_BUTTON = Button.DPAD_LEFT;
+    public static Button ALLIANCE_BLUE_BUTTON = Button.DPAD_RIGHT;
+    /** TUNE: Auto Route Picker: previous and next route in the list (the list wraps). */
+    public static Button MENU_PREVIOUS_ROUTE_BUTTON = Button.DPAD_UP;
+    public static Button MENU_NEXT_ROUTE_BUTTON = Button.DPAD_DOWN;
+
+    // ---- 00 Robot Check (gamepad 1) ----
+    /** TUNE: yes / continue: answers a question, starts a step or goes to the next one. */
+    public static Button ROBOT_CHECK_YES_BUTTON = Button.A;
+    /** TUNE: no / there is a problem; also stops a running motor at once. */
+    public static Button ROBOT_CHECK_NO_BUTTON = Button.B;
+    /** TUNE: skip this step (the safety step cannot be skipped). */
+    public static Button ROBOT_CHECK_SKIP_BUTTON = Button.Y;
+    /** TUNE: do this part again. */
+    public static Button ROBOT_CHECK_REPEAT_BUTTON = Button.X;
+    /** TUNE: finish the gamepad step early; must not be in GAMEPAD_BUTTONS_TO_CHECK. */
+    public static Button ROBOT_CHECK_GAMEPAD_FINISH_BUTTON = Button.RIGHT_STICK_BUTTON;
+    /** TUNE: scroll the summary up and down. */
+    public static Button ROBOT_CHECK_SCROLL_UP_BUTTON = Button.DPAD_UP;
+    public static Button ROBOT_CHECK_SCROLL_DOWN_BUTTON = Button.DPAD_DOWN;
+    /** FIXED: the buttons the gamepad step asks for once (the triggers are checked too); here they only get tested. */
+    public static final Button[] GAMEPAD_BUTTONS_TO_CHECK = {
+            Button.A, Button.B, Button.X, Button.Y,
+            Button.DPAD_UP, Button.DPAD_DOWN, Button.DPAD_LEFT, Button.DPAD_RIGHT,
+            Button.LEFT_BUMPER, Button.RIGHT_BUMPER, Button.BACK, Button.START};
+
+    // ---- driver feedback ----
+    /** TUNE: rumble feedback (ms) and the number of short blips when done. */
+    public static int RUMBLE_STARTED_MS = 60;
+    public static int RUMBLE_ARRIVED_MS = 100;
+    public static int RUMBLE_DONE_BLIPS = 2;
+    public static int RUMBLE_FAULT_MS = 500;
+    /** TUNE: gamepad light color per alliance (red, green, blue, each 0-1). */
+    public static double[] RED_LED = {1.0, 0.0, 0.0};
+    public static double[] BLUE_LED = {0.0, 0.0, 1.0};
+
+    // ---- safety ----
+    /** FIXED (safety): the jam-clearing powers may never be set above this (0-1). */
+    public static final double UNJAM_MAX_POWER = 0.5;
+}

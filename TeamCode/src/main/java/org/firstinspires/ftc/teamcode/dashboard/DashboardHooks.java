@@ -6,23 +6,21 @@ import java.util.Map;
 
 import com.kinetic.Kinetic;
 
-import org.firstinspires.ftc.teamcode.BioBuzzConstants;
-import org.firstinspires.ftc.teamcode.autoshoot.core.Alliance;
-import org.firstinspires.ftc.teamcode.autoshoot.core.Pose2;
-import org.firstinspires.ftc.teamcode.autoshoot.core.TagObservation;
-import org.firstinspires.ftc.teamcode.autoshoot.core.VisionFrame;
-import org.firstinspires.ftc.teamcode.autoshoot.routes.DrivePath;
-import org.firstinspires.ftc.teamcode.autoshoot.run.RouteExecutor;
-import org.firstinspires.ftc.teamcode.autoshoot.run.RoutePicker;
+import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
+import org.firstinspires.ftc.teamcode.logic.field.Alliance;
+import org.firstinspires.ftc.teamcode.logic.shooting.FlywheelReady;
+import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
+import org.firstinspires.ftc.teamcode.logic.vision.TagObservation;
+import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
+import org.firstinspires.ftc.teamcode.logic.routes.DrivePath;
+import org.firstinspires.ftc.teamcode.logic.run.RouteExecutor;
+import org.firstinspires.ftc.teamcode.logic.run.RoutePicker;
 
 /**
- * The few values the robot code sends to the Kinetic dashboard by itself (telemetry is captured automatically).
+ * The values robot code sends to the Kinetic dashboard by hand (telemetry is sent automatically).
+ * Topics: Shooter/*, Limelight/*, Field/Robot, Field/Target, Field/Start, Field/Path, Field/Auto (route plan) and
+ * Field/AutoStep (plan step now). The app draws the field itself.
  * Every method is cheap, safe to call every loop, and never throws into robot code.
- * <p>
- * Topic names used by the app's default layout: Shooter/TargetTps, Shooter/VelocityTps, Shooter/RangeIn, Limelight/*,
- * Field/Robot (pose with its tag count: tag fix or odometry only), Field/Path, Field/Target, Field/Start, Field/Auto (the
- * chosen autonomous route plan), and Field/AutoStep (the plan step running now). The app draws the BIOBUZZ field itself
- * (generated from FieldModel), so the robot sends only what moves.
  */
 public final class DashboardHooks {
     /** Limelight frame rate is averaged over this many seconds. */
@@ -35,7 +33,7 @@ public final class DashboardHooks {
     /** The route plan topic: "Field/Auto", with progress in "Field/AutoStep". */
     private static final String ROUTE_TOPIC = "Auto";
 
-    // Limelight frame-rate bookkeeping.
+    // Limelight frame rate: frame count and time at the start of the current window (-1 = not started).
     private static long fpsWindowStartNanos;
     private static int fpsWindowStartFrames = -1;
     // Pose source: tags in the latest usable Limelight frame and when it was taken (System.nanoTime(); 0 = never).
@@ -53,11 +51,7 @@ public final class DashboardHooks {
 
     // ------------------------------------------------------------------------------------------------ field
 
-    /**
-     * Odometry pose (inches, radians, field frame) with its source, called by PedroDrive every loop. The 4th element is the
-     * number of AprilTags in the latest usable Limelight frame if that frame is at most {@link #TAG_FIX_MAX_AGE_SEC} old
-     * (the dashboard draws a tag fix), else 0 (an odometry-only estimate).
-     */
+    /** Robot pose (in, rad, field frame) and its tag count: tags in a Limelight frame at most TAG_FIX_MAX_AGE_SEC old, else 0. */
     public static void pose(Pose2 pose) {
         try {
             if (pose != null) {
@@ -87,7 +81,7 @@ public final class DashboardHooks {
         }
     }
 
-    /** A waypoint route that PedroDrive starts following: start pose then each {x, y}. */
+    /** A waypoint route the robot starts following: the start pose, then each {x, y} (in). */
     public static void route(Pose2 start, List<double[]> waypoints) {
         try {
             double[] xy = new double[(waypoints.size() + 1) * 2];
@@ -115,19 +109,15 @@ public final class DashboardHooks {
     // ------------------------------------------------------------------------------------------------ route plan
 
     /**
-     * Sends the chosen autonomous route as the route plan "Field/Auto" (start, drive legs, intake, shoot, wait, park, and
-     * end markers; see {@link AutoPlan} for how each step maps) and keeps its step table for {@link #routeProgress}. Call it
-     * when the route or alliance changes and once at PLAY, not every loop. Never throws.
-     *
-     * @param c        the picker's choice: the route is already in the frame of {@code alliance}
-     * @param alliance the alliance the route runs for (path ink)
+     * Sends the chosen route as the plan "Field/Auto" (see {@link AutoPlan}) and keeps it for {@link #routeProgress}.
+     * Call when the route or alliance changes and once at PLAY, not every loop. {@code c} is already in that alliance's frame.
      */
     public static void plan(RoutePicker.Choice c, Alliance alliance) {
         try {
             AutoPlan p = AutoPlan.of(ROUTE_TOPIC, c.analysis, c.issues, alliance);
             p.plan.send();
             autoPlan = p;
-            lastRouteStep = Integer.MIN_VALUE;   // the next progress call sends, even if the number is the same
+            lastRouteStep = Integer.MIN_VALUE;   // next progress call always sends
         } catch (Throwable t) {
             try {
                 Kinetic.log("warn", "dashboard", "Route plan failed: " + t);
@@ -138,10 +128,8 @@ public final class DashboardHooks {
     }
 
     /**
-     * Route progress "Field/AutoStep": the plan step the robot is doing now, from the executor's step index and phase (the
-     * approach drive while it moves to an intake or shooting pose, the end marker once every step is done). A route stopped
-     * early (the AUTO clock, no odometry) stays on the step it stopped in, so the dashboard does not show it as complete.
-     * Cheap: sends only when the number changes. Call every loop while the route runs.
+     * Sends "Field/AutoStep", the plan step running now (a route stopped early stays on its step, not "done").
+     * Sends only when the step changes; call every loop while the route runs.
      */
     public static void routeProgress(RouteExecutor executor) {
         try {
@@ -150,7 +138,7 @@ public final class DashboardHooks {
                 routeStep(-1);
                 return;
             }
-            // planIndex gives the end step for FINISHED (every step done) and the stopped step for STOPPED
+            // FINISHED gives the end step, STOPPED the step it stopped in
             int index = p.planIndex(executor.stepIndex(), executor.phase());
             routeStep(index);
         } catch (Throwable ignored) {
@@ -172,15 +160,14 @@ public final class DashboardHooks {
 
     // ------------------------------------------------------------------------------------------------ shooter
 
-    /** Flywheel target and measured speed in ticks per second. Called by Launcher.velocity(). */
+    /** Flywheel target and measured speed (ticks/s). Called by Launcher.velocity(). */
     public static void shooter(double targetTps, double measuredTps) {
         Kinetic.put("Shooter/TargetTps", targetTps);
         Kinetic.put("Shooter/VelocityTps", measuredTps);
-        // Inside the at-speed window right now (the OpModes add a short debounce before they feed).
-        double below = targetTps * BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC + BioBuzzConstants.Shooter.AT_SPEED_FLOOR_TPS;
-        double above = targetTps * BioBuzzConstants.Shooter.AT_SPEED_ABOVE_FRAC + BioBuzzConstants.Shooter.AT_SPEED_FLOOR_TPS;
-        boolean atSpeed = targetTps > 0.0 && measuredTps >= targetTps - below && measuredTps <= targetTps + above;
-        Kinetic.put("Shooter/AtSpeed", atSpeed);
+        // In the at-speed window right now, with no debounce. Built each call so live-tuned limits apply.
+        FlywheelReady window = new FlywheelReady(BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC,
+                BioBuzzConstants.Shooter.AT_SPEED_ABOVE_FRAC, BioBuzzConstants.Shooter.AT_SPEED_FLOOR_TPS, 0.0, 0.0);
+        Kinetic.put("Shooter/AtSpeed", window.rawInWindow(targetTps, measuredTps));
     }
 
     /** Range (in) the shot is labelled with: the Shooter Tuner's range, or the planner's. */
@@ -194,8 +181,7 @@ public final class DashboardHooks {
     public static void vision(VisionFrame frame, int framesSeen) {
         try {
             Kinetic.put("Limelight/status", frame.status.name());
-            boolean valid = frame.usable() && !frame.tags.isEmpty();
-            Kinetic.put("Limelight/valid", valid);
+            Kinetic.put("Limelight/valid", frame.usable() && !frame.tags.isEmpty());
             Kinetic.put("Limelight/newFrame", frame.newFrame);
             Kinetic.put("Limelight/ageMs", frame.ageSec * 1000.0);
             Kinetic.put("Limelight/tagCount", frame.tags.size());
@@ -204,6 +190,7 @@ public final class DashboardHooks {
             for (int i = 0; i < frame.tags.size(); i++) {
                 TagObservation t = frame.tags.get(i);
                 ids[i] = String.valueOf(t.id);
+                // Nearest tag with a 3D position wins; else the first tag.
                 if (nearest == null || (t.hasPosition && (!nearest.hasPosition || t.horizontalRangeIn() < nearest.horizontalRangeIn()))) {
                     nearest = t;
                 }
@@ -223,18 +210,18 @@ public final class DashboardHooks {
             }
             long now = System.nanoTime();
             if (frame.usable()) {
-                // The pose source for pose(): when the image was taken (now minus its age) and how many tags it shows.
+                // Pose source for pose(): when the image was taken (now minus its age) and how many tags it shows.
                 double age = frame.ageSec;
                 long ageNanos = (age > 0.0 && age < MAX_FRAME_AGE_SEC) ? (long) (age * 1.0e9) : 0L;
                 lastTagCount = frame.tags.size();
                 long taken = now - ageNanos;
                 lastTagNanos = taken == 0L ? 1L : taken;   // 0 means "never seen"
             }
+            double sec = (now - fpsWindowStartNanos) / 1.0e9;
             if (fpsWindowStartFrames < 0) {
                 fpsWindowStartFrames = framesSeen;
                 fpsWindowStartNanos = now;
-            } else if ((now - fpsWindowStartNanos) / 1.0e9 >= FPS_WINDOW_SEC) {
-                double sec = (now - fpsWindowStartNanos) / 1.0e9;
+            } else if (sec >= FPS_WINDOW_SEC) {
                 Kinetic.put("Limelight/fps", (framesSeen - fpsWindowStartFrames) / sec);
                 fpsWindowStartFrames = framesSeen;
                 fpsWindowStartNanos = now;
@@ -247,8 +234,8 @@ public final class DashboardHooks {
     // ------------------------------------------------------------------------------------------------ two-way inputs
 
     /**
-     * A number that both the robot (gamepad) and the dashboard can change. Returns the value to use: the dashboard's if it
-     * changed it since the last call, else {@code robotValue}. Call once per loop.
+     * A number both the gamepad and the dashboard can change. Returns the dashboard's value if it changed since the last
+     * call, else {@code robotValue}. Call once per loop.
      */
     public static double syncNumber(String name, double robotValue) {
         Double last = lastNumbers.get(name);

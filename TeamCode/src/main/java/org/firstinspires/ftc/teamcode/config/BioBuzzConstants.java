@@ -1,0 +1,332 @@
+// STUDENTS change this file: robot sizes, shooter, camera mount, driving feel, intake powers and auto timings.
+package org.firstinspires.ftc.teamcode.config;
+
+/**
+ * Robot-day settings (RED frame; BLUE = RED turned 180 degrees). Units: _IN in, _DEG deg, _SEC s, _TPS ticks/s, _FRAC 0-1.
+ * Markers: FIXED (manual or drawing), ADD (measure it), VERIFY (check once), TUNE (adjust), MEASURED (done). Non-final = live on Kinetic.
+ * Buttons: Controls. Rules: GameRules, FieldGeometry (ask a mentor). DS names: HardwareNames. Pedro drive tuning: pedro/Constants.java.
+ * Advanced (ask a mentor): AutoAimSettings, AutoPlanning, DiagnosticsSettings.
+ */
+public final class BioBuzzConstants {
+    private BioBuzzConstants() {
+    }
+
+    /** "Group.NAME" of each constant still marked ADD; INIT lists them. Remove a name when its marker changes. */
+    public static final String[] PLACEHOLDERS = {
+            "Robot.INTAKE_REACH_IN",
+            "Robot.INTAKE_WHEEL_OFFSET_IN",
+            "Shooter.SHOT_TABLE",
+            "Auto.CRUISE_SPEED_IN_PER_SEC",
+            "Auto.ACCEL_IN_PER_SEC2",
+            "Auto.TURN_RATE_DEG_PER_SEC",
+            "Auto.SETTLE_SEC",
+            "Auto.INTAKE_DWELL_FLOOR_SEC",
+            "Auto.FLOWER_WHEEL_START_OFFSET_IN",
+            "Auto.FLOWER_WHEEL_PRESS_OFFSET_IN",
+            "Auto.FLOWER_WHEEL_BALL_INBOARD",
+            "Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC",
+            "Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC",
+            "Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN",
+            "Auto.FLOWER_WIGGLE_TURN_SEC",
+            "Auto.FLOWER_APPROACH_LENGTH_IN",
+            "Auto.FLOWER_APPROACH_SPEED_FRACTION",
+            "Auto.FLOWER_RETREAT_LENGTH_IN",
+            "Auto.FLOWER_CHASSIS_CLEARANCE_IN",
+            "Auto.INTAKE_DWELL_GARDEN_SEC",
+            "Auto.AIM_SPINUP_SEC",
+            "Auto.TIME_PER_SHOT_SEC",
+            "Auto.TIP_STOP_LATENCY_SEC"};
+
+    /** ROBOT SIZE (the goBILDA StarterBot converted to mecanum). */
+    public static final class Robot {
+        private Robot() {
+        }
+
+        /** FIXED (goBILDA drawing): outer length with the wheels (in); FRONT + REAR extents add up to it. Start cube 18 in (R102). */
+        public static final double LENGTH_IN = 17.80;
+        /** MEASURED: outer width (in); LEFT + RIGHT extents add up to it. Start cube 18 in (R102). */
+        public static double WIDTH_IN = 17.62;
+
+        // Distances from the center of rotation (the robot's POSITION) to each edge; it is NOT the middle of the robot.
+        /** VERIFY: center of rotation to the FRONT edge, the flat wheels' tips (in). */
+        public static double FRONT_EXTENT_IN = 9.77;
+        /** MEASURED: center of rotation to the REAR (back of the frame), LEFT and RIGHT edges (in). */
+        public static double REAR_EXTENT_IN = 8.03;
+        public static double LEFT_EXTENT_IN = 8.81;
+        public static double RIGHT_EXTENT_IN = 8.81;
+        /** VERIFY: height of the tallest part, the top of the Limelight (in). Measure it with a tape. */
+        public static double HEIGHT_IN = 15.0;
+        /** MEASURED: ball exit forward of the center of rotation (in); negative = behind (it fires out the BACK). */
+        public static double LAUNCH_POINT_FORWARD_IN = -5.38;
+        /** VERIFY: ball path left of the center line (in); negative = right. */
+        public static double LAUNCH_POINT_LEFT_IN = -0.16;
+        /** ADD: how far the flat wheel tips stick out in front of the chassis frame (in); LENGTH_IN includes them. */
+        public static double INTAKE_REACH_IN = 2.7;
+        /** ADD: flat wheel middle to the center line (in); too wide to straddle a POLLEN, so one wheel wiggles in. */
+        public static double INTAKE_WHEEL_OFFSET_IN = 6.1;
+        /** VERIFY: flat intake wheel diameter (in). */
+        public static double INTAKE_WHEEL_DIAMETER_IN = 2.8;
+    }
+
+    /** SHOOTER (one fixed-angle flywheel and a feeder servo that pushes POLLEN into it). */
+    public static final class Shooter {
+        private Shooter() {
+        }
+
+        /** How the number of POLLEN fired is decided (SHOT_COUNT_MODE). */
+        public enum ShotCountMode {
+            TIMED,  // feed a fixed time per ball, at most GameRules.POLLEN_CAPACITY balls; never faults
+            DIP,    // count the speed dip of each ball; faults if no dip is ever seen
+            HYBRID  // count dips, but also stop at a timeout; never faults
+        }
+
+        /** How the feeder follows the flywheel (FEED_MODE). */
+        public enum FeedMode {
+            CONTINUOUS,     // after the first ball, keep feeding until the volley ends
+            GATED_PER_BALL  // feed only while the flywheel is at speed, so every ball leaves at full speed
+        }
+
+        /** TUNE: right-trigger shot speed (both TeleOps) and Robot Check (ticks/s); set separately from SHOT_TABLE. */
+        public static int MANUAL_TARGET_TPS = 1300;
+        /** TUNE: the right-trigger shot feeds only above this flywheel speed (ticks/s), scaled with the speed trim. */
+        public static int MANUAL_MIN_TPS = 950;
+        /** TUNE: Manual TeleOp shoot speed change per D-pad press (ticks/s). */
+        public static double MANUAL_SPEED_STEP_TPS = 25.0;
+        /** TUNE: slowest and fastest shoot speed the Manual TeleOp D-pad can set (ticks/s). */
+        public static double MANUAL_SPEED_MIN_TPS = 800.0;
+        public static double MANUAL_SPEED_MAX_TPS = 1600.0;
+        /**
+         * ADD: flywheel speed by range, {range_in, velocity_tps} sorted; range = ball exit to aim point. 1300 scored at 30-43 in.
+         * The 39.0 in anchor is computed: re-measure the distance from the ball exit to the cell opening center with a tape.
+         */
+        public static double[][] SHOT_TABLE = {
+                {30.0, 1300.0},
+                {37.0, 1300.0},
+                {43.0, 1300.0}};
+        /** TUNE: Shooter Tuner steps: speed (ticks/s) and range (in), normal and big (left bumper held). */
+        public static double TUNER_SPEED_STEP_TPS = 10.0;
+        public static double TUNER_SPEED_BIG_STEP_TPS = 50.0;
+        public static double TUNER_RANGE_STEP_IN = 0.5;
+        public static double TUNER_RANGE_BIG_STEP_IN = 2.0;
+        /** TUNE: range the Shooter Tuner starts at (in): the anchor shot spot. */
+        public static double TUNER_START_RANGE_IN = 39.0;
+        /** TUNE: the planner aims this far inside each end of the shot table (in). */
+        public static double RANGE_MARGIN_IN = 1.5;
+        /** VERIFY: apply this flywheel PIDF at INIT (goBILDA StarterBot values; the motor tops out near 2800 ticks/s). */
+        public static boolean FLYWHEEL_APPLY_PIDF = true;
+        public static double FLYWHEEL_PIDF_P = 40.0;
+        public static double FLYWHEEL_PIDF_I = 0.0;
+        public static double FLYWHEEL_PIDF_D = 0.0;
+        public static double FLYWHEEL_PIDF_F = 12.5;
+        /** TUNE: true = the flywheel BRAKES when stopped; coasting can throw a loose POLLEN out. Keep true. */
+        public static boolean FLYWHEEL_BRAKE_ON_STOP = true;
+        /** TUNE: flywheel speed between volleys (ticks/s); 0 = stopped. */
+        public static double FLYWHEEL_IDLE_TPS = 0.0;
+        /** TUNE: "at speed" window below and above the target (fraction of target). */
+        public static double AT_SPEED_BELOW_FRAC = 0.06;
+        public static double AT_SPEED_ABOVE_FRAC = 0.06;
+        /** TUNE: slack added to both ends of the window for encoder noise (ticks/s). */
+        public static double AT_SPEED_FLOOR_TPS = 20.0;
+        /** TUNE: time inside the window before ready, then outside it before not ready (s; keep the second short). */
+        public static double AT_SPEED_RISE_SEC = 0.10;
+        public static double AT_SPEED_FALL_SEC = 0.03;
+        /** VERIFY: feeder servo power while feeding (0-1; the stock StarterBot uses 1.0). */
+        public static double FEEDER_FORWARD_POWER = 0.3;
+        /** VERIFY: feeder and flywheel power while clearing a jam backward (0-1). Slow: free the ball, do not throw it. */
+        public static double FEEDER_REVERSE_POWER = 0.15;
+        public static double FLYWHEEL_UNJAM_POWER = 0.15;
+        /** VERIFY: true if "forward" feeds the ball the wrong way. */
+        public static boolean FEEDER_INVERTED = false;
+        /** TUNE: how shots are counted, and how the feeder follows the flywheel. */
+        public static ShotCountMode SHOT_COUNT_MODE = ShotCountMode.HYBRID;
+        public static FeedMode FEED_MODE = FeedMode.GATED_PER_BALL;
+        /** TUNE: a ball counts as fired when the speed dips this far below target (fraction). Measure with the Shooter Tuner. */
+        public static double SHOT_DIP_FRAC = 0.05;
+        /** TUNE: no second shot is counted this soon after a dip (s); keep below the time between balls. */
+        public static double SHOT_REFRACTORY_SEC = 0.15;
+        /** TUNE: feeder time per ball in TIMED and HYBRID mode (s). */
+        public static double FEED_SECONDS_PER_SHOT = 0.9;
+        /** TUNE: longest one volley may last, whatever the count says (s). */
+        public static double VOLLEY_MAX_SEC = 5.5;
+        /** TUNE: no new ball for this long while feeding = hopper empty (s); keep above the time between balls. */
+        public static double EMPTY_AFTER_LAST_SHOT_SEC = 1.8;
+    }
+
+    /** LIMELIGHT CAMERA MOUNT (on top, facing the REAR with the shooter). Tag filters: AutoAimSettings.Tags. */
+    public static final class Vision {
+        private Vision() {
+        }
+
+        /** Axes of the Limelight's camera-space poses (the docs disagree; Limelight Diagnostic shows which). */
+        public enum CameraSpaceConvention {
+            OPENCV_RIGHT_DOWN_FORWARD,  // x right, y DOWN, z forward out of the lens (OpenCV)
+            NWU_FORWARD_LEFT_UP         // x forward, y LEFT, z up (LimelightLib)
+        }
+
+        /** VERIFY: the axes the Limelight uses; flip if Limelight Diagnostic shows left/right or up/down swapped. */
+        public static CameraSpaceConvention CAMERA_SPACE_CONVENTION = CameraSpaceConvention.OPENCV_RIGHT_DOWN_FORWARD;
+        /** VERIFY: true if a positive tx means the tag is RIGHT of the crosshair, and a positive ty means ABOVE it. */
+        public static boolean TX_POSITIVE_IS_RIGHT = true;
+        public static boolean TY_POSITIVE_IS_UP = true;
+        /** VERIFY: true if the camera is mounted UPSIDE DOWN (tx, ty and 3D all flip). Do NOT flip the two above for this. */
+        public static boolean CAMERA_RESULTS_ROLLED_180 = true;
+        /** MEASURED: lens forward of the center of rotation, left of the center line, height above the floor (in). */
+        public static double CAMERA_FORWARD_IN = -3.655;
+        public static double CAMERA_LEFT_IN = 0.0;
+        public static double CAMERA_HEIGHT_IN = 14.25;
+        /** FIXED by the mount: the camera looks out the back (deg; 0 = front, counter-clockwise +). */
+        public static final double CAMERA_YAW_DEG = 180.0;
+        /** MEASURED: camera tilt UP from level (deg). */
+        public static double CAMERA_PITCH_UP_DEG = 40.0;
+    }
+
+    /** CAMERA-FIRST AIM, MOVE AND TURN (the Limelight steers; the Pinpoint fills the gaps). */
+    public static final class CameraServo {
+        private CameraServo() {
+        }
+
+        /** TUNE: the camera aims, moves and turns the robot in the final alignment (false = odometry pose hold). */
+        public static boolean ENABLED = true;
+        /** TUNE: default config aims by camera only (needs ENABLED). BioBuzzRobot and the autos set their own mode. */
+        public static boolean CAMERA_ONLY = true;
+        /** TUNE: how long the Pinpoint may carry the aim point after the last camera frame (s). */
+        public static double GAP_MAX_SEC = 3.0;
+        /** TUNE (AUTO only): most the camera may turn (deg) and move (in) the robot away from the planned pose. */
+        public static double LEASH_TURN_DEG = 15.0;
+        public static double LEASH_MOVE_IN = 6.0;
+        /** TUNE: drive power per inch of range error (0.04: 10 in off = 0.4). */
+        public static double MOVE_KP = 0.04;
+        /** TUNE: smallest drive power outside the dead band, and largest drive power (0-1). */
+        public static double MOVE_MIN_POWER = 0.12;
+        public static double MOVE_MAX_POWER = 0.45;
+        /** TUNE: turn power per degree of aim error (0.02: 10 deg off = 0.2). */
+        public static double TURN_KP = 0.02;
+        /** TUNE: smallest turn power outside the dead band, and largest turn power (0-1). */
+        public static double TURN_MIN_POWER = 0.10;
+        public static double TURN_MAX_POWER = 0.40;
+        /** TUNE: aim error (deg) and range error (in) that count as in place; aim below AutoShoot.SHOT_HEADING_TOL_DEG. */
+        public static double AIM_DEADBAND_DEG = 1.0;
+        public static double RANGE_DEADBAND_IN = 1.0;
+        /** TUNE: once stopped, move again only past dead band x this (stops twitching at the edge). */
+        public static double DEADBAND_EXIT_RATIO = 1.6;
+        /** TUNE: most the drive and the turn power may change per second (power/s). */
+        public static double MOVE_SLEW_PER_SEC = 2.0;
+        public static double TURN_SLEW_PER_SEC = 3.0;
+        /** TUNE: the camera steers only while its newest frame is this new (s); then the Pinpoint holds. */
+        public static double MAX_FRAME_AGE_SEC = 0.25;
+    }
+
+    /** DRIVING FEEL (both TeleOps, unless it says BioBuzzRobot only). Buttons are in Controls. */
+    public static final class Driving {
+        private Driving() {
+        }
+
+        /** TUNE: both TeleOps start field-centric (stick up = away from the driver); false = robot-centric. */
+        public static boolean FIELD_CENTRIC_START = true;
+        /** TUNE: field direction of stick UP (deg, RED frame; 90 = away from the audience). BLUE adds 180. */
+        public static double FIELD_CENTRIC_FORWARD_DEG = 90.0;
+        /** TUNE: how long Controls.HEADING_RESET_BUTTON must be held (s), so a brush cannot fire it. */
+        public static double HEADING_RESET_HOLD_SEC = 0.5;
+        /** TUNE: a trigger counts as pressed above this (0-1). */
+        public static double TRIGGER_THRESHOLD = 0.3;
+        /** TUNE: slow mode multiplies every stick by this (0.1-1). */
+        public static double SLOW_MODE_SCALE = 0.35;
+        /** TUNE: BioBuzzRobot only: stick values below this count as zero (0-1). */
+        public static double BIOBUZZROBOT_STICK_DEADBAND = 0.05;
+        /** VERIFY: BioBuzzRobot only: +1 or -1 for forward, strafe and turn; flip one if its stick moves the robot the wrong way. */
+        public static double BIOBUZZROBOT_FORWARD_SIGN = 1.0;
+        public static double BIOBUZZROBOT_STRAFE_SIGN = 1.0;
+        public static double BIOBUZZROBOT_TURN_SIGN = 1.0;
+        /** TUNE: BioBuzzRobot only: stick multipliers for drive and turn (0-1). */
+        public static double BIOBUZZROBOT_DRIVE_SCALE = 1.0;
+        public static double BIOBUZZROBOT_TURN_SCALE = 1.0;
+    }
+
+    /** INTAKE POWERS (both TeleOps; the autos and Robot Check use the servo powers too). Buttons are in Controls. */
+    public static final class IntakePower {
+        private IntakePower() {
+        }
+
+        /** VERIFY: left and right corner servo power while taking POLLEN in (-1 to 1); the sign is the pull-in direction. */
+        public static double LEFT_SERVO_POWER = -1.0;
+        public static double RIGHT_SERVO_POWER = 1.0;
+        /** TUNE: roller and corner servo power while REVERSE_INTAKE / REVERSE_FEELERS is held (0-1). */
+        public static double ROLLER_REVERSE_POWER = 0.5;
+        public static double FEELER_REVERSE_POWER = 0.5;
+    }
+
+    /** AUTO TIMINGS (route time estimate) AND THE FLOWER WIGGLE. Route checker limits: AutoPlanning. */
+    public static final class Auto {
+        private Auto() {
+        }
+
+        /** ADD: cruise speed on a path (in/s). Start 48 (40-56); later 0.8 x the Pedro velocity tuner. */
+        public static double CRUISE_SPEED_IN_PER_SEC = 48.0;
+        /** ADD: acceleration and braking on a path (in/s^2). Start 110 (70-160); later 0.8 x the Pedro tuner. */
+        public static double ACCEL_IN_PER_SEC2 = 110.0;
+        /** ADD: turn rate (deg/s); a turn overlaps the drive. Start 150 (100-200); later time a 90 deg turn. */
+        public static double TURN_RATE_DEG_PER_SEC = 150.0;
+        /** ADD: settle time after every stop (s). Start 0.4 (0.2-0.6). */
+        public static double SETTLE_SEC = 0.4;
+        /** ADD: time to scoop POLLEN off the floor (s); a step may override it. Start 2.0 (1.5-3.0). */
+        public static double INTAKE_DWELL_FLOOR_SEC = 2.0;
+        /** ADD: time to sweep up the GARDEN line (s). Start 3.0 (2.0-5.0). */
+        public static double INTAKE_DWELL_GARDEN_SEC = 3.0;
+        /** ADD: time to aim and spin up before a volley (s). Start 1.5 (0.9-2.2); later time 20 spin-ups. */
+        public static double AIM_SPINUP_SEC = 1.5;
+        /** VERIFY (vendor figure): feeder time for ONE POLLEN at full power (s). */
+        public static double FEED_SEC_PER_POLLEN_AT_FULL_POWER = 0.30;
+        /** TUNE: least time between two POLLEN of a volley (s): the flywheel must recover. */
+        public static double TIME_PER_SHOT_MIN_SEC = 0.35;
+        /** ADD: time per POLLEN of a volley (s), from timePerShotAt(feeder power). Later: time 10 volleys of 4. */
+        public static double TIME_PER_SHOT_SEC = timePerShotAt(Shooter.FEEDER_FORWARD_POWER);
+
+        /** Time between two POLLEN (s) at feeder power 0-1: full-power time / power, at least TIME_PER_SHOT_MIN_SEC. */
+        public static double timePerShotAt(double feederPower) {
+            return feederPower > 0.0 ? Math.max(FEED_SEC_PER_POLLEN_AT_FULL_POWER / feederPower, TIME_PER_SHOT_MIN_SEC)
+                    : Double.POSITIVE_INFINITY;
+        }
+
+        /** TUNE: chance one POLLEN scores (0-1), only for the expected-points estimate. Start 0.6. */
+        public static double PLAN_SHOT_SUCCESS = 0.6;
+        /** TUNE: time from the tipping POLLEN leaving the shooter until the tip is done (s). Start 5.5 (3.4-6.5). */
+        public static double TIP_SETTLE_PLAN_SEC = 5.5;
+        /** VERIFY: POLLEN flight time from the shooter into the cell (s). */
+        public static double BALL_FLIGHT_SEC = 0.5;
+        /** ADD: tipping POLLEN landing to the feeder stopped (s): the camera must see the cell swing first. */
+        public static double TIP_STOP_LATENCY_SEC = 0.85;
+        /** VERIFY: when the partner's first tip is done (s from AUTO start). A guess: agree it with the partner. */
+        public static double PARTNER_FIRST_TIP_DONE_SEC = 12.0;
+
+        // FLOWER pick-up (the WIGGLE): drive at the wall beside the POLLEN, turn in (PUSH), turn back (RELEASE), repeat, back out.
+        /** ADD: wheel middle to POLLEN middle along the wall at the wiggle start (in). */
+        public static double FLOWER_WHEEL_START_OFFSET_IN = 3.8;
+        /** ADD: wheel middle to POLLEN middle at the end of the push (in); closer jams the ball. */
+        public static double FLOWER_WHEEL_PRESS_OFFSET_IN = 1.8;
+        /** ADD: true if the POLLEN starts INBOARD of the pressing wheel (toward the center line). Check both wheels. */
+        public static boolean FLOWER_WHEEL_BALL_INBOARD = true;
+        /** TUNE: biggest push turn (deg); needing more is a failed pick-up. */
+        public static double FLOWER_WIGGLE_MAX_TURN_DEG = 20.0;
+        /** ADD: time turned in with the wheel pressing the ball (s). */
+        public static double FLOWER_WIGGLE_PUSH_HOLD_SEC = 0.25;
+        /** ADD: time turned back so the next POLLEN drops into the ring hole (s). */
+        public static double FLOWER_WIGGLE_RELEASE_HOLD_SEC = 0.4;
+        /** ADD: wiggle cycles per POLLEN (guess 1). */
+        public static int FLOWER_WIGGLE_CYCLES_PER_POLLEN = 1;
+        /** TUNE: most cycles per pick-up; keep at least GameRules.FLOWER_POLLEN x cycles per POLLEN. */
+        public static int FLOWER_WIGGLE_MAX_CYCLES = 6;
+        /** ADD: time for one half turn of a cycle, in or out (s). */
+        public static double FLOWER_WIGGLE_TURN_SEC = 0.35;
+        /** TUNE: a wiggle turn is done within this error (deg), or gives up after this time (s). */
+        public static double FLOWER_WIGGLE_HEADING_TOLERANCE_DEG = 2.0;
+        public static double FLOWER_WIGGLE_TURN_TIMEOUT_SEC = 1.5;
+        /** ADD: straight, slow final approach to the wiggle start (in). */
+        public static double FLOWER_APPROACH_LENGTH_IN = 6.0;
+        /** ADD: share of cruise speed for the final approach and the retreat (0-1). */
+        public static double FLOWER_APPROACH_SPEED_FRACTION = 0.3;
+        /** ADD: straight back-out after the last cycle (in). */
+        public static double FLOWER_RETREAT_LENGTH_IN = 6.0;
+        /** ADD: gap the chassis (not the flat wheels) keeps from the FLOWER plate during the whole wiggle (in). */
+        public static double FLOWER_CHASSIS_CLEARANCE_IN = 0.5;
+    }
+}

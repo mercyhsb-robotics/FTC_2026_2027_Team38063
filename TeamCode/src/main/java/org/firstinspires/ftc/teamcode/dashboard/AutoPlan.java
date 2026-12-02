@@ -6,50 +6,32 @@ import java.util.Locale;
 import com.kinetic.Kinetic;
 import com.kinetic.RoutePlan;
 
-import org.firstinspires.ftc.teamcode.autoshoot.core.Alliance;
-import org.firstinspires.ftc.teamcode.autoshoot.core.Point2;
-import org.firstinspires.ftc.teamcode.autoshoot.core.Pose2;
-import org.firstinspires.ftc.teamcode.autoshoot.routes.DrivePath;
-import org.firstinspires.ftc.teamcode.autoshoot.routes.Issue;
-import org.firstinspires.ftc.teamcode.autoshoot.routes.RouteAnalysis;
-import org.firstinspires.ftc.teamcode.autoshoot.routes.ShotGeometry;
-import org.firstinspires.ftc.teamcode.autoshoot.routes.Step;
-import org.firstinspires.ftc.teamcode.autoshoot.run.RouteExecutor;
+import org.firstinspires.ftc.teamcode.logic.field.Alliance;
+import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
+import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
+import org.firstinspires.ftc.teamcode.logic.routes.DrivePath;
+import org.firstinspires.ftc.teamcode.logic.routes.Issue;
+import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
+import org.firstinspires.ftc.teamcode.logic.routes.RouteShotGeometry;
+import org.firstinspires.ftc.teamcode.logic.routes.Step;
+import org.firstinspires.ftc.teamcode.logic.run.RouteExecutor;
 
 /**
- * One autonomous route as a Kinetic {@link RoutePlan} (topic "Field/Auto"), drawn on the dashboard's Field widget, plus the
- * table that turns the {@link RouteExecutor}'s step index into the index of the plan step to highlight.
- * <p>
- * A route step can become two plan steps: the implicit straight move to an INTAKE, SHOOT, or PARK pose (a "drive") and the
- * action itself. How each {@link RouteAnalysis.StepInfo} maps:
- * <ul>
- *   <li>START: {@code start} at the start pose.</li>
- *   <li>DRIVE: {@code drive}, the leg sampled every {@link #SAMPLE_IN} inches (at most {@link #MAX_POINTS} points).</li>
- *   <li>INTAKE: {@code drive} for the approach (if it moves), then {@code intake} at the stance pose (FLOWER: where the
- *       wiggle starts, {@code press.start}; else the step's robot pose), target = the step target, count = expected count.</li>
- *   <li>SHOOT: {@code drive} for the approach, then {@code score} at the shooting pose, aim = the targeted cell's aim point,
- *       count = POLLEN fired, nominal when the solver picks the real pose at run time.</li>
- *   <li>WAIT and WAIT_FOR_TIP: {@code wait} at the pose with the planned seconds.</li>
- *   <li>PARK: {@code drive} for the approach, then {@code park}.</li>
- *   <li>After the last step: {@code end} at {@link RouteAnalysis#endPose()}.</li>
- * </ul>
- * Times come from {@code startSec} and {@code endSec()}: an approach drive takes the first part of its step (its planned
- * move time) and the action the rest, so plan steps never overlap. A step with a checker ERROR is flagged with
- * {@code error}. Pure Java
- * (no Android), so it is unit tested on a PC. Coordinates are the route's own: Pedro frame inches, in the frame of the
- * route's alliance.
+ * One autonomous route as a Kinetic {@link RoutePlan} ("Field/Auto") for the dashboard's Field widget, plus the table from
+ * the executor's step index to the plan step to highlight. INTAKE, SHOOT and PARK get a "drive" step for the move to their
+ * pose, then the action. Times come from the route analysis. Inches, route alliance's frame. Pure Java: PC unit tested.
  */
 public final class AutoPlan {
     /** Inches between the points sent for a drive leg. */
     public static final double SAMPLE_IN = 2.0;
     /** Upper bound on points sent for one leg. */
     public static final int MAX_POINTS = 200;
-    /** An approach shorter than this (a turn in place) gets no drive step of its own. */
+    /** A move shorter than this (in; a turn in place) gets no drive step. */
     private static final double MIN_APPROACH_IN = 0.5;
 
     /** The plan, ready to {@link RoutePlan#send()}. */
     public final RoutePlan plan;
-    /** Route step index to the plan index of the step's action (or its drive leg). */
+    /** Route step index to the plan index of its action (or its drive leg). */
     private final int[] mainIndex;
     /** Route step index to the plan index of its approach drive, or -1 if it has none. */
     private final int[] approachIndex;
@@ -64,12 +46,8 @@ public final class AutoPlan {
     }
 
     /**
-     * Builds the plan for an analyzed route.
-     *
-     * @param topic    the topic name under "Field/", e.g. "Auto"
-     * @param a        the route played through, in the frame of {@code alliance}
-     * @param issues   the route checker's findings (null = none)
-     * @param alliance the alliance the route is drawn for (path ink)
+     * Builds the plan. {@code topic} is the name under "Field/" (e.g. "Auto"), {@code a} is in {@code alliance}'s frame,
+     * {@code issues} are the checker's findings (null = none).
      */
     public static AutoPlan of(String topic, RouteAnalysis a, List<Issue> issues, Alliance alliance) {
         RoutePlan p = Kinetic.route(topic);
@@ -84,7 +62,7 @@ public final class AutoPlan {
             approach[i] = -1;
             boolean error = hasError(issues, info.index);
             String note = note(info, issues, red);
-            double approachSec = Double.NaN;      // planned seconds of the approach drive, if the step has one
+            double approachSec = Double.NaN;      // planned move time (s), if the step has one
             switch (info.step.kind()) {
                 case START: {
                     Pose2 s = info.to;
@@ -99,7 +77,7 @@ public final class AutoPlan {
                 }
                 case INTAKE: {
                     Step.Intake in = (Step.Intake) info.step;
-                    // the move takes the step's time minus the pick-up (FLOWER) or the dwell at the pose (GARDEN, floor)
+                    // move time = step time minus the pick-up (FLOWER) or the dwell at the pose (GARDEN, floor)
                     approachSec = info.durationSec - (info.press != null ? info.pickupSec : in.dwellSec());
                     approach[i] = addApproach(p, info, info.press != null ? "Line up at the FLOWER" : "Move to the intake pose",
                             approachSec);
@@ -119,10 +97,10 @@ public final class AutoPlan {
                             : info.launchSec - info.confirmWaitSec - info.startSec;
                     approach[i] = addApproach(p, info, "Move to the shooting pose", approachSec);
                     if (approach[i] >= 0 && info.shootPoseIsNominal) {
-                        p.nominal();   // the move ends at a pose the solver picks at run time
+                        p.nominal();   // the solver picks the real pose at run time
                     }
                     Pose2 pose = info.shootPose != null ? info.shootPose : info.to;
-                    Point2 aim = info.targetSide != null ? ShotGeometry.aimPoint(a.field().cell(info.targetSide))
+                    Point2 aim = info.targetSide != null ? RouteShotGeometry.aimPoint(a.field().cell(info.targetSide))
                             : new Point2(pose.x, pose.y);
                     p.score(pose.x, pose.y, pose.heading, aim.x, aim.y, sh.count(),
                             "Shoot " + sh.count() + " at the " + sh.target()
@@ -146,11 +124,11 @@ public final class AutoPlan {
                     break;
                 }
                 default:
-                    // a step kind this converter does not know yet: a labeled pin keeps the step numbers in line
+                    // unknown step kind: a labeled pin keeps the step numbers in line
                     p.marker(info.to.x, info.to.y, info.step.kind().name());
                     break;
             }
-            // the action starts where its approach drive ends, so the two plan steps do not overlap in time
+            // the action starts when its move ends, so the two do not overlap in time
             double t0 = approach[i] >= 0 && validSec(approachSec) ? info.startSec + approachSec : info.startSec;
             p.times(t0, info.endSec());
             if (error) {
@@ -196,8 +174,8 @@ public final class AutoPlan {
     }
 
     /**
-     * The tooltip note: the checker's ERROR messages for the step, what a WAIT_FOR_TIP waits for, and the route's own note
-     * (written in RED words, so a BLUE plan leaves it out, as the route diagrams do). Null if there is nothing to say.
+     * Tooltip: what a WAIT_FOR_TIP waits for, the route's note (RED words, so BLUE leaves it out), and checker ERRORs.
+     * Null if there is nothing to say.
      */
     private static String note(RouteAnalysis.StepInfo info, List<Issue> issues, boolean red) {
         StringBuilder s = new StringBuilder();
@@ -236,10 +214,8 @@ public final class AutoPlan {
     }
 
     /**
-     * The plan step to highlight while the executor runs route step {@code routeIndex}: its approach drive while the robot
-     * moves to an INTAKE, SHOOT, PARK, or FLOWER line-up pose (phase MOVING, PARKING, or FLOWER_LINE_UP), else the step's
-     * action; the {@code end} step once every step is done (FINISHED, or an index past the last step); the {@code start} step in phase
-     * START. A STOPPED route keeps the step it stopped in. -1 for a negative index.
+     * Plan step to highlight for route step {@code routeIndex}: its move while MOVING, PARKING or FLOWER_LINE_UP, else its
+     * action; {@code end} when FINISHED; {@code start} in START. STOPPED keeps its step. -1 for a negative index.
      */
     public int planIndex(int routeIndex, RouteExecutor.Phase phase) {
         if (routeIndex < 0) {
@@ -249,10 +225,10 @@ public final class AutoPlan {
             return endIndex;
         }
         if (phase == RouteExecutor.Phase.START) {
-            // the first loop: the executor has already moved its index to step 1 but has not begun it yet
+            // first loop: the index is already on step 1, but it has not begun
             return mainIndex[0];
         }
-        // PARKING: a PARK step is nothing but the drive to its pose (the park marker's planned time is the arrival)
+        // PARKING: a PARK step is only the drive to its pose
         boolean approaching = phase == RouteExecutor.Phase.MOVING || phase == RouteExecutor.Phase.FLOWER_LINE_UP
                 || phase == RouteExecutor.Phase.PARKING;
         return approaching && approachIndex[routeIndex] >= 0 ? approachIndex[routeIndex] : mainIndex[routeIndex];

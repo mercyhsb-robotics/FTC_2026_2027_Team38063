@@ -1,0 +1,553 @@
+package org.firstinspires.ftc.teamcode.logic.shooting;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
+import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
+import org.firstinspires.ftc.teamcode.config.FieldGeometry;
+import org.firstinspires.ftc.teamcode.logic.field.Alliance;
+import org.firstinspires.ftc.teamcode.logic.field.CellSpec;
+import org.firstinspires.ftc.teamcode.logic.field.Side;
+import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
+
+/**
+ * Closed-loop tests of the hold-to-shoot sequence: the REAL {@link AutoShootController} runs every 20 ms tick against a simulated world.
+ * Simple world (perfect odometry, no collisions): a pass proves the logic, not the robot. G417: only into an UP cell; G407: max 4 POLLEN.
+ */
+public class AutoShootSequenceTest {
+    /** Tile C1 start (x = 58 in): facing the audience wall (-90 deg), FRONT edge on it (center of rotation 9.77 in from the wall). */
+    private static Pose2 c1Start() {
+        return Pose2.ofDegrees(58.0, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90);
+    }
+
+    /** Tile B1 start (x = 35 in): front edge on the audience wall, facing it. */
+    private static Pose2 b1Start() {
+        return Pose2.ofDegrees(35.0, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90);
+    }
+
+    /** A RED robot at the C1 start (58, 9.77) facing the audience wall; the HIVE is in its match-start state (red audience cell UP). */
+    private static ShootWorld redAtC1() {
+        return new ShootWorld(Alliance.RED, c1Start());
+    }
+
+    /** The two end states the tests wait for: DONE = volley finished, FAULT = stopped for a stated reason. */
+    private static final AutoShootController.State DONE = AutoShootController.State.DONE;
+    private static final AutoShootController.State FAULT = AutoShootController.State.FAULT;
+
+    /**
+     * Situation: RED robot at the C1 start, healthy camera, 4 balls; button held up to 25 simulated s.
+     * Expected: DONE, 4 shots all into the UP cell (G417), none badly aimed, feeder below speed at most 0.12 s per ball, under 14 s.
+     */
+    @Test
+    public void redFromC1ShootsAllFourWithoutEverFeedingBelowSpeed() {
+        ShootWorld s = redAtC1();
+        s.held = true;
+        s.run(25, DONE, FAULT);
+        assertEquals("ended in " + s.controller.state() + " " + s.last.message, DONE, s.controller.state());
+        assertEquals(4, s.controller.shotsFired());
+        assertEquals(4, s.shotsIntoUpCell);
+        assertEquals(0, s.shotsAtDownCell);
+        assertEquals(0, s.badShots);
+        // After each ball the speed dips and the gate closes within a couple of loops.
+        assertTrue("feeder ran below speed for " + s.feederBelowSpeedSec + " s", s.feederBelowSpeedSec <= 0.12 * 4);
+        // The flywheel spins up during the drive and align, before the first feed.
+        assertTrue("the flywheel was spun up during the drive, before feeding", s.flyAtFirstFeed > 0.9 * s.last.flywheelTargetTps || s.flyAtFirstFeed > 1000);
+        assertTrue(s.visited.contains(AutoShootController.State.ALIGN));
+        assertTrue(s.visited.contains(AutoShootController.State.FEED));
+        // 14 s is generous; it only catches a sequence that dawdles.
+        assertTrue("took " + s.t + " s", s.t < 14.0);
+        assertEquals(0, s.balls);
+    }
+
+    /**
+     * Situation: RED robot at the B1 start (35, 9.77), about 23 in from the HIVE axis, so it must drive sideways first.
+     * Expected: DONE, 4 balls into the UP cell, none badly aimed.
+     */
+    @Test
+    public void redFromB1DrivesToTheCellAxisAndShootsAllFour() {
+        ShootWorld s = new ShootWorld(Alliance.RED, b1Start());
+        s.held = true;
+        s.run(25, DONE, FAULT);
+        assertEquals(DONE, s.controller.state());
+        assertEquals(4, s.shotsIntoUpCell);
+        assertEquals(0, s.badShots);
+    }
+
+    /**
+     * Situation: the red C1 run, and a BLUE robot at the half-turn image of the C1 start.
+     * Expected: blue also ends DONE with 4 balls in the UP cell, within 0.5 in of the half-turn image of where red finished.
+     */
+    @Test
+    public void blueGetsTheMirroredResult() {
+        ShootWorld red = redAtC1();
+        red.held = true;
+        red.run(25, DONE, FAULT);
+        ShootWorld blue = new ShootWorld(Alliance.BLUE, Alliance.BLUE.fromRed(c1Start(), FieldGeometry.SIZE_IN));
+        blue.held = true;
+        blue.run(25, DONE, FAULT);
+        assertEquals(DONE, blue.controller.state());
+        assertEquals(4, blue.shotsIntoUpCell);
+        // Where blue should end: red's final pose turned half a turn about the field center.
+        Pose2 expected = Alliance.BLUE.fromRed(red.pose(), FieldGeometry.SIZE_IN);
+        assertEquals(expected.x, blue.x, 0.5);
+        assertEquals(expected.y, blue.y, 0.5);
+    }
+
+    /**
+     * Situation: all four combos of alliance (RED, BLUE) and truly-UP cell (AUDIENCE, REAR), each from its C1 position, belief = truth.
+     * Expected: every one ends DONE with 4 good shots, none at a DOWN cell, none badly aimed.
+     */
+    @Test
+    public void everyAllianceSideAndStartingCornerWorks() {
+        for (Alliance a : Alliance.values()) {
+            for (Side up : Side.values()) {
+                ShootWorld s = new ShootWorld(a, a.fromRed(c1Start(), FieldGeometry.SIZE_IN), false);
+                // Make this cell really UP and make the robot believe it (not yet camera-confirmed).
+                s.trueUp = up;
+                s.tracker.reset(up, false);
+                s.step();
+                s.held = true;
+                s.run(40, DONE, FAULT);
+                assertEquals(a + " " + up + ": " + s.last.message, DONE, s.controller.state());
+                assertEquals(a + " " + up, 4, s.shotsIntoUpCell);
+                assertEquals(a + " " + up, 0, s.shotsAtDownCell);
+                assertEquals(a + " " + up, 0, s.badShots);
+            }
+        }
+    }
+
+    /**
+     * Situation: the HIVE tips after every 2 balls that land in its UP cell; start at C1, button held up to 60 s.
+     * Expected: DONE with 4 shots, all into an UP cell, at most 1 toward the just-tipped cell, robot ends on the far side (G417, G409).
+     */
+    @Test
+    public void aTipMidVolleyPausesTheFeederRetargetsTheOtherSideAndFinishesTheRemainingShots() {
+        ShootWorld s = redAtC1();
+        // Tip after every 2 good balls (the real HIVE needs about 8; 2 keeps the test short).
+        s.tipAfterHits = 2;
+        s.held = true;
+        s.run(60, DONE, FAULT);
+        assertEquals("ended in " + s.controller.state() + " " + s.last.message, DONE, s.controller.state());
+        assertEquals(4, s.controller.shotsFired());
+        assertEquals("all four reached an UP cell", 4, s.shotsIntoUpCell);
+        assertTrue("at most one ball may have gone toward the cell that just tipped, got " + s.shotsAtDownCell,
+                s.shotsAtDownCell <= 1);
+        assertEquals("two balls tipped it to REAR, two more tipped it back", Side.AUDIENCE, s.trueUp);
+        assertTrue("the tracker noticed the first tip", s.tracker.changeCount() >= 1);
+        // y above 91 in is past the HIVE frame (it ends at 90.1 in): the robot ended on the rear side.
+        assertTrue("finished on the far side of the HIVE: y=" + s.y, s.y > 91.0);
+    }
+
+    /**
+     * Situation: the HIVE was really tipped earlier (REAR is UP) but the robot believes AUDIENCE; button held up to 60 s.
+     * Expected: DONE with 4 good shots into the UP cell, none at a DOWN cell (G417), and the tracker now believes REAR.
+     */
+    @Test
+    public void aWrongBeliefIsCorrectedWithoutFiringAtTheDownCell() {
+        ShootWorld s = new ShootWorld(Alliance.RED, c1Start(), false);
+        s.trueUp = Side.REAR;                      // the HIVE was tipped earlier; the robot still believes AUDIENCE
+        s.ctrlCfg.maxUnseenFlips = 1;              // the default is 0 (stop at once); this test needs the one flip
+        s.step();                                  // one loop with the button up
+        s.held = true;
+        s.run(60, DONE, FAULT);
+        assertEquals("ended in " + s.controller.state() + " " + s.last.message, DONE, s.controller.state());
+        assertEquals(0, s.shotsAtDownCell);
+        assertEquals(4, s.shotsIntoUpCell);
+        assertEquals(Side.REAR, s.tracker.upSide());
+    }
+
+    /**
+     * Situation: the camera is healthy but never sees a tag (dropoutRate 1.0), from either side of the HIVE.
+     * Expected: FAULT with reason HIVE_NOT_VISIBLE and no ball fired (G417): with the default MAX_UNSEEN_FLIPS = 0 it stops at once.
+     */
+    @Test
+    public void ifNeitherSideShowsTags_theSequenceStopsInsteadOfFiringBlind() {
+        ShootWorld s = new ShootWorld(Alliance.RED, c1Start(), false);
+        s.dropoutRate = 1.0;                       // healthy camera, never sees a tag
+        s.step();                                  // one loop with the button up
+        s.held = true;
+        s.run(60, DONE, FAULT);
+        assertEquals(FAULT, s.controller.state());
+        assertEquals(AutoShootController.Fault.HIVE_NOT_VISIBLE, s.controller.fault());
+        assertEquals(0, s.shotsFired);
+    }
+
+    /**
+     * Situation: TeleOp (default settings), camera healthy but blind; the button is held.
+     * Expected: while it waits the status line says "camera sees no tags"; the final fault text says it too.
+     */
+    @Test
+    public void aBlindCameraIsNamedOnTheStatusLineAndInTheFaultText() {
+        ShootWorld s = new ShootWorld(Alliance.RED, c1Start(), false);
+        s.dropoutRate = 1.0;
+        s.step();
+        s.held = true;
+        boolean sawTheNote = false;
+        while (s.t < 60 && s.controller.state() != FAULT && s.controller.state() != DONE) {
+            s.step();
+            sawTheNote |= s.last.message.contains("camera sees no tags");
+        }
+        assertTrue("the waiting line names the blind camera", sawTheNote);
+        assertEquals(FAULT, s.controller.state());
+        assertTrue(s.last.message, s.last.message.contains("HIVE_NOT_VISIBLE") && s.last.message.contains("camera sees no tags"));
+    }
+
+    /**
+     * Situation: AUTO first volley (trustStartBeliefIfBlind on), camera healthy but blind, the match-start belief is right.
+     * Expected: it waits HIVE_UNSEEN_FLIP_SEC, does NOT flip its belief, then shoots all 4 into the UP cell like the no-camera case.
+     */
+    @Test
+    public void aBlindCameraOnTheFirstAutoVolleyWaitsThenShootsTheStartCellWithoutFlipping() {
+        ShootWorld s = new ShootWorld(Alliance.RED, c1Start(), false);
+        s.ctrlCfg.trustStartBeliefIfBlind = true;
+        s.ctrlCfg.maxUnseenFlips = 0;
+        s.dropoutRate = 1.0;
+        s.step();
+        s.held = true;
+        s.run(40, DONE, FAULT);
+        assertEquals(s.last.message, DONE, s.controller.state());
+        assertEquals(4, s.shotsIntoUpCell);
+        assertEquals(0, s.shotsAtDownCell);
+        assertEquals("the belief was never flipped", 0, s.tracker.changeCount());
+        assertEquals(Side.AUDIENCE, s.tracker.upSide());
+        assertTrue("it waited for the tags first: first feed at " + s.firstFeedAt, s.firstFeedAt >= AutoAimSettings.AutoShoot.HIVE_UNSEEN_FLIP_SEC);
+    }
+
+    /**
+     * Situation: same, but the belief was already changed once (not the match-start belief) and the camera is blind.
+     * Expected: no shot (the trust only covers the match-start belief): FAULT HIVE_NOT_VISIBLE, nothing fired.
+     */
+    @Test
+    public void theBlindTrustDoesNotApplyOnceTheBeliefHasChanged() {
+        ShootWorld s = new ShootWorld(Alliance.RED, c1Start(), false);
+        s.ctrlCfg.trustStartBeliefIfBlind = true;
+        s.ctrlCfg.maxUnseenFlips = 0;
+        s.dropoutRate = 1.0;
+        s.tracker.flipBecauseUnseen();             // belief is REAR now, changeCount 1
+        s.trueUp = Side.REAR;
+        s.step();
+        s.held = true;
+        s.run(40, DONE, FAULT);
+        assertEquals(FAULT, s.controller.state());
+        assertEquals(AutoShootController.Fault.HIVE_NOT_VISIBLE, s.controller.fault());
+        assertEquals(0, s.shotsFired);
+    }
+
+    /**
+     * Situation: camera blind, maxUnseenFlips 0 and the blind trust off (TeleOp or a later volley).
+     * Expected: FAULT HIVE_NOT_VISIBLE after the unseen wait, no flip of the belief, nothing fired.
+     */
+    @Test
+    public void withZeroFlipsAllowedABlindCameraFaultsAtOnceAndNeverFlipsTheBelief() {
+        ShootWorld s = new ShootWorld(Alliance.RED, c1Start(), false);
+        s.ctrlCfg.maxUnseenFlips = 0;
+        s.dropoutRate = 1.0;
+        s.step();
+        s.held = true;
+        s.run(40, DONE, FAULT);
+        assertEquals(FAULT, s.controller.state());
+        assertEquals(AutoShootController.Fault.HIVE_NOT_VISIBLE, s.controller.fault());
+        assertEquals(0, s.tracker.changeCount());
+        assertEquals(0, s.shotsFired);
+    }
+
+    /**
+     * Situation: no camera at all; the robot's belief (match-start state) is right.
+     * Expected: DONE with 4 good shots, going on its belief and the driver's toggle button.
+     */
+    @Test
+    public void withNoCameraAtAllItShootsFromItsBeliefAndTheDriversWord() {
+        ShootWorld s = redAtC1();
+        s.cameraAlive = false;
+        s.held = true;
+        s.run(30, DONE, FAULT);
+        assertEquals(DONE, s.controller.state());
+        assertEquals(4, s.shotsIntoUpCell);
+    }
+
+    /**
+     * Situation: the camera sees the UP cell, the robot reaches FEED, then the camera stops delivering images (a stalled link).
+     * Expected: the feeder stops and stays off, no ball fires once paused (G417): it cannot tell whether the HIVE is tipping.
+     */
+    @Test
+    public void ifTheCameraStopsAfterItSawTheUpCellTheFeederPausesInsteadOfFiringBlind() {
+        ShootWorld s = redAtC1();
+        s.held = true;
+        s.run(30, AutoShootController.State.FEED, FAULT);
+        assertEquals("reached FEED: " + s.last.message, AutoShootController.State.FEED, s.controller.state());
+
+        double diedAt = s.t;
+        s.cameraDeadFrom = diedAt;                 // from this tick on no image arrives
+        s.run(0.6);                                // the pause threshold is 0.15 s; allow a ball already moving
+        int firedWhenPaused = s.shotsFired;
+        assertEquals(AutoShootController.Refusal.TAGS_LOST, s.last.refusal);
+        while (s.t < diedAt + 6.0 && s.controller.state() != FAULT && s.controller.state() != DONE) {
+            s.step();
+            assertFalse("the feeder must stay off while the camera is dead (t=" + s.t + ")", s.last.feederOn);
+        }
+        assertEquals("no ball may be fired while the camera is dead", firedWhenPaused, s.shotsFired);
+        assertEquals(0, s.shotsAtDownCell);
+    }
+
+    /**
+     * Situation: the button is held 1 s (sequence under way), then released.
+     * Expected: next loop IDLE, drive mode MANUAL, feeder off, flywheel target 0.
+     */
+    @Test
+    public void releasingTheButtonStopsEverythingInTheSameLoop() {
+        ShootWorld s = redAtC1();
+        s.held = true;
+        s.run(1.0);
+        assertTrue(s.controller.state() != AutoShootController.State.IDLE);
+        s.held = false;
+        s.step();
+        assertEquals(AutoShootController.State.IDLE, s.last.state);
+        assertEquals(AutoShootController.DriveMode.MANUAL, s.last.driveMode);
+        assertFalse(s.last.feederOn);
+        // Exactly 0: assumes the idle flywheel speed FLYWHEEL_IDLE_TPS is 0 ("stop completely").
+        assertEquals(0.0, s.last.flywheelTargetTps, 0.0);
+    }
+
+    /**
+     * Situation: hold until FEED, run 1.2 s more (partway through the volley), then release.
+     * Expected: next loop the feeder is off and the state is IDLE.
+     */
+    @Test
+    public void releasingDuringTheFeedStopsTheFeederImmediately() {
+        ShootWorld s = redAtC1();
+        s.held = true;
+        s.run(25, AutoShootController.State.FEED);
+        // Feed for 1.2 s: partway through the volley.
+        s.run(1.2);
+        s.held = false;
+        s.step();
+        assertFalse(s.last.feederOn);
+        assertEquals(AutoShootController.State.IDLE, s.last.state);
+    }
+
+    /**
+     * Situation: the robot drives itself; after 0.3 s the driver pushes the translation stick hard (0.9).
+     * Expected: within 0.5 s FAULT with reason DRIVER_OVERRIDE; next loop MANUAL drive and feeder off.
+     */
+    @Test
+    public void aHardStickPushCancelsTheAutomaticDrive() {
+        ShootWorld s = redAtC1();
+        s.held = true;
+        s.run(0.3);
+        // 0.9 is above DRIVER_OVERRIDE_STICK and must be held for DRIVER_OVERRIDE_SEC; 0.5 s is plenty.
+        s.stick = 0.9;
+        s.run(0.5, FAULT);
+        assertEquals(FAULT, s.controller.state());
+        assertEquals(AutoShootController.Fault.DRIVER_OVERRIDE, s.controller.fault());
+        s.step();
+        assertEquals(AutoShootController.DriveMode.MANUAL, s.last.driveMode);
+        assertFalse(s.last.feederOn);
+    }
+
+    /**
+     * Situation: the flywheel only reaches half the commanded speed (flyMaxFrac 0.5), like a weak battery.
+     * Expected: FAULT with reason SPINUP_TIMEOUT, feeder never on, no ball fired.
+     */
+    @Test
+    public void aFlywheelThatNeverReachesSpeedFaultsWithoutFeeding() {
+        ShootWorld s = redAtC1();
+        s.flyMaxFrac = 0.5;
+        s.held = true;
+        s.run(30, DONE, FAULT);
+        assertEquals(FAULT, s.controller.state());
+        assertEquals(AutoShootController.Fault.SPINUP_TIMEOUT, s.controller.fault());
+        assertTrue(Double.isNaN(s.firstFeedAt));
+        assertEquals(0, s.shotsFired);
+        // The final line names the gate refusal that kept the feeder off: here the flywheel.
+        assertEquals("Stopped: SPINUP_TIMEOUT (gate: FLYWHEEL_NOT_AT_SPEED)", s.last.message);
+    }
+
+    /**
+     * Situation: the shot gate never opens because the heading limit is impossible (negative), the flywheel is fine.
+     * Expected: FAULT SPINUP_TIMEOUT, and the final line says the real reason: (gate: HEADING_ERROR), not the flywheel.
+     */
+    @Test
+    public void aSpinupTimeoutNamesTheRefusalThatKeptTheFeederOff() {
+        ShootWorld s = redAtC1();
+        s.ctrlCfg.shotHeadingTolDeg = -1.0;
+        s.held = true;
+        s.run(30, DONE, FAULT);
+        assertEquals(FAULT, s.controller.state());
+        assertEquals(AutoShootController.Fault.SPINUP_TIMEOUT, s.controller.fault());
+        assertEquals(0, s.shotsFired);
+        assertEquals("Stopped: SPINUP_TIMEOUT (gate: HEADING_ERROR)", s.last.message);
+        assertEquals("SPINUP_TIMEOUT (gate: HEADING_ERROR)", s.controller.faultText());
+    }
+
+    /**
+     * Situation: only 2 balls in the hopper (a volley can hold 4).
+     * Expected: DONE with exactly 2 shots: with no new flywheel dip for a while, the robot decides the hopper is empty.
+     */
+    @Test
+    public void anEmptyHopperEndsTheVolleyWithTheShotsThatWereFired() {
+        ShootWorld s = redAtC1();
+        s.balls = 2;
+        s.held = true;
+        s.run(30, DONE, FAULT);
+        assertEquals(DONE, s.controller.state());
+        assertEquals(2, s.controller.shotsFired());
+    }
+
+    /**
+     * Situation: odometry has no trustworthy pose (poseTrusted false), button held.
+     * Expected: within 0.5 s FAULT with reason NO_POSE and the robot has not moved.
+     */
+    @Test
+    public void withoutATrustedPoseNothingMoves() {
+        ShootWorld s = redAtC1();
+        s.poseTrusted = false;
+        s.held = true;
+        s.run(0.5, FAULT);
+        assertEquals(FAULT, s.controller.state());
+        assertEquals(AutoShootController.Fault.NO_POSE, s.controller.fault());
+        // The robot never moved: x is still the start x.
+        assertEquals(58.0, s.x, 1e-9);
+    }
+
+    /**
+     * Situation: a volley ends in DONE with the button still held; later it is released, the hopper refilled and the button pressed again.
+     * Expected: no restart while held; the new press fires 4 more (8 in total) into the UP cell. One press = at most 4 POLLEN (G407).
+     */
+    @Test
+    public void aFinishedVolleyDoesNotRestartUntilTheButtonIsReleasedAndPressedAgain() {
+        ShootWorld s = redAtC1();
+        s.held = true;
+        s.run(25, DONE, FAULT);
+        assertEquals(DONE, s.controller.state());
+        int shots = s.shotsFired;
+        // Keep holding for 2 more seconds: nothing may restart.
+        s.run(2.0);
+        assertEquals(DONE, s.controller.state());
+        assertEquals(shots, s.shotsFired);
+        s.held = false;
+        s.step();
+        assertEquals(AutoShootController.State.IDLE, s.controller.state());
+        s.balls = 4;
+        s.held = true;
+        s.run(25, DONE, FAULT);
+        assertEquals(DONE, s.controller.state());
+        assertEquals(8, s.shotsFired);
+        assertEquals(8, s.shotsIntoUpCell);
+    }
+
+    /**
+     * Situation: the shoot button is already held when the OpMode starts; later it is released and pressed again.
+     * Expected: for the first second IDLE and the robot stays put (x stays 58); after the new press: DONE with 4 good shots.
+     */
+    @Test
+    public void aButtonAlreadyHeldWhenTheOpModeStartsDoesNotAutoStartUntilReleasedAndPressedAgain() {
+        ShootWorld s = new ShootWorld(Alliance.RED, c1Start(), false);
+        s.held = true;                              // the driver was holding it through INIT
+        s.run(1.0);
+        assertEquals(AutoShootController.State.IDLE, s.controller.state());
+        // The robot has not moved.
+        assertEquals(58.0, s.x, 1e-9);
+        s.held = false;
+        s.run(0.1);
+        s.held = true;
+        s.run(25, DONE, FAULT);
+        assertEquals(DONE, s.controller.state());
+        assertEquals(4, s.shotsIntoUpCell);
+    }
+
+    /**
+     * Situation: imperfect camera: 0.4 in of random noise on every tag position, 1 frame in 5 with no tags.
+     * Expected: DONE with 4 good shots, none badly aimed.
+     */
+    @Test
+    public void visionNoiseAndFrameDropoutsDoNotBreakTheVolley() {
+        ShootWorld s = redAtC1();
+        s.visionNoiseIn = 0.4;
+        s.dropoutRate = 0.2;
+        s.held = true;
+        s.run(40, DONE, FAULT);
+        assertEquals("ended in " + s.controller.state() + " " + s.last.message, DONE, s.controller.state());
+        assertEquals(4, s.shotsIntoUpCell);
+        assertEquals(0, s.badShots);
+    }
+
+    /**
+     * Situation: the robot is at the scoring pose, about to feed.
+     * Expected: the commanded flywheel target is within 25 tps of the shot table's speed for the true range to the aim point.
+     */
+    @Test
+    public void theFlywheelTargetComesFromTheShotTableForTheActualRange() {
+        ShootWorld s = redAtC1();
+        s.held = true;
+        s.run(25, AutoShootController.State.FEED);
+        CellSpec cell = s.field.cell(Alliance.RED, Side.AUDIENCE);
+        double range = ShotGeometry.rangeTo(s.pose(), s.plannerCfg.launchForwardIn, s.plannerCfg.launchLeftIn,
+                cell.originX, cell.originY);
+        // 25 tps is loose: the controller uses the camera's range, this test the true pose (about 3 to 4 in of range, 6 to 8 tps per inch).
+        assertEquals(s.table.velocityAt(range), s.last.flywheelTargetTps, 25.0);
+    }
+
+    /**
+     * Runs the first volley (4 balls, the 3rd tips the HIVE) with a 0.5 s ball flight and a cell swing of {@code swingSec} seconds.
+     * Ends at DONE, or when the controller has seen the tip and leaves FEED to plan the drive to the OTHER cell.
+     */
+    private static ShootWorld volleyWithAFlightAndASwing(double swingSec) {
+        ShootWorld s = redAtC1();
+        s.tipAfterHits = 3;
+        s.flightSec = BioBuzzConstants.Auto.BALL_FLIGHT_SEC;
+        s.swingSec = swingSec;
+        s.feedSecPerBall = 0.7;
+        s.held = true;
+        boolean fed = false;
+        while (s.t < 30.0) {
+            s.step();
+            AutoShootController.State state = s.controller.state();
+            fed |= state == AutoShootController.State.FEED;
+            if (state == DONE || state == FAULT || (fed && (state == AutoShootController.State.PLAN || state == AutoShootController.State.APPROACH))) {
+                break;
+            }
+        }
+        return s;
+    }
+
+    /**
+     * Situation: first volley (4 balls, 3rd tips the HIVE) at a slow cell (reached in 0.5 s, swings 1.2 s) and a fast cell (swings 0.2 s).
+     * Expected: slow: 4th ball goes into the swinging cell (4 fired, hopper empty); fast: feeder stops before the 4th (3 fired, 1 kept).
+     */
+    @Test
+    public void theSpareBallIsLaunchedIntoTheSwingingCellUnlessTheHiveSwingsFast() {
+        ShootWorld slow = volleyWithAFlightAndASwing(1.2);
+        assertEquals("ended in " + slow.controller.state() + " " + (slow.last == null ? "" : slow.last.message), DONE, slow.controller.state());
+        assertEquals("the 3 balls that tip it landed in the UP cell", 3, slow.shotsIntoUpCell);
+        assertEquals("the 4th went into the cell while it was swinging down", 1, slow.shotsIntoSwingingCell);
+        assertEquals(4, slow.shotsFired);
+        assertEquals("the hopper is empty: the spare is spent", 0, slow.balls);
+        assertEquals("no ball at a cell that was already down", 0, slow.shotsAtDownCell);
+
+        ShootWorld fast = volleyWithAFlightAndASwing(0.2);
+        assertEquals(3, fast.shotsIntoUpCell);
+        assertEquals("the feeder stopped before the 4th ball", 0, fast.shotsIntoSwingingCell);
+        assertEquals(3, fast.shotsFired);
+        assertEquals("the spare is kept", 1, fast.balls);
+        assertEquals(0, fast.shotsAtDownCell);
+    }
+
+    /**
+     * Situation: same volley, but the ball lands the instant it leaves, the HIVE flips at once and each ball feeds in 0.45 s.
+     * Expected: DONE, no ball into a swinging cell, at most one toward the just-tipped cell.
+     */
+    @Test
+    public void withoutAFlightOrASwingTheTipIsInstantAsBefore() {
+        ShootWorld s = redAtC1();
+        s.tipAfterHits = 3;
+        s.held = true;
+        s.run(30, DONE, FAULT);
+        assertEquals(DONE, s.controller.state());
+        assertEquals(0, s.shotsIntoSwingingCell);
+        assertTrue("at most one ball toward the cell that just tipped, got " + s.shotsAtDownCell, s.shotsAtDownCell <= 1);
+    }
+}
