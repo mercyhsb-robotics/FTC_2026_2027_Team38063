@@ -38,7 +38,10 @@ import org.firstinspires.ftc.teamcode.logic.routes.SelfTipRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
 import org.firstinspires.ftc.teamcode.logic.routes.StepKind;
 import org.firstinspires.ftc.teamcode.logic.routes.WiggleTestRobot;
+import org.firstinspires.ftc.teamcode.logic.routes.TestRoutes;
+import org.firstinspires.ftc.teamcode.logic.shooting.ScoringPlanner;
 import org.firstinspires.ftc.teamcode.logic.shooting.ShotGeometry;
+import org.firstinspires.ftc.teamcode.logic.shooting.ShotTable;
 
 /**
  * Drives every route the checker accepts, for both alliances, with the real {@link RouteExecutor} on a simulated robot.
@@ -130,6 +133,81 @@ public class RouteExecutorSimTest {
             assertTrue(name(r) + ": ends within 5 in of the planned end " + planned + ", at " + w.pose(), w.pose().distanceTo(planned) < 5.0);
             assertTrue(name(r) + ": fired " + w.shotsFired + ", the plan fires " + a.pollenShot(), w.shotsFired <= a.pollenShot());
             assertTrue(name(r) + ": the volleys it planned happened", a.pollenShot() == 0 || w.shotsFired >= 3);
+        }
+    }
+
+    /**
+     * Situation: every runnable route whose SHOOT steps all name a pose inside the planner's range band, both alliances, partner tip on time.
+     * Expected: every ball leaves within 1.5 in of one of those poses, turned at most 15 deg: the planner never moves the robot.
+     */
+    @Test
+    public void aShootStepWithAPoseFiresFromThatPoseNotFromAPlannerSpot() {
+        int checked = 0;
+        for (AutoRoute r : runnableRoutes()) {
+            List<Pose2> poses = new ArrayList<Pose2>();
+            boolean allNamed = true;
+            for (RouteAnalysis.StepInfo info : r.analyze().steps()) {
+                if (info.step instanceof Step.Shoot) {
+                    Pose2 p = ((Step.Shoot) info.step).poseOrNull();
+                    // A pose outside the band is left to the planner (see the test_second_tip test below).
+                    allNamed &= p != null && inPlannerBand(r, p, info.targetSide);
+                    poses.add(p);
+                }
+            }
+            if (poses.isEmpty() || !allNamed) {
+                continue;
+            }
+            RouteWorld w = worldFor(r);
+            w.partnerTipAt = r.firstTip() == FirstTip.PARTNER ? r.partnerTipSec() : Double.POSITIVE_INFINITY;
+            int seen = 0;
+            while (w.t < LIMIT + 1.0 && !w.executor.finished()) {
+                w.tick();
+                if (w.shotTimes.size() > seen) {
+                    seen = w.shotTimes.size();
+                    Pose2 at = w.pose();
+                    boolean near = false;
+                    for (Pose2 p : poses) {
+                        near |= at.distanceTo(p) <= AutoAimSettings.AutoShoot.ALIGN_POS_TOL_IN
+                                && Math.toDegrees(Angles.distance(at.heading, p.heading)) <= BioBuzzConstants.CameraServo.LEASH_TURN_DEG;
+                    }
+                    assertTrue(name(r) + ": shot " + seen + " left from " + at + ", not from a route pose " + poses, near);
+                    checked++;
+                }
+            }
+        }
+        assertTrue("some shots were checked: " + checked, checked > 50);
+    }
+
+    /** True if the shooting sequence keeps this route pose: its range (aimed if the turn is safe) is inside the planner's band. */
+    private static boolean inPlannerBand(AutoRoute r, Pose2 p, Side target) {
+        RouteWorld w = worldFor(r);
+        ScoringPlanner planner = new ScoringPlanner(w.field, ScoringPlanner.Config.fromConstants(ShotTable.fromConstants()));
+        return planner.inBand(planner.standAt(p, w.field.cell(r.alliance(), target), p).rangeIn);
+    }
+
+    /**
+     * Situation: test_second_tip, both alliances, partner tip on time. Its shooting pose is 30.1 in from the aim point, under the 31.5 in band.
+     * Expected: 8 shots, each from a range inside the band (not 0.1 in above the shot table's end, where a small camera error refuses them).
+     */
+    @Test
+    public void theSecondTipTestFiresFromInsideTheRangeBand() {
+        for (Alliance a : Alliance.values()) {
+            AutoRoute r = RouteCatalog.byId(TestRoutes.SECOND_TIP).forAlliance(a);
+            RouteWorld w = worldFor(r);
+            ScoringPlanner planner = new ScoringPlanner(w.field, ScoringPlanner.Config.fromConstants(ShotTable.fromConstants()));
+            w.partnerTipAt = r.partnerTipSec();
+            int seen = 0;
+            while (w.t < LIMIT + 1.0 && !w.executor.finished()) {
+                w.tick();
+                if (w.shotTimes.size() > seen) {
+                    seen = w.shotTimes.size();
+                    CellSpec cell = w.field.cell(a, w.shotSides.get(seen - 1));
+                    double range = ShotGeometry.rangeTo(w.pose(), BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN,
+                            BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN, cell.originX, cell.originY);
+                    assertTrue(name(r) + ": shot " + seen + " from " + range + " in", planner.inBand(range));
+                }
+            }
+            assertEquals(name(r) + ": both volleys fired", 8, seen);
         }
     }
 

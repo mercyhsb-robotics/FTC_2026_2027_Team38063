@@ -21,6 +21,8 @@ import org.firstinspires.ftc.teamcode.logic.geometry.RobotShape;
  * It must fit the field, clear the HIVE and FLOWERS, and be drivable. Cheapest (inches driven) wins, else {@link Status#NO_FEASIBLE_POSE}.
  */
 public final class ScoringPlanner {
+    /** Passes of the aim in {@link #standAt}: each one cuts the aim error about 5 times (the ball exit moves as the robot turns). */
+    private static final int AIM_PASSES = 10;
 
     /**
      * Planner settings that are not field geometry; public so tests can change them. Lengths are inches, angles degrees
@@ -308,6 +310,35 @@ public final class ScoringPlanner {
                     new ArrayList<double[]>(), 0.0, 0.0);
         }
         return best;
+    }
+
+    /**
+     * AUTO: the answer for a route's own shooting pose (the route checked it). Same spot; the back turned onto the aim point if HOLD
+     * can turn it there without a wall clip, else the route's heading. Never NO_FEASIBLE_POSE.
+     *
+     * @param robot where the robot is now
+     * @param cell  the UP cell to shoot into
+     * @param stand the route's shooting pose
+     */
+    public Solution standAt(Pose2 robot, CellSpec cell, Pose2 stand) {
+        Pose2 aimed = stand;
+        // The ball exit moves a little as the robot turns, so aim a few times.
+        for (int i = 0; i < AIM_PASSES; i++) {
+            double h = ShotGeometry.aimHeading(aimed, cfg.launchForwardIn, cfg.launchLeftIn, cell.originX, cell.originY);
+            aimed = new Pose2(stand.x, stand.y, h);
+        }
+        Pose2 pose = holdIsSafe(stand, aimed) ? aimed : stand;
+        double rangeIn = ShotGeometry.rangeTo(pose, cfg.launchForwardIn, cfg.launchLeftIn, cell.originX, cell.originY);
+        double azimuthDeg = Math.toDegrees(ShotGeometry.azimuthOffAxis(pose, cfg.launchForwardIn, cfg.launchLeftIn, cell));
+        double travelIn = Math.hypot(pose.x - robot.x, pose.y - robot.y);
+        List<double[]> waypoints = new ArrayList<double[]>();
+        waypoints.add(new double[]{pose.x, pose.y});
+        return new Solution(Status.OK, cell, pose, rangeIn, azimuthDeg, travelIn, travelIn, waypoints, 0.0, 0.0);
+    }
+
+    /** True if this range (in) is inside the planner's band: the shot table less RANGE_MARGIN_IN at each end. */
+    public boolean inBand(double rangeIn) {
+        return rangeIn >= cfg.rangeMinIn - 1e-6 && rangeIn <= cfg.rangeMaxIn + 1e-6;
     }
 
     /** Keeps the cheaper of the two; a candidate must win by more than 1e-9 to replace the best. */

@@ -173,13 +173,13 @@
 </g>
 <g id="route" data-ink="#c62828" data-alliance="RED" data-route="self_leave_park">
 <g class="drive-leg" data-step="2" data-mode="CONSTANT">
-<title>step 2: DRIVE along the wall constant to 30.0, 14.8 (t = 0.0 to 1.4 s) - Slides sideways along the audience wall with the front still toward it, 5 in off the wall, until it is beside the left corridor.</title>
+<title>step 2: DRIVE along the wall constant to 30.0, 14.8 (t = 0.0 to 1.4 s) - Slides sideways along the audience wall with the front still toward it, 5.7 in off the wall, until it is beside the left corridor.</title>
 <path class="leg" d="M 391.35 672.16 L 262.9 646.12" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <polygon class="arrowhead" points="327.12,659.14 337.92,656.23 335.93,666.03" fill="#c62828"/>
 <polygon class="arrowhead" points="262.9,646.12 273.69,643.21 271.71,653.01" fill="#c62828"/>
 </g>
 <g class="drive-leg" data-step="3" data-mode="REVERSE_TANGENT">
-<title>step 3: DRIVE corridor reverse tangent to 30.0, 84.0 (t = 1.4 to 3.7 s) - Backwards (the shooter end first) up the left corridor, the robot&apos;s right edge 4.0 in clear of the HIVE keep-out and of the spill zone of the cell that tipped.</title>
+<title>step 3: DRIVE corridor reverse tangent to 30.0, 84.0 (t = 1.4 to 3.7 s) - Backwards (the shooter end first) up the left corridor, the robot&apos;s left edge 4.0 in clear of the HIVE keep-out and of the spill zone of the cell that tipped.</title>
 <path class="leg" d="M 262.9 646.12 L 262.9 327.8" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <polygon class="arrowhead" points="262.9,486.96 267.9,496.96 257.9,496.96" fill="#c62828"/>
 <polygon class="arrowhead" points="262.9,327.8 267.9,337.8 257.9,337.8" fill="#c62828"/>
@@ -226,12 +226,12 @@
 <text x="391.35" y="675.96" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">1</text>
 </g>
 <g class="badge" data-step="2" data-kind="DRIVE">
-<title>step 2: DRIVE along the wall constant to 30.0, 14.8 (t = 0.0 to 1.4 s) - Slides sideways along the audience wall with the front still toward it, 5 in off the wall, until it is beside the left corridor.</title>
+<title>step 2: DRIVE along the wall constant to 30.0, 14.8 (t = 0.0 to 1.4 s) - Slides sideways along the audience wall with the front still toward it, 5.7 in off the wall, until it is beside the left corridor.</title>
 <circle cx="327.12" cy="659.14" r="8.5" fill="#ffffff" stroke="#c62828" stroke-width="2.5"/>
 <text x="327.12" y="662.94" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">2</text>
 </g>
 <g class="badge" data-step="3" data-kind="DRIVE">
-<title>step 3: DRIVE corridor reverse tangent to 30.0, 84.0 (t = 1.4 to 3.7 s) - Backwards (the shooter end first) up the left corridor, the robot&apos;s right edge 4.0 in clear of the HIVE keep-out and of the spill zone of the cell that tipped.</title>
+<title>step 3: DRIVE corridor reverse tangent to 30.0, 84.0 (t = 1.4 to 3.7 s) - Backwards (the shooter end first) up the left corridor, the robot&apos;s left edge 4.0 in clear of the HIVE keep-out and of the spill zone of the cell that tipped.</title>
 <circle cx="262.9" cy="486.96" r="8.5" fill="#ffffff" stroke="#c62828" stroke-width="2.5"/>
 <text x="262.9" y="490.76" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">3</text>
 </g>

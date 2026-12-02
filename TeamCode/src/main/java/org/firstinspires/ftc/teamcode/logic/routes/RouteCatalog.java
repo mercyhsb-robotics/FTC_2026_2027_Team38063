@@ -5,6 +5,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
+import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
+import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.FieldGeometry;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
@@ -148,7 +150,9 @@ public final class RouteCatalog {
                     .note("Front edge ON the audience wall (the center of rotation is " + FRONT_ON_WALL_IN + " in out). Place the robot with the "
                             + "wheel tips touching the wall and the middle of the robot over tile C1.")
                 .shootUp(4)
-                    .note("AUTO pose: the solver stands about 34 in in front of the cell; the diagram shows the nominal pose. "
+                    .note("AUTO pose: the solver picks the spot nearest to where the robot stands, so from this start it fires from (almost) the start, "
+                            + "about 39 in from the cell; the diagram shows the nominal pose (" + String.format(Locale.ROOT, "%.0f", AutoPlanning.Checker.SHOOT_STANDOFF_NOMINAL_IN)
+                            + " in). "
                             + "With the 3 staged NECTAR, " + FOUR_TIP + ": one volley is the first tip, and the 4th "
                             + "pre-load is what makes it reliable (the camera cannot stop the feeder before the 4th is launched, so it "
                             + "is probably spent).")
@@ -183,7 +187,9 @@ public final class RouteCatalog {
                     .note("Front edge ON the audience wall (the center of rotation is " + FRONT_ON_WALL_IN + " in out). Place the robot with the "
                             + "wheel tips touching the wall and the middle of the robot over tile B1.")
                 .shootUp(4)
-                    .note("AUTO pose: the solver moves from B1 to the standoff pose in front of the UP cell. The 3 staged "
+                    .note("AUTO pose: the solver drives from B1 to the nearest spot it allows, up to " + String.format(Locale.ROOT, "%.0f",
+                            AutoAimSettings.AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG) + " degrees off the cell's center line (from B1 about 25); the diagram shows the "
+                            + "nominal pose in front of the cell. The 3 staged "
                             + "NECTAR plus 4 POLLEN tip the HIVE reliably (3 can be enough, then the 4th is probably spent: the feeder stops only "
                             + "about 0.85 s after the tip); the REAR cell is the UP one from now on.")
                 .driveConstant(9.0, 18.0, -90).label("to GARDEN")

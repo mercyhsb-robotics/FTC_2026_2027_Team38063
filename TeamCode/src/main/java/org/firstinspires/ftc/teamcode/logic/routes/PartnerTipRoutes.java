@@ -115,7 +115,7 @@ public final class PartnerTipRoutes {
     private static final double SIDE_ON_WALL_X = BioBuzzConstants.Robot.LEFT_EXTENT_IN;
     /** Y (in) of the long drive east along the rear side: the front edge stays about 4.2 in below the FLOWER plate. */
     static final double ACROSS_Y = 123.0;
-    /** X (in) of the drive up the left corridor: right edge 8 in short of the HIVE keep-out, left edge 17 in off the wall. */
+    /** X (in) of the drive up the left corridor: the side toward the HIVE 8 in short of its keep-out, the wall side 17 in off the wall. */
     private static final double CORRIDOR_X = 26.0;
     /** Y (in) where the drive away from the rear wall ends, before the turn toward the zone. */
     private static final double EXIT_Y = 112.0;

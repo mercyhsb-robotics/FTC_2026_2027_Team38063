@@ -378,4 +378,38 @@ public class ScoringPlannerTest {
         assertEquals(maxY, turned.maxY, EPS);
         assertTrue("a turned robot needs a bigger box", turned.maxX - turned.minX > Math.max(robot.lengthIn(), robot.widthIn()) + 1.0);
     }
+
+    /**
+     * Situation: standAt for a route pose in open floor (35 in out, turned 10 deg off the aim) and for the C1 start (front on the wall).
+     * Expected: the same spot both times; open floor: turned onto the aim point; on the wall: the route's own heading kept.
+     */
+    @Test
+    public void standAtKeepsTheRoutesSpotAndAimsOnlyWhenTheTurnIsSafe() {
+        CellSpec cell = field.cell(Alliance.RED, Side.AUDIENCE);
+        Pose2 open = Pose2.ofDegrees(cell.originX + 3.0, cell.originY - 35.0, -80.0);
+        ScoringPlanner.Solution s = planner.standAt(c1Start(), cell, open);
+        assertTrue(s.ok());
+        assertEquals(0.0, Math.hypot(s.pose.x - open.x, s.pose.y - open.y), EPS);
+        assertEquals("aimed", 0.0, ShotGeometry.aimError(s.pose, cfg.launchForwardIn, cfg.launchLeftIn, cell.originX, cell.originY), 1e-6);
+        assertEquals(ShotGeometry.rangeTo(s.pose, cfg.launchForwardIn, cfg.launchLeftIn, cell.originX, cell.originY), s.rangeIn, EPS);
+        assertEquals(1, s.waypoints.size());
+
+        Pose2 wall = c1Start();
+        ScoringPlanner.Solution w = planner.standAt(wall, cell, wall);
+        assertTrue(w.ok());
+        assertEquals(0.0, Math.hypot(w.pose.x - wall.x, w.pose.y - wall.y), EPS);
+        boolean aimed = Math.abs(ShotGeometry.aimError(w.pose, cfg.launchForwardIn, cfg.launchLeftIn, cell.originX, cell.originY)) < 1e-6;
+        assertTrue("aimed only if the turn is safe", aimed ? planner.holdIsSafe(wall, w.pose) : w.pose.heading == wall.heading);
+    }
+
+    /** Situation: ranges at, just inside and just outside both ends of the band. Expected: inBand is true only inside. */
+    @Test
+    public void inBandIsTheShotTableLessTheMarginAtEachEnd() {
+        assertTrue(planner.inBand(cfg.rangeMinIn));
+        assertTrue(planner.inBand(cfg.rangeMaxIn));
+        assertTrue(planner.inBand(0.5 * (cfg.rangeMinIn + cfg.rangeMaxIn)));
+        assertFalse(planner.inBand(cfg.rangeMinIn - 0.01));
+        assertFalse(planner.inBand(cfg.rangeMaxIn + 0.01));
+        assertFalse("the table's own end is outside the band", planner.inBand(table.minRange() + 0.14));
+    }
 }

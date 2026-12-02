@@ -317,8 +317,8 @@ public final class BioBuzzConstants {
         /** TUNE: a wiggle turn is done within this error (deg), or gives up after this time (s). */
         public static double FLOWER_WIGGLE_HEADING_TOLERANCE_DEG = 2.0;
         public static double FLOWER_WIGGLE_TURN_TIMEOUT_SEC = 1.5;
-        /** TUNE: a wiggle slide (ball outboard) is done within this distance (in); same give-up time as a turn. */
-        public static double FLOWER_WIGGLE_POSITION_TOLERANCE_IN = 0.3;
+        /** TUNE: a wiggle slide (ball outboard) is done within this distance (in); same give-up time. Pedro holds to about 0.4 in. */
+        public static double FLOWER_WIGGLE_POSITION_TOLERANCE_IN = 0.75;
         /** ADD: straight, slow final approach to the wiggle start (in). */
         public static double FLOWER_APPROACH_LENGTH_IN = 6.0;
         /** ADD: share of cruise speed for the final approach and the retreat (0-1). */

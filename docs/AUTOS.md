@@ -146,7 +146,8 @@ For the route and alliance you chose, the screen shows:
 
 **Aim and the camera.**
 
-* At a volley the robot first stands on the route's planned shooting pose. While the camera sees the UP cell, it turns the robot onto the cell. It only turns; it never drives.
+* At a volley the robot first stands on the route's planned shooting pose (a SHOOT step with no pose: the spot the planner picks, up to `AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG` off the cell's line).
+  While the camera sees the UP cell, it turns the robot onto the cell. It only turns; it never drives.
   If it would turn more than 15 degrees (`CameraServo.LEASH_TURN_DEG`) or the robot ends up more than 6 in from the planned pose (`CameraServo.LEASH_MOVE_IN`), the camera is ignored for that volley.
 * The **first volley** (at the start cell, which is UP) needs no camera proof. If the camera works but sees none of our tags, the robot waits 1 s (`AutoAimSettings.AutoShoot.HIVE_UNSEEN_FLIP_SEC`), then shoots the start cell.
   The screen says `camera sees no tags: start cell assumed up`.
@@ -517,7 +518,7 @@ The gallery shows it, and the checker WARNs if that plan loses a LEAVE or PARK. 
   The small **ringed dot** is the center of rotation. The START footprint has an arrow along its heading. An **amber outline** means an ERROR at that step.
 * **DRIVE legs** are solid lines with arrowheads. **Dotted arrows** are moves a step makes by itself (to a SHOOT, INTAKE or PARK pose).
 * Every step has a **numbered circle**. A red triangle on it is an ERROR, a yellow one a WARN.
-* **INTAKE** is a dashed circle around the target (`INTAKE GARDEN +4`). A FLOWER INTAKE shows where the wiggle starts (the working wheel ringed in green), a faint outline where the push ends, a curved arrow for the wheel's sweep, `wiggle x4`, the approach and a dotted retreat.
+* **INTAKE** is a dashed circle around the target (`INTAKE GARDEN +4`). A FLOWER INTAKE shows where the wiggle starts (the working wheel ringed in green), a faint outline where the push ends, an arrow for the wheel's push (straight for a slide, curved for a turn), `wiggle x4`, the approach and a dotted retreat.
 * **SHOOT** is the robot at the shooting pose with a dashed arrow from the ball exit to the aim point (`SHOOT 4`). A dashed footprint is the solver's nominal pose. `HIVE TIP +20` marks the volley that tips.
 * **WAIT** is a small clock; **WAIT FOR TIP** adds "give up at ...". **PARK** is a bold dashed outline. A route that ends on a DRIVE gets an `END` outline.
 * The line under the title names the route, its start tile and who shoots the first tip.
@@ -560,7 +561,8 @@ The gallery shows it, and the checker WARNs if that plan loses a LEAVE or PARK. 
 * **`partner_rear_shoot_park`** waits for the partner's tip, steps about 2 in toward the rear cell and shoots 4 into it (4 of the 8 the second tip needs), then parks.
   It cannot also make the second tip: 12 s (partner) + 0.5 s (settle) + 5.5 s (a volley) + about 7.3 s (a FLOWER pick-up) + 5.5 s (another volley) = 30.8 s with no driving at all.
   `PartnerTipRoutesTest` writes this out. **`test_second_tip`** does it with a partner that tips by 6 s (a tip as late as 6.4 s still works): it shoots from
-  the spot where its LEFT wheel lines up with the rear FLOWER (30.1 in from the aim point, a range the team scored from), so nothing is driven between the jobs.
+  the spot where its LEFT wheel lines up with the rear FLOWER (30.1 in from the aim point). That is under the 31.5 in band the shooting sequence keeps, so each volley
+  first steps to a spot the planner picks (about 31.5 in out); the FLOWER pick-up starts from the line-up spot.
 * **A start with the front exactly on the wall** cannot turn toward that wall at all: the leading corner would poke through. A route that starts with a reverse-tangent leg
   (which turns a degree or two) should start a few tenths of an inch off the wall (the start check allows 0.75 in), or begin with a SHOOT the solver plans.
 
@@ -570,7 +572,7 @@ All of it is in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/`.
 
 | Folder | What is in it |
 |---|---|
-| `logic/routes/` | The route data (`AutoRoute`, `Step`, `DrivePath`, `FirstTip`, ...), the simulation (`RouteAnalysis`, `TimingModel`, `TipModel`), the checks (`RouteValidator`, `TipRules`, `Sweep`, `LegSweeps`, `PressRules`), the FLOWER wiggle (`FlowerWiggle`, `FlowerPress`, `WheelChoice`, `FlowerWiggleSequence`), the start search (`StartRules`, `StartPoseSearch`, `RouteTemplate`, `StartRobustness`, `StartPlacement`, `StartShortcuts`), `TipCameraPolicy`, `RouteShotGeometry`, and the lists of routes (`SelfTipRoutes`, `PartnerTipRoutes`, gathered by `RouteCatalog`). |
+| `logic/routes/` | The route data (`AutoRoute`, `Step`, `DrivePath`, `FirstTip`, ...), the simulation (`RouteAnalysis`, `TimingModel`, `TipModel`), the checks (`RouteValidator`, `TipRules`, `Sweep`, `LegSweeps`, `PressRules`), the FLOWER wiggle (`FlowerWiggle`, `FlowerPress`, `WheelChoice`, `FlowerWiggleSequence`), the start search (`StartRules`, `StartPoseSearch`, `RouteTemplate`, `StartRobustness`, `StartPlacement`, `StartShortcuts`), `TipCameraPolicy`, `RouteShotGeometry`, and the lists of routes (`SelfTipRoutes`, `PartnerTipRoutes`, `TestRoutes`, gathered by `RouteCatalog`). |
 | `logic/run/` | The runner (`RouteExecutor`), the INIT menu (`RoutePicker`), `RunSettingsCheck` and `DriveCommand`. |
 | `logic/render/` | The pictures: `RouteSvgRenderer`, `RouteGallery`, `RenderRoutesMain`, `SvgWriter`. |
 | `logic/geometry/`, `logic/field/`, `logic/vision/` | The robot shape (`RobotShape`, `Footprint`, `IntakeWheel`), the field (`TileGrid`, `HiveSolid`), and the camera's tip decision (`TipConfirmation`, `TipWait`, `HiveTracker`). |

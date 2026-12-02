@@ -90,6 +90,8 @@ public final class AutoShootController {
         public double wantedRangeIn;
         /** False = the camera only TURNS the robot (aim); the position stays where the route put it. Autonomous uses false. */
         public boolean servoMove = true;
+        /** AUTO: shoot from this route pose (already checked), not a spot the planner picks. Null = the planner picks (TeleOp). */
+        public Pose2 standPose;
         /** With a planned pose (not camera-only): the camera may turn / move the robot at most this far from it (deg, in). */
         public double servoLeashTurnDeg, servoLeashMoveIn;
         /** On an ALIGN time-out the shot is still allowed if the range is this close to the wanted range (in): three dead zones. */
@@ -316,6 +318,8 @@ public final class AutoShootController {
     private Side targetSide;
     private CellSpec cell;
     private ScoringPlanner.Solution solution;
+    // True while the plan is the route's own pose (AUTO), not a spot the planner picked.
+    private boolean onRoutePose;
     // The first servo step has no previous loop to measure: assume one typical loop (seconds).
     private static final double FIRST_SERVO_STEP_SEC = 0.02;
     // Camera-first alignment: the servo, the time of its last step, and the pose to hold when the camera is lost (Pinpoint fills the gap).
@@ -584,7 +588,13 @@ public final class AutoShootController {
             startCameraAlign(in, out);
             return;
         }
-        solution = planner.solve(in.pose, cell);
+        onRoutePose = cfg.standPose != null;
+        solution = onRoutePose ? planner.standAt(in.pose, cell, cfg.standPose) : planner.solve(in.pose, cell);
+        if (onRoutePose && !planner.inBand(solution.rangeIn)) {
+            // The route's spot is too close to an end of the shot table: a small camera range error would refuse every shot.
+            onRoutePose = false;
+            solution = planner.solve(in.pose, cell);
+        }
         if (!solution.ok()) {
             if (cfg.fused && cameraSawCellLately(in)) {
                 // No safe route from here, but the camera sees the cell: let it steer, as in camera-only mode.
@@ -648,14 +658,14 @@ public final class AutoShootController {
 
     /**
      * True if the robot is close enough to the planned pose to start ALIGN (position, heading and speed within the hand-over limits)
-     * and ALIGN's HOLD can turn it there without touching a wall. Uses MEASURED odometry error, not Pedro's "path finished" flag.
+     * and ALIGN's HOLD can turn it there without touching a wall (not checked for a route pose: the route did). MEASURED odometry error.
      */
     private boolean arrivedNear(Inputs in) {
         double dist = in.pose.distanceTo(solution.pose);
         // Angles.distance handles the wrap (179 and -179 degrees are 2 degrees apart).
         double headingErr = Math.toDegrees(Angles.distance(in.pose.heading, solution.pose.heading));
         return dist <= cfg.handoffIn && headingErr <= cfg.handoffDeg && in.speedInS <= cfg.handoffSpeed
-                && planner.holdIsSafe(in.pose, solution.pose);
+                && (onRoutePose || planner.holdIsSafe(in.pose, solution.pose));
     }
 
     /** APPROACH: follow the planned route to the scoring pose; watch for arrival, a timeout or a stall. */

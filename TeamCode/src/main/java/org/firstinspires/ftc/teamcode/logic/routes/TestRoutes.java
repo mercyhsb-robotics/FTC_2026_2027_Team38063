@@ -32,8 +32,8 @@ public final class TestRoutes {
     /** Start of the second-tip test: front edge on the rear wall, left of the rear FLOWER, tile B6 (the same as the B6 partner route). */
     private static final Pose2 B6_START = Pose2.ofDegrees(28.0, PartnerTipRoutes.REAR_WALL_FRONT_ON_Y, 90.0);
     /**
-     * Where the LEFT wheel's pick-up at the rear FLOWER starts its straight approach. The robot also shoots from here: 30.1 in from the
-     * aim point, in the band (30 to 43 in) and a range the team scored from, so no drive is needed between the volleys and the pick-up.
+     * Where the LEFT wheel's pick-up at the rear FLOWER starts its straight approach. Also the SHOOT steps' pose: 30.1 in from the aim
+     * point, under the shooting sequence's band (31.5 to 41.5 in), so each volley first steps to a spot the planner picks.
      */
     static final Pose2 REAR_FLOWER_LINE_UP = FlowerPress.plan(new AllianceField(new FieldModel(), Alliance.RED), REAR_WALL_FLOWER,
             IntakeWheel.LEFT, GameRules.FLOWER_POLLEN).lineUp;
@@ -58,7 +58,7 @@ public final class TestRoutes {
                 "TEST: shoot 4 (first tip), take the 4 POLLEN of our side-wall FLOWER, park",
                 "A TEST OF THE FLOWER PICK-UP. From the anchor start the robot fires the 4 pre-loads (the first tip; the camera stops the feeder when it sees "
                         + "the tip), slides along the audience wall and goes up beside the red wall to the red-wall FLOWER. It stands facing the wall with one flat "
-                        + "wheel beside the bottom POLLEN, the POLLEN OUTBOARD of that wheel, and SLIDES sideways into it and back, once per POLLEN, 4 times "
+                        + "wheel (the LEFT one) beside the bottom POLLEN, the POLLEN OUTBOARD of that wheel, and SLIDES sideways into it and back, once per POLLEN, 4 times "
                         + "(a turn on the spot would swing the wheel away from the wall). Then it backs straight out and parks in the lower half of the LOADING "
                         + "ZONE, front toward the red wall, holding the 4 POLLEN for TELEOP. POINTS: LEAVE 3 + PARK 5 + the tip 20 if the volley tips the HIVE = 28; "
                         + "the FLOWER POLLEN score nothing in AUTO. WHAT TO WATCH: does each slide roll a POLLEN out and into the robot, does the chassis stay off "
@@ -67,10 +67,12 @@ public final class TestRoutes {
                 "Front edge ON the audience wall (the center of rotation is " + FRONT + " in out), facing the wall, in line with the HIVE: the same start as "
                         + "the basic route, a shooting pose, so the first volley needs no drive."), s)
                 .driveConstant(SelfTipRoutes.CORRIDOR_X, SelfTipRoutes.SLIDE_Y, -90.0).label("along the wall")
-                .note("Slides sideways along the audience wall with the front still toward it, 5 in off the wall, until it is beside the left corridor.")
-                .intakeFlower(flower[0], flower[1], GameRules.FLOWER_POLLEN)
-                .note("The red-wall FLOWER: the robot lines up facing the red wall, drives straight in slowly, slides one flat wheel into the bottom POLLEN "
-                        + "and back 4 times (the POLLEN outboard of the wheel), then backs straight out. The program picks the wheel.")
+                .note("Slides sideways along the audience wall with the front still toward it, "
+                        + PartnerTipRoutes.oneDecimal(SelfTipRoutes.SLIDE_Y - FRONT) + " in off the wall, until it is beside the left corridor.")
+                .intakeFlower(flower[0], flower[1], IntakeWheel.LEFT, GameRules.FLOWER_POLLEN)
+                .note("The red-wall FLOWER: the robot lines up facing the red wall, drives straight in slowly, slides its LEFT wheel into the bottom POLLEN "
+                        + "and back 4 times (the POLLEN outboard of the wheel), then backs straight out. "
+                        + "The LEFT wheel is forced: both wheels take the same time.")
                 .driveConstant(PARK_FACING_WALL.x, PARK_FACING_WALL.y, PARK_FACING_WALL.headingDegrees()).label("to the zone")
                 .note("Up along the red wall, still facing it, into the lower half of the LOADING ZONE.")
                 .park(PARK_FACING_WALL.x, PARK_FACING_WALL.y, PARK_FACING_WALL.headingDegrees())
@@ -117,7 +119,9 @@ public final class TestRoutes {
                 .driveConstant(shot.x, shot.y, 90.0).label("below the FLOWER")
                     .note("East below the FLOWER plate (the front edge " + PartnerTipRoutes.oneDecimal(FieldGeometry.SIZE_IN - FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN
                             - (shot.y + FRONT)) + " in below it) to the spot where the LEFT wheel lines up with the FLOWER. The ball leaves "
-                            + PartnerTipRoutes.standoffText(shot.x, shot.y, 90.0) + " in from the rear cell's aim point: both volleys are fired from here.")
+                            + PartnerTipRoutes.standoffText(shot.x, shot.y, 90.0) + " in from the rear cell's aim point. That is less than "
+                            + PartnerTipRoutes.oneDecimal(BioBuzzConstants.Shooter.RANGE_MARGIN_IN) + " in inside the shot table, so each volley first "
+                            + "steps to a spot the planner picks (a small camera range error would refuse every shot here).")
                 .waitForTip(giveUpSec).note(PartnerTipRoutes.waitNote(giveUpSec))
                 .shootUp(shot.x, shot.y, 90.0, 4)
                     .note("4 POLLEN into the empty cell that came up: they do not tip it (it needs 8). Half of the second tip.")

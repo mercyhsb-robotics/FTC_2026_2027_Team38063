@@ -179,7 +179,7 @@
 <polygon class="arrowhead" points="253.7,146.87 248.7,136.87 258.7,136.87" fill="#c62828"/>
 </g>
 <g class="drive-leg" data-step="3" data-mode="CONSTANT">
-<title>step 3: DRIVE below the FLOWER constant to 57.2, 123.3 (t = 1.0 to 2.4 s) - East below the FLOWER plate (the front edge 3.8 in below it) to the spot where the LEFT wheel lines up with the FLOWER. The ball leaves 30.1 in from the rear cell&apos;s aim point: both volleys are fired from here.</title>
+<title>step 3: DRIVE below the FLOWER constant to 57.2, 123.3 (t = 1.0 to 2.4 s) - East below the FLOWER plate (the front edge 3.8 in below it) to the spot where the LEFT wheel lines up with the FLOWER. The ball leaves 30.1 in from the rear cell&apos;s aim point. That is less than 1.5 in inside the shot table, so each volley first steps to a spot the planner picks (a small camera range error would refuse every shot here).</title>
 <path class="leg" d="M 253.7 146.87 L 388.13 146.87" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <polygon class="arrowhead" points="320.91,146.87 310.91,151.87 310.91,141.87" fill="#c62828"/>
 <polygon class="arrowhead" points="388.13,146.87 378.13,151.87 378.13,141.87" fill="#c62828"/>
@@ -298,7 +298,7 @@
 <text x="253.7" y="130.25" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">2</text>
 </g>
 <g class="badge" data-step="3" data-kind="DRIVE">
-<title>step 3: DRIVE below the FLOWER constant to 57.2, 123.3 (t = 1.0 to 2.4 s) - East below the FLOWER plate (the front edge 3.8 in below it) to the spot where the LEFT wheel lines up with the FLOWER. The ball leaves 30.1 in from the rear cell&apos;s aim point: both volleys are fired from here.</title>
+<title>step 3: DRIVE below the FLOWER constant to 57.2, 123.3 (t = 1.0 to 2.4 s) - East below the FLOWER plate (the front edge 3.8 in below it) to the spot where the LEFT wheel lines up with the FLOWER. The ball leaves 30.1 in from the rear cell&apos;s aim point. That is less than 1.5 in inside the shot table, so each volley first steps to a spot the planner picks (a small camera range error would refuse every shot here).</title>
 <circle cx="320.91" cy="146.87" r="8.5" fill="#ffffff" stroke="#c62828" stroke-width="2.5"/>
 <text x="320.91" y="150.67" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">3</text>
 </g>

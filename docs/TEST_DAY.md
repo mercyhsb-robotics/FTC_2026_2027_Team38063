@@ -89,7 +89,7 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
   You should see: ticks change, and the "4-bar pods" inches line reads about **48**. If not: FAULT or ticks stay 0 = pod cable in the wrong port; about 32 = a pod wheel is not pressed on the floor.
   > **STOP** if it does not read about 48. Skip 2.7 to 2.10 and section 4. Use "Manual TeleOp" only.
 
-### 2.5 Limelight Diagnostic (robot on the start place: RED, front touching the audience wall, centered on tile C1, in line with the HIVE; step 38)
+### 2.5 Limelight Diagnostic (robot on the start place: RED, front touching the audience wall, right edge 49.0 in from the red wall, in line with the HIVE, tile C1; step 38)
 
 - [ ] **2.5.1** TeleOp, group "AutoShoot", **"Limelight Diagnostic"**. INIT. Press **D-pad left** (RED). Wait. PLAY (the robot does not drive).
   You should see: Limelight line `connected=true pipeline=0 type=...` (an AprilTag type) and fps above 0. If not: camera row of the problem table; steps 35 to 37.
@@ -102,12 +102,12 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
 - [ ] **2.5.5** Point the camera at a blank wall.
   You should see: Frame still `OK` (no tags is healthy). If not: step 39.
 - [ ] **2.5.6** Compare "IMPLIED robot position ... error vs stated" and "range to aim point" with the tape (step 43).
-  You should see: errors about 1 in or less. If not: fix the `Vision.CAMERA_*` numbers (step 43).
+  You should see: errors about 1 in or less. The stated place is the middle of tile C1, 1.0 in from the HIVE line, so an x error of about 1 in is the placement. If not: fix the `Vision.CAMERA_*` numbers (step 43).
   > **STOP: no tags, or `UP` never shows.** Skip 2.8 and 2.9 (auto-aim needs the camera). Section 4 runs without it, but the partner routes (4.5) are refused and second volleys (4.4.4 to 4.4.6) are skipped.
 
 ### 2.6 Shot table (**"Shooter Tuner"**; no Pedro needed; step 19, steps 45 to 51)
 
-- [ ] **2.6.1** Robot on the start place (front on the audience wall, in line with the HIVE). Load **1** POLLEN. Nobody behind the robot.
+- [ ] **2.6.1** Robot on the start place (front on the audience wall, right edge 49.0 in from the red wall, in line with the HIVE). Load **1** POLLEN. Nobody behind the robot.
 - [ ] **2.6.2** TeleOp, group "AutoShoot", **"Shooter Tuner"**. INIT, PLAY. Press **A**. Wait for `at speed: true`. Hold **B** to feed the POLLEN. Watch it. (Kinetic's **Shooter** page shows the same speed, range and rows.)
   You should see: "Flywheel RUNNING"; the POLLEN goes through the middle of the cell at about 1300 ticks/s. If not: too high = **D-pad down** (10 ticks/s a press); step 46.
 - [ ] **2.6.3** Find the **lowest** speed that scores. Press **Y** to record a row. Then tape the distance from the ball exit to the middle of the cell opening (step 19).
@@ -130,7 +130,7 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
 - [ ] **2.8.1** INIT. Press **D-pad left** (RED). Read the screen.
   You should see: "Drive: Pedro + Pinpoint", "Gyro: hub IMU ok", the Vision line (camera running), "START POSE: NONE ..." (leave it on NONE: the camera must find the position). If not: "LEGACY drive" = Pedro or Pinpoint failed (name `pinpoint`, cable). No hub IMU = box 1.6.
 - [ ] **2.8.2** PLAY. Do not touch the sticks. Read the `Position` lines.
-  You should see: within a second `Position: KNOWN` near x 59 in, y 10 in, heading -90 deg (the start place), `set by: the camera (HIVE tags)`, `last camera fix` under 0.5 s, and a `gyro` line with the two gyros under about 2 deg apart. If not: `UNKNOWN` = the camera sees no tags (2.5; the `[last image: ...]` text says why). Numbers more than about 3 in off: write them down.
+  You should see: within a second `Position: KNOWN` near x 58 in, y 9 in, heading -90 deg (the start place), `set by: the camera (HIVE tags)`, `last camera fix` under 0.5 s, and a `gyro` line with the two gyros under about 2 deg apart. If not: `UNKNOWN` = the camera sees no tags (2.5; the `[last image: ...]` text says why). Numbers more than about 3 in off: write them down.
   > **STOP: position never KNOWN or more than 3 in off.** Skip 2.8.4 to 2.8.6.
 - [ ] **2.8.3** Hold **D-pad up**. Nobody near the robot.
   You should see, in order: `Planning`, **`Aligning`** (the camera steers the aim). If not: read `Waiting: ...` or `Stopped: ...` (tables at step 55). `HIVE_NOT_VISIBLE` = the camera sees no tags (2.5). Let go of D-pad up.
@@ -138,6 +138,7 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
   You should see: `Position` stays `KNOWN` while `last camera fix` counts up; when the camera sees the tags again it drops under 0.5 s and the position moves by less than about 2 in. If not: write down how far it jumped.
 - [ ] **2.8.5** Turn the robot to face the HIVE again (no tags in view), still on the scoring side. Hold **D-pad up**.
   You should see: `Driving to the scoring pose` (it turns its back to the cell on the way), then `Aligning` near 39 in. Let go at once if it heads anywhere else, and write down the `Position` line.
+  If not: `Stopped: APPROACH_TIMEOUT` with the robot already near the spot = it would not turn there (a wall too close by the `Position` line): write down the `Position` line.
 - [ ] **2.8.6** Park assist: hold **Menu**.
   You should see: "Parking: driving to the LOADING ZONE", then "Parked: release the button". Let go. If not: "Park refused: ... does not know where it is" = `Position` was `UNKNOWN`; "no safe route" = try from the open floor.
 
@@ -158,7 +159,7 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
 
 ## 3. Field tests with the tape measure
 
-- [ ] **3.1** Start place, RED: front touching the audience wall, centered on tile C1, in line with the HIVE (step 38). BLUE: the same turned half a turn, front touching the opposite wall, tile D6.
+- [ ] **3.1** Start place, RED: front touching the audience wall, right edge 49.0 in from the red wall, in line with the HIVE, tile C1 (step 38). BLUE: the same turned half a turn, front touching the opposite wall, tile D6.
 - [ ] **3.2** Hold the robot 38, 59 and 79 in from a cluster. Measure from the ball exit to the foot line of the HIVE frame, **plus 3 in** (step 43). Compare with "range to aim point" in the Diagnostic.
   You should see: errors about 1 in or less. If not: fix the `Vision.CAMERA_*` numbers.
 - [ ] **3.3** For every start, measure from the wall to the robot's **edge** (step 61).
@@ -175,27 +176,29 @@ The numbers come from the route checker of the current code ([`autos/index.html`
   Left and right are the robot's own: stand behind it, looking where it faces.
 * **POLLEN:** every route starts holding 4. "Takes" = picked up, "shoots" = fired at the HIVE.
   The first tip: the UP cell holds 3 NECTAR, so 3 POLLEN can tip it and 4 make it sure. A cell that comes up after a tip is empty and needs 8.
-* At a volley the camera may **turn** the robot onto the cell (at most 15 degrees). It never drives it.
+* At a volley the robot stands on the route's own shooting spot and the camera may **turn** it onto the cell (at most 15 degrees). It never drives it.
+  Only `wall_shoot_park` and `garden_cycle` let the planner pick the spot: up to 30 degrees off the cell's center line, 31.5 to 41.5 in from it.
 * **End spot:** where the robot should stop (RED). BLUE ends in the same place turned half a turn (its own LOADING ZONE, on the blue wall).
 
 ### 4.0 Before any auto (every run)
 
 - [ ] **4.0.1** Battery: freshly charged, 12.4 V or more on the Driver Station. Change it when it drops below that.
 - [ ] **4.0.2** Robot: the active configuration is `robot-config/Competition.xml` (names of box 1.6, with `imu` and `limelight`). The code is from box 0.3. The Pedro tests of 2.7 passed.
-- [ ] **4.0.3** Field reset. RED: the audience-side cell is UP with the 3 NECTAR in it. The GARDEN has 4 POLLEN. Each FLOWER has 4 POLLEN. The robot holds exactly 4 POLLEN (never more, G407).
+- [ ] **4.0.3** Field reset. RED: the audience-side cell is UP with the 3 NECTAR in it. BLUE: the blue HIVE's far-side (rear) cell is UP with the 3 NECTAR. The GARDEN has 4 POLLEN. Each FLOWER has 4 POLLEN. The robot holds exactly 4 POLLEN (never more, G407).
 - [ ] **4.0.4** INIT "Auto Route Picker". Press **Menu + A**. D-pad up / down to the box's picker number. **D-pad left** = RED, **D-pad right** = BLUE.
   You should see: `>>> READY`, the right `ALLIANCE:` and `ROUTE N of 25: ... [id]`, `ROUTE CHECK: 0 ERROR`. If not: `>>> REFUSED` = read the reason, do not run.
 - [ ] **4.0.5** Camera: the `CAMERA:` line starts with `OK`. Once per start place, check that the camera sees the HIVE tags from there ("Limelight Diagnostic", `tags` above 0, box 2.5.2).
   If not: routes that shoot only at the start cell still run (with no tags in view they wait 1 s, then shoot). A second volley (4.4.4 to 4.4.6) is skipped without it, and partner routes (4.5) are refused.
 - [ ] **4.0.6** Place the robot with the tape, square to the wall (the box's **Place** words).
-- [ ] **4.0.7** One person holds the Driver Station, ready to press **STOP**. Everyone else off the field. The path in the picture is clear. Film the run if you can (times).
+- [ ] **4.0.7** One person holds the Driver Station, ready to press **STOP**. Everyone else off the field, except the person who plays the partner in 4.5 and 4.7:
+  they stand beside the HIVE on the side of the cell that is UP at the start, out of the path in the picture, and step off the field once the HIVE has tipped. The path in the picture is clear. Film the run if you can (times).
 - [ ] **4.0.8** After every run, write down: the last `Doing` line, every `PROBLEM` line, the time it stopped, and how far (tape) the robot stopped from the box's **End spot**.
 
 ### 4.1 No shooting: drive and park
 
 - [ ] **4.1.1** Picker **9** `self_leave_park`, tile C1 (BLUE D6). Picture: [RED](autos/self_leave_park_red.svg), [BLUE](autos/self_leave_park_blue.svg)
   Place RED: Front on the audience wall. Right edge 49.0 in from the red wall. Facing the audience wall. BLUE: Front on the rear wall. Right edge 49.0 in from the blue wall. Facing the rear wall.
-  Route: slides along the audience wall to the left corridor (5 in off the wall), backs up the corridor (shooter first), turns and slides into the LOADING ZONE. About 5 s.
+  Route: slides along the audience wall to the left corridor (5.7 in off the wall), backs up the corridor (shooter first), turns and slides into the LOADING ZONE. About 5 s.
   POLLEN: takes 0, shoots 0 (keeps its 4). Tips: 0. End spot: LEAVE + PARK, lower half of the LOADING ZONE, back edge 3.3 in from the red wall, facing the blue wall.
   Watch: each leg ends where the picture shows; the robot keeps clear of the HIVE in the corridor.
   You should see: `the route is over: holding the last pose`, no `PROBLEM` line, the robot within about 2 in of the end spot, not touching a wall. If not: STOP; write down the `PROBLEM` line and where it stopped.
@@ -229,13 +232,13 @@ The numbers come from the route checker of the current code ([`autos/index.html`
   Place: as 4.2.1.
   Route: fires the 4 pre-loads from the start, slides along the audience wall to the left corridor, backs up the corridor, turns and slides into the LOADING ZONE. About 10.5 s.
   POLLEN: takes 0, shoots 4. Tips: 1. End spot: as 4.1.1 (LEAVE + PARK, lower half of the zone, back edge 3.3 in from the red wall).
-  Watch: the right edge stays about 4 in clear of the HIVE in the corridor.
+  Watch: the left edge (toward the HIVE) stays about 4 in clear of the HIVE in the corridor.
   You should see: the tip, then the park; no `PROBLEM` line. If not: STOP; write down the `PROBLEM` line.
 - [ ] **4.3.2** Picker **4** `wall_shoot_park`, tile C1 (BLUE D6). Picture: [RED](autos/wall_shoot_park_red.svg), [BLUE](autos/wall_shoot_park_blue.svg)
   Place RED: Front on the audience wall. Right edge 49.1 in from the red wall. Facing the audience wall. BLUE: Front on the rear wall. Right edge 49.1 in from the blue wall. Facing the rear wall.
-  Route: drives a little to the shooting spot the planner picks (about 34 in from the cell) and fires 4, slides along the audience wall, backs up the left corridor, turns into the LOADING ZONE. About 11.6 s.
+  Route: fires 4 from (almost) the start: the planner picks the spot, about 0.5 in off the wall, about 39 in from the cell. Then it slides along the audience wall, backs up the left corridor, turns into the LOADING ZONE. About 11.6 s.
   POLLEN: takes 0, shoots 4. Tips: 1. End spot: LEAVE + PARK in the middle of the LOADING ZONE, back edge 3.3 in from the red wall, facing the blue wall.
-  Watch: the short drive to the shooting spot before the volley.
+  Watch: the robot moves at most about half an inch before the volley.
   You should see: as 4.3.1. If not: STOP; write down the `PROBLEM` line.
 
 ### 4.4 GARDEN pick-ups
@@ -253,7 +256,7 @@ The numbers come from the route checker of the current code ([`autos/index.html`
   You should see: 4 POLLEN in the robot, stopped at the end spot. If not: write down how many and where it stopped.
 - [ ] **4.4.3** Picker **5** `garden_cycle`, tile B1 (BLUE E6). Picture: [RED](autos/garden_cycle_red.svg), [BLUE](autos/garden_cycle_blue.svg)
   Place RED: Front on the audience wall. Right edge 26.1 in from the red wall. Facing the audience wall. BLUE: Front on the rear wall. Right edge 26.1 in from the blue wall. Facing the rear wall.
-  Route: drives to a shooting spot in front of the UP cell and fires 4, slides along the audience wall to the GARDEN, takes 3 POLLEN, drives off the wall. About 14 s.
+  Route: drives to the shooting spot the planner picks (from B1 about 25 degrees off the cell's center line, about 40 in from it) and fires 4, slides along the audience wall to the GARDEN, takes 3 POLLEN, drives off the wall. About 14 s.
   POLLEN: takes 3, shoots 4. Tips: 1. End spot: LEAVE only (no PARK): front edge 14.9 in from the audience wall, right edge 11.1 in from the red wall.
   Watch: on the way to the GARDEN the robot's side is only 0.1 in from the red wall; a heading error of half a degree presses a corner into it.
   You should see: 3 POLLEN in the robot, no wall scraped. If not: STOP; write down what touched.
@@ -262,7 +265,7 @@ The numbers come from the route checker of the current code ([`autos/index.html`
   Route: fires 4 from the start, takes the 4 GARDEN POLLEN, drives back to the start spot, fires again **only if the camera still sees the audience cell UP**, then slides off the wall and stops. About 19 s (about 14 s if the second volley is skipped).
   POLLEN: takes 4, shoots 4 or 8. Tips: 1 (the second volley only replaces a missed first tip). End spot: LEAVE only, as 4.2.2 (front edge 5.7 in off the audience wall, right edge 21.1 in from the red wall).
   Run it twice. (a) Normal: the first volley tips the HIVE, so the second is skipped. (b) Take the 3 NECTAR out of the UP cell first: 4 POLLEN cannot tip an empty cell, so the camera still sees it UP and the robot fires again (4 + 4 = 8 tip it).
-  You should see: (a) no second volley; (b) a second volley and the tip. If not: write down the `HIVE up side` line and any `volley skipped` text.
+  You should see: (a) no second volley; (b) a second volley of 4. The HIVE tips only if all 8 land (rare), so no tip in (b) is not a failure. If not: write down the `HIVE up side` line and any `volley skipped` text.
 - [ ] **4.4.5** Picker **13** `self_garden_topup_park`, tile B1 (BLUE E6), a **turned** start. Picture: [RED](autos/self_garden_topup_park_red.svg), [BLUE](autos/self_garden_topup_park_blue.svg)
   Place RED: Front-left corner on the audience wall, 49.7 in from the red wall. Turned 20 degrees clockwise (seen from above, as in the diagram) from facing the audience wall.
   BLUE: Front-left corner on the rear wall, 49.7 in from the blue wall. Turned 20 degrees clockwise (seen from above, as in the diagram) from facing the rear wall.
@@ -288,17 +291,17 @@ Common to all: takes 0, shoots 4 into the empty cell that came up (no tip: they 
   Place RED: Front on the rear wall. Left edge 19.1 in from the red wall. Facing the rear wall. BLUE: Front on the audience wall. Left edge 19.1 in from the blue wall. Facing the audience wall.
   Route: backs straight off the rear wall, slides east below the rear FLOWER, moves up beside it to the shooting spot (ready at 3.5 s), waits for the tip, fires 4, backs off the wall, drives across into the LOADING ZONE. About 21 s.
   Gives up waiting at 19.4 s (a tip as late as 18.9 s still works). End spot: middle of the LOADING ZONE, back edge 3.3 in from the red wall, facing the blue wall.
-  Watch: the robot stands still while it waits; its left edge passes 0.9 in from the FLOWER.
+  Watch: the robot stands still while it waits; its left edge passes 0.9 in from the FLOWER. At the volley the camera turns it about 3 deg: its front corner comes within about 0.1 in of the rear wall (write down if it touches).
   You should see: `waiting for the camera to see the ... cell up and steady`, the volley only after the tip, then the park. If not: STOP; write down the `HIVE up side` line.
 - [ ] **4.5.2** The same route (picker **16**) with **nobody tipping** the HIVE.
   You should see: no volley; at 19.4 s `PROBLEM: step 5: gave up waiting for the HIVE to tip ...`; the robot still leaves and parks (about 23 s). If not: STOP. Do not use partner routes in a match.
 - [ ] **4.5.3** Picker **17** `partner_safe_red_corner_a6`, tile A6 (BLUE F1). Picture: [RED](autos/partner_safe_red_corner_a6_red.svg), [BLUE](autos/partner_safe_red_corner_a6_blue.svg)
-  Place RED: Left side on the red wall. Back edge 119.3 in from the audience wall. Facing the rear wall. BLUE: Left side on the blue wall. Front edge 4.2 in from the audience wall. Facing the audience wall.
+  Place RED: Left side on the red wall. Back edge 119.3 in from the audience wall (the same as the front edge 4.2 in from the rear wall). Facing the rear wall. BLUE: Left side on the blue wall. Front edge 4.2 in from the audience wall. Facing the audience wall.
   Route: drives diagonally out of the corner, east below the rear FLOWER, 2 in up into the spot in line with the cell (ready at 3.4 s), waits, fires 4, drives off the wall and across into the zone. About 21 s.
   Gives up at 19.6 s (latest tip 19.1 s). End spot: LEAVE + PARK, middle of the zone, front edge 3.4 in from the red wall, facing the red wall.
   You should see: as 4.5.1.
 - [ ] **4.5.4** Picker **18** `partner_standard_red_wall_a4`, tile A4 (BLUE F3). Picture: [RED](autos/partner_standard_red_wall_a4_red.svg), [BLUE](autos/partner_standard_red_wall_a4_blue.svg)
-  Place RED: Left side on the red wall. Back edge 71.3 in from the audience wall. Facing the rear wall. BLUE: Left side on the blue wall. Front edge 52.2 in from the audience wall. Facing the audience wall.
+  Place RED: Left side on the red wall. Back edge 71.3 in from the audience wall (the same as the front edge 52.2 in from the rear wall). Facing the rear wall. BLUE: Left side on the blue wall. Front edge 52.2 in from the audience wall. Facing the audience wall.
   Route: front first up the left corridor, east below the rear FLOWER, up beside it to the wall (ready at 4.3 s), waits, fires 4, off the wall, across into the zone. About 21 s.
   Gives up at 19.4 s (latest tip 18.9 s). End spot: as 4.5.3 (front edge 3.4 in from the red wall).
   You should see: as 4.5.1.
@@ -345,16 +348,18 @@ Common to all: takes 0, shoots 4 into the empty cell that came up (no tip: they 
   POLLEN: takes 4, shoots 4. Tips: 1. End spot: LEAVE + PARK, lower half of the zone, front edge 3.4 in from the red wall, facing it, holding 4 POLLEN.
   Watch: each slide rolls one POLLEN into the robot; the chassis never touches the FLOWER plate; the heading does not drift. Time each slide.
   You should see: 4 POLLEN taken, parked. If not: STOP; write down how many came out, how far the wheel got, and the `PROBLEM` line.
+  `a push of the wiggle never reached its pose` = a slide stopped short (the POLLEN did not roll, or Pedro holds loosely): try a little more `Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN` (0.75 in) or `Auto.FLOWER_WIGGLE_TURN_TIMEOUT_SEC` (1.5 s).
 
 ### 4.7 Second tip (TEST route, last)
 
 - [ ] **4.7.1** Picker **25** `test_second_tip`, tile B6 (BLUE E1). Needs the camera and an EARLY tip. Picture: [RED](autos/test_second_tip_red.svg), [BLUE](autos/test_second_tip_blue.svg)
   Place: as 4.5.1 (RED: Front on the rear wall. Left edge 19.1 in from the red wall. Facing the rear wall. BLUE: Front on the audience wall. Left edge 19.1 in from the blue wall. Facing the audience wall.)
-  Tip: drop POLLEN into the UP cell right after PLAY. It must be tipped and seen by **6.4 s** (the robot gives up at 6.9 s).
-  Route: backs off the wall, slides east below the rear FLOWER to where its left wheel lines up with it (30.1 in from the cell), waits for the tip, fires 4, takes the 4 FLOWER POLLEN (left-wheel slide, 4 times) and comes back to the same spot, fires 4 more, drives west along the rear side, then into the zone. About 27.5 s.
+  Tip: drop POLLEN into the UP cell right after PLAY. Tip it by **6.4 s**: the camera needs 0.5 s more to see it steady, and the robot gives up at 6.9 s.
+  Route: backs off the wall, slides east below the rear FLOWER to where its left wheel lines up with it (30.1 in from the cell), waits for the tip, steps to the planner's shooting spot (about 9 in away) and fires 4, takes the 4 FLOWER POLLEN (left-wheel slide, 4 times) and comes back to the line-up spot, steps out again and fires 4 more, drives west along the rear side, then into the zone. About 27.5 s.
   POLLEN: takes 4, shoots 8 into the empty cell. Tips: 1 (the second tip: all 8 must land, no spare). End spot: as 4.5.1.
   Watch: the time of each part; how many of the 8 land; the robot keeps clear of the falling balls after the tip (it drives west first).
-  You should see: two volleys, the second tip, the park before 30 s. If the tip is late: both volleys skipped, the robot parks (correct). Write down every time.
+  You should see: two volleys, the second tip, the park before 30 s. If the tip is late: 4 `PROBLEM` lines (gave up waiting, both volleys skipped, the FLOWER pick-up skipped because it still holds 4) and the robot parks (correct).
+  If the 30 s clock stops the robot before the park, that is a timing result, not a failure: write down which step it reached. Write down every time.
 
 ### 4.8 Refused routes (check once)
 

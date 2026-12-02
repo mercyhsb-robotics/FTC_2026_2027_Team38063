@@ -53,7 +53,7 @@ public final class SelfTipRoutes {
     /** The middle of the 4 GARDEN POLLEN (they lie along the audience wall). */
     private static final double GARDEN_TARGET_X = (FieldGeometry.RED_GARDEN_POLLEN_X_IN[0]
             + FieldGeometry.RED_GARDEN_POLLEN_X_IN[FieldGeometry.RED_GARDEN_POLLEN_X_IN.length - 1]) / 2.0;
-    /** Left corridor: the robot center stays at this x (in); its right edge is 4 in clear of the HIVE keep-out (x 42.94). */
+    /** Left corridor: robot center x (in); facing the audience, its left edge is 4 in clear of the HIVE keep-out (x 42.94). */
     static final double CORRIDOR_X = 30.0;
     /** Y (in) at which the robot slides along the audience wall: front edge 5.7 in off the wall, so a turn there stays inside the field. */
     static final double SLIDE_Y = 14.8;
@@ -90,9 +90,9 @@ public final class SelfTipRoutes {
         return oneDecimal(FieldGeometry.SIZE_IN - (REAR_SHOT.y + FRONT));
     }
 
-    /** Gap in inches between the robot's right edge in the left corridor ({@link #CORRIDOR_X}) and the HIVE keep-out. */
+    /** Gap (in) between the HIVE keep-out and the robot's left edge in the left corridor ({@link #CORRIDOR_X}), facing the audience. */
     private static double corridorGap() {
-        return new AllianceField(new FieldModel(), Alliance.RED).hiveKeepOut().minX - (CORRIDOR_X + BioBuzzConstants.Robot.RIGHT_EXTENT_IN);
+        return new AllianceField(new FieldModel(), Alliance.RED).hiveKeepOut().minX - (CORRIDOR_X + BioBuzzConstants.Robot.LEFT_EXTENT_IN);
     }
 
     /** A distance in inches with one decimal. */
@@ -145,9 +145,10 @@ public final class SelfTipRoutes {
     /** Slides along the audience wall, drives backwards up the corridor to the LOADING ZONE and parks in its lower half. */
     private static AutoRoute.Builder toTheZoneAndPark(AutoRoute.Builder b) {
         return b.driveConstant(CORRIDOR_X, SLIDE_Y, -90.0).label("along the wall")
-                .note("Slides sideways along the audience wall with the front still toward it, 5 in off the wall, until it is beside the left corridor.")
+                .note("Slides sideways along the audience wall with the front still toward it, " + oneDecimal(SLIDE_Y - FRONT)
+                        + " in off the wall, until it is beside the left corridor.")
                 .driveReverseTangent(CORRIDOR_X, CORRIDOR_END_Y).label("corridor")
-                .note("Backwards (the shooter end first) up the left corridor, the robot's right edge " + oneDecimal(corridorGap()) + " in clear of the HIVE keep-out "
+                .note("Backwards (the shooter end first) up the left corridor, the robot's left edge " + oneDecimal(corridorGap()) + " in clear of the HIVE keep-out "
                         + "and of the spill zone of the cell that tipped.")
                 .driveLinear(PARK_LOW.x, PARK_LOW.y, PARK_LOW.headingDegrees()).label("to the zone")
                 .note("Turns to face +x while it slides into the LOADING ZONE.")
@@ -340,7 +341,7 @@ public final class SelfTipRoutes {
                 .driveConstant(CORRIDOR_X, 22.0, -90.0).label("along the wall")
                 .note("Slides along the audience wall and out of the GARDEN to the left corridor.")
                 .driveReverseTangent(CORRIDOR_X, 112.0).label("up the left corridor")
-                .note("Backwards up the left corridor, past the HIVE (the right edge " + oneDecimal(corridorGap()) + " in clear of its keep-out) and above it, out of the spill zone of the cell that tipped (it has been clear for a long time).")
+                .note("Backwards up the left corridor, past the HIVE (the left edge " + oneDecimal(corridorGap()) + " in clear of its keep-out) and above it, out of the spill zone of the cell that tipped (it has been clear for a long time).")
                 .driveLinear(REAR_SHOT.x, REAR_SHOT.y, REAR_SHOT.headingDegrees()).label("to the rear shot")
                 .note("Across above the HIVE to the rear cell's shooting pose, turning to face the rear wall with the back toward the HIVE; the robot's left edge is " + rearPlateGapText() + " in clear of the rear-wall FLOWER's plate (x 44 to 50.3).")
                 .shootUp(REAR_SHOT.x, REAR_SHOT.y, REAR_SHOT.headingDegrees(), 4)

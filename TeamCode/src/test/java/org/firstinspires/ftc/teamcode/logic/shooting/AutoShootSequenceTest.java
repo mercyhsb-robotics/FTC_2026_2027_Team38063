@@ -550,4 +550,29 @@ public class AutoShootSequenceTest {
         assertEquals(0, s.shotsIntoSwingingCell);
         assertTrue("at most one ball toward the cell that just tipped, got " + s.shotsAtDownCell, s.shotsAtDownCell <= 1);
     }
+
+    /**
+     * Situation: AUTO gives a route pose whose ball exit is 30.5 in from the aim point (under the 31.5 in band), then one at 35 in.
+     * Expected: 30.5 in: the planner picks a spot inside the band; 35 in: the route's own spot is kept.
+     */
+    @Test
+    public void aRoutePoseUnderTheRangeBandLetsThePlannerPick() {
+        for (double r : new double[]{30.5, 35.0}) {
+            ShootWorld probe = new ShootWorld(Alliance.RED, c1Start());
+            CellSpec cell = probe.field.cell(Alliance.RED, Side.AUDIENCE);
+            // Ball exit r inches straight out from the aim point, the back pointed at it.
+            Pose2 stand = ShotGeometry.poseForLaunchPoint(cell.originX + r * Math.cos(cell.facingHeading),
+                    cell.originY + r * Math.sin(cell.facingHeading), cell.originX, cell.originY,
+                    probe.plannerCfg.launchForwardIn, probe.plannerCfg.launchLeftIn);
+            ShootWorld s = new ShootWorld(Alliance.RED, stand);
+            s.ctrlCfg.standPose = stand;
+            s.held = true;
+            s.step();
+            ScoringPlanner.Solution sol = s.controller.solution();
+            boolean kept = sol.pose.distanceTo(stand) < 1e-6;
+            assertTrue(r + " in: range " + sol.rangeIn + " is in the band",
+                    sol.rangeIn >= s.plannerCfg.rangeMinIn - 1e-6 && sol.rangeIn <= s.plannerCfg.rangeMaxIn + 1e-6);
+            assertEquals(r + " in: route spot kept only inside the band", r > s.plannerCfg.rangeMinIn, kept);
+        }
+    }
 }

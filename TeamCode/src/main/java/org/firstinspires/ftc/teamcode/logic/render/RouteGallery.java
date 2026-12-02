@@ -229,8 +229,9 @@ public final class RouteGallery {
         h.append("Its FRONT edge (the wheel tips) is green and its BACK edge (the shooter) is orange. A robot with an amber outline breaks a rule at that step. ");
         h.append("The tinted strips along the walls are where a robot that starts facing the way this route starts may be set up (rule G304: touching a wall, on its own half, clear of a FLOWER and the LOADING ZONE); ");
         h.append("the start footprint lies on top of them. The pose is a point inside the robot that nobody can measure to, so every route also says in words where to put the robot, by its edges and corners, with a tape measure. ");
-        h.append("A FLOWER is emptied by a WIGGLE of ONE flat wheel (the program picks the cheaper wheel): the robot drives in off center so that the wheel is beside the bottom POLLEN, turns on the spot toward it and back, once per POLLEN, and backs out. ");
-        h.append("The diagram draws the robot where the wiggle starts, a faint second outline where it ends the push, a curved arrow for the sweep of the wheel and a label such as 'wiggle x4'; the short solid arrow is the straight final approach and the dotted arrow the straight retreat. ");
+        h.append("A FLOWER is emptied by a WIGGLE of ONE flat wheel (the program picks the cheaper wheel, unless the route names one): the robot drives in off center so that the wheel is beside the bottom POLLEN, "
+                + "pushes into it and back once per POLLEN (it slides sideways when the POLLEN is outboard of the wheel, or turns on the spot when it is inboard), and backs out. ");
+        h.append("The diagram draws the robot where the wiggle starts, a faint second outline where it ends the push, an arrow for the wheel's push (straight for a slide, curved for a turn) and a label such as 'wiggle x4'; the short solid arrow is the straight final approach and the dotted arrow the straight retreat. ");
         h.append("Times use placeholder speeds that nobody has measured yet, so compare routes with them but do not trust them to the second.</p>\n");
         h.append("<p id=\"tip-rule\" class=\"muted\">How a HIVE tips: ").append(esc(TipModel.explainRule())).append(" Every route says who shoots the first tip: ")
                 .append("<code>").append(esc(FirstTip.SELF.summary(0.0))).append("</code> (our pre-loads are the first tip: ")

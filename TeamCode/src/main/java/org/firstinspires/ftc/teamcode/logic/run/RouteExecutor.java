@@ -1013,6 +1013,7 @@ public final class RouteExecutor {
                 if (mover.timedOut()) {
                     fail("did not reach the shooting pose in time: the shooting sequence plans from where the robot is");
                     holdPose = here();
+                    standPose = null;     // the planner picks the spot from here
                 } else {
                     holdPose = standPose;  // wait here for the camera (the move's target pose, not where the robot came from)
                 }
@@ -1063,6 +1064,7 @@ public final class RouteExecutor {
                 c.cameraServo = BioBuzzConstants.CameraServo.ENABLED;
                 c.cameraOnly = false;
                 c.servoMove = false;
+                c.standPose = standPose;   // shoot from the route's pose; null (no pose in the step) = the planner picks
                 c.headingTrimMaxDeg = Math.min(c.headingTrimMaxDeg, c.servoLeashTurnDeg);
                 // AUTO has no driver, so it never guesses the other cell: a camera that sees no tags ends the volley with a problem line.
                 c.maxUnseenFlips = 0;

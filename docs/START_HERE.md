@@ -368,7 +368,7 @@ A **pipeline** is one saved set of detection settings inside the Limelight. The 
   Redo the exposure routine of step 36 under the field's lights.
   The code never uploads a pipeline and does not check what slot 0 holds: look at `type=` in the Diagnostic (step 39). It must be an AprilTag type (`pipe_fiducial`).
 
-- [ ] **38. Put the robot on the start place.** RED: front touching the audience wall, centered on tile C1 (the third tile from the red wall, in the row along the audience wall), in line with the HIVE.
+- [ ] **38. Put the robot on the start place.** RED: front touching the audience wall, right edge 49.0 in from the red wall: in line with the HIVE, on tile C1 (the third tile from the red wall, in the row along the audience wall).
   BLUE: the same place turned half a turn around the field center: front touching the wall opposite the audience, tile D6.
 
 - [ ] **39. Run "Limelight Diagnostic".** TeleOp, group "AutoShoot". INIT. Choose the alliance with D-pad left (red) or D-pad right (blue).
