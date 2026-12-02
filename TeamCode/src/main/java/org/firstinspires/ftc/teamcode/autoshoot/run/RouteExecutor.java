@@ -966,6 +966,7 @@ public final class RouteExecutor {
                 mover = new Mover(p, cfg.handoffIn, cfg.handoffDeg, cfg.handoffSpeedInS);
                 standPose = p;
                 stage = Stage.MOVE;
+                phase = Phase.MOVING;     // SHOOTING once it stands there (fire()); the dashboard shows the approach drive
                 doing = "driving to the shooting pose " + p;
             } else if (info.tipDependent) {
                 // The cell that comes up is on the far side of the HIVE: drive there by the planner's route, wait for the camera.
@@ -978,6 +979,7 @@ public final class RouteExecutor {
                 mover = new Mover(sol.pose, cmd, new Arrival(cfg.handoffIn, cfg.handoffDeg, cfg.handoffSpeedInS), cfg.handoffDeg);
                 standPose = sol.pose;
                 stage = Stage.MOVE;
+                phase = Phase.MOVING;
                 doing = "driving to the " + target + " cell";
             } else {
                 doing = "aiming";

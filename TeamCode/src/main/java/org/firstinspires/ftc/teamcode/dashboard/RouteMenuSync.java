@@ -10,8 +10,9 @@ import org.firstinspires.ftc.teamcode.autoshoot.run.RoutePicker;
 
 /**
  * Lets the Kinetic dashboard pick the Auto Route Picker's route and alliance (two dropdowns, "Auto/Route" and
- * "Auto/Alliance"), while the D-pad keeps working: whichever changed last wins. Also shows the chosen route's start pose
- * on the field and its verdict text. Call {@link #sync} once per INIT loop, after {@code picker.buttons(...)}.
+ * "Auto/Alliance"), while the D-pad keeps working: whichever changed last wins. Also shows the chosen route's start pose,
+ * its whole plan ("Field/Auto", sent only when the route or alliance changes), and its verdict text. Call {@link #sync}
+ * once per INIT loop, after {@code picker.buttons(...)}.
  */
 public final class RouteMenuSync {
     private static final String ROUTE = "Auto/Route";
@@ -21,6 +22,8 @@ public final class RouteMenuSync {
     private final String[] ids;
     private String lastRoute;
     private String lastAlliance;
+    /** Route id and alliance of the route plan last sent to the Field widget ("Field/Auto"). */
+    private String lastPlanKey;
 
     /** @param routes the same list the picker was built from (RouteCatalog.all()) */
     public RouteMenuSync(List<AutoRoute> routes) {
@@ -56,6 +59,12 @@ public final class RouteMenuSync {
             Kinetic.put("Auto/Errors", c.errors);
             Kinetic.put("Auto/Warnings", c.warnings);
             DashboardHooks.start(c.route.startPose());
+            // The whole route on the Field widget: rebuilt and sent only when the route or the alliance changes.
+            String planKey = lastRoute + "/" + lastAlliance;
+            if (!planKey.equals(lastPlanKey)) {
+                lastPlanKey = planKey;
+                DashboardHooks.plan(c, picker.alliance());
+            }
         } catch (Throwable t) {
             Kinetic.log("warn", "dashboard", "Route menu sync failed: " + t);
         }
