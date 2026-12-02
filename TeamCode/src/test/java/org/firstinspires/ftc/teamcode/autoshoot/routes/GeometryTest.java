@@ -205,11 +205,11 @@ public class GeometryTest {
         double size = BioBuzzConstants.Field.SIZE_IN;
         Rect lzRed = red.ownLoadingZone();
         assertEquals(0.0, lzRed.minX, EPS);
-        assertEquals(11.0, lzRed.maxX, EPS);
+        assertEquals(BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MAX_IN, lzRed.maxX, EPS);
         assertEquals("the CAD tape: 94.584 to 117.274", 94.584, lzRed.minY, EPS);
         assertEquals(117.274, lzRed.maxY, EPS);
         Rect lzBlue = blue.ownLoadingZone();
-        assertEquals(size - 11.0, lzBlue.minX, EPS);
+        assertEquals(size - BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MAX_IN, lzBlue.minX, EPS);
         assertEquals(size, lzBlue.maxX, EPS);
         assertEquals(size - 117.274, lzBlue.minY, EPS);
         assertEquals(size - 94.584, lzBlue.maxY, EPS);

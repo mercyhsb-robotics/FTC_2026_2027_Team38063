@@ -471,7 +471,7 @@ public class RouteValidatorTest {
         List<Issue> l = validate(shallow);
         assertOnly(l, Rule.PARK_ZONE, Severity.WARN);
         assertTrue(first(l, Rule.PARK_ZONE).message, first(l, Rule.PARK_ZONE).message.contains(String.format(java.util.Locale.ROOT, "only %.1f in", 88.6 + SIDE - BioBuzzConstants.Auto.RED_LOADING_ZONE_Y_MIN_IN)));
-        // 12 in deeper in y: 7.0 in overlap (the 7.03 in of the robot behind the center, inside the zone in x)
+        // 12 in deeper in y: 7.6 in overlap (the robot's back edge 3.97 in off the wall, the zone 11.573 in deep in x)
         assertClean(validate(AutoRoute.builder("x").start(33, FRONT + 0.5, -90)
                 .driveReverseTangent(33, 50, -90).driveReverseTangent(30, 90, -90).driveLinear(12, 108, 0).park(12, 108, 0)));
     }

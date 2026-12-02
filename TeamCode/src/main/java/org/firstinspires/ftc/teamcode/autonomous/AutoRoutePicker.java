@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.autoshoot.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.autoshoot.run.RoutePicker;
 import org.firstinspires.ftc.teamcode.autoshoot.run.RouteExecutor;
 import org.firstinspires.ftc.teamcode.autoshoot.run.RunSettingsCheck;
+import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 import org.firstinspires.ftc.teamcode.dashboard.RouteMenuSync;
 import org.firstinspires.ftc.teamcode.mechanisms.intake.Intake;
 import org.firstinspires.ftc.teamcode.mechanisms.launcher.Launcher;
@@ -95,6 +96,7 @@ public class AutoRoutePicker extends OpMode {
         }
         picker = new RoutePicker(RouteCatalog.all(), Alliance.RED);
         menuSync = new RouteMenuSync(RouteCatalog.all());
+        DashboardHooks.routeStep(-1);         // the route plan on the dashboard is not running yet
         showAllianceColor();
     }
 
@@ -137,8 +139,11 @@ public class AutoRoutePicker extends OpMode {
         } else if (!ready.canStart()) {
             refusedBecause = ready.refusal;
         }
+        // The plan the robot runs (or refuses), on the dashboard's field once more at PLAY.
+        DashboardHooks.plan(picker.choice(), picker.alliance());
         if (!refusedBecause.isEmpty()) {
             running = false;
+            DashboardHooks.routeStep(-1);
             return;
         }
         executor = new RouteExecutor(picker.choice().analysis);
@@ -156,6 +161,7 @@ public class AutoRoutePicker extends OpMode {
         RouteExecutor.Inputs in = hardware.sense(secondsSince(startNanos), secondsSince(initNanos));
         RouteExecutor.Outputs out = executor.update(in);
         hardware.act(out);
+        DashboardHooks.routeProgress(executor);   // the plan step running now (sent only when it changes)
 
         if (out.finished && !savedAtEnd) {
             executor.saveForTeleOp(in.pose, System.nanoTime());
@@ -179,6 +185,7 @@ public class AutoRoutePicker extends OpMode {
     /** STOP: everything off, and the pose saved for the TeleOp. */
     @Override
     public void stop() {
+        DashboardHooks.routeStep(-1);         // the route is not running any more
         if (hardware != null) {
             hardware.stopAll();
         }

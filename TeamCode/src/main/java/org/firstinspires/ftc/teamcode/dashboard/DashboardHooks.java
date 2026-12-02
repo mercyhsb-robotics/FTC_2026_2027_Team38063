@@ -7,31 +7,43 @@ import java.util.Map;
 import com.kinetic.Kinetic;
 
 import org.firstinspires.ftc.teamcode.BioBuzzConstants;
-import org.firstinspires.ftc.teamcode.autoshoot.core.Point2;
+import org.firstinspires.ftc.teamcode.autoshoot.core.Alliance;
 import org.firstinspires.ftc.teamcode.autoshoot.core.Pose2;
 import org.firstinspires.ftc.teamcode.autoshoot.core.TagObservation;
 import org.firstinspires.ftc.teamcode.autoshoot.core.VisionFrame;
 import org.firstinspires.ftc.teamcode.autoshoot.routes.DrivePath;
+import org.firstinspires.ftc.teamcode.autoshoot.run.RouteExecutor;
+import org.firstinspires.ftc.teamcode.autoshoot.run.RoutePicker;
 
 /**
  * The few values the robot code sends to the Kinetic dashboard by itself (telemetry is captured automatically).
  * Every method is cheap, safe to call every loop, and never throws into robot code.
  * <p>
  * Topic names used by the app's default layout: Shooter/TargetTps, Shooter/VelocityTps, Shooter/RangeIn, Limelight/*,
- * Field/Robot (pose), Field/Path, Field/Target, and Field/Start. The app draws the BIOBUZZ field itself (generated from
- * FieldModel), so the robot sends only what moves.
+ * Field/Robot (pose with its tag count: tag fix or odometry only), Field/Path, Field/Target, Field/Start, Field/Auto (the
+ * chosen autonomous route plan), and Field/AutoStep (the plan step running now). The app draws the BIOBUZZ field itself
+ * (generated from FieldModel), so the robot sends only what moves.
  */
 public final class DashboardHooks {
-    /** Inches between the points sent for a curved DRIVE leg. */
-    private static final double LEG_SAMPLE_IN = 2.0;
-    /** Upper bound on points sent for one leg. */
-    private static final int LEG_MAX_POINTS = 200;
     /** Limelight frame rate is averaged over this many seconds. */
     private static final double FPS_WINDOW_SEC = 1.0;
+    /** A Limelight frame at most this old (s) makes the robot pose a tag fix on the dashboard. */
+    public static final double TAG_FIX_MAX_AGE_SEC = 0.25;
+    private static final long TAG_FIX_MAX_AGE_NANOS = (long) (TAG_FIX_MAX_AGE_SEC * 1.0e9);
+    /** A reported image age above this (s) is not believed (treated as 0). */
+    private static final double MAX_FRAME_AGE_SEC = 10.0;
+    /** The route plan topic: "Field/Auto", with progress in "Field/AutoStep". */
+    private static final String ROUTE_TOPIC = "Auto";
 
     // Limelight frame-rate bookkeeping.
     private static long fpsWindowStartNanos;
     private static int fpsWindowStartFrames = -1;
+    // Pose source: tags in the latest usable Limelight frame and when it was taken (System.nanoTime(); 0 = never).
+    private static volatile int lastTagCount;
+    private static volatile long lastTagNanos;
+    // The route plan last sent and the progress number last sent.
+    private static volatile AutoPlan autoPlan;
+    private static volatile int lastRouteStep = Integer.MIN_VALUE;
     // Last value sent per two-way topic (see syncNumber).
     private static final Map<String, Double> lastNumbers = new HashMap<String, Double>();
     private static final Map<String, Boolean> lastToggles = new HashMap<String, Boolean>();
@@ -41,10 +53,23 @@ public final class DashboardHooks {
 
     // ------------------------------------------------------------------------------------------------ field
 
-    /** Odometry pose (inches, radians, field frame). Called by PedroDrive every loop. */
+    /**
+     * Odometry pose (inches, radians, field frame) with its source, called by PedroDrive every loop. The 4th element is the
+     * number of AprilTags in the latest usable Limelight frame if that frame is at most {@link #TAG_FIX_MAX_AGE_SEC} old
+     * (the dashboard draws a tag fix), else 0 (an odometry-only estimate).
+     */
     public static void pose(Pose2 pose) {
-        if (pose != null) {
-            Kinetic.pose("Robot", pose.x, pose.y, pose.heading);
+        try {
+            if (pose != null) {
+                int tags = 0;
+                long seen = lastTagNanos;
+                if (seen != 0L && (System.nanoTime() - seen) <= TAG_FIX_MAX_AGE_NANOS) {
+                    tags = lastTagCount;
+                }
+                Kinetic.pose("Robot", pose.x, pose.y, pose.heading, tags);
+            }
+        } catch (Throwable ignored) {
+            // the dashboard is optional
         }
     }
 
@@ -78,17 +103,68 @@ public final class DashboardHooks {
         }
     }
 
-    /** One DRIVE leg (straight or curved), sampled every LEG_SAMPLE_IN inches. */
+    /** One DRIVE leg (straight or curved), sampled every {@link AutoPlan#SAMPLE_IN} inches. */
     public static void leg(DrivePath leg) {
         try {
-            int n = (int) Math.min(LEG_MAX_POINTS, Math.max(2, Math.ceil(leg.length() / LEG_SAMPLE_IN) + 1));
-            double[] xy = new double[n * 2];
-            for (int i = 0; i < n; i++) {
-                Point2 p = leg.pointAt(leg.length() * i / (n - 1));
-                xy[2 * i] = p.x;
-                xy[2 * i + 1] = p.y;
+            Kinetic.path("Path", AutoPlan.sample(leg));
+        } catch (Throwable ignored) {
+            // the dashboard is optional
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------ route plan
+
+    /**
+     * Sends the chosen autonomous route as the route plan "Field/Auto" (start, drive legs, intake, shoot, wait, park, and
+     * end markers; see {@link AutoPlan} for how each step maps) and keeps its step table for {@link #routeProgress}. Call it
+     * when the route or alliance changes and once at PLAY, not every loop. Never throws.
+     *
+     * @param c        the picker's choice: the route is already in the frame of {@code alliance}
+     * @param alliance the alliance the route runs for (path ink)
+     */
+    public static void plan(RoutePicker.Choice c, Alliance alliance) {
+        try {
+            AutoPlan p = AutoPlan.of(ROUTE_TOPIC, c.analysis, c.issues, alliance);
+            p.plan.send();
+            autoPlan = p;
+            lastRouteStep = Integer.MIN_VALUE;   // the next progress call sends, even if the number is the same
+        } catch (Throwable t) {
+            try {
+                Kinetic.log("warn", "dashboard", "Route plan failed: " + t);
+            } catch (Throwable ignored) {
+                // the dashboard is optional
             }
-            Kinetic.path("Path", xy);
+        }
+    }
+
+    /**
+     * Route progress "Field/AutoStep": the plan step the robot is doing now, from the executor's step index and phase (the
+     * approach drive while it moves to an intake or shooting pose, the end marker once every step is done). A route stopped
+     * early (the AUTO clock, no odometry) stays on the step it stopped in, so the dashboard does not show it as complete.
+     * Cheap: sends only when the number changes. Call every loop while the route runs.
+     */
+    public static void routeProgress(RouteExecutor executor) {
+        try {
+            AutoPlan p = autoPlan;
+            if (executor == null || p == null) {
+                routeStep(-1);
+                return;
+            }
+            // planIndex gives the end step for FINISHED (every step done) and the stopped step for STOPPED
+            int index = p.planIndex(executor.stepIndex(), executor.phase());
+            routeStep(index);
+        } catch (Throwable ignored) {
+            // the dashboard is optional
+        }
+    }
+
+    /** Sends "Field/AutoStep" = {@code planIndex} if it changed; -1 = the route is not running. */
+    public static void routeStep(int planIndex) {
+        try {
+            if (planIndex != lastRouteStep) {
+                Kinetic.routeStep(ROUTE_TOPIC, planIndex);
+                lastRouteStep = planIndex;
+            }
         } catch (Throwable ignored) {
             // the dashboard is optional
         }
@@ -146,6 +222,14 @@ public final class DashboardHooks {
                 }
             }
             long now = System.nanoTime();
+            if (frame.usable()) {
+                // The pose source for pose(): when the image was taken (now minus its age) and how many tags it shows.
+                double age = frame.ageSec;
+                long ageNanos = (age > 0.0 && age < MAX_FRAME_AGE_SEC) ? (long) (age * 1.0e9) : 0L;
+                lastTagCount = frame.tags.size();
+                long taken = now - ageNanos;
+                lastTagNanos = taken == 0L ? 1L : taken;   // 0 means "never seen"
+            }
             if (fpsWindowStartFrames < 0) {
                 fpsWindowStartFrames = framesSeen;
                 fpsWindowStartNanos = now;

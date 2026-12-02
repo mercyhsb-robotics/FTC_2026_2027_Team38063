@@ -94,7 +94,7 @@ public final class PartnerTipRoutes {
                 .driveLinear(parkX, 108.0, 0.0).label("to zone")
                     .note("Across the open floor between the HIVE keep-out and the side wall while turning to face the zone, into the own LOADING ZONE.")
                 .park(parkX, 108.0, 0.0)
-                    .note(String.format(Locale.ROOT, "Overlaps the LOADING ZONE by %.1f in (the zone is %.0f in deep), standing %.1f in off the wall so the LEAVE is kept too (QA21).",
+                    .note(String.format(Locale.ROOT, "Overlaps the LOADING ZONE by %.1f in (the zone is %.1f in deep), standing %.1f in off the wall so the LEAVE is kept too (QA21).",
                             overlapDeep, BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MAX_IN - BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MIN_IN, backEdgeFromWall))
                 .build());
 
@@ -137,8 +137,8 @@ public final class PartnerTipRoutes {
     /** X (in) of the Aggressive start: the nearest straight spot to the rear FLOWER that clears it when placed 1 in and 3 degrees off. */
     private static final double AGGRESSIVE_START_X = 32.5;
     /**
-     * Park pose 1: facing +x, 4 in off the wall, 7 in into the zone.
-     * Park pose 2: facing the red wall, 2.7 in off it, 8.3 in into the zone.
+     * Park pose 1: facing +x, 4 in off the wall, 7.6 in into the zone.
+     * Park pose 2: facing the red wall, 2.7 in off it, 8.8 in into the zone.
      */
     private static final double[] PARK_1 = {12.0, 108.0, 0.0};
     private static final double[] PARK_2 = {12.5, 106.0, 180.0};
@@ -442,7 +442,7 @@ public final class PartnerTipRoutes {
     /** The park note: how far the pose reaches into the zone and how far off the wall it stands (LEAVE needs 1.5 in, QA21). */
     private static String parkNote(double[] park) {
         Rect bounds = Footprint.of(Pose2.ofDegrees(park[0], park[1], park[2])).bounds();
-        return String.format(Locale.ROOT, "Overlaps the LOADING ZONE by %.1f in (the zone is %.0f in deep), standing %.1f in off the wall so the LEAVE is kept too (QA21).",
+        return String.format(Locale.ROOT, "Overlaps the LOADING ZONE by %.1f in (the zone is %.1f in deep), standing %.1f in off the wall so the LEAVE is kept too (QA21).",
                 BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MAX_IN - bounds.minX,
                 BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MAX_IN - BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MIN_IN, bounds.minX);
     }

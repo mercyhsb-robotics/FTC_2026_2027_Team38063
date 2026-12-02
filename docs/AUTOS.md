@@ -263,8 +263,8 @@ Two rules of thumb that the validator enforces:
   partly in the own LOADING ZONE, and a HIVE TIP (20) for every tip its OWN volleys cause. **LEAVE is judged at the end
   of AUTO and is lost by touching ANY wall then, also the wall inside the LOADING ZONE** (FIRST's Q&A QA21): a robot that
   parks there touching the wall keeps its PARK but not its LEAVE, so a route that wants both ends in the zone standing
-  `Auto.LEAVE_WALL_MARGIN_IN` (1.5 in) or more off the wall (the zone is 11 in deep, a 17.80 in long robot standing 1.5 in off its
-  wall still reaches 9.5 in into it). A POLLEN squeezed between the robot and the wall does not count as the robot touching
+  `Auto.LEAVE_WALL_MARGIN_IN` (1.5 in) or more off the wall (the zone is 11.573 in deep, a 17.80 in long robot standing 1.5 in off its
+  wall still reaches 10.1 in into it). A POLLEN squeezed between the robot and the wall does not count as the robot touching
   it (QA47), so only the robot's outline is looked at. The 3 NECTAR that sit in the UP cell at the start help: **3 POLLEN**
   tip the first HIVE (3 NECTAR + 3 POLLEN tip it, 3 NECTAR + 2 POLLEN do not: FIRST's calibration), so a volley of 4 tips it
   with 1 spare (the camera stops the feeder only about 0.85 s after the tip, so that spare is probably spent, see "How a HIVE tips"). The HIVE flips after a tip and the cell that comes

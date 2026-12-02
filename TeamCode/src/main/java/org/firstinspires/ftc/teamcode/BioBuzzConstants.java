@@ -142,9 +142,13 @@ public final class BioBuzzConstants {
 
         // ---- field zones and layout used by the validator and the diagrams (RED frame) --------
 
-        /** FIXED (checklist 3.2-3.4, wall to the far edge of the tape): the red LOADING ZONE is 11.0 in deep, x [0, 11]. */
+        /**
+         * FIXED (official field CAD, wall to the far edge of the tape): the red LOADING ZONE is 11.573 in deep, x [0, 11.573].
+         * The 11 in in checklist 3.2-3.4 is the length of the tape strip itself, which starts 0.573 in off the wall because the
+         * tape does not cover the tabs on the tiles (the same 0.573 in offset as the GARDEN tape).
+         */
         public static final double RED_LOADING_ZONE_X_MIN_IN = 0.0;
-        public static final double RED_LOADING_ZONE_X_MAX_IN = 11.0;
+        public static final double RED_LOADING_ZONE_X_MAX_IN = 11.573;
         /** FIXED (CAD, outer edge of the tape): the red LOADING ZONE spans y 94.584 to 117.274 in; the blue one is its half-turn image. */
         public static final double RED_LOADING_ZONE_Y_MIN_IN = 94.584;
         public static final double RED_LOADING_ZONE_Y_MAX_IN = 117.274;

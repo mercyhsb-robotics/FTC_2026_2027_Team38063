@@ -142,8 +142,8 @@
 <text x="179.73" y="697.36" font-size="9" fill="#c62828" text-anchor="middle" font-weight="bold">GARDEN</text>
 </g>
 <g class="loading-zone" data-alliance="RED">
-<rect x="124.9" y="174.74" width="50.6" height="104.37" fill="#c62828" fill-opacity="0.16" stroke="#c62828" stroke-width="2"/>
-<text x="150.2" y="230.43" font-size="9.5" font-weight="bold" fill="#c62828" text-anchor="middle" transform="rotate(-90 150.2 226.93)">LOADING ZONE</text>
+<rect x="124.9" y="174.74" width="53.24" height="104.37" fill="#c62828" fill-opacity="0.16" stroke="#c62828" stroke-width="2"/>
+<text x="151.52" y="230.43" font-size="9.5" font-weight="bold" fill="#c62828" text-anchor="middle" transform="rotate(-90 151.52 226.93)">LOADING ZONE</text>
 </g>
 <g class="garden" data-alliance="BLUE">
 <rect x="668.09" y="66.64" width="104.37" height="9.2" fill="#1565c0" fill-opacity="0.10" stroke="#1565c0" stroke-width="1" stroke-dasharray="3 2"/>
@@ -154,8 +154,8 @@
 <text x="720.27" y="88.84" font-size="9" fill="#1565c0" text-anchor="middle" font-weight="bold">GARDEN</text>
 </g>
 <g class="loading-zone" data-alliance="BLUE">
-<rect x="724.5" y="499.09" width="50.6" height="104.37" fill="#1565c0" fill-opacity="0.16" stroke="#1565c0" stroke-width="2"/>
-<text x="749.8" y="554.77" font-size="9.5" font-weight="bold" fill="#1565c0" text-anchor="middle" transform="rotate(-90 749.8 551.27)">LOADING ZONE</text>
+<rect x="721.86" y="499.09" width="53.24" height="104.37" fill="#1565c0" fill-opacity="0.16" stroke="#1565c0" stroke-width="2"/>
+<text x="748.48" y="554.77" font-size="9.5" font-weight="bold" fill="#1565c0" text-anchor="middle" transform="rotate(-90 748.48 551.27)">LOADING ZONE</text>
 </g>
 <text id="audience-label" x="450" y="752.2" font-size="15" font-weight="bold" letter-spacing="4" text-anchor="middle" fill="#222222">AUDIENCE</text>
 <polygon class="compass-arrow" points="362,742.2 374,742.2 368,754.2" fill="#222222"/>
