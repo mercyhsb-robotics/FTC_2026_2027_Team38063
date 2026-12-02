@@ -169,7 +169,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <tr><th>When the tip is complete (plan)</th><td>the last tip of ours is planned complete at 9.3 s (5.5 s after its POLLEN leaves the shooter, Auto.TIP_SETTLE_PLAN_SEC), before the 30.0 s buzzer</td></tr>
 <tr><th>POLLEN</th><td>hold 4 at the start, +0 taken, -4 fired, 0 at the end (balance -4)</td></tr>
 <tr><th>Our HIVE TIPs</th><td>1 (the first needs 3 POLLEN into the UP cell, each later one 8; 1 POLLEN to spare, so a field that needs 1 more still tips)</td></tr>
-<tr><th>Ends</th><td>LEAVE yes, PARK yes, 7.03 in inside the LOADING ZONE, at (12.0, 118.1) in, heading 0 deg</td></tr>
+<tr><th>Ends</th><td>LEAVE yes, PARK yes, 7.60 in inside the LOADING ZONE, at (12.0, 118.1) in, heading 0 deg</td></tr>
 <tr><th>Validator</th><td><span class="status-error">3 ERROR, 2 WARN</span></td></tr>
 </table>
 <div class="pair">
@@ -190,7 +190,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> path1 reverse tangent to 62.0, 118.1 <span class="time">t = 9.5 to 12.6 s</span><div class="note">line(start, point1).reverseTangent(): a straight line across the HIVE frame footprint.</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> path2 reverse tangent to 58.0, 118.1 <span class="time">t = 12.6 to 13.6 s</span><div class="note">4 in long: the robot has to turn about 90 deg inside it (reverse tangent now points to +x).</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> path3 reverse tangent to 12.0, 118.1 <span class="time">t = 13.6 to 15.4 s</span><div class="note">The -90 deg heading in the source is ignored: the robot ends facing 0 deg.</div></li>
-<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.0, 118.1, 0 deg) <span class="time">t = 15.4 to 15.4 s</span><div class="note">The source never says PARK; this pose overlaps the red LOADING ZONE by 7.0 x 8.0 in (the back edge is 8.03 in behind the center of rotation; the zone ends at y 117.27).</div></li>
+<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.0, 118.1, 0 deg) <span class="time">t = 15.4 to 15.4 s</span><div class="note">The source never says PARK; this pose overlaps the red LOADING ZONE by 7.6 x 8.0 in (the back edge is 8.03 in behind the center of rotation; the zone ends at y 117.27).</div></li>
 </ol>
 <h3>HIVE tips</h3>
 <ul class="tips">
@@ -224,7 +224,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <tr><th>Expected AUTO points (estimate)</th><td>about 8.0 (an estimate, not a promise): LEAVE 3 + PARK 5 are certain if the route gets there; no volley of this route tips the HIVE by itself (a partner&apos;s assumed tip is never counted), so no tip is counted. Each POLLEN is assumed to land with the chance 60.0 percent (Auto.PLAN_SHOT_SUCCESS: a guess, real teams land 2 of 5 to 4 of 6 shots)</td></tr>
 <tr><th>POLLEN</th><td>hold 4 at the start, +0 taken, -0 fired, 4 at the end (balance 0)</td></tr>
 <tr><th>Our HIVE TIPs</th><td>0</td></tr>
-<tr><th>Ends</th><td>LEAVE yes, PARK yes, 5.73 in inside the LOADING ZONE, at (16.0, 91.5) in, heading 135 deg</td></tr>
+<tr><th>Ends</th><td>LEAVE yes, PARK yes, 6.31 in inside the LOADING ZONE, at (16.0, 91.5) in, heading 135 deg</td></tr>
 <tr><th>Validator</th><td><span class="status-error">2 ERROR</span></td></tr>
 </table>
 <div class="pair">
@@ -242,7 +242,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <li class="step" data-kind="START"><span class="kind">START</span> at (9.2, 70.3, 180 deg) <span class="time">t = 0.0 to 0.0 s</span><div class="note">The OpMode&apos;s number, copied (its comment says the front is about 0.3 in from the red wall). The center of rotation is 9.21 in from the wall but the front edge is 9.77 in ahead of it, so the real footprint would reach 0.56 in through the wall: place the real robot with its FRONT ON the wall (center 9.77 in out) and change the OpMode&apos;s x to match once the center of rotation is measured.</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> path1 linear to 24.9, 83.6 <span class="time">t = 0.0 to 1.3 s</span><div class="note">Paths.line(start, path1).linear(start, path1)</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> path2 linear to 16.0, 91.5 <span class="time">t = 1.3 to 2.3 s</span><div class="note">Paths.line(point2Start, point2).linear(point2Start, point2)</div></li>
-<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (16.0, 91.5, 135 deg) <span class="time">t = 2.3 to 2.3 s</span><div class="note">Only a corner of the robot reaches the LOADING ZONE, 5.7 in deep; the source does not call it PARK.</div></li>
+<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (16.0, 91.5, 135 deg) <span class="time">t = 2.3 to 2.3 s</span><div class="note">Only a corner of the robot reaches the LOADING ZONE, 6.3 in deep; the source does not call it PARK.</div></li>
 </ol>
 <h3>HIVE tips</h3>
 <ul class="tips">
@@ -274,7 +274,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <tr><th>When the tip is complete (plan)</th><td>the last tip of ours is planned complete at 10.8 s (5.5 s after its POLLEN leaves the shooter, Auto.TIP_SETTLE_PLAN_SEC), before the 30.0 s buzzer</td></tr>
 <tr><th>POLLEN</th><td>hold 4 at the start, +0 taken, -4 fired, 0 at the end (balance -4)</td></tr>
 <tr><th>Our HIVE TIPs</th><td>1 (the first needs 3 POLLEN into the UP cell, each later one 8; 1 POLLEN to spare, so a field that needs 1 more still tips)</td></tr>
-<tr><th>Ends</th><td>LEAVE yes, PARK yes, 7.03 in inside the LOADING ZONE, at (12.0, 108.0) in, heading 0 deg</td></tr>
+<tr><th>Ends</th><td>LEAVE yes, PARK yes, 7.60 in inside the LOADING ZONE, at (12.0, 108.0) in, heading 0 deg</td></tr>
 <tr><th>Validator</th><td><span class="status-warn">1 WARN</span></td></tr>
 </table>
 <div class="pair">
@@ -842,7 +842,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <tr><th>If the tip is never confirmed</th><td>the robot waits until 20.0 s, leaves 1 volley out (no camera, no shot) and carries on: it ends at (12.0, 108.0) in, heading 0 deg after 22.5 s with LEAVE yes, PARK yes: 8 points</td></tr>
 <tr><th>POLLEN</th><td>hold 4 at the start, +0 taken, -4 fired, 0 at the end (balance -4)</td></tr>
 <tr><th>Our HIVE TIPs</th><td>0</td></tr>
-<tr><th>Ends</th><td>LEAVE yes, PARK yes, 7.03 in inside the LOADING ZONE, at (12.0, 108.0) in, heading 0 deg</td></tr>
+<tr><th>Ends</th><td>LEAVE yes, PARK yes, 7.60 in inside the LOADING ZONE, at (12.0, 108.0) in, heading 0 deg</td></tr>
 <tr><th>Validator</th><td><span class="status-ok">no findings</span></td></tr>
 </table>
 <div class="pair">
@@ -863,7 +863,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <li class="step" data-kind="SHOOT"><span class="kind">SHOOT</span> 4 at UP cell from (37.5, 126.5, 125 deg) <span class="time">t = 12.5 to 18.0 s</span><div class="note">4 POLLEN into an empty cell do not tip it (it needs 8); they are banked for the second tip.</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> off the wall constant to 36.3, 112.0 <span class="time">t = 18.0 to 19.1 s</span><div class="note">Straight away from the wall toward the open floor beside the HIVE, keeping the heading and clear of the FLOWER; the whole robot ends more than 1.5 in off every wall (LEAVE).</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> to zone linear to 12.0, 108.0 <span class="time">t = 19.1 to 20.5 s</span><div class="note">Across the open floor between the HIVE keep-out and the side wall while turning to face the zone, into the own LOADING ZONE.</div></li>
-<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.0, 108.0, 0 deg) <span class="time">t = 20.5 to 20.5 s</span><div class="note">Overlaps the LOADING ZONE by 7.0 in (the zone is 11 in deep), standing 4.0 in off the wall so the LEAVE is kept too (QA21).</div></li>
+<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.0, 108.0, 0 deg) <span class="time">t = 20.5 to 20.5 s</span><div class="note">Overlaps the LOADING ZONE by 7.6 in (the zone is 11.6 in deep), standing 4.0 in off the wall so the LEAVE is kept too (QA21).</div></li>
 </ol>
 <h3>HIVE tips</h3>
 <ul class="tips">
@@ -897,7 +897,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <tr><th>If the tip is never confirmed</th><td>the robot waits until 19.4 s, leaves 1 volley out (no camera, no shot) and carries on: it ends at (12.0, 108.0) in, heading 0 deg after 22.5 s with LEAVE yes, PARK yes: 8 points</td></tr>
 <tr><th>POLLEN</th><td>hold 4 at the start, +0 taken, -4 fired, 0 at the end (balance -4)</td></tr>
 <tr><th>Our HIVE TIPs</th><td>0</td></tr>
-<tr><th>Ends</th><td>LEAVE yes, PARK yes, 7.03 in inside the LOADING ZONE, at (12.0, 108.0) in, heading 0 deg</td></tr>
+<tr><th>Ends</th><td>LEAVE yes, PARK yes, 7.60 in inside the LOADING ZONE, at (12.0, 108.0) in, heading 0 deg</td></tr>
 <tr><th>Validator</th><td><span class="status-ok">no findings</span></td></tr>
 </table>
 <div class="pair">
@@ -920,7 +920,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <li class="step" data-kind="SHOOT"><span class="kind">SHOOT</span> 4 at UP cell from (60.5, 131.0, 90 deg) <span class="time">t = 12.5 to 18.0 s</span><div class="note">4 POLLEN into the empty cell do not tip it (it needs 8): they are banked for the second tip in TELEOP, so there is no spill here (G409).</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> off the wall constant to 60.5, 112.0 <span class="time">t = 18.0 to 19.2 s</span><div class="note">Straight away from the rear wall toward the open floor, keeping the heading, so the robot does not turn next to the FLOWER.</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> to zone linear to 12.0, 108.0 <span class="time">t = 19.2 to 21.1 s</span><div class="note">Across the open floor above the HIVE keep-out while turning to face the zone, into the own LOADING ZONE.</div></li>
-<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.0, 108.0, 0 deg) <span class="time">t = 21.1 to 21.1 s</span><div class="note">Overlaps the LOADING ZONE by 7.0 in (the zone is 11 in deep), standing 4.0 in off the wall so the LEAVE is kept too (QA21).</div></li>
+<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.0, 108.0, 0 deg) <span class="time">t = 21.1 to 21.1 s</span><div class="note">Overlaps the LOADING ZONE by 7.6 in (the zone is 11.6 in deep), standing 4.0 in off the wall so the LEAVE is kept too (QA21).</div></li>
 </ol>
 <h3>HIVE tips</h3>
 <ul class="tips">
@@ -954,7 +954,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <tr><th>If the tip is never confirmed</th><td>the robot waits until 19.6 s, leaves 1 volley out (no camera, no shot) and carries on: it ends at (12.5, 106.0) in, heading 180 deg after 22.5 s with LEAVE yes, PARK yes: 8 points</td></tr>
 <tr><th>POLLEN</th><td>hold 4 at the start, +0 taken, -4 fired, 0 at the end (balance -4)</td></tr>
 <tr><th>Our HIVE TIPs</th><td>0</td></tr>
-<tr><th>Ends</th><td>LEAVE yes, PARK yes, 8.27 in inside the LOADING ZONE, at (12.5, 106.0) in, heading 180 deg</td></tr>
+<tr><th>Ends</th><td>LEAVE yes, PARK yes, 8.84 in inside the LOADING ZONE, at (12.5, 106.0) in, heading 180 deg</td></tr>
 <tr><th>Validator</th><td><span class="status-ok">no findings</span></td></tr>
 </table>
 <div class="pair">
@@ -977,7 +977,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <li class="step" data-kind="SHOOT"><span class="kind">SHOOT</span> 4 at UP cell from (57.9, 125.4, 90 deg) <span class="time">t = 12.5 to 18.0 s</span><div class="note">4 POLLEN into the empty cell do not tip it (it needs 8): they are banked for the second tip in TELEOP, so there is no spill here (G409).</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> off the wall constant to 57.9, 112.0 <span class="time">t = 18.0 to 19.1 s</span><div class="note">Straight away from the rear wall toward the open floor, keeping the heading, so the robot does not turn next to the FLOWER.</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> to zone linear to 12.5, 106.0 <span class="time">t = 19.1 to 20.9 s</span><div class="note">Across the open floor above the HIVE keep-out while turning to face the zone, into the own LOADING ZONE.</div></li>
-<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.5, 106.0, 180 deg) <span class="time">t = 20.9 to 20.9 s</span><div class="note">Overlaps the LOADING ZONE by 8.3 in (the zone is 11 in deep), standing 2.7 in off the wall so the LEAVE is kept too (QA21).</div></li>
+<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.5, 106.0, 180 deg) <span class="time">t = 20.9 to 20.9 s</span><div class="note">Overlaps the LOADING ZONE by 8.8 in (the zone is 11.6 in deep), standing 2.7 in off the wall so the LEAVE is kept too (QA21).</div></li>
 </ol>
 <h3>HIVE tips</h3>
 <ul class="tips">
@@ -1011,7 +1011,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <tr><th>If the tip is never confirmed</th><td>the robot waits until 19.4 s, leaves 1 volley out (no camera, no shot) and carries on: it ends at (12.5, 106.0) in, heading 180 deg after 22.5 s with LEAVE yes, PARK yes: 8 points</td></tr>
 <tr><th>POLLEN</th><td>hold 4 at the start, +0 taken, -4 fired, 0 at the end (balance -4)</td></tr>
 <tr><th>Our HIVE TIPs</th><td>0</td></tr>
-<tr><th>Ends</th><td>LEAVE yes, PARK yes, 8.27 in inside the LOADING ZONE, at (12.5, 106.0) in, heading 180 deg</td></tr>
+<tr><th>Ends</th><td>LEAVE yes, PARK yes, 8.84 in inside the LOADING ZONE, at (12.5, 106.0) in, heading 180 deg</td></tr>
 <tr><th>Validator</th><td><span class="status-ok">no findings</span></td></tr>
 </table>
 <div class="pair">
@@ -1034,7 +1034,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <li class="step" data-kind="SHOOT"><span class="kind">SHOOT</span> 4 at UP cell from (60.5, 131.0, 90 deg) <span class="time">t = 12.5 to 18.0 s</span><div class="note">4 POLLEN into the empty cell do not tip it (it needs 8): they are banked for the second tip in TELEOP, so there is no spill here (G409).</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> off the wall constant to 60.5, 112.0 <span class="time">t = 18.0 to 19.2 s</span><div class="note">Straight away from the rear wall toward the open floor, keeping the heading, so the robot does not turn next to the FLOWER.</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> to zone linear to 12.5, 106.0 <span class="time">t = 19.2 to 21.1 s</span><div class="note">Across the open floor above the HIVE keep-out while turning to face the zone, into the own LOADING ZONE.</div></li>
-<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.5, 106.0, 180 deg) <span class="time">t = 21.1 to 21.1 s</span><div class="note">Overlaps the LOADING ZONE by 8.3 in (the zone is 11 in deep), standing 2.7 in off the wall so the LEAVE is kept too (QA21).</div></li>
+<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.5, 106.0, 180 deg) <span class="time">t = 21.1 to 21.1 s</span><div class="note">Overlaps the LOADING ZONE by 8.8 in (the zone is 11.6 in deep), standing 2.7 in off the wall so the LEAVE is kept too (QA21).</div></li>
 </ol>
 <h3>HIVE tips</h3>
 <ul class="tips">
@@ -1068,7 +1068,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <tr><th>If the tip is never confirmed</th><td>the robot waits until 19.6 s, leaves 1 volley out (no camera, no shot) and carries on: it ends at (12.0, 108.0) in, heading 0 deg after 22.5 s with LEAVE yes, PARK yes: 8 points</td></tr>
 <tr><th>POLLEN</th><td>hold 4 at the start, +0 taken, -4 fired, 0 at the end (balance -4)</td></tr>
 <tr><th>Our HIVE TIPs</th><td>0</td></tr>
-<tr><th>Ends</th><td>LEAVE yes, PARK yes, 7.03 in inside the LOADING ZONE, at (12.0, 108.0) in, heading 0 deg</td></tr>
+<tr><th>Ends</th><td>LEAVE yes, PARK yes, 7.60 in inside the LOADING ZONE, at (12.0, 108.0) in, heading 0 deg</td></tr>
 <tr><th>Validator</th><td><span class="status-ok">no findings</span></td></tr>
 </table>
 <div class="pair">
@@ -1092,7 +1092,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <li class="step" data-kind="SHOOT"><span class="kind">SHOOT</span> 4 at UP cell from (57.9, 125.4, 90 deg) <span class="time">t = 12.5 to 18.0 s</span><div class="note">4 POLLEN into the empty cell do not tip it (it needs 8): they are banked for the second tip in TELEOP, so there is no spill here (G409).</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> off the wall constant to 57.9, 112.0 <span class="time">t = 18.0 to 19.1 s</span><div class="note">Straight away from the rear wall toward the open floor, keeping the heading, so the robot does not turn next to the FLOWER.</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> to zone linear to 12.0, 108.0 <span class="time">t = 19.1 to 20.9 s</span><div class="note">Across the open floor above the HIVE keep-out while turning to face the zone, into the own LOADING ZONE.</div></li>
-<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.0, 108.0, 0 deg) <span class="time">t = 20.9 to 20.9 s</span><div class="note">Overlaps the LOADING ZONE by 7.0 in (the zone is 11 in deep), standing 4.0 in off the wall so the LEAVE is kept too (QA21).</div></li>
+<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.0, 108.0, 0 deg) <span class="time">t = 20.9 to 20.9 s</span><div class="note">Overlaps the LOADING ZONE by 7.6 in (the zone is 11.6 in deep), standing 4.0 in off the wall so the LEAVE is kept too (QA21).</div></li>
 </ol>
 <h3>HIVE tips</h3>
 <ul class="tips">
@@ -1126,7 +1126,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <tr><th>If the tip is never confirmed</th><td>the robot waits until 19.4 s, leaves 1 volley out (no camera, no shot) and carries on: it ends at (12.0, 108.0) in, heading 0 deg after 22.5 s with LEAVE yes, PARK yes: 8 points</td></tr>
 <tr><th>POLLEN</th><td>hold 4 at the start, +0 taken, -4 fired, 0 at the end (balance -4)</td></tr>
 <tr><th>Our HIVE TIPs</th><td>0</td></tr>
-<tr><th>Ends</th><td>LEAVE yes, PARK yes, 7.03 in inside the LOADING ZONE, at (12.0, 108.0) in, heading 0 deg</td></tr>
+<tr><th>Ends</th><td>LEAVE yes, PARK yes, 7.60 in inside the LOADING ZONE, at (12.0, 108.0) in, heading 0 deg</td></tr>
 <tr><th>Validator</th><td><span class="status-ok">no findings</span></td></tr>
 </table>
 <div class="pair">
@@ -1149,7 +1149,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <li class="step" data-kind="SHOOT"><span class="kind">SHOOT</span> 4 at UP cell from (60.5, 131.0, 90 deg) <span class="time">t = 12.5 to 18.0 s</span><div class="note">4 POLLEN into the empty cell do not tip it (it needs 8): they are banked for the second tip in TELEOP, so there is no spill here (G409).</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> off the wall constant to 60.5, 112.0 <span class="time">t = 18.0 to 19.2 s</span><div class="note">Straight away from the rear wall toward the open floor, keeping the heading, so the robot does not turn next to the FLOWER.</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> to zone linear to 12.0, 108.0 <span class="time">t = 19.2 to 21.1 s</span><div class="note">Across the open floor above the HIVE keep-out while turning to face the zone, into the own LOADING ZONE.</div></li>
-<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.0, 108.0, 0 deg) <span class="time">t = 21.1 to 21.1 s</span><div class="note">Overlaps the LOADING ZONE by 7.0 in (the zone is 11 in deep), standing 4.0 in off the wall so the LEAVE is kept too (QA21).</div></li>
+<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.0, 108.0, 0 deg) <span class="time">t = 21.1 to 21.1 s</span><div class="note">Overlaps the LOADING ZONE by 7.6 in (the zone is 11.6 in deep), standing 4.0 in off the wall so the LEAVE is kept too (QA21).</div></li>
 </ol>
 <h3>HIVE tips</h3>
 <ul class="tips">
@@ -1183,7 +1183,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <tr><th>If the tip is never confirmed</th><td>the robot waits until 19.6 s, leaves 1 volley out (no camera, no shot) and carries on: it ends at (12.5, 106.0) in, heading 180 deg after 22.5 s with LEAVE yes, PARK yes: 8 points</td></tr>
 <tr><th>POLLEN</th><td>hold 4 at the start, +0 taken, -4 fired, 0 at the end (balance -4)</td></tr>
 <tr><th>Our HIVE TIPs</th><td>0</td></tr>
-<tr><th>Ends</th><td>LEAVE yes, PARK yes, 8.27 in inside the LOADING ZONE, at (12.5, 106.0) in, heading 180 deg</td></tr>
+<tr><th>Ends</th><td>LEAVE yes, PARK yes, 8.84 in inside the LOADING ZONE, at (12.5, 106.0) in, heading 180 deg</td></tr>
 <tr><th>Validator</th><td><span class="status-ok">no findings</span></td></tr>
 </table>
 <div class="pair">
@@ -1207,7 +1207,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <li class="step" data-kind="SHOOT"><span class="kind">SHOOT</span> 4 at UP cell from (57.9, 125.4, 90 deg) <span class="time">t = 12.5 to 18.0 s</span><div class="note">4 POLLEN into the empty cell do not tip it (it needs 8): they are banked for the second tip in TELEOP, so there is no spill here (G409).</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> off the wall constant to 57.9, 112.0 <span class="time">t = 18.0 to 19.1 s</span><div class="note">Straight away from the rear wall toward the open floor, keeping the heading, so the robot does not turn next to the FLOWER.</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> to zone linear to 12.5, 106.0 <span class="time">t = 19.1 to 20.9 s</span><div class="note">Across the open floor above the HIVE keep-out while turning to face the zone, into the own LOADING ZONE.</div></li>
-<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.5, 106.0, 180 deg) <span class="time">t = 20.9 to 20.9 s</span><div class="note">Overlaps the LOADING ZONE by 8.3 in (the zone is 11 in deep), standing 2.7 in off the wall so the LEAVE is kept too (QA21).</div></li>
+<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.5, 106.0, 180 deg) <span class="time">t = 20.9 to 20.9 s</span><div class="note">Overlaps the LOADING ZONE by 8.8 in (the zone is 11.6 in deep), standing 2.7 in off the wall so the LEAVE is kept too (QA21).</div></li>
 </ol>
 <h3>HIVE tips</h3>
 <ul class="tips">
@@ -1241,7 +1241,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <tr><th>If the tip is never confirmed</th><td>the robot waits until 19.4 s, leaves 1 volley out (no camera, no shot) and carries on: it ends at (12.5, 106.0) in, heading 180 deg after 22.5 s with LEAVE yes, PARK yes: 8 points</td></tr>
 <tr><th>POLLEN</th><td>hold 4 at the start, +0 taken, -4 fired, 0 at the end (balance -4)</td></tr>
 <tr><th>Our HIVE TIPs</th><td>0</td></tr>
-<tr><th>Ends</th><td>LEAVE yes, PARK yes, 8.27 in inside the LOADING ZONE, at (12.5, 106.0) in, heading 180 deg</td></tr>
+<tr><th>Ends</th><td>LEAVE yes, PARK yes, 8.84 in inside the LOADING ZONE, at (12.5, 106.0) in, heading 180 deg</td></tr>
 <tr><th>Validator</th><td><span class="status-ok">no findings</span></td></tr>
 </table>
 <div class="pair">
@@ -1264,7 +1264,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <li class="step" data-kind="SHOOT"><span class="kind">SHOOT</span> 4 at UP cell from (60.5, 131.0, 90 deg) <span class="time">t = 12.5 to 18.0 s</span><div class="note">4 POLLEN into the empty cell do not tip it (it needs 8): they are banked for the second tip in TELEOP, so there is no spill here (G409).</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> off the wall constant to 60.5, 112.0 <span class="time">t = 18.0 to 19.2 s</span><div class="note">Straight away from the rear wall toward the open floor, keeping the heading, so the robot does not turn next to the FLOWER.</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> to zone linear to 12.5, 106.0 <span class="time">t = 19.2 to 21.1 s</span><div class="note">Across the open floor above the HIVE keep-out while turning to face the zone, into the own LOADING ZONE.</div></li>
-<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.5, 106.0, 180 deg) <span class="time">t = 21.1 to 21.1 s</span><div class="note">Overlaps the LOADING ZONE by 8.3 in (the zone is 11 in deep), standing 2.7 in off the wall so the LEAVE is kept too (QA21).</div></li>
+<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.5, 106.0, 180 deg) <span class="time">t = 21.1 to 21.1 s</span><div class="note">Overlaps the LOADING ZONE by 8.8 in (the zone is 11.6 in deep), standing 2.7 in off the wall so the LEAVE is kept too (QA21).</div></li>
 </ol>
 <h3>HIVE tips</h3>
 <ul class="tips">
@@ -1298,7 +1298,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <tr><th>If the tip is never confirmed</th><td>the robot waits until 20.7 s, leaves 1 volley out (no camera, no shot) and carries on: it ends at (12.5, 106.0) in, heading 180 deg after 22.4 s with LEAVE yes, PARK yes: 8 points</td></tr>
 <tr><th>POLLEN</th><td>hold 4 at the start, +0 taken, -4 fired, 0 at the end (balance -4)</td></tr>
 <tr><th>Our HIVE TIPs</th><td>0</td></tr>
-<tr><th>Ends</th><td>LEAVE yes, PARK yes, 8.27 in inside the LOADING ZONE, at (12.5, 106.0) in, heading 180 deg</td></tr>
+<tr><th>Ends</th><td>LEAVE yes, PARK yes, 8.84 in inside the LOADING ZONE, at (12.5, 106.0) in, heading 180 deg</td></tr>
 <tr><th>Validator</th><td><span class="status-ok">no findings</span></td></tr>
 </table>
 <div class="pair">
@@ -1319,7 +1319,7 @@ footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }
 <li class="step" data-kind="WAIT_FOR_TIP"><span class="kind">WAIT_FOR_TIP</span> until the camera sees the HIVE tipped, giving up at 20.7 s on the route clock <span class="time">t = 2.2 to 12.5 s</span><div class="note waitnote">The robot shoots after the camera has SEEN the HIVE tipped, never at a time. It stops waiting at 20.7 s on the route clock; the steps after this one take 7.2 s, so it may wait until 20.8 s at the latest.</div><div class="note">Waits for the CAMERA to see the rear cell up and steady (0.5 s), never for a time. 20.7 s on the route clock is the give-up time, the latest the rest of the route allows rounded down to a tenth: a partner that tips later gets no volley from us, the robot skips it and goes on to LEAVE and PARK.</div></li>
 <li class="step" data-kind="SHOOT"><span class="kind">SHOOT</span> 4 at UP cell from (51.3, 124.9, 100 deg) <span class="time">t = 12.5 to 18.0 s</span><div class="note">4 POLLEN into the empty cell do not tip it (it needs 8): they are banked for the second tip in TELEOP, so there is no spill here (G409).</div></li>
 <li class="step" data-kind="DRIVE"><span class="kind">DRIVE</span> to zone linear to 12.5, 106.0 <span class="time">t = 18.0 to 19.7 s</span><div class="note">Across the open floor above the HIVE keep-out while turning to face the zone, into the own LOADING ZONE.</div></li>
-<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.5, 106.0, 180 deg) <span class="time">t = 19.7 to 19.7 s</span><div class="note">Overlaps the LOADING ZONE by 8.3 in (the zone is 11 in deep), standing 2.7 in off the wall so the LEAVE is kept too (QA21).</div></li>
+<li class="step" data-kind="PARK"><span class="kind">PARK</span> at (12.5, 106.0, 180 deg) <span class="time">t = 19.7 to 19.7 s</span><div class="note">Overlaps the LOADING ZONE by 8.8 in (the zone is 11.6 in deep), standing 2.7 in off the wall so the LEAVE is kept too (QA21).</div></li>
 </ol>
 <h3>HIVE tips</h3>
 <ul class="tips">

@@ -458,7 +458,7 @@ public class RouteSvgRendererTest {
         Element park = withClass(byId(d, "route"), "g", "park-outline").get(0);
         double[] b = polygonBounds(all(park, "polygon").get(0));
         // end pose (12, 108, 0) facing +x: BACK edge 8.03 in behind the center of rotation, FRONT 9.77 in ahead:
-        // the outline runs x 3.97..21.77, y 99.19..116.81 and overlaps the zone x 0..11, y 96..120
+        // the outline runs x 3.97..21.77, y 99.19..116.81 and overlaps the zone x 0..11.573, y 94.584..117.274
         assertEquals(X0 + (12.0 - BioBuzzConstants.Robot.REAR_EXTENT_IN) * S, b[0], 0.1);
         assertEquals(X0 + 3.97 * S, b[0], 0.1);
         assertEquals(X0 + (12.0 + BioBuzzConstants.Robot.FRONT_EXTENT_IN) * S, b[1], 0.1);
@@ -467,7 +467,7 @@ public class RouteSvgRendererTest {
         assertEquals(X0 + 12.0 * S, Double.parseDouble(dot.getAttribute("cx")), 0.05);
         assertEquals(Y_BOTTOM - 108.0 * S, Double.parseDouble(dot.getAttribute("cy")), 0.05);
         assertFalse(all(park, "polygon").get(0).getAttribute("stroke-dasharray").isEmpty());
-        double zoneRight = X0 + 11.0 * S;
+        double zoneRight = X0 + BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MAX_IN * S;
         assertTrue("part of the outline lies inside the zone", b[0] < zoneRight);
     }
 

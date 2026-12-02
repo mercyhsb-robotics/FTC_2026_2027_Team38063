@@ -17,7 +17,7 @@ import org.junit.Test;
 
 /**
  * Tests the LEAVE rule (Q&amp;A QA21): touching ANY perimeter wall at the END of AUTO loses LEAVE (3), also in the LOADING ZONE.
- * End off the wall (the zone is 11 in deep) to keep PARK (5) and LEAVE. A POLLEN squeezed on the wall does not count (QA47).
+ * End off the wall (the zone is 11.573 in deep) to keep PARK (5) and LEAVE. A POLLEN squeezed on the wall does not count (QA47).
  */
 public class LeaveRuleTest {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
@@ -75,7 +75,10 @@ public class LeaveRuleTest {
             assertTrue(issue.message, issue.message.contains("QA21"));
             assertTrue(issue.message, issue.message.contains("the one inside the LOADING ZONE too"));
             assertTrue(issue.message, issue.message.contains("end 1.5 in or more off every wall"));
-            assertTrue("the zone is 11 in deep, so 9.5 in of it can still be reached", issue.message.contains("reaches 9.5 in into it"));
+            double zoneDepth = BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MAX_IN - BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MIN_IN;
+            assertTrue(issue.message, issue.message.contains(String.format(java.util.Locale.ROOT, "the zone is %.1f in deep", zoneDepth)));
+            assertTrue("the zone is 11.573 in deep, so 10.1 in of it can still be reached", issue.message.contains(
+                    String.format(java.util.Locale.ROOT, "reaches %.1f in into it", BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MAX_IN - MARGIN)));
         }
     }
 

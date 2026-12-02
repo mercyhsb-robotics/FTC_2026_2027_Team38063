@@ -341,7 +341,8 @@ public class PartnerTipRoutesTest {
             RouteAnalysis a = r.analyze();
             RouteAnalysis.StepInfo park = a.step(r.size() - 1);
             String note = park.step.note();
-            assertTrue(r.id() + ": " + note, note.contains(String.format(Locale.ROOT, "%.1f in (the zone is 11 in deep)", a.parkOverlapIn())));
+            assertTrue(r.id() + ": " + note, note.contains(String.format(Locale.ROOT, "%.1f in (the zone is %.1f in deep)", a.parkOverlapIn(),
+                    BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MAX_IN - BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MIN_IN)));
             double gap = Footprint.of(((Step.Park) park.step).pose()).bounds().minX;
             assertTrue(r.id() + ": " + note, note.contains(String.format(Locale.ROOT, "standing %.1f in off the wall", gap)));
             assertTrue(r.id() + " keeps LEAVE", gap >= BioBuzzConstants.Auto.LEAVE_WALL_MARGIN_IN);

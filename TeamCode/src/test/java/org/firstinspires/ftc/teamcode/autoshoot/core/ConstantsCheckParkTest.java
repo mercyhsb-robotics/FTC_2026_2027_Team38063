@@ -140,13 +140,13 @@ public class ConstantsCheckParkTest {
     }
 
     /**
-     * Situation: bad settings: depth over the 11 in zone, arrive tolerance zero or too big, zero steps, no route checks.
+     * Situation: bad settings: depth over the 11.573 in zone, arrive tolerance zero or too big, zero steps, no route checks.
      * Expected: an ERROR each, naming the constant.
      */
     @Test
     public void settingsThatCannotWorkAreErrors() {
-        double depth = 11.0;
-        assertContains(settings(10.9, 3.0, 2.0, 10.0, 4.0, 1.0, 90.0, 150, depth, 0.25), "Park.MIN_OVERLAP_IN");
+        double depth = BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MAX_IN - BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MIN_IN;
+        assertContains(settings(depth - 0.1, 3.0, 2.0, 10.0, 4.0, 1.0, 90.0, 150, depth, 0.25), "Park.MIN_OVERLAP_IN");
         assertContains(settings(4.0, 3.0, 2.0, 10.0, 4.0, 1.0, 90.0, 150, depth, 0.25), "Park.ARRIVE_IN");
         assertContains(settings(8.0, 3.0, 2.0, 10.0, 4.0, 0.0, 90.0, 150, depth, 0.25), "Park.GRID_STEP_IN");
         assertContains(settings(8.0, 3.0, 2.0, 10.0, 4.0, 1.0, 0.0, 150, depth, 0.25), "HEADING_STEP_DEG");

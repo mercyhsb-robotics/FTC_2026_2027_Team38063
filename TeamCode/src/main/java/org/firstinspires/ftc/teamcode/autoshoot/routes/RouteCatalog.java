@@ -137,7 +137,8 @@ public final class RouteCatalog {
                 .driveLinear(16.0, 91.5, 135).label("path2")
                     .note("Paths.line(point2Start, point2).linear(point2Start, point2)")
                 .park(16.0, 91.5, 135)
-                    .note("Only a corner of the robot reaches the LOADING ZONE, 5.7 in deep; the source does not call it PARK.")
+                    .note(String.format(Locale.ROOT, "Only a corner of the robot reaches the LOADING ZONE, %.1f in deep; the source does not call it PARK.",
+                            parkDepth(16.0, 91.5, 135)))
                 .build());
 
         // demonstration routes (both pass the validator)

@@ -28,7 +28,7 @@ public class ParkPoseChoiceTest {
 
     /**
      * Situation: the zone the assist uses, both alliances.
-     * Expected: exactly {@code AllianceField.ownLoadingZone}: red x 0 to 11 in, y 94.584 to 117.274 in; blue is its half turn.
+     * Expected: exactly {@code AllianceField.ownLoadingZone}: red x 0 to 11.573 in, y 94.584 to 117.274 in; blue is its half turn.
      */
     @Test
     public void theZoneIsTheOneTheRouteFrameworkUses() {
@@ -43,12 +43,12 @@ public class ParkPoseChoiceTest {
         }
         Rect red = assist(Alliance.RED).zone();
         assertEquals(0.0, red.minX, EPS);
-        assertEquals(11.0, red.maxX, EPS);
+        assertEquals(BioBuzzConstants.Auto.RED_LOADING_ZONE_X_MAX_IN, red.maxX, EPS);
     }
 
     /**
      * Situation: facing +x, BACK against the red wall (0.25 in clearance), mid-zone, so the answer is easy to calculate.
-     * Expected: overlap = zone depth minus the clearance (10.75 in); the blue twin gives the same.
+     * Expected: overlap = zone depth minus the clearance (11.32 in); the blue twin gives the same.
      */
     @Test
     public void theOverlapMeasureAgreesWithAHandCalculation() {
