@@ -112,7 +112,7 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
   You should see: "Flywheel RUNNING"; the POLLEN goes through the middle of the cell at about 1300 ticks/s. If not: too high = **D-pad down** (10 ticks/s a press); step 46.
 - [ ] **2.6.3** Find the **lowest** speed that scores. Press **Y** to record a row. Then tape the distance from the ball exit to the middle of the cell opening (step 19).
   You should see: the tape near 39.0 in (within about 0.5 in) and a row like `{39.0, 1300},`. If not: the computed 39.0 was off. Record the row at the tape range and tell a mentor (step 19).
-- [ ] **2.6.4** Go to 2 or 3 other spots between 30 and 44 in range (to one side, at most 20 degrees; or closer). At each: set the range with **D-pad left/right**, find the lowest speed that scores, press **Y**.
+- [ ] **2.6.4** Go to 2 or 3 other spots between 30 and 43 in range (to one side, at most 30 degrees; or closer). At each: set the range with **D-pad left/right**, find the lowest speed that scores, press **Y**.
   You should see: at least 3 rows. Write them down; put them in `Shooter.SHOT_TABLE` at the end of the day (steps 48 to 51). Note the "Last feed ... (dip x%)" line (step 49).
 
 ### 2.7 Pedro tests (needed for 2.8 to 2.10; 6 ft / 180 cm clear floor; steps 22 to 29)

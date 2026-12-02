@@ -45,7 +45,7 @@ public final class PartnerTipRoutes {
 
     /**
      * Shooting pose (x in, y in): the start moved about 2 in toward the cell, so the launch point is 39.0 in from the aim point.
-     * From the start it is 41.0 in, outside the 30 to 39.5 in band.
+     * From the start it is 41.0 in, farther than the anchor range.
      */
     private static final double SHOOT_X_IN = 37.39;
     private static final double SHOOT_Y_IN = 127.14;
@@ -84,11 +84,11 @@ public final class PartnerTipRoutes {
                             + "the line or onto the FLOWER. This turned start keeps that 1 in and 3 degree placement margin. The gallery prints the tape-measure "
                             + "words for each alliance.")
                 .driveLinear(SHOOT_X_IN, SHOOT_Y_IN, START_HEADING_DEG).label("step toward the cell")
-                    .note(String.format(Locale.ROOT, "Steps about %.0f in toward the cell first (the start itself is %s in from the aim point, outside the %.1f in far end of the band), "
+                    .note(String.format(Locale.ROOT, "Steps about %.0f in toward the cell first (the start itself is %s in from the aim point, farther than the anchor range), "
                             + "so the launch point is %s in from the aim point: the range of the anchor spot, where the team saw a shot work (%.1f in). 4 POLLEN into an empty cell "
                             + "do not tip it (it needs 8); they are banked for the second tip.",
                             Math.hypot(SHOOT_X_IN - START_X_IN, SHOOT_Y_IN - START_Y_IN), standoffText(START_X_IN, START_Y_IN, START_HEADING_DEG),
-                            AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN, standoffText(SHOOT_X_IN, SHOOT_Y_IN, START_HEADING_DEG), AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN))
+                            standoffText(SHOOT_X_IN, SHOOT_Y_IN, START_HEADING_DEG), AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN))
                 .waitForTip(GIVE_UP_SEC)
                     .note("Waits for the CAMERA to see the cell up and steady (0.5 s). " + seconds(GIVE_UP_SEC) + " on the route clock is the give-up time, nearly the latest "
                             + "the rest of the route allows (the validator and the gallery say the exact latest): a partner that tips later than that gets no volley from "
@@ -121,13 +121,13 @@ public final class PartnerTipRoutes {
     private static final double EXIT_Y = 112.0;
 
     /**
-     * Shooting pose 1 (x in, y in, heading deg): rear wall right of the FLOWER, 38.5 in from the aim point (band 30 to 39.5 in).
+     * Shooting pose 1 (x in, y in, heading deg): rear wall right of the FLOWER, 38.5 in from the aim point (band 30 to 43 in).
      * Left edge 0.9 in past the FLOWER keep-out, right edge 1.3 in short of the center line.
      */
     private static final double[] SHOOT_1 = {60.5, REAR_WALL_FRONT_ON_Y - 0.6, 90.0};
-    /** Shooting pose 2: in line with the cell, 32.2 in from the aim point (band 30 to 39.5 in), well below the FLOWER plate. */
+    /** Shooting pose 2: in line with the cell, 32.2 in from the aim point (band 30 to 43 in), well below the FLOWER plate. */
     private static final double[] SHOOT_2 = {AXIS_X, 125.4, 90.0};
-    /** Shooting pose 3: 10 degrees left of the cell's axis, 32.3 in out, LOADING ZONE side, inside the 20 degree cone. */
+    /** Shooting pose 3: 10 degrees left of the cell's axis, 32.3 in out, LOADING ZONE side, inside the 30 degree cone. */
     private static final double[] SHOOT_3 = {51.27, 124.94, 100.0};
     /** X (in) of the Aggressive start: the nearest straight spot to the rear FLOWER that clears it when placed 1 in and 3 degrees off. */
     private static final double AGGRESSIVE_START_X = 32.5;
@@ -334,12 +334,12 @@ public final class PartnerTipRoutes {
         routes.add(make(AGGRESSIVE_REAR_EDGE, "Aggressive: start as near the cell as the placement margin allows, shoot from beside its axis, park by the shortest way",
                 "WHY THIS START: it is the closest straight start to the cell that still keeps the 1 in and 3 degree placement margin, on the rear wall, as near the rear FLOWER as a robot placed by hand can safely stand. The "
                         + "robot is therefore ready sooner than from any other straight start in these routes, which matters for a partner that tips EARLY. It then shoots from 10 degrees "
-                        + "left of the cell's axis (inside the 20 degree cone), the point of the allowed shots nearest the LOADING ZONE, so the way out is the shortest too.",
+                        + "left of the cell's axis (inside the 30 degree cone), the point of the allowed shots nearest the LOADING ZONE, so the way out is the shortest too.",
                 "WE DO: 1) roll a short way east along the rear side into a shooting pose left of the cell's axis, while the partner shoots; 2) wait there until the camera has "
                         + "seen the rear cell up and steady; 3) shoot 4; 4) drive off the wall and park front first, with the shortest drive of any route here.",
                 "WHAT COULD GO WRONG: everything is tight. The start is at the edge of what a hand can place; the shooting pose is " + standoffText(SHOOT_3[0], SHOOT_3[1], SHOOT_3[2]) + " in from the aim point (the band is " + oneDecimal(AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN)
                         + " to " + oneDecimal(AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN) + " in) and "
-                        + oneDecimal(Footprint.of(Pose2.ofDegrees(SHOOT_3[0], SHOOT_3[1], SHOOT_3[2])).signedGap(redField().flowerPlate(1))) + " in from the FLOWER plate, and a shot from the side sees a narrower window in the cell opening (the TeleOp solver allows 20 degrees, this uses 10).",
+                        + oneDecimal(Footprint.of(Pose2.ofDegrees(SHOOT_3[0], SHOOT_3[1], SHOOT_3[2])).signedGap(redField().flowerPlate(1))) + " in from the FLOWER plate, and a shot from the side sees a narrower window in the cell opening (the TeleOp solver allows 30 degrees, this uses 10).",
                 new Plan() {
                     @Override
                     public AutoRoute.Builder steps(AutoRoute.Builder b, double g) {

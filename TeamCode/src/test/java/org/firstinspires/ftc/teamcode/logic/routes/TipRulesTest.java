@@ -133,14 +133,14 @@ public class TipRulesTest {
 
     @Test
     public void aFirstTipWithExactlyThreePollenHasNoSpareAndIsAWarning() {
-        // 3 NECTAR + 3 POLLEN tip the cell on a calibrated field, but a field that needs one more would not tip.
+        // 3 NECTAR + 3 POLLEN CAN tip the cell, but it depends on where the NECTAR sit and where the POLLEN land.
         List<Issue> l = validate(AutoRoute.builder("exact").start(58, FRONT, -90).shootUp(3));
         assertEquals(l.toString(), 1, count(l, Rule.TIP_MARGIN, Severity.WARN));
         Issue issue = first(l, Rule.TIP_MARGIN, Severity.WARN);
         assertEquals(1, issue.stepIndex);
         assertTrue(issue.message, issue.message.contains("puts 3 POLLEN into the AUDIENCE cell, exactly the 3 that tip it"));
         assertTrue(issue.message, issue.message.contains("no spare"));
-        assertTrue(issue.message, issue.message.contains("QA46"));
+        assertTrue(issue.message, issue.message.contains("depends on where the NECTAR sit"));
         assertTrue(issue.message, issue.message.contains("Plan 4 POLLEN"));
         assertEquals("only a warning: it tips on a calibrated field", 0, count(l, Rule.TIP_MARGIN, Severity.ERROR));
         assertTrue(RouteValidator.isRunnable(l));
@@ -155,21 +155,12 @@ public class TipRulesTest {
     }
 
     @Test
-    public void aSecondTipWithExactlyEightPollenHasNoSpareAndPlanningNineIsClean() {
-        // After our own tip the rear cell is empty: 4 + 4 are exactly the 8 that tip it.
+    public void aSecondTipWithExactlyEightPollenIntoAnEmptyCellNeedsNoSpare() {
+        // After our own tip the rear cell is empty: 4 + 4 are exactly the 8 that tip it, as planned (no spare for an empty cell).
         List<Issue> tight = validate(AutoRoute.builder("tight").start(58, FRONT, -90).shootUp(4)
                 .shootSide(Side.REAR, 4).shootSide(Side.REAR, 4));
-        List<Issue> margin = new ArrayList<Issue>();
-        for (Issue i : tight) {
-            if (i.rule == Rule.TIP_MARGIN) {
-                margin.add(i);
-            }
-        }
-        assertEquals(tight.toString(), 1, margin.size());
-        assertEquals("on the volley that tips the second HIVE", 3, margin.get(0).stepIndex);
-        assertTrue(margin.get(0).message, margin.get(0).message.contains("puts 8 POLLEN into the REAR cell, exactly the 8 that tip it"));
-        assertTrue(margin.get(0).message, margin.get(0).message.contains("Plan 9 POLLEN"));
-        // 4 + 3 + 2 puts 9 into it: the 8th tips it and the 9th is the spare.
+        assertEquals(tight.toString(), 0, count(tight, Rule.TIP_MARGIN, Severity.WARN));
+        // 4 + 3 + 2 puts 9 into it: the 8th tips it and the 9th is extra.
         List<Issue> nine = validate(AutoRoute.builder("nine").start(58, FRONT, -90).shootUp(4)
                 .shootSide(Side.REAR, 4).shootSide(Side.REAR, 3).shootSide(Side.REAR, 2));
         assertEquals(nine.toString(), 0, count(nine, Rule.TIP_MARGIN, Severity.WARN));

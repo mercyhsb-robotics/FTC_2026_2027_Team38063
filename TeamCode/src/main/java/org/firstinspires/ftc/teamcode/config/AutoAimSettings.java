@@ -20,8 +20,8 @@ public final class AutoAimSettings {
         public static boolean ALLOW_UNDER_HIVE = false;
         /** TUNE: closest the robot's edge may stand to a wall (in; 0 = touching). */
         public static double WALL_CLEARANCE_IN = 0.25;
-        /** VERIFY: the shooter may stand within this angle of the cell opening's center line (deg). */
-        public static double SHOOT_CONE_HALF_ANGLE_DEG = 20.0;
+        /** MEASURED (2026-12-02): the shooter may stand within this angle of the cell opening's center line (deg); scored 30 deg off. */
+        public static double SHOOT_CONE_HALF_ANGLE_DEG = 30.0;
         /** TUNE: search step over the cone (deg) and over range (in). */
         public static double SHOOT_CONE_STEP_DEG = 2.5;
         public static double SHOOT_RANGE_STEP_IN = 1.0;

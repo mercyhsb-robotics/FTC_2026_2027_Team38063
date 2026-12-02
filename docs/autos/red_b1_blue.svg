@@ -361,7 +361,7 @@
 <text x="24" y="838.2" font-size="10" fill="#b71c1c">ERROR step 2 (SHOOT, the move to its pose): the robot footprint leaves the field by up to 2.8 in (first at (106.3, 132.1, 89 deg)); a robot cannot drive or...</text>
 </g>
 <g class="issue-line" data-severity="WARN">
-<title>WARN step 2 [G417] step 2 (SHOOT, the move to its pose) from (106.3, 132.1, 65 deg): the launch point is 44.5 in from the aim point of the BLUE REAR cell (tags 42-45); the standoff band is 30.0 in to 39.5 in for the fixed-angle shooter</title>
+<title>WARN step 2 [G417] step 2 (SHOOT, the move to its pose) from (106.3, 132.1, 65 deg): the launch point is 44.5 in from the aim point of the BLUE REAR cell (tags 42-45); the standoff band is 30.0 in to 43.0 in for the fixed-angle shooter</title>
 <text x="24" y="849.4" font-size="10" fill="#7a5a00">WARN step 2 (SHOOT, the move to its pose) from (106.3, 132.1, 65 deg): the launch point is 44.5 in from the aim point of the BLUE REAR cell (tags 42-45); t...</text>
 </g>
 <g class="issue-line" data-severity="WARN">

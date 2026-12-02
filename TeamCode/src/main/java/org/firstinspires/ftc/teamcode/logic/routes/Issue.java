@@ -44,8 +44,8 @@ public final class Issue {
         SPILL_G409("G409", "stay clear of the cell that tips"),
         /** Design rule: the route must match who shoots the first tip. */
         TIP_ASSUMPTION("-", "first-tip assumption"),
-        /** QA46: a HIVE drifts, so plan one POLLEN more than the minimum that tips a cell. */
-        TIP_MARGIN("QA46", "plan a spare POLLEN for a HIVE that drifts"),
+        /** QA46: a cell with NECTAR may need one more POLLEN, so plan one more than the minimum there (not for an empty cell). */
+        TIP_MARGIN("QA46", "plan a spare POLLEN for a cell that holds NECTAR"),
         /** Design rule: an explicit pose should be where the route already is. */
         IMPLICIT_MOVE("-", "pose reached by an unplanned move"),
         /** Design rule: a leg must be a path the robot can follow; its heading may not jump. */

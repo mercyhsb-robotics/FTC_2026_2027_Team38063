@@ -14,7 +14,7 @@ public final class AutoPlanning {
         private Checker() {
         }
 
-        /** TUNE: spare POLLEN planned beyond the minimum to tip a cell. */
+        /** TUNE: spare POLLEN planned beyond the minimum for a cell that holds NECTAR (first tip 3 + 1 = 4); an empty cell gets none (8). */
         public static int TIP_PLANNING_MARGIN_POLLEN = 1;
         /** TUNE: least slack of a route that waits for the partner's tip (s); WARN below it. */
         public static double PARTNER_TIP_MIN_SLACK_SEC = 3.0;
@@ -64,9 +64,9 @@ public final class AutoPlanning {
         public static double PARK_MIN_OVERLAP_IN = 3.0;
         /** TUNE: an INTAKE/SHOOT/PARK pose this far from the robot is a WARN: add a DRIVE (in). */
         public static double IMPLICIT_MOVE_WARN_IN = 3.0;
-        /** VERIFY: closest and farthest ball exit to aim point distance (in); the max must reach the 39.0 in anchor. */
+        /** MEASURED (2026-12-02): closest and farthest ball exit to aim point distance (in); scored on the robot at 30, 37 and 43 in. */
         public static double SHOOT_STANDOFF_MIN_IN = 30.0;
-        public static double SHOOT_STANDOFF_MAX_IN = 39.5;
+        public static double SHOOT_STANDOFF_MAX_IN = 43.0;
         /** TUNE: standoff of the pose drawn for a SHOOT without its own pose (in). */
         public static double SHOOT_STANDOFF_NOMINAL_IN = 34.0;
         /** TUNE: largest aim error of the robot's back toward the cell before a WARN (deg). */

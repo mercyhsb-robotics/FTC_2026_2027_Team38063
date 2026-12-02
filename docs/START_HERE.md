@@ -459,10 +459,10 @@ Its range, **39.0 in**, is computed from the field and robot numbers, not taped.
   **You should see:** "Flywheel RUNNING", the target and measured speeds, "Shots counted by dip", and your recorded rows.
   **If not:** if `at speed` never becomes true, see "flywheel never gets to speed" in the problem table.
 
-- [ ] **47. Find the speed that scores, for at least three ranges between 30 and 44 in.** For each range, find the **lowest** speed that sends the POLLEN through the middle of the opening.
+- [ ] **47. Find the speed that scores, for at least three ranges between 30 and 43 in.** For each range, find the **lowest** speed that sends the POLLEN through the middle of the opening.
   Too fast flies over the cell. Hitting the outside of a cell is a foul.
   Set the range to your tape number with D-pad left and right (0.5 in a press, 2 in with LB held). Press Y to **record a row** (X clears them).
-  Against the audience wall, in line, the range is at most 39.0 in. For longer ranges stand to one side (at most 20 degrees off the line: `AutoAimSettings.AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG`). For shorter ones stand closer.
+  Against the audience wall, in line, the range is at most 39.0 in. For longer ranges stand to one side (at most 30 degrees off the line: `AutoAimSettings.AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG`). For shorter ones stand closer.
   **You should see:** at least three rows like `{30.0, 1300},`.
 
 - [ ] **48. Paste the rows into `Shooter.SHOT_TABLE`**, sorted by range. The shipped rows ({30, 1300}, {37, 1300}, {43, 1300}) scored on the robot.

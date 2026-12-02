@@ -33,7 +33,7 @@ public final class SelfTipRoutes {
 
     // ---- starts and poses the routes share ----
     // Anchor start: front on the audience wall, in line with the HIVE. Turned start: a front corner on the wall, turned 20 degrees.
-    // Keep every volley within 20 degrees of the cell direction: the validator does not check AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG.
+    // Keep every volley within 30 degrees of the cell direction: the validator does not check AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG.
 
     /** Front edge on the audience wall, in line with the HIVE. A shooting pose (39.0 in from the aim point): no drive before the volley. */
     static final Pose2 ANCHOR_START = Pose2.ofDegrees(FieldGeometry.RED_HIVE_AXIS_X_IN, FRONT, -90.0);
@@ -80,7 +80,7 @@ public final class SelfTipRoutes {
         return String.format(Locale.ROOT, "%.1f", RouteShotGeometry.standoff(p, cell));
     }
 
-    /** The validator's standoff band in words, e.g. "30.0 to 39.5 in". */
+    /** The validator's standoff band in words, e.g. "30 to 43.0 in". */
     private static String bandText() {
         return String.format(Locale.ROOT, "%.0f to %.1f in", AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN, AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN);
     }
@@ -131,7 +131,7 @@ public final class SelfTipRoutes {
     /** The first volley, fired from the start itself (no drive first). */
     private static AutoRoute.Builder firstVolley(AutoRoute.Builder b, Pose2 s) {
         return b.shootUp(s.x, s.y, s.headingDegrees(), 4)
-                .note("The first tip. The UP cell holds 3 NECTAR, so the 3rd POLLEN tips the HIVE (+20) and the 4th is the spare for a field that needs one more. "
+                .note("The first tip. The UP cell holds 3 NECTAR, so the 3rd POLLEN tips the HIVE (+20) and the 4th is the spare: 3 NECTAR + 3 POLLEN do not always tip. "
                         + "The camera stops the feeder only about 0.85 s after the tip, so the 4th is probably launched too and spent: that is the WARN on this step, and "
                         + "it is fine, it is only the spare. The robot fires from where it was put, with no drive first. Real teams land only about 6 shots in 10, so "
                         + "plan on this volley tipping the HIVE less than half of the time (the top-up routes are for that).");

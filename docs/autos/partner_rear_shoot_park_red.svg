@@ -173,7 +173,7 @@
 </g>
 <g id="route" data-ink="#c62828" data-alliance="RED" data-route="partner_rear_shoot_park">
 <g class="drive-leg" data-step="2" data-mode="LINEAR">
-<title>step 2: DRIVE step toward the cell linear to 37.4, 127.1 (t = 0.0 to 0.7 s) - Steps about 2 in toward the cell first (the start itself is 41.0 in from the aim point, outside the 39.5 in far end of the band), so the launch point is 39.0 in from the aim point: the range of the anchor spot, where the team saw a shot work (39.0 in). 4 POLLEN into an empty cell do not tip it (it needs 8); they are banked for the second tip.</title>
+<title>step 2: DRIVE step toward the cell linear to 37.4, 127.1 (t = 0.0 to 0.7 s) - Steps about 2 in toward the cell first (the start itself is 41.0 in from the aim point, farther than the anchor range), so the launch point is 39.0 in from the aim point: the range of the anchor spot, where the team saw a shot work (39.0 in). 4 POLLEN into an empty cell do not tip it (it needs 8); they are banked for the second tip.</title>
 <path class="leg" d="M 291.65 121.9 L 296.89 129.36" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <polygon class="arrowhead" points="296.89,129.36 287.05,124.06 295.23,118.3" fill="#c62828"/>
 </g>
@@ -241,7 +241,7 @@
 <text x="291.65" y="125.7" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">1</text>
 </g>
 <g class="badge" data-step="2" data-kind="DRIVE">
-<title>step 2: DRIVE step toward the cell linear to 37.4, 127.1 (t = 0.0 to 0.7 s) - Steps about 2 in toward the cell first (the start itself is 41.0 in from the aim point, outside the 39.5 in far end of the band), so the launch point is 39.0 in from the aim point: the range of the anchor spot, where the team saw a shot work (39.0 in). 4 POLLEN into an empty cell do not tip it (it needs 8); they are banked for the second tip.</title>
+<title>step 2: DRIVE step toward the cell linear to 37.4, 127.1 (t = 0.0 to 0.7 s) - Steps about 2 in toward the cell first (the start itself is 41.0 in from the aim point, farther than the anchor range), so the launch point is 39.0 in from the aim point: the range of the anchor spot, where the team saw a shot work (39.0 in). 4 POLLEN into an empty cell do not tip it (it needs 8); they are banked for the second tip.</title>
 <circle cx="307.71" cy="112.2" r="8.5" fill="#ffffff" stroke="#c62828" stroke-width="2.5"/>
 <text x="307.71" y="116" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">2</text>
 </g>

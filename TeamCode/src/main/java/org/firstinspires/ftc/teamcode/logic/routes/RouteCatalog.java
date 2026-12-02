@@ -135,7 +135,7 @@ public final class RouteCatalog {
                 .description("Starts in tile C1, fires the 4 pre-loads at the UP cell from the standoff pose the solver "
                         + "picks, then drives out through the left corridor (x < 43, clear of the HIVE frame keep-out) and "
                         + "parks deep inside the red LOADING ZONE. The 3 NECTAR already in the UP cell plus the 3rd POLLEN tip "
-                        + "the HIVE (FIRST's calibration), so the 4 pre-loads tip it with 1 spare for a HIVE that needs one more POLLEN. "
+                        + "the HIVE (FIRST's calibration), so the 4 pre-loads tip it with 1 spare: 3 NECTAR + 3 POLLEN do not always tip (it depends on where the NECTAR sit). "
                         + "The camera sees the tip only about 0.85 s after the 3rd POLLEN lands, so the 4th is probably launched into the cell "
                         + "while it swings down and is spent (the validator says so; measure the real time on day one). The route "
                         + "claims LEAVE 3 + PARK 5 + our TIP 20: it parks standing about 3.3 in off the red wall, because a robot that "
@@ -171,7 +171,7 @@ public final class RouteCatalog {
                         + "cell the 3rd POLLEN tips the HIVE (+20); the 4th pre-load is the spare for a stiff HIVE, and because the camera "
                         + "sees the tip only about 0.85 s after the 3rd POLLEN lands it is probably launched into the swinging cell and spent. After a "
                         + "tip the UP cell is on the OTHER side of the HIVE, about 170 in of driving away around it, and it holds no NECTAR, "
-                        + "so it needs 8 POLLEN (plan 9): far more than this route can carry there. So the route does not shoot "
+                        + "so it needs 8 POLLEN (no spare is planned for an empty cell): far more than this route can carry there. So the route does not shoot "
                         + "again: it sweeps up 3 of the 4 POLLEN of the red GARDEN along the audience wall (the robot holds 0 + 3 = 3; "
                         + "if the feeder does stop in time it holds 1 + 3 = 4, the most it may hold, G407, so never take a 4th) to carry "
                         + "into TELEOP and steps off the wall. LEAVE 3 + our TIP 20.")

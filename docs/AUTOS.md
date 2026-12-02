@@ -288,9 +288,9 @@ Two rules the checker enforces:
 | POLLEN | G407 | more than 4 held, firing more than held, taking from the other alliance's GARDEN or FLOWER | a source that is empty or does not exist; a floor intake before anything was shot |
 | Time | G401 | the estimate is over 30 s | within 2 s of the limit |
 | End pose | 10.5.4, QA21 | the route ends inside the HIVE frame | it ends in the LOADING ZONE touching (or within 1.5 in of) a wall: PARK counts, LEAVE is lost |
-| SHOOT | G417 | | pose outside the 30 to 39.5 in standoff band, back more than 15 degrees off the cell, wrong side of the HIVE, or the target cell is DOWN then |
+| SHOOT | G417 | | pose outside the 30 to 43 in standoff band, back more than 15 degrees off the cell, wrong side of the HIVE, or the target cell is DOWN then |
 | HIVE tips | G417 | in a partner route, a SHOOT at the cell the partner's tip brings up with no `waitForTip` before it, or whose wait gives up before the tip is confirmed | a volley still firing when the partner tips that cell; a timed volley that goes on firing after the tip |
-| Tip spare | QA46 | | a tip with exactly the minimum (3 POLLEN into the staged cell, 8 into an empty one): plan 4 and 9 |
+| Tip spare | QA46 | | a tip of a cell with NECTAR with exactly the minimum (3 POLLEN into the staged cell): plan 4 (an empty cell: 8, no spare) |
 | Spill | G409 | the footprint is inside the spill zone of the cell that tipped, from the tip until 3 s after the camera has confirmed it | |
 | First-tip assumption | design rule | | a `waitForTip` in a route that tips first itself; a wait that gives up too early or too late; our own volley tipping before the partner's assumed time; less than 3 s of slack; a route that loses LEAVE or PARK if the tip never comes |
 | PARK | 10.5.4 | the pose is not even partly in the LOADING ZONE | it overlaps by less than 3 in |
@@ -334,7 +334,7 @@ Among equally fast starts it prefers the easier one to place (straight at a wall
 
 What this says:
 
-* **Start in a shooting pose** (front on the audience wall, in line with the HIVE, x = 58): the ball leaves 39.0 in from the aim point, inside the 30 to 39.5 in band, so the pre-loads are fired with no drive.
+* **Start in a shooting pose** (front on the audience wall, in line with the HIVE, x = 58): the ball leaves 39.0 in from the aim point, inside the 30 to 43 in band, so the pre-loads are fired with no drive.
   Turning about 40 degrees with the back toward the cell saves about 0.6 s for every route that goes up the left side, and is still a shooting pose.
 * **The rear-wall equivalent**: the gap between the rear-wall FLOWER and the center line is only about 20 in wide, and a 17.80 in robot plus the margin does not fit straight. The turned start does.
 * **Start beside the first pick-up**: the robot already holds 4, so the first action cannot be a pick-up. It only helps if the start is also a shooting pose.
@@ -458,7 +458,8 @@ NECTAR x 5  +  POLLEN x 3  >=  8 x 3 = 24
   The spare is **probably spent**: the feeder stops only after the camera sees the cell move, about 0.85 s after the tipping POLLEN lands, and the next POLLEN leaves 1.0 s after the last.
 * **Every later tip needs 8 POLLEN.** The cell that comes up is empty. That is two volleys of 4, with a pick-up in between (the robot holds at most 4).
   A second volley at the SAME side does nothing: that cell has just tipped DOWN.
-* **Plan one more.** A real field drifts (FIRST Q&A QA46 tells of a HIVE that needed 9). Routes plan `AutoPlanning.Checker.TIP_PLANNING_MARGIN_POLLEN` (1) extra: 4 for the first tip, 9 for a later one.
+* **Plan one more, only with NECTAR.** 3 NECTAR + 3 POLLEN CAN tip a cell, but it depends on where the NECTAR sit and where the POLLEN land; 3 NECTAR + 4 POLLEN is reliable.
+  Routes plan `AutoPlanning.Checker.TIP_PLANNING_MARGIN_POLLEN` (1) extra only for a cell that holds NECTAR: 4 for the first tip. An empty cell tips with 8: no spare.
   The gallery says how many POLLEN a route has to spare.
 * **A timed volley cannot stop.** With `launchSeconds(...)` the POLLEN after the tip go into a cell that is tipping down. G417 allows launching only into an upward cell, so the checker WARNs.
 * **The camera stops a volley late.** The tipping POLLEN flies about 0.5 s (`Auto.BALL_FLIGHT_SEC`; measured launch angle about 68.5 deg). The tip starts when it LANDS.
@@ -547,7 +548,7 @@ The gallery shows it, and the checker WARNs if that plan loses a LEAVE or PARK. 
 
 * **`red_b1`, `red_c1` and `red_leave_park`** are the team's first hand-written autos. Their start puts the center of rotation 9.2 in from the wall;
   the front edge is 9.139 in ahead of it, so the front edge is 0.06 in off the wall: a legal start. `red_leave_park` has no finding.
-  The picker refuses the other two: `red_c1` drives through the HIVE frame and `red_b1` turns a corner through the wall and shoots from outside the 30 to 39.5 in band. Both use a timed volley.
+  The picker refuses the other two: `red_c1` drives through the HIVE frame and `red_b1` turns a corner through the wall and shoots from outside the 30 to 43 in band. Both use a timed volley.
 * **`wall_shoot_park`** and **`garden_cycle`** start with the front edge on the audience wall (`start(x, 9.139, -90)`) and have no ERROR. Their one WARN is the spare POLLEN that is probably spent.
 * **`partner_rear_shoot_park`** waits for the partner's tip, steps about 2 in toward the rear cell and shoots 4 into it (4 of the 8 the second tip needs), then parks.
   It cannot also make the second tip: 12 s (partner) + 0.5 s (settle) + 5.5 s (a volley) + about 7.3 s (a FLOWER pick-up) + 5.5 s (another volley) = 30.8 s with no driving at all.

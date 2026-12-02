@@ -647,14 +647,15 @@ public final class AutoShootController {
     }
 
     /**
-     * True if the robot is close enough to the planned pose to start ALIGN (position, heading and speed within the hand-over limits).
-     * Uses MEASURED odometry error: Pedro's "path finished" flag does not mean the robot arrived.
+     * True if the robot is close enough to the planned pose to start ALIGN (position, heading and speed within the hand-over limits)
+     * and ALIGN's HOLD can turn it there without touching a wall. Uses MEASURED odometry error, not Pedro's "path finished" flag.
      */
     private boolean arrivedNear(Inputs in) {
         double dist = in.pose.distanceTo(solution.pose);
         // Angles.distance handles the wrap (179 and -179 degrees are 2 degrees apart).
         double headingErr = Math.toDegrees(Angles.distance(in.pose.heading, solution.pose.heading));
-        return dist <= cfg.handoffIn && headingErr <= cfg.handoffDeg && in.speedInS <= cfg.handoffSpeed;
+        return dist <= cfg.handoffIn && headingErr <= cfg.handoffDeg && in.speedInS <= cfg.handoffSpeed
+                && planner.holdIsSafe(in.pose, solution.pose);
     }
 
     /** APPROACH: follow the planned route to the scoring pose; watch for arrival, a timeout or a stall. */

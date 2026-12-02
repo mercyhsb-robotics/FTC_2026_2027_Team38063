@@ -670,7 +670,7 @@ public final class RouteAnalysis {
         return tips;
     }
 
-    /** The smallest SPARE ({@link StepInfo#tipSpare}) of the route's own tips; 0 = exactly the minimum (WARN); -1 if none. */
+    /** The smallest SPARE ({@link StepInfo#tipSpare}) of the route's own tips; 0 = exactly the minimum; -1 if none. */
     public int minimumTipSpare() {
         int smallest = -1;
         for (StepInfo info : infos) {
@@ -679,6 +679,16 @@ public final class RouteAnalysis {
             }
         }
         return smallest;
+    }
+
+    /** True if one of the route's own tips has less spare than planned ({@link TipModel#planningMargin}: 1 with NECTAR, 0 empty). WARN. */
+    public boolean tipBelowPlan() {
+        for (StepInfo info : infos) {
+            if (info.tipped && info.tipSpare < TipModel.planningMargin(info.nectarInCellBefore)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Every HIVE tip in time order: this route's own and the partner's assumed tip (unless our volleys tipped first). */

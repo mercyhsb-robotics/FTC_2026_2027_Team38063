@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
 
 /**
  * Route checks about a HIVE TIP, all reading one simulation ({@link RouteAnalysis}); {@link RouteValidator} calls {@link #check} per route.
- * Rules: spare POLLEN (QA46), G417 volley size and cell facing, G409 spill zone and under the HIVE, partner-tip assumption, give-up plan.
+ * Rules: spare POLLEN for NECTAR cells (QA46), G417 volley size and facing, G409 spill zone and under the HIVE, partner tip, give-up plan.
  */
 final class TipRules {
     private static final double EPS = 1e-9;
@@ -87,8 +87,8 @@ final class TipRules {
                 + " after it lands (Auto.TIP_STOP_LATENCY_SEC), while the next POLLEN leaves " + sec2(a.timePerShotSec()) + " after the last. So the next "
                 + info.firedAfterTip + " POLLEN will probably be launched into the cell while it swings down (G417: a launch at a rocking HIVE can spoil the tip;"
                 + " QA12 lets you add elements to a HIVE that is moving) and " + (info.firedAfterTip == 1 ? "is" : "are") + " spent: the plan counts "
-                + (info.tipNeeded + info.firedAfterTip) + " fired and " + (info.tipSpare - info.firedAfterTip) + " of the spare kept. The spare is for a field that needs one"
-                + " more POLLEN, not a POLLEN to carry on. Fire only " + info.tipNeeded + " to keep it for sure (no spare then), or measure the real stop time on day one:"
+                + (info.tipNeeded + info.firedAfterTip) + " fired and " + (info.tipSpare - info.firedAfterTip) + " of the spare kept. The spare makes the tip"
+                + " reliable; it is not a POLLEN to carry on. Fire only " + info.tipNeeded + " to keep it for sure (no spare then), or measure the real stop time on day one:"
                 + " with a latency under " + sec2(stopsInTimeBelowSec) + " the spare stays in the robot"));
     }
 
@@ -97,9 +97,10 @@ final class TipRules {
         return String.format(Locale.ROOT, "%.2f s", seconds);
     }
 
-    /** WARN when our volley tips the HIVE with no spare: a field that needs one more POLLEN would not tip (QA46). */
+    /** WARN when our volley tips a cell that holds NECTAR with no spare: 3 NECTAR + 3 POLLEN may not tip (QA46). Empty cells: no spare. */
     private static void checkSpare(RouteAnalysis.StepInfo info, List<Issue> out) {
-        if (!(info.step instanceof Step.Shoot) || !info.tipped || info.tipSpare >= AutoPlanning.Checker.TIP_PLANNING_MARGIN_POLLEN) {
+        int margin = TipModel.planningMargin(info.nectarInCellBefore);
+        if (!(info.step instanceof Step.Shoot) || !info.tipped || info.tipSpare >= margin) {
             return;
         }
         int count = ((Step.Shoot) info.step).count();
@@ -108,9 +109,9 @@ final class TipRules {
         int wanted = TipModel.planningPollen(info.nectarInCellBefore);
         out.add(warn(info.index, Rule.TIP_MARGIN, RouteValidator.describe(info) + ": the route puts " + planned + " POLLEN into the "
                 + info.targetSide + " cell, exactly the " + minimum + " that tip it (" + info.nectarInCellBefore + " NECTAR in the cell), with "
-                + "no spare. A field drifts: FIRST's Q&A QA46 tells of a HIVE that needed 9 POLLEN instead of 8, and on such a field this "
-                + "route would not tip. Plan " + wanted + " POLLEN (a spare of " + AutoPlanning.Checker.TIP_PLANNING_MARGIN_POLLEN
-                + ", AutoPlanning.Checker.TIP_PLANNING_MARGIN_POLLEN)" + (info.pollenBefore < wanted - info.pollenInCellBefore
+                + "no spare. " + info.nectarInCellBefore + " NECTAR + " + minimum + " POLLEN CAN tip a cell, but whether they do depends on where the NECTAR "
+                + "sit and where the POLLEN land. Plan " + wanted + " POLLEN (a spare of " + margin
+                + " for a cell that holds NECTAR, AutoPlanning.Checker.TIP_PLANNING_MARGIN_POLLEN)" + (info.pollenBefore < wanted - info.pollenInCellBefore
                 ? "; the robot holds only " + info.pollenBefore + " here, so fetch more before this volley" : "")));
     }
 

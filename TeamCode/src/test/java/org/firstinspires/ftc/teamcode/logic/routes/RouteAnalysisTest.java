@@ -193,7 +193,8 @@ public class RouteAnalysisTest {
         assertEquals(2 * GameRules.TIP_POINTS, a.tipPoints());
         assertEquals("the second tip needed the 4 of this volley on top of the 4 already in the cell", 4, full.tipNeeded);
         assertEquals("8 POLLEN is exactly the minimum for an empty cell: no spare", 0, full.tipSpare);
-        assertEquals("the first tip has one spare, the second none: the route is as safe as its tightest tip", 0, a.minimumTipSpare());
+        assertEquals("the first tip has one spare, the second none (as planned for an empty cell)", 0, a.minimumTipSpare());
+        assertFalse("both tips have the spare they plan for", a.tipBelowPlan());
     }
 
     @Test

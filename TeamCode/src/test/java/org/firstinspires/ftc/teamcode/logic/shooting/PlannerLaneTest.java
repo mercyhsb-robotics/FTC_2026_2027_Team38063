@@ -108,7 +108,7 @@ public class PlannerLaneTest {
         assertTrue("through the footprint box", smallestGapToTheFrame(start, lane) < 0.0);
         assertTrue("with the margin to the solid: " + smallestGapToTheSolid(start, lane),
                 smallestGapToTheSolid(start, lane) >= AutoAimSettings.AutoShoot.KEEPOUT_MARGIN_IN - 0.06);
-        assertEquals(90.0, lane.pose.headingDegrees(), 30.0);
+        assertEquals("back to the cell, inside the shooting cone", 90.0, lane.pose.headingDegrees(), AutoAimSettings.AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG + 1e-6);
         assertTrue(lane.pose.y > field.hiveFrame().maxY);
     }
 

@@ -278,7 +278,7 @@ public class PartnerTipRoutesTest {
 
     /**
      * Situation: where each new route shoots from.
-     * Expected: in the 30 to 38 in band, back to the cell, inside the TeleOp cone (20 degrees each side); the corner route is exempt.
+     * Expected: in the 30 to 38 in band, back to the cell, inside the TeleOp cone (30 degrees each side); the corner route is exempt.
      */
     @Test
     public void everyNewRouteShootsInsideTheBandAndTheConeOfTheSolver() {

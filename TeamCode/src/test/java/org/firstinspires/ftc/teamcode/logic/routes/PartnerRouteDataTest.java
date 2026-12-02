@@ -73,7 +73,7 @@ public class PartnerRouteDataTest {
         double fromStart = RouteShotGeometry.standoff(start, rearCell());
         assertEquals("the anchor range", AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN, fromShot, 0.05);
         assertTrue("inside the band: " + fromShot, fromShot <= AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN);
-        assertTrue("the start is too far for the band: " + fromStart, fromStart > AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN);
+        assertTrue("the start is farther than the anchor range: " + fromStart, fromStart > AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN + 1.0);
         String note = a.step(1).step.note();
         assertTrue(note, note.contains(String.format(Locale.ROOT, "start itself is %.1f in from the aim point", fromStart)));
         assertTrue(note, note.contains(String.format(Locale.ROOT, "launch point is %.1f in from the aim point", fromShot)));

@@ -116,9 +116,11 @@ public class TipModelTest {
     }
 
     @Test
-    public void aRoutePlansOnePollenMoreThanTheMinimum() {
-        assertEquals("4 for the first tip (the 4 pre-loads)", 4, TipModel.planningPollen(3));
-        assertEquals("9 for a later tip (FIRST's Q&A QA46: a field needed 9 instead of 8)", 9, TipModel.planningPollen(0));
+    public void aRoutePlansOnePollenMoreOnlyForACellThatHoldsNectar() {
+        assertEquals("a cell with NECTAR: 1 spare", 1, TipModel.planningMargin(3));
+        assertEquals("an empty cell: no spare", 0, TipModel.planningMargin(0));
+        assertEquals("4 for the first tip (3 NECTAR + 4 POLLEN is reliable)", 4, TipModel.planningPollen(3));
+        assertEquals("8 for a later tip (an empty cell tips with 8)", 8, TipModel.planningPollen(0));
     }
 
     @Test
@@ -137,13 +139,13 @@ public class TipModelTest {
                         + "the 8 that tip a cell, so the HIVE tips on POLLEN 3 of the 4 and the volley stops there; the last 1 stays in the robot as the spare",
                 TipModel.explainVolley(3, 0, 4));
         String exact = TipModel.explainVolley(3, 0, 3);
-        assertTrue(exact, exact.contains("so the HIVE tips on POLLEN 3 of the 3: NO spare, a field that needs one more POLLEN would not tip"));
+        assertTrue(exact, exact.contains("so the HIVE tips on POLLEN 3 of the 3: NO spare, and with NECTAR in the cell exactly the minimum may not tip"));
         // One short: the sum is 7 and the words say how many more POLLEN it takes.
         String short2 = TipModel.explainVolley(3, 0, 2);
         assertTrue(short2, short2.contains("3 NECTAR x 5/3 + 2 POLLEN = 7 POLLEN-equivalents, short of the 8 that tip a cell, so no tip yet (1 more POLLEN into this cell would tip it)"));
         // POLLEN already in the cell count: 4 + 4 into a cell with no NECTAR is exactly the 8 that tips it.
         String second = TipModel.explainVolley(0, 4, 4);
-        assertTrue(second, second.contains("holds 0 NECTAR and 4 POLLEN of ours; this volley fires up to 4: 0 NECTAR x 5/3 + 8 POLLEN = 8 POLLEN-equivalents, the 8 that tip a cell, so the HIVE tips on POLLEN 4 of the 4: NO spare"));
+        assertTrue(second, second.contains("holds 0 NECTAR and 4 POLLEN of ours; this volley fires up to 4: 0 NECTAR x 5/3 + 8 POLLEN = 8 POLLEN-equivalents, the 8 that tip a cell, so the HIVE tips on POLLEN 4 of the 4: no spare, as planned for an empty cell"));
         // The first half volley into the empty cell is only half a tip.
         String half = TipModel.explainVolley(0, 0, 4);
         assertTrue(half, half.contains("= 4 POLLEN-equivalents, short of the 8 that tip a cell, so no tip yet (4 more POLLEN"));
@@ -181,7 +183,9 @@ public class TipModelTest {
         assertTrue(words, words.contains("a cell with the 3 staged NECTAR tips with the 3rd POLLEN and 2 do not"));
         assertTrue(words, words.contains("the FIRST tip needs only 3 POLLEN (the robot starts with 4, so 1 is spare)"));
         assertTrue(words, words.contains("each LATER tip needs 8 POLLEN"));
-        assertTrue(words, words.contains("plans 1 POLLEN more than the minimum, 4 and 9"));
+        assertTrue(words, words.contains("plans 1 POLLEN more than the minimum for a cell that holds NECTAR (4 for the first tip, which is reliable)"
+                + " and exactly the minimum for an empty cell (8)"));
+        assertTrue(words, words.contains("depends on where the NECTAR sit and where the POLLEN land"));
         assertFalse("the old team figure is gone", words.contains("5 NECTAR, or 8 POLLEN, or a mix"));
         assertEquals("a cell tips at 8 POLLEN-equivalents (each POLLEN counts 1, each NECTAR 5/3)", TipModel.ruleShort());
     }

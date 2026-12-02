@@ -218,7 +218,7 @@ public class RouteGalleryTest {
         assertEquals("23 = LEAVE 3 + PARK 0 + our HIVE TIP 20", rowValue(garden, "Our AUTO points"));
         assertEquals("the camera stops the feeder only after the 4th is launched: 4 fired, 0 kept + 3 taken = 3 at the end",
                 "hold 4 at the start, +3 taken, -4 fired, 3 at the end (balance -1)", rowValue(garden, "POLLEN"));
-        assertEquals("1 (the first needs 3 POLLEN into the UP cell, each later one 8; 1 POLLEN to spare, so a field that needs 1 more still tips)",
+        assertEquals("1 (the first needs 3 POLLEN into the UP cell, each later one 8; 1 POLLEN to spare)",
                 rowValue(garden, "Our HIVE TIPs"));
         assertEquals("the one WARN: the spare is probably spent", "1 WARN", rowValue(garden, "Validator"));
         Element c1 = section(page, "red_c1");
@@ -376,8 +376,8 @@ public class RouteGalleryTest {
         assertEquals(1, garden.size());
         assertEquals("Step 2: the UP cell holds 3 NECTAR and 0 POLLEN of ours; this volley fires up to 4: 3 NECTAR x 5/3 + 3 POLLEN = 8 POLLEN-equivalents,"
                 + " the 8 that tip a cell, so the HIVE tips on POLLEN 3 of the 4 and the camera stops the volley, but only about 0.85 s after the tip, so the next 1 POLLEN"
-                + " is probably launched into the cell while it swings down and is spent; none stays in the robot as a spare (the spare is for a field that needs"
-                + " one more POLLEN, not a POLLEN to carry on).",
+                + " is probably launched into the cell while it swings down and is spent; none stays in the robot as a spare (the spare makes the tip"
+                + " reliable; it is not a POLLEN to carry on).",
                 garden.get(0).getTextContent());
         // partner routes: the partner's tip, then our volley into the empty cell that came up
         List<Element> partner = withClass(section(page, "partner_rear"), "li", "tipline");
@@ -385,7 +385,7 @@ public class RouteGalleryTest {
         String partnerTip = partner.get(0).getTextContent();
         assertTrue(partnerTip, partnerTip.contains("partner's assumed tip at 12.0 s"));
         assertTrue(partnerTip, partnerTip.contains("the REAR cell comes up with no NECTAR"));
-        assertTrue(partnerTip, partnerTip.contains("our robot needs 8 POLLEN there for the next tip (plan 9: a real field drifts)"));
+        assertTrue(partnerTip, partnerTip.contains("our robot needs 8 POLLEN there for the next tip (plan 8: no spare for an empty cell)"));
         assertTrue(partnerTip, partnerTip.contains("The robot sees it confirmed 0.5 s after the tip, at 12.5 s."));
         assertTrue(partner.get(1).getTextContent(), partner.get(1).getTextContent().contains("0 NECTAR and 0 POLLEN"));
         assertTrue(partner.get(1).getTextContent(), partner.get(1).getTextContent().contains("0 NECTAR x 5/3 + 4 POLLEN = 4 POLLEN-equivalents, short of the 8 that tip a cell, so no tip yet"));
@@ -417,10 +417,10 @@ public class RouteGalleryTest {
                 .start(58, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90).shootUp(2).build();
         Document page = parse(RouteGallery.indexHtml(Arrays.asList(exact, none)));
         String tight = rowValue(section(page, "exact"), "Our HIVE TIPs");
-        assertTrue(tight, tight.contains("NO spare: exactly the minimum, a field that needs one more POLLEN would not tip"));
+        assertTrue(tight, tight.contains("NO spare: exactly the minimum into a cell with NECTAR, which may not tip"));
         // the validator warns too (planning-margin rule)
         String findings = section(page, "exact").getTextContent();
-        assertTrue(findings, findings.contains("plan a spare POLLEN for a HIVE that drifts"));
+        assertTrue(findings, findings.contains("plan a spare POLLEN for a cell that holds NECTAR"));
         assertTrue(findings, findings.contains("Plan 4 POLLEN"));
         assertEquals("0", rowValue(section(page, "none"), "Our HIVE TIPs"));
         Document catalog = parse(RouteGallery.indexHtml(RouteCatalog.all()));

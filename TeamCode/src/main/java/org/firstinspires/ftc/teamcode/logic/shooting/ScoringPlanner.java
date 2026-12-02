@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.logic.shooting;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
@@ -248,6 +249,18 @@ public final class ScoringPlanner {
             out.add(o.inflate(byIn));
         }
         return out;
+    }
+
+    /**
+     * True if HOLD may take the robot from {@code from} to {@code to} and keep the wall clearance and margins: turning on the spot
+     * first (a drive may turn faster than it moves), and moving and turning at once. A robot with its front on a wall cannot.
+     */
+    public boolean holdIsSafe(Pose2 from, Pose2 to) {
+        HeadingProfile spinFirst = HeadingProfile.build(from, Collections.<double[]>emptyList(), to.heading);
+        // No leg is long enough, so this profile is a HOLD: RouteSweep checks it as a spin plus a move.
+        List<double[]> target = Collections.singletonList(new double[] {to.x, to.y});
+        HeadingProfile together = HeadingProfile.buildWithMinLeg(from, target, to.heading, 0.0, 0.0, Double.POSITIVE_INFINITY);
+        return sweep.isSafe(spinFirst) && sweep.isSafe(together);
     }
 
     /**

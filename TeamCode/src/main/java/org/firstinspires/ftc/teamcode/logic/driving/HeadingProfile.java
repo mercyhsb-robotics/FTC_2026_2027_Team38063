@@ -58,7 +58,7 @@ public final class HeadingProfile {
                 AutoAimSettings.AutoShoot.PATH_MIN_LEG_IN);
     }
 
-    /** Same, with the short-leg limit given in inches. Only unit tests use it. */
+    /** Same, with the short-leg limit given in inches. Tests use it; an infinite limit gives a HOLD (no legs). */
     public static HeadingProfile buildWithMinLeg(Pose2 start, List<double[]> waypoints, double endHeadingRad,
                                                  double holdIn, double settleIn, double minLegIn) {
         // Points to keep: the start, then each waypoint at least minLegIn past the last kept one. Entry = {x, y, inches along route}.

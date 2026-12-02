@@ -372,7 +372,7 @@ public final class RouteGallery {
                         .append(tip.releasingSide).append(" cell tips down and spills, the ").append(tip.newUpSide)
                         .append(" cell comes up with no NECTAR in it, so our robot needs ").append(TipModel.laterTipPollen())
                         .append(" POLLEN there for the next tip (plan ").append(TipModel.planningPollen(0))
-                        .append(": a real field drifts). The robot sees it confirmed ").append(seconds(a.tipSettleSec()))
+                        .append(": no spare for an empty cell). The robot sees it confirmed ").append(seconds(a.tipSettleSec()))
                         .append(" after the tip, at ").append(seconds(a.partnerTipConfirmedSec())).append(". These ").append(GameRules.TIP_POINTS)
                         .append(" points are the alliance's, not ours.</li>\n");
             }
@@ -467,14 +467,16 @@ public final class RouteGallery {
                 + inches(AutoPlanning.Checker.LEAVE_WALL_MARGIN_IN) + " off every wall at the end of AUTO, and touching any wall loses it, the one in the LOADING ZONE too: QA21)";
     }
 
-    /** How much spare the route's tips have (smallest spare of its tipping volleys). "No spare" is a validator WARN. */
+    /** How much spare the route's tips have (smallest spare of its tipping volleys). Less than planned is a validator WARN. */
     private static String spareText(RouteAnalysis a) {
         int spare = a.minimumTipSpare();
         if (spare < 0) {
             return "no tip, so no spare";
         }
-        return spare == 0 ? "NO spare: exactly the minimum, a field that needs one more POLLEN would not tip"
-                : spare + " POLLEN to spare, so a field that needs " + spare + " more still tips";
+        if (a.tipBelowPlan()) {
+            return "NO spare: exactly the minimum into a cell with NECTAR, which may not tip";
+        }
+        return spare == 0 ? "no spare: an empty cell tips with exactly the minimum, as planned" : spare + " POLLEN to spare";
     }
 
     /** What the robot does if the camera never confirms a needed tip: wait until give-up, skip the volleys that need it, still LEAVE and PARK. */

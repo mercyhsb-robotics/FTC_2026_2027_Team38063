@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.logic.shooting;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -302,5 +303,18 @@ public class ScoringPlannerWallSafetyTest {
         assertEquals(sr.turnHoldIn, sb.turnHoldIn, 1e-6);
         assertEquals(sr.turnSettleIn, sb.turnSettleIn, 1e-6);
         assertEquals(sr.waypoints.size(), sb.waypoints.size());
+    }
+
+    /**
+     * Situation: front on the audience wall at B1, the spot 5 in away and 25 degrees turned; then the same move in open floor.
+     * Expected: HOLD is not safe at the wall (a turn on the spot pokes a corner through it), so ALIGN must wait; in open floor it is.
+     */
+    @Test
+    public void holdMayNotTurnTheRobotOnTheSpotAgainstAWall() {
+        double front = robot.frontIn();
+        Pose2 atWall = Pose2.ofDegrees(35.0, front, -90.0);
+        assertFalse(planner.holdIsSafe(atWall, Pose2.ofDegrees(38.87, 12.83, -115.0)));
+        assertTrue("no turn: nothing pokes", planner.holdIsSafe(atWall, atWall));
+        assertTrue(planner.holdIsSafe(Pose2.ofDegrees(30.0, 30.0, -90.0), Pose2.ofDegrees(33.9, 33.7, -115.0)));
     }
 }

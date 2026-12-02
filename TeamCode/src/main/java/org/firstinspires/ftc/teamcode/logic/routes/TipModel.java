@@ -8,7 +8,7 @@ import org.firstinspires.ftc.teamcode.config.GameRules;
 
 /**
  * Tipping a HIVE in whole numbers: a POLLEN (small ball) counts 1, a NECTAR (big ball) 5/3; a cell tips at 8 POLLEN-equivalents.
- * FIRST's figures, not measured: first tip 3 POLLEN, later 8 (guide 12.3). Routes add a spare (QA46, {@code TIP_PLANNING_MARGIN_POLLEN}).
+ * FIRST's figures: first tip 3 POLLEN, later 8 (guide 12.3). Routes plan a spare only for a cell with NECTAR ({@link #planningMargin}).
  */
 public final class TipModel {
     private TipModel() {
@@ -49,9 +49,17 @@ public final class TipModel {
         return minimumPollen(0);
     }
 
-    /** POLLEN a route should PLAN for a cell with {@code nectar} NECTAR: the minimum plus {@code Checker.TIP_PLANNING_MARGIN_POLLEN}. */
+    /**
+     * Spare POLLEN to plan for a cell with {@code nectar} NECTAR: {@code Checker.TIP_PLANNING_MARGIN_POLLEN} if it holds NECTAR, else 0.
+     * 3 NECTAR + 3 POLLEN CAN tip, but it depends on where the NECTAR sit and the POLLEN land; 3 NECTAR + 4 POLLEN is reliable.
+     */
+    public static int planningMargin(int nectar) {
+        return nectar > 0 ? AutoPlanning.Checker.TIP_PLANNING_MARGIN_POLLEN : 0;
+    }
+
+    /** POLLEN a route should PLAN for a cell with {@code nectar} NECTAR: the minimum plus {@link #planningMargin} (first tip 4, empty cell 8). */
     public static int planningPollen(int nectar) {
-        return minimumPollen(nectar) + AutoPlanning.Checker.TIP_PLANNING_MARGIN_POLLEN;
+        return minimumPollen(nectar) + planningMargin(nectar);
     }
 
     /** The spare of a plan: {@code pollenPlanned} minus the minimum. 0 = exactly the minimum; negative = does not reach it. */
@@ -139,7 +147,7 @@ public final class TipModel {
                         .append(" POLLEN ").append(launchedAfterTip == 1 ? "is" : "are").append(" probably launched into the cell while it swings down and ")
                         .append(launchedAfterTip == 1 ? "is" : "are").append(" spent")
                         .append(kept > 0 ? "; the last " + kept + " stay" + (kept == 1 ? "s" : "") + " in the robot" : "; none stays in the robot as a spare")
-                        .append(" (the spare is for a field that needs one more POLLEN, not a POLLEN to carry on)");
+                        .append(" (the spare makes the tip reliable; it is not a POLLEN to carry on)");
             } else if (spare > 0 && stopsAtTip) {
                 s.append(" and the volley stops there; the last ").append(spare).append(" stay").append(spare == 1 ? "s" : "")
                         .append(" in the robot as the spare");
@@ -147,7 +155,7 @@ public final class TipModel {
                 s.append("; this volley is TIMED and cannot stop, so the last ").append(spare).append(spare == 1 ? " goes" : " go")
                         .append(" into a cell that is already tipping down");
             } else {
-                s.append(": NO spare, a field that needs one more POLLEN would not tip");
+                s.append(nectar > 0 ? ": NO spare, and with NECTAR in the cell exactly the minimum may not tip" : ": no spare, as planned for an empty cell");
             }
         } else {
             s.append(nectar).append(" NECTAR x ").append(weightText()).append(" + ").append(pollenAfter).append(" POLLEN = ")
@@ -184,7 +192,7 @@ public final class TipModel {
         int staged = GameRules.NECTAR_STAGED_IN_UP_CELL;
         int first = firstTipPollen();
         int later = laterTipPollen();
-        int margin = AutoPlanning.Checker.TIP_PLANNING_MARGIN_POLLEN;
+        int margin = planningMargin(staged);
         StringBuilder s = new StringBuilder();
         s.append("A HIVE cell tips when its POLLEN plus ").append(weightText()).append(" POLLEN for every NECTAR add up to ")
                 .append(threshold).append(" POLLEN-equivalents (FIRST's own calibration, Event Field Setup Guide section 12.3: an empty cell tips with the ")
@@ -194,9 +202,10 @@ public final class TipModel {
                 .append(" NECTAR, so the FIRST tip needs only ").append(first).append(" POLLEN (the robot starts with ")
                 .append(GameRules.PRELOAD_POLLEN).append(", so ").append(GameRules.PRELOAD_POLLEN - first)
                 .append(" is spare). The cell that comes up after a tip is empty, so each LATER tip needs ").append(later)
-                .append(" POLLEN. A real field drifts (FIRST's Q&A QA46: one HIVE needed 9 instead of 8), so a route plans ")
-                .append(margin).append(" POLLEN more than the minimum, ").append(planningPollen(staged)).append(" and ")
-                .append(planningPollen(0)).append(", and the page shows each route's spare.");
+                .append(" POLLEN. Whether ").append(staged).append(" NECTAR + ").append(first).append(" POLLEN tip a cell depends on where the NECTAR sit and")
+                .append(" where the POLLEN land, so a route plans ").append(margin).append(" POLLEN more than the minimum for a cell that holds NECTAR (")
+                .append(planningPollen(staged)).append(" for the first tip, which is reliable) and exactly the minimum for an empty cell (")
+                .append(planningPollen(0)).append("). The page shows each route's spare.");
         return s.toString();
     }
 }

@@ -71,6 +71,8 @@ public final class ConstantsCheck {
                 r.warnings.add("AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN (" + preferred + ") is outside the usable shot range ["
                         + lo + ", " + hi + "].");
             }
+            // The route checker's standoff band must stay inside the table, or a route may shoot from a range with no measured speed.
+            checkStandoffBand(r, AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN, AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN, table.minRange(), table.maxRange());
         }
 
         // ---- shooter timing and windows
@@ -576,9 +578,17 @@ public final class ConstantsCheck {
         }
     }
 
+    /** WARN if the route checker's standoff band (in) reaches past the shot table's ranges (in). */
+    static void checkStandoffBand(Report r, double bandMin, double bandMax, double tableMin, double tableMax) {
+        if (bandMin < tableMin || bandMax > tableMax) {
+            r.warnings.add("AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN and SHOOT_STANDOFF_MAX_IN (" + bandMin + " to " + bandMax
+                    + " in) reach past Shooter.SHOT_TABLE (" + tableMin + " to " + tableMax + " in): a route may shoot from a range with no measured speed.");
+        }
+    }
+
     /**
      * The planner's tip maths must match FIRST: with {@code staged} NECTAR a cell tips with 3 POLLEN, not 2; an empty cell with 8, not 7.
-     * One NECTAR = numerator / denominator POLLEN; a cell tips at threshold POLLEN. margin = spare POLLEN; preloads = POLLEN at the start.
+     * One NECTAR = numerator / denominator POLLEN; tips at threshold. margin = spare for a NECTAR cell; preloads = POLLEN at the start.
      */
     static void checkTipModel(Report r, int staged, int numerator, int denominator, int threshold, int margin, int preloads) {
         if (numerator <= 0 || denominator <= 0 || threshold <= 0) {
@@ -609,7 +619,7 @@ public final class ConstantsCheck {
         }
         if (margin < 0) {
             r.errors.add("AutoPlanning.Checker.TIP_PLANNING_MARGIN_POLLEN (" + margin
-                    + ") cannot be negative: it is the spare POLLEN beyond the minimum.");
+                    + ") cannot be negative: it is the spare POLLEN planned beyond the minimum for a cell that holds NECTAR.");
         } else if (OFFICIAL_STAGED_CELL_TIP_POLLEN + margin > preloads) {
             r.warnings.add("AutoPlanning.Checker.TIP_PLANNING_MARGIN_POLLEN (" + margin + ") asks for "
                     + (OFFICIAL_STAGED_CELL_TIP_POLLEN + margin) + " POLLEN into the first cell, more than the " + preloads + " pre-loads: no route can have that spare on the first tip.");
