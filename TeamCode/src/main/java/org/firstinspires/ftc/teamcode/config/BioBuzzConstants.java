@@ -1,9 +1,13 @@
 // STUDENTS change this file: robot sizes, shooter, camera mount, driving feel, intake powers and auto timings.
 package org.firstinspires.ftc.teamcode.config;
 
+import com.kinetic.KineticRoles;
+import com.kinetic.KineticTunable;
+
 /**
  * Robot-day settings (RED frame; BLUE = RED turned 180 degrees). Units: _IN in, _DEG deg, _SEC s, _TPS ticks/s, _FRAC 0-1.
  * Markers: FIXED (manual or drawing), ADD (measure it), VERIFY (check once), TUNE (adjust), MEASURED (done). Non-final = live on Kinetic.
+ * A {@code @KineticTunable} line gives Kinetic the units and the allowed range; Kinetic refuses an edit outside that range.
  * Buttons: Controls. Rules: GameRules, FieldGeometry (ask a mentor). DS names: HardwareNames. Pedro drive tuning: pedro/Constants.java.
  * Advanced (ask a mentor): AutoAimSettings, AutoPlanning, DiagnosticsSettings.
  */
@@ -12,6 +16,7 @@ public final class BioBuzzConstants {
     }
 
     /** "Group.NAME" of each constant still marked ADD; INIT lists them. Remove a name when its marker changes. */
+    @KineticTunable(exclude = true)  // hidden from Kinetic: it could still edit a final array
     public static final String[] PLACEHOLDERS = {
             "Auto.CRUISE_SPEED_IN_PER_SEC",
             "Auto.ACCEL_IN_PER_SEC2",
@@ -82,19 +87,26 @@ public final class BioBuzzConstants {
             GATED_PER_BALL  // feed only while the flywheel is at speed, so every ball leaves at full speed
         }
 
+        /** VERIFY (ask a mentor): fastest flywheel speed Kinetic accepts (ticks/s); the motor tops out near 2800. */
+        public static final double FLYWHEEL_MAX_TPS = 2800.0;
         /** TUNE: right-trigger shot speed (both TeleOps) and Robot Check (ticks/s); set separately from SHOT_TABLE. */
+        @KineticTunable(units = "ticks/s", min = 0, max = FLYWHEEL_MAX_TPS)
         public static int MANUAL_TARGET_TPS = 1300;
         /** TUNE: the right-trigger shot feeds only above this flywheel speed (ticks/s), scaled with the speed trim. */
+        @KineticTunable(units = "ticks/s", min = 0, max = FLYWHEEL_MAX_TPS)
         public static int MANUAL_MIN_TPS = 950;
         /** TUNE: Manual TeleOp shoot speed change per D-pad press (ticks/s). */
         public static double MANUAL_SPEED_STEP_TPS = 25.0;
         /** TUNE: slowest and fastest shoot speed the Manual TeleOp D-pad can set (ticks/s). */
+        @KineticTunable(units = "ticks/s", min = 0, max = FLYWHEEL_MAX_TPS)
         public static double MANUAL_SPEED_MIN_TPS = 800.0;
+        @KineticTunable(units = "ticks/s", min = 0, max = FLYWHEEL_MAX_TPS)
         public static double MANUAL_SPEED_MAX_TPS = 1600.0;
         /**
          * TUNE: flywheel speed by range {range_in, velocity_tps}, sorted; range = ball exit to aim point. Scored on the robot (30-43 in).
          * The 39.0 in anchor is computed: re-measure the distance from the ball exit to the cell opening center with a tape.
          */
+        @KineticTunable(units = "in, ticks/s", min = 0, max = FLYWHEEL_MAX_TPS)  // checks every number in the table
         public static double[][] SHOT_TABLE = {
                 {30.0, 1300.0},
                 {37.0, 1300.0},
@@ -108,18 +120,27 @@ public final class BioBuzzConstants {
         public static double TUNER_START_RANGE_IN = 39.0;
         /** TUNE: the planner aims this far inside each end of the shot table (in). */
         public static double RANGE_MARGIN_IN = 1.5;
-        /** VERIFY: apply this flywheel PIDF at INIT (goBILDA StarterBot values; the motor tops out near 2800 ticks/s). */
+        /** VERIFY: send this flywheel PIDF to the motor at INIT and when a gain changes (goBILDA StarterBot values; max ~2800 ticks/s). */
+        @KineticTunable(whileRunning = false)  // locked while RUNNING; gains are sent live only while this is on
         public static boolean FLYWHEEL_APPLY_PIDF = true;
+        @KineticTunable(role = KineticRoles.GAIN, min = 0)  // GAIN in class Shooter: the Kinetic PID tuner finds all 4
         public static double FLYWHEEL_PIDF_P = 40.0;
+        @KineticTunable(role = KineticRoles.GAIN, min = 0)
         public static double FLYWHEEL_PIDF_I = 0.0;
+        @KineticTunable(role = KineticRoles.GAIN, min = 0)
         public static double FLYWHEEL_PIDF_D = 0.0;
+        @KineticTunable(role = KineticRoles.GAIN, min = 0)
         public static double FLYWHEEL_PIDF_F = 12.5;
         /** TUNE: true = the flywheel BRAKES when stopped; coasting can throw a loose POLLEN out. Keep true. */
+        @KineticTunable(whileRunning = false)  // read at INIT: Kinetic locks it while RUNNING
         public static boolean FLYWHEEL_BRAKE_ON_STOP = true;
         /** TUNE: flywheel speed between volleys (ticks/s); 0 = stopped. */
+        @KineticTunable(units = "ticks/s", min = 0, max = FLYWHEEL_MAX_TPS)
         public static double FLYWHEEL_IDLE_TPS = 0.0;
         /** TUNE: "at speed" window below and above the target (fraction of target). */
+        @KineticTunable(min = 0, max = 1)
         public static double AT_SPEED_BELOW_FRAC = 0.06;
+        @KineticTunable(min = 0, max = 1)
         public static double AT_SPEED_ABOVE_FRAC = 0.06;
         /** TUNE: slack added to both ends of the window for encoder noise (ticks/s). */
         public static double AT_SPEED_FLOOR_TPS = 20.0;
@@ -127,9 +148,12 @@ public final class BioBuzzConstants {
         public static double AT_SPEED_RISE_SEC = 0.10;
         public static double AT_SPEED_FALL_SEC = 0.03;
         /** VERIFY: feeder servo power while feeding (0-1; the stock StarterBot uses 1.0). */
+        @KineticTunable(min = 0, max = 1)
         public static double FEEDER_FORWARD_POWER = 0.3;
-        /** VERIFY: feeder and flywheel power while clearing a jam backward (0-1). Slow: free the ball, do not throw it. */
+        /** VERIFY: feeder and flywheel power while clearing a jam backward (0 to Controls.UNJAM_MAX_POWER). Slow: free the ball. */
+        @KineticTunable(min = 0, max = Controls.UNJAM_MAX_POWER)
         public static double FEEDER_REVERSE_POWER = 0.15;
+        @KineticTunable(min = 0, max = Controls.UNJAM_MAX_POWER)
         public static double FLYWHEEL_UNJAM_POWER = 0.15;
         /** VERIFY: true if "forward" feeds the ball the wrong way. */
         public static boolean FEEDER_INVERTED = false;
@@ -193,12 +217,16 @@ public final class BioBuzzConstants {
         /** TUNE: drive power per inch of range error (0.04: 10 in off = 0.4). */
         public static double MOVE_KP = 0.04;
         /** TUNE: smallest drive power outside the dead band, and largest drive power (0-1). */
+        @KineticTunable(min = 0, max = 1)
         public static double MOVE_MIN_POWER = 0.12;
+        @KineticTunable(min = 0, max = 1)
         public static double MOVE_MAX_POWER = 0.45;
         /** TUNE: turn power per degree of aim error (0.02: 10 deg off = 0.2). */
         public static double TURN_KP = 0.02;
         /** TUNE: smallest turn power outside the dead band, and largest turn power (0-1). */
+        @KineticTunable(min = 0, max = 1)
         public static double TURN_MIN_POWER = 0.10;
+        @KineticTunable(min = 0, max = 1)
         public static double TURN_MAX_POWER = 0.40;
         /** TUNE: aim error (deg) and range error (in) that count as in place; aim below AutoShoot.SHOT_HEADING_TOL_DEG. */
         public static double AIM_DEADBAND_DEG = 1.0;
@@ -226,6 +254,7 @@ public final class BioBuzzConstants {
         /** TUNE: a trigger counts as pressed above this (0-1). */
         public static double TRIGGER_THRESHOLD = 0.3;
         /** TUNE: slow mode multiplies every stick by this (0.1-1). */
+        @KineticTunable(min = 0.1, max = 1)
         public static double SLOW_MODE_SCALE = 0.35;
         /** TUNE: BioBuzzRobot only: stick values below this count as zero (0-1). */
         public static double BIOBUZZROBOT_STICK_DEADBAND = 0.05;
@@ -234,7 +263,9 @@ public final class BioBuzzConstants {
         public static double BIOBUZZROBOT_STRAFE_SIGN = 1.0;
         public static double BIOBUZZROBOT_TURN_SIGN = 1.0;
         /** TUNE: BioBuzzRobot only: stick multipliers for drive and turn (0-1). */
+        @KineticTunable(min = 0, max = 1)
         public static double BIOBUZZROBOT_DRIVE_SCALE = 1.0;
+        @KineticTunable(min = 0, max = 1)
         public static double BIOBUZZROBOT_TURN_SCALE = 1.0;
     }
 
@@ -244,10 +275,14 @@ public final class BioBuzzConstants {
         }
 
         /** VERIFY: left and right corner servo power while taking POLLEN in (-1 to 1); the sign is the pull-in direction. */
+        @KineticTunable(min = -1, max = 1)
         public static double LEFT_SERVO_POWER = -1.0;
+        @KineticTunable(min = -1, max = 1)
         public static double RIGHT_SERVO_POWER = 1.0;
         /** TUNE: roller and corner servo power while REVERSE_INTAKE / REVERSE_FEELERS is held (0-1). */
+        @KineticTunable(min = 0, max = 1)
         public static double ROLLER_REVERSE_POWER = 0.5;
+        @KineticTunable(min = 0, max = 1)
         public static double FEELER_REVERSE_POWER = 0.5;
     }
 
@@ -322,6 +357,7 @@ public final class BioBuzzConstants {
         /** ADD: straight, slow final approach to the wiggle start (in). */
         public static double FLOWER_APPROACH_LENGTH_IN = 6.0;
         /** ADD: share of cruise speed for the final approach and the retreat (0-1). */
+        @KineticTunable(min = 0, max = 1)
         public static double FLOWER_APPROACH_SPEED_FRACTION = 0.3;
         /** ADD: straight back-out after the last cycle (in). */
         public static double FLOWER_RETREAT_LENGTH_IN = 6.0;

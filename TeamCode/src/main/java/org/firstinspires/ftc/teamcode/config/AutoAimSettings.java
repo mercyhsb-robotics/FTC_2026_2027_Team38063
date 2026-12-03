@@ -1,6 +1,8 @@
 // ADVANCED (ask a mentor): TeleOp auto-aim, park assist, AprilTag filters and field positioning.
 package org.firstinspires.ftc.teamcode.config;
 
+import com.kinetic.KineticTunable;
+
 /**
  * Settings of the BioBuzzRobot auto-aim TeleOp: where to stand and how to drive there (AutoShoot), park assist (Park),
  * which AprilTag sightings count (Tags) and the fused field position (Positioning).
@@ -149,8 +151,10 @@ public final class AutoAimSettings {
         /** TUNE: a Limelight result older than this is ignored (ms); CameraServo.MAX_FRAME_AGE_SEC limits steering. */
         public static double MAX_FRAME_AGE_MS = 250.0;
         /** TUNE: no NEW frame for this long with the link up = vision stalled (ms). */
+        @KineticTunable(units = "ms", whileRunning = false)  // read at INIT: Kinetic locks it while RUNNING
         public static double FRAME_STALL_MS = 400.0;
         /** TUNE: stop trusting the camera timestamp after this many contradicting replies in a row (at least 1). */
+        @KineticTunable(whileRunning = false)  // read at INIT: Kinetic locks it while RUNNING
         public static int TS_DISTRUST_AFTER_REPLIES = 3;
         /** TUNE: tags nearer than this or farther than TAG_MAX_RANGE_IN are ignored (in). */
         public static double TAG_MIN_RANGE_IN = 8.0;

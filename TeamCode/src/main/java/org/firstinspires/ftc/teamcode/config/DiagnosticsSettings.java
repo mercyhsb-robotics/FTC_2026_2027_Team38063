@@ -1,12 +1,24 @@
-// RARELY changed: settings of the 00 Robot Check and Pinpoint Live test OpModes (their buttons are in Controls).
+// RARELY changed: settings of the 00 Robot Check, Pinpoint Live and Shooter Tuner test OpModes (their buttons are in Controls).
 package org.firstinspires.ftc.teamcode.config;
 
+import com.kinetic.KineticTunable;
+
 /**
- * Settings of the test OpModes: the guided 00 Robot Check (RobotCheck) and Pinpoint Live (PinpointLive).
+ * Settings of the test OpModes: the guided 00 Robot Check (RobotCheck), Pinpoint Live (PinpointLive) and the Shooter Tuner sliders.
  */
 public final class DiagnosticsSettings {
     private DiagnosticsSettings() {
     }
+
+    /** Derived: top of the Shooter Tuner speed slider on Kinetic (ticks/s) = Shooter.FLYWHEEL_MAX_TPS. */
+    public static final double SHOOTER_TUNER_MAX_TPS = BioBuzzConstants.Shooter.FLYWHEEL_MAX_TPS;
+    /** FIXED: top of the Shooter Tuner range slider on Kinetic (in); about one field width. */
+    public static final double SHOOTER_TUNER_MAX_RANGE_IN = 144.0;
+    /** FIXED: Shooter Tuner slider steps: speed (ticks/s) and range (in). */
+    public static final double SHOOTER_TUNER_SPEED_STEP_TPS = 10.0;
+    public static final double SHOOTER_TUNER_RANGE_STEP_IN = 1.0;
+    /** FIXED: Driver Station line in INIT of the match OpModes while Kinetic competition mode is OFF (text). */
+    public static final String KINETIC_LINK_ON_LINE = "Kinetic laptop link ON: run 'Kinetic Competition Mode' before matches";
 
     /** 00 ROBOT CHECK (logic in logic/robotcheck/RobotCheck*.java). */
     public static final class RobotCheck {
@@ -23,6 +35,7 @@ public final class DiagnosticsSettings {
         public static double BATTERY_PASS_VOLTS = 12.4;
         public static double BATTERY_FAIL_VOLTS = 11.0;
         /** TUNE: power (0-1) and time (s) of each wheel test. */
+        @KineticTunable(min = 0, max = 1)
         public static double DRIVE_TEST_POWER = 0.25;
         public static double DRIVE_TEST_SEC = 0.6;
 
@@ -44,13 +57,16 @@ public final class DiagnosticsSettings {
 
         // ---- step 5: intake, step 6: flywheel, step 7: feeder ----
         /** TUNE: test power of the intake roller and of each corner servo (0-1). */
+        @KineticTunable(min = 0, max = 1)
         public static double INTAKE_MOTOR_POWER = 0.4;
+        @KineticTunable(min = 0, max = 1)
         public static double INTAKE_SERVO_POWER = 0.5;
         /** TUNE: run time of the roller, then of each corner servo (s). */
         public static double INTAKE_RUN_SEC = 1.5;
         /** TUNE: a flywheel never faster than this counts as not turning (ticks/s). */
         public static double FLYWHEEL_NOT_TURNING_TPS = 50.0;
         /** TUNE: feeder test power (0-1; same as Shooter.FEEDER_FORWARD_POWER today), forward then backward time (s). */
+        @KineticTunable(min = 0, max = 1)
         public static double FEEDER_TEST_POWER = 0.3;
         public static double FEEDER_FORWARD_SEC = 1.0;
         public static double FEEDER_REVERSE_SEC = 0.5;

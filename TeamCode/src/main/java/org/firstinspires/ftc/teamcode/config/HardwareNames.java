@@ -1,6 +1,8 @@
 // Change the device names ONLY when the Driver Station robot configuration changes. The Limelight TUNE / VERIFY values may be tuned.
 package org.firstinspires.ftc.teamcode.config;
 
+import com.kinetic.KineticTunable;
+
 /**
  * Device names (they must match the Driver Station robot configuration exactly), the hub mounting and the Limelight setup.
  */
@@ -37,6 +39,7 @@ public final class HardwareNames {
     /** FIXED by the setup checklist: the AprilTag pipeline index. */
     public static final int PIPELINE_INDEX = 0;
     /** TUNE: how often the hub polls the Limelight (1-250 Hz; read at start). */
+    @KineticTunable(units = "Hz", min = 1, max = 250, whileRunning = false)  // read at INIT: Kinetic locks it while RUNNING
     public static int POLL_RATE_HZ = 50;
     /** VERIFY: the tag family text the Limelight reports for 36h11 tags. */
     public static String EXPECTED_TAG_FAMILY = "36H11C";

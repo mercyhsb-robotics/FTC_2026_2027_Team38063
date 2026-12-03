@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import java.util.Arrays;
+
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -30,6 +32,8 @@ public class Launcher {
     // True while the flywheel is in plain power mode (RUN_WITHOUT_ENCODER). That is how it stops: zero power + BRAKE stops it fast.
     // The next forward speed request turns speed control back on.
     private boolean openLoop;
+    // The flywheel gains last sent to the hub: P, I, D, F (NaN = none sent yet). Gains are re-sent only when one changes.
+    private final double[] appliedPidf = {Double.NaN, Double.NaN, Double.NaN, Double.NaN};
 
     /** Finds the flywheel and feeder (names in HardwareNames) and sets them up; leaves both stopped. Call once, from init(). */
     public void init(HardwareMap hardwareMap) {
@@ -47,11 +51,8 @@ public class Launcher {
                 ? DcMotor.ZeroPowerBehavior.BRAKE : DcMotor.ZeroPowerBehavior.FLOAT);
         // PIDF = the motor's speed controller: P reacts to the error, I fixes a steady error, D damps changes,
         // F is the base power a speed needs.
-        if (BioBuzzConstants.Shooter.FLYWHEEL_APPLY_PIDF) {
-            flywheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(
-                    BioBuzzConstants.Shooter.FLYWHEEL_PIDF_P, BioBuzzConstants.Shooter.FLYWHEEL_PIDF_I,
-                    BioBuzzConstants.Shooter.FLYWHEEL_PIDF_D, BioBuzzConstants.Shooter.FLYWHEEL_PIDF_F));
-        }
+        Arrays.fill(appliedPidf, Double.NaN);
+        applyPidfIfChanged();
 
         feeder = feederServo;
         // Direction is set ONCE; reversing uses the sign of the power.
@@ -129,11 +130,42 @@ public class Launcher {
         return targetTps;
     }
 
-    /** Measured flywheel speed in ticks per second (a hub read: call once per loop). */
+    /**
+     * Measured flywheel speed in ticks per second (a hub read: call once per loop). Also sends new PIDF gains if one was
+     * changed live on the dashboard (no hub write when they did not change).
+     */
     public double velocity() {
+        applyPidfIfChanged();
         double v = flywheel.getVelocity();
         DashboardHooks.shooter(targetTps, v);       // laptop dashboard graph (no extra hub read)
         return v;
+    }
+
+    /**
+     * Sends the 4 flywheel gains (FLYWHEEL_PIDF_P/I/D/F) to the hub if FLYWHEEL_APPLY_PIDF is on and one changed since the
+     * last send. In a match nothing changes, so this sends nothing after INIT.
+     */
+    private void applyPidfIfChanged() {
+        if (!BioBuzzConstants.Shooter.FLYWHEEL_APPLY_PIDF) {
+            return;
+        }
+        double p = BioBuzzConstants.Shooter.FLYWHEEL_PIDF_P;
+        double i = BioBuzzConstants.Shooter.FLYWHEEL_PIDF_I;
+        double d = BioBuzzConstants.Shooter.FLYWHEEL_PIDF_D;
+        double f = BioBuzzConstants.Shooter.FLYWHEEL_PIDF_F;
+        if (same(p, appliedPidf[0]) && same(i, appliedPidf[1]) && same(d, appliedPidf[2]) && same(f, appliedPidf[3])) {
+            return;
+        }
+        flywheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(p, i, d, f));
+        appliedPidf[0] = p;
+        appliedPidf[1] = i;
+        appliedPidf[2] = d;
+        appliedPidf[3] = f;
+    }
+
+    // Same number (NaN counts as equal to NaN, so a NaN gain is not re-sent every loop).
+    private static boolean same(double a, double b) {
+        return Double.compare(a, b) == 0;
     }
 
     // -------------------------------------------------------------------------------------- feeder

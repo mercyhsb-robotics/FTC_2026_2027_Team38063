@@ -1,6 +1,8 @@
 // STUDENTS change this file: the gamepad buttons of the OpModes (Xbox names; Menu = START, View = BACK).
 package org.firstinspires.ftc.teamcode.config;
 
+import com.kinetic.KineticTunable;
+
 /**
  * Gamepad buttons of every OpMode except Shooter Tuner, plus rumble and light feedback. The full map is docs/CONTROLS.md.
  * Hard-wired in code: right trigger = shoot (both TeleOps), the sticks = drive and turn, Robot Check triggers, all Shooter Tuner buttons.
@@ -66,6 +68,7 @@ public final class Controls {
     public static Button ROBOT_CHECK_SCROLL_UP_BUTTON = Button.DPAD_UP;
     public static Button ROBOT_CHECK_SCROLL_DOWN_BUTTON = Button.DPAD_DOWN;
     /** FIXED: the buttons the gamepad step asks for once (the triggers are checked too); here they only get tested. */
+    @KineticTunable(exclude = true)  // hidden from Kinetic: it could still edit a final array
     public static final Button[] GAMEPAD_BUTTONS_TO_CHECK = {
             Button.A, Button.B, Button.X, Button.Y,
             Button.DPAD_UP, Button.DPAD_DOWN, Button.DPAD_LEFT, Button.DPAD_RIGHT,

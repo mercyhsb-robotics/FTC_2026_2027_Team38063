@@ -1,6 +1,8 @@
 // NOBODY changes this file: field, HIVE and FLOWER sizes from the official CAD (v26-27.2) and the manual.
 package org.firstinspires.ftc.teamcode.config;
 
+import com.kinetic.KineticTunable;
+
 import org.firstinspires.ftc.teamcode.logic.field.Side;
 
 /**
@@ -37,6 +39,7 @@ public final class FieldGeometry {
     public static final double RED_GARDEN_Y_MIN_IN = 0.574;
     public static final double RED_GARDEN_Y_MAX_IN = 2.574;
     /** FIXED (CAD): x of the 4 red GARDEN POLLEN centers (in). */
+    @KineticTunable(exclude = true)  // hidden from Kinetic: it could still edit a final array
     public static final double[] RED_GARDEN_POLLEN_X_IN = {1.40, 4.29, 7.18, 10.07};
     /** FIXED (CAD): y of those centers: one POLLEN radius off the audience wall (in). */
     public static final double RED_GARDEN_POLLEN_Y_IN = 1.40;
@@ -103,6 +106,7 @@ public final class FieldGeometry {
 
     // ---- AprilTags on the cells ----
     /** FIXED (manual 9.9): tag centers along the sticker from its centerline, in tag-ID order (in). */
+    @KineticTunable(exclude = true)  // hidden from Kinetic: it could still edit a final array
     public static final double[] TAG_X_OFFSETS_IN = {-6.5, -2.75, 2.75, 6.5};
     /** FIXED (manual 9.9): tags per cell. */
     public static final int TAGS_PER_CLUSTER = 4;
@@ -117,6 +121,7 @@ public final class FieldGeometry {
 
     // ---- FLOWERS (what the robot can hit: plate, supports, rings, pipes and the wall bracket) ----
     /** FIXED (CAD): {x, y} of each FLOWER's POLLEN stack (in): red, rear, blue, audience wall. */
+    @KineticTunable(exclude = true)  // hidden from Kinetic: it could still edit a final array
     public static final double[][] FLOWER_CENTERS_IN = {
             {2.634, 47.281}, {47.281, 138.714}, {138.714, 94.067}, {94.067, 2.634}};
     /** FIXED (CAD): FLOWER base plate depth from its back edge (in); the plate is what a robot hits. */
