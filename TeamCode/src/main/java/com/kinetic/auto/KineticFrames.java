@@ -1,8 +1,8 @@
 package com.kinetic.auto;
 
 /**
- * Field frames and alliance flips (AUTO-DESIGN.md 2.13), identical to app/src/autobuilder/math/frames.ts and the Field
- * widget (app/src/special/routePlan.ts). FRAME_CONVENTION_VERSION 2.
+ * Field frames and alliance flips, identical to app/src/autobuilder/math/frames.ts and the Field
+ * widget (app/src/field/routePlan.ts). FRAME_CONVENTION_VERSION 2.
  * <pre>
  *   pedro: origin at the red audience corner, x right, y up, 0..S (the drawing frame)
  *   ftc  : official FTC frame, origin at the field center

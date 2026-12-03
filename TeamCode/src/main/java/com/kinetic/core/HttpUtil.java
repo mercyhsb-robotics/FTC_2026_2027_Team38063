@@ -47,7 +47,7 @@ public final class HttpUtil {
     /** Reads the request line and headers (max 32 KB). Returns null on a clean end of stream before any byte. */
     public static Request readRequest(InputStream in) throws IOException {
         ByteArrayOutputStream buf = new ByteArrayOutputStream(512);
-        int prev1 = -1, prev2 = -1, prev3 = -1;
+        int prev1 = -1, prev2 = -1;
         while (true) {
             int b = in.read();
             if (b < 0) {
@@ -57,7 +57,6 @@ public final class HttpUtil {
             buf.write(b);
             if (buf.size() > 32768) throw new IOException("request head too large");
             if (b == '\n' && (prev1 == '\n' || (prev1 == '\r' && prev2 == '\n'))) break;
-            prev3 = prev2;
             prev2 = prev1;
             prev1 = b;
         }
@@ -176,10 +175,59 @@ public final class HttpUtil {
         send(out, 200, "application/json; charset=utf-8", Json.write(value).getBytes(WsCodec.UTF8));
     }
 
+    /** Methods a preflight allows for the Kinetic app's own origins. */
+    static final String APP_METHODS = "GET, HEAD, PUT, DELETE, POST, OPTIONS";
+    /** Methods a preflight allows for any other origin (read only). */
+    static final String READ_METHODS = "GET, HEAD, OPTIONS";
+
+    /** A CORS preflight answer for an unknown origin: read-only methods. Same as {@code sendPreflight(out, null)}. */
     public static void sendPreflight(OutputStream out) throws IOException {
-        writeHead(out, 204, null, 0, "Access-Control-Allow-Methods: GET, PUT, DELETE, POST, OPTIONS\r\n"
-                + "Access-Control-Allow-Headers: *\r\nAccess-Control-Max-Age: 600\r\n");
+        sendPreflight(out, null);
+    }
+
+    /**
+     * A CORS preflight answer. The Kinetic app's origins ({@link #isAppOrigin}) may also PUT and DELETE (the Auto
+     * Builder's robot files); every other origin, and a request without an Origin, gets GET and HEAD only, so a web page
+     * open on a laptop on the robot's network cannot write or delete the robot's files.
+     */
+    public static void sendPreflight(OutputStream out, String origin) throws IOException {
+        String methods = isAppOrigin(origin) ? APP_METHODS : READ_METHODS;
+        writeHead(out, 204, null, 0, "Access-Control-Allow-Methods: " + methods + "\r\n"
+                + "Access-Control-Allow-Headers: *\r\nAccess-Control-Max-Age: 600\r\nVary: Origin\r\n");
         out.flush();
+    }
+
+    /**
+     * True for the origins the Kinetic app runs from: the installed app ({@code file://} pages send {@code null} or
+     * {@code file://}) and a page served from this computer ({@code http(s)://localhost}, {@code 127.0.0.1}, or
+     * {@code [::1]}, any port), such as the app's development server. Case-insensitive; anything else is false.
+     */
+    public static boolean isAppOrigin(String origin) {
+        if (origin == null) return false;
+        String o = origin.trim().toLowerCase(Locale.ROOT);
+        if (o.equals("null") || o.equals("file://")) return true;
+        String rest;
+        if (o.startsWith("http://")) rest = o.substring(7);
+        else if (o.startsWith("https://")) rest = o.substring(8);
+        else return false;
+        String host;
+        String port;
+        if (rest.startsWith("[::1]")) {
+            host = "[::1]";
+            port = rest.substring(5);
+        } else {
+            int colon = rest.indexOf(':');
+            host = colon < 0 ? rest : rest.substring(0, colon);
+            port = colon < 0 ? "" : rest.substring(colon);
+        }
+        if (!host.equals("localhost") && !host.equals("127.0.0.1") && !host.equals("[::1]")) return false;
+        if (port.isEmpty()) return true;
+        if (port.length() < 2 || port.length() > 6 || port.charAt(0) != ':') return false;
+        for (int i = 1; i < port.length(); i++) {
+            char c = port.charAt(i);
+            if (c < '0' || c > '9') return false;
+        }
+        return true;
     }
 
     public static String htmlEscape(String s) {

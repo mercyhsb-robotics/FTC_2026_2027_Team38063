@@ -9,7 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Trajectory follower (AUTO-DESIGN.md 3.5): feedforward from the trajectory plus PID on x/y (shared translation gains)
+ * Trajectory follower: feedforward from the trajectory plus PID on x/y (shared translation gains)
  * and on rotation. The gains are read every call from dashboard numbers, so they are live-tunable:
  * "Auto/Controller/Translation/kP" (kI, kD), "Auto/Controller/Rotation/kP" (kI, kD), plus the path end checks
  * "Auto/Controller/End tolerance in" (1.0), "Auto/Controller/End tolerance deg" (2.0), and "Auto/Controller/End timeout s"
@@ -47,10 +47,6 @@ public final class KineticHolonomicController {
         first = true;
         ix = iy = ir = 0;
         px = py = pr = 0;
-    }
-
-    private static double clamp(double v, double lo, double hi) {
-        return v < lo ? lo : (v > hi ? hi : v);
     }
 
     /** The default each dashboard number was last read with (to follow project changes nobody tuned over). */
@@ -106,7 +102,7 @@ public final class KineticHolonomicController {
         double rkP = num("Rotation/kP", defaults.rotationKP);
         double rkI = num("Rotation/kI", defaults.rotationKI);
         double rkD = num("Rotation/kD", defaults.rotationKD);
-        double dt = clamp(Double.isNaN(dtS) ? 0.02 : dtS, 0.001, 0.1);
+        double dt = KineticAutoMath.clamp(Double.isNaN(dtS) ? 0.02 : dtS, 0.001, 0.1);
 
         double h = target.headingDeg * KineticAutoMath.DEG;
         double ffx = target.velIn * Math.cos(h);
@@ -121,9 +117,9 @@ public final class KineticHolonomicController {
         erDeg = KineticAutoMath.shortestDeltaDeg(hr * KineticAutoMath.RAD2DEG, target.rotationDeg);
         double er = erDeg * KineticAutoMath.DEG;
 
-        ix = clamp(ix + ex * dt, -I_MAX_TRANSLATION, I_MAX_TRANSLATION);
-        iy = clamp(iy + ey * dt, -I_MAX_TRANSLATION, I_MAX_TRANSLATION);
-        ir = clamp(ir + er * dt, -I_MAX_ROTATION, I_MAX_ROTATION);
+        ix = KineticAutoMath.clamp(ix + ex * dt, -I_MAX_TRANSLATION, I_MAX_TRANSLATION);
+        iy = KineticAutoMath.clamp(iy + ey * dt, -I_MAX_TRANSLATION, I_MAX_TRANSLATION);
+        ir = KineticAutoMath.clamp(ir + er * dt, -I_MAX_ROTATION, I_MAX_ROTATION);
         double dx = first ? 0 : (ex - px) / dt;
         double dy = first ? 0 : (ey - py) / dt;
         double dr = first ? 0 : (er - pr) / dt;

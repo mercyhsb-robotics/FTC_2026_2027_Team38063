@@ -10,12 +10,16 @@ import static com.kinetic.auto.KineticAutoMath.GRID_IN;
 import static com.kinetic.auto.KineticAutoMath.NEAREST_FREE_CELLS;
 import static com.kinetic.auto.KineticAutoMath.PATHFIND_CLEAR_IN;
 import static com.kinetic.auto.KineticAutoMath.SQRT2;
+import static com.kinetic.auto.KineticAutoMath.finite;
 
 /**
- * Grid A* around the no-go areas with string-pulling and a Bezier fit (AUTO-DESIGN.md 2.15). All work happens in pedro
+ * Grid A* around the no-go areas with string-pulling and a Bezier fit. All work happens in pedro
  * coordinates; inputs and the resulting path are in the project frame. Mirror of app/src/autobuilder/math/pathfind.ts.
  * <p>
- * Choices the design leaves open (kept identical in TypeScript): a direction shorter than EPS_LEN normalizes to (1, 0);
+ * Steps: (1) inflation radius, (2) occupancy grid, (3) start and goal cells, (4) A*, (5) string pulling, (6) the exact
+ * start and goal replace the first and last points, (7) Bezier fit, and (8) clearance check with one tighter refit.
+ * <p>
+ * Implementation choices (kept identical in TypeScript): a direction shorter than EPS_LEN normalizes to (1, 0);
  * when the start and goal share a cell the polyline is [cell center, cell center] before step 6; step 6 compares
  * Euclidean distance with 1e-6. Checks before the grid is built, in order: a non-finite coordinate or rotation gives
  * ERR_NAN, then a start and goal closer than MIN_PATH_LEN_IN give ERR_TOO_CLOSE. An unexpected failure gives
@@ -94,7 +98,7 @@ public final class KineticPathfinder {
         return Math.sqrt(a * a + b * b) + PATHFIND_CLEAR_IN;
     }
 
-    /** Design 2.15 steps 1-2. */
+    /** Steps 1-2: the inflated occupancy grid. */
     public static Grid buildGrid(KineticProject p, String alliance, boolean autoPeriod) {
         double S = p.fieldSizeIn;
         double rInf = inflateIn(p.robot);
@@ -202,10 +206,6 @@ public final class KineticPathfinder {
         } catch (RuntimeException ex) {
             return new Result(null, null, "Route around failed: " + ex.getMessage());
         }
-    }
-
-    private static boolean finite(double v) {
-        return !Double.isNaN(v) && !Double.isInfinite(v);
     }
 
     /** Step 3: the cell containing the point, or the nearest free cell within NEAREST_FREE_CELLS; −1 when none. */
