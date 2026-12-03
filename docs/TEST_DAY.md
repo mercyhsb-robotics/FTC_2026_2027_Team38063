@@ -12,6 +12,7 @@ The 39.0 in shot anchor is **computed, not taped**: the first shots correct it (
 One person always holds the Driver Station, ready to press **STOP**. Hands, hair and sleeves away from the wheels, roller and flywheel.
 
 **With the Kinetic laptop app:** open its **Test Day** page; it loads this list, gives every box Pass / Fail / Skip, notes and INIT / START / STOP buttons for the OpMode the box names, and writes a report to `docs/test-results/`. The Driver Station is still the emergency stop.
+Kinetic checks: 2.11. Before an event: section 6. How our robot uses Kinetic: [`KINETIC.md`](KINETIC.md).
 
 ## 0. Before leaving the laptop
 
@@ -42,7 +43,7 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
   **`imu` missing:** Configure Robot, open the configuration, **Control Hub Portal**, **Control Hub**, **I2C Bus 0**, add the built-in IMU (**REV Internal IMU**; pick BHI260AP unless the hub says BNO055) and name it `imu`. Save and activate.
   **`limelight` missing:** the camera must be on (green light, 20 s) in the blue USB 3 port. Configure Robot, open the configuration, **Control Hub Portal**, **Ethernet Devices**, scan, add **Limelight 3A**, name it `limelight`. Save and activate (step 34).
 - [ ] **1.7** Look at the OpMode lists (step 5).
-  You should see: TeleOp "Manual TeleOp", "00 Robot Check", "Pinpoint Live", "Pedro Pose Live", "BioBuzzRobot", "Limelight Diagnostic", "Shooter Tuner"; Autonomous "Auto Route Picker", "PedroPathingAuto_Forward", "PedroPathingAuto_Strafe". Also there: TeleOp group "Kinetic", "Kinetic Device Tester" and "Kinetic Competition Mode" (used only with the laptop app; do not run them today). If not: do 0.3 again.
+  You should see: TeleOp "Manual TeleOp", "00 Robot Check", "Pinpoint Live", "Pedro Pose Live", "BioBuzzRobot", "Limelight Diagnostic", "Shooter Tuner"; Autonomous "Auto Route Picker", "PedroPathingAuto_Forward", "PedroPathingAuto_Strafe". Also there: TeleOp group "Kinetic" (part of the Kinetic library): "Kinetic Device Tester" (the laptop app's **Hardware** page runs it to test one motor or servo) and "Kinetic Competition Mode" (switches the laptop link off before an event: section 6, [`KINETIC.md`](KINETIC.md#competition-mode)). If not: do 0.3 again.
 - [ ] **1.8** (Only with the laptop app.) Laptop on the robot's Wi-Fi. Open Kinetic.
   You should see: the robot connected (`192.168.43.1:5810`), live telemetry, and on **Code & Deploy** "the robot runs your current commit". If not: Wi-Fi again; no laptop app is fine, use the Driver Station for everything (the robot behaves the same).
 
@@ -108,7 +109,7 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
 ### 2.6 Shot table (**"Shooter Tuner"**; no Pedro needed; step 19, steps 45 to 51)
 
 - [ ] **2.6.1** Robot on the start place (front on the audience wall, right edge 49.0 in from the red wall, in line with the HIVE). Load **1** POLLEN. Nobody behind the robot.
-- [ ] **2.6.2** TeleOp, group "AutoShoot", **"Shooter Tuner"**. INIT, PLAY. Press **A**. Wait for `at speed: true`. Hold **B** to feed the POLLEN. Watch it. (Kinetic's **Shooter** page shows the same speed, range and rows.)
+- [ ] **2.6.2** TeleOp, group "AutoShoot", **"Shooter Tuner"**. INIT, PLAY. Press **A**. Wait for `at speed: true`. Hold **B** to feed the POLLEN. Watch it. (Kinetic's **Shooter & Vision** page shows the same speed and range.)
   You should see: "Flywheel RUNNING"; the POLLEN goes through the middle of the cell at about 1300 ticks/s. If not: too high = **D-pad down** (10 ticks/s a press); step 46.
 - [ ] **2.6.3** Find the **lowest** speed that scores. Press **Y** to record a row. Then tape the distance from the ball exit to the middle of the cell opening (step 19).
   You should see: the tape near 39.0 in (within about 0.5 in) and a row like `{39.0, 1300},`. If not: the computed 39.0 was off. Record the row at the tape range and tell a mentor (step 19).
@@ -156,6 +157,24 @@ One person always holds the Driver Station, ready to press **STOP**. Hands, hair
 - [ ] **2.10.1** INIT. Press **Menu + A**. The screen opens on route 8 of 25, **`self_shoot_only`**. Press **D-pad left** (RED).
   You should see: `>>> READY`, `ALLIANCE: RED` and `ROUTE 8 of 25: ... [self_shoot_only]`. If not: `>>> REFUSED` = read the reason. Every route refused = the Pinpoint did not start (steps 4, 23b).
 - [ ] **2.10.2** Run the routes in the order of **section 4** (after the tape tests of section 3, or now if time is short).
+
+### 2.11 Kinetic dashboard (only with the laptop app; robot on blocks, no POLLEN; [`KINETIC.md`](KINETIC.md))
+
+- [ ] **2.11.1** Kinetic connected (box 1.8). Open the default tabs of Kinetic 1.4: Setup, Autonomous, TeleOp, Testing, Tuning.
+  Older tabs? Take the note **New default tabs**, **See them…**, **Open as a new layout** (or **File**, **Open the default tabs as a new layout**).
+  You should see: the 5 tabs. If not: Kinetic is older than 1.4 (**Help**, **Check for updates**).
+- [ ] **2.11.2** **"Manual TeleOp"**: INIT, PLAY, move the left stick a little. Click the **Setup** tab (a click pauses the automatic tab switching).
+  You should see: **Loop time** about ____ ms (hardware monitor off: it slows the loop). **TeleOp** tab: the **Drive** wheels follow the stick; **Heading** follows the robot when you turn it by hand. If not: [`KINETIC.md`](KINETIC.md#what-the-robot-sends).
+- [ ] **2.11.3** STOP. **"Shooter Tuner"**: INIT, PLAY, press **A** (flywheel on). Open the **Tuning** tab.
+  You should see: the **Flywheel tuner** (Mechanism **Automatic (Shooter)**) with the target and measured speed and the 4 `FLYWHEEL_PIDF` gains, and **At speed** on. If not: [`KINETIC.md`](KINETIC.md#tune-the-flywheel-pidf).
+- [ ] **2.11.4** **Shot table** card, settings (⚙): turn on **Robot record button** (`Shooter/Record row`). Click **Record row**.
+  You should see: "Added row {39.0, 1300}" or "Replaced row ..." (the tuner's range and speed) and the same row under "Recorded rows" on the Driver Station. Then click **Revert** in the card to throw the test row away (do not **Send live**). If not: the flywheel must be on.
+- [ ] **2.11.5** STOP. **"Auto Route Picker"**: INIT (do not PLAY).
+  You should see: on the **Setup** tab, **Auto choices** shows the route and the alliance, and **Robot status** shows the route and READY or REFUSED. STOP.
+- [ ] **2.11.6** **Setup** tab, **Robot status** card. Dashboard data ____ of ____ found. Click **What's missing?**
+  You should see: only **Game piece** missing (no POLLEN sensor: expected). If not: the robot was switched off since 2.11.2 (do 2.11.2 to 2.11.5 again), or write down what is missing ([`KINETIC.md`](KINETIC.md#cards-that-stay-missing-and-why)).
+- [ ] **2.11.7** INIT **"Manual TeleOp"**. **Controllers** page, **Source**: **Robot**, **Labels**: **The running OpMode**.
+  You should see: the labels with the badge **From robot**, the same as [`CONTROLS.md`](CONTROLS.md). If not: write down the wrong ones. STOP.
 
 ## 3. Field tests with the tape measure
 
@@ -393,3 +412,21 @@ Common to all: takes 0, shoots 4 into the empty cell that came up (no tip: they 
 | Robot will not shoot or stops | Read `Waiting:` or `Stopped:`. Tables at step 55. |
 | Route REFUSED or fails | Steps 60 to 62. [`AUTOS.md`](AUTOS.md) "Run it on the robot". Use "Manual TeleOp". |
 | Anything unsafe | Press **STOP**. Switch the robot off. Tell a mentor. |
+
+## 6. Before an event (with the laptop app; [`KINETIC.md`](KINETIC.md#competition-mode))
+
+During matches only the Driver Station may be on the robot's Wi-Fi (rules R704 and R904). Values saved on the robot from Kinetic still apply in competition mode.
+
+- [ ] **6.1** Kinetic **Tunables** page, filter **Saved on robot**. **Write to code…** the values to keep. Build and deploy (0.2, 0.3) and commit. Then **Revert all**.
+  You should see: the **Saved on robot** filter is empty. If not: **Revert** each one left.
+- [ ] **6.2** Print the controller sheet: **Controllers** page, **Export PNG** (INIT each match OpMode first: [`KINETIC.md`](KINETIC.md#printed-controller-sheet)).
+- [ ] **6.3** Driver Station: TeleOp, group "Kinetic", **"Kinetic Competition Mode"**. INIT.
+  You should see: `Tuned values: all match the code.` If not: 6.1 again.
+- [ ] **6.4** PLAY.
+  You should see: `Competition mode flag written: Kinetic is off.` It stays on after a restart. STOP.
+- [ ] **6.5** INIT **"Manual TeleOp"**.
+  You should see: no `Kinetic laptop link ON` line. If not: 6.3 and 6.4 again.
+- [ ] **6.6** On every team laptop: Kinetic **Settings**, **Network**, **Competition mode** on.
+- [ ] **6.7** Laptops off the robot's Wi-Fi during matches. Gamepads on USB cables (no Bluetooth).
+
+**After the event:** run "Kinetic Competition Mode" again and press PLAY (`Competition mode flag removed.`). Kinetic starts again by itself.

@@ -6,6 +6,7 @@ If you do not see it, read the **If not** line. If that does not help, ask a men
 
 - Test day? Use the short tick list [`TEST_DAY.md`](TEST_DAY.md). It follows this guide. Its section 4 is the order to test the autonomous routes.
 - Every button of every OpMode: [`CONTROLS.md`](CONTROLS.md).
+- The Kinetic laptop app (live graphs, tuning, the shot table, competition mode): [`KINETIC.md`](KINETIC.md).
 
 **Contents**
 
@@ -68,11 +69,17 @@ A robot may hold at most 4 POLLEN. Launching into the DOWN cell, or at the outsi
 
 **First time at an event:** do steps 2 (install), 3 (pair), 5 (check the OpMode lists) and 30 (drive "Manual TeleOp").
 
+**Before the event (once, with the Kinetic laptop app):** do [`TEST_DAY.md`](TEST_DAY.md) section 6.
+Values saved on the robot from Kinetic still apply in matches, so write them into the code and revert them.
+Then run "Kinetic Competition Mode" (group "Kinetic") on the Driver Station: INIT, PLAY. It switches the laptop link off until you run it again.
+During matches no laptop may be on the robot's Wi-Fi (rule R704). Details: [`KINETIC.md`](KINETIC.md#competition-mode).
+
 **Before every match (about 60 seconds):**
 
 1. Put in a fresh battery.
 2. Check that the Driver Station shows the configuration name.
-3. Choose TeleOp, group "0 Competition", "Manual TeleOp". Press INIT. The screen must show no error.
+3. Choose TeleOp, group "0 Competition", "Manual TeleOp". Press INIT. The screen must show no error,
+   and no `Kinetic laptop link ON` line (if it shows, run "Kinetic Competition Mode" first).
    A long "Placeholders still to measure" list is normal: those numbers are for planning autonomous routes.
 4. Put at most 4 POLLEN in the robot.
 5. Connect the gamepad: press **Menu and A** together.
@@ -167,7 +174,7 @@ If you add a part that sticks out, measure again: the Robot Check and both TeleO
 
 - [ ] **5. Look at the OpMode lists.**
   **You should see:** under TeleOp: "Manual TeleOp" (group "0 Competition"); "00 Robot Check", "Pinpoint Live" and "Pedro Pose Live" (group "1 Start here");
-  "BioBuzzRobot", "Limelight Diagnostic" and "Shooter Tuner" (group "AutoShoot"); "Kinetic Device Tester" and "Kinetic Competition Mode" (group "Kinetic", only with the laptop app).
+  "BioBuzzRobot", "Limelight Diagnostic" and "Shooter Tuner" (group "AutoShoot"); "Kinetic Device Tester" and "Kinetic Competition Mode" (group "Kinetic", from the Kinetic library: the laptop app's Hardware page runs the Device Tester; run Competition Mode before an event, see Match day).
   Under Autonomous: "Auto Route Picker" (group "2 Autonomous"), "PedroPathingAuto_Forward" and "PedroPathingAuto_Strafe".
   **If not:** step 2 did not finish. Run it again.
 
@@ -443,6 +450,8 @@ To measure it: a tape from the ball exit to the **foot line** of the HIVE frame 
 
 **The anchor shot.** The robot's front against the audience wall, in line with the HIVE, scores at about 1300 ticks/s.
 Its range, **39.0 in**, is computed from the field and robot numbers, not taped. Step 19 checks it.
+
+With the Kinetic laptop app, its **Shot table** card can record the rows and write them into the code: [`KINETIC.md`](KINETIC.md#build-the-shot-table-with-the-shooter-tuner).
 
 - [ ] **19. Check the anchor range.** Work it out from your numbers: 51.2 (audience wall to the HIVE foot bar, or your step 18 number)
   minus (`Robot.FRONT_EXTENT_IN` plus the step 15 distance without its minus sign) plus 2.95.

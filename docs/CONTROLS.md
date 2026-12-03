@@ -4,6 +4,9 @@ Every button of every OpMode, in one place. The buttons are set in
 [`config/Controls.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/config/Controls.java) (Shooter Tuner's buttons are fixed in its code).
 How the robot drives (slow speed, stick signs) is the `Driving` group of `BioBuzzConstants`; intake and reverse powers are `IntakePower`.
 
+**Printed sheet:** the Kinetic laptop app's **Controllers** page shows the same labels (badge **From robot**) and prints them (**Export PNG**): see [`KINETIC.md`](KINETIC.md#printed-controller-sheet).
+The robot sends them from [`dashboard/ControlLabels.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/ControlLabels.java). Change its words and this file together.
+
 ## The gamepad
 
 Use an Xbox-style gamepad (the Xbox controller or the Logitech F310).
@@ -133,7 +136,7 @@ TeleOp, group "AutoShoot". Gamepad 1 only.
 | LB (hold, with the D-pad) | Big steps: 50 ticks/s and 2 in. | `Shooter.TUNER_SPEED_BIG_STEP_TPS`, `TUNER_RANGE_BIG_STEP_IN` |
 | A (press) | Flywheel start / stop. | fixed in code |
 | B (hold) | Feed POLLEN (only while the flywheel runs). | fixed in code |
-| Y (press) | Record a row: the range and the speed. The Kinetic dashboard button does the same. | fixed in code |
+| Y (press) | Record a row: the range and the speed. Kinetic's "Shooter Tuner/Record row" button and its Shot table **Record row** (with **Robot record button** on) do the same. | fixed in code |
 | X (press) | Forget all recorded rows. | fixed in code |
 
 ## "Limelight Diagnostic"
@@ -145,5 +148,5 @@ No other buttons. The robot does not drive.
 
 - "Pinpoint Live" and "Pedro Pose Live" (group "1 Start here"): the motors stay off; you push the robot by hand.
 - "PedroPathingAuto_Forward" and "PedroPathingAuto_Strafe" (Autonomous): path tests, no buttons.
-- "Kinetic Device Tester" (group "Kinetic"): only for the Kinetic laptop app.
-- "Kinetic Competition Mode" (group "Kinetic"): INIT shows whether the Kinetic laptop link is off for competition; PLAY switches it.
+- "Kinetic Device Tester" (group "Kinetic"): the Kinetic laptop app's **Hardware** page runs it.
+- "Kinetic Competition Mode" (group "Kinetic"): INIT shows whether the Kinetic laptop link is off for competition and any tuned values that differ from the code; PLAY switches it. Run it before an event ([`TEST_DAY.md`](TEST_DAY.md) section 6).
