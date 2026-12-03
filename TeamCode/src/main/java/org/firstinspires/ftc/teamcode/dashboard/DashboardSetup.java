@@ -22,6 +22,12 @@ import org.firstinspires.ftc.teamcode.config.HardwareNames;
  * Limelight stream need no code here.
  */
 public final class DashboardSetup {
+    /**
+     * The Kinetic library version this code was last checked against. KineticVersionTest fails when the library copy
+     * changes: work through docs/KINETIC.md "After a Kinetic update", then change this.
+     */
+    public static final String CHECKED_KINETIC_VERSION = "1.4.0";
+
     private static boolean registered;
 
     private DashboardSetup() {
@@ -37,5 +43,18 @@ public final class DashboardSetup {
         Kinetic.setFieldFrame("pedro");
         Kinetic.tunables(BioBuzzConstants.class, Controls.class, AutoAimSettings.class, AutoPlanning.class, DiagnosticsSettings.class,
                 GameRules.class, FieldGeometry.class, HardwareNames.class);
+        try {
+            // Robot box on the Field widget (in). Kinetic centers it on the pose, but our rotation center is not the
+            // middle of the robot, so the box is drawn LENGTH_IN / 2 - REAR_EXTENT_IN (about 0.24 in) too far back.
+            Kinetic.setRobotSize(BioBuzzConstants.Robot.WIDTH_IN, BioBuzzConstants.Robot.LENGTH_IN);
+        } catch (Throwable ignored) {
+            // the dashboard is optional
+        }
+        try {
+            // Gamepad labels for the app's Controllers page (after tunables, so saved button changes show).
+            ControlLabels.publishAll();
+        } catch (Throwable ignored) {
+            // the dashboard is optional
+        }
     }
 }

@@ -6,6 +6,7 @@ import com.pedropathing.api.Paths;
 import com.pedropathing.config.ConfigVar;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
+import com.pedropathing.math.Velocity;
 import com.pedropathing.paths.Path;
 import com.pedropathing.paths.interpolator.Interpolator;
 
@@ -64,7 +65,9 @@ public final class PedroDrive {
     public void update() {
         follower.update();
         if (dashboard) {
-            DashboardHooks.pose(pose());       // robot on the laptop dashboard's field
+            // Robot and its speed (in/s, rad/s; same frame as the pose) on the laptop dashboard's field. No extra hub read.
+            Velocity v = follower.velocity();
+            DashboardHooks.pose(pose(), v.vx, v.vy, v.omega);
         }
     }
 
@@ -78,6 +81,16 @@ public final class PedroDrive {
     /** Translation speed in inches per second. */
     public double speedInPerSec() {
         return Math.hypot(follower.velocity().vx, follower.velocity().vy);
+    }
+
+    /** Speed along the odometry x axis, inches per second (no hub read). */
+    public double vxInPerSec() {
+        return follower.velocity().vx;
+    }
+
+    /** Speed along the odometry y axis, inches per second (no hub read). */
+    public double vyInPerSec() {
+        return follower.velocity().vy;
     }
 
     /** Turn rate in radians per second (callers only use its size). */

@@ -50,7 +50,7 @@ public final class AutoPlan {
      * {@code issues} are the checker's findings (null = none).
      */
     public static AutoPlan of(String topic, RouteAnalysis a, List<Issue> issues, Alliance alliance) {
-        RoutePlan p = Kinetic.route(topic);
+        RoutePlan p = Kinetic.route(topic, "pedro");   // our points are in Pedro's frame, whatever the global frame is
         List<RouteAnalysis.StepInfo> infos = a.steps();
         int[] main = new int[infos.size()];
         int[] approach = new int[infos.size()];

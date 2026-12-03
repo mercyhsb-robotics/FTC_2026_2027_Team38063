@@ -10,6 +10,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
+import org.firstinspires.ftc.teamcode.config.DiagnosticsSettings;
 import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 import org.firstinspires.ftc.teamcode.logic.input.ButtonPress;
 import org.firstinspires.ftc.teamcode.logic.shooting.FlywheelReady;
@@ -54,6 +55,8 @@ public class ShooterTuner extends OpMode {
     private boolean prevFeeding;
     // Rows recorded with Y, as text to paste into the shot table.
     private final List<String> rows = new ArrayList<>();
+    // True when rows changed and must be sent to the dashboard again (sent once at the start too).
+    private boolean rowsChanged = true;
 
     // INIT: set up the shooter and the helpers with the same settings as the real robot.
     @Override
@@ -65,6 +68,7 @@ public class ShooterTuner extends OpMode {
                 BioBuzzConstants.Shooter.AT_SPEED_FALL_SEC);
         counter = new ShotCounter(BioBuzzConstants.Shooter.SHOT_DIP_FRAC, BioBuzzConstants.Shooter.AT_SPEED_FLOOR_TPS,
                 BioBuzzConstants.Shooter.SHOT_REFRACTORY_SEC);
+        DashboardHooks.status("ok", "Shooter Tuner ready: A = flywheel on");
     }
 
     // PLAY: start the clock and the shot counter.
@@ -76,12 +80,15 @@ public class ShooterTuner extends OpMode {
 
     @Override
     public void loop() {
+        DashboardHooks.loopTick();
         // Seconds since PLAY.
         double now = (System.nanoTime() - startNanos) / 1.0e9;
         // Step sizes: speed in tps, range in inches; hold the left bumper for the big step.
         double stepV = gamepad1.left_bumper ? BioBuzzConstants.Shooter.TUNER_SPEED_BIG_STEP_TPS : BioBuzzConstants.Shooter.TUNER_SPEED_STEP_TPS;
         double stepR = gamepad1.left_bumper ? BioBuzzConstants.Shooter.TUNER_RANGE_BIG_STEP_IN : BioBuzzConstants.Shooter.TUNER_RANGE_STEP_IN;
 
+        // Flywheel state before A or the dashboard changes it (for the status line).
+        boolean runningBefore = running;
         // Once per press: D-pad up/down = speed, left/right = range (one step each), A = flywheel on/off.
         if (upPress.pressed(gamepad1.dpad_up)) {
             targetTps += stepV;
@@ -100,8 +107,11 @@ public class ShooterTuner extends OpMode {
             counter.start(now);
         }
         // The laptop dashboard can set the same three things (whichever changed last wins).
-        targetTps = Math.max(0.0, DashboardHooks.syncNumber("Shooter Tuner/Speed (tps)", targetTps));
-        rangeIn = Math.max(0.0, DashboardHooks.syncNumber("Shooter Tuner/Range (in)", rangeIn));
+        // Sliders: speed and range from 0 to their max, with the step sizes in DiagnosticsSettings.
+        targetTps = Math.max(0.0, DashboardHooks.syncNumber("Shooter Tuner/Speed (tps)", targetTps,
+                0.0, DiagnosticsSettings.SHOOTER_TUNER_MAX_TPS, DiagnosticsSettings.SHOOTER_TUNER_SPEED_STEP_TPS));
+        rangeIn = Math.max(0.0, DashboardHooks.syncNumber("Shooter Tuner/Range (in)", rangeIn,
+                0.0, DiagnosticsSettings.SHOOTER_TUNER_MAX_RANGE_IN, DiagnosticsSettings.SHOOTER_TUNER_RANGE_STEP_IN));
         boolean wasRunning = running;
         running = DashboardHooks.syncToggle("Shooter Tuner/Flywheel on", running);
         if (running != wasRunning) {
@@ -131,19 +141,39 @@ public class ShooterTuner extends OpMode {
         }
         prevFeeding = feeding;
 
+        // Flywheel on/off goes to the dashboard status line (only when it changes).
+        if (running != runningBefore) {
+            DashboardHooks.status(running ? "info" : "ok", running ? "Flywheel on" : "Flywheel off");
+        }
+
         // Y records a row "{range, speed}," (also logged); X forgets all rows.
-        if (yPress.pressed(gamepad1.y) || DashboardHooks.button("Shooter Tuner/Record row")) {
+        // The app's Shot table "Record row" presses "Shooter/Record row" (turn on "Robot record button" in its settings).
+        // Read all three every loop so each dashboard press is used up once.
+        boolean recordY = yPress.pressed(gamepad1.y);
+        boolean recordTuner = DashboardHooks.button("Shooter Tuner/Record row");
+        boolean recordShotTable = DashboardHooks.button("Shooter/Record row");
+        if (recordY || recordTuner || recordShotTable) {
             String row = String.format(Locale.US, "{%.1f, %.0f},", rangeIn, targetTps);
             rows.add(row);
+            rowsChanged = true;
             RobotLog.ii("ShooterTuner", "SHOT_TABLE row: " + row);
             Kinetic.notify("info", "Shot row recorded", row);
+            DashboardHooks.status("info", "Row recorded: " + row);
         }
-        Kinetic.put("Shooter Tuner/Rows", rows.toArray(new String[0]));
-        Kinetic.put("Shooter Tuner/Dip (fraction)", Double.isNaN(lastDipDepthFrac) ? 0.0 : lastDipDepthFrac);
-        Kinetic.put("Shooter/ShotsCounted", counter.count());
         if (xPress.pressed(gamepad1.x)) {
+            if (!rows.isEmpty()) {
+                rowsChanged = true;
+                DashboardHooks.status("ok", "Rows cleared");
+            }
             rows.clear();
         }
+        // Send the rows only when they changed (no new array every loop).
+        if (rowsChanged) {
+            Kinetic.put("Shooter Tuner/Rows", rows.toArray(new String[0]));
+            rowsChanged = false;
+        }
+        Kinetic.put("Shooter Tuner/Dip (fraction)", Double.isNaN(lastDipDepthFrac) ? 0.0 : lastDipDepthFrac);
+        Kinetic.put("Shooter/ShotsCounted", counter.count());
 
         telemetry.addData("Flywheel", String.format(Locale.US, "%s  target %.0f  measured %.0f  at speed: %s",
                 running ? "RUNNING" : "stopped", targetTps, v, atSpeed));

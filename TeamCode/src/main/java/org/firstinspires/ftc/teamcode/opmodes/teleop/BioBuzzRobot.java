@@ -4,6 +4,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
+import com.kinetic.Kinetic;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -135,6 +136,9 @@ public class BioBuzzRobot extends OpMode {
     private VisionFrame lastFrame;
     // Latest odometry pose (Pinpoint frame), for the screen.
     private Pose2 lastOdom;
+    // Auto-shoot state and fault last shown on the laptop dashboard status line (a new line only when one changes).
+    private AutoShootController.State shownState = AutoShootController.State.IDLE;
+    private AutoShootController.Fault shownFault = AutoShootController.Fault.NONE;
 
     /** INIT: checks the constants, finds the hardware and builds the logic objects. */
     @Override
@@ -196,11 +200,22 @@ public class BioBuzzRobot extends OpMode {
         }
         updateStartChoice();
         showAllianceColor();
+        // Laptop dashboard status line: sent once here, never built every loop.
+        if (drive == null) {
+            DashboardHooks.status("warn", "No Pedro/Pinpoint: legacy drive, no auto-shoot");
+        } else if (vision == null) {
+            DashboardHooks.status("warn", "No Limelight: no field position");
+        } else if (!constantsReport.warnings.isEmpty()) {
+            DashboardHooks.status("warn", constantsReport.warnings.size() + " constant warnings: see DS");
+        } else {
+            DashboardHooks.status("ok", "Ready");
+        }
     }
 
     /** INIT loop: lets the driver pick the alliance and the start pose, and shows the pre-match checks. */
     @Override
     public void init_loop() {
+        DashboardHooks.loopTick();            // laptop dashboard loop time (ms)
         // Only on a change, so the light is not rewritten every loop.
         if (GamepadButtons.pressed(gamepad1, Controls.ALLIANCE_RED_BUTTON) && alliance != Alliance.RED) {
             alliance = Alliance.RED;
@@ -302,6 +317,7 @@ public class BioBuzzRobot extends OpMode {
     /** After PLAY, many times a second: sense, read the driver, decide, act, report. */
     @Override
     public void loop() {
+        DashboardHooks.loopTick();            // laptop dashboard loop time (ms)
         double now = nowSec();
 
         // 1. Sense.
@@ -331,7 +347,7 @@ public class BioBuzzRobot extends OpMode {
             parkTargets.reset();
         }
         if (fieldPose != null) {
-            DashboardHooks.pose(fieldPose);     // the robot on the laptop dashboard's field
+            sendFieldPose(fieldPose, odom);     // the robot and its speed on the laptop dashboard's field
         }
         // What the camera says about each cell of our HIVE.
         List<ClusterView> views = odom != null ? analyzer.analyze(alliance, heading, frame.tags)
@@ -433,6 +449,7 @@ public class BioBuzzRobot extends OpMode {
         if (out != null) {
             prevState = out.state;
             giveFeedback(out.cue);
+            autoShootStatus(out);
         }
         if (park != null) {
             giveFeedback(park.cue);
@@ -545,6 +562,56 @@ public class BioBuzzRobot extends OpMode {
         FieldCentric.Push push = FieldCentric.toRobotFrame(-sticks[1], sticks[0], headingRad - upRad);
         sticks[0] = push.forward;
         sticks[1] = -push.right;
+    }
+
+    /**
+     * Sends the field pose and the robot's speed to the laptop dashboard. Odometry measures the speed in its own frame, so it is
+     * turned by the same angle as the pose (field heading minus odometry heading). Nothing in competition mode; never throws.
+     */
+    private void sendFieldPose(Pose2 fieldPose, Pose2 odom) {
+        try {
+            if (Kinetic.isCompetitionMode()) {
+                return;
+            }
+            double turn = fieldPose.heading - odom.heading;      // rad
+            double cos = Math.cos(turn);
+            double sin = Math.sin(turn);
+            double vx = drive.vxInPerSec();                      // in/s, odometry frame
+            double vy = drive.vyInPerSec();
+            DashboardHooks.pose(fieldPose, cos * vx - sin * vy, sin * vx + cos * vy, drive.omegaRadPerSec());
+        } catch (Throwable ignored) {
+            // the dashboard is optional
+        }
+    }
+
+    /**
+     * Laptop dashboard status line for auto-shoot: its state (info), or the fault that stopped it (warn, also one log line per new
+     * fault). Built only when the state or fault changes. Nothing in competition mode; never throws.
+     */
+    private void autoShootStatus(AutoShootController.Outputs out) {
+        if (out.state == shownState && out.fault == shownFault) {
+            return;
+        }
+        boolean newFault = out.fault != shownFault && out.fault != AutoShootController.Fault.NONE;
+        shownState = out.state;
+        shownFault = out.fault;
+        try {
+            if (Kinetic.isCompetitionMode()) {
+                return;
+            }
+            if (out.fault != AutoShootController.Fault.NONE) {
+                DashboardHooks.status("warn", "Auto-shoot fault: " + out.fault.name());
+                if (newFault) {
+                    Kinetic.warn("autoshoot", "Fault: " + out.fault.name() + " (" + controller.faultText() + ")");
+                }
+            } else if (out.state == AutoShootController.State.IDLE) {
+                DashboardHooks.status("ok", "Auto-shoot idle");
+            } else {
+                DashboardHooks.status("info", "Auto-shoot: " + out.state.name());
+            }
+        } catch (Throwable ignored) {
+            // the dashboard is optional
+        }
     }
 
     /** Turns the controller's cue into gamepad rumble (the driver may be watching the field). */

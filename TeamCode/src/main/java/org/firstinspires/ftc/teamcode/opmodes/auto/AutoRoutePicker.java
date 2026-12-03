@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.opmodes.auto;
 
+import com.kinetic.Kinetic;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -8,6 +9,7 @@ import com.qualcomm.robotcore.hardware.Gamepad;
 
 import org.firstinspires.ftc.teamcode.config.ConstantsCheck;
 import org.firstinspires.ftc.teamcode.config.Controls;
+import org.firstinspires.ftc.teamcode.config.DiagnosticsSettings;
 import org.firstinspires.ftc.teamcode.config.HardwareNames;
 import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 import org.firstinspires.ftc.teamcode.dashboard.RouteMenuSync;
@@ -50,6 +52,15 @@ public class AutoRoutePicker extends OpMode {
     // Clock start times, in nanoseconds (System.nanoTime()).
     private long initNanos;
     private long startNanos;
+
+    // What the laptop dashboard status line was last built from; a new line is built only when one of these changes.
+    private int statusRouteIndex = -1;
+    private Alliance statusAlliance;
+    private VisionFrame.Status statusCamera;
+    private int statusStep = -1;
+    private int statusProblems;
+    private boolean statusStopped;
+    private boolean statusFinished;
 
     /** INIT: checks the settings, finds the hardware and builds the menu. */
     @Override
@@ -100,6 +111,7 @@ public class AutoRoutePicker extends OpMode {
     /** INIT loop: reads the menu buttons and shows the choice on the screen. */
     @Override
     public void init_loop() {
+        DashboardHooks.loopTick();            // laptop dashboard loop time (ms)
         picker.buttons(
                 GamepadButtons.pressed(gamepad1, Controls.MENU_PREVIOUS_ROUTE_BUTTON),
                 GamepadButtons.pressed(gamepad1, Controls.MENU_NEXT_ROUTE_BUTTON),
@@ -114,6 +126,7 @@ public class AutoRoutePicker extends OpMode {
             vision.maintainPipeline();        // re-send pipeline 0 if the camera was still booting
         }
         VisionFrame.Status camera = visionStatus();
+        menuStatus(camera);
         // First line: READY or REFUSED (no odometry = every route refused). Then the drive and vision notes.
         for (String line : picker.screen(camera, constantsReport.placeholders, drive == null ? driveNote : null)) {
             telemetry.addLine(line);
@@ -123,7 +136,36 @@ public class AutoRoutePicker extends OpMode {
         for (String w : constantsReport.warnings) {
             telemetry.addLine("Constants WARNING: " + w);
         }
+        if (kineticLinkOn()) {
+            telemetry.addLine(DiagnosticsSettings.KINETIC_LINK_ON_LINE);
+        }
         telemetry.update();
+    }
+
+    /**
+     * Laptop dashboard status line in INIT: the route, the alliance and READY or REFUSED. Built only when one of them changes.
+     * Never throws.
+     */
+    private void menuStatus(VisionFrame.Status camera) {
+        if (!kineticLinkOn()) {
+            return;                           // competition mode: nothing is sent, so nothing is built
+        }
+        try {
+            if (picker.routeIndex() == statusRouteIndex && picker.alliance() == statusAlliance && camera == statusCamera) {
+                return;
+            }
+            statusRouteIndex = picker.routeIndex();
+            statusAlliance = picker.alliance();
+            statusCamera = camera;
+            boolean ready = drive != null && picker.readiness(camera).canStart();
+            String text = picker.choice().route.title() + " (" + statusAlliance + "): " + (ready ? "READY" : "REFUSED, see DS");
+            if (!constantsReport.warnings.isEmpty()) {
+                text += ", " + constantsReport.warnings.size() + " constant warnings";
+            }
+            DashboardHooks.status(ready && constantsReport.warnings.isEmpty() ? "ok" : "warn", text);
+        } catch (Throwable ignored) {
+            // the dashboard is optional
+        }
     }
 
     /** PLAY: if the choice is allowed, builds the runner and starts the clock. */
@@ -141,6 +183,7 @@ public class AutoRoutePicker extends OpMode {
         if (!refusedBecause.isEmpty()) {
             running = false;
             DashboardHooks.routeStep(-1);
+            DashboardHooks.status("error", "REFUSED, the robot stays still: see DS");
             return;
         }
         executor = new RouteExecutor(picker.choice().analysis);
@@ -150,6 +193,7 @@ public class AutoRoutePicker extends OpMode {
     /** The loop: sense, decide, act, report. */
     @Override
     public void loop() {
+        DashboardHooks.loopTick();            // laptop dashboard loop time (ms)
         if (!running) {
             telemetry.addLine(">>> REFUSED, THE ROBOT STAYS STILL: " + refusedBecause);
             telemetry.update();
@@ -159,6 +203,7 @@ public class AutoRoutePicker extends OpMode {
         RouteExecutor.Outputs out = executor.update(in);
         hardware.act(out);
         DashboardHooks.routeProgress(executor);   // the plan step running now (sent only when it changes)
+        routeStatus(out.status);
 
         if (out.finished && !savedAtEnd) {
             executor.saveForTeleOp(in.pose, System.nanoTime());
@@ -191,6 +236,66 @@ public class AutoRoutePicker extends OpMode {
         }
         if (running && executor != null && drive != null) {
             executor.saveForTeleOp(drive.pose(), System.nanoTime());
+        }
+    }
+
+    /**
+     * Laptop dashboard status line while the route runs: the step (info), a new problem (warn), or why it stopped (error).
+     * Text is built only when the step, the problem count or the end state changes. Never throws.
+     */
+    private void routeStatus(RouteExecutor.Status s) {
+        if (!kineticLinkOn()) {
+            return;                           // competition mode: nothing is sent, so nothing is built
+        }
+        try {
+            if (!s.stoppedBy.isEmpty()) {
+                if (!statusStopped) {
+                    statusStopped = true;
+                    String text = "Stopped: " + s.stoppedBy;
+                    DashboardHooks.status("error", text);
+                    logEvent("warn", text);   // once, for the review afterwards
+                }
+                return;
+            }
+            if (s.finished) {
+                if (!statusFinished) {
+                    statusFinished = true;
+                    DashboardHooks.status("ok", "Route finished");
+                }
+                return;
+            }
+            if (s.stepNumber != statusStep) {
+                statusStep = s.stepNumber;
+                DashboardHooks.status("info", "Step " + s.stepNumber + "/" + s.stepCount + ": " + s.stepText);
+            }
+            if (s.problems.size() != statusProblems) {
+                statusProblems = s.problems.size();
+                if (statusProblems > 0) {
+                    DashboardHooks.status("warn", "Problem: " + s.problems.get(statusProblems - 1));
+                }
+            }
+        } catch (Throwable ignored) {
+            // the dashboard is optional
+        }
+    }
+
+    /** One line in the Kinetic event log (source "auto"). Nothing in competition mode; never throws. */
+    private static void logEvent(String level, String text) {
+        try {
+            if (!Kinetic.isCompetitionMode()) {
+                Kinetic.log(level, "auto", text);
+            }
+        } catch (Throwable ignored) {
+            // the dashboard is optional
+        }
+    }
+
+    /** True while Kinetic competition mode is OFF (the laptop link is on). False if Kinetic cannot answer. */
+    private static boolean kineticLinkOn() {
+        try {
+            return !Kinetic.isCompetitionMode();
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 

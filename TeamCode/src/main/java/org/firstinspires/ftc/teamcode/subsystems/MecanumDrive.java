@@ -10,6 +10,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 
 import org.firstinspires.ftc.teamcode.config.HardwareNames;
 import org.firstinspires.ftc.teamcode.config.HubFacing;
+import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 import org.firstinspires.ftc.teamcode.logic.driving.FieldCentric;
 
 /**
@@ -102,10 +103,16 @@ public class MecanumDrive {
         double maxPower = Math.max(1.0, Math.max(Math.max(Math.abs(frontLeftPower), Math.abs(backLeftPower)),
                 Math.max(Math.abs(frontRightPower), Math.abs(backRightPower))));
 
-        frontLeftMotor.setPower(frontLeftPower / maxPower);
-        backLeftMotor.setPower(backLeftPower / maxPower);
-        frontRightMotor.setPower(frontRightPower / maxPower);
-        backRightMotor.setPower(backRightPower / maxPower);
+        double fl = frontLeftPower / maxPower;
+        double bl = backLeftPower / maxPower;
+        double fr = frontRightPower / maxPower;
+        double br = backRightPower / maxPower;
+        frontLeftMotor.setPower(fl);
+        backLeftMotor.setPower(bl);
+        frontRightMotor.setPower(fr);
+        backRightMotor.setPower(br);
+        // Laptop dashboard Drive card (-1..1). The card wants + = pushes the robot forward; here NEGATIVE drives forward, so flip.
+        DashboardHooks.wheels(-fl, -fr, -bl, -br);
     }
 
     /**

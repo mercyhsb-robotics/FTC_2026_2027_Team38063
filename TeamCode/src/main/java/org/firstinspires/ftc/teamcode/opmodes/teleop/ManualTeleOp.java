@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.opmodes.teleop;
 
+import com.kinetic.Kinetic;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -9,7 +10,9 @@ import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.Button;
 import org.firstinspires.ftc.teamcode.config.ConstantsCheck;
 import org.firstinspires.ftc.teamcode.config.Controls;
+import org.firstinspires.ftc.teamcode.config.DiagnosticsSettings;
 import org.firstinspires.ftc.teamcode.config.HardwareNames;
+import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 import org.firstinspires.ftc.teamcode.hardware.GamepadButtons;
 import org.firstinspires.ftc.teamcode.logic.input.ButtonPress;
 import org.firstinspires.ftc.teamcode.logic.shooting.ManualRules;
@@ -85,12 +88,26 @@ public class ManualTeleOp extends OpMode {
         if (!imuOk) {
             fieldCentric = false;          // without the IMU only robot-centric drive can work
         }
+        // Laptop dashboard status line: sent once here, never built every loop.
+        if (!imuOk) {
+            DashboardHooks.status("warn", "No IMU: robot-centric only");
+        } else if (!fullReport.errors.isEmpty()) {
+            DashboardHooks.status("error", fullReport.errors.size() + " constant errors: see DS");
+        } else if (!fullReport.warnings.isEmpty()) {
+            DashboardHooks.status("warn", fullReport.warnings.size() + " constant warnings: see DS");
+        } else {
+            DashboardHooks.status("ok", "Ready");
+        }
     }
 
     /** While waiting for PLAY: shows the checks and the buttons. */
     @Override
     public void init_loop() {
+        DashboardHooks.loopTick();             // laptop dashboard loop time (ms)
         telemetry.addLine("Manual TeleOp ready. Press PLAY.");
+        if (kineticLinkOn()) {
+            telemetry.addLine(DiagnosticsSettings.KINETIC_LINK_ON_LINE);
+        }
         if (!fullReport.warnings.isEmpty()) {
             telemetry.addData("Constants WARNINGS", fullReport.warnings);
         }
@@ -101,6 +118,7 @@ public class ManualTeleOp extends OpMode {
         // Before PLAY: hold the heading reset button while the robot faces forward.
         readOrientation();
         handleHeadingReset();
+        sendHeading();
         showOrientation();
         showButtons();
     }
@@ -117,10 +135,12 @@ public class ManualTeleOp extends OpMode {
     /** After PLAY, many times a second: read the sticks and buttons, drive, shoot. */
     @Override
     public void loop() {
+        DashboardHooks.loopTick();             // laptop dashboard loop time (ms)
         boolean slow = pressedAny(Controls.SLOW_MODE_BUTTON);
         double scale = slow ? BioBuzzConstants.Driving.SLOW_MODE_SCALE : 1.0;
         readOrientation();
         handleHeadingReset();
+        sendHeading();
         // Mode button: field-centric or robot-centric. One buzz = field-centric, two blips = robot-centric. No IMU = robot-centric only.
         if (modeOn1.pressed(GamepadButtons.pressed(gamepad1, Controls.DRIVE_MODE_BUTTON))) {
             if (!imuOk) {
@@ -209,6 +229,25 @@ public class ManualTeleOp extends OpMode {
         } catch (RuntimeException e) {
             imuReadFailures++;
             headingRad = lastGoodHeadingRad;
+            if (imuReadFailures == 1) {
+                DashboardHooks.status("warn", "IMU read failed: heading kept at the last good value");   // once, on the first failure
+            }
+        }
+    }
+
+    /** The IMU heading (from the driver's zero) on the laptop dashboard. Nothing without an IMU. */
+    private void sendHeading() {
+        if (imuOk) {
+            DashboardHooks.heading(headingRad);
+        }
+    }
+
+    /** True while Kinetic competition mode is OFF (the laptop link is on). False if Kinetic cannot answer. */
+    private static boolean kineticLinkOn() {
+        try {
+            return !Kinetic.isCompetitionMode();
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 
