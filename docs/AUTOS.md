@@ -147,12 +147,17 @@ For the route and alliance you chose, the screen shows:
 **Aim and the camera.**
 
 * At a volley the robot first stands on the route's planned shooting pose (a SHOOT step with no pose: the spot the planner picks, up to `AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG` off the cell's line).
-  While the camera sees the UP cell, it turns the robot onto the cell. It only turns; it never drives.
+  While the camera sees the UP cell, it turns the robot onto the cell. It only turns; it never drives. It stops turning once the aim is within 2 deg (`AutoShoot.ALIGN_HEADING_TOL_DEG`): the robot may stand against a wall.
   If it would turn more than 15 degrees (`CameraServo.LEASH_TURN_DEG`) or the robot ends up more than 6 in from the planned pose (`CameraServo.LEASH_MOVE_IN`), the camera is ignored for that volley.
+  Pushed more than 2.5 x 1.5 in off the planned pose, the pose hold takes the robot back first; the camera turns again once it is within 1.5 in.
+  It only starts feeding within 1.5 in of the planned pose (aimed but farther off: back to the pose first, then the camera aims again).
+* The shot range of a volley comes from the route's checked pose, never from one camera frame. If the camera's range is more than 3 in from the odometry range at the same spot, the screen shows a `CHECK: camera range ...` line (camera mount or tag size).
+* After the 3 s ALIGN time-out the robot still has 1 s: it feeds on the first loop the camera aim is within 4 deg (`AutoShoot.SHOT_HEADING_TOL_DEG`), else the volley stops with `ALIGN_TIMEOUT`.
 * The **first volley** (at the start cell, which is UP) needs no camera proof. If the camera works but sees none of our tags, the robot waits 1 s (`AutoAimSettings.AutoShoot.HIVE_UNSEEN_FLIP_SEC`), then shoots the start cell.
   The screen says `camera sees no tags: start cell assumed up`.
 * Every later volley needs the camera. AUTO never guesses the other cell: a blind volley stops with `HIVE_NOT_VISIBLE (camera sees no tags)`.
-* A volley that stops on a spin-up timeout says why the feeder stayed off: `SPINUP_TIMEOUT (gate: REASON)`.
+* A volley that stops on a spin-up timeout says why the feeder stayed off: `SPINUP_TIMEOUT (gate: REASON)`. A volley that ends with no shot counted leaves a `PROBLEM` line too.
+* During a volley the `Shooter` line shows the flywheel speed (measured / target), `at speed yes/no` and the gate (`open` or why not).
 
 **The rules the runner keeps.**
 

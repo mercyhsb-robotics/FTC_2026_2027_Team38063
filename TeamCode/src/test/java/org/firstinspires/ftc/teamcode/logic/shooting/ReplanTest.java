@@ -31,6 +31,7 @@ public class ReplanTest {
         s.ctrlCfg.cameraOnly = false;
         s.ctrlCfg.servoLeashTurnDeg = Double.POSITIVE_INFINITY;
         s.ctrlCfg.servoLeashMoveIn = Double.POSITIVE_INFINITY;
+        s.ctrlCfg.visionTrim = false;      // as BioBuzzRobot: the camera servo owns the aim
         ScoringPlanner.Config arc = ScoringPlanner.Config.scoringArc(s.table);
         s.plannerCfg.rangeMinIn = arc.rangeMinIn;
         s.plannerCfg.rangeMaxIn = arc.rangeMaxIn;

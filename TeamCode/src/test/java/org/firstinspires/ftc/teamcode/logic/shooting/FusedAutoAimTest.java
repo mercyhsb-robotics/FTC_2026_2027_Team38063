@@ -59,6 +59,7 @@ public class FusedAutoAimTest {
         s.ctrlCfg.cameraOnly = false;
         s.ctrlCfg.servoLeashTurnDeg = Double.POSITIVE_INFINITY;
         s.ctrlCfg.servoLeashMoveIn = Double.POSITIVE_INFINITY;
+        s.ctrlCfg.visionTrim = false;      // as BioBuzzRobot: the camera servo owns the aim
         useArc(s.plannerCfg, s.table);
         s.poseTrusted = poseTrusted;
         s.step();

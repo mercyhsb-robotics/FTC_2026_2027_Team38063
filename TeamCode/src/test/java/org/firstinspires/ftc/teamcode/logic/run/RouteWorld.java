@@ -57,6 +57,8 @@ public final class RouteWorld extends ShootWorld {
     public String deadOdometryFault = "Pinpoint FAULT_BAD_READ";
     /** Every this many ticks one Pinpoint read is bad (0 = never); a healthy Pinpoint does this now and then. */
     public int badReadEvery;
+    /** Drive commands waiting for the command delay ({@code commandDelayTicks}), oldest first. */
+    private final List<DriveCommand> pendingCommands = new ArrayList<DriveCommand>();
     /** The odometry's last reading; a Pinpoint never read says (0, 0, 0). */
     private Pose2 lastOdometry = new Pose2(0, 0, 0);
     private int ticks;
@@ -191,7 +193,7 @@ public final class RouteWorld extends ShootWorld {
             vy = 0.0;
             omega = 0.0;
         } else {
-            drive(out.drive);
+            drive(delayed(pendingCommands, out.drive));
         }
         AutoShootController.Outputs shooter = new AutoShootController.Outputs();
         shooter.flywheelTargetTps = out.flywheelTps;
@@ -265,6 +267,9 @@ public final class RouteWorld extends ShootWorld {
                 vx = vf * Math.cos(heading) - vl * Math.sin(heading);
                 vy = vf * Math.sin(heading) + vl * Math.cos(heading);
                 omega = headingFrozen ? 0.0 : cmd.turn * TURN_LIMIT;
+                if (Math.abs(omega) < minTurnRateRadS) {
+                    omega = 0.0;              // stiction: too little power to start turning
+                }
                 cameraSteered |= Math.abs(cmd.turn) > 1e-6;
                 x += vx * DT;
                 y += vy * DT;

@@ -135,6 +135,9 @@ Kinetic checks: 2.11. Before an event: section 6. How our robot uses Kinetic: [`
   > **STOP: position never KNOWN or more than 3 in off.** Skip 2.8.4 to 2.8.6.
 - [ ] **2.8.3** Hold **D-pad up**. Nobody near the robot.
   You should see, in order: `Planning`, **`Aligning`** (the camera steers the aim). If not: read `Waiting: ...` or `Stopped: ...` (tables at step 55). `HIVE_NOT_VISIBLE` = the camera sees no tags (2.5). Let go of D-pad up.
+  Watch the aim at the end: the robot turns onto the cell and stops, swinging back at most once. It must not keep turning left-right at the aim point (that was the bug of 2026-12-04).
+  It swings past the aim point and back: raise `CameraServo.TURN_COAST_SEC` (0.10 -> 0.15). It stops short of the aim: lower it.
+  If it still does: write down Kinetic `Robot/LoopMs` and `Limelight/ageMs`, then try `CameraServo.DEADBAND_EXIT_RATIO` 2.5 or `TURN_MIN_POWER` 0.08 (one at a time, set in INIT; START_HERE step 59).
 - [ ] **2.8.4** Walk away from the tags and back: drive the robot about 1 ft off the wall, turn it to face the HIVE (the camera looks away), drive slowly about 3 ft sideways and back, then turn its back to the HIVE again.
   You should see: `Position` stays `KNOWN` while `last camera fix` counts up; when the camera sees the tags again it drops under 0.5 s and the position moves by less than about 2 in. If not: write down how far it jumped.
 - [ ] **2.8.5** Turn the robot to face the HIVE again (no tags in view), still on the scoring side. Hold **D-pad up**.
@@ -217,6 +220,12 @@ The numbers come from the route checker of the current code ([`autos/index.html`
 - [ ] **4.0.7** One person holds the Driver Station, ready to press **STOP**. Everyone else off the field, except the person who plays the partner in 4.5 and 4.7:
   they stand beside the HIVE on the side of the cell that is UP at the start, out of the path in the picture, and step off the field once the HIVE has tipped. The path in the picture is clear. Film the run if you can (times).
 - [ ] **4.0.8** After every run, write down: the last `Doing` line, every `PROBLEM` line, the time it stopped, and how far (tape) the robot stopped from the box's **End spot**.
+- [ ] **4.0.9** During every volley, read the **`Shooter`** line: `measured / target tps, at speed yes/no, gate ...`.
+  `gate open` = the feeder may run. Any other word is why it may not (`OUT_OF_RANGE`, `HEADING_ERROR`, `ROBOT_MOVING`, `FLYWHEEL_NOT_AT_SPEED`, ...); `- (ALIGN)` = still aiming; `- (starting)` = FEED just began, gate not checked yet.
+  `at speed no` for a long time with measured well under target = flywheel problem (Shooter Tuner, 2.6). A volley that ends with no shot leaves a `PROBLEM` line: the last gate word, or "hopper empty, or the shot counter missed the balls" if the gate was open.
+  A `CHECK: camera range X in vs odometry range Y in at the same spot` line = the camera measures the range more than 3 in off (the volley still uses the route's range).
+  If you saw a CHECK line, after the run: put the robot on the anchor (as 4.2.1), measure the ball exit to the aim point with a tape (step 43) and compare it, and the camera's "range to aim point" (Limelight Diagnostic, 2.5.6), with 39.0 in.
+  Off by more than 3 in: check the Limelight marker size (82.55 mm), `Vision.CAMERA_PITCH_UP_DEG` and `Vision.CAMERA_FORWARD_IN` with a tape.
 
 ### 4.1 No shooting: drive and park
 

@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.logic.shooting;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -75,5 +76,72 @@ public class CameraServoTest {
         assertEquals(0.0, c.forward, 1e-9);
         CameraServo.Command d = run(servo, 1.0, 0.0, 39.0 + cfg.rangeDeadbandIn * cfg.exitRatio * 1.2, 39.0);
         assertTrue(Math.abs(d.forward) > 0.0);
+    }
+    /**
+     * Situation: turning toward the aim point at 10 deg/s, 2 deg still to go.
+     * Expected: the turn stops now (aimed), because the robot still turns after the power is cut (it coasts into the dead zone).
+     * Not turning at that error, it keeps turning.
+     */
+    @Test
+    public void aTurnThatWouldCoastIntoTheDeadZoneStopsEarly() {
+        CameraServo moving = new CameraServo(cfg);
+        run(moving, 1.0, 10.0, 39.0, 39.0);
+        CameraServo.Command c = moving.update(0.02, Math.toRadians(2.0), 39.0, 39.0, Math.toRadians(10.0));
+        assertTrue("aimed: it coasts the last degrees", c.aimed);
+        CameraServo still = new CameraServo(cfg);
+        run(still, 1.0, 10.0, 39.0, 39.0);
+        CameraServo.Command d = still.update(0.02, Math.toRadians(2.0), 39.0, 39.0, 0.0);
+        assertFalse("not turning: it still has to turn", d.aimed);
+        assertTrue("turn " + d.turn, d.turn > 0.0);
+    }
+
+    /**
+     * Situation: turning toward the aim point at 10 deg/s, 2.5 deg still to go, with no coast time and with TURN_COAST_SEC 0.15 s.
+     * Expected: with no coast time it keeps pushing; with 0.15 s it stops now (a robot with more lag is cut earlier).
+     */
+    @Test
+    public void aLongerCoastTimeStopsTheTurnEarlier() {
+        CameraServo.Config none = CameraServo.Config.fromConstants();
+        none.turnCoastSec = 0.0;
+        CameraServo a = new CameraServo(none);
+        run(a, 1.0, 10.0, 39.0, 39.0);
+        assertFalse("no coast time: still turning", a.update(0.02, Math.toRadians(2.5), 39.0, 39.0, Math.toRadians(10.0)).aimed);
+        CameraServo.Config laggy = CameraServo.Config.fromConstants();
+        laggy.turnCoastSec = 0.15;
+        CameraServo b = new CameraServo(laggy);
+        run(b, 1.0, 10.0, 39.0, 39.0);
+        assertTrue("0.15 s coast: stops now", b.update(0.02, Math.toRadians(2.5), 39.0, 39.0, Math.toRadians(10.0)).aimed);
+    }
+
+    /**
+     * Situation: stopped inside the dead zone; the error reads just past the exit band, but the robot is still turning toward the aim
+     * point (coasting in). Expected: it stays stopped. With no turn rate, the same error starts the turn again.
+     */
+    @Test
+    public void whileCoastingInItDoesNotStartTurningAgain() {
+        double past = cfg.aimDeadbandDeg * cfg.exitRatio + 0.2;
+        CameraServo coasting = new CameraServo(cfg);
+        run(coasting, 0.5, 0.3, 39.0, 39.0);
+        CameraServo.Command c = coasting.update(0.02, Math.toRadians(past), 39.0, 39.0, Math.toRadians(20.0));
+        assertTrue(c.aimed);
+        assertEquals(0.0, c.turn, 1e-9);
+        CameraServo stopped = new CameraServo(cfg);
+        run(stopped, 0.5, 0.3, 39.0, 39.0);
+        CameraServo.Command d = stopped.update(0.02, Math.toRadians(past), 39.0, 39.0, 0.0);
+        assertFalse(d.aimed);
+        assertTrue("turn " + d.turn, d.turn > 0.0);
+    }
+
+    /**
+     * Situation: 3 deg to go, but turning so fast that the coast alone carries it past the aim point and out of the dead zone.
+     * Expected: no more power that way (the turn power falls at the slew limit), and not aimed yet.
+     */
+    @Test
+    public void aCoastPastTheAimPointCutsThePower() {
+        CameraServo servo = new CameraServo(cfg);
+        CameraServo.Command before = run(servo, 1.0, 10.0, 39.0, 39.0);
+        CameraServo.Command c = servo.update(0.02, Math.toRadians(3.0), 39.0, 39.0, Math.toRadians(300.0));
+        assertFalse(c.aimed);
+        assertEquals(before.turn - cfg.turnSlewPerSec * 0.02, c.turn, 1e-9);
     }
 }

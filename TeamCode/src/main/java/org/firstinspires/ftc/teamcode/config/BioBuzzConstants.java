@@ -264,6 +264,9 @@ public final class BioBuzzConstants {
         /** TUNE: most the drive and the turn power may change per second (power/s). */
         public static double MOVE_SLEW_PER_SEC = 2.0;
         public static double TURN_SLEW_PER_SEC = 3.0;
+        /** TUNE: seconds the robot keeps turning after the turn power is cut (motor and robot lag). It swings past the aim: raise it. */
+        @KineticTunable(units = "s", min = 0, max = 0.5)
+        public static double TURN_COAST_SEC = 0.10;
         /** TUNE: the camera steers only while its newest frame is this new (s); then the Pinpoint holds. */
         @KineticTunable(units = "s", min = 0.01)
         public static double MAX_FRAME_AGE_SEC = 0.25;

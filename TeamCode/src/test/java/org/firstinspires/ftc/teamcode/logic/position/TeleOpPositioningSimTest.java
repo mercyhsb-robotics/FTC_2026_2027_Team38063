@@ -73,6 +73,7 @@ public class TeleOpPositioningSimTest {
             s.ctrlCfg.cameraOnly = false;
             s.ctrlCfg.servoLeashTurnDeg = Double.POSITIVE_INFINITY;
             s.ctrlCfg.servoLeashMoveIn = Double.POSITIVE_INFINITY;
+            s.ctrlCfg.visionTrim = false;      // as BioBuzzRobot: the camera servo owns the aim
             ScoringPlanner.Config arc = ScoringPlanner.Config.scoringArc(s.table);
             s.plannerCfg.rangeMinIn = arc.rangeMinIn;
             s.plannerCfg.rangeMaxIn = arc.rangeMaxIn;
@@ -98,8 +99,8 @@ public class TeleOpPositioningSimTest {
             s.t += ShootWorld.DT;
             s.landBalls();
             VisionFrame raw = s.makeFrame();
-            // Images built from the pose now, so their age is 0 (the estimator matches an image to the odometry of its age).
-            VisionFrame frame = new VisionFrame(raw.status, raw.newFrame, 0.0, raw.nowSec,
+            // The image shows the pose of raw.ageSec ago (camera delay); the estimator matches it to the odometry of that age.
+            VisionFrame frame = new VisionFrame(raw.status, raw.newFrame, raw.ageSec, raw.nowSec,
                     cameraSees ? raw.tags : Collections.<TagObservation>emptyList());
             Pose2 odom = odom();
             est.update(s.t, odom, Math.hypot(s.vx, s.vy), s.omega, Double.NaN, frame);
@@ -127,6 +128,7 @@ public class TeleOpPositioningSimTest {
             in.frame = frame;
             in.views = views;
             in.stickMagnitude = s.stick;
+            in.odomHeadingRad = odom.heading;     // as BioBuzzRobot: plain odometry heading for the camera delay fix
             Pose2 before = s.pose();
             AutoShootController.Outputs out = s.controller.update(in);
             s.last = out;
@@ -224,6 +226,7 @@ public class TeleOpPositioningSimTest {
             s.vx = 0.0;
             s.vy = 0.0;
             s.omega = 0.0;
+            s.teleported();
             step();
         }
 

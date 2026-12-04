@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
+import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.CellSpec;
 import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
@@ -92,6 +93,25 @@ public class ShootWorld {
     public double dropoutRate = 0.0;
     /** Random error (in) added to the measured tag positions (0 = perfect). */
     public double visionNoiseIn = 0.0;
+    /**
+     * Seconds from taking an image to the robot reading it: the tags show the pose of this long ago (the real Limelight: about
+     * 60-100 ms with the loop). The frame's age says so too, plus the time since the image while the camera repeats it.
+     */
+    public double cameraLatencySec = 0.05;
+    /** Camera range error (in): every tag looks this much farther from the camera (a wrong mount or tag size); the bearing stays right. */
+    public double cameraRangeBiasIn = 0.0;
+    /** Drive commands reach the wheels this many ticks late (the real robot: one loop). */
+    public int commandDelayTicks = 0;
+    /** Stiction: a commanded camera turn slower than this (rad/s) does not turn the robot at all (0 = no stiction). */
+    public double minTurnRateRadS = 0.0;
+    /** Camera turn rate per turn power, as a multiple of MAX_OMEGA (3 = a robot that turns 3 times as fast). */
+    public double turnRateScale = 1.0;
+    /** The last tags the camera reported: repeated on loops without a new image, as LimelightVision does. */
+    private List<TagObservation> lastTags = new ArrayList<TagObservation>();
+    /** True pose history (t, x, y, heading) for the camera delay. */
+    private final List<double[]> poseHistory = new ArrayList<double[]>();
+    /** Drive outputs waiting for the command delay, oldest first. */
+    private final List<AutoShootController.Outputs> pendingDrive = new ArrayList<AutoShootController.Outputs>();
     /** Whether the odometry has a trustworthy start pose. */
     public boolean poseTrusted = true;
     /** While the pose is NOT trusted the controller sees it shifted by this (in), as in the odometry's own frame. */
@@ -172,6 +192,7 @@ public class ShootWorld {
 
     /** Builds the VisionFrame the Limelight would give this tick; tags are seen only from the side of the HIVE whose cell is UP. */
     public VisionFrame makeFrame() {
+        rememberPose();
         if (!cameraAlive) {
             return VisionFrame.unavailable(VisionFrame.Status.NOT_CONNECTED, t);
         }
@@ -183,17 +204,33 @@ public class ShootWorld {
         if (newFrame) {
             lastFrameAt = t;
         }
+        double ageSec = cameraLatencySec + (t - lastFrameAt);
+        if (!newFrame) {
+            // Like LimelightVision: the last image's tags again, a little older.
+            return new VisionFrame(VisionFrame.Status.OK, false, ageSec, t, lastTags);
+        }
         List<TagObservation> tags = new ArrayList<TagObservation>();
         // Tags appear only on a new frame that is not dropped, from the UP side; a swing hides them after its first half.
         boolean swingHidesTheTags = swinging() && t >= swingStartedAt + 0.5 * swingSec;
-        if (newFrame && rng.nextDouble() >= dropoutRate && robotSide() == trueUp && !swingHidesTheTags) {
+        if (rng.nextDouble() >= dropoutRate && robotSide() == trueUp && !swingHidesTheTags) {
             CellSpec cell = field.cell(alliance, trueUp);
-            Pose2 p = pose();
+            Pose2 p = poseAgo(cameraLatencySec);
+            double cf = BioBuzzConstants.Vision.CAMERA_FORWARD_IN;
+            double cl = BioBuzzConstants.Vision.CAMERA_LEFT_IN;
+            double ch = BioBuzzConstants.Vision.CAMERA_HEIGHT_IN;
             for (int i = 0; i < cell.tagCount(); i++) {
                 double wx = cell.tagFieldX(i);
                 double f = p.forwardOf(wx, cell.tagRowY) + visionNoiseIn * rng.nextGaussian();
                 double l = p.leftOf(wx, cell.tagRowY) + visionNoiseIn * rng.nextGaussian();
                 double u = cell.tagRowZ;
+                if (cameraRangeBiasIn != 0.0) {
+                    // Stretch the line from the lens to the tag: the direction (tx, ty) stays, the distance grows by the bias.
+                    double d = Math.sqrt((f - cf) * (f - cf) + (l - cl) * (l - cl) + (u - ch) * (u - ch));
+                    double k = (d + cameraRangeBiasIn) / d;
+                    f = cf + (f - cf) * k;
+                    l = cl + (l - cl) * k;
+                    u = ch + (u - ch) * k;
+                }
                 double[] tt = camera.txTyOf(f, l, u);
                 // Inside the camera's field of view (half-angles 27 and 21 deg) and in front of the lens.
                 boolean inView = Math.abs(tt[0]) <= 27.0 && Math.abs(tt[1]) <= 21.0
@@ -204,7 +241,39 @@ public class ShootWorld {
                 }
             }
         }
-        return new VisionFrame(VisionFrame.Status.OK, newFrame, 0.05, t, tags);
+        lastTags = tags;
+        return new VisionFrame(VisionFrame.Status.OK, true, ageSec, t, tags);
+    }
+
+    /** Records the true pose of this tick (keeps one second). */
+    private void rememberPose() {
+        poseHistory.add(new double[]{t, x, y, heading});
+        while (poseHistory.size() > 1 && poseHistory.get(0)[0] < t - 1.0) {
+            poseHistory.remove(0);
+        }
+    }
+
+    /** A test moved the robot by hand (a jump, not a drive): forget the old place, so the delayed camera shows the new one at once. */
+    public void teleported() {
+        poseHistory.clear();
+    }
+
+    /** The true pose {@code sec} seconds ago (the newest recorded one at or before then; the oldest if none). */
+    public Pose2 poseAgo(double sec) {
+        double when = t - sec + 1e-9;
+        double[] best = poseHistory.isEmpty() ? new double[]{t, x, y, heading} : poseHistory.get(0);
+        for (double[] h : poseHistory) {
+            if (h[0] <= when) {
+                best = h;
+            }
+        }
+        return new Pose2(best[1], best[2], best[3]);
+    }
+
+    /** The drive command to act on this tick: this tick's, or the one from {@link #commandDelayTicks} ticks ago. */
+    protected <T> T delayed(List<T> queue, T now) {
+        queue.add(now);
+        return queue.size() > commandDelayTicks ? queue.remove(0) : queue.get(0);
     }
 
     /** Runs one 20 ms tick: measure the world, update the tracker, run the controller, apply its commands. */
@@ -231,7 +300,7 @@ public class ShootWorld {
         last = out;
         visited.add(out.state);
 
-        applyDrive(out);
+        applyDrive(delayed(pendingDrive, out));
         applyFlywheelAndFeeder(out);
     }
 
@@ -269,7 +338,10 @@ public class ShootWorld {
             double vl = out.cmdStrafe * MAX_SPEED;
             tvx = vf * Math.cos(heading) - vl * Math.sin(heading);
             tvy = vf * Math.sin(heading) + vl * Math.cos(heading);
-            tw = out.cmdTurn * MAX_OMEGA;
+            tw = out.cmdTurn * MAX_OMEGA * turnRateScale;
+            if (Math.abs(tw) < minTurnRateRadS) {
+                tw = 0.0;                     // stiction: too little power to start turning
+            }
         }
         // Lag: each tick the velocity closes part of the gap to the target velocity.
         double a = Math.min(1.0, DT / 0.12);

@@ -732,6 +732,57 @@ public class FieldPoseEstimatorTest {
     }
 
     /**
+     * Situation: AUTO, the gyros agree (the heading follows the Pinpoint). BioBuzzRobot skips the IMU read for 3 s (auto-aim aligns or
+     * feeds: NaN every loop) while the robot turns 30 deg, then reads it again; later the Pinpoint drifts 10 deg/s.
+     * Expected: during the gap the Pinpoint carries the heading; when the IMU is back nothing jumps; the gyro comparison starts over
+     * and still trips on the drift, and the heading then follows the IMU, within 0.5 deg.
+     */
+    @Test
+    public void skipBeforeTheWatchdogTripsIsHarmless() {
+        cfg.headingSource = HeadingSource.AUTO;
+        Sim sim = new Sim(P0, ODOM0, 11);
+        sim.cameraOn = false;
+        sim.imuOn = true;
+        sim.est.seedStart(P0, sim.odom);
+        sim.drive(0.0, 0.0, 90.0, 4.0);
+        assertFalse("a full turn with both gyros agreeing", sim.est.gyrosDisagree());
+        sim.imuOn = false;
+        sim.drive(0.0, 0.0, 10.0, 3.0);
+        assertEquals("no IMU this loop: the Pinpoint", "Pinpoint", sim.est.usingGyro());
+        assertTrue("heading during the gap " + sim.headErrDeg(), sim.headErrDeg() < 0.5);
+        Pose2 before = sim.est.fieldPose();
+        sim.imuOn = true;
+        sim.hold(0.04);
+        assertTrue("no jump when the IMU is back: " + sim.est.fieldPose().distanceTo(before), sim.est.fieldPose().distanceTo(before) < 0.01);
+        sim.pinpointDriftDegS = 10.0;
+        sim.hold(2.0);
+        assertTrue("the comparison started over and still trips", sim.est.gyrosDisagree());
+        assertEquals("hub IMU", sim.est.usingGyro());
+        assertTrue("heading after the drift " + sim.headErrDeg(), sim.headErrDeg() < 0.5);
+    }
+
+    /**
+     * Situation: AUTO after the gyros disagreed (the heading follows the hub IMU), then a 3 s volley while the Pinpoint keeps drifting
+     * 10 deg/s and the robot turns 30 deg. The IMU is read as BioBuzzRobot does: skipped only while the gyros have NOT disagreed.
+     * Expected: the IMU is read every loop of the volley and the heading stays within 0.5 deg (a skip here would leave it 30 deg off).
+     */
+    @Test
+    public void afterTheGyrosDisagreeTheVolleyStillReadsTheImu() {
+        Sim[] s = new Sim[1];
+        gyroStory(HeadingSource.AUTO, true, s);
+        Sim sim = s[0];
+        assertTrue(sim.est.gyrosDisagree());
+        sim.pinpointDriftDegS = 10.0;
+        for (int i = 0; i < 150; i++) {
+            sim.imuOn = sim.est.gyrosDisagree();       // BioBuzzRobot.skipImuRead during ALIGN / FEED
+            sim.drive(0.0, 0.0, 10.0, 0.02);
+        }
+        assertTrue("the IMU was read: still tripped", sim.est.gyrosDisagree());
+        assertEquals("hub IMU", sim.est.usingGyro());
+        assertTrue("heading right after the volley " + sim.headErrDeg(), sim.headErrDeg() < 0.5);
+    }
+
+    /**
      * Situation: HUB_IMU.
      * Expected: the heading follows the IMU from the start (the Pinpoint drift never shows), position within 0.5 in.
      */

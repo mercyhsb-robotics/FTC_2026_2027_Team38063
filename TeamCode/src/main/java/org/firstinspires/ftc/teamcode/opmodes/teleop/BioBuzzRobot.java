@@ -128,6 +128,8 @@ public class BioBuzzRobot extends OpMode {
     private boolean zeroLatched;
     // Auto-shoot state on the previous loop (to catch the shoot button release).
     private AutoShootController.State prevState = AutoShootController.State.IDLE;
+    // True while the hub IMU is not read because auto-aim owns the wheels (shorter loop = steadier camera aim).
+    private boolean imuSkipped;
     // True while a jam-clearing button is held (shown on screen).
     private boolean unjamIndexerNow;
     private boolean unjamShooterNow;
@@ -277,6 +279,8 @@ public class BioBuzzRobot extends OpMode {
         cc.cameraOnly = false;
         cc.servoLeashTurnDeg = Double.POSITIVE_INFINITY;
         cc.servoLeashMoveIn = Double.POSITIVE_INFINITY;
+        // The camera servo owns the aim: no vision-trim integrator on top of a Pedro hold (it fought the camera).
+        cc.visionTrim = false;
         controller = new AutoShootController(alliance, field, arcPlanner, table, tracker, cc);
         parkAssist = new ParkAssist(alliance, field, parkPlanner, ParkAssist.Config.fromConstants());
 
@@ -334,7 +338,12 @@ public class BioBuzzRobot extends OpMode {
                 : VisionFrame.unavailable(VisionFrame.Status.NOT_CONNECTED, now);
         // The field pose: odometry + both gyros + every HIVE tag in view. It never writes odometry.
         if (odom != null) {
-            estimator.update(now, odom, drive.speedInPerSec(), drive.omegaRadPerSec(), imu.yawRad(), frame);
+            // While auto-aim aligns or feeds, skip the hub IMU read (a slow I2C read every loop delays the camera aim), but only while
+            // the heading follows the Pinpoint anyway. After the gyros disagree the heading needs the IMU every loop. The estimator
+            // takes NaN as "no IMU this loop": heading by the Pinpoint alone, and the gyro comparison starts over afterwards.
+            imuSkipped = skipImuRead(prevState, estimator.gyrosDisagree());
+            double imuYaw = imuSkipped ? Double.NaN : imu.yawRad();
+            estimator.update(now, odom, drive.speedInPerSec(), drive.omegaRadPerSec(), imuYaw, frame);
         }
         boolean fieldKnown = odom != null && estimator.poseKnown();
         Pose2 fieldPose = fieldKnown ? estimator.fieldPose() : null;
@@ -392,6 +401,7 @@ public class BioBuzzRobot extends OpMode {
             in.frame = frame;
             in.views = views;
             in.stickMagnitude = sticks[3];               // 0..1; lets the controller see the driver taking over
+            in.odomHeadingRad = odom.heading;            // rad, plain odometry: the camera delay fix (the field heading can jump)
             out = controller.update(in);
         }
 
@@ -521,6 +531,14 @@ public class BioBuzzRobot extends OpMode {
                     + (headingKnown ? "" : "  heading NOT known yet: hold " + headingButton.label());
         }
         return "robot-centric (" + modeButton.label() + " = field-centric)";
+    }
+
+    /**
+     * True = skip the hub IMU read this loop: auto-aim aligns or feeds ({@code prev}) and the gyros have not disagreed (the heading
+     * follows the Pinpoint anyway). Once they disagree the heading follows the IMU, so it is read every loop.
+     */
+    static boolean skipImuRead(AutoShootController.State prev, boolean gyrosDisagree) {
+        return (prev == AutoShootController.State.ALIGN || prev == AutoShootController.State.FEED) && !gyrosDisagree;
     }
 
     /** -1 for a reversed stick, otherwise +1. */
@@ -741,7 +759,8 @@ public class BioBuzzRobot extends OpMode {
                 : String.format(Locale.US, "%.1f s ago, %d tag(s) used", age, estimator.lastTagCount()));
         double gap = estimator.gyroDisagreeDeg();
         telemetry.addData("  gyro", "heading follows the " + estimator.usingGyro()
-                + (Double.isNaN(gap) ? "  (no hub IMU: " + imu.note() + ")"
+                + (imuSkipped ? "  (hub IMU not read while auto-aim aims)"
+                : Double.isNaN(gap) ? "  (no hub IMU: " + imu.note() + ")"
                 : String.format(Locale.US, "  (Pinpoint vs hub IMU: %.1f deg apart%s)", gap,
                 estimator.gyrosDisagree() ? ", THEY DISAGREED: check the Pinpoint cable" : "")));
         telemetry.addData("  start pose", startNote);

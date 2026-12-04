@@ -18,6 +18,7 @@ import org.firstinspires.ftc.teamcode.logic.input.ButtonPress;
 import org.firstinspires.ftc.teamcode.logic.vision.ClusterAnalyzer;
 import org.firstinspires.ftc.teamcode.logic.vision.ClusterView;
 import org.firstinspires.ftc.teamcode.logic.vision.HiveTracker;
+import org.firstinspires.ftc.teamcode.logic.vision.TagObservation;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
 /**
@@ -245,6 +246,11 @@ public final class AutoShootController {
         public List<ClusterView> views = Collections.emptyList();
         /** Driver translation stick magnitude, 0 to 1. */
         public double stickMagnitude;
+        /**
+         * Plain odometry heading (rad, counter-clockwise +) for the camera delay fix; NaN = use {@link #pose}'s heading.
+         * Fused TeleOp sets it: the field pose heading can jump when the camera corrects it.
+         */
+        public double odomHeadingRad = Double.NaN;
     }
 
     /** Everything to command. Defaults are safe: manual drive, flywheel idle, feeder off. */
@@ -276,6 +282,8 @@ public final class AutoShootController {
         public Fault fault = Fault.NONE;
         /** In FEED, the first closed gate condition (NONE = gate open). */
         public Refusal refusal = Refusal.NONE;
+        /** True if the measured flywheel speed is inside the "at speed" window of the target (in FEED: the debounced gate answer). */
+        public boolean flywheelAtSpeed;
         /** Shots fired since the button was pressed (kept across a re-plan). */
         public int shotsFired;
         /** The cell side being aimed at (null before the first PLAN). */
@@ -322,6 +330,26 @@ public final class AutoShootController {
     private boolean onRoutePose;
     // The first servo step has no previous loop to measure: assume one typical loop (seconds).
     private static final double FIRST_SERVO_STEP_SEC = 0.02;
+    // AUTO turn-only: after the ALIGN time-out, this many more seconds (s) to get the camera aim inside the shot tolerance.
+    private static final double TURN_ONLY_TIMEOUT_GRACE_SEC = 1.0;
+    // AUTO turn-only: pushed more than this many ALIGN position tolerances off the route pose = the pose hold takes over.
+    private static final double TURN_ONLY_DROP_FACTOR = 2.5;
+    // Odometry heading history for the camera delay fix: samples kept, and the window (s) the turn rate is measured over.
+    private static final int HEADING_HISTORY_SIZE = 64;
+    private static final double TURN_RATE_WINDOW_SEC = 0.06;
+    private final double[] historySec = new double[HEADING_HISTORY_SIZE];
+    private final double[] historyHeading = new double[HEADING_HISTORY_SIZE];   // rad, unwrapped (no jump at +-180 deg)
+    private int historyCount;
+    private int historyNext;
+    private double lastWrappedHeading = Double.NaN;
+    // AUTO turn-only ALIGN: true = the pose hold puts the robot back on the route pose (the camera waits); decided on the first loop.
+    private boolean turnOnlyGateSet;
+    private boolean turnOnlyPoseHold;
+    // AUTO turn-only: true while the camera aim is inside the ALIGN heading tolerance (the turn is stopped).
+    private boolean turnOnlyAimed;
+    // True once the camera steered in this ALIGN; servoAimDeg = the aim error (deg) the servo turned on this loop (NaN: none).
+    private boolean cameraSteered;
+    private double servoAimDeg = Double.NaN;
     // Camera-first alignment: the servo, the time of its last step, and the pose to hold when the camera is lost (Pinpoint fills the gap).
     private CameraServo servo;
     private double lastServoSec = Double.NaN;
@@ -359,6 +387,12 @@ public final class AutoShootController {
     private boolean feedLatched;
     private double frozenTps;
     private double frozenRange;
+    // The camera's range when FEED began (NaN = none), for the route log; gateRun = the gate has run in this FEED; lastAtSpeed = its answer.
+    private double cameraRangeAtFeed = Double.NaN;
+    // The odometry range (in) where the robot stood when the camera range was taken (NaN = none), for the route log.
+    private double odometryRangeAtFeed = Double.NaN;
+    private boolean gateRun;
+    private boolean lastAtSpeed;
 
     // Tag visibility: unseenFlips = flips to the other cell because the tags never showed, unseenSince = since when we stood without
     // seeing them, lastUpClusterSeen = when the UP cell's tags were last seen, everSawCluster = seen at all this press,
@@ -405,6 +439,36 @@ public final class AutoShootController {
         return pressShots;
     }
 
+    /** Last reason the shot gate was shut in this FEED (NONE if it never was). */
+    public Refusal lastRefusal() {
+        return lastRefusal;
+    }
+
+    /** The range (in) frozen when FEED began. */
+    public double shotRangeAtFeed() {
+        return frozenRange;
+    }
+
+    /** The camera's range (in) when FEED began (or the first FEED loop with one); NaN if it had none. */
+    public double cameraRangeAtFeed() {
+        return cameraRangeAtFeed;
+    }
+
+    /** The odometry range (in) where the robot stood when cameraRangeAtFeed was taken; NaN if none. */
+    public double odometryRangeAtFeed() {
+        return odometryRangeAtFeed;
+    }
+
+    /** True once the shot gate has been checked in this FEED (false on the loop FEED starts). */
+    public boolean gateChecked() {
+        return gateRun;
+    }
+
+    /** The aim error (deg, counter-clockwise +) the camera servo turned on this loop; NaN if it did not steer. For tests. */
+    double servoAimErrorDeg() {
+        return servoAimDeg;
+    }
+
     /** The planner's latest answer for this press (null before the first PLAN or after a release). */
     public ScoringPlanner.Solution solution() {
         return solution;
@@ -428,6 +492,8 @@ public final class AutoShootController {
         // Time since the last loop, clamped so one long hiccup cannot make the feeder timer jump (0 on the first call).
         dt = Double.isNaN(lastNow) ? 0.0 : clamp(in.nowSec - lastNow, 0.0, cfg.maxLoopDtSec);
         lastNow = in.nowSec;
+        recordHeading(in);
+        servoAimDeg = Double.NaN;
         Pose2 prevPose = lastPose;
         lastPose = in.pose;
         if (cfg.fused) {
@@ -596,6 +662,10 @@ public final class AutoShootController {
         if (next == State.ALIGN || next == State.PLAN || next == State.APPROACH) {
             alignHold = null;
             servoLeashed = false;
+            turnOnlyGateSet = false;
+            turnOnlyPoseHold = false;
+            turnOnlyAimed = false;
+            cameraSteered = false;
             lastServoSec = Double.NaN;
             if (servo != null) {
                 servo.reset();
@@ -791,13 +861,15 @@ public final class AutoShootController {
                 cam = null;
             }
         }
-        if (cam != null && solution != null && !cfg.servoMove && in.pose.distanceTo(solution.pose) > cfg.alignPosTol) {
+        if (cam != null && solution != null && !cfg.servoMove && turnOnlyNeedsPoseHold(in)) {
             // Turn-only: the route's pose decides the position. Get onto the planned spot first (pose hold below), then the camera turns.
             cam = null;
         }
         if (cam != null) {
-            updateLatch(in, cam);
-            cameraAlign(in, out, cam.aimErrorRad, cam.rangeIn);
+            // The camera's aim error is from when the image was taken: take off what the robot has turned since (the error NOW).
+            double[] now = aimNow(in, cam, turnSinceFrame(in));
+            updateLatch(in, now[0], now[1]);
+            cameraAlign(in, out, now[0], now[1]);
             return;
         }
         if (camOnly()) {
@@ -844,7 +916,8 @@ public final class AutoShootController {
 
         // Camera trims start only near the hold pose (within trimEnterPosFactor alignment tolerances and trimEnterHeadingDeg degrees).
         boolean nearHold = posErr <= cfg.trimEnterPosFactor * cfg.alignPosTol && headErr <= cfg.trimEnterHeadingDeg;
-        if (cfg.visionTrim && nearHold && solution != null && !servoLeashed) {
+        // Not after the camera turned the robot in turn-only mode: the hold heading is already where the camera put it.
+        if (cfg.visionTrim && nearHold && solution != null && !servoLeashed && !(cameraSteered && !cfg.servoMove)) {
             applyVisionTrim(in);
             hold = holdPose();
             out.holdPose = hold;
@@ -861,6 +934,13 @@ public final class AutoShootController {
         if (settledLongEnough) {
             startFeed(in);
         } else if (timedOut) {
+            // Turn-only: the camera was turning us and lost a frame (or sent us back to the spot). Keep holding until the 1 s grace
+            // ends; the next camera frame decides.
+            boolean inTurnOnlyGrace = !cfg.servoMove && cameraSteered && !servoLeashed
+                    && in.nowSec - stateSince < cfg.alignTimeoutSec + TURN_ONLY_TIMEOUT_GRACE_SEC;
+            if (inTurnOnlyGrace) {
+                return;
+            }
             // Never settled perfectly (a mecanum drive rarely does): shoot anyway if close enough and aimed within tolerance, else give up.
             double aimErrDeg = aimErrorDeg(in);
             if (posErr <= cfg.shotRelaxedPosTol && aimErrDeg <= aimToleranceDeg(in)) {
@@ -926,10 +1006,10 @@ public final class AutoShootController {
     }
 
     /** Camera-only: remembers the aim point in the Pinpoint's own frame, so the Pinpoint can carry it while no tag is in view. */
-    private void updateLatch(Inputs in, ClusterView cam) {
+    private void updateLatch(Inputs in, double aimErrorRad, double rangeIn) {
         // The camera gives the vector from the ball exit to the aim point (the aim point is at bearing PI + aim error).
-        double vf = -cam.rangeIn * Math.cos(cam.aimErrorRad);
-        double vl = -cam.rangeIn * Math.sin(cam.aimErrorRad);
+        double vf = -rangeIn * Math.cos(aimErrorRad);
+        double vl = -rangeIn * Math.sin(aimErrorRad);
         double af = cfg.launchForwardIn + vf;     // aim point in the robot frame (forward, left)
         double al = cfg.launchLeftIn + vl;
         double h = in.pose.heading;
@@ -937,6 +1017,57 @@ public final class AutoShootController {
         latchY = in.pose.y + af * Math.sin(h) + al * Math.cos(h);
         latchSeenSec = in.nowSec;
         latchValid = true;
+    }
+
+    /**
+     * The camera's aim error (rad, counter-clockwise +) and range (in) after the robot turned {@code turnRad} (counter-clockwise +) about
+     * its center. The ball exit sits off the center, so the aim error changes a little more than the turn itself.
+     */
+    private double[] aimAfterTurn(double aimErrorRad, double rangeIn, double turnRad) {
+        // The aim point in the robot frame (forward, left) at the image: ball exit + the vector to it (at bearing PI + aim error).
+        double pf = cfg.launchForwardIn - rangeIn * Math.cos(aimErrorRad);
+        double pl = cfg.launchLeftIn - rangeIn * Math.sin(aimErrorRad);
+        // The same point in the robot frame after the turn (it turns the other way relative to the robot).
+        double c = Math.cos(turnRad);
+        double sn = Math.sin(turnRad);
+        double vf = c * pf + sn * pl - cfg.launchForwardIn;
+        double vl = -sn * pf + c * pl - cfg.launchLeftIn;
+        return new double[]{Angles.error(Math.PI, Math.atan2(vl, vf)), Math.hypot(vf, vl)};
+    }
+
+    /**
+     * The camera's aim error (rad, counter-clockwise +) and range (in) NOW, after the robot turned {@code turnRad} since the image. Only
+     * the tag positions are from the image. The analyzer's offsets (sticker, tag row to aim point) were turned with this loop's heading,
+     * so they are already up to date and are not turned again.
+     */
+    private double[] aimNow(Inputs in, ClusterView cam, double turnRad) {
+        // Average of this cell's raw tag positions (in, robot frame at the image).
+        double rf = 0.0;
+        double rl = 0.0;
+        int n = 0;
+        for (TagObservation t : in.frame.tags) {
+            if (cam.cell.ownsTag(t.id) && t.hasPosition) {
+                rf += t.forwardIn;
+                rl += t.leftIn;
+                n++;
+            }
+        }
+        if (n == 0) {
+            return aimAfterTurn(cam.aimErrorRad, cam.rangeIn, turnRad);
+        }
+        rf /= n;
+        rl /= n;
+        // The aim point the analyzer found (robot frame, in), and its offset from the raw tags (already in this loop's heading).
+        double pf = cfg.launchForwardIn - cam.rangeIn * Math.cos(cam.aimErrorRad);
+        double pl = cfg.launchLeftIn - cam.rangeIn * Math.sin(cam.aimErrorRad);
+        double of = pf - rf;
+        double ol = pl - rl;
+        // Turn only the tags' part (it turns the other way relative to the robot), then add the offset back.
+        double c = Math.cos(turnRad);
+        double sn = Math.sin(turnRad);
+        double vf = c * rf + sn * rl + of - cfg.launchForwardIn;
+        double vl = -sn * rf + c * rl + ol - cfg.launchLeftIn;
+        return new double[]{Angles.error(Math.PI, Math.atan2(vl, vf)), Math.hypot(vf, vl)};
     }
 
     /** Camera-only: aim error (rad, counter-clockwise +) and range (in) of the carried aim point from the current Pinpoint pose. */
@@ -977,32 +1108,174 @@ public final class AutoShootController {
         double stepSec = Double.isNaN(lastServoSec) ? FIRST_SERVO_STEP_SEC
                 : clamp(in.nowSec - lastServoSec, 0.0, cfg.maxLoopDtSec);
         lastServoSec = in.nowSec;
+        cameraSteered = true;
+        boolean turnOnly = !cfg.servoMove;
         // Turn-only (autonomous): the wanted range is the measured one, so the servo never drives, it only turns.
         double wanted = cfg.servoMove ? wantedRange() : rangeIn;
-        CameraServo.Command c = servo.update(stepSec, aimErrorRad, rangeIn, wanted);
+        CameraServo.Command c = servo.update(stepSec, aimErrorRad, rangeIn, wanted, turnRate(in));
+        servoAimDeg = Math.toDegrees(aimErrorRad);
+        double aimDeg = Math.toDegrees(Math.abs(aimErrorRad));
+        boolean aimed = c.aimed;
+        double cmdTurn = c.turn;
+        if (turnOnly) {
+            // Turn-only (the robot may stand against a wall): aimed = within the ALIGN heading tolerance, and the turn stops there.
+            // It turns again only past the tolerance x the exit ratio, so it does not twitch at the edge. Both are capped at the shot
+            // tolerance (deg): a stop point outside it could never feed.
+            double enterDeg = Math.min(cfg.alignHeadingTolDeg, cfg.shotHeadingTolDeg);
+            double exitDeg = Math.min(Math.max(enterDeg * cfg.servo.exitRatio, enterDeg), cfg.shotHeadingTolDeg);
+            turnOnlyAimed = aimDeg <= (turnOnlyAimed ? exitDeg : enterDeg);
+            aimed = turnOnlyAimed;
+            if (aimed) {
+                servo.reset();          // stopped; the next turn starts from zero power again (slew)
+                cmdTurn = 0.0;
+            }
+        }
         if (!cfg.servoMove && solution != null) {
             double max = Math.toRadians(cfg.servoLeashTurnDeg);
             headingTrimRad = clamp(Angles.error(solution.pose.heading, in.pose.heading), -max, max);
         }
+        // AUTO turn-only with a plan: the route checked this spot, so the shot range comes from its geometry (camera range only logged).
+        double shotRange = rangeFromPlan() ? odometryRange(in) : rangeIn;
         out.driveMode = DriveMode.ROBOT;
         out.cmdForward = c.forward;
         out.cmdStrafe = c.strafe;
-        out.cmdTurn = c.turn;
-        out.flywheelTargetTps = table.velocityAt(rangeIn);
-        out.rangeIn = rangeIn;
+        out.cmdTurn = cmdTurn;
+        out.flywheelTargetTps = table.velocityAt(shotRange);
+        out.rangeIn = shotRange;
         out.aimErrorDeg = Math.toDegrees(aimErrorRad);
 
         double omegaDegS = Math.toDegrees(Math.abs(in.omegaRadS));
-        boolean settled = c.aimed && c.ranged && in.speedInS <= cfg.alignSpeedTol && omegaDegS <= cfg.alignOmegaTolDegS;
+        boolean settled = aimed && c.ranged && in.speedInS <= cfg.alignSpeedTol && omegaDegS <= cfg.alignOmegaTolDegS;
         boolean settledLongEnough = settledFor(settled, in.nowSec);
-        boolean timedOut = in.nowSec - stateSince >= cfg.alignTimeoutSec;
-        if (settledLongEnough || (timedOut && Math.toDegrees(Math.abs(aimErrorRad)) <= cfg.shotHeadingTolDeg
-                && Math.abs(rangeIn - wanted) <= cfg.servoRangeToleranceOnTimeoutIn())) {
-            feedHold = new Pose2(in.pose.x, in.pose.y, in.pose.heading);   // FEED holds the pose the camera aligned us at
+        double elapsed = in.nowSec - stateSince;
+        boolean timedOut = elapsed >= cfg.alignTimeoutSec;
+        boolean okOnTimeout = aimDeg <= cfg.shotHeadingTolDeg && Math.abs(rangeIn - wanted) <= cfg.servoRangeToleranceOnTimeoutIn();
+        // Turn-only gets a short grace after the time-out: it feeds on the first loop the aim is inside the shot tolerance.
+        boolean givesUp = timedOut && (!turnOnly || elapsed >= cfg.alignTimeoutSec + TURN_ONLY_TIMEOUT_GRACE_SEC);
+        boolean ready = settledLongEnough || (timedOut && okOnTimeout);
+        if (ready && rangeFromPlan() && in.pose.distanceTo(solution.pose) > cfg.alignPosTol) {
+            // Aimed, but pushed more than ALIGN_POS_TOL_IN off the planned spot: go back first, then the camera aims again from there.
+            turnOnlyPoseHold = true;
+            settledSince = Double.NaN;
+        } else if (ready) {
+            // FEED holds the heading the camera aligned us at. Turn-only with a plan: on the planned spot (the route decides where to
+            // stand), turned by how much the aim point's direction differs between here and the spot (rad). Otherwise: here.
+            if (rangeFromPlan()) {
+                Pose2 spot = new Pose2(solution.pose.x, solution.pose.y, in.pose.heading);
+                double shift = ShotGeometry.aimError(spot, cfg.launchForwardIn, cfg.launchLeftIn, cell.originX, cell.originY)
+                        - ShotGeometry.aimError(in.pose, cfg.launchForwardIn, cfg.launchLeftIn, cell.originX, cell.originY);
+                feedHold = new Pose2(spot.x, spot.y, Angles.normalize(in.pose.heading + Angles.normalize(shift)));
+            } else {
+                feedHold = new Pose2(in.pose.x, in.pose.y, in.pose.heading);
+            }
             startFeed(in);
-        } else if (timedOut) {
+        } else if (givesUp) {
             fail(Fault.ALIGN_TIMEOUT, in, out);
         }
+    }
+
+    /**
+     * AUTO turn-only ALIGN: true while the pose hold must first put the robot back on the route pose (the camera then waits).
+     * Hysteresis: the camera hands over only when pushed past TURN_ONLY_DROP_FACTOR x ALIGN_POS_TOL_IN, and takes back below 1 x.
+     */
+    private boolean turnOnlyNeedsPoseHold(Inputs in) {
+        double off = in.pose.distanceTo(solution.pose);
+        if (!turnOnlyGateSet) {
+            turnOnlyGateSet = true;
+            turnOnlyPoseHold = off > cfg.alignPosTol;          // first loop: get onto the planned spot first
+        } else if (turnOnlyPoseHold && off <= cfg.alignPosTol) {
+            turnOnlyPoseHold = false;                         // back on the spot: the camera turns again, from a fresh start
+            lastServoSec = Double.NaN;
+            settledSince = Double.NaN;
+            turnOnlyAimed = false;                            // aimed again only inside the ALIGN tolerance, not the wider exit band
+            if (servo != null) {
+                servo.reset();
+            }
+        } else if (!turnOnlyPoseHold && off > TURN_ONLY_DROP_FACTOR * cfg.alignPosTol) {
+            turnOnlyPoseHold = true;                          // pushed off the spot: the pose hold takes over
+            settledSince = Double.NaN;
+        }
+        return turnOnlyPoseHold;
+    }
+
+    /** AUTO turn-only with a plan (not camera-only): the route or the planner checked the spot, so the range comes from its geometry. */
+    private boolean rangeFromPlan() {
+        return !cfg.servoMove && solution != null && !camOnly();
+    }
+
+    /** Remembers this loop's odometry heading (unwrapped) for the camera delay fix. */
+    private void recordHeading(Inputs in) {
+        double h = isFinite(in.odomHeadingRad) ? in.odomHeadingRad : in.pose != null ? in.pose.heading : Double.NaN;
+        if (!isFinite(h)) {
+            return;
+        }
+        double unwrapped;
+        if (historyCount == 0 || Double.isNaN(lastWrappedHeading)) {
+            unwrapped = h;
+        } else {
+            int newest = (historyNext + HEADING_HISTORY_SIZE - 1) % HEADING_HISTORY_SIZE;
+            unwrapped = historyHeading[newest] + Angles.error(lastWrappedHeading, h);
+        }
+        lastWrappedHeading = h;
+        historySec[historyNext] = in.nowSec;
+        historyHeading[historyNext] = unwrapped;
+        historyNext = (historyNext + 1) % HEADING_HISTORY_SIZE;
+        historyCount = Math.min(historyCount + 1, HEADING_HISTORY_SIZE);
+    }
+
+    /** The recorded heading (rad, unwrapped) at time {@code t} (s), in between two samples by straight line; the oldest if older. */
+    private double headingAt(double t) {
+        int i = (historyNext + HEADING_HISTORY_SIZE - 1) % HEADING_HISTORY_SIZE;
+        if (t >= historySec[i]) {
+            return historyHeading[i];
+        }
+        for (int k = 1; k < historyCount; k++) {
+            int older = (i + HEADING_HISTORY_SIZE - 1) % HEADING_HISTORY_SIZE;
+            if (historySec[older] <= t) {
+                double span = historySec[i] - historySec[older];
+                double f = span > 1e-9 ? (t - historySec[older]) / span : 1.0;
+                return historyHeading[older] + f * (historyHeading[i] - historyHeading[older]);
+            }
+            i = older;
+        }
+        return historyHeading[i];
+    }
+
+    /**
+     * Turn the robot made since this frame's image was taken (rad, counter-clockwise +), from the odometry heading history. Turning
+     * toward the target makes it the same sign as the camera's aim error, so aim error minus this = the error NOW. Before there is
+     * any history: turn rate x image age.
+     */
+    private double turnSinceFrame(Inputs in) {
+        if (!in.frame.usable()) {
+            return 0.0;
+        }
+        double age = Math.max(0.0, in.frame.ageSec);
+        if (historyCount < 2) {
+            return isFinite(in.omegaRadS) ? in.omegaRadS * age : 0.0;
+        }
+        return headingAt(in.nowSec) - headingAt(in.nowSec - age);
+    }
+
+    /** Turn rate now (rad/s, counter-clockwise +) from the odometry heading history; the measured one before there is any. */
+    private double turnRate(Inputs in) {
+        if (historyCount < 2) {
+            return isFinite(in.omegaRadS) ? in.omegaRadS : 0.0;
+        }
+        int newest = (historyNext + HEADING_HISTORY_SIZE - 1) % HEADING_HISTORY_SIZE;
+        double tNow = historySec[newest];
+        double tThen = Math.max(tNow - TURN_RATE_WINDOW_SEC, oldestHistorySec());
+        double span = tNow - tThen;
+        return span > 1e-9 ? (historyHeading[newest] - headingAt(tThen)) / span : 0.0;
+    }
+
+    /** Time (s) of the oldest recorded heading. */
+    private double oldestHistorySec() {
+        return historySec[(historyNext + HEADING_HISTORY_SIZE - historyCount) % HEADING_HISTORY_SIZE];
+    }
+
+    private static boolean isFinite(double v) {
+        return !Double.isNaN(v) && !Double.isInfinite(v);
     }
 
     /** Lets the camera nudge the hold heading and range in small limited steps, so a noisy reading moves the robot only a little. */
@@ -1055,10 +1328,20 @@ public final class AutoShootController {
         feederOnSec = 0.0;
         feedLatched = false;
         lastRefusal = Refusal.NONE;
-        // Freeze the range (camera if trustworthy, else odometry): a wiggling flywheel target would leave the speed window
-        // and confuse the shot counter.
+        gateRun = false;
+        // Freeze the range: a wiggling flywheel target would leave the speed window and confuse the shot counter.
+        // TeleOp: the camera's range if it has one, else odometry. AUTO turn-only with a plan: the route's geometry (checked), never
+        // one camera frame; the camera's range is kept for the route log.
         ClusterView v = upViewFor(in);
-        frozenRange = (v != null && v.hasGeometry && in.frame.usable()) ? v.rangeIn : odometryRange(in);
+        boolean camRange = v != null && v.hasGeometry && in.frame.usable();
+        cameraRangeAtFeed = camRange ? v.rangeIn : Double.NaN;
+        odometryRangeAtFeed = camRange ? odometryRange(in) : Double.NaN;   // where the robot is now, not the planned spot
+        if (rangeFromPlan()) {
+            // The range at the spot FEED holds (the planned spot), by odometry.
+            frozenRange = ShotGeometry.rangeTo(holdPose(), cfg.launchForwardIn, cfg.launchLeftIn, cell.originX, cell.originY);
+        } else {
+            frozenRange = camRange ? v.rangeIn : odometryRange(in);
+        }
         frozenTps = table.velocityAt(frozenRange);
         counter.start(in.nowSec);
         // Shots from earlier segments of this press (before a re-plan) stay counted.
@@ -1085,8 +1368,19 @@ public final class AutoShootController {
             return;
         }
 
+        // No camera range on the first FEED loop: take the first one that comes (for the route log only; the volley's range stays).
+        if (Double.isNaN(cameraRangeAtFeed)) {
+            ClusterView v = upViewFor(in);
+            if (v != null && v.hasGeometry && in.frame.usable()) {
+                cameraRangeAtFeed = v.rangeIn;
+                odometryRangeAtFeed = odometryRange(in);   // same spot as the camera range
+            }
+        }
+
         boolean atSpeed = ready.update(in.nowSec, true, frozenTps, in.flywheelTps);
         Refusal refusal = evaluateGate(in, atSpeed);
+        gateRun = true;
+        lastAtSpeed = atSpeed;
         out.refusal = refusal;
         if (refusal != Refusal.NONE) {
             lastRefusal = refusal;                // kept for the SPINUP_TIMEOUT text
@@ -1325,8 +1619,11 @@ public final class AutoShootController {
         return ShotGeometry.rangeTo(in.pose, cfg.launchForwardIn, cfg.launchLeftIn, cell.originX, cell.originY);
     }
 
-    /** The best range available, inches: the camera's when usable, else odometry. */
+    /** The best range available, inches: the camera's when usable, else odometry (AUTO turn-only with a plan: odometry). */
     private double bestRange(Inputs in) {
+        if (rangeFromPlan()) {
+            return odometryRange(in);             // AUTO turn-only: the route's checked range
+        }
         ClusterView v = upViewFor(in);
         if (v != null && v.hasGeometry && in.frame.usable()) {
             return v.rangeIn;
@@ -1364,6 +1661,8 @@ public final class AutoShootController {
         if (state != State.FEED) {
             out.feederOn = false;                 // extra safety: the feeder can only run in FEED
         }
+        out.flywheelAtSpeed = state == State.FEED && gateRun ? lastAtSpeed
+                : ready.rawInWindow(out.flywheelTargetTps, in.flywheelTps);
         out.message = describe(out);
         return out;
     }
@@ -1380,6 +1679,9 @@ public final class AutoShootController {
             case ALIGN:
                 return "Aligning" + blindNote();
             case FEED:
+                if (!gateRun) {
+                    return "Starting feed" + blindNote();     // FEED began this loop: the gate has not run yet
+                }
                 return (out.refusal == Refusal.NONE ? "Feeding" : "Waiting: " + out.refusal) + blindNote();
             case DONE:
                 return "Done: " + pressShots + " shot(s)";

@@ -557,7 +557,12 @@ With the Kinetic laptop app, its **Shot table** card can record the rows and wri
   * `NO_POSE`: the `Position` line said `UNKNOWN`. Let the camera see HIVE tags first.
   * It drives to a wrong place: let go, compare the `Position` line with the tape (step 43) and write it down.
   * It turns the wrong way while the camera steers: step 41.
-  * It overshoots or wobbles: lower `CameraServo.MOVE_KP` or `TURN_KP`. It stops short: raise `CameraServo.MOVE_MIN_POWER` or `TURN_MIN_POWER`.
+  * It drives past the 39 in spot and back: lower `CameraServo.MOVE_KP`. It stops short: raise `CameraServo.MOVE_MIN_POWER` or `TURN_MIN_POWER`.
+  * It turns left-right at the aim point (hunts): below about 5 deg every turn uses `TURN_MIN_POWER`, so `TURN_KP` does not help there.
+    The code already takes off the turn made since the camera's image (about 0.1 s old) and stops the turn early by the coast.
+    It swings past the aim point and back: raise `CameraServo.TURN_COAST_SEC` (0.10 -> 0.15). It stops short of the aim: lower it.
+    Then try, one at a time (set in INIT): `CameraServo.DEADBAND_EXIT_RATIO` 2.5, or `TURN_MIN_POWER` 0.08 (not lower than the power that still turns the robot).
+    Also read Kinetic `Robot/LoopMs`: a slow loop makes it worse.
 
 ## Autonomous
 

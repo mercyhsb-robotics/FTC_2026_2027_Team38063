@@ -255,6 +255,9 @@ public final class RouteExecutor {
     private Pose2 stopPose;
     private Phase phase = Phase.START;
     private String doing = "starting";
+    /** The Shooter line of the running volley ("" when none), and the last camera range note ("" if none). */
+    private String shooterLine = "";
+    private String cameraRangeNote = "";
     /** True once a tip wait or a volley's confirmation gave up: every volley that depends on a tip is then skipped. */
     private boolean tipFailed;
     /** The cell a WAIT_FOR_TIP just saw come up (null if none): the next volley needs no second confirmation while the camera agrees. */
@@ -347,6 +350,16 @@ public final class RouteExecutor {
     /** True once a WAIT_FOR_TIP gave up (the tip was never confirmed): every volley that depends on it is skipped from then on. */
     public boolean tipNeverConfirmed() {
         return tipFailed;
+    }
+
+    /** During a volley: "measured / target tps, at speed yes/no, gate ..." for the Driver Station; "" when no volley runs. */
+    public String shooterLine() {
+        return shooterLine;
+    }
+
+    /** The last "camera range differs from the route's" note (kept after the volley, for the Driver Station); "" if none. */
+    public String cameraRangeNote() {
+        return cameraRangeNote;
     }
 
     /**
@@ -497,6 +510,7 @@ public final class RouteExecutor {
         doing = "stopped: " + why;
         stopPose = pose != null ? pose : holdPose;
         runner = null;
+        shooterLine = "";
         failures.add("stopped: " + why);
         events.add(new Event(now, Math.min(index, route.size()), "stopped everything: " + why, false));
     }
@@ -1102,6 +1116,9 @@ public final class RouteExecutor {
 
     private enum Stage { MOVE, CONFIRM, FIRE }
 
+    /** The camera's range may differ from the route's by this much (in) before the volley logs a check-the-camera line. */
+    private static final double CAMERA_RANGE_CHECK_IN = 3.0;
+
     private final class ShootRunner implements Runner {
         private final Step.Shoot step;
         private final RouteAnalysis.StepInfo info;
@@ -1122,6 +1139,8 @@ public final class RouteExecutor {
         private TipWait wait;
         private AutoShootController controller;
         private boolean primed;
+        /** True once the camera range was compared with the route's range (logged at most once per volley). */
+        private boolean rangeChecked;
 
         ShootRunner(Step.Shoot step, RouteAnalysis.StepInfo info) {
             this.step = step;
@@ -1287,6 +1306,9 @@ public final class RouteExecutor {
             ci.views = views;
             ci.stickMagnitude = 0.0;
             AutoShootController.Outputs co = controller.update(ci);
+            shooterLine = String.format(Locale.ROOT, "%.0f / %.0f tps, at speed %s, gate %s", cur.flywheelTps, co.flywheelTargetTps,
+                    co.flywheelAtSpeed ? "yes" : "no", gateText(co));
+            checkCameraRange(co);
             if (!primed) {
                 primed = true;
                 out.drive = DriveCommand.hold(holdPose);
@@ -1310,7 +1332,15 @@ public final class RouteExecutor {
                 return endVolley(co.shotsFired);
             }
             if (co.state == AutoShootController.State.DONE) {
-                event(index + 1, "volley done: " + co.shotsFired + " shot(s)");
+                if (co.shotsFired == 0) {
+                    // Nothing counted: a problem line that says which gate kept the feeder off (or that the gate was open).
+                    AutoShootController.Refusal why = controller.lastRefusal();
+                    fail(why == AutoShootController.Refusal.NONE
+                            ? "the volley ended with 0 shots although the gate was open: hopper empty, or the shot counter missed the balls"
+                            : "the volley ended with 0 shots (last gate refusal: " + why + ")");
+                } else {
+                    event(index + 1, "volley done: " + co.shotsFired + " shot(s)");
+                }
                 return endVolley(co.shotsFired);
             }
             doing = co.message + (!Double.isNaN(co.rangeIn) ? String.format(Locale.ROOT, " (%d/%d shots, range %.1f in)", co.shotsFired, volley, co.rangeIn) : "");
@@ -1333,7 +1363,40 @@ public final class RouteExecutor {
             return false;
         }
 
+        /** The gate part of the Shooter line: the refusal in FEED, else what the volley is doing. */
+        private String gateText(AutoShootController.Outputs co) {
+            if (co.state != AutoShootController.State.FEED) {
+                return "- (" + co.state + ")";
+            }
+            if (!controller.gateChecked()) {
+                return "- (starting)";   // FEED began this loop: the gate has not been checked yet
+            }
+            return co.refusal == AutoShootController.Refusal.NONE ? "open" : String.valueOf(co.refusal);
+        }
+
+        /**
+         * Once per volley, the first FEED loop with a camera range: logs if it is far from the odometry range at the same spot (a camera
+         * mount or tag size problem).
+         */
+        private void checkCameraRange(AutoShootController.Outputs co) {
+            if (rangeChecked || co.state != AutoShootController.State.FEED) {
+                return;
+            }
+            double camera = controller.cameraRangeAtFeed();
+            double odometry = controller.odometryRangeAtFeed();
+            if (Double.isNaN(camera) || Double.isNaN(odometry)) {
+                return;                  // no camera range yet: try again next loop
+            }
+            rangeChecked = true;
+            if (Math.abs(camera - odometry) > CAMERA_RANGE_CHECK_IN) {
+                cameraRangeNote = String.format(Locale.ROOT, "camera range %.1f in vs odometry range %.1f in at the same spot: check the camera "
+                        + "mount (CAMERA_*) and the Limelight tag size", camera, odometry);
+                event(index + 1, cameraRangeNote);
+            }
+        }
+
         private boolean endVolley(int shots) {
+            shooterLine = "";
             held = Math.max(0, held - shots);
             anyShotFired |= shots > 0;
             if (waitConfirmedSide != null && tracker.upSide() != waitConfirmedSide) {

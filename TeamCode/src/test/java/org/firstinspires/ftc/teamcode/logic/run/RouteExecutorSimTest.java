@@ -640,7 +640,8 @@ public class RouteExecutorSimTest {
         assertTrue("the camera steered the aim", w.cameraSteered);
         assertTrue("shots were fired", w.shotTimes.size() >= 3);
         assertEquals("no badly aimed ball", 0, w.badShots);
-        assertTrue("true aim error while feeding was " + worstAimWhileFeedingDeg + " deg (the robot started 3 deg off)", worstAimWhileFeedingDeg < 1.5);
+        assertTrue("true aim error while feeding was " + worstAimWhileFeedingDeg + " deg (the robot started 3 deg off)",
+                worstAimWhileFeedingDeg <= AutoAimSettings.AutoShoot.ALIGN_HEADING_TOL_DEG);
     }
 
     @Test
@@ -1125,5 +1126,146 @@ public class RouteExecutorSimTest {
         assertTrue("the far side of the HIVE: y " + w.y, w.y > w.field.center());
         assertEquals(w.balls, w.executor.pollenHeld());
         assertTrue(w.maxHeld <= 4);
+    }
+    /** The first SHOOT step of a route (its index), or -1 if it has none. */
+    private static int firstShootStep(RouteAnalysis a) {
+        for (RouteAnalysis.StepInfo info : a.steps()) {
+            if (info.step instanceof Step.Shoot) {
+                return info.index;
+            }
+        }
+        return -1;
+    }
+
+    /** A route world with the real robot's delays: images 80 ms old, commands one loop late, a slow turn command does not turn. */
+    private static RouteWorld delayedWorld(AutoRoute r, double cameraRangeBiasIn) {
+        RouteWorld w = worldFor(r);
+        w.cameraRangeBiasIn = cameraRangeBiasIn;
+        w.cameraLatencySec = 0.08;
+        w.commandDelayTicks = 1;
+        w.minTurnRateRadS = 0.5;          // stiction: below about 0.08 turn power (x 6 rad/s) the robot does not turn, as in CameraAimDelaySimTest
+        w.partnerTipAt = r.firstTip() == FirstTip.PARTNER ? r.partnerTipSec() : Double.POSITIVE_INFINITY;
+        return w;
+    }
+
+    /**
+     * Situation: every runnable route, both alliances; the camera reads every range 7 in too long or too short along the line of sight
+     * (a wrong mount or tag size: the anchor's 39 in reads about 44.4 in, past the 43 in shot table end), with the camera and command
+     * delays. Today's robot report: the
+     * flywheel spun, the feeder never ran, the robot stepped off.
+     * Expected: the route's FIRST volley fires exactly the POLLEN the plan says; at the anchor the log names the camera range difference.
+     */
+    @Test
+    public void everyRoutesFirstVolleyFiresItsPlannedShotsWithACameraRangeErrorAndDelays() {
+        int volleys = 0;
+        boolean anchorChecked = false;
+        for (AutoRoute r : runnableRoutes()) {
+            RouteAnalysis a = r.analyze();
+            int first = firstShootStep(a);
+            if (first < 0 || a.step(first).skipped) {
+                continue;
+            }
+            RouteAnalysis.StepInfo info = a.step(first);
+            int planned = info.pollenBefore - info.pollenAfter;
+            for (double bias : new double[]{7.0, -7.0}) {
+                String what = name(r) + ", camera range " + (bias > 0 ? "+" : "") + bias + " in";
+                RouteWorld w = delayedWorld(r, bias);
+                int fired = 0;
+                while (w.t < LIMIT + 1.0 && !w.executor.finished() && w.executor.stepIndex() <= first) {
+                    w.tick();
+                    if (w.executor.stepIndex() == first) {
+                        fired = w.shotTimes.size();
+                    }
+                }
+                assertEquals(what + ": first volley; problems " + w.executor.failures(), planned, fired);
+                if (r.id().equals("self_shoot_step_off")) {
+                    // At the anchor (39 in) a 7 in error is plainly visible: the log names it once.
+                    int named = 0;
+                    for (RouteExecutor.Event e : w.executor.events()) {
+                        named += e.text.startsWith("camera range") ? 1 : 0;
+                    }
+                    assertEquals(what + ": the log names the camera range difference once", 1, named);
+                    anchorChecked = true;
+                }
+                volleys++;
+            }
+        }
+        assertTrue("volleys checked: " + volleys, volleys >= 8);
+        assertTrue("the anchor route (self_shoot_step_off) was among them", anchorChecked);
+    }
+
+    /** Runs the wall shoot-and-park route with the robot set down 8 deg off; the heading is stuck until {@code unfreezeAfterSec} (s) of SHOOTING. */
+    private static RouteWorld crookedAndStuck(double unfreezeAfterSec) {
+        RouteWorld w = worldFor(RouteCatalog.byId(RouteCatalog.WALL_SHOOT_PARK));
+        w.odoHeadingErrorRad = Math.toRadians(8.0);
+        w.headingFrozen = true;
+        double shootingSince = Double.NaN;
+        boolean fedWhileStuck = false;
+        while (!w.executor.finished() && w.t < LIMIT + 1.0) {
+            w.tick();
+            if (Double.isNaN(shootingSince) && w.lastOut.status.phase == RouteExecutor.Phase.SHOOTING) {
+                shootingSince = w.t;
+            }
+            if (w.headingFrozen && w.lastOut.feederOn) {
+                fedWhileStuck = true;
+            }
+            if (!Double.isNaN(shootingSince) && w.t - shootingSince >= unfreezeAfterSec) {
+                w.headingFrozen = false;
+            }
+        }
+        assertFalse("the feeder never ran while the aim was 8 deg off", fedWhileStuck);
+        return w;
+    }
+
+    /**
+     * Situation: the robot was set down 8 deg off and cannot turn (stuck); the camera sees the 8 deg error.
+     * Expected (fail-closed): no POLLEN is fired; after the ALIGN time-out plus the short grace the volley stops with ALIGN_TIMEOUT.
+     */
+    @Test
+    public void aRobotThatCannotTurnOntoTheCellNeverFeedsAndGivesUpAfterTheGrace() {
+        RouteWorld w = crookedAndStuck(Double.POSITIVE_INFINITY);
+        assertEquals("no POLLEN fired", 0, w.shotTimes.size());
+        boolean timedOut = false;
+        for (String f : w.executor.failures()) {
+            timedOut |= f.contains("ALIGN_TIMEOUT");
+        }
+        assertTrue("stopped with ALIGN_TIMEOUT: " + w.executor.failures(), timedOut);
+    }
+
+    /**
+     * Situation: the same stuck robot, but it can turn again 0.3 s after the ALIGN time-out (3 s).
+     * Expected: inside the grace it turns onto the cell and the volley fires (it does not give up at 3 s on the dot).
+     */
+    @Test
+    public void aRobotAimedJustAfterTheAlignTimeOutStillFeedsInTheGrace() {
+        RouteWorld w = crookedAndStuck(AutoAimSettings.AutoShoot.ALIGN_TIMEOUT_SEC + 0.3);
+        assertTrue("shots after the grace: " + w.shotTimes.size() + " " + w.executor.failures(), w.shotTimes.size() >= 3);
+        assertEquals("no badly aimed ball", 0, w.badShots);
+    }
+    /**
+     * Situation: the anchor shoot-and-step-off route, but the hopper is really empty (the plan says 4 POLLEN).
+     * Expected: during the volley the Driver Station's Shooter line shows the speeds, "at speed" and the gate; the volley that ends with
+     * no shot counted leaves a PROBLEM line saying why (it is no longer a plain "volley done: 0 shot(s)").
+     */
+    @Test
+    public void aVolleyThatEndsWithNoShotLeavesAProblemLineAndTheShooterLineShowsTheGate() {
+        RouteWorld w = worldFor(RouteCatalog.byId("self_shoot_step_off"));
+        w.balls = 0;
+        String shooterSeen = "";
+        while (!w.executor.finished() && w.t < LIMIT + 1.0) {
+            w.tick();
+            String line = w.executor.shooterLine();
+            if (w.lastOut.status.phase == RouteExecutor.Phase.SHOOTING && line.contains("gate open")) {
+                shooterSeen = line;
+            }
+        }
+        assertTrue("Shooter line while feeding: '" + shooterSeen + "'",
+                shooterSeen.matches("[0-9]+ / [0-9]+ tps, at speed (yes|no), gate open"));
+        assertEquals("no Shooter line once the volley is over", "", w.executor.shooterLine());
+        boolean problem = false;
+        for (String f : w.executor.failures()) {
+            problem |= f.contains("0 shots");
+        }
+        assertTrue("a PROBLEM line for the empty volley: " + w.executor.failures(), problem);
     }
 }

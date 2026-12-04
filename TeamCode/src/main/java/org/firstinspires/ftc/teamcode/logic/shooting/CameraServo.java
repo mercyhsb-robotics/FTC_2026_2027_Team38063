@@ -26,6 +26,8 @@ public final class CameraServo {
         public double exitRatio;
         /** Largest change of the drive and turn power per second (0-1 per s). */
         public double moveSlewPerSec, turnSlewPerSec;
+        /** Seconds the robot keeps turning after the turn power is cut (s). */
+        public double turnCoastSec;
 
         public static Config fromConstants() {
             Config c = new Config();
@@ -40,6 +42,7 @@ public final class CameraServo {
             c.exitRatio = BioBuzzConstants.CameraServo.DEADBAND_EXIT_RATIO;
             c.moveSlewPerSec = BioBuzzConstants.CameraServo.MOVE_SLEW_PER_SEC;
             c.turnSlewPerSec = BioBuzzConstants.CameraServo.TURN_SLEW_PER_SEC;
+            c.turnCoastSec = BioBuzzConstants.CameraServo.TURN_COAST_SEC;
             return c;
         }
     }
@@ -88,18 +91,38 @@ public final class CameraServo {
         moveHeld = false;
     }
 
-    /**
-     * One step. {@code aimErrorRad}: turn still needed (rad, counter-clockwise +, the camera's value). {@code rangeIn}: ball exit to
-     * aim point (in). {@code wantedRangeIn}: where to stand (in). {@code dtSec}: seconds since the last call.
-     */
+    /** One step without a measured turn rate (same as {@link #update(double, double, double, double, double)} with 0). */
     public Command update(double dtSec, double aimErrorRad, double rangeIn, double wantedRangeIn) {
+        return update(dtSec, aimErrorRad, rangeIn, wantedRangeIn, 0.0);
+    }
+
+    /**
+     * One step. {@code aimErrorRad}: turn still needed NOW (rad, counter-clockwise +; the caller takes off the turn made since the image).
+     * {@code rangeIn}: ball exit to aim point (in). {@code wantedRangeIn}: where to stand (in). {@code dtSec}: seconds since the last call.
+     * {@code turnRateRadS}: how fast the robot turns now (rad/s, counter-clockwise +; 0 = unknown).
+     */
+    public Command update(double dtSec, double aimErrorRad, double rangeIn, double wantedRangeIn, double turnRateRadS) {
         double aimErrDeg = Math.toDegrees(aimErrorRad);
         double rangeErr = rangeIn - wantedRangeIn;     // + = too far from the aim point
+        double dt = Math.max(0.0, dtSec);
 
-        // ---- turn: P with a stay-stopped dead zone
-        turnHeld = heldInDeadZone(turnHeld, Math.abs(aimErrDeg), cfg.aimDeadbandDeg);
+        // ---- turn: P with a stay-stopped dead zone.
+        // After the power is cut the robot still turns: one loop until the motors hear it, half the slew ramp down, then the robot's
+        // own lag (turnCoastSec). endErrDeg = where it stops if cut now; stop early so it coasts into the dead zone, not past it.
+        double rampDownSec = cfg.turnSlewPerSec > 0.0 ? Math.abs(lastTurn) / cfg.turnSlewPerSec : 0.0;
+        double coastSec = dt + rampDownSec / 2.0 + Math.max(0.0, cfg.turnCoastSec);
+        double rate = Double.isNaN(turnRateRadS) || Double.isInfinite(turnRateRadS) ? 0.0 : turnRateRadS;
+        double endErrDeg = aimErrDeg - Math.toDegrees(rate) * coastSec;
+        if (turnHeld) {
+            // Start again only once both now and the coast end are past the exit band (not while still coasting in).
+            turnHeld = Math.min(Math.abs(aimErrDeg), Math.abs(endErrDeg)) <= cfg.aimDeadbandDeg * cfg.exitRatio;
+        } else {
+            turnHeld = Math.abs(endErrDeg) < cfg.aimDeadbandDeg;
+        }
+        // The coast alone carries it past the aim point: no more power this way (it turns back later if it ends too far).
+        boolean coastsPast = aimErrDeg * endErrDeg < 0.0;
         double turnWanted = 0.0;
-        if (!turnHeld) {
+        if (!turnHeld && !coastsPast) {
             double p = Math.min(Math.max(Math.abs(aimErrDeg) * cfg.turnKp, cfg.turnMin), cfg.turnMax);
             turnWanted = Math.copySign(p, aimErrDeg);
         }
@@ -120,7 +143,6 @@ public final class CameraServo {
         }
 
         // ---- slew limit: nothing may step
-        double dt = Math.max(0.0, dtSec);
         double dvF = forwardWanted - lastForward;
         double dvS = strafeWanted - lastStrafe;
         double change = Math.hypot(dvF, dvS);

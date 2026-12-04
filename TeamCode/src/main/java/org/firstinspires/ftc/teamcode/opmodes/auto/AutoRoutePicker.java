@@ -51,6 +51,8 @@ public class AutoRoutePicker extends OpMode {
     private RouteExecutor executor;
     private boolean running;
     private boolean savedAtEnd;
+    /** True once the camera range note went to the Kinetic event log (once per run). */
+    private boolean rangeNoteLogged;
     private String refusedBecause = "";
     /** INIT clock times (s) the camera was last OK and the Pinpoint last READY; NaN = never. */
     private double lastCameraOkSec = Double.NaN;
@@ -263,6 +265,18 @@ public class AutoRoutePicker extends OpMode {
         telemetry.addData("Route", picker.choice().menuName + " (" + picker.alliance() + ")");
         telemetry.addLine(out.status.line());
         telemetry.addData("Doing", out.status.doing);
+        String shooter = executor.shooterLine();
+        if (!shooter.isEmpty()) {
+            telemetry.addData("Shooter", shooter);      // during a volley: measured / target tps, at speed, gate
+        }
+        String rangeNote = executor.cameraRangeNote();
+        if (!rangeNote.isEmpty()) {
+            telemetry.addData("CHECK", rangeNote);      // the camera's range was more than 3 in from the route's
+            if (!rangeNoteLogged) {
+                rangeNoteLogged = true;
+                logEvent("warn", rangeNote);            // once, for the review afterwards (nothing in competition mode)
+            }
+        }
         telemetry.addData("Pose", in.pose);
         telemetry.addData("HIVE up side", executor.tracker().upSide() + (executor.tracker().confirmed() ? " (seen)" : " (not confirmed)")
                 + "   camera: " + in.frame.status);
