@@ -42,7 +42,7 @@ public class UnjamControlsTest {
         assertNotEquals("the two jam buttons must differ", indexer, shooter);
         for (Button b : new Button[]{indexer, shooter}) {
             assertNotEquals(b + " is also the shoot button", Controls.SHOOT_BUTTON, b);
-            assertNotEquals(b + " is also the HIVE toggle button", Controls.TOGGLE_HIVE_BUTTON, b);
+            assertNotEquals(b + " is also the drive-mode button", Controls.DRIVE_MODE_BUTTON, b);
             assertNotEquals(b + " is also the heading zero button", Controls.HEADING_RESET_BUTTON, b);
         }
     }

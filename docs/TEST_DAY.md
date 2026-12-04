@@ -67,10 +67,10 @@ Kinetic checks: 2.11. Before an event: section 6. How our robot uses Kinetic: [`
   You should see: "Heading / pitch / roll (deg)" reads about **+90**, pitch and roll near 0. If not: hub mounting (step 30, "If not").
 - [ ] **2.2.4** Turn it **90 degrees right** of where it began, then a **half turn**.
   You should see: about **-90**, then about **180**. If not: same as 2.2.3.
-  > **STOP: heading wrong.** Press **D-pad right** (screen says robot-centric). Drive robot-centric only. **Skip 2.8 and 2.9.**
+  > **STOP: heading wrong.** Press **Menu** (screen says robot-centric). Drive robot-centric only. **Skip 2.8 and 2.9.**
 - [ ] **2.2.5** Face the robot away again. Hold **View** 0.5 s. Left stick forward, then right. Turn a quarter turn with the right stick, left stick forward again.
   You should see: forward = away from you, right = to your right, and after the turn it **still goes away from you**. If not: step 30. A twist or jerk = a wheel direction is wrong (mentor).
-- [ ] **2.2.6** Press **D-pad right**, drive a little, press **D-pad right** again.
+- [ ] **2.2.6** Press **Menu**, drive a little, press **Menu** again.
   You should see: the "Drive" line says robot-centric, then FIELD-CENTRIC; the gamepad rumbles each time. If not: read the "Drive" line.
 
 ### 2.3 Intake, shoot, reverse (**"Manual TeleOp"**; robot on blocks, no POLLEN)
@@ -153,7 +153,7 @@ Kinetic checks: 2.11. Before an event: section 6. How our robot uses Kinetic: [`
 - [ ] **2.9.2** Start again. Let go of D-pad up while the robot drives (step 56).
   You should see: the robot stops at once. If not: press **STOP**.
 - [ ] **2.9.3** (If time) Tip the HIVE, then hold **D-pad up** (step 57).
-  You should see: it drives to the other side and shoots the other cell. If not: press **D-pad down** if it picks the wrong side.
+  You should see: it drives to the other side and shoots the other cell. If not: it picks the wrong side = let go of D-pad up and check the camera (step 39).
 
 ### 2.10 Auto Route Picker (Autonomous, group "2 Autonomous", **"Auto Route Picker"**; needs 2.7; steps 60 to 62)
 
@@ -416,7 +416,7 @@ Common to all: takes 0, shoots 4 into the empty cell that came up (no tip: they 
 |---|---|
 | Build or install | Boxes 0.2, 0.3. Another USB cable. Ask a mentor. |
 | Robot Check FAIL | [Problem table](START_HERE.md#if-something-goes-wrong), then run it again (steps 7 to 10). |
-| Heading wrong | Press **D-pad right**. Skip 2.8 and 2.9. Step 30 "If not". |
+| Heading wrong | Press **Menu**. Skip 2.8 and 2.9. Step 30 "If not". |
 | Wheels go the wrong way | Step 30. Problem-table rows on driving. |
 | Camera sees nothing | Problem-table rows on the camera. Steps 35 to 37 and 40. |
 | Camera says `DOWN` for the UP cell | Three-move test (step 41). Problem-table row "The camera says DOWN". |

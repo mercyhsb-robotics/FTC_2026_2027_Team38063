@@ -26,8 +26,8 @@ public final class Controls {
     public static Button SLOW_MODE_BUTTON = Button.LEFT_BUMPER;
     /** TUNE: HOLD with the robot's front facing away from you (away from your alliance wall) to set the field heading (Driving.HEADING_RESET_HOLD_SEC). */
     public static Button HEADING_RESET_BUTTON = Button.BACK;
-    /** TUNE: press to switch field-centric / robot-centric drive (1 buzz = field, 2 blips = robot). */
-    public static Button DRIVE_MODE_BUTTON = Button.DPAD_RIGHT;
+    /** TUNE: press to switch field-centric / robot-centric drive (1 buzz = field, 2 blips = robot). Menu, far from auto-aim on the D-pad. */
+    public static Button DRIVE_MODE_BUTTON = Button.START;
 
     // ---- Manual TeleOp: shooting speed ----
     /** TUNE: shoot speed one step faster (Shooter.MANUAL_SPEED_STEP_TPS). */
@@ -40,10 +40,8 @@ public final class Controls {
     // ---- BioBuzzRobot (auto-aim TeleOp, gamepad 1) ----
     /** TUNE: HOLD to drive to the scoring pose and shoot every POLLEN. In INIT: press for the next start pose (NONE, AUTO, START PLACE). */
     public static Button SHOOT_BUTTON = Button.DPAD_UP;
-    /** TUNE: press if the HIVE tipped and the robot missed it: flips which cell it thinks is up. */
-    public static Button TOGGLE_HIVE_BUTTON = Button.DPAD_DOWN;
-    /** TUNE: HOLD to park in the own LOADING ZONE. Do not hold START with A or B (that re-assigns the gamepad). */
-    public static Button PARK_BUTTON = Button.START;
+    /** TUNE: HOLD to park in the own LOADING ZONE. */
+    public static Button PARK_BUTTON = Button.DPAD_DOWN;
 
     // ---- INIT menus (gamepad 1) ----
     /** TUNE: press during INIT to choose RED; BLUE on the next button. */

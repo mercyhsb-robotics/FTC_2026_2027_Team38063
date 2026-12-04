@@ -117,10 +117,9 @@ public class BioBuzzRobot extends OpMode {
     // The start choice used at PLAY, for the screen.
     private String startNote = "";
     // HIVE toggle button: a press counts once.
-    private final ButtonPress togglePress = new ButtonPress();
     // Start-choice button in INIT; held at first, so a button held when INIT begins needs a release.
     private final ButtonPress startPress = new ButtonPress(true);
-    // True = the sticks mean field directions; D-pad right switches it (fieldPress catches a new press).
+    // True = the sticks mean field directions; Menu switches it (fieldPress catches a new press).
     private boolean fieldCentric = BioBuzzConstants.Driving.FIELD_CENTRIC_START;
     private final ButtonPress fieldPress = new ButtonPress();
     // nowSec time (s) when the heading button was first held; NaN = not held. zeroLatched = it already fired for this hold.
@@ -373,11 +372,6 @@ public class BioBuzzRobot extends OpMode {
         // 2. Driver inputs.
         double[] sticks = readSticks();
         applyFieldCentric(sticks, odom, heading, now);
-        // Act on the press itself (rising edge), not while held.
-        if (togglePress.pressed(GamepadButtons.pressed(gamepad1, Controls.TOGGLE_HIVE_BUTTON))) {
-            tracker.toggle();
-            gamepad1.rumble(Controls.RUMBLE_STARTED_MS);
-        }
         // A jam button (either gamepad) cancels auto-shoot, as if shoot was released, so the driver can clear a jam.
         boolean unjamRequested = ManualMechanisms.jamButtonHeld(gamepad1, gamepad2);
         boolean shootHeld = GamepadButtons.pressed(gamepad1, Controls.SHOOT_BUTTON) && !unjamRequested;
@@ -566,7 +560,7 @@ public class BioBuzzRobot extends OpMode {
     }
 
     /**
-     * Field-centric drive: D-pad right switches it on or off (one buzz = field-centric, two blips = robot-centric). When on, the stick
+     * Field-centric drive: Menu (Controls.DRIVE_MODE_BUTTON) switches it on or off (one buzz = field-centric, two blips = robot-centric). When on, the stick
      * push is turned by {@code headingRad} (the field heading when known, else odometry) so "up" always means the same field
      * direction. Changes sticks[0] (forward) and sticks[1] (strafe, + = left) in place. Also handles the View hold.
      */
@@ -724,8 +718,7 @@ public class BioBuzzRobot extends OpMode {
                 telemetry.addData("  in the LOADING ZONE by", String.format(Locale.US, "%.1f in", lastPark.overlapIn));
             }
         }
-        telemetry.addData("HIVE up side", tracker.upSide() + (tracker.confirmed() ? " (seen)" : " (not confirmed)")
-                + "   toggle: " + Controls.TOGGLE_HIVE_BUTTON.label());
+        telemetry.addData("HIVE up side", tracker.upSide() + (tracker.confirmed() ? " (seen)" : " (not confirmed)"));
         telemetry.addData("Vision", lastFrame.status + "  tags=" + lastFrame.tags.size() + "  clusters=" + lastViews.size()
                 + (lastViews.isEmpty() ? "" : "  " + lastViews.get(0)));
     }

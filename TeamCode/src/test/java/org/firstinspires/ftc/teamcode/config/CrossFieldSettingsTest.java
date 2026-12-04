@@ -119,7 +119,7 @@ public class CrossFieldSettingsTest {
     /** Situation: TeleOp-only pairs an auto never uses (buttons, park assist, default start). Expected: run() only warns. */
     @Test
     public void teleOpOnlyPairsNeverStopAnAuto() {
-        Controls.SHOOT_BUTTON = Controls.TOGGLE_HIVE_BUTTON;
+        Controls.SHOOT_BUTTON = Controls.DRIVE_MODE_BUTTON;
         onlyWarnsForAutos("Controls assigns the button");
         restore();
         Controls.PARK_BUTTON = Controls.INTAKE_BUTTON;

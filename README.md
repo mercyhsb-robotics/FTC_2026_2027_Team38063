@@ -16,7 +16,7 @@ The Kinetic laptop dashboard (what the robot sends, tuning, competition mode, up
 | 00 Robot Check | 1 Start here | A guided test of every part. Run it first, robot on blocks. |
 | Pinpoint Live, Pedro Pose Live | 1 Start here | Show what the odometry counts while you push the robot. Motors stay off. |
 | Auto Route Picker | 2 Autonomous | **The way to run an auto.** Pick a route and the alliance at INIT. |
-| BioBuzzRobot | AutoShoot | Test TeleOp: hold D-pad up to auto-aim and shoot, hold Menu to park. |
+| BioBuzzRobot | AutoShoot | Test TeleOp: hold D-pad up to auto-aim and shoot, hold D-pad down to park, Menu switches field/robot-centric. |
 | Limelight Diagnostic, Shooter Tuner | AutoShoot | Check the camera; build the shot table. |
 | PedroPathingAuto_Forward, _Strafe | Autonomous | Pedro path tests. They stop if a leg takes over 6 s or the robot gets 60 in from its start. |
 | Kinetic Device Tester | Kinetic | Used only by the Kinetic laptop app (Hardware page). |

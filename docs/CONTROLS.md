@@ -47,14 +47,14 @@ Gamepad 2 is optional. It can do everything in the "Either" rows, so one person 
 
 | Control | Gamepad | What it does | Setting |
 |---|---|---|---|
-| Left stick | 1 | Drive. **Field-centric**: stick up always drives away from you, however the robot is turned. If the gyro failed (the screen says IMU FAILED or IMU LOST, with a long buzz), it is robot-centric only. When IMU LOST ends, field-centric comes back by itself if the heading did not jump; if it jumped, hold View, then press D-pad right. | `Driving.FIELD_CENTRIC_START` |
+| Left stick | 1 | Drive. **Field-centric**: stick up always drives away from you, however the robot is turned. If the gyro failed (the screen says IMU FAILED or IMU LOST, with a long buzz), it is robot-centric only. When IMU LOST ends, field-centric comes back by itself if the heading did not jump; if it jumped, hold View, then press Menu. | `Driving.FIELD_CENTRIC_START` |
 | Right stick, left / right | 1 | Turn (right = clockwise). | |
 | **RT** (hold) | Either | **SHOOT.** The flywheel spins up. The feeder pushes POLLEN in once the flywheel is fast enough (822 ticks/s at the normal 1125). Let go: the flywheel brakes to a stop. If the INIT screen warns about `Shooter.MANUAL_MIN_TPS`, the TeleOp still runs but the feeder never pushes: set it below `Shooter.MANUAL_TARGET_TPS`. | `Shooter.MANUAL_TARGET_TPS`, `Shooter.MANUAL_MIN_TPS` |
 | **RB** (hold) | Either | **INTAKE.** The front roller and both corner servos pull POLLEN in. | `Controls.INTAKE_BUTTON` |
 | LB (hold) | Either | Slow drive (0.35 of full speed), for careful aiming. | `Controls.SLOW_MODE_BUTTON`, `Driving.SLOW_MODE_SCALE` |
 | D-pad up / down (press) | Either | Shoot speed 25 ticks/s faster / slower (800 to 1600). | `Controls.SPEED_UP_BUTTON`, `SPEED_DOWN_BUTTON`, `Shooter.MANUAL_SPEED_*` |
 | D-pad left (press) | Either | Shoot speed back to normal (1125). | `Controls.SPEED_RESET_BUTTON` |
-| D-pad right (press) | 1 | Switch field-centric / robot-centric. One buzz = field-centric, two blips = robot-centric, one long rumble = refused (no gyro). | `Controls.DRIVE_MODE_BUTTON` |
+| **Menu** (press) | 1 | Switch field-centric / robot-centric. One buzz = field-centric, two blips = robot-centric, one long rumble = refused (no gyro). Press Menu alone. Menu with A or B re-assigns the gamepad. | `Controls.DRIVE_MODE_BUTTON` |
 | View (hold 0.5 s) | 1 | "The robot faces away from me now": sets the field-centric heading. Works in INIT and after PLAY. Two blips = done. | `Controls.HEADING_RESET_BUTTON`, `Driving.HEADING_RESET_HOLD_SEC` |
 | Y (hold) | Either | Indexer (feeder) runs slowly **backward**: clears a jam. | `Controls.UNJAM_INDEXER_BUTTON`, `Shooter.FEEDER_REVERSE_POWER` |
 | B (hold) | Either | Flywheel runs slowly **backward**: clears a jam. Brakes when you let go. | `Controls.UNJAM_SHOOTER_BUTTON`, `Shooter.FLYWHEEL_UNJAM_POWER` |
@@ -63,7 +63,7 @@ Gamepad 2 is optional. It can do everything in the "Either" rows, so one person 
 
 - If you hold several: Y or B (clear a jam) beats shooting, and shooting beats intake. A and X work at any time.
 - Until you hold View, the screen says `HEADING NOT ZEROED`. Hold View with the robot facing away from you, that is away from your alliance wall (red or blue) and toward the other alliance, before you drive. Not away from the audience.
-- Not used: LT, Menu, LS, RS.
+- Not used: LT, D-pad right, LS, RS.
 
 ## "BioBuzzRobot" (auto-aim and park, for testing)
 
@@ -83,23 +83,22 @@ TeleOp, group "AutoShoot". It drives with Pedro and the Pinpoint, and uses the c
 | Left stick | 1 | Drive. Field-centric by default. While auto-aim or park assist is driving, the sticks are robot-centric. | `Driving.BIOBUZZROBOT_FORWARD_REVERSED`, `BIOBUZZROBOT_STRAFE_REVERSED`, `BIOBUZZROBOT_DRIVE_SCALE`, `BIOBUZZROBOT_STICK_DEADBAND` |
 | Right stick, left / right | 1 | Turn (right = clockwise). | `Driving.BIOBUZZROBOT_TURN_REVERSED`, `BIOBUZZROBOT_TURN_SCALE` |
 | **D-pad up** (hold) | 1 | **Auto-score:** the robot drives to the closest spot in front of the UP cell, aims and shoots every POLLEN. Let go to stop. | `Controls.SHOOT_BUTTON` |
-| D-pad down (press) | 1 | "The other cell is up": flips which HIVE cell the robot thinks is UP. | `Controls.TOGGLE_HIVE_BUTTON` |
-| **Menu** (hold) | 1 | **Park assist:** the robot drives into its own LOADING ZONE and holds there. Let go to stop. | `Controls.PARK_BUTTON` |
-| D-pad right (press) | 1 | Switch field-centric / robot-centric (one buzz = field, two blips = robot). | `Controls.DRIVE_MODE_BUTTON` |
+| **D-pad down** (hold) | 1 | **Park assist:** the robot drives into its own LOADING ZONE and holds there. Let go to stop. | `Controls.PARK_BUTTON` |
+| **Menu** (press) | 1 | Switch field-centric / robot-centric (one buzz = field, two blips = robot). Kept away from D-pad up so an auto-score press cannot switch it. | `Controls.DRIVE_MODE_BUTTON` |
 | View (hold 0.5 s) | 1 | "The robot's front faces away from me now": sets the field heading only. Works only when no automatic feature is running. | `Controls.HEADING_RESET_BUTTON` |
 | LB (hold) | 1 | Slow drive. | `Controls.SLOW_MODE_BUTTON` |
 | RT, RB, Y, B, A, X | Either | Same as in "Manual TeleOp". RT always shoots at 1125 (there is no speed trim here). | as above |
 
 - **Y or B** (either gamepad) cancels auto-score.
-- To stop parking, let go of Menu. Do not press A or B while you hold Menu: that re-assigns the gamepad.
+- To stop parking, let go of D-pad down.
 - While the robot auto-scores, RT, RB, A and X do nothing and the intake is off (the robot may hold at most 4 POLLEN).
 - A hard push of the left stick (more than 0.6 for 0.15 s) cancels automatic driving. (`AutoAimSettings.AutoShoot.DRIVER_OVERRIDE_STICK`, `DRIVER_OVERRIDE_SEC`)
 - If Pedro failed to start (the screen says "LEGACY drive"): the sticks drive robot-centric only. No slow mode, no View, no auto-score, no park. RT, RB, Y, B, A and X still work.
-- Not used: LT, LS, RS, and D-pad left after PLAY.
+- Not used: LT, LS, RS, and D-pad left and right after PLAY. The HIVE cell is chosen by the camera only (there is no flip button).
 
 **Park assist, in more detail.**
 
-1. It needs the screen line `Position: KNOWN`. Before that it says "Park refused" (let the camera see HIVE tags, then hold Menu again).
+1. It needs the screen line `Position: KNOWN`. Before that it says "Park refused" (let the camera see HIVE tags, then hold D-pad down again).
 2. It picks the nearest safe spot at least 8 in inside your LOADING ZONE (`AutoAimSettings.Park.MIN_OVERLAP_IN`), clear of the walls, the HIVE and the FLOWERS.
 3. It drives there on the same safe road as auto-score, then holds the spot. The screen says "Parking: driving to the LOADING ZONE", then "Parked: release the button".
 4. It gives up with a plain message if there is no safe road, or the robot is stuck or too slow.

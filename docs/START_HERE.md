@@ -92,7 +92,7 @@ During matches no laptop may be on the robot's Wi-Fi (rule R704). Details: [`KIN
    Check that the flywheel stops when you let go of the right trigger.
 
 **Autonomous:** run the "Auto Route Picker" (steps 60 to 62). When AUTO ends, the Driver Station has already picked "Manual TeleOp": press INIT, then PLAY.
-The robot is probably not facing away from you now. Turn it to face away and hold View 0.5 s, or press D-pad right for robot-centric drive.
+The robot is probably not facing away from you now. Turn it to face away and hold View 0.5 s, or press Menu for robot-centric drive.
 
 ## How to read this guide
 
@@ -306,7 +306,7 @@ The Pinpoint and Foresight Tuners last ran on 2026-11-30; their results are in t
 
 - [ ] **30. Drive "Manual TeleOp".** TeleOp, group "0 Competition", "Manual TeleOp". INIT, then PLAY.
   Stand behind the robot with the robot facing **away from you**. Hold **View** for half a second (the gamepad blips twice). Drive with the sticks.
-  It starts in **field-centric** drive: stick up drives away from you, stick right drives to your right, however the robot is turned. **D-pad right** switches to robot-centric and back.
+  It starts in **field-centric** drive: stick up drives away from you, stick right drives to your right, however the robot is turned. **Menu** switches to robot-centric and back.
   **You should see:** left stick forward = away from you, left stick right = to your right, right stick right = turns clockwise.
   Turn the robot a quarter turn and push the left stick forward again: it must **still go away from you**.
   **The heading test** (once, before or after PLAY). The screen line "Heading / pitch / roll (deg)" must read, with the robot level:
@@ -314,7 +314,7 @@ The Pinpoint and Foresight Tuners last ran on 2026-11-30; their results are in t
   Do all four: a wrong setting can pass the first turn and fail the rest.
   Until you hold View, the screen shows `HEADING NOT ZEROED: face the robot away from you and hold View (Back) for 0.5 s`. It must be gone before you drive field-centric.
   If the screen says **IMU FAILED**, the hub's gyro did not start: the robot drives robot-centric only. Tell a mentor.
-  If **IMU LOST** shows while driving (long buzz), the gyro stopped answering for about 1 s: the robot drives robot-centric until it answers again (about 0.5 s of good reads). Then it goes back to field-centric by itself, unless the screen says `IMU came back: hold View (Back) to zero, then D-pad right` (the heading jumped): face the robot away from you, hold View, then press D-pad right. Tell a mentor.
+  If **IMU LOST** shows while driving (long buzz), the gyro stopped answering for about 1 s: the robot drives robot-centric until it answers again (about 0.5 s of good reads). Then it goes back to field-centric by itself, unless the screen says `IMU came back: hold View (Back) to zero, then Menu (Start)` (the heading jumped): face the robot away from you, hold View, then press D-pad right. Tell a mentor.
   **If not:**
   * The heading changes the wrong way, or changes when you tilt the robot: the hub mounting settings are wrong. Our hub stands on a short edge, the "Control Hub" text facing the robot's **left** and the motor ports on **top**:
     `HardwareNames.HUB_LOGO_FACING = LEFT` and `HardwareNames.HUB_USB_FACING = BACKWARD`. Change one at a time, install (step 2) and test again. Ask a mentor if none pass.
@@ -552,7 +552,7 @@ With the Kinetic laptop app, its **Shot table** card can record the rows and wri
   **You should see:** the robot stops and gives you control at once.
 
 - [ ] **57. Tip the HIVE and shoot again.** Tip the HIVE by hand or by shooting, then hold D-pad up again.
-  **You should see:** the robot drives to the other side and shoots at the other cell. Press D-pad down if it goes to the wrong side.
+  **You should see:** the robot drives to the other side and shoots at the other cell. If it goes to the wrong side, let go of D-pad up and check the camera steps.
   **If not:** see the row "wrong side" in the problem table.
 
 - [ ] **58. Repeat for BLUE.** Choose BLUE at INIT with D-pad right. Start in tile D6, front against the wall opposite the audience.
@@ -625,7 +625,7 @@ The "Auto Route Picker" runs an autonomous route. All routes, and how to choose 
 | The feeder runs the wrong way | Set `Shooter.FEEDER_INVERTED` to `true`. |
 | "BioBuzzRobot" creeps when you let go of the sticks | Raise `Driving.BIOBUZZROBOT_STICK_DEADBAND` a little. |
 | One shot, then a long pause | Lower `Shooter.AT_SPEED_RISE_SEC`, or raise `Shooter.AT_SPEED_BELOW_FRAC` a little. |
-| It goes to the wrong side after a tip | Press D-pad down. If it happens often, check the camera steps. Settings: `AutoAimSettings.Tags.HIVE_CONFIRM_FRAMES`, `HIVE_CONFIRM_SEC`, `HIVE_LOST_SEC`. |
+| It goes to the wrong side after a tip | Let go of D-pad up. Check the camera steps (the camera alone decides which cell is up). Settings: `AutoAimSettings.Tags.HIVE_CONFIRM_FRAMES`, `HIVE_CONFIRM_SEC`, `HIVE_LOST_SEC`. |
 | It switches sides in the middle of a volley when nothing tipped | Raise `AutoAimSettings.Tags.HIVE_LOST_SEC` (the tags were blocked for a moment). |
 | It swings wide near the wall or the HIVE | Lower `AutoAimSettings.AutoShoot.KEEPOUT_MARGIN_IN` or `WALL_CLEARANCE_IN`. Check the robot size numbers. |
 | The camera says DOWN for the UP cell | Step 41. If `tx` **and** `ty` are both backwards, set `Vision.CAMERA_RESULTS_ROLLED_180` the other way. (From about 24 in, DOWN is normal.) |
@@ -666,7 +666,7 @@ A copy of that configuration is `robot-config/Competition.xml`. These names are 
 5. It **drives** there around the walls, the HIVE frame and the FLOWERS (the POLLEN holders on the walls), checking the whole robot outline.
 6. It **aligns** and holds the spot, while the camera trims the aim.
 7. It **feeds** only while everything is true: position trusted, UP cell confirmed, tags in view, range in the table, robot still, shooter pointed at the cell, flywheel at speed.
-8. It counts shots by the dip in flywheel speed and stops at 4 (rule G407). If the tags vanish, the feeder pauses. When the camera reads the cell DOWN (or you press D-pad down), it plans for the other cell.
+8. It counts shots by the dip in flywheel speed and stops at 4 (rule G407). If the tags vanish, the feeder pauses. When the camera reads the cell DOWN, it plans for the other cell.
 9. Let go of D-pad up and you drive again at once. A button held through INIT cannot start a volley.
 10. Everything is written for RED. BLUE is the same numbers turned half a turn about the field center.
 

@@ -31,12 +31,12 @@ public class ControlsDocsTest {
         assertTrue("match day step 5", start.contains("gamepad 2 (optional): press **Menu and B** together. Never press Menu and A on the second pad"));
     }
 
-    /** Park is held on Menu (START), so A or B pressed with it is the Driver Station's re-assign combo. */
+    /** The drive-mode switch is on Menu (START), so A or B pressed with it is the Driver Station's re-assign combo. */
     @Test
-    public void theDocsWarnNotToPressAOrBWhileHoldingMenuToPark() throws IOException {
-        assertEquals("the warning below assumes park is on Menu", Button.START, Controls.PARK_BUTTON);
+    public void theDocsWarnNotToPressAOrBWithMenu() throws IOException {
+        assertEquals("the warning below assumes the drive-mode switch is on Menu", Button.START, Controls.DRIVE_MODE_BUTTON);
         String controls = flat(read("docs/CONTROLS.md"));
-        assertTrue(controls.contains("To stop parking, let go of Menu. Do not press A or B while you hold Menu: that re-assigns the gamepad."));
+        assertTrue(controls.contains("Press Menu alone. Menu with A or B re-assigns the gamepad."));
         assertFalse("B must not be told to cancel park", controls.contains("cancels auto-score and park assist"));
     }
 

@@ -127,7 +127,6 @@ public final class ControlLabels {
         s.driver("right_stick_x", "Turn (right = clockwise)", KineticControls.AXIS, null);
         s.driver(id(Controls.SHOOT_BUTTON), "Auto-score: drive, aim, shoot every POLLEN", KineticControls.HOLD,
                 "Let go to stop. " + jamButtons() + " cancels it.");
-        s.driver(id(Controls.TOGGLE_HIVE_BUTTON), "Flip which HIVE cell is UP", KineticControls.PRESS, null);
         s.driver(id(Controls.PARK_BUTTON), "Park assist: drive into own LOADING ZONE", KineticControls.HOLD,
                 "Needs Position: KNOWN. Let go to stop.");
         s.driver(id(Controls.DRIVE_MODE_BUTTON), "Switch field-centric / robot-centric", KineticControls.PRESS, null);

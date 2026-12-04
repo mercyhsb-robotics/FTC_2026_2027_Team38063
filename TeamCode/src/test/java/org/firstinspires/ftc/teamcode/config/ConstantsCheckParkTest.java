@@ -22,7 +22,7 @@ public class ConstantsCheckParkTest {
 
     public ConstantsCheckParkTest() {
         add(Controls.SHOOT_BUTTON, "Controls.SHOOT_BUTTON");
-        add(Controls.TOGGLE_HIVE_BUTTON, "Controls.TOGGLE_HIVE_BUTTON");
+        add(Controls.DRIVE_MODE_BUTTON, "Controls.DRIVE_MODE_BUTTON");
         add(Controls.HEADING_RESET_BUTTON, "Controls.HEADING_RESET_BUTTON");
         add(Controls.ALLIANCE_RED_BUTTON, "Controls.ALLIANCE_RED_BUTTON");
         add(Controls.ALLIANCE_BLUE_BUTTON, "Controls.ALLIANCE_BLUE_BUTTON");
@@ -99,7 +99,7 @@ public class ConstantsCheckParkTest {
             file = new File("TeamCode/" + rel);
         }
         String src = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
-        for (String name : new String[]{"SHOOT_BUTTON", "TOGGLE_HIVE_BUTTON", "HEADING_RESET_BUTTON", "ALLIANCE_RED_BUTTON", "ALLIANCE_BLUE_BUTTON",
+        for (String name : new String[]{"SHOOT_BUTTON", "DRIVE_MODE_BUTTON", "HEADING_RESET_BUTTON", "ALLIANCE_RED_BUTTON", "ALLIANCE_BLUE_BUTTON",
                 "UNJAM_INDEXER_BUTTON", "UNJAM_SHOOTER_BUTTON", "PARK_BUTTON"}) {
             assertTrue(name + " must be in the check", src.contains("Controls." + name));
         }
