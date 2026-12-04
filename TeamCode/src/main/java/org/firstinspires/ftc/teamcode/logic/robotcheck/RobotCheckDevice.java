@@ -12,7 +12,7 @@ public enum RobotCheckDevice {
     FRONT_RIGHT_MOTOR(HardwareNames.FRONT_RIGHT_MOTOR, Kind.MOTOR, "the front-right wheel motor", true),
     BACK_RIGHT_MOTOR(HardwareNames.BACK_RIGHT_MOTOR, Kind.MOTOR, "the back-right wheel motor", true),
     PINPOINT(HardwareNames.PINPOINT, Kind.ODOMETRY_COMPUTER, "the Pinpoint odometry computer (it tracks where the robot is)", true),
-    IMU(HardwareNames.IMU, Kind.IMU, "the Control Hub's built-in gyro (only the backup drive uses it)", false),
+    IMU(HardwareNames.IMU, Kind.IMU, "the Control Hub's built-in gyro (Manual TeleOp field-centric drive and the BioBuzzRobot gyro cross-check need it)", false),
     FLYWHEEL(HardwareNames.FLYWHEEL, Kind.MOTOR, "the flywheel motor at the back", true),
     FEEDER(HardwareNames.FEEDER, Kind.CONTINUOUS_SERVO, "the feeder servo at the back", true),
     INTAKE_MOTOR(HardwareNames.INTAKE_MOTOR, Kind.MOTOR, "the front intake roller motor", true),

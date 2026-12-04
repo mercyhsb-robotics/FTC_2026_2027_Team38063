@@ -1,6 +1,8 @@
 // ADVANCED (ask a mentor): route checker limits, start search, the route runner and route diagram style.
 package org.firstinspires.ftc.teamcode.config;
 
+import com.kinetic.KineticTunable;
+
 /**
  * Settings of the autonomous route tools: the route checker and start search (Checker), how the robot follows a route
  * (Run, the Auto Route Picker) and the PC route diagrams (Diagram). Robot-day auto timings are in BioBuzzConstants.Auto.
@@ -15,6 +17,7 @@ public final class AutoPlanning {
         }
 
         /** TUNE: spare POLLEN planned beyond the minimum for a cell that holds NECTAR (first tip 3 + 1 = 4); an empty cell gets none (8). */
+        @KineticTunable(min = 0)
         public static int TIP_PLANNING_MARGIN_POLLEN = 1;
         /** TUNE: least slack of a route that waits for the partner's tip (s); WARN below it. */
         public static double PARTNER_TIP_MIN_SLACK_SEC = 3.0;
@@ -31,7 +34,11 @@ public final class AutoPlanning {
         public static final int SWEEP_MAX_CUTS = 40;
         /** TUNE (G409, G417): clearance on every side of the HIVE frame footprint (in). */
         public static double HIVE_KEEPOUT_MARGIN_IN = 3.0;
-        /** TUNE: HIVE parts below this height are obstacles (in); robot height + 1, below HIVE_LOWEST_CELL_POINT_IN. */
+        /**
+         * TUNE: HIVE parts below this height are obstacles (in); robot height + 1, below HIVE_LOWEST_CELL_POINT_IN.
+         * Kinetic min 0.01: the INIT check wants at least the robot and camera height, and the camera height is at least 0.01.
+         */
+        @KineticTunable(units = "in", min = 0.01, max = FieldGeometry.HIVE_LOWEST_CELL_POINT_IN - 0.01)
         public static double HIVE_SOLID_HEIGHT_IN = 16.0;
         /** TUNE (G409, G417): clearance beside the HIVE foot bars and legs (in). */
         public static double HIVE_LANE_MARGIN_IN = 3.0;
@@ -42,17 +49,24 @@ public final class AutoPlanning {
         /** TUNE (G304.C): a start this close to a wall counts as touching it (in). */
         public static double START_WALL_CONTACT_TOLERANCE_IN = 0.75;
         /** TUNE: start search step along each own wall (in). */
+        @KineticTunable(units = "in", min = 0.01)
         public static double START_SEARCH_STEP_IN = 0.25;
         /** TUNE: start search heading step (deg); must divide 90. */
+        @KineticTunable(units = "deg", min = 0.01, max = 90)
         public static double START_SEARCH_HEADING_STEP_DEG = 5.0;
         /** TUNE: a route must still work with the robot placed this far off by hand (in, deg). */
+        @KineticTunable(units = "in", min = 0)
         public static double START_PLACEMENT_MARGIN_IN = 1.0;
+        @KineticTunable(units = "deg", min = 0)
         public static double START_PLACEMENT_MARGIN_DEG = 3.0;
         /** TUNE: most full route checks the start search makes before it gives up. */
+        @KineticTunable(min = 1)
         public static int START_SEARCH_MAX_VALIDATIONS = 3000;
         /** TUNE: route times closer than this are a tie; then the easier start wins (s). */
+        @KineticTunable(units = "s", min = 0)
         public static double START_SEARCH_TIE_SEC = 0.001;
         /** TUNE: a heading this close to 0, 90, 180 or -90 is called straight (deg). */
+        @KineticTunable(units = "deg", min = 0, max = 44.99)
         public static double PLACEMENT_ALIGNED_TOLERANCE_DEG = 1.0;
         /** TUNE: wall overlap forgiven for rounding (in); never clip a wall. */
         public static double FIELD_BOUNDS_TOLERANCE_IN = 0.1;
@@ -61,6 +75,7 @@ public final class AutoPlanning {
         /** TUNE (QA21): the robot must end AUTO this far off every wall to keep LEAVE (in). */
         public static double LEAVE_WALL_MARGIN_IN = 1.5;
         /** TUNE (manual Fig 10-7): a PARK overlapping the zone by less than this is a WARN (in). */
+        @KineticTunable(units = "in", min = 0.01)
         public static double PARK_MIN_OVERLAP_IN = 3.0;
         /** TUNE: an INTAKE/SHOOT/PARK pose this far from the robot is a WARN: add a DRIVE (in). */
         public static double IMPLICIT_MOVE_WARN_IN = 3.0;
@@ -79,41 +94,66 @@ public final class AutoPlanning {
         }
 
         /** TUNE: route findings and ADD names the INIT screen lists; the rest are only counted. */
+        @KineticTunable(min = 1)
         public static int MENU_MAX_ISSUE_LINES = 6;
+        @KineticTunable(min = 1)
         public static int MENU_MAX_PLACEHOLDER_NAMES = 5;
 
         /** TUNE: an auto move has arrived within this distance (in) and below this speed (in/s). */
+        @KineticTunable(units = "in", min = 0.01)
         public static double ARRIVE_POS_TOL_IN = 1.5;
+        @KineticTunable(units = "in/s", min = 0.01)
         public static double ARRIVE_SPEED_IN_S = 6.0;
         /** TUNE: a turn on the spot is done within this heading error (deg). */
+        @KineticTunable(units = "deg", min = 0.01)
         public static double TURN_DONE_DEG = 4.0;
         /** TUNE: also arrived within this distance (in) after standing still ARRIVE_LOOSE_STILL_SEC (s). */
+        @KineticTunable(units = "in", min = 0.01)
         public static double ARRIVE_LOOSE_IN = 4.0;
+        @KineticTunable(units = "s", min = 0.01)
         public static double ARRIVE_LOOSE_STILL_SEC = 0.6;
         /** TUNE: a turn in place before a DRIVE leg smaller than this is skipped (deg). */
+        @KineticTunable(units = "deg", min = 0.01)
         public static double PRE_TURN_MIN_DEG = 5.0;
         /** TUNE: a turn on the spot gives up after this (s) and the route goes on. */
+        @KineticTunable(units = "s", min = 0.01)
         public static double TURN_TIMEOUT_SEC = 2.5;
         /**
          * TUNE: a move gives up after length / this speed (in/s) + AutoShoot.APPROACH_TIMEOUT_EXTRA_SEC.
          * Starts as AutoShoot.APPROACH_TIMEOUT_SPEED_IN_S; a Kinetic change of that one does not reach this one.
          */
+        @KineticTunable(units = "in/s", min = 0.01)
         public static double MOVE_TIMEOUT_SPEED_IN_S = AutoAimSettings.AutoShoot.APPROACH_TIMEOUT_SPEED_IN_S;
         /** TUNE: start the FLOWER approach, then the wiggle, within this distance of their poses (in). */
+        @KineticTunable(units = "in", min = 0.01)
         public static double FLOWER_LINEUP_TOL_IN = 1.0;
+        @KineticTunable(units = "in", min = 0.01)
         public static double FLOWER_START_TOL_IN = 1.0;
         /** TUNE: one SHOOT step (drive, wait, aim, volley) gives up after this (s). */
+        @KineticTunable(units = "s", min = 0.01)
         public static double SHOOT_STEP_TIMEOUT_SEC = 12.0;
 
         // ---- odometry and camera checks (a dead Pinpoint once made the robot run away) ----
+        /** Fixed safety caps (not tunable): a bigger start pose tolerance would accept a wrong pose (in, deg). */
+        public static final double START_POSE_TOL_IN_MAX = 6.0;
+        public static final double START_POSE_TOL_DEG_MAX = 15.0;
         /** TUNE: after START the odometry must show the start pose within this (in, deg), or the robot stops. */
+        @KineticTunable(units = "in", min = 0.01, max = START_POSE_TOL_IN_MAX)
         public static double START_POSE_TOL_IN = 3.0;
+        @KineticTunable(units = "deg", min = 0.01, max = START_POSE_TOL_DEG_MAX)
         public static double START_POSE_TOL_DEG = 5.0;
         /** TUNE: how long the robot holds still for the odometry to show the start pose before it stops (s). */
+        @KineticTunable(units = "s", min = 0.01)
         public static double START_POSE_CONFIRM_SEC = 0.5;
+        /** Fixed safety cap (not tunable): more bad loops would let a dead Pinpoint drive the robot longer (10 loops is about 0.2 s). */
+        public static final int ODOMETRY_FAULT_LOOPS_MAX = 10;
         /** TUNE: after this many loops in a row without a READY Pinpoint the route stops for good, zero drive power (one bad read is normal). */
+        @KineticTunable(min = 1, max = ODOMETRY_FAULT_LOOPS_MAX)
         public static int ODOMETRY_FAULT_LOOPS = 5;
+        /** Fixed safety cap (not tunable): a longer grace would accept a camera or Pinpoint that failed long before PLAY (s). */
+        public static final double PLAY_GRACE_SEC_MAX = 2.0;
         /** TUNE: at PLAY a camera or Pinpoint that was OK this recently still counts as OK (s); one bad read must not refuse the route. */
+        @KineticTunable(units = "s", min = 0, max = PLAY_GRACE_SEC_MAX)
         public static double PLAY_GRACE_SEC = 1.0;
     }
 
@@ -158,7 +198,9 @@ public final class AutoPlanning {
         /** TUNE: gap between the field labels and the legend (px). */
         public static double RENDER_LEGEND_GAP_PX = 56.0;
         /** TUNE: thickness (in) and tint (0-1) of the legal-start strips along the walls. */
+        @KineticTunable(units = "in", min = 0.01, max = 17.99)
         public static double RENDER_START_BAND_THICKNESS_IN = 2.5;
+        @KineticTunable(min = 0.01, max = 1)
         public static double RENDER_START_BAND_OPACITY = 0.35;
         /** TUNE: the gallery (docs/autos) shows the legal-start strips. Then run tools/render-autos.sh. */
         public static boolean RENDER_GALLERY_SHOWS_START_BANDS = true;

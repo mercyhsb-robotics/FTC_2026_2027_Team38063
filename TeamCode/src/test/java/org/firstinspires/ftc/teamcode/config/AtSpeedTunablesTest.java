@@ -33,24 +33,33 @@ public class AtSpeedTunablesTest {
         return a;
     }
 
-    /** Situation: the 3 fields. Expected: locked while RUNNING; fractions 0 to AT_SPEED_FRAC_MAX; floor in ticks/s, at least 0. */
+    /** Situation: the 3 fields. Expected: locked while RUNNING; fractions 0.01 (above 0) to AT_SPEED_FRAC_MAX; floor in ticks/s, at least 0. */
     @Test
     public void lockedWhileRunningWithConstantsCheckLimits() throws Exception {
         for (String name : new String[]{"AT_SPEED_BELOW_FRAC", "AT_SPEED_ABOVE_FRAC", "AT_SPEED_FLOOR_TPS"}) {
             assertFalse(name + " needs whileRunning = false", tunable(name).whileRunning());
-            assertEquals(name, 0.0, tunable(name).min(), 0.0);
         }
+        assertEquals(0.01, tunable("AT_SPEED_BELOW_FRAC").min(), 0.0);
+        assertEquals(0.01, tunable("AT_SPEED_ABOVE_FRAC").min(), 0.0);
+        assertEquals(0.0, tunable("AT_SPEED_FLOOR_TPS").min(), 0.0);
         assertEquals(BioBuzzConstants.Shooter.AT_SPEED_FRAC_MAX, tunable("AT_SPEED_BELOW_FRAC").max(), 0.0);
         assertEquals(BioBuzzConstants.Shooter.AT_SPEED_FRAC_MAX, tunable("AT_SPEED_ABOVE_FRAC").max(), 0.0);
         assertEquals("ticks/s", tunable("AT_SPEED_FLOOR_TPS").units());
     }
 
-    /** Situation: both fractions at Kinetic's max, then just above it. Expected: ConstantsCheck accepts the max, refuses above. */
+    /**
+     * Situation: both fractions at Kinetic's max, then just above it; Kinetic's min, then 0.
+     * Expected: ConstantsCheck accepts Kinetic's max and min, refuses above the max and 0.
+     */
     @Test
     public void kineticsMaxPassesConstantsCheck() {
         BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC = BioBuzzConstants.Shooter.AT_SPEED_FRAC_MAX;
         BioBuzzConstants.Shooter.AT_SPEED_ABOVE_FRAC = BioBuzzConstants.Shooter.AT_SPEED_FRAC_MAX;
         assertFalse(ConstantsCheck.run().errors.toString(), hasAtSpeedError(ConstantsCheck.run()));
+        BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC = 0.01;
+        BioBuzzConstants.Shooter.AT_SPEED_ABOVE_FRAC = 0.01;
+        assertFalse(ConstantsCheck.run().errors.toString(), hasAtSpeedError(ConstantsCheck.run()));
+        BioBuzzConstants.Shooter.AT_SPEED_ABOVE_FRAC = BioBuzzConstants.Shooter.AT_SPEED_FRAC_MAX;
         BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC = BioBuzzConstants.Shooter.AT_SPEED_FRAC_MAX + 0.01;
         assertTrue(hasAtSpeedError(ConstantsCheck.run()));
         BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC = 0.0;

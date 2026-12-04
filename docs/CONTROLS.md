@@ -46,7 +46,7 @@ Gamepad 2 is optional. It can do everything in the "Either" rows, so one person 
 |---|---|---|---|
 | Left stick | 1 | Drive. **Field-centric**: stick up always drives away from you, however the robot is turned. If the gyro failed (the screen says IMU FAILED or IMU LOST, with a long buzz), it is robot-centric only. When IMU LOST ends, field-centric comes back by itself if the heading did not jump; if it jumped, hold View, then press D-pad right. | `Driving.FIELD_CENTRIC_START` |
 | Right stick, left / right | 1 | Turn (right = clockwise). | |
-| **RT** (hold) | Either | **SHOOT.** The flywheel spins up. The feeder pushes POLLEN in once the flywheel is fast enough (950 ticks/s at the normal 1300). Let go: the flywheel brakes to a stop. | `Shooter.MANUAL_TARGET_TPS`, `Shooter.MANUAL_MIN_TPS` |
+| **RT** (hold) | Either | **SHOOT.** The flywheel spins up. The feeder pushes POLLEN in once the flywheel is fast enough (950 ticks/s at the normal 1300). Let go: the flywheel brakes to a stop. If the INIT screen warns about `Shooter.MANUAL_MIN_TPS`, the TeleOp still runs but the feeder never pushes: set it below `Shooter.MANUAL_TARGET_TPS`. | `Shooter.MANUAL_TARGET_TPS`, `Shooter.MANUAL_MIN_TPS` |
 | **RB** (hold) | Either | **INTAKE.** The front roller and both corner servos pull POLLEN in. | `Controls.INTAKE_BUTTON` |
 | LB (hold) | Either | Slow drive (0.35 of full speed), for careful aiming. | `Controls.SLOW_MODE_BUTTON`, `Driving.SLOW_MODE_SCALE` |
 | D-pad up / down (press) | Either | Shoot speed 25 ticks/s faster / slower (800 to 1600). | `Controls.SPEED_UP_BUTTON`, `SPEED_DOWN_BUTTON`, `Shooter.MANUAL_SPEED_*` |

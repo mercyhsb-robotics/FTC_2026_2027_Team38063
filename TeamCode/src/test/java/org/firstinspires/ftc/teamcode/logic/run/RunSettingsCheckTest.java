@@ -63,14 +63,26 @@ public class RunSettingsCheckTest {
     }
 
     @Test
-    public void aServoPowerAboveOneOrAtZeroAndANonPositiveFlowerToleranceAreErrors() {
+    public void aServoPowerAboveOneAndANonPositiveFlowerToleranceAreErrors() {
         ConstantsCheck.Report ok = new ConstantsCheck.Report();
         RunSettingsCheck.checkIntake(ok, -1.0, 1.0, 1.0, 1.0);
-        assertTrue(ok.errors.isEmpty());
-        for (double[] bad : new double[][] {{-2.0, 1.0, 1.0, 1.0}, {-1.0, 0.0, 1.0, 1.0}, {-1.0, 1.0, 0.0, 1.0}, {-1.0, 1.0, 1.0, -1.0}}) {
+        assertTrue(ok.errors.isEmpty() && ok.warnings.isEmpty());
+        for (double[] bad : new double[][] {{-2.0, 1.0, 1.0, 1.0}, {-1.0, 1.01, 1.0, 1.0}, {-1.0, 1.0, 0.0, 1.0}, {-1.0, 1.0, 1.0, -1.0}}) {
             ConstantsCheck.Report r = new ConstantsCheck.Report();
             RunSettingsCheck.checkIntake(r, bad[0], bad[1], bad[2], bad[3]);
             assertEquals(r.errors.toString(), 1, r.errors.size());
+        }
+    }
+
+    /** Situation: one corner servo power is 0 (inside Kinetic's -1..1 range). Expected: a warning only; the auto is not refused. */
+    @Test
+    public void aServoPowerOfZeroIsOnlyAWarning() {
+        for (double[] zero : new double[][] {{0.0, 1.0}, {-1.0, 0.0}}) {
+            ConstantsCheck.Report r = new ConstantsCheck.Report();
+            RunSettingsCheck.checkIntake(r, zero[0], zero[1], 1.0, 1.0);
+            assertTrue(r.errors.toString(), r.errors.isEmpty());
+            assertEquals(r.warnings.toString(), 1, r.warnings.size());
+            assertTrue(r.warnings.get(0), r.warnings.get(0).contains("is 0"));
         }
     }
 
@@ -93,9 +105,13 @@ public class RunSettingsCheckTest {
         ConstantsCheck.Report ok = new ConstantsCheck.Report();
         RunSettingsCheck.checkOdometry(ok, 3.0, 5.0, 0.5, 5, 1.0);
         assertTrue(ok.errors.toString(), ok.errors.isEmpty());
+        RunSettingsCheck.checkOdometry(ok, 6.0, 15.0, 0.5, 10, 1.0);
+        assertTrue("the caps themselves pass: " + ok.errors, ok.errors.isEmpty());
         ConstantsCheck.Report shipped = RunSettingsCheck.run();
         assertTrue(shipped.errors.toString(), shipped.errors.isEmpty());
-        double[][] bad = {{0.0, 5.0, 0.5, 5, 1.0}, {3.0, 0.0, 0.5, 5, 1.0}, {3.0, 5.0, 0.0, 5, 1.0}, {3.0, 5.0, 0.5, 0, 1.0}, {3.0, 5.0, 0.5, 5, -1.0}};
+        double[][] bad = {{0.0, 5.0, 0.5, 5, 1.0}, {3.0, 0.0, 0.5, 5, 1.0}, {3.0, 5.0, 0.0, 5, 1.0}, {3.0, 5.0, 0.5, 0, 1.0}, {3.0, 5.0, 0.5, 5, -1.0},
+                // above the fixed caps: 6 in, 15 deg, 10 loops
+                {6.01, 5.0, 0.5, 5, 1.0}, {3.0, 15.01, 0.5, 5, 1.0}, {3.0, 5.0, 0.5, 11, 1.0}};
         for (double[] b : bad) {
             ConstantsCheck.Report r = new ConstantsCheck.Report();
             RunSettingsCheck.checkOdometry(r, b[0], b[1], b[2], (int) b[3], b[4]);

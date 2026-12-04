@@ -82,6 +82,7 @@ public class MecanumDrive {
 
         for (DcMotor motor : new DcMotor[]{frontLeftMotor, backLeftMotor, frontRightMotor, backRightMotor}) {
             // RUN_USING_ENCODER: the controller regulates the wheel's speed (power is a fraction of top speed).
+            // A loose encoder cable makes that wheel run away: Robot Check step 3 tests every wheel encoder.
             motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
             // BRAKE: at zero power the motor resists turning, so the robot stops quickly instead of coasting.
             motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);

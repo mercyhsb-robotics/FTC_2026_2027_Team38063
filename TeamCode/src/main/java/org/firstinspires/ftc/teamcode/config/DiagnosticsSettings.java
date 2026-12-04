@@ -38,6 +38,12 @@ public final class DiagnosticsSettings {
         @KineticTunable(min = 0, max = 1)
         public static double DRIVE_TEST_POWER = 0.25;
         public static double DRIVE_TEST_SEC = 0.6;
+        /**
+         * TUNE: a wheel or intake roller encoder slower than this (ticks/s) while its motor has power = its encoder cable is not
+         * reporting (that motor runs away in Manual TeleOp). Read only after ENCODER_CHECK_AFTER_SEC (s) of power, so it can start.
+         */
+        public static double ENCODER_SILENT_TPS = 20.0;
+        public static double ENCODER_CHECK_AFTER_SEC = 0.3;
 
         // ---- step 4: Pinpoint odometry ----
         /** FIXED: push the robot forward one ruler length (in), within PINPOINT_PUSH_TOLERANCE_IN (in). */

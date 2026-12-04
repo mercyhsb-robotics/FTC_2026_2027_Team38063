@@ -12,6 +12,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
@@ -308,6 +309,10 @@ public class RobotCheckOpMode extends OpMode {
         in.batteryVolts = readBatteryVolts();
         readPose();
         in.flywheelTps = launcher != null ? launcher.velocity() : 0.0;
+        for (int i = 0; i < wheels.length; i++) {
+            in.wheelTps[i] = encoderTps(wheels[i]);
+        }
+        in.intakeMotorTps = encoderTps(intakeMotor);
 
         if (vision != null) {
             in.visionConnected = vision.connected();
@@ -317,6 +322,15 @@ public class RobotCheckOpMode extends OpMode {
             in.visionConnected = false;
             in.frame = null;
             in.visionFrames = 0;
+        }
+    }
+
+    /** A motor's encoder speed (ticks/s); NaN if it is missing or cannot be read. */
+    private static double encoderTps(DcMotor motor) {
+        try {
+            return motor instanceof DcMotorEx ? ((DcMotorEx) motor).getVelocity() : Double.NaN;
+        } catch (RuntimeException e) {
+            return Double.NaN;
         }
     }
 

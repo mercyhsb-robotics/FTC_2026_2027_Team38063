@@ -423,18 +423,23 @@ public class RobotCheckTest {
 
     /**
      * Situation: IMU missing, Limelight missing, two required devices missing.
-     * Expected: WARN, WARN, FAIL (the IMU and camera are optional).
+     * Expected: WARN, WARN, FAIL (the IMU and camera are optional). The IMU WARN says Manual TeleOp loses field-centric drive.
      */
     @Test
     public void missingOptionalDevicesWarnAndMissingRequiredOnesFail() {
         RobotCheckJudge j = new RobotCheckJudge(RobotCheckConfig.fromConstants());
-        assertEquals(Verdict.WARN, j.names(12, Arrays.asList(RobotCheckDevice.IMU)).verdict);
+        RobotCheckJudge.Judgement noImu = j.names(12, Arrays.asList(RobotCheckDevice.IMU));
+        assertEquals(Verdict.WARN, noImu.verdict);
+        assertContains("detail", noImu.detail, "Manual TeleOp field-centric drive");
+        assertContains("advice", noImu.advice, "Manual TeleOp drives robot-centric only");
+        assertContains("advice", noImu.advice, "1.6");
         assertEquals(Verdict.WARN, j.names(12, Arrays.asList(RobotCheckDevice.LIMELIGHT)).verdict);
         RobotCheckJudge.Judgement two = j.names(12, Arrays.asList(RobotCheckDevice.FLYWHEEL, RobotCheckDevice.LIMELIGHT));
         assertEquals(Verdict.FAIL, two.verdict);
         assertContains("detail", two.detail, "'flywheel'");
         assertContains("detail", two.detail, "'limelight'");
         assertContains("advice", two.advice, "'flywheel', 'limelight'");
+        assertFalse("only a missing imu adds the robot-centric note", two.advice.contains("robot-centric"));
     }
 
     // ========================================================================================= 3. wheels
@@ -498,7 +503,7 @@ public class RobotCheckTest {
 
     /**
      * Situation: a wheel is answered no (Pedro, backup drive, then two wheels).
-     * Expected: FAIL; the advice names the file and direction setting to flip.
+     * Expected: FAIL; the advice names the file and direction setting to flip (Pedro advice also names Manual TeleOp's copy).
      */
     @Test
     public void aWheelAnsweredNoTellsWhichDirectionToFlipAndWhere() {
@@ -516,6 +521,9 @@ public class RobotCheckTest {
         assertContains("advice", advice, "c.frontLeftDirection");
         assertContains("advice", advice, "FORWARD becomes REVERSE");
         assertContains("advice", advice, "DIFFERENT wheel");
+        // Manual TeleOp has its own copy of the directions: the advice must name it too.
+        assertContains("advice", advice, "configureMotors()");
+        assertContains("advice", advice, "frontLeftMotor.setDirection");
 
         Run legacy = new Run();
         legacy.in.driveKind = DriveKind.LEGACY;
@@ -527,6 +535,7 @@ public class RobotCheckTest {
         String legacyAdvice = legacy.check.advice(StepId.DRIVE_WHEELS);
         assertContains("advice", legacyAdvice, "subsystems/MecanumDrive.java");
         assertContains("advice", legacyAdvice, "backRightMotor.setDirection");
+        assertContains("advice", legacyAdvice, "configureMotors()");
 
         Run two = new Run();
         two.toStep(StepId.DRIVE_WHEELS);
@@ -1640,6 +1649,110 @@ public class RobotCheckTest {
         assertFalse(r.last.commands.anyOn());
     }
 
+    // =========================================================================== wheel and roller encoders
+
+    /**
+     * Situation: encoder peaks around ENCODER_SILENT_TPS (ticks/s), and NaN (not read).
+     * Expected: silent only below the limit; NaN is never silent (nothing to judge).
+     */
+    @Test
+    public void anEncoderIsSilentOnlyBelowTheLimit() {
+        RobotCheckConfig c = RobotCheckConfig.fromConstants();
+        RobotCheckJudge j = new RobotCheckJudge(c);
+        assertTrue(j.encoderSilent(0.0));
+        assertTrue(j.encoderSilent(c.encoderSilentTps - 0.1));
+        assertFalse(j.encoderSilent(c.encoderSilentTps));
+        assertFalse(j.encoderSilent(500.0));
+        assertFalse(j.encoderSilent(Double.NaN));
+    }
+
+    /**
+     * Situation: a PASS and a FAIL, each with one silent encoder; then a PASS with none.
+     * Expected: FAIL naming the motor, "will run away in Manual TeleOp", other advice kept; no silent encoder = unchanged.
+     */
+    @Test
+    public void aSilentEncoderTurnsTheStepIntoAFail() {
+        RobotCheckJudge j = new RobotCheckJudge(RobotCheckConfig.fromConstants());
+        String name = RobotCheckDevice.FRONT_RIGHT_MOTOR.configName;
+        RobotCheckJudge.Judgement pass = j.wheels(new boolean[]{true, true, true, true}, DriveKind.PEDRO);
+        RobotCheckJudge.Judgement out = j.withSilentEncoders(pass, Arrays.asList(RobotCheckDevice.FRONT_RIGHT_MOTOR));
+        assertEquals(Verdict.FAIL, out.verdict);
+        assertContains("advice", out.advice, "Encoder cable of '" + name + "' not reporting; it will run away in Manual TeleOp");
+        assertContains("detail", out.detail, "'" + name + "'");
+        assertNotEquals(pass.detail, out.detail);
+
+        RobotCheckJudge.Judgement bad = j.wheels(new boolean[]{false, true, true, true}, DriveKind.PEDRO);
+        RobotCheckJudge.Judgement both = j.withSilentEncoders(bad, Arrays.asList(RobotCheckDevice.FRONT_RIGHT_MOTOR));
+        assertEquals(Verdict.FAIL, both.verdict);
+        assertContains("advice", both.advice, "not reporting");
+        assertContains("advice", both.advice, "c.frontLeftDirection");
+        assertContains("detail", both.detail, "front-left");
+
+        assertTrue(pass == j.withSilentEncoders(pass, new ArrayList<RobotCheckDevice>()));
+    }
+
+    /**
+     * Situation: the wheel test with each encoder reading 500 ticks/s, except the front-right one at 0 (a loose cable).
+     * Expected: FAIL naming the front-right motor's encoder; with all four reading, PASS.
+     */
+    @Test
+    public void theWheelTestFailsAWheelWhoseEncoderStaysAtZero() {
+        Run r = new Run();
+        Arrays.fill(r.in.wheelTps, 500.0);
+        r.in.wheelTps[2] = 0.0;
+        r.toStep(StepId.DRIVE_WHEELS);
+        passWheels(r);
+        assertEquals(Verdict.FAIL, r.verdict(StepId.DRIVE_WHEELS));
+        assertContains("advice", r.check.advice(StepId.DRIVE_WHEELS),
+                "Encoder cable of '" + RobotCheckDevice.FRONT_RIGHT_MOTOR.configName + "' not reporting");
+        assertFalse(r.check.advice(StepId.DRIVE_WHEELS).contains(RobotCheckDevice.FRONT_LEFT_MOTOR.configName + "'"));
+
+        Run good = new Run();
+        Arrays.fill(good.in.wheelTps, -500.0);
+        good.toStep(StepId.DRIVE_WHEELS);
+        passWheels(good);
+        assertEquals(Verdict.PASS, good.verdict(StepId.DRIVE_WHEELS));
+    }
+
+    /**
+     * Situation: a wheel with a silent encoder answered no (it did not turn forward), or stopped before ENCODER_CHECK_AFTER_SEC.
+     * Expected: no encoder advice for it (a motor that did not run gives no encoder speed anyway).
+     */
+    @Test
+    public void aWheelThatDidNotRunIsNotJudgedOnItsEncoder() {
+        Run r = new Run();
+        Arrays.fill(r.in.wheelTps, 0.0);
+        r.toStep(StepId.DRIVE_WHEELS);
+        trial(r, r.cfg.driveSec, false);
+        for (int i = 0; i < 3; i++) {
+            // Stopped at once with the no button: the encoder was never read.
+            r.yes();
+            r.press(r.cfg.no);
+            r.yes();
+        }
+        assertEquals(Verdict.FAIL, r.verdict(StepId.DRIVE_WHEELS));
+        assertFalse(r.check.advice(StepId.DRIVE_WHEELS), r.check.advice(StepId.DRIVE_WHEELS).contains("not reporting"));
+    }
+
+    /** Situation: the intake roller turns but its encoder reads 0; the servos have no encoder. Expected: FAIL naming the roller. */
+    @Test
+    public void theIntakeTestFailsARollerWhoseEncoderStaysAtZero() {
+        Run r = new Run();
+        r.in.intakeMotorTps = 0.0;
+        r.toStep(StepId.INTAKE);
+        passIntake(r);
+        assertEquals(Verdict.FAIL, r.verdict(StepId.INTAKE));
+        String advice = r.check.advice(StepId.INTAKE);
+        assertContains("advice", advice, "Encoder cable of '" + RobotCheckDevice.INTAKE_MOTOR.configName + "' not reporting");
+        assertContains("advice", advice, "run away in Manual TeleOp");
+
+        Run good = new Run();
+        good.in.intakeMotorTps = 300.0;
+        good.toStep(StepId.INTAKE);
+        passIntake(good);
+        assertEquals(Verdict.PASS, good.verdict(StepId.INTAKE));
+    }
+
     // ================================================================================ the constants
 
     /** Situation: the real RobotCheck constants are checked. Expected: no problems (the OpMode refuses to start on one). */
@@ -1725,6 +1838,14 @@ public class RobotCheckTest {
         c = RobotCheckConfig.fromConstants();
         c.limelightMinNewFrames = 0;
         assertContains("problems", c.problems().toString(), "LIMELIGHT_MIN_NEW_FRAMES");
+
+        c = RobotCheckConfig.fromConstants();
+        c.encoderSilentTps = 0.0;
+        assertContains("problems", c.problems().toString(), "ENCODER_SILENT_TPS");
+
+        c = RobotCheckConfig.fromConstants();
+        c.encoderCheckAfterSec = c.driveSec;
+        assertContains("problems", c.problems().toString(), "ENCODER_CHECK_AFTER_SEC");
     }
 
     /** Situation: the real constants are read. Expected: A = yes, B = no, Y = skip; HIVE tags are 30 to 45. */

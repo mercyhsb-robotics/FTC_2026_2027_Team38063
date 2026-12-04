@@ -47,7 +47,7 @@ public final class RobotCheckText {
         }
     }
 
-    /** The variable for the direction of wheel {@code index} in the backup drive ({@code MecanumDrive.init()}). */
+    /** The variable for the direction of wheel {@code index} in the backup drive and Manual TeleOp ({@code MecanumDrive.configureMotors()}). */
     public static String wheelLegacySetting(int index) {
         switch (index) {
             case 0:

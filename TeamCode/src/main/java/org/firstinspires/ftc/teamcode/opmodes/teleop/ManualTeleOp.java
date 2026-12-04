@@ -6,6 +6,8 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
 
+import java.util.List;
+
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.Button;
 import org.firstinspires.ftc.teamcode.config.ConstantsCheck;
@@ -31,9 +33,11 @@ public class ManualTeleOp extends OpMode {
     private ManualMechanisms mechanisms;
     // Whole constants check, shown on the screen at INIT only.
     private ConstantsCheck.Report fullReport;
+    // Warnings of the Manual TeleOp check (for example the RT feed gate): this OpMode still runs, shown at INIT.
+    private List<String> manualWarnings;
 
     // Flywheel shooting speed (ticks/s); Controls.SPEED_UP/DOWN/RESET_BUTTON change it.
-    private double shootTps = BioBuzzConstants.Shooter.MANUAL_TARGET_TPS;
+    private double shootTps = normalShootTps();
     // True = field-centric drive, false = robot-centric.
     private boolean fieldCentric = BioBuzzConstants.Driving.FIELD_CENTRIC_START;
     // Gyro heading (rad), read once per loop.
@@ -71,8 +75,12 @@ public class ManualTeleOp extends OpMode {
         if (!manual.ok()) {
             throw new IllegalStateException("The manual-control settings (BioBuzzConstants, Controls) have errors: " + manual.errors);
         }
+        manualWarnings = manual.warnings;
         // The other constants are checked for the screen only.
         fullReport = ConstantsCheck.run();
+        // run() repeats the Manual checks (as warnings, BioBuzzRobot stops on them); they show once, as Manual warnings.
+        fullReport.errors.removeAll(manualWarnings);
+        fullReport.warnings.removeAll(manualWarnings);
         // Bulk caching: the hub sends all readings in one batch.
         for (LynxModule hub : hardwareMap.getAll(LynxModule.class)) {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
@@ -95,6 +103,8 @@ public class ManualTeleOp extends OpMode {
         // Laptop dashboard status line: sent once here, never built every loop.
         if (!imuOk) {
             DashboardHooks.status("warn", "No IMU: robot-centric only");
+        } else if (!manualWarnings.isEmpty()) {
+            DashboardHooks.status("warn", manualWarnings.size() + " Manual TeleOp warnings: see DS");
         } else if (!fullReport.errors.isEmpty()) {
             DashboardHooks.status("error", fullReport.errors.size() + " constant errors: see DS");
         } else if (!fullReport.warnings.isEmpty()) {
@@ -111,6 +121,9 @@ public class ManualTeleOp extends OpMode {
         telemetry.addLine("Manual TeleOp ready. Press PLAY.");
         if (kineticLinkOn()) {
             telemetry.addLine(DiagnosticsSettings.KINETIC_LINK_ON_LINE);
+        }
+        if (!manualWarnings.isEmpty()) {
+            telemetry.addData("Manual TeleOp WARNINGS (it still runs)", manualWarnings);
         }
         if (!fullReport.warnings.isEmpty()) {
             telemetry.addData("Constants WARNINGS", fullReport.warnings);
@@ -176,7 +189,7 @@ public class ManualTeleOp extends OpMode {
             shootTps = trimmedShootTps(-1);
         }
         if (normal) {
-            shootTps = BioBuzzConstants.Shooter.MANUAL_TARGET_TPS;
+            shootTps = normalShootTps();
         }
 
         // Shooter and intake (rules in ManualMechanisms).
@@ -311,6 +324,12 @@ public class ManualTeleOp extends OpMode {
     /** True on a new press of {@code b} on either gamepad. Both edge trackers update every call (plain |, not ||). */
     private boolean pressedOnEither(ButtonPress on1, ButtonPress on2, Button b) {
         return on1.pressed(GamepadButtons.pressed(gamepad1, b)) | on2.pressed(GamepadButtons.pressed(gamepad2, b));
+    }
+
+    /** The normal shooting speed (ticks/s): MANUAL_TARGET_TPS kept between MANUAL_SPEED_MIN_TPS and MANUAL_SPEED_MAX_TPS. */
+    private static double normalShootTps() {
+        return ManualRules.normalShootSpeed(BioBuzzConstants.Shooter.MANUAL_TARGET_TPS,
+                BioBuzzConstants.Shooter.MANUAL_SPEED_MIN_TPS, BioBuzzConstants.Shooter.MANUAL_SPEED_MAX_TPS);
     }
 
     /** The shooting speed one step faster (+1) or slower (-1), kept between MANUAL_SPEED_MIN_TPS and MANUAL_SPEED_MAX_TPS. */

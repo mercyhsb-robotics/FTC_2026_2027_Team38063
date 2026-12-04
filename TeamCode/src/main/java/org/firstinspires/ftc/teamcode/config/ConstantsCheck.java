@@ -24,6 +24,8 @@ import org.firstinspires.ftc.teamcode.logic.shooting.ShotTable;
 /**
  * Checks the config/ constants for values that cannot work, so a typo shows up at INIT. It only READS them.
  * Errors stop the TeleOp from starting; warnings are suspicious values (a unit test fails on them); placeholders wait for a measurement.
+ * Kinetic can save any value inside a {@code @KineticTunable} range, so a one-setting rule here is the same as that range, and a rule
+ * between two settings is only a warning for an OpMode that does not need it (Manual TeleOp, the autos).
  */
 public final class ConstantsCheck {
 
@@ -45,8 +47,27 @@ public final class ConstantsCheck {
     private ConstantsCheck() {
     }
 
-    /** Runs every check against the current constants and returns what it found. */
+    /**
+     * Auto Route Picker (at INIT and again at PLAY): runs every check. A setting only the TeleOps use (buttons, park assist,
+     * Manual controls, default start) is only a WARNING here, so it can never stop an auto.
+     */
     public static Report run() {
+        return runAll(false);
+    }
+
+    /** BioBuzzRobot: every check of run() with the TeleOp settings as errors, plus the camera position filter (never stops an auto). */
+    public static Report runBioBuzz() {
+        Report r = runAll(true);
+        checkPositioning(r, AutoAimSettings.Positioning.HEADING_FILTER_ALPHA, AutoAimSettings.Positioning.POSITION_FILTER_ALPHA,
+                AutoAimSettings.Positioning.HEADING_OUTLIER_FRAMES, AutoAimSettings.Positioning.POSITION_OUTLIER_FRAMES,
+                AutoAimSettings.Positioning.FIRST_LOCK_FRAMES, new double[]{AutoAimSettings.Positioning.HEADING_OUTLIER_DEG,
+                        AutoAimSettings.Positioning.POSITION_OUTLIER_IN, AutoAimSettings.Positioning.FIRST_LOCK_AGREE_IN,
+                        AutoAimSettings.Positioning.FIRST_LOCK_AGREE_DEG});
+        return r;
+    }
+
+    /** Every check. {@code teleOpIsError}: true = a TeleOp setting problem is an error (BioBuzzRobot), false = a warning (autos). */
+    private static Report runAll(boolean teleOpIsError) {
         Report r = new Report();
         r.placeholders.addAll(Arrays.asList(BioBuzzConstants.PLACEHOLDERS));
 
@@ -113,17 +134,6 @@ public final class ConstantsCheck {
         // The jam-clearing reverse must be slow (a fast one can throw the ball or hurt the mechanism) and must run.
         checkJamPowers(r, BioBuzzConstants.Shooter.FEEDER_REVERSE_POWER, BioBuzzConstants.Shooter.FLYWHEEL_UNJAM_POWER,
                 Controls.UNJAM_MAX_POWER);
-        Button indexerButton = Controls.UNJAM_INDEXER_BUTTON;
-        Button shooterButton = Controls.UNJAM_SHOOTER_BUTTON;
-        if (indexerButton == shooterButton) {
-            r.errors.add("Controls.UNJAM_INDEXER_BUTTON and UNJAM_SHOOTER_BUTTON are the same button.");
-        }
-        for (Button unjam : new Button[]{indexerButton, shooterButton}) {
-            if (unjam == Controls.SHOOT_BUTTON || unjam == Controls.TOGGLE_HIVE_BUTTON
-                    || unjam == Controls.HEADING_RESET_BUTTON) {
-                r.errors.add("A jam-clearing button (" + unjam + ") is also used for shooting, the HIVE toggle or the heading zero.");
-            }
-        }
 
         // ---- robot size (rule R102: the start configuration fits an 18 in cube)
         if (BioBuzzConstants.Robot.LENGTH_IN <= 0 || BioBuzzConstants.Robot.WIDTH_IN <= 0) {
@@ -226,49 +236,8 @@ public final class ConstantsCheck {
             r.errors.add("AutoAimSettings.Tags.TS_DISTRUST_AFTER_REPLIES must be at least 1.");
         }
 
-        // ---- controls
-        Button[] buttons = {Controls.SHOOT_BUTTON, Controls.TOGGLE_HIVE_BUTTON,
-                Controls.HEADING_RESET_BUTTON, Controls.ALLIANCE_RED_BUTTON,
-                Controls.ALLIANCE_BLUE_BUTTON, Controls.INTAKE_BUTTON};
-        for (int i = 0; i < buttons.length; i++) {
-            for (int j = i + 1; j < buttons.length; j++) {
-                if (buttons[i] == buttons[j]) {
-                    r.errors.add("Controls assigns the button " + buttons[i] + " to two functions.");
-                }
-            }
-        }
-        List<Button> taken = new ArrayList<Button>(Arrays.asList(Controls.SHOOT_BUTTON,
-                Controls.TOGGLE_HIVE_BUTTON, Controls.HEADING_RESET_BUTTON,
-                Controls.ALLIANCE_RED_BUTTON, Controls.ALLIANCE_BLUE_BUTTON,
-                Controls.UNJAM_INDEXER_BUTTON, Controls.UNJAM_SHOOTER_BUTTON,
-                Controls.INTAKE_BUTTON));
-        List<String> takenBy = new ArrayList<String>(Arrays.asList("Controls.SHOOT_BUTTON", "Controls.TOGGLE_HIVE_BUTTON",
-                "Controls.HEADING_RESET_BUTTON", "Controls.ALLIANCE_RED_BUTTON", "Controls.ALLIANCE_BLUE_BUTTON", "Controls.UNJAM_INDEXER_BUTTON",
-                "Controls.UNJAM_SHOOTER_BUTTON", "Controls.INTAKE_BUTTON"));
-        checkParkButton(r, Controls.PARK_BUTTON, taken.toArray(new Button[0]), takenBy.toArray(new String[0]));
-        checkManualSettings(r);
-        checkParkButton(r, Controls.PARK_BUTTON, new Button[]{Controls.REVERSE_INTAKE_BUTTON,
-                Controls.REVERSE_FEELERS_BUTTON}, new String[]{"Controls.REVERSE_INTAKE_BUTTON", "Controls.REVERSE_FEELERS_BUTTON"});
-        for (Button reverse : new Button[]{Controls.REVERSE_INTAKE_BUTTON, Controls.REVERSE_FEELERS_BUTTON}) {
-            if (reverse == Controls.SHOOT_BUTTON || reverse == Controls.TOGGLE_HIVE_BUTTON
-                    || reverse == Controls.HEADING_RESET_BUTTON || reverse == Controls.ALLIANCE_RED_BUTTON
-                    || reverse == Controls.ALLIANCE_BLUE_BUTTON) {
-                r.errors.add("An intake reverse button (" + reverse + ") is also used for auto-shooting, the HIVE toggle, the heading zero or the alliance choice.");
-            }
-        }
-        checkParkSettings(r, AutoAimSettings.Park.MIN_OVERLAP_IN, AutoPlanning.Checker.PARK_MIN_OVERLAP_IN, AutoAimSettings.Park.ARRIVE_IN,
-                AutoAimSettings.Park.ARRIVE_DEG, AutoAimSettings.Park.ARRIVE_SPEED_IN_S, AutoAimSettings.Park.GRID_STEP_IN,
-                AutoAimSettings.Park.HEADING_STEP_DEG, AutoAimSettings.Park.MAX_ROUTE_CHECKS,
-                FieldGeometry.RED_LOADING_ZONE_X_MAX_IN - FieldGeometry.RED_LOADING_ZONE_X_MIN_IN,
-                AutoAimSettings.AutoShoot.WALL_CLEARANCE_IN);
-        double[] signs = {BioBuzzConstants.Driving.BIOBUZZROBOT_FORWARD_SIGN, BioBuzzConstants.Driving.BIOBUZZROBOT_STRAFE_SIGN,
-                BioBuzzConstants.Driving.BIOBUZZROBOT_TURN_SIGN};
-        for (double sgn : signs) {
-            if (Math.abs(sgn) != 1.0) {
-                r.errors.add("Driving.BIOBUZZROBOT_*_SIGN must be +1 or -1.");
-                break;
-            }
-        }
+        // ---- the camera-first aim timing (AutoShootController: BioBuzzRobot and the autos)
+        checkCameraAimTimes(r, BioBuzzConstants.CameraServo.GAP_MAX_SEC, BioBuzzConstants.CameraServo.MAX_FRAME_AGE_SEC);
 
         // ---- the field numbers must fit each other (size, tiles, HIVE, FLOWERS, zones)
         checkFieldNumbers(r, FieldGeometry.SIZE_IN, FieldGeometry.TILE_PITCH_IN, FieldGeometry.TILES_PER_SIDE,
@@ -303,15 +272,88 @@ public final class ConstantsCheck {
                     }
                 }
             }
-            Pose2 defaultStart = Pose2.ofDegrees(AutoAimSettings.Positioning.DEFAULT_START_X_IN,
-                    AutoAimSettings.Positioning.DEFAULT_START_Y_IN, AutoAimSettings.Positioning.DEFAULT_START_HEADING_DEG);
-            checkStartPose(r, f, "AutoAimSettings.Positioning.DEFAULT_START_*", defaultStart);
-            // The TeleOp default start must be a place the rules allow a robot to be set up (G304).
-            checkLegalStart(r, f, "AutoAimSettings.Positioning.DEFAULT_START_*", defaultStart);
         } catch (RuntimeException e) {
             r.errors.add("Field geometry is invalid: " + e.getMessage());
         }
+
+        // ---- settings only the TeleOps use: errors for BioBuzzRobot, only warnings for the autos (they never use them)
+        Report teleOp = new Report();
+        checkTeleOpSettings(teleOp);
+        if (teleOpIsError) {
+            r.errors.addAll(teleOp.errors);
+        } else {
+            r.warnings.addAll(teleOp.errors);
+        }
+        r.warnings.addAll(teleOp.warnings);
         return r;
+    }
+
+    /** Settings only the TeleOps use: buttons, park assist, Manual controls, BioBuzzRobot drive signs and default start. */
+    private static void checkTeleOpSettings(Report r) {
+        Button indexerButton = Controls.UNJAM_INDEXER_BUTTON;
+        Button shooterButton = Controls.UNJAM_SHOOTER_BUTTON;
+        if (indexerButton == shooterButton) {
+            r.errors.add("Controls.UNJAM_INDEXER_BUTTON and UNJAM_SHOOTER_BUTTON are the same button.");
+        }
+        for (Button unjam : new Button[]{indexerButton, shooterButton}) {
+            if (unjam == Controls.SHOOT_BUTTON || unjam == Controls.TOGGLE_HIVE_BUTTON
+                    || unjam == Controls.HEADING_RESET_BUTTON) {
+                r.errors.add("A jam-clearing button (" + unjam + ") is also used for shooting, the HIVE toggle or the heading zero.");
+            }
+        }
+        Button[] buttons = {Controls.SHOOT_BUTTON, Controls.TOGGLE_HIVE_BUTTON,
+                Controls.HEADING_RESET_BUTTON, Controls.ALLIANCE_RED_BUTTON,
+                Controls.ALLIANCE_BLUE_BUTTON, Controls.INTAKE_BUTTON};
+        for (int i = 0; i < buttons.length; i++) {
+            for (int j = i + 1; j < buttons.length; j++) {
+                if (buttons[i] == buttons[j]) {
+                    r.errors.add("Controls assigns the button " + buttons[i] + " to two functions.");
+                }
+            }
+        }
+        List<Button> taken = new ArrayList<Button>(Arrays.asList(Controls.SHOOT_BUTTON,
+                Controls.TOGGLE_HIVE_BUTTON, Controls.HEADING_RESET_BUTTON,
+                Controls.ALLIANCE_RED_BUTTON, Controls.ALLIANCE_BLUE_BUTTON,
+                Controls.UNJAM_INDEXER_BUTTON, Controls.UNJAM_SHOOTER_BUTTON,
+                Controls.INTAKE_BUTTON));
+        List<String> takenBy = new ArrayList<String>(Arrays.asList("Controls.SHOOT_BUTTON", "Controls.TOGGLE_HIVE_BUTTON",
+                "Controls.HEADING_RESET_BUTTON", "Controls.ALLIANCE_RED_BUTTON", "Controls.ALLIANCE_BLUE_BUTTON", "Controls.UNJAM_INDEXER_BUTTON",
+                "Controls.UNJAM_SHOOTER_BUTTON", "Controls.INTAKE_BUTTON"));
+        checkParkButton(r, Controls.PARK_BUTTON, taken.toArray(new Button[0]), takenBy.toArray(new String[0]));
+        checkManualSettings(r, true);
+        checkParkButton(r, Controls.PARK_BUTTON, new Button[]{Controls.REVERSE_INTAKE_BUTTON,
+                Controls.REVERSE_FEELERS_BUTTON}, new String[]{"Controls.REVERSE_INTAKE_BUTTON", "Controls.REVERSE_FEELERS_BUTTON"});
+        for (Button reverse : new Button[]{Controls.REVERSE_INTAKE_BUTTON, Controls.REVERSE_FEELERS_BUTTON}) {
+            if (reverse == Controls.SHOOT_BUTTON || reverse == Controls.TOGGLE_HIVE_BUTTON
+                    || reverse == Controls.HEADING_RESET_BUTTON || reverse == Controls.ALLIANCE_RED_BUTTON
+                    || reverse == Controls.ALLIANCE_BLUE_BUTTON) {
+                r.errors.add("An intake reverse button (" + reverse + ") is also used for auto-shooting, the HIVE toggle, the heading zero or the alliance choice.");
+            }
+        }
+        checkParkSettings(r, AutoAimSettings.Park.MIN_OVERLAP_IN, AutoPlanning.Checker.PARK_MIN_OVERLAP_IN, AutoAimSettings.Park.ARRIVE_IN,
+                AutoAimSettings.Park.ARRIVE_DEG, AutoAimSettings.Park.ARRIVE_SPEED_IN_S, AutoAimSettings.Park.GRID_STEP_IN,
+                AutoAimSettings.Park.HEADING_STEP_DEG, AutoAimSettings.Park.MAX_ROUTE_CHECKS,
+                FieldGeometry.RED_LOADING_ZONE_X_MAX_IN - FieldGeometry.RED_LOADING_ZONE_X_MIN_IN,
+                AutoAimSettings.AutoShoot.WALL_CLEARANCE_IN);
+        double[] signs = {BioBuzzConstants.Driving.BIOBUZZROBOT_FORWARD_SIGN, BioBuzzConstants.Driving.BIOBUZZROBOT_STRAFE_SIGN,
+                BioBuzzConstants.Driving.BIOBUZZROBOT_TURN_SIGN};
+        for (double sgn : signs) {
+            if (Math.abs(sgn) != 1.0) {
+                r.errors.add("Driving.BIOBUZZROBOT_*_SIGN must be +1 or -1.");
+                break;
+            }
+        }
+
+        // The TeleOp default start must be on the field, clear of the HIVE and FLOWERS, and a legal set-up place (G304).
+        try {
+            FieldModel f = new FieldModel();
+            Pose2 defaultStart = Pose2.ofDegrees(AutoAimSettings.Positioning.DEFAULT_START_X_IN,
+                    AutoAimSettings.Positioning.DEFAULT_START_Y_IN, AutoAimSettings.Positioning.DEFAULT_START_HEADING_DEG);
+            checkStartPose(r, f, "AutoAimSettings.Positioning.DEFAULT_START_*", defaultStart);
+            checkLegalStart(r, f, "AutoAimSettings.Positioning.DEFAULT_START_*", defaultStart);
+        } catch (RuntimeException e) {
+            r.errors.add("Field geometry is invalid, so AutoAimSettings.Positioning.DEFAULT_START_* cannot be checked: " + e.getMessage());
+        }
     }
 
     // FIRST's calibration of a HIVE cell (Event Field Setup Guide V1.0, section 12.3): an EMPTY cell tips with the 8th POLLEN, not 7;
@@ -433,18 +475,66 @@ public final class ConstantsCheck {
         }
     }
 
-    /** Checks only what the Manual TeleOp uses, so a typo in other constants (camera, field, routes) cannot stop the competition OpMode. */
+    /** Camera-first aim times (s): both above 0, or the camera is never trusted. */
+    static void checkCameraAimTimes(Report r, double gapMaxSec, double maxFrameAgeSec) {
+        if (!(gapMaxSec > 0.0)) {
+            r.errors.add("CameraServo.GAP_MAX_SEC (" + gapMaxSec + ") must be above 0.");
+        }
+        if (!(maxFrameAgeSec > 0.0)) {
+            r.errors.add("CameraServo.MAX_FRAME_AGE_SEC (" + maxFrameAgeSec + ") must be above 0.");
+        }
+    }
+
+    // Names of the limits passed to checkPositioning, in order; each must be above 0.
+    private static final String[] POSITIONING_LIMITS = {"Positioning.HEADING_OUTLIER_DEG", "Positioning.POSITION_OUTLIER_IN",
+            "Positioning.FIRST_LOCK_AGREE_IN", "Positioning.FIRST_LOCK_AGREE_DEG"};
+
+    /**
+     * Camera position filter: each alpha (share of a camera image taken) above 0 and at most 1 (above 1 overshoots);
+     * outlier and first-lock image counts at least 2 (1 lets a single bad image move the pose); {@code limits} (see
+     * POSITIONING_LIMITS, deg or in) above 0.
+     */
+    static void checkPositioning(Report r, double headingAlpha, double positionAlpha, int headingFrames, int positionFrames,
+                                 int firstLockFrames, double[] limits) {
+        if (!(headingAlpha > 0.0 && headingAlpha <= 1.0)) {
+            r.errors.add("Positioning.HEADING_FILTER_ALPHA (" + headingAlpha + ") must be above 0 and at most 1.");
+        }
+        if (!(positionAlpha > 0.0 && positionAlpha <= 1.0)) {
+            r.errors.add("Positioning.POSITION_FILTER_ALPHA (" + positionAlpha + ") must be above 0 and at most 1.");
+        }
+        int[] frames = {headingFrames, positionFrames, firstLockFrames};
+        String[] frameNames = {"Positioning.HEADING_OUTLIER_FRAMES", "Positioning.POSITION_OUTLIER_FRAMES", "Positioning.FIRST_LOCK_FRAMES"};
+        for (int i = 0; i < frames.length; i++) {
+            if (frames[i] < 2) {
+                r.errors.add(frameNames[i] + " (" + frames[i] + ") must be at least 2: one image alone must not move the pose.");
+            }
+        }
+        for (int i = 0; i < limits.length; i++) {
+            if (!(limits[i] > 0.0)) {
+                r.errors.add(POSITIONING_LIMITS[i] + " (" + limits[i] + ") must be above 0.");
+            }
+        }
+    }
+
+    /**
+     * Checks only what the Manual TeleOp uses, so a typo in other constants (camera, field, routes) cannot stop the competition OpMode.
+     * Errors: one-setting rules (Kinetic's ranges refuse those values first). A rule between two settings is only a warning.
+     */
     public static Report runManual() {
         Report r = new Report();
         checkJamPowers(r, BioBuzzConstants.Shooter.FEEDER_REVERSE_POWER, BioBuzzConstants.Shooter.FLYWHEEL_UNJAM_POWER,
                 Controls.UNJAM_MAX_POWER);
-        checkManualSettings(r);
+        checkManualSettings(r, false);
         return r;
     }
 
-    /** Manual-control checks shared by run() and runManual(). */
-    private static void checkManualSettings(Report r) {
-        checkManualControls(r, BioBuzzConstants.Driving.SLOW_MODE_SCALE, BioBuzzConstants.Shooter.MANUAL_SPEED_STEP_TPS,
+    /**
+     * Manual-control checks (Manual TeleOp; BioBuzzRobot uses the same mechanisms). A one-setting rule is always an error.
+     * {@code crossFieldIsError}: a rule between two settings (no Kinetic range can hold it) is an error if true, else a warning;
+     * runManual() uses false: Manual TeleOp still starts and clamps or ignores the bad value.
+     */
+    private static void checkManualSettings(Report r, boolean crossFieldIsError) {
+        checkManualControls(r, crossFieldIsError, BioBuzzConstants.Driving.SLOW_MODE_SCALE, BioBuzzConstants.Shooter.MANUAL_SPEED_STEP_TPS,
                 BioBuzzConstants.Shooter.MANUAL_SPEED_MIN_TPS, BioBuzzConstants.Shooter.MANUAL_SPEED_MAX_TPS,
                 BioBuzzConstants.Shooter.MANUAL_TARGET_TPS,
                 new Button[]{Controls.SLOW_MODE_BUTTON, Controls.SPEED_UP_BUTTON,
@@ -461,6 +551,25 @@ public final class ConstantsCheck {
         checkHubOrientation(r, HardwareNames.HUB_LOGO_FACING, HardwareNames.HUB_USB_FACING);
         checkReversePowers(r, BioBuzzConstants.IntakePower.ROLLER_REVERSE_POWER, BioBuzzConstants.IntakePower.FEELER_REVERSE_POWER);
         checkTriggerThreshold(r, BioBuzzConstants.Driving.TRIGGER_THRESHOLD);
+        checkFeedGate(r, BioBuzzConstants.Shooter.MANUAL_MIN_TPS, BioBuzzConstants.Shooter.MANUAL_TARGET_TPS, crossFieldIsError);
+    }
+
+    /**
+     * Right-trigger feed gate (ticks/s), as ManualMechanisms uses it: above 0 and below the target speed.
+     * At or above the target the flywheel never gets past the gate, so the feeder never runs.
+     * {@code asError}: true = an error, false = a warning (the robot still runs, only the RT feeder stays off).
+     * Kinetic keeps MANUAL_MIN_TPS at 1 or more; "below the target" compares two settings, so no Kinetic range can hold it: this check does.
+     */
+    static void checkFeedGate(Report r, double minTps, double targetTps, boolean asError) {
+        if (!(minTps > 0.0 && minTps < targetTps)) {
+            String problem = "Shooter.MANUAL_MIN_TPS (" + minTps + ") must be above 0 and below Shooter.MANUAL_TARGET_TPS (" + targetTps
+                    + "), or the right-trigger shot never feeds.";
+            if (asError) {
+                r.errors.add(problem);
+            } else {
+                r.warnings.add(problem);
+            }
+        }
     }
 
     /** The hub's logo face and USB edge are at right angles, so they must point along different lines on the robot. */
@@ -527,30 +636,46 @@ public final class ConstantsCheck {
     }
 
     /**
-     * Manual TeleOp settings: slow mode can move the robot; the speed range is reachable by the flywheel (about 2800 ticks/s at most)
-     * and holds the normal speed; the step per press fits it; no two buttons are the same. {@code names[i]} names {@code buttons[i]}.
+     * Manual TeleOp settings: slow mode can move the robot; the speed range (ticks/s) is above 0 and at most
+     * Shooter.MANUAL_SPEED_TOP_TPS and holds the normal speed; the step per press fits it; no two buttons are the same.
+     * {@code names[i]} names {@code buttons[i]}. {@code crossFieldIsError}: false = a rule between two settings is only a warning.
      */
-    public static void checkManualControls(Report r, double slowScale, double stepTps, double minTps, double maxTps, double normalTps,
-                                    Button[] buttons, String[] names) {
+    public static void checkManualControls(Report r, boolean crossFieldIsError, double slowScale, double stepTps, double minTps, double maxTps,
+                                           double normalTps, Button[] buttons, String[] names) {
+        // One-setting rules: Kinetic's ranges are the same, so these never come from a Kinetic edit.
         if (!(slowScale >= 0.1 && slowScale <= 1.0)) {
             r.errors.add("Driving.SLOW_MODE_SCALE (" + slowScale + ") must be between 0.1 and 1: it is the share of full speed that slow mode drives at.");
         }
-        if (!(minTps > 0.0 && minTps < maxTps)) {
-            r.errors.add("Shooter.MANUAL_SPEED_MIN_TPS (" + minTps + ") must be above 0 and below Shooter.MANUAL_SPEED_MAX_TPS (" + maxTps + ").");
+        if (!(minTps > 0.0)) {
+            r.errors.add("Shooter.MANUAL_SPEED_MIN_TPS (" + minTps + ") must be above 0.");
         }
-        if (maxTps > 2400.0) {
-            r.errors.add("Shooter.MANUAL_SPEED_MAX_TPS (" + maxTps + ") is more than the flywheel motor can do (about 2800 ticks per second, 2400 is the limit used here).");
+        double top = BioBuzzConstants.Shooter.MANUAL_SPEED_TOP_TPS;
+        if (!(maxTps > 0.0 && maxTps <= top)) {
+            r.errors.add("Shooter.MANUAL_SPEED_MAX_TPS (" + maxTps + ") must be above 0 and at most " + top
+                    + " (Shooter.MANUAL_SPEED_TOP_TPS; the flywheel motor tops out near 2800 ticks per second).");
         }
-        if (!(normalTps >= minTps && normalTps <= maxTps)) {
-            r.errors.add("Shooter.MANUAL_TARGET_TPS (" + normalTps + ") must be between Shooter.MANUAL_SPEED_MIN_TPS and Shooter.MANUAL_SPEED_MAX_TPS.");
+        if (!(stepTps > 0.0)) {
+            r.errors.add("Shooter.MANUAL_SPEED_STEP_TPS (" + stepTps + ") must be above 0.");
         }
-        if (!(stepTps > 0.0 && stepTps <= (maxTps - minTps) / 2.0)) {
-            r.errors.add("Shooter.MANUAL_SPEED_STEP_TPS (" + stepTps + ") must be above 0 and at most half of the speed range.");
+        // Rules between two settings: no Kinetic range can hold them. Manual TeleOp clamps or ignores the bad value.
+        List<String> crossField = crossFieldIsError ? r.errors : r.warnings;
+        if (!(minTps < maxTps)) {
+            crossField.add("Shooter.MANUAL_SPEED_MIN_TPS (" + minTps + ") must be below Shooter.MANUAL_SPEED_MAX_TPS (" + maxTps
+                    + "): Manual TeleOp ignores the D-pad speed buttons until it is.");
+        } else {
+            if (!(normalTps >= minTps && normalTps <= maxTps)) {
+                crossField.add("Shooter.MANUAL_TARGET_TPS (" + normalTps + ") must be between Shooter.MANUAL_SPEED_MIN_TPS (" + minTps
+                        + ") and Shooter.MANUAL_SPEED_MAX_TPS (" + maxTps + "): Manual TeleOp shoots at the nearest end instead.");
+            }
+            if (!(stepTps <= (maxTps - minTps) / 2.0)) {
+                crossField.add("Shooter.MANUAL_SPEED_STEP_TPS (" + stepTps + ") must be at most half of the speed range ("
+                        + minTps + " to " + maxTps + ").");
+            }
         }
         for (int i = 0; i < buttons.length; i++) {
             for (int j = i + 1; j < buttons.length; j++) {
                 if (buttons[i] == buttons[j]) {
-                    r.errors.add(names[i] + " and " + names[j] + " are both " + buttons[i] + ": two jobs on one button would fire together.");
+                    crossField.add(names[i] + " and " + names[j] + " are both " + buttons[i] + ": two jobs on one button would fire together.");
                 }
             }
         }

@@ -90,6 +90,9 @@ public final class RobotCheck {
 
         /** Measured flywheel speed (ticks/s). */
         public double flywheelTps;
+        /** Encoder speed of each wheel motor (ticks/s, same order as the wheel tests) and of the intake roller; NaN = not read. */
+        public final double[] wheelTps = {Double.NaN, Double.NaN, Double.NaN, Double.NaN};
+        public double intakeMotorTps = Double.NaN;
 
         /** Whether the hub can reach the Limelight, camera pictures received in total, and the latest result. */
         public boolean visionConnected;
@@ -190,6 +193,8 @@ public final class RobotCheck {
     private final Judgement[] results = new Judgement[StepId.values().length];
     private final boolean[] answers = new boolean[WHEEL_COUNT];
     private final boolean[] tested = new boolean[WHEEL_COUNT];
+    // Fastest encoder speed (ticks/s) of each wheel or intake part while it had power; NaN = not read.
+    private final double[] encoderPeakTps = new double[WHEEL_COUNT];
     private String notice = "";
 
     private final Set<Button> prevButtons = EnumSet.noneOf(Button.class);
@@ -371,6 +376,7 @@ public final class RobotCheck {
         results[next.ordinal()] = null;
         Arrays.fill(answers, false);
         Arrays.fill(tested, true);
+        Arrays.fill(encoderPeakTps, Double.NaN);
         switch (next) {
             case DRIVE_WHEELS:
             case FEEDER: {
@@ -490,10 +496,17 @@ public final class RobotCheck {
                     skipStep(in, now);
                 } else if (e.yes) {
                     runStart = now;
+                    encoderPeakTps[trial] = Double.NaN;
                     goTo(Phase.RUNNING, now);
                 }
                 break;
             case RUNNING:
+                // Watch the encoder once the motor had time to start.
+                double tps = encoderTps(in);
+                if (now - runStart >= cfg.encoderCheckAfterSec && !Double.isNaN(tps)) {
+                    double peak = encoderPeakTps[trial];
+                    encoderPeakTps[trial] = Double.isNaN(peak) ? Math.abs(tps) : Math.max(peak, Math.abs(tps));
+                }
                 // The no button stops the motor at once; otherwise it runs for its fixed time.
                 if (e.stop || now - runStart >= runSeconds()) {
                     goTo(Phase.ASKING, now);
@@ -526,12 +539,32 @@ public final class RobotCheck {
     private Judgement trialsVerdict() {
         switch (step) {
             case DRIVE_WHEELS:
-                return judge.wheels(Arrays.copyOf(answers, WHEEL_COUNT), driveKind);
+                return judge.withSilentEncoders(judge.wheels(Arrays.copyOf(answers, WHEEL_COUNT), driveKind), silentEncoders());
             case INTAKE:
-                return judge.intake(Arrays.copyOf(answers, INTAKE_PARTS), Arrays.copyOf(tested, INTAKE_PARTS));
+                return judge.withSilentEncoders(judge.intake(Arrays.copyOf(answers, INTAKE_PARTS), Arrays.copyOf(tested, INTAKE_PARTS)),
+                        silentEncoders());
             default:
                 return judge.feeder(answers[0]);
         }
+    }
+
+    /** Encoder speed (ticks/s) of the motor under test now: a wheel or the intake roller; NaN for a servo. */
+    private double encoderTps(Inputs in) {
+        if (step == StepId.DRIVE_WHEELS) {
+            return in.wheelTps[trial];
+        }
+        return step == StepId.INTAKE && trial == 0 ? in.intakeMotorTps : Double.NaN;
+    }
+
+    /** Motors the student saw turn but whose encoder stayed near 0 (a motor that did not move gives no encoder speed anyway). */
+    private List<RobotCheckDevice> silentEncoders() {
+        List<RobotCheckDevice> out = new ArrayList<RobotCheckDevice>();
+        for (int i = 0; i < trialCount(); i++) {
+            if (answers[i] && judge.encoderSilent(encoderPeakTps[i])) {
+                out.add(step == StepId.INTAKE ? RobotCheckJudge.intakePartDevice(i) : RobotCheckDevice.WHEELS[i]);
+            }
+        }
+        return out;
     }
 
     /** Forward distance (in) moved since the baseline pose; {@code leftSince} is the same to the left. */
@@ -897,7 +930,7 @@ public final class RobotCheck {
                     l.add("The robot must be on blocks: all 4 wheels in the air.");
                     l.add(driveInUse());
                     l.add("Each wheel spins gently forward for " + f1(cfg.driveSec) + " seconds, one at a time. You say if it turned"
-                            + " forward (the top of the wheel moved toward the FRONT).");
+                            + " forward (the top of the wheel moved toward the FRONT). Its encoder (speed sensor) is checked too.");
                 }
                 l.add("Next: the " + RobotCheckText.wheel(trial) + " wheel (" + WHEEL_PLACE[trial] + ").");
                 l.add(startOrSkip("to spin it"));

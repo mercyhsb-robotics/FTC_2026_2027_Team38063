@@ -143,7 +143,7 @@ public class BioBuzzRobot extends OpMode {
     /** INIT: checks the constants, finds the hardware and builds the logic objects. */
     @Override
     public void init() {
-        constantsReport = ConstantsCheck.run();
+        constantsReport = ConstantsCheck.runBioBuzz();
         if (!constantsReport.ok()) {
             throw new IllegalStateException("BioBuzzConstants has errors: " + constantsReport.errors);
         }

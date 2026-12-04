@@ -206,7 +206,7 @@ public class ManualRulesTest {
         String[] names = {"Controls.SLOW_MODE_BUTTON", "Controls.UNJAM_INDEXER_BUTTON"};
 
         ConstantsCheck.Report good = new ConstantsCheck.Report();
-        ConstantsCheck.checkManualControls(good, 0.35, 25.0, 800.0, 1600.0, 1200.0, new Button[]{Button.LEFT_BUMPER, Button.B}, names);
+        ConstantsCheck.checkManualControls(good, true, 0.35, 25.0, 800.0, 1600.0, 1200.0, new Button[]{Button.LEFT_BUMPER, Button.B}, names);
         assertTrue(good.errors.toString(), good.errors.isEmpty());
 
         assertContains(errorsFor(0.0, 25.0, 800.0, 1600.0, 1200.0), "SLOW_MODE_SCALE");
@@ -215,7 +215,7 @@ public class ManualRulesTest {
         assertContains(errorsFor(0.35, 25.0, 800.0, 1600.0, 1700.0), "MANUAL_TARGET_TPS");
         assertContains(errorsFor(0.35, 900.0, 800.0, 1600.0, 1200.0), "MANUAL_SPEED_STEP_TPS");
         ConstantsCheck.Report same = new ConstantsCheck.Report();
-        ConstantsCheck.checkManualControls(same, 0.35, 25.0, 800.0, 1600.0, 1200.0, twoSame, names);
+        ConstantsCheck.checkManualControls(same, true, 0.35, 25.0, 800.0, 1600.0, 1200.0, twoSame, names);
         assertContains(same.errors.toString(), "two jobs on one button");
     }
 
@@ -242,7 +242,7 @@ public class ManualRulesTest {
 
     private static String errorsFor(double slow, double step, double min, double max, double normal) {
         ConstantsCheck.Report r = new ConstantsCheck.Report();
-        ConstantsCheck.checkManualControls(r, slow, step, min, max, normal, new Button[]{Button.LEFT_BUMPER, Button.B},
+        ConstantsCheck.checkManualControls(r, true, slow, step, min, max, normal, new Button[]{Button.LEFT_BUMPER, Button.B},
                 new String[]{"Controls.SLOW_MODE_BUTTON", "Controls.UNJAM_SHOOTER_BUTTON"});
         return r.errors.toString();
     }

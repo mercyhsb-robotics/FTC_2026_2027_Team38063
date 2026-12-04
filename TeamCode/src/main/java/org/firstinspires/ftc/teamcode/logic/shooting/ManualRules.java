@@ -56,9 +56,26 @@ public final class ManualRules {
         return shootTps * minTps / normalTps;
     }
 
-    /** New shooting speed (ticks/s) after one press, kept within {@code minTps..maxTps}; {@code direction}: +1 = faster, -1 = slower. */
+    /**
+     * New shooting speed (ticks/s) after one press, kept within {@code minTps..maxTps}; {@code direction}: +1 = faster, -1 = slower.
+     * A range with min not below max (a bad setting, the INIT screen warns) is ignored: the speed stays as it is.
+     */
     public static double trimShootSpeed(double currentTps, int direction, double stepTps, double minTps, double maxTps) {
+        if (!(minTps < maxTps)) {
+            return currentTps;
+        }
         double wanted = currentTps + direction * stepTps;
         return Math.max(minTps, Math.min(maxTps, wanted));
+    }
+
+    /**
+     * Normal shooting speed (ticks/s): {@code targetTps} kept within {@code minTps..maxTps}.
+     * A range with min not below max (a bad setting, the INIT screen warns) is ignored: the target is used as it is.
+     */
+    public static double normalShootSpeed(double targetTps, double minTps, double maxTps) {
+        if (!(minTps < maxTps)) {
+            return targetTps;
+        }
+        return Math.max(minTps, Math.min(maxTps, targetTps));
     }
 }

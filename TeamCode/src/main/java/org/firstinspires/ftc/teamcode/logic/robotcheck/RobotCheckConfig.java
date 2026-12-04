@@ -48,6 +48,10 @@ public final class RobotCheckConfig {
     public double drivePower;
     public double driveSec;
 
+    // ---- wheel and intake roller encoders (ticks per second, seconds)
+    public double encoderSilentTps;
+    public double encoderCheckAfterSec;
+
     // ---- Pinpoint (inches, degrees)
     public double pushDistanceIn;
     public double pushToleranceIn;
@@ -111,6 +115,8 @@ public final class RobotCheckConfig {
         c.batteryFailVolts = DiagnosticsSettings.RobotCheck.BATTERY_FAIL_VOLTS;
         c.drivePower = DiagnosticsSettings.RobotCheck.DRIVE_TEST_POWER;
         c.driveSec = DiagnosticsSettings.RobotCheck.DRIVE_TEST_SEC;
+        c.encoderSilentTps = DiagnosticsSettings.RobotCheck.ENCODER_SILENT_TPS;
+        c.encoderCheckAfterSec = DiagnosticsSettings.RobotCheck.ENCODER_CHECK_AFTER_SEC;
         c.pushDistanceIn = DiagnosticsSettings.RobotCheck.PINPOINT_PUSH_DISTANCE_IN;
         c.pushToleranceIn = DiagnosticsSettings.RobotCheck.PINPOINT_PUSH_TOLERANCE_IN;
         c.pushSidewaysMaxIn = DiagnosticsSettings.RobotCheck.PINPOINT_PUSH_SIDEWAYS_MAX_IN;
@@ -199,6 +205,11 @@ public final class RobotCheckConfig {
                 || limelightCheckSec <= 0 || limelightTagTimeoutSec <= 0 || flywheelTimeoutSec <= 0
                 || gamepadTimeoutSec <= 0) {
             p.add("RobotCheck: every time (seconds) must be above 0.");
+        }
+        if (!(encoderSilentTps > 0) || !(encoderCheckAfterSec >= 0) || encoderCheckAfterSec >= driveSec
+                || encoderCheckAfterSec >= intakeSec) {
+            p.add("RobotCheck: ENCODER_SILENT_TPS must be above 0, and ENCODER_CHECK_AFTER_SEC at least 0 and below DRIVE_TEST_SEC"
+                    + " and INTAKE_RUN_SEC.");
         }
         if (batteryPassVolts <= 0 || batteryFailVolts <= 0 || batteryFailVolts >= batteryPassVolts) {
             p.add("RobotCheck: BATTERY_FAIL_VOLTS must be above 0 and below BATTERY_PASS_VOLTS.");

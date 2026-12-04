@@ -116,6 +116,10 @@ public final class RobotCheckJudge {
         String advice = "Open the Driver Station > Configure Robot and add or rename: " + RobotCheckText.join(names, ", ")
                 + ". The name must have exactly the same spelling and capital letters. Then Save and Activate."
                 + " (Or change the name in HardwareNames.)";
+        if (missing.contains(RobotCheckDevice.IMU)) {
+            advice += " Without '" + RobotCheckDevice.IMU.configName + "', Manual TeleOp drives robot-centric only: add it now"
+                    + " (TEST_DAY box 1.6).";
+        }
         String detail = RobotCheckText.join(lines, "\n");
         return anyRequired ? fail(detail, advice) : warn(detail, advice);
     }
@@ -157,9 +161,11 @@ public final class RobotCheckJudge {
         if (kind == DriveKind.PEDRO) {
             return "The " + name + " wheel did not turn forward. Open pedro/Constants.java, find drivetrainConfig and change "
                     + RobotCheckText.wheelPedroSetting(wheel) + " to the other value (FORWARD becomes REVERSE, or REVERSE becomes FORWARD)."
+                    + " Manual TeleOp has its own copy: in subsystems/MecanumDrive.java, configureMotors(), flip "
+                    + RobotCheckText.wheelLegacySetting(wheel) + ".setDirection(...) too (it is the opposite value)."
                     + other;
         }
-        return "The " + name + " wheel did not turn forward. Open subsystems/MecanumDrive.java, find init() and change "
+        return "The " + name + " wheel did not turn forward. Open subsystems/MecanumDrive.java, find configureMotors() and change "
                 + RobotCheckText.wheelLegacySetting(wheel) + ".setDirection(...) to the other value (FORWARD becomes REVERSE, or REVERSE"
                 + " becomes FORWARD)." + other;
     }
@@ -352,6 +358,33 @@ public final class RobotCheckJudge {
             return pass("The front roller and both corner servos pulled inward.");
         }
         return fail("These did not pull inward: " + RobotCheckText.join(bad, "; ") + ".", RobotCheckText.join(advice, " "));
+    }
+
+    /** True if a motor's fastest encoder speed (ticks/s) while it had power stayed under ENCODER_SILENT_TPS. NaN (not read) = false. */
+    public boolean encoderSilent(double peakTps) {
+        return !Double.isNaN(peakTps) && peakTps < cfg.encoderSilentTps;
+    }
+
+    /**
+     * Steps 3 and 5: a motor that turned but whose encoder stayed silent makes {@code j} a FAIL (in speed control the hub sees 0 speed
+     * and gives that motor full power). {@code silent} empty = {@code j} unchanged.
+     */
+    public Judgement withSilentEncoders(Judgement j, List<RobotCheckDevice> silent) {
+        if (silent.isEmpty()) {
+            return j;
+        }
+        List<String> seen = new ArrayList<String>();
+        List<String> advice = new ArrayList<String>();
+        for (RobotCheckDevice d : silent) {
+            seen.add("The encoder of '" + d.configName + "' (" + d.description + ") read under " + f0(cfg.encoderSilentTps)
+                    + " ticks per second while the motor turned.");
+            advice.add("Encoder cable of '" + d.configName + "' not reporting; it will run away in Manual TeleOp. Push its encoder"
+                    + " cable (the small 4-pin cable) firmly into the matching encoder port on the hub, then repeat (press "
+                    + cfg.repeat.label() + ").");
+        }
+        String detail = (j.verdict == Verdict.PASS ? "" : j.detail + "\n") + RobotCheckText.join(seen, "\n");
+        String more = j.advice.isEmpty() ? "" : " " + j.advice;
+        return fail(detail, RobotCheckText.join(advice, " ") + more);
     }
 
     /** Slowest speed that counts as "at speed" for the check's target (ticks/s). */

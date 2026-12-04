@@ -23,9 +23,12 @@ public final class AutoAimSettings {
         /** TUNE: closest the robot's edge may stand to a wall (in; 0 = touching). */
         public static double WALL_CLEARANCE_IN = 0.25;
         /** MEASURED (2026-12-02): the shooter may stand within this angle of the cell opening's center line (deg); scored 30 deg off. */
+        @KineticTunable(units = "deg", min = 0, max = 60)
         public static double SHOOT_CONE_HALF_ANGLE_DEG = 30.0;
         /** TUNE: search step over the cone (deg) and over range (in). */
+        @KineticTunable(units = "deg", min = 0.01)
         public static double SHOOT_CONE_STEP_DEG = 2.5;
+        @KineticTunable(units = "in", min = 0.01)
         public static double SHOOT_RANGE_STEP_IN = 1.0;
         /** TUNE: range the planner prefers (in): the 39.0 anchor spot, same as Shooter.TUNER_START_RANGE_IN. */
         public static double PREFERRED_RANGE_IN = 39.0;
@@ -52,26 +55,36 @@ public final class AutoAimSettings {
         /** TUNE: the stall check applies only farther than this from the pose (in). */
         public static double APPROACH_STALL_MIN_DIST_IN = 4.0;
         /** TUNE: a Pedro path waypoint closer than this to the previous one is dropped (in). */
+        @KineticTunable(units = "in", min = 0.01)
         public static double PATH_MIN_LEG_IN = 0.5;
 
         // ---- route wall check (logic/driving/RouteSweep slides the robot's real outline along the route) ----
         /** TUNE: TeleOp wall check step (in, deg); the auto route checker uses Checker.PATH_SAMPLE_STEP_IN. */
+        @KineticTunable(units = "in", min = 0.01)
         public static double PATH_SWEEP_STEP_IN = 1.0;
+        @KineticTunable(units = "deg", min = 0.01)
         public static double PATH_SWEEP_STEP_DEG = 3.0;
         /** VERIFY: rounding the wall check forgives (in); keep far below WALL_CLEARANCE_IN. */
+        @KineticTunable(units = "in", min = 0)
         public static double PATH_SWEEP_TOLERANCE_IN = 0.05;
         /** TUNE: finest step the wall check refines to near an obstacle (in). */
+        @KineticTunable(units = "in", min = 0.01)
         public static double PATH_SWEEP_MIN_STEP_IN = 0.02;
         /** TUNE: most turning per inch driven when a turn is squeezed into a route (deg/in). */
+        @KineticTunable(units = "deg/in", min = 0.01)
         public static double PATH_MAX_TURN_DEG_PER_IN = 4.0;
         /** TUNE: a squeezed-in turn ends this early so the heading can catch up (in). */
+        @KineticTunable(units = "in", min = 0)
         public static double PATH_TURN_SETTLE_IN = 3.0;
         /** TUNE: angle step of the detour points tried for a long turn near a wall (deg). */
+        @KineticTunable(units = "deg", min = 0.01, max = 180)
         public static double PATH_DETOUR_ANGLE_STEP_DEG = 15.0;
 
         // ---- fine alignment and camera trim ----
         /** TUNE: aligned when position (in), heading (deg), speed (in/s) and turn rate (deg/s) stay inside these for ALIGN_SETTLE_SEC. */
+        @KineticTunable(units = "in", min = 0.01)
         public static double ALIGN_POS_TOL_IN = 1.5;
+        @KineticTunable(units = "deg", min = 0.01)
         public static double ALIGN_HEADING_TOL_DEG = 2.0;
         public static double ALIGN_SPEED_TOL_IN_S = 1.5;
         public static double ALIGN_OMEGA_TOL_DEG_S = 8.0;
@@ -121,6 +134,7 @@ public final class AutoAimSettings {
         /** TUNE: flips to the other side per press when no tags are seen (0 = stop at once; safe for first tests). */
         public static int MAX_UNSEEN_FLIPS = 0;
         /** TUNE: left stick beyond this (0-1) for DRIVER_OVERRIDE_SEC (s) cancels the automatic drive. */
+        @KineticTunable(min = 0.01, max = 1)
         public static double DRIVER_OVERRIDE_STICK = 0.6;
         public static double DRIVER_OVERRIDE_SEC = 0.15;
     }
@@ -131,15 +145,22 @@ public final class AutoAimSettings {
         }
 
         /** TUNE: park with at least this much robot in the LOADING ZONE (in); above Checker.PARK_MIN_OVERLAP_IN for drift. */
+        @KineticTunable(units = "in", min = 0.01)
         public static double MIN_OVERLAP_IN = 8.0;
         /** TUNE: spacing of the park spots tried (in) and their headings (deg; 90 = square to the walls). */
+        @KineticTunable(units = "in", min = 0.01)
         public static double GRID_STEP_IN = 1.0;
+        @KineticTunable(units = "deg", min = 0.01, max = 360)
         public static double HEADING_STEP_DEG = 90.0;
         /** TUNE: most park spots wall-checked (nearest first) before "no safe route". */
+        @KineticTunable(min = 1)
         public static int MAX_ROUTE_CHECKS = 150;
         /** TUNE: parked within this distance (in), heading (deg) and speed (in/s); the screen says "Parked". */
+        @KineticTunable(units = "in", min = 0.01)
         public static double ARRIVE_IN = 2.0;
+        @KineticTunable(units = "deg", min = 0.01)
         public static double ARRIVE_DEG = 10.0;
+        @KineticTunable(units = "in/s", min = 0.01)
         public static double ARRIVE_SPEED_IN_S = 4.0;
     }
 
@@ -154,7 +175,7 @@ public final class AutoAimSettings {
         @KineticTunable(units = "ms", whileRunning = false)  // read at INIT: Kinetic locks it while RUNNING
         public static double FRAME_STALL_MS = 400.0;
         /** TUNE: stop trusting the camera timestamp after this many contradicting replies in a row (at least 1). */
-        @KineticTunable(whileRunning = false)  // read at INIT: Kinetic locks it while RUNNING
+        @KineticTunable(min = 1, whileRunning = false)  // read at INIT: Kinetic locks it while RUNNING
         public static int TS_DISTRUST_AFTER_REPLIES = 3;
         /** TUNE: tags nearer than this or farther than TAG_MAX_RANGE_IN are ignored (in). */
         public static double TAG_MIN_RANGE_IN = 8.0;
@@ -164,6 +185,7 @@ public final class AutoAimSettings {
         /** TUNE: judge UP/DOWN from the tag ID order only if the tags are this far apart (deg of tx). */
         public static double ORDER_MIN_TX_SPAN_DEG = 1.0;
         /** TUNE: the HIVE belief changes after this many NEW frames agree, over at least HIVE_CONFIRM_SEC (s). */
+        @KineticTunable(units = "frames", min = 1)
         public static int HIVE_CONFIRM_FRAMES = 3;
         public static double HIVE_CONFIRM_SEC = 0.15;
         /** TUNE: UP cell seen this long = steady; also the AUTO settle time before shooting after a tip (s). */
@@ -200,19 +222,28 @@ public final class AutoAimSettings {
         public static double TAG_FIT_MAX_RESIDUAL_IN = 2.0;
         /** TUNE: a camera position this far outside the field is thrown away (in). */
         public static double FIELD_MARGIN_IN = 6.0;
-        /** TUNE: share of each camera heading taken (0-1; small = smooth). */
+        /** TUNE: share of each camera heading taken (0.01-1; small = smooth). */
+        @KineticTunable(min = 0.01, max = 1)
         public static double HEADING_FILTER_ALPHA = 0.2;
-        /** TUNE: a camera heading this far off is an outlier (deg), unless HEADING_OUTLIER_FRAMES agree. */
+        /** TUNE: a camera heading this far off is an outlier (deg), unless HEADING_OUTLIER_FRAMES (2 or more images) agree. */
+        @KineticTunable(units = "deg", min = 0.01)
         public static double HEADING_OUTLIER_DEG = 12.0;
+        @KineticTunable(min = 2)
         public static int HEADING_OUTLIER_FRAMES = 5;
-        /** TUNE: share of each camera position taken (0-1). */
+        /** TUNE: share of each camera position taken (0.01-1). */
+        @KineticTunable(min = 0.01, max = 1)
         public static double POSITION_FILTER_ALPHA = 0.3;
-        /** TUNE: a camera position this far off is an outlier (in), unless POSITION_OUTLIER_FRAMES agree. */
+        /** TUNE: a camera position this far off is an outlier (in), unless POSITION_OUTLIER_FRAMES (2 or more images) agree. */
+        @KineticTunable(units = "in", min = 0.01)
         public static double POSITION_OUTLIER_IN = 10.0;
+        @KineticTunable(min = 2)
         public static int POSITION_OUTLIER_FRAMES = 3;
-        /** TUNE: the first camera fix needs this many images that agree within these inches and degrees. */
+        /** TUNE: the first camera fix needs this many images (2 or more) that agree within these inches and degrees. */
+        @KineticTunable(min = 2)
         public static int FIRST_LOCK_FRAMES = 3;
+        @KineticTunable(units = "in", min = 0.01)
         public static double FIRST_LOCK_AGREE_IN = 4.0;
+        @KineticTunable(units = "deg", min = 0.01)
         public static double FIRST_LOCK_AGREE_DEG = 6.0;
         /** TUNE: re-plan a route when the correction moved it more than this (in) or turned it (deg). */
         public static double ROUTE_REBUILD_SHIFT_IN = 3.0;

@@ -1,6 +1,8 @@
 // Game rules and scores. FIXED: change only if the manual or a Q&A changes. VERIFY: change only after a test on a real HIVE, with a mentor.
 package org.firstinspires.ftc.teamcode.config;
 
+import com.kinetic.KineticTunable;
+
 /**
  * Game rules and scores from the manual (TU09) and FIRST's field guides.
  */
@@ -24,15 +26,21 @@ public final class GameRules {
     /** FIXED (manual Fig 10-2): NECTAR in the UP cell at the start; a cell that comes up after a tip is empty. */
     public static final int NECTAR_STAGED_IN_UP_CELL = 3;
     /** VERIFY (FIRST field guide): one NECTAR counts as 5/3 POLLEN (numerator, denominator). */
+    @KineticTunable(min = 1)
     public static int NECTAR_POLLEN_EQUIVALENT_NUMERATOR = 5;
+    @KineticTunable(min = 1)
     public static int NECTAR_POLLEN_EQUIVALENT_DENOMINATOR = 3;
     /** VERIFY (FIRST): a cell tips at 8 POLLEN-equivalents (an empty cell tips with the 8th POLLEN). */
+    @KineticTunable(min = 1)
     public static int TIP_POLLEN_EQUIVALENT_THRESHOLD = 8;
     /** VERIFY (G409): stay out of a tipped cell's spill zone this long after the tip (s). A guess. */
+    @KineticTunable(units = "s", min = 0)
     public static double TIP_SPILL_CLEAR_SEC = 3.0;
     /** VERIFY (G409): how far out from the HIVE pivot line the spill zone reaches (in). Raise it if balls reach the robot. */
+    @KineticTunable(units = "in", min = FieldGeometry.DOWN_CELL_PLAN_OUT_FAR_IN + 0.01)  // past the tipped cell
     public static double TIP_SPILL_REACH_IN = 40.0;
     /** VERIFY (G409): spill zone margin around the cell's top-view outline (in). A guess. */
+    @KineticTunable(units = "in", min = 0)
     public static double TIP_SPILL_MARGIN_IN = 6.0;
 
     // ---- AUTO points ----

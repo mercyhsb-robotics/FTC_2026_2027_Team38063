@@ -55,7 +55,7 @@ Kinetic checks: 2.11. Before an event: section 6. How our robot uses Kinetic: [`
   You should see: "Step 0 of 10: Safety first". If not: read the INIT line "Gamepad 1 is now:".
 - [ ] **2.1.2** Press **A** to start each check. Take the robot off the blocks for check 4 (Pinpoint), back on for checks 5 to 7 (steps 7 to 10).
   You should see: the last screen says "RESULT: ... 0 FAIL". If not: fix each FAIL with the [problem table](START_HERE.md#if-something-goes-wrong), run again.
-  > **STOP** if Battery, Hardware names or Drive wheels FAIL. A Limelight FAIL: go on, fix it in 2.5.
+  > **STOP** if Battery, Hardware names or Drive wheels FAIL, or Hardware names WARNs about `imu` (fix it in 1.6). A Limelight FAIL: go on, fix it in 2.5.
 
 ### 2.2 Manual TeleOp: drive and field-centric heading (robot on the floor, 6 ft / 180 cm clear)
 

@@ -22,6 +22,7 @@ public class Intake {
     public void configure(DcMotor motor) {
         intakeMotor = motor;
         // RUN_USING_ENCODER: the controller regulates speed, so power is a fraction (-1..1) of top speed.
+        // A loose encoder cable makes the roller run away: Robot Check step 5 tests its encoder.
         intakeMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
     }
 

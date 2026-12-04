@@ -4,6 +4,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -31,6 +33,17 @@ public class LauncherBrakeTest {
     public void setUp() {
         launcher = new Launcher();
         launcher.configure(pretendFlywheel(), pretendFeeder());
+    }
+
+    /**
+     * Situation: someone saves FLOAT for the flywheel on Kinetic ("Save to robot" applies at every start, even at a match).
+     * Expected: impossible: the setting is final, so Kinetic shows it read-only and Manual TeleOp always brakes.
+     */
+    @Test
+    public void theBrakeSettingCannotBeChangedOnKinetic() throws Exception {
+        Field f = BioBuzzConstants.Shooter.class.getField("FLYWHEEL_BRAKE_ON_STOP");
+        assertTrue("Shooter.FLYWHEEL_BRAKE_ON_STOP must be final (team rule: the flywheel must BRAKE)", Modifier.isFinal(f.getModifiers()));
+        assertTrue(f.getBoolean(null));
     }
 
     /** Situation: the launcher was just set up. Expected: the flywheel is set to BRAKE and the feeder stands still. */

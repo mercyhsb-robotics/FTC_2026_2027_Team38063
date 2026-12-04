@@ -159,7 +159,6 @@ public class TunableRangesTest {
     public void initOnlyValuesAreLockedWhileRunning() throws Exception {
         Field[] initOnly = {
                 BioBuzzConstants.Shooter.class.getField("FLYWHEEL_APPLY_PIDF"),
-                BioBuzzConstants.Shooter.class.getField("FLYWHEEL_BRAKE_ON_STOP"),
                 HardwareNames.class.getField("POLL_RATE_HZ"),
                 AutoAimSettings.Tags.class.getField("FRAME_STALL_MS"),
                 AutoAimSettings.Tags.class.getField("TS_DISTRUST_AFTER_REPLIES")};
@@ -179,7 +178,7 @@ public class TunableRangesTest {
         // Ask ConstantsCheck itself: one tick/s over Kinetic's limit must be refused.
         double over = BioBuzzConstants.Shooter.FLYWHEEL_MAX_TPS + 1.0;
         ConstantsCheck.Report r = new ConstantsCheck.Report();
-        ConstantsCheck.checkManualControls(r, 0.5, 25.0, 800.0, over, 1000.0, new Button[0], new String[0]);
+        ConstantsCheck.checkManualControls(r, true, 0.5, 25.0, 800.0, over, 1000.0, new Button[0], new String[0]);
         boolean refused = false;
         for (String e : r.errors) {
             refused |= e.startsWith("Shooter.MANUAL_SPEED_MAX_TPS");

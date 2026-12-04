@@ -198,9 +198,9 @@ The Robot Check tests every part of the robot, one check at a time. **Nothing mo
   * **Check 0, Safety first:** you confirm the robot is on blocks and everyone is clear.
   * **Check 1, Battery:** 12.4 V or more passes. Below 11.0 V fails: charge the battery.
   * **Check 2, Hardware names:** every name in the [reference table](#reference-the-robot-configuration) is in the configuration.
-  * **Check 3, Drive wheels:** each wheel spins gently for 0.6 s. Say if the top of the wheel moved toward the FRONT (the intake end).
+  * **Check 3, Drive wheels:** each wheel spins gently for 0.6 s. Say if the top of the wheel moved toward the FRONT (the intake end). It also FAILS a wheel whose encoder cable is not reporting: that wheel would run away in Manual TeleOp.
   * **Check 4, Pinpoint odometry:** (odometry = tracking where the robot is with small wheels on the floor.) Take the robot off the blocks. Push it straight forward about 12 in, then turn it a quarter turn counter-clockwise by hand. The motors do not move.
-  * **Check 5, Intake:** the roller, then each corner servo, spins for 1.5 s. Say if each one pulled inward.
+  * **Check 5, Intake:** the roller, then each corner servo, spins for 1.5 s. Say if each one pulled inward. The roller's encoder is checked too.
   * **Check 6, Flywheel:** it spins up to 1300 ticks per second. Keep hands away from the back.
   * **Check 7, Feeder:** it turns forward for 1 s, then backward for 0.5 s. Say if it turned the right way.
   * **Check 8, Limelight camera:** hold a HIVE tag (number 30 to 45) at arm's length behind the robot. The camera faces the BACK.
