@@ -269,37 +269,37 @@ The numbers come from the route checker of the current code ([`autos/index.html`
 
 - [ ] **4.4.1** Picker **10** `self_garden_carry_park`, tile C1 (BLUE D6). Picture: [RED](autos/self_garden_carry_park_red.svg), [BLUE](autos/self_garden_carry_park_blue.svg)
   Place: as 4.2.1.
-  Route: fires 4 from the start, slides 49 in along the audience wall to the GARDEN (front edge 0.8 in off the wall), runs the intake (3 s planned), slides to the corridor, backs up it, parks. About 15 s.
+  Route: fires 4 from the start, drives 49 in along the audience wall to a spot in front of the GARDEN (front edge 7.8 in off the wall), drives straight in slowly with the intake on (front edge 0.8 in off the wall), runs the intake (3 s planned), backs straight out, slides to the corridor, backs up it, parks. About 17 s.
   POLLEN: takes 4, shoots 4. Tips: 1. End spot: as 4.1.1, holding 4 POLLEN for TELEOP.
-  Watch: how many GARDEN POLLEN go in and how long it takes; the intake stops at 4 held.
+  Watch: the robot stops IN FRONT of the GARDEN and only then drives straight in (it must never slide sideways into the POLLEN); how many GARDEN POLLEN go in and how long it takes; the intake stops at 4 held.
   You should see: 4 POLLEN in the robot at the end (count them), parked. If not: write down how many and the time.
 - [ ] **4.4.2** Picker **11** `self_garden_refill_ready`, tile C1 (BLUE D6). Picture: [RED](autos/self_garden_refill_ready_red.svg), [BLUE](autos/self_garden_refill_ready_blue.svg)
   Place: as 4.2.1.
-  Route: fires 4 from the start, takes the 4 GARDEN POLLEN, drives back to the shooting spot 5.7 in off the wall and waits there. About 12 s.
+  Route: fires 4 from the start, takes the 4 GARDEN POLLEN, drives back to the shooting spot 5.7 in off the wall and waits there. About 14 s.
   POLLEN: takes 4, shoots 4. Tips: 1. End spot: LEAVE only: front edge 5.7 in from the audience wall, right edge 49.0 in from the red wall (a shooting spot, 33 in from the cell).
   You should see: 4 POLLEN in the robot, stopped at the end spot. If not: write down how many and where it stopped.
 - [ ] **4.4.3** Picker **5** `garden_cycle`, tile B1 (BLUE E6). Picture: [RED](autos/garden_cycle_red.svg), [BLUE](autos/garden_cycle_blue.svg)
   Place RED: Front on the audience wall. Right edge 26.1 in from the red wall. Facing the audience wall. BLUE: Front on the rear wall. Right edge 26.1 in from the blue wall. Facing the rear wall.
-  Route: drives to the shooting spot the planner picks (from B1 about 25 degrees off the cell's center line, about 40 in from it) and fires 4, slides along the audience wall to the GARDEN, takes 3 POLLEN, drives off the wall. About 14 s.
+  Route: drives to the shooting spot the planner picks (from B1 about 25 degrees off the cell's center line, about 40 in from it) and fires 4, drives to a spot in front of the GARDEN, drives straight in and takes 3 POLLEN, backs straight out, drives off the wall. About 15 s.
   POLLEN: takes 3, shoots 4. Tips: 1. End spot: LEAVE only (no PARK): front edge 14.9 in from the audience wall, right edge 11.1 in from the red wall.
-  Watch: on the way to the GARDEN the robot's side is only 0.1 in from the red wall; a heading error of half a degree presses a corner into it.
+  Watch: in front of and in the GARDEN the robot's side is only 0.1 in from the red wall; a heading error of half a degree presses a corner into it.
   You should see: 3 POLLEN in the robot, no wall scraped. If not: STOP; write down what touched.
 - [ ] **4.4.4** Picker **12** `self_garden_topup_step_off`, tile C1 (BLUE D6). Picture: [RED](autos/self_garden_topup_step_off_red.svg), [BLUE](autos/self_garden_topup_step_off_blue.svg)
   Place: as 4.2.1.
-  Route: fires 4 from the start, takes the 4 GARDEN POLLEN, drives back to the start spot, fires again **only if the camera still sees the audience cell UP**, then slides off the wall and stops. About 19 s (about 14 s if the second volley is skipped).
+  Route: fires 4 from the start, takes the 4 GARDEN POLLEN, drives back to the start spot, fires again **only if the camera still sees the audience cell UP**, then slides off the wall and stops. About 21 s (about 16 s if the second volley is skipped).
   POLLEN: takes 4, shoots 4 or 8. Tips: 1 (the second volley only replaces a missed first tip). End spot: LEAVE only, as 4.2.2 (front edge 5.7 in off the audience wall, right edge 21.1 in from the red wall).
   Run it twice. (a) Normal: the first volley tips the HIVE, so the second is skipped. (b) Take the 3 NECTAR out of the UP cell first: 4 POLLEN cannot tip an empty cell, so the camera still sees it UP and the robot fires again (4 + 4 = 8 tip it).
   You should see: (a) no second volley; (b) a second volley of 4. The HIVE tips only if all 8 land (rare), so no tip in (b) is not a failure. If not: write down the `HIVE up side` line and any `volley skipped` text.
 - [ ] **4.4.5** Picker **13** `self_garden_topup_park`, tile B1 (BLUE E6), a **turned** start. Picture: [RED](autos/self_garden_topup_park_red.svg), [BLUE](autos/self_garden_topup_park_blue.svg)
   Place RED: Front-left corner on the audience wall, 49.7 in from the red wall. Turned 20 degrees clockwise (seen from above, as in the diagram) from facing the audience wall.
   BLUE: Front-left corner on the rear wall, 49.7 in from the blue wall. Turned 20 degrees clockwise (seen from above, as in the diagram) from facing the rear wall.
-  Route: as 4.4.4 (fire 4, GARDEN 4, back to the start spot, second volley only if the cell is still UP), then up the left corridor and park. About 22 s, the tightest of the parking routes.
+  Route: as 4.4.4 (fire 4, GARDEN 4, back to the start spot, second volley only if the cell is still UP), then up the left corridor and park. About 24 s, the tightest of the parking routes.
   POLLEN: takes 4, shoots 4 or 8. Tips: 1. End spot: as 4.1.1 (LEAVE + PARK, lower half of the zone).
   Watch: the turned start is easy to set wrong: check the angle with the picture. Write down the time it parks.
   You should see: as 4.4.4, then the park before 30 s. If not: STOP; write down the time and the `PROBLEM` line.
 - [ ] **4.4.6** Picker **14** `self_rear_bank`, tile C1 (BLUE D6). Needs the camera. Picture: [RED](autos/self_rear_bank_red.svg), [BLUE](autos/self_rear_bank_blue.svg)
   Place: as 4.2.1.
-  Route: fires 4 from the start (the tip), takes the 4 GARDEN POLLEN, backs up the left corridor past the HIVE, drives across above it to the rear cell's shooting spot, waits until the camera has seen the rear cell UP and steady, fires 4 into it. About 21.5 s.
+  Route: fires 4 from the start (the tip), takes the 4 GARDEN POLLEN, backs up the left corridor past the HIVE, drives across above it to the rear cell's shooting spot, waits until the camera has seen the rear cell UP and steady, fires 4 into it. About 23.5 s.
   POLLEN: takes 4, shoots 8 (4 at each cell). Tips: 1; the 4 in the rear cell are banked for the second tip (it needs 8). End spot: LEAVE only (no PARK): front edge 4.2 in from the rear wall, left edge 52.6 in from the red wall, facing the rear wall.
   Watch: it works only if the first volley tipped the HIVE; if not, it stands at the rear spot holding 4 (that is correct).
   You should see: the second volley only after `HIVE up side` shows the rear cell `(seen)`. If not: write down the `HIVE up side` line.

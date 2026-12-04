@@ -25,6 +25,8 @@ public final class TimingModel {
         public double tipStopLatencySec = BioBuzzConstants.Auto.TIP_STOP_LATENCY_SEC;
         /** Fraction of the cruise speed for the final approach to a FLOWER and the retreat from it. */
         public double flowerSpeedFraction = BioBuzzConstants.Auto.FLOWER_APPROACH_SPEED_FRACTION;
+        /** Fraction of the cruise speed for the straight drive into a GARDEN or floor pick-up and the back-out. */
+        public double intakeSpeedFraction = BioBuzzConstants.Auto.INTAKE_APPROACH_SPEED_FRACTION;
         /** One half of a wiggle turn, s, at least (the drive's turn rate can make it longer). */
         public double wiggleTurnSec = BioBuzzConstants.Auto.FLOWER_WIGGLE_TURN_SEC;
         /** Time the robot stays turned in with the wheel pressed on the ball, s. */
@@ -50,6 +52,7 @@ public final class TimingModel {
             c.ballFlightSec = ballFlightSec;
             c.tipStopLatencySec = tipStopLatencySec;
             c.flowerSpeedFraction = flowerSpeedFraction;
+            c.intakeSpeedFraction = intakeSpeedFraction;
             c.wiggleTurnSec = wiggleTurnSec;
             c.wigglePushHoldSec = wigglePushHoldSec;
             c.wiggleReleaseHoldSec = wiggleReleaseHoldSec;
@@ -153,6 +156,11 @@ public final class TimingModel {
     /** Time at the intake pose with the intake running (GARDEN or floor INTAKE; a FLOWER uses {@link #flowerSeconds}). */
     public double intakeSeconds(Step.Intake step) {
         return step.dwellSec();
+    }
+
+    /** Time of a GARDEN or floor pick-up after the line-up pose: slow straight drive in, the dwell, slow straight back-out (s). */
+    public double straightPickupSeconds(StraightPickup pickup, Step.Intake step) {
+        return legSeconds(pickup.approach, p.intakeSpeedFraction) + intakeSeconds(step) + legSeconds(pickup.retreatPath, p.intakeSpeedFraction);
     }
 
     /** Time of a FLOWER pick-up after the line-up pose: slow approach, the wiggle ({@link #wiggleSeconds}) and slow retreat. */

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" width="900" height="900" role="img" aria-labelledby="svg-title svg-desc" font-family="Helvetica, Arial, sans-serif">
 <title id="svg-title">Shoot 4 (tips the HIVE), take 3 GARDEN POLLEN, step off the wall - BLUE alliance</title>
-<desc id="svg-desc">Top view of the 141.35 by 141.35 inch BIOBUZZ field, audience at the bottom, red alliance on the left. Route garden_cycle for the BLUE alliance, starting in tile E6, with 6 steps: 1 START at (106.3, 132.2, 90 deg); 2 SHOOT 4 at UP cell from the solver&apos;s pose; 3 DRIVE to GARDEN constant to 132.3, 123.3; 4 DRIVE into GARDEN constant to 132.3, 131.4; 5 INTAKE GARDEN +3 from (132.3, 131.4, 90 deg); 6 DRIVE off the wall constant to 121.3, 117.3. First tip: we shoot the first tip. Estimated 13.8 s, POLLEN balance -1, up to 23 points for our robot; 0 errors and 1 warnings.</desc>
+<desc id="svg-desc">Top view of the 141.35 by 141.35 inch BIOBUZZ field, audience at the bottom, red alliance on the left. Route garden_cycle for the BLUE alliance, starting in tile E6, with 5 steps: 1 START at (106.3, 132.2, 90 deg); 2 SHOOT 4 at UP cell from the solver&apos;s pose; 3 DRIVE line up in front of the GARDEN constant to 132.3, 124.4; 4 INTAKE GARDEN +3 from (132.3, 131.4, 90 deg); 5 DRIVE off the wall constant to 121.3, 117.3. First tip: we shoot the first tip. Estimated 14.8 s, POLLEN balance -1, up to 23 points for our robot; 0 errors and 1 warnings.</desc>
 <defs>
 <linearGradient id="area-red" x1="1" y1="0" x2="0" y2="0">
 <stop offset="0" stop-color="#c62828" stop-opacity="0.30"/>
@@ -16,7 +16,7 @@
 </defs>
 <rect id="background" x="0" y="0" width="900" height="900" fill="#ffffff"/>
 <text id="title" x="24" y="27" font-size="19.02" font-weight="bold" fill="#222222">Shoot 4 (tips the HIVE), take 3 GARDEN POLLEN, step off the wall - BLUE alliance</text>
-<text id="subtitle" x="24" y="45" font-size="12" fill="#555555">id garden_cycle  |  start tile E6  |  6 steps  |  blue ink  |  first tip: we shoot the first tip</text>
+<text id="subtitle" x="24" y="45" font-size="12" fill="#555555">id garden_cycle  |  start tile E6  |  5 steps  |  blue ink  |  first tip: we shoot the first tip</text>
 <rect x="24" y="52" width="40" height="4" fill="#1565c0"/>
 <g id="field">
 <rect class="alliance-area" data-alliance="RED" x="32.9" y="166.43" width="92" height="445.37" fill="url(#area-red)"/>
@@ -178,20 +178,15 @@
 <polygon class="arrowhead" points="507.74,129.07 514.72,123.46 516.41,131.28" fill="#1565c0"/>
 </g>
 <g class="drive-leg" data-step="3" data-mode="CONSTANT">
-<title>step 3: DRIVE to GARDEN constant to 132.3, 123.3 (t = 6.8 to 8.7 s)</title>
-<path class="leg" d="M 507.74 129.07 L 733.7 146.8" fill="none" stroke="#1565c0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<polygon class="arrowhead" points="620.72,137.93 610.36,142.14 611.14,132.17" fill="#1565c0"/>
-<polygon class="arrowhead" points="733.7,146.8 723.34,151 724.12,141.03" fill="#1565c0"/>
+<title>step 3: DRIVE line up in front of the GARDEN constant to 132.3, 124.4 (t = 6.8 to 8.7 s)</title>
+<path class="leg" d="M 507.74 129.07 L 733.7 141.92" fill="none" stroke="#1565c0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon class="arrowhead" points="620.72,135.49 610.45,139.92 611.02,129.93" fill="#1565c0"/>
+<polygon class="arrowhead" points="733.7,141.92 723.43,146.34 724,136.36" fill="#1565c0"/>
 </g>
-<g class="drive-leg" data-step="4" data-mode="CONSTANT">
-<title>step 4: DRIVE into GARDEN constant to 132.3, 131.4 (t = 8.7 to 9.6 s)</title>
-<path class="leg" d="M 733.7 146.8 L 733.7 109.72" fill="none" stroke="#1565c0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<polygon class="arrowhead" points="733.7,109.72 738.7,119.72 728.7,119.72" fill="#1565c0"/>
-</g>
-<g class="drive-leg" data-step="6" data-mode="CONSTANT">
-<title>step 6: DRIVE off the wall constant to 121.3, 117.3 (t = 12.6 to 13.8 s)</title>
-<path class="leg" d="M 733.7 109.72 L 683.1 174.4" fill="none" stroke="#1565c0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<polygon class="arrowhead" points="683.1,174.4 685.32,163.44 693.2,169.6" fill="#1565c0"/>
+<g class="drive-leg" data-step="5" data-mode="CONSTANT">
+<title>step 5: DRIVE off the wall constant to 121.3, 117.3 (t = 13.7 to 14.8 s)</title>
+<path class="leg" d="M 733.7 141.92 L 683.1 174.4" fill="none" stroke="#1565c0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon class="arrowhead" points="683.1,174.4 688.81,164.79 694.22,173.21" fill="#1565c0"/>
 </g>
 <g id="start-footprint" class="footprint start" data-step="1">
 <title>step 1: START at (106.3, 132.2, 90 deg) (t = 0.0 to 0.0 s)</title>
@@ -225,8 +220,8 @@
 <line class="shot" x1="508.65" y1="156.72" x2="508.65" y2="304.12" stroke="#1565c0" stroke-width="2.5" stroke-dasharray="8 5" stroke-linecap="round"/>
 <polygon class="arrowhead" points="508.65,313.12 503.65,303.12 513.65,303.12" fill="#1565c0"/>
 </g>
-<g class="intake" data-step="5" data-source="GARDEN">
-<title>step 5: INTAKE GARDEN +3 from (132.3, 131.4, 90 deg) (t = 9.6 to 12.6 s)</title>
+<g class="intake" data-step="4" data-source="GARDEN">
+<title>step 4: INTAKE GARDEN +3 from (132.3, 131.4, 90 deg) (t = 8.7 to 13.7 s)</title>
 <polygon class="outline" points="692.8,67.68 692.8,149.56 774.6,149.56 774.6,67.68" fill="#1565c0" fill-opacity="0.07" stroke="#1565c0" stroke-width="1.8" stroke-dasharray="6 3" stroke-linejoin="round"/>
 <polygon class="chassis" points="692.8,79.9 692.8,149.56 774.6,149.56 774.6,79.9" fill="#1565c0" fill-opacity="0.2" stroke="#1565c0" stroke-width="0.8" stroke-linejoin="round"/>
 <line class="front-edge" x1="692.8" y1="67.68" x2="774.6" y2="67.68" stroke="#2e7d32" stroke-width="4.5"/>
@@ -239,9 +234,16 @@
 <line x1="733.7" y1="106.32" x2="733.7" y2="113.12" stroke="#1565c0" stroke-width="1"/>
 </g>
 <circle class="intake-ring" cx="748.88" cy="70.44" r="32.2" fill="none" stroke="#1565c0" stroke-width="2.5" stroke-dasharray="7 4"/>
+<g class="straight-in" data-step="4" data-standoff="7">
+<title>lines up in front of the POLLEN, drives straight in slowly with the intake on, then backs straight out 7 in</title>
+<line class="straight-in-arrow" x1="733.7" y1="141.92" x2="733.7" y2="115.72" stroke="#1565c0" stroke-width="3" stroke-linecap="round"/>
+<polygon class="arrowhead" points="733.7,109.72 738.2,118.72 729.2,118.72" fill="#1565c0"/>
+<line class="back-out-arrow" x1="728.7" y1="109.72" x2="728.7" y2="136.92" stroke="#1565c0" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/>
+<polygon class="arrowhead" points="728.7,141.92 725.2,134.92 732.2,134.92" fill="#1565c0"/>
 </g>
-<g class="end-outline" data-step="6">
-<title>step 6: DRIVE off the wall constant to 121.3, 117.3 (t = 12.6 to 13.8 s)</title>
+</g>
+<g class="end-outline" data-step="5">
+<title>step 5: DRIVE off the wall constant to 121.3, 117.3 (t = 13.7 to 14.8 s)</title>
 <polygon class="outline" points="642.2,132.36 642.2,214.24 724,214.24 724,132.36" fill="#1565c0" fill-opacity="0.12" stroke="#1565c0" stroke-width="3" stroke-dasharray="9 4" stroke-linejoin="round"/>
 <polygon class="chassis" points="642.2,144.58 642.2,214.24 724,214.24 724,144.58" fill="#1565c0" fill-opacity="0.2" stroke="#1565c0" stroke-width="0.8" stroke-linejoin="round"/>
 <line class="front-edge" x1="642.2" y1="132.36" x2="724" y2="132.36" stroke="#2e7d32" stroke-width="4.5"/>
@@ -266,35 +268,29 @@
 <text x="507.74" y="132.87" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">2</text>
 </g>
 <g class="badge" data-step="3" data-kind="DRIVE">
-<title>step 3: DRIVE to GARDEN constant to 132.3, 123.3 (t = 6.8 to 8.7 s)</title>
-<circle cx="620.72" cy="137.93" r="8.5" fill="#ffffff" stroke="#1565c0" stroke-width="2.5"/>
-<text x="620.72" y="141.73" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">3</text>
+<title>step 3: DRIVE line up in front of the GARDEN constant to 132.3, 124.4 (t = 6.8 to 8.7 s)</title>
+<circle cx="620.72" cy="135.49" r="8.5" fill="#ffffff" stroke="#1565c0" stroke-width="2.5"/>
+<text x="620.72" y="139.29" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">3</text>
 </g>
-<g class="badge" data-step="4" data-kind="DRIVE">
-<title>step 4: DRIVE into GARDEN constant to 132.3, 131.4 (t = 8.7 to 9.6 s)</title>
-<circle cx="733.7" cy="128.26" r="8.5" fill="#ffffff" stroke="#1565c0" stroke-width="2.5"/>
-<text x="733.7" y="132.06" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">4</text>
-</g>
-<g class="badge" data-step="5" data-kind="INTAKE">
-<title>step 5: INTAKE GARDEN +3 from (132.3, 131.4, 90 deg) (t = 9.6 to 12.6 s)</title>
+<g class="badge" data-step="4" data-kind="INTAKE">
+<title>step 4: INTAKE GARDEN +3 from (132.3, 131.4, 90 deg) (t = 8.7 to 13.7 s)</title>
 <circle cx="733.7" cy="109.72" r="8.5" fill="#ffffff" stroke="#1565c0" stroke-width="2.5"/>
-<text x="733.7" y="113.52" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">5</text>
+<text x="733.7" y="113.52" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">4</text>
 </g>
-<g class="badge" data-step="6" data-kind="DRIVE">
-<title>step 6: DRIVE off the wall constant to 121.3, 117.3 (t = 12.6 to 13.8 s)</title>
-<circle cx="708.4" cy="142.06" r="8.5" fill="#ffffff" stroke="#1565c0" stroke-width="2.5"/>
-<text x="708.4" y="145.86" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">6</text>
+<g class="badge" data-step="5" data-kind="DRIVE">
+<title>step 5: DRIVE off the wall constant to 121.3, 117.3 (t = 13.7 to 14.8 s)</title>
+<circle cx="708.4" cy="158.16" r="8.5" fill="#ffffff" stroke="#1565c0" stroke-width="2.5"/>
+<text x="708.4" y="161.96" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">5</text>
 </g>
 </g>
 <g id="step-labels">
-<text class="step-label" x="629.1" y="124.04" font-size="11" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">START E6</text>
+<text class="step-label" x="629.1" y="97.04" font-size="11" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">START E6</text>
 <text class="step-label" x="523.65" y="252.92" font-size="11" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">SHOOT 4</text>
 <text class="step-label" x="537.74" y="165.07" font-size="10" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">pose chosen by the solver</text>
 <text class="step-label" x="523.65" y="331.12" font-size="11" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">HIVE TIP +20</text>
-<text class="step-label" x="605.72" y="128.93" font-size="10" font-weight="bold" fill="#1565c0" text-anchor="end" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">to GARDEN</text>
-<text class="step-label" x="748.7" y="146.26" font-size="10" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">into GARDEN</text>
+<text class="step-label" x="652.72" y="140.49" font-size="10" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">line up in front of the GARDEN</text>
 <text class="step-label" x="763.88" y="88.44" font-size="11" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">INTAKE GARDEN +3</text>
-<text class="step-label" x="723.4" y="160.06" font-size="10" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">off the wall</text>
+<text class="step-label" x="723.4" y="176.16" font-size="10" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">off the wall</text>
 <text class="step-label" x="698.1" y="192.4" font-size="11" font-weight="bold" fill="#1565c0" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">END</text>
 </g>
 <g id="issue-marks">
@@ -369,7 +365,7 @@
 </g>
 </g>
 <g id="footer">
-<text id="footer-metrics" x="24" y="809.2" font-size="12" font-weight="bold" fill="#222222">Estimated time 13.8 s of the 30.0 s AUTO (placeholder timing)   |   Our AUTO points: 23  (LEAVE 3, PARK 0, HIVE TIP 20)</text>
+<text id="footer-metrics" x="24" y="809.2" font-size="12" font-weight="bold" fill="#222222">Estimated time 14.8 s of the 30.0 s AUTO (placeholder timing)   |   Our AUTO points: 23  (LEAVE 3, PARK 0, HIVE TIP 20)</text>
 <text id="footer-pollen" x="24" y="825.2" font-size="12" fill="#222222">POLLEN: hold 4 at start, +3 taken, -4 fired, 3 at the end (balance -1)   |   Validator: 0 ERROR, 1 WARN</text>
 <g class="issue-line" data-severity="WARN">
 <title>WARN step 2 [G417] step 2 (SHOOT, the move to its pose): the HIVE tips with POLLEN 3 of the 4 (3 NECTAR in the cell; a cell tips at 8 POLLEN-equivalents (each POLLEN counts 1, each NECTAR 5/3)), but the camera cannot stop the feeder at once: the POLLEN that tips it is in the air for 0.50 s and the feeder stops about 0.85 s after it lands (Auto.TIP_STOP_LATENCY_SEC), while the next POLLEN leaves 1.00 s after the last. So the next 1 POLLEN will probably be launched into the cell while it swings down (G417: a launch at a rocking HIVE can spoil the tip; QA12 lets you add elements to a HIVE that is moving) and is spent: the plan counts 4 fired and 0 of the spare kept. The spare makes the tip reliable; it is not a POLLEN to carry on. Fire only 3 to keep it for sure (no spare then), or measure the real stop time on day one: with a latency under 0.50 s the spare stays in the robot</title>

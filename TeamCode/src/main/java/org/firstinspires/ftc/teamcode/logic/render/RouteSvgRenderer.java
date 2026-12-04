@@ -34,6 +34,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteShotGeometry;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteValidator;
 import org.firstinspires.ftc.teamcode.logic.routes.StartPoseSearch;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
+import org.firstinspires.ftc.teamcode.logic.routes.StraightPickup;
 import org.firstinspires.ftc.teamcode.logic.routes.StepKind;
 import org.firstinspires.ftc.teamcode.logic.routes.TimingModel;
 
@@ -739,6 +740,42 @@ public final class RouteSvgRenderer {
             if (press != null) {
                 wiggle(info, press);
             }
+            if (info.straightPickup != null) {
+                straightIn(info, info.straightPickup);
+            }
+            w.close("g");
+        }
+
+        /**
+         * A GARDEN or floor pick-up: a solid arrow for the straight drive in (intake on) from the line-up pose to the pick-up pose,
+         * and a dotted one for the straight back-out. The robot never slides sideways into the POLLEN.
+         */
+        private void straightIn(RouteAnalysis.StepInfo info, StraightPickup pickup) {
+            Pose2 a0 = pickup.approach.start();
+            Pose2 a1 = pickup.pickUp;
+            w.open("g", "class", "straight-in", "data-step", Integer.toString(info.index + 1), "data-standoff", n(pickup.standoffIn));
+            w.element("title", "lines up in front of the POLLEN, drives straight in slowly with the intake on, then backs straight out "
+                    + String.format(Locale.ROOT, "%.0f", pickup.standoffIn) + " in");
+            double ux = sx(a1.x) - sx(a0.x);
+            double uy = sy(a1.y) - sy(a0.y);
+            double norm = Math.hypot(ux, uy);
+            if (norm > 1.0) {
+                w.empty("line", "class", "straight-in-arrow", "x1", n(sx(a0.x)), "y1", n(sy(a0.y)), "x2", n(sx(a1.x) - ux / norm * 6.0), "y2",
+                        n(sy(a1.y) - uy / norm * 6.0), "stroke", ink, "stroke-width", "3", "stroke-linecap", "round");
+                arrowhead(sx(a1.x), sy(a1.y), ux / norm, uy / norm, 9.0);
+            }
+            Pose2 r1 = pickup.lineUp;
+            double rx = sx(r1.x) - sx(a1.x);
+            double ry = sy(r1.y) - sy(a1.y);
+            double rn = Math.hypot(rx, ry);
+            if (rn > 1.0) {
+                // drawn beside the drive in, so the two arrows do not hide each other
+                double ox = -ry / rn * 5.0;
+                double oy = rx / rn * 5.0;
+                w.empty("line", "class", "back-out-arrow", "x1", n(sx(a1.x) + ox), "y1", n(sy(a1.y) + oy), "x2", n(sx(r1.x) + ox - rx / rn * 5.0),
+                        "y2", n(sy(r1.y) + oy - ry / rn * 5.0), "stroke", ink, "stroke-width", "2", "stroke-dasharray", "2 4", "stroke-linecap", "round");
+                arrowhead(sx(r1.x) + ox, sy(r1.y) + oy, rx / rn, ry / rn, 7.0);
+            }
             w.close("g");
         }
 
@@ -874,6 +911,9 @@ public final class RouteSvgRenderer {
             }
             if (info.step.kind() == StepKind.INTAKE && info.press != null) {
                 return new double[] {sx(info.press.start.x), sy(info.press.start.y)};     // the robot at the wiggle start, not backed out
+            }
+            if (info.straightPickup != null) {
+                return new double[] {sx(info.straightPickup.pickUp.x), sy(info.straightPickup.pickUp.y)};    // at the pick-up, not backed out
             }
             return new double[] {sx(info.to.x), sy(info.to.y)};
         }

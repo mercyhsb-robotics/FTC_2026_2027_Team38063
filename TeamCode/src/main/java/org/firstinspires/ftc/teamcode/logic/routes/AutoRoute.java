@@ -312,7 +312,7 @@ public final class AutoRoute {
             return replaceLast(lastDrive("allowUnderHive").withAllowUnderHive(true));
         }
 
-        /** Picks up loose POLLEN from the tiles at the target point, robot standing at the given pose. */
+        /** Picks up loose POLLEN from the tiles at the target point, robot standing at the given pose; done straight like the GARDEN. */
         public Builder intakeFloor(double targetX, double targetY, double robotX, double robotY, double robotHeadingDeg,
                                    int count) {
             return intake(IntakeSource.FLOOR, targetX, targetY, robotX, robotY, robotHeadingDeg,
@@ -342,7 +342,10 @@ public final class AutoRoute {
             return replaceLast(((Step.Intake) last).withRetreatLengthIn(inches));
         }
 
-        /** Takes POLLEN from a GARDEN line at the target point, robot standing at the given pose. */
+        /**
+         * Takes POLLEN from a GARDEN line at the target point, robot standing at the given pose. The robot lines up in front of that pose,
+         * drives straight in with the intake on and ends backed out at the line-up pose ({@link StraightPickup}).
+         */
         public Builder intakeGarden(double targetX, double targetY, double robotX, double robotY, double robotHeadingDeg,
                                     int count) {
             return intake(IntakeSource.GARDEN, targetX, targetY, robotX, robotY, robotHeadingDeg,

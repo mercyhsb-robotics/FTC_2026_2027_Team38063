@@ -164,8 +164,7 @@ public final class StartShortcuts {
             @Override
             public AutoRoute build(Pose2 s) {
                 return shoot4(opening("shoot_garden", "Shoot 4, take 3 GARDEN POLLEN, step off the wall", s, false), s, Side.AUDIENCE)
-                        .driveConstant(9.0, 18.0, -90).label("to GARDEN")
-                        .driveConstant(9.0, FRONT + 0.8, -90).label("into GARDEN").wallContact()
+                        .driveConstant(9.0, FRONT + 0.8 + BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN, -90).label("line up in front of the GARDEN")
                         .intakeGarden(5.7, 1.4, 9.0, FRONT + 0.8, -90, 3)
                         .driveConstant(20.0, 24.0, -90).label("off the wall").build();
             }

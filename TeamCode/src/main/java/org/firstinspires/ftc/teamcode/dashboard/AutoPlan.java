@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.routes.DrivePath;
+import org.firstinspires.ftc.teamcode.logic.routes.IntakeSource;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteShotGeometry;
@@ -77,10 +78,9 @@ public final class AutoPlan {
                 }
                 case INTAKE: {
                     Step.Intake in = (Step.Intake) info.step;
-                    // move time = step time minus the pick-up (FLOWER) or the dwell at the pose (GARDEN, floor)
-                    approachSec = info.durationSec - (info.press != null ? info.pickupSec : in.dwellSec());
-                    approach[i] = addApproach(p, info, info.press != null ? "Line up at the FLOWER" : "Move to the intake pose",
-                            approachSec);
+                    // move time = step time minus the pick-up (FLOWER: approach, wiggle, retreat; GARDEN, floor: straight in, dwell, out)
+                    approachSec = info.durationSec - (info.press != null || info.straightPickup != null ? info.pickupSec : in.dwellSec());
+                    approach[i] = addApproach(p, info, lineUpLabel(info, in), approachSec);
                     Pose2 stance = info.press != null ? info.press.start : in.robotPose();
                     if (stance == null) {
                         stance = info.to;
@@ -88,7 +88,7 @@ public final class AutoPlan {
                     String source = info.sourceName != null ? info.sourceName : in.source().name();
                     Point2 t = in.target();
                     p.intake(stance.x, stance.y, stance.heading, t.x, t.y, in.expectedCount(),
-                            "Intake " + source + " (+" + in.expectedCount() + ")");
+                            "Intake " + source + " (+" + in.expectedCount() + ")" + (info.straightPickup != null ? ": straight in, intake on" : ""));
                     break;
                 }
                 case SHOOT: {
@@ -140,6 +140,14 @@ public final class AutoPlan {
         Pose2 end = a.endPose();
         p.end(end.x, end.y, end.heading).times(a.totalSeconds(), a.totalSeconds());
         return new AutoPlan(p, main, approach, p.size() - 1);
+    }
+
+    /** The label of the move before an INTAKE: to the FLOWER line-up, or to the line-up in front of the GARDEN or floor POLLEN. */
+    private static String lineUpLabel(RouteAnalysis.StepInfo info, Step.Intake in) {
+        if (info.press != null) {
+            return "Line up at the FLOWER";
+        }
+        return in.source() == IntakeSource.GARDEN ? "Line up in front of the GARDEN" : "Line up in front of the POLLEN";
     }
 
     /** Adds the approach drive of an INTAKE, SHOOT, or PARK step; returns its plan index, or -1 if there is none. */
@@ -214,7 +222,7 @@ public final class AutoPlan {
     }
 
     /**
-     * Plan step to highlight for route step {@code routeIndex}: its move while MOVING, PARKING or FLOWER_LINE_UP, else its
+     * Plan step to highlight for route step {@code routeIndex}: its move while MOVING, PARKING or a LINE_UP, else its
      * action; {@code end} when FINISHED; {@code start} in START. STOPPED keeps its step. -1 for a negative index.
      */
     public int planIndex(int routeIndex, RouteExecutor.Phase phase) {
@@ -230,7 +238,7 @@ public final class AutoPlan {
         }
         // PARKING: a PARK step is only the drive to its pose
         boolean approaching = phase == RouteExecutor.Phase.MOVING || phase == RouteExecutor.Phase.FLOWER_LINE_UP
-                || phase == RouteExecutor.Phase.PARKING;
+                || phase == RouteExecutor.Phase.INTAKE_LINE_UP || phase == RouteExecutor.Phase.PARKING;
         return approaching && approachIndex[routeIndex] >= 0 ? approachIndex[routeIndex] : mainIndex[routeIndex];
     }
 

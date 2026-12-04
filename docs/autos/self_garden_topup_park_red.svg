@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" width="900" height="900" role="img" aria-labelledby="svg-title svg-desc" font-family="Helvetica, Arial, sans-serif">
 <title id="svg-title">Aggressive: shoot 4, refill at the GARDEN, shoot again only if the HIVE did not tip, then park - RED alliance</title>
-<desc id="svg-desc">Top view of the 141.35 by 141.35 inch BIOBUZZ field, audience at the bottom, red alliance on the left. Route self_garden_topup_park for the RED alliance, starting in tile B1, with 10 steps: 1 START at (44.5, 11.6, -110 deg); 2 SHOOT 4 at UP cell from (44.5, 11.6, -110 deg); 3 DRIVE into the GARDEN constant to 9.5, 9.9; 4 INTAKE GARDEN +4 from (9.5, 9.9, -90 deg); 5 DRIVE back to the shot linear to 44.5, 11.6; 6 SHOOT 4 at AUDIENCE cell from (44.5, 11.6, -110 deg); 7 DRIVE along the wall constant to 30.0, 14.8; 8 DRIVE corridor reverse tangent to 30.0, 84.0; 9 DRIVE to the zone linear to 12.0, 92.2; 10 PARK at (12.0, 92.2, 0 deg). First tip: we shoot the first tip. Estimated 21.8 s, POLLEN balance -4, up to 28 points for our robot; 0 errors and 2 warnings.</desc>
+<desc id="svg-desc">Top view of the 141.35 by 141.35 inch BIOBUZZ field, audience at the bottom, red alliance on the left. Route self_garden_topup_park for the RED alliance, starting in tile B1, with 10 steps: 1 START at (44.5, 11.6, -110 deg); 2 SHOOT 4 at UP cell from (44.5, 11.6, -110 deg); 3 DRIVE line up in front of the GARDEN constant to 9.5, 16.9; 4 INTAKE GARDEN +4 from (9.5, 9.9, -90 deg); 5 DRIVE back to the shot linear to 44.5, 11.6; 6 SHOOT 4 at AUDIENCE cell from (44.5, 11.6, -110 deg); 7 DRIVE along the wall constant to 30.0, 14.8; 8 DRIVE corridor reverse tangent to 30.0, 84.0; 9 DRIVE to the zone linear to 12.0, 92.2; 10 PARK at (12.0, 92.2, 0 deg). First tip: we shoot the first tip. Estimated 23.8 s, POLLEN balance -4, up to 28 points for our robot; 0 errors and 2 warnings.</desc>
 <defs>
 <linearGradient id="area-red" x1="1" y1="0" x2="0" y2="0">
 <stop offset="0" stop-color="#c62828" stop-opacity="0.30"/>
@@ -173,30 +173,30 @@
 </g>
 <g id="route" data-ink="#c62828" data-alliance="RED" data-route="self_garden_topup_park">
 <g class="drive-leg" data-step="3" data-mode="CONSTANT">
-<title>step 3: DRIVE into the GARDEN constant to 9.5, 9.9 (t = 5.5 to 7.1 s) - Slides along the audience wall to the GARDEN with the intake toward it and stops with the front edge 0.8 in off the wall, in front of the row of POLLEN.</title>
-<path class="leg" d="M 329.6 660.71 L 168.6 668.48" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<polygon class="arrowhead" points="249.1,664.59 258.85,659.12 259.33,669.11" fill="#c62828"/>
-<polygon class="arrowhead" points="168.6,668.48 178.35,663 178.83,672.99" fill="#c62828"/>
+<title>step 3: DRIVE line up in front of the GARDEN constant to 9.5, 16.9 (t = 5.5 to 7.1 s) - Drives to the spot IN FRONT of the GARDEN, facing the wall with the intake toward it: the front edge stops 7.8 in off the wall, well above the 2.8 in POLLEN, so nothing touches them yet.</title>
+<path class="leg" d="M 329.6 660.71 L 168.6 636.28" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon class="arrowhead" points="249.1,648.49 259.74,645.05 258.24,654.94" fill="#c62828"/>
+<polygon class="arrowhead" points="168.6,636.28 179.24,632.84 177.74,642.72" fill="#c62828"/>
 </g>
 <g class="drive-leg" data-step="5" data-mode="LINEAR">
-<title>step 5: DRIVE back to the shot linear to 44.5, 11.6 (t = 10.1 to 11.6 s) - Back to the pose of the first volley, turning evenly while it slides away from the wall.</title>
-<path class="leg" d="M 168.6 668.48 L 329.6 660.71" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<polygon class="arrowhead" points="249.1,664.59 239.35,670.07 238.87,660.08" fill="#c62828"/>
-<polygon class="arrowhead" points="329.6,660.71 319.85,666.18 319.37,656.2" fill="#c62828"/>
+<title>step 5: DRIVE back to the shot linear to 44.5, 11.6 (t = 12.1 to 13.7 s) - Back to the pose of the first volley, turning evenly while it slides away from the wall.</title>
+<path class="leg" d="M 168.6 636.28 L 329.6 660.71" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon class="arrowhead" points="249.1,648.49 238.46,651.94 239.96,642.05" fill="#c62828"/>
+<polygon class="arrowhead" points="329.6,660.71 318.96,664.15 320.46,654.26" fill="#c62828"/>
 </g>
 <g class="drive-leg" data-step="7" data-mode="CONSTANT">
-<title>step 7: DRIVE along the wall constant to 30.0, 14.8 (t = 17.1 to 18.3 s) - Slides sideways along the audience wall with the front still toward it, 5.7 in off the wall, until it is beside the left corridor.</title>
+<title>step 7: DRIVE along the wall constant to 30.0, 14.8 (t = 19.2 to 20.3 s) - Slides sideways along the audience wall with the front still toward it, 5.7 in off the wall, until it is beside the left corridor.</title>
 <path class="leg" d="M 329.6 660.71 L 262.9 646.12" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <polygon class="arrowhead" points="262.9,646.12 273.74,643.37 271.6,653.14" fill="#c62828"/>
 </g>
 <g class="drive-leg" data-step="8" data-mode="REVERSE_TANGENT">
-<title>step 8: DRIVE corridor reverse tangent to 30.0, 84.0 (t = 18.3 to 20.5 s) - Backwards (the shooter end first) up the left corridor, the robot&apos;s left edge 4.0 in clear of the HIVE keep-out and of the spill zone of the cell that tipped.</title>
+<title>step 8: DRIVE corridor reverse tangent to 30.0, 84.0 (t = 20.3 to 22.6 s) - Backwards (the shooter end first) up the left corridor, the robot&apos;s left edge 4.0 in clear of the HIVE keep-out and of the spill zone of the cell that tipped.</title>
 <path class="leg" d="M 262.9 646.12 L 262.9 327.8" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <polygon class="arrowhead" points="262.9,486.96 267.9,496.96 257.9,496.96" fill="#c62828"/>
 <polygon class="arrowhead" points="262.9,327.8 267.9,337.8 257.9,337.8" fill="#c62828"/>
 </g>
 <g class="drive-leg" data-step="9" data-mode="LINEAR">
-<title>step 9: DRIVE to the zone linear to 12.0, 92.2 (t = 20.5 to 21.8 s) - Turns to face +x while it slides into the LOADING ZONE.</title>
+<title>step 9: DRIVE to the zone linear to 12.0, 92.2 (t = 22.6 to 23.8 s) - Turns to face +x while it slides into the LOADING ZONE.</title>
 <path class="leg" d="M 262.9 327.8 L 180.1 290.12" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <polygon class="arrowhead" points="180.1,290.12 191.27,289.71 187.13,298.81" fill="#c62828"/>
 </g>
@@ -233,7 +233,7 @@
 <polygon class="arrowhead" points="391.35,465.08 393.13,476.12 383.58,473.13" fill="#c62828"/>
 </g>
 <g class="intake" data-step="4" data-source="GARDEN">
-<title>step 4: INTAKE GARDEN +4 from (9.5, 9.9, -90 deg) (t = 7.1 to 10.1 s) - The 4 GARDEN POLLEN lie in a row along the wall. After the first volley the robot holds 0 (the spare was probably spent), so it can take all 4 (G407: never more than 4). If the feeder did stop in time the robot holds 1 and the intake must stop at 3: the runner stops at 4.</title>
+<title>step 4: INTAKE GARDEN +4 from (9.5, 9.9, -90 deg) (t = 7.1 to 12.1 s) - The 4 GARDEN POLLEN lie in a row along the wall. The robot drives STRAIGHT in, slowly, with the intake already on, until the front edge is 0.8 in off the wall, takes the POLLEN, then backs straight out to the spot in front (never sideways across the row: that knocks the POLLEN away). After the first volley the robot holds 0 (the spare was probably spent), so it can take all 4 (G407: never more than 4). If the feeder did stop in time the robot holds 1 and the intake must stop at 3: the runner counts the intake time from when it turns on and stops it in time.</title>
 <polygon class="outline" points="209.5,710.52 209.5,628.64 127.7,628.64 127.7,710.52" fill="#c62828" fill-opacity="0.07" stroke="#c62828" stroke-width="1.8" stroke-dasharray="6 3" stroke-linejoin="round"/>
 <polygon class="chassis" points="209.5,698.3 209.5,628.64 127.7,628.64 127.7,698.3" fill="#c62828" fill-opacity="0.2" stroke="#c62828" stroke-width="0.8" stroke-linejoin="round"/>
 <line class="front-edge" x1="209.5" y1="710.52" x2="127.7" y2="710.52" stroke="#2e7d32" stroke-width="4.5"/>
@@ -246,9 +246,16 @@
 <line x1="168.6" y1="665.08" x2="168.6" y2="671.88" stroke="#c62828" stroke-width="1"/>
 </g>
 <circle class="intake-ring" cx="151.28" cy="707.76" r="32.2" fill="none" stroke="#c62828" stroke-width="2.5" stroke-dasharray="7 4"/>
+<g class="straight-in" data-step="4" data-standoff="7">
+<title>lines up in front of the POLLEN, drives straight in slowly with the intake on, then backs straight out 7 in</title>
+<line class="straight-in-arrow" x1="168.6" y1="636.28" x2="168.6" y2="662.48" stroke="#c62828" stroke-width="3" stroke-linecap="round"/>
+<polygon class="arrowhead" points="168.6,668.48 164.1,659.48 173.1,659.48" fill="#c62828"/>
+<line class="back-out-arrow" x1="173.6" y1="668.48" x2="173.6" y2="641.28" stroke="#c62828" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/>
+<polygon class="arrowhead" points="173.6,636.28 177.1,643.28 170.1,643.28" fill="#c62828"/>
+</g>
 </g>
 <g class="shoot-pose" data-step="6" data-nominal="false">
-<title>step 6: SHOOT 4 at AUDIENCE cell from (44.5, 11.6, -110 deg) (t = 11.6 to 17.1 s) - THE TOP-UP. The plan says the first volley tipped the HIVE, so on paper the audience cell is already DOWN: that is the WARN on this step. On the field the robot fires only if its camera still shows the audience cell UP (tags in view, steady), which means the first volley did not tip it; the cell then still holds the 3 NECTAR and whatever landed, so 1 to 3 more POLLEN tip it. If the camera shows the cell DOWN (the HIVE tipped), or sees nothing, the volley is skipped and the robot goes on. The plan counts the volley&apos;s time (5.5 s) as if it fired, so the finish time is the worst case.</title>
+<title>step 6: SHOOT 4 at AUDIENCE cell from (44.5, 11.6, -110 deg) (t = 13.7 to 19.2 s) - THE TOP-UP. The plan says the first volley tipped the HIVE, so on paper the audience cell is already DOWN: that is the WARN on this step. On the field the robot fires only if its camera still shows the audience cell UP (tags in view, steady), which means the first volley did not tip it; the cell then still holds the 3 NECTAR and whatever landed, so 1 to 3 more POLLEN tip it. If the camera shows the cell DOWN (the HIVE tipped), or sees nothing, the volley is skipped and the robot goes on. The plan counts the volley&apos;s time (5.5 s) as if it fired, so the finish time is the worst case.</title>
 <polygon class="outline" points="353.66,714.2 381.66,637.26 304.79,609.28 276.78,686.22" fill="#c62828" fill-opacity="0.1" stroke="#c62828" stroke-width="1.8" stroke-linejoin="round"/>
 <polygon class="chassis" points="357.84,702.72 381.66,637.26 304.79,609.28 280.97,674.74" fill="#c62828" fill-opacity="0.2" stroke="#c62828" stroke-width="0.8" stroke-linejoin="round"/>
 <line class="front-edge" x1="353.66" y1="714.2" x2="276.78" y2="686.22" stroke="#2e7d32" stroke-width="4.5"/>
@@ -264,7 +271,7 @@
 <polygon class="arrowhead" points="391.35,465.08 393.13,476.12 383.58,473.13" fill="#c62828"/>
 </g>
 <g class="park-outline" data-step="10">
-<title>step 10: PARK at (12.0, 92.2, 0 deg) (t = 21.8 to 21.8 s) - Parks in the LOWER half of the LOADING ZONE, overlapping it by 6.5 in (PARK needs 3), the whole robot 3.3 in off the red wall so the LEAVE is kept too (touching ANY wall at the end of AUTO loses it, QA21). The upper half of the zone stays free for the partner.</title>
+<title>step 10: PARK at (12.0, 92.2, 0 deg) (t = 23.8 to 23.8 s) - Parks in the LOWER half of the LOADING ZONE, overlapping it by 6.5 in (PARK needs 3), the whole robot 3.3 in off the red wall so the LEAVE is kept too (touching ANY wall at the end of AUTO loses it, QA21). The upper half of the zone stays free for the partner.</title>
 <polygon class="outline" points="222.14,249.21 140.26,249.21 140.26,331.02 222.14,331.02" fill="#c62828" fill-opacity="0.12" stroke="#c62828" stroke-width="3" stroke-dasharray="9 4" stroke-linejoin="round"/>
 <polygon class="chassis" points="209.92,249.21 140.26,249.21 140.26,331.02 209.92,331.02" fill="#c62828" fill-opacity="0.2" stroke="#c62828" stroke-width="0.8" stroke-linejoin="round"/>
 <line class="front-edge" x1="222.14" y1="249.21" x2="222.14" y2="331.02" stroke="#2e7d32" stroke-width="4.5"/>
@@ -289,42 +296,42 @@
 <text x="343.03" y="651.07" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">2</text>
 </g>
 <g class="badge" data-step="3" data-kind="DRIVE">
-<title>step 3: DRIVE into the GARDEN constant to 9.5, 9.9 (t = 5.5 to 7.1 s) - Slides along the audience wall to the GARDEN with the intake toward it and stops with the front edge 0.8 in off the wall, in front of the row of POLLEN.</title>
-<circle cx="249.1" cy="664.59" r="8.5" fill="#ffffff" stroke="#c62828" stroke-width="2.5"/>
-<text x="249.1" y="668.39" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">3</text>
+<title>step 3: DRIVE line up in front of the GARDEN constant to 9.5, 16.9 (t = 5.5 to 7.1 s) - Drives to the spot IN FRONT of the GARDEN, facing the wall with the intake toward it: the front edge stops 7.8 in off the wall, well above the 2.8 in POLLEN, so nothing touches them yet.</title>
+<circle cx="249.1" cy="648.49" r="8.5" fill="#ffffff" stroke="#c62828" stroke-width="2.5"/>
+<text x="249.1" y="652.29" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">3</text>
 </g>
 <g class="badge" data-step="4" data-kind="INTAKE">
-<title>step 4: INTAKE GARDEN +4 from (9.5, 9.9, -90 deg) (t = 7.1 to 10.1 s) - The 4 GARDEN POLLEN lie in a row along the wall. After the first volley the robot holds 0 (the spare was probably spent), so it can take all 4 (G407: never more than 4). If the feeder did stop in time the robot holds 1 and the intake must stop at 3: the runner stops at 4.</title>
+<title>step 4: INTAKE GARDEN +4 from (9.5, 9.9, -90 deg) (t = 7.1 to 12.1 s) - The 4 GARDEN POLLEN lie in a row along the wall. The robot drives STRAIGHT in, slowly, with the intake already on, until the front edge is 0.8 in off the wall, takes the POLLEN, then backs straight out to the spot in front (never sideways across the row: that knocks the POLLEN away). After the first volley the robot holds 0 (the spare was probably spent), so it can take all 4 (G407: never more than 4). If the feeder did stop in time the robot holds 1 and the intake must stop at 3: the runner counts the intake time from when it turns on and stops it in time.</title>
 <circle cx="168.6" cy="668.48" r="8.5" fill="#ffffff" stroke="#c62828" stroke-width="2.5"/>
 <text x="168.6" y="672.28" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">4</text>
 </g>
 <g class="badge" data-step="5" data-kind="DRIVE">
-<title>step 5: DRIVE back to the shot linear to 44.5, 11.6 (t = 10.1 to 11.6 s) - Back to the pose of the first volley, turning evenly while it slides away from the wall.</title>
-<circle cx="262.53" cy="651.16" r="8.5" fill="#ffffff" stroke="#c62828" stroke-width="2.5"/>
-<text x="262.53" y="654.96" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">5</text>
+<title>step 5: DRIVE back to the shot linear to 44.5, 11.6 (t = 12.1 to 13.7 s) - Back to the pose of the first volley, turning evenly while it slides away from the wall.</title>
+<circle cx="262.53" cy="635.06" r="8.5" fill="#ffffff" stroke="#c62828" stroke-width="2.5"/>
+<text x="262.53" y="638.86" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">5</text>
 </g>
 <g class="badge" data-step="6" data-kind="SHOOT">
-<title>step 6: SHOOT 4 at AUDIENCE cell from (44.5, 11.6, -110 deg) (t = 11.6 to 17.1 s) - THE TOP-UP. The plan says the first volley tipped the HIVE, so on paper the audience cell is already DOWN: that is the WARN on this step. On the field the robot fires only if its camera still shows the audience cell UP (tags in view, steady), which means the first volley did not tip it; the cell then still holds the 3 NECTAR and whatever landed, so 1 to 3 more POLLEN tip it. If the camera shows the cell DOWN (the HIVE tipped), or sees nothing, the volley is skipped and the robot goes on. The plan counts the volley&apos;s time (5.5 s) as if it fired, so the finish time is the worst case.</title>
+<title>step 6: SHOOT 4 at AUDIENCE cell from (44.5, 11.6, -110 deg) (t = 13.7 to 19.2 s) - THE TOP-UP. The plan says the first volley tipped the HIVE, so on paper the audience cell is already DOWN: that is the WARN on this step. On the field the robot fires only if its camera still shows the audience cell UP (tags in view, steady), which means the first volley did not tip it; the cell then still holds the 3 NECTAR and whatever landed, so 1 to 3 more POLLEN tip it. If the camera shows the cell DOWN (the HIVE tipped), or sees nothing, the volley is skipped and the robot goes on. The plan counts the volley&apos;s time (5.5 s) as if it fired, so the finish time is the worst case.</title>
 <circle cx="343.03" cy="674.14" r="8.5" fill="#ffffff" stroke="#c62828" stroke-width="2.5"/>
 <text x="343.03" y="677.94" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">6</text>
 </g>
 <g class="badge" data-step="7" data-kind="DRIVE">
-<title>step 7: DRIVE along the wall constant to 30.0, 14.8 (t = 17.1 to 18.3 s) - Slides sideways along the audience wall with the front still toward it, 5.7 in off the wall, until it is beside the left corridor.</title>
+<title>step 7: DRIVE along the wall constant to 30.0, 14.8 (t = 19.2 to 20.3 s) - Slides sideways along the audience wall with the front still toward it, 5.7 in off the wall, until it is beside the left corridor.</title>
 <circle cx="296.25" cy="653.41" r="8.5" fill="#ffffff" stroke="#c62828" stroke-width="2.5"/>
 <text x="296.25" y="657.21" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">7</text>
 </g>
 <g class="badge" data-step="8" data-kind="DRIVE">
-<title>step 8: DRIVE corridor reverse tangent to 30.0, 84.0 (t = 18.3 to 20.5 s) - Backwards (the shooter end first) up the left corridor, the robot&apos;s left edge 4.0 in clear of the HIVE keep-out and of the spill zone of the cell that tipped.</title>
+<title>step 8: DRIVE corridor reverse tangent to 30.0, 84.0 (t = 20.3 to 22.6 s) - Backwards (the shooter end first) up the left corridor, the robot&apos;s left edge 4.0 in clear of the HIVE keep-out and of the spill zone of the cell that tipped.</title>
 <circle cx="262.9" cy="486.96" r="8.5" fill="#ffffff" stroke="#c62828" stroke-width="2.5"/>
 <text x="262.9" y="490.76" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">8</text>
 </g>
 <g class="badge" data-step="9" data-kind="DRIVE">
-<title>step 9: DRIVE to the zone linear to 12.0, 92.2 (t = 20.5 to 21.8 s) - Turns to face +x while it slides into the LOADING ZONE.</title>
+<title>step 9: DRIVE to the zone linear to 12.0, 92.2 (t = 22.6 to 23.8 s) - Turns to face +x while it slides into the LOADING ZONE.</title>
 <circle cx="221.5" cy="308.96" r="8.5" fill="#ffffff" stroke="#c62828" stroke-width="2.5"/>
 <text x="221.5" y="312.76" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">9</text>
 </g>
 <g class="badge" data-step="10" data-kind="PARK">
-<title>step 10: PARK at (12.0, 92.2, 0 deg) (t = 21.8 to 21.8 s) - Parks in the LOWER half of the LOADING ZONE, overlapping it by 6.5 in (PARK needs 3), the whole robot 3.3 in off the red wall so the LEAVE is kept too (touching ANY wall at the end of AUTO loses it, QA21). The upper half of the zone stays free for the partner.</title>
+<title>step 10: PARK at (12.0, 92.2, 0 deg) (t = 23.8 to 23.8 s) - Parks in the LOWER half of the LOADING ZONE, overlapping it by 6.5 in (PARK needs 3), the whole robot 3.3 in off the red wall so the LEAVE is kept too (touching ANY wall at the end of AUTO loses it, QA21). The upper half of the zone stays free for the partner.</title>
 <circle cx="180.1" cy="290.12" r="8.5" fill="#ffffff" stroke="#c62828" stroke-width="2.5"/>
 <text x="180.1" y="293.92" font-size="11" font-weight="bold" text-anchor="middle" fill="#222222">10</text>
 </g>
@@ -333,11 +340,11 @@
 <text class="step-label" x="314.6" y="678.71" font-size="11" font-weight="bold" fill="#c62828" text-anchor="end" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">START B1</text>
 <text class="step-label" x="379.78" y="567.75" font-size="11" font-weight="bold" fill="#c62828" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">SHOOT 4 (step 2)</text>
 <text class="step-label" x="406.35" y="483.08" font-size="11" font-weight="bold" fill="#c62828" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">HIVE TIP +20</text>
-<text class="step-label" x="234.1" y="655.59" font-size="10" font-weight="bold" fill="#c62828" text-anchor="end" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">into the GARDEN</text>
+<text class="step-label" x="234.1" y="639.49" font-size="10" font-weight="bold" fill="#c62828" text-anchor="end" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">line up in front of the GARDEN</text>
 <text class="step-label" x="166.28" y="725.76" font-size="11" font-weight="bold" fill="#c62828" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">INTAKE GARDEN +4</text>
-<text class="step-label" x="247.53" y="642.16" font-size="10" font-weight="bold" fill="#c62828" text-anchor="end" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">back to the shot</text>
+<text class="step-label" x="277.53" y="626.06" font-size="10" font-weight="bold" fill="#c62828" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">back to the shot</text>
 <text class="step-label" x="379.78" y="540.75" font-size="11" font-weight="bold" fill="#c62828" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">SHOOT 4 (step 6)</text>
-<text class="step-label" x="296.25" y="633.41" font-size="10" font-weight="bold" fill="#c62828" text-anchor="middle" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">along the wall</text>
+<text class="step-label" x="360.25" y="663.41" font-size="10" font-weight="bold" fill="#c62828" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">along the wall</text>
 <text class="step-label" x="277.9" y="504.96" font-size="10" font-weight="bold" fill="#c62828" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">corridor</text>
 <text class="step-label" x="236.5" y="326.96" font-size="10" font-weight="bold" fill="#c62828" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">to the zone</text>
 <text class="step-label" x="195.1" y="281.12" font-size="11" font-weight="bold" fill="#c62828" text-anchor="start" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">PARK</text>
@@ -418,7 +425,7 @@
 </g>
 </g>
 <g id="footer">
-<text id="footer-metrics" x="24" y="809.2" font-size="12" font-weight="bold" fill="#222222">Estimated time 21.8 s of the 30.0 s AUTO (placeholder timing)   |   Our AUTO points: 28  (LEAVE 3, PARK 5, HIVE TIP 20)</text>
+<text id="footer-metrics" x="24" y="809.2" font-size="12" font-weight="bold" fill="#222222">Estimated time 23.8 s of the 30.0 s AUTO (placeholder timing)   |   Our AUTO points: 28  (LEAVE 3, PARK 5, HIVE TIP 20)</text>
 <text id="footer-pollen" x="24" y="825.2" font-size="12" fill="#222222">POLLEN: hold 4 at start, +4 taken, -8 fired, 0 at the end (balance -4)   |   Validator: 0 ERROR, 2 WARN</text>
 <g class="issue-line" data-severity="WARN">
 <title>WARN step 2 [G417] step 2 (SHOOT): the HIVE tips with POLLEN 3 of the 4 (3 NECTAR in the cell; a cell tips at 8 POLLEN-equivalents (each POLLEN counts 1, each NECTAR 5/3)), but the camera cannot stop the feeder at once: the POLLEN that tips it is in the air for 0.50 s and the feeder stops about 0.85 s after it lands (Auto.TIP_STOP_LATENCY_SEC), while the next POLLEN leaves 1.00 s after the last. So the next 1 POLLEN will probably be launched into the cell while it swings down (G417: a launch at a rocking HIVE can spoil the tip; QA12 lets you add elements to a HIVE that is moving) and is spent: the plan counts 4 fired and 0 of the spare kept. The spare makes the tip reliable; it is not a POLLEN to carry on. Fire only 3 to keep it for sure (no spare then), or measure the real stop time on day one: with a latency under 0.50 s the spare stays in the robot</title>

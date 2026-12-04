@@ -468,7 +468,7 @@ public class RouteCatalogTest {
                 a.pollenEnd());
         assertEquals("with a feeder that stops in time the robot carries the most it may hold (G407)", GameRules.POLLEN_CAPACITY,
                 FastFeederRobot.analyze(r).pollenEnd());
-        assertEquals("own GARDEN", a.step(4).sourceName);
+        assertEquals("own GARDEN", a.step(3).sourceName);
         assertTrue(a.leave());
         assertTrue(a.totalSeconds() < GameRules.AUTO_DURATION_SEC - AutoPlanning.Checker.TIME_SAFETY_MARGIN_SEC);
     }
@@ -476,7 +476,7 @@ public class RouteCatalogTest {
     @Test
     public void gardenCycleTouchesTheWallsButNeverClipsThemAndTheSameSweepADeeperIsStillAnError() {
         AutoRoute r = RouteCatalog.byId("garden_cycle");
-        Step.Intake garden = (Step.Intake) r.step(4);
+        Step.Intake garden = (Step.Intake) r.step(3);
         Rect b = Footprint.of(garden.robotPose()).bounds();
         double tol = AutoPlanning.Checker.FIELD_BOUNDS_TOLERANCE_IN;
         assertTrue("the left edge is on or inside the red wall: " + b, b.minX >= -tol);
@@ -491,8 +491,8 @@ public class RouteCatalogTest {
         AutoRoute intakeDeeper = AutoRoute.builder("intake_deeper").start(35.0, 9.2, -90).shootUp(4)
                 .driveConstant(9.0, 18.0, -90).intakeGarden(5.9, 1.4, 9.0, 8.7, -90, 4).build();
         assertTrue(wallErrorAt(RouteValidator.check(intakeDeeper), 3));
-        // the real one is clean
-        assertFalse(wallErrorAt(RouteValidator.check(r), 3) || wallErrorAt(RouteValidator.check(r), 4));
+        // the real one is clean: the line-up drive and the INTAKE (its straight drive in and back-out)
+        assertFalse(wallErrorAt(RouteValidator.check(r), 2) || wallErrorAt(RouteValidator.check(r), 3));
     }
 
     /** The catalog must hold a route of EACH family: a loop over an empty family would pass without checking anything. */

@@ -50,6 +50,8 @@ public final class SelfTipRoutes {
     /** Robot x (in) at the GARDEN, front 0.8 in off the audience wall. Leaves 0.6 in to the red wall for a small overshoot. */
     private static final double GARDEN_ROBOT_X = 9.5;
     private static final double GARDEN_ROBOT_Y = FRONT + 0.8;
+    /** Y (in) of the line-up pose in front of the GARDEN: the pick-up pose backed off Auto.INTAKE_LINEUP_STANDOFF_IN. */
+    private static final double GARDEN_LINEUP_Y = GARDEN_ROBOT_Y + BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN;
     /** The middle of the 4 GARDEN POLLEN (they lie along the audience wall). */
     private static final double GARDEN_TARGET_X = (FieldGeometry.RED_GARDEN_POLLEN_X_IN[0]
             + FieldGeometry.RED_GARDEN_POLLEN_X_IN[FieldGeometry.RED_GARDEN_POLLEN_X_IN.length - 1]) / 2.0;
@@ -157,13 +159,16 @@ public final class SelfTipRoutes {
                         + "(touching ANY wall at the end of AUTO loses it, QA21). The upper half of the zone stays free for the partner.");
     }
 
-    /** Drives into the GARDEN and takes its 4 POLLEN (the robot holds 0 after the first volley, so 4 fit). */
+    /** Lines up in front of the GARDEN, drives straight in and takes its 4 POLLEN (the robot holds 0 after the first volley, so 4 fit). */
     private static AutoRoute.Builder takeTheGarden(AutoRoute.Builder b) {
-        return b.driveConstant(GARDEN_ROBOT_X, GARDEN_ROBOT_Y, -90.0).label("into the GARDEN").wallContact()
-                .note("Slides along the audience wall to the GARDEN with the intake toward it and stops with the front edge 0.8 in off the wall, in front of the row of POLLEN.")
+        return b.driveConstant(GARDEN_ROBOT_X, GARDEN_LINEUP_Y, -90.0).label("line up in front of the GARDEN")
+                .note("Drives to the spot IN FRONT of the GARDEN, facing the wall with the intake toward it: the front edge stops " + oneDecimal(GARDEN_LINEUP_Y - FRONT)
+                        + " in off the wall, well above the 2.8 in POLLEN, so nothing touches them yet.")
                 .intakeGarden(GARDEN_TARGET_X, FieldGeometry.RED_GARDEN_POLLEN_Y_IN, GARDEN_ROBOT_X, GARDEN_ROBOT_Y, -90.0, 4)
-                .note("The 4 GARDEN POLLEN lie in a row along the wall. After the first volley the robot holds 0 (the spare was probably spent), so it can take all 4 (G407: never "
-                        + "more than 4). If the feeder did stop in time the robot holds 1 and the intake must stop at 3: the runner stops at 4.");
+                .note("The 4 GARDEN POLLEN lie in a row along the wall. The robot drives STRAIGHT in, slowly, with the intake already on, until the front edge is 0.8 in off "
+                        + "the wall, takes the POLLEN, then backs straight out to the spot in front (never sideways across the row: that knocks the POLLEN away). After the first "
+                        + "volley the robot holds 0 (the spare was probably spent), so it can take all 4 (G407: never more than 4). If the feeder did stop in time the robot holds 1 "
+                        + "and the intake must stop at 3: the runner counts the intake time from when it turns on and stops it in time.");
     }
 
     /** Back to the shooting pose and a second volley at the SAME cell; it fires only if the camera still shows that cell UP. */
@@ -248,10 +253,10 @@ public final class SelfTipRoutes {
     private static AutoRoute gardenCarryPark() {
         return toTheZoneAndPark(takeTheGarden(firstVolley(opening(GARDEN_CARRY_PARK, ANCHOR_START,
                 "Standard: shoot 4, take the 4 GARDEN POLLEN and park in the LOADING ZONE with them",
-                "POLLEN FOR TELEOP. From the anchor start (front on the audience wall, in line with the HIVE) the robot fires the 4 pre-loads at once, slides 49 in along the "
-                        + "wall to the GARDEN, takes all 4 of its POLLEN, goes up the left corridor and parks in the lower half of the LOADING ZONE holding them, so TELEOP starts with "
+                "POLLEN FOR TELEOP. From the anchor start (front on the audience wall, in line with the HIVE) the robot fires the 4 pre-loads at once, drives 49 in along the "
+                        + "wall to a spot in front of the GARDEN, drives straight in and takes all 4 of its POLLEN, goes up the left corridor and parks in the lower half of the LOADING ZONE holding them, so TELEOP starts with "
                         + "4 POLLEN loaded. POINTS: LEAVE 3 + PARK 5 + the tip 20 if the 4 shots land (3 can be enough) = 28; the GARDEN POLLEN score nothing in AUTO. SPARE POLLEN: 1 in the volley (it makes the tip reliable and is probably spent). "
-                        + "It is over in about 15 s, so about 15 s are left: a slow GARDEN pick-up (the plan says " + oneDecimal(BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC) + " s) does not hurt. WHAT CAN GO WRONG: it "
+                        + "It is over in about 17 s, so about 13 s are left: a slow GARDEN pick-up (the plan says " + oneDecimal(BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC) + " s) does not hurt. WHAT CAN GO WRONG: it "
                         + "does not shoot again, so a missed tip stays missed; if the feeder did stop in time the robot still holds 1 POLLEN and the intake must stop at 3 (never more "
                         + "than 4 held, G407). THE PARTNER: the GARDEN is ours alone; the partner may park in the upper half of the zone.",
                 "Front edge ON the audience wall (the center of rotation is " + FRONT + " in out), facing the wall, in line with the HIVE: a shooting pose already. The turned start "
@@ -283,8 +288,8 @@ public final class SelfTipRoutes {
         return topUp(takeTheGarden(firstVolley(opening(GARDEN_TOPUP_STEP_OFF, ANCHOR_START,
                 "Aggressive: shoot 4, refill at the GARDEN, shoot again only if the HIVE did not tip, step off (no park)",
                 "THE SECOND CHANCE WITHOUT THE LONG DRIVE. The anchor start (front on the audience wall in line with the HIVE, where the team saw the shot work) fires the 4 pre-loads at once. "
-                        + "The robot then slides to the GARDEN, takes its 4 POLLEN, comes BACK to the anchor pose and fires again at the audience cell, only if its camera still shows "
-                        + "that cell UP (the first volley did not tip it). Then it steps 5 in off the wall and stops: it does NOT drive to the LOADING ZONE, so it is over at about 19 s, "
+                        + "The robot then lines up in front of the GARDEN, drives straight in, takes its 4 POLLEN, comes BACK to the anchor pose and fires again at the audience cell, only if its camera still shows "
+                        + "that cell UP (the first volley did not tip it). Then it steps 5 in off the wall and stops: it does NOT drive to the LOADING ZONE, so it is over at about 21 s, "
                         + "3 s earlier than the parking version, and it never has to share the zone. If the first volley DID tip, the robot sees the cell DOWN, skips the second volley "
                         + "and is done about 5 s sooner. With both volleys the chance of the tip goes from about 47 in 100 to about 95 in 100 (if 6 shots in 10 land and 3 are enough). POINTS: LEAVE 3 + "
                         + "the tip 20 = 23 (the PARK's 5 points are given up for time and for the zone; the second volley can only replace the first volley's tip, never add one). "
@@ -308,11 +313,11 @@ public final class SelfTipRoutes {
         return toTheZoneAndPark(topUp(takeTheGarden(firstVolley(opening(GARDEN_TOPUP_PARK, start,
                 "Aggressive: shoot 4, refill at the GARDEN, shoot again only if the HIVE did not tip, then park",
                 "THE SECOND CHANCE, WITH THE PARK. Real teams land only about 6 shots in 10, so the first volley tips the HIVE less than half of the time (3 of 4 must land). This route "
-                        + "plans the insurance and still parks: from the turned start it fires the 4 pre-loads, slides to the GARDEN, takes its 4 POLLEN, comes back to the same pose and "
+                        + "plans the insurance and still parks: from the turned start it fires the 4 pre-loads, lines up in front of the GARDEN, drives straight in, takes its 4 POLLEN, comes back to the same pose and "
                         + "fires AGAIN at the audience cell, but only if the camera still shows that cell UP (the HIVE did not tip). Then it goes up the corridor and parks in the lower "
                         + "half of the LOADING ZONE. With both volleys the chance of the tip goes from about 47 in 100 to about 95 in 100 (if 6 shots in 10 land and 3 are enough). If the first volley DID tip, the "
                         + "robot sees the cell DOWN, skips the second volley and finishes about 5 s early. POINTS: LEAVE 3 + PARK 5 + the tip 20 = 28 (the second volley can only replace "
-                        + "the first volley's tip, never add one). SPARE POLLEN: 1 in the volley (it makes the tip reliable and is probably spent). WHAT CAN GO WRONG: it ends at about 22 s on the plan, the least "
+                        + "the first volley's tip, never add one). SPARE POLLEN: 1 in the volley (it makes the tip reliable and is probably spent). WHAT CAN GO WRONG: it ends at about 24 s on the plan, the least "
                         + "time to spare of the routes with a park: a slow robot may not make it, and then the PARK is lost; no camera means no second volley. THE PARTNER: "
                         + "it must NOT shoot into our audience cell in AUTO; the upper half of the zone is free for it.",
                 "A front corner ON the audience wall, turned 20 degrees clockwise, back toward the audience cell. Chosen because the robot comes back to it for the second volley: it is a "
@@ -334,12 +339,12 @@ public final class SelfTipRoutes {
                         + "next to the rear FLOWER: TELEOP can fetch the other 4 from it. POINTS: LEAVE 3 + the tip 20 if the 4 first shots land (3 can be enough) = 23; the 4 banked POLLEN score "
                         + "nothing in AUTO. SPARE POLLEN: 1 in the volley (it makes the tip reliable and is probably spent). WHAT CAN GO WRONG: it works only if the first volley tipped the HIVE (about half of the time): "
                         + "otherwise the rear cell never comes up, the camera never sees it, and the robot just stands there with 4 POLLEN (use a top-up route if the tip matters more); "
-                        + "it ends at about 22 s on the plan, with several seconds to spare; the PARK (5) does not fit: with it the route needs about 26 s. THE PARTNER: if the partner ALSO shoots into "
+                        + "it ends at about 24 s on the plan, with several seconds to spare; the PARK (5) does not fit: with it the route needs about 28 s. THE PARTNER: if the partner ALSO shoots into "
                         + "the rear cell, our 4 only help; keep out of its way in the corridor.",
                 "Front edge ON the audience wall (the center of rotation is " + FRONT + " in out), facing the wall, in line with the HIVE: the same start as the basic route, "
                         + "a shooting pose. A start nearer the GARDEN saves only 0.3 s on this route, so the easy start is used."), ANCHOR_START))
                 .driveConstant(CORRIDOR_X, 22.0, -90.0).label("along the wall")
-                .note("Slides along the audience wall and out of the GARDEN to the left corridor.")
+                .note("From the spot in front of the GARDEN along the audience wall to the left corridor.")
                 .driveReverseTangent(CORRIDOR_X, 112.0).label("up the left corridor")
                 .note("Backwards up the left corridor, past the HIVE (the left edge " + oneDecimal(corridorGap()) + " in clear of its keep-out) and above it, out of the spill zone of the cell that tipped (it has been clear for a long time).")
                 .driveLinear(REAR_SHOT.x, REAR_SHOT.y, REAR_SHOT.headingDegrees()).label("to the rear shot")

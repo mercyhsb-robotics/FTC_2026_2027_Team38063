@@ -148,6 +148,13 @@ public final class RouteValidator {
             checkLeg(a, info, press.retreatPath, pickup + ", the retreat from the FLOWER", press, out);
             checkPress(info, press, out);
         }
+        StraightPickup straight = info.straightPickup;
+        if (straight != null) {
+            // GARDEN or floor: the straight drive in (intake on) and the straight back-out to the line-up pose
+            String pickup = describeStep(info);
+            checkLeg(a, info, straight.approach, pickup + ", the straight drive in to the pick-up pose", null, out);
+            checkLeg(a, info, straight.retreatPath, pickup + ", the straight back-out to the line-up pose", null, out);
+        }
     }
 
     /** Sweeps every rule over one leg ({@link LegSweeps}). With a {@code press}, that FLOWER's plate follows the pick-up rules. */
@@ -417,6 +424,7 @@ public final class RouteValidator {
 
     // ---- 9. unplanned moves ----
     // An explicit INTAKE/SHOOT/PARK pose farther than IMPLICIT_MOVE_WARN_IN from the robot's position is a WARN: add a DRIVE.
+    // For a GARDEN or floor INTAKE that pose is its line-up pose: the DRIVE ends in front of the POLLEN, never on them.
 
     private void checkUnplannedMove(RouteAnalysis.StepInfo info, List<Issue> out) {
         if (info.approach == null) {
@@ -428,7 +436,8 @@ public final class RouteValidator {
         Pose2 target = info.approach.end();
         double d = info.from.distanceTo(target);
         if (explicit && d > AutoPlanning.Checker.IMPLICIT_MOVE_WARN_IN) {
-            out.add(warn(info.index, Rule.IMPLICIT_MOVE, describe(info) + ": the pose " + pose(target) + " is " + in(d)
+            String what = info.straightPickup != null ? "the line-up pose in front of the POLLEN " : "the pose ";
+            out.add(warn(info.index, Rule.IMPLICIT_MOVE, describe(info) + ": " + what + pose(target) + " is " + in(d)
                     + " from where the previous step leaves the robot " + pose(info.from)
                     + "; add a DRIVE so that the path is planned and checked"));
         }

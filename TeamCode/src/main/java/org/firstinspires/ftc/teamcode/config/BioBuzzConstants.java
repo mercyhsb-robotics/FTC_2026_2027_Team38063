@@ -343,6 +343,12 @@ public final class BioBuzzConstants {
         public static double INTAKE_DWELL_FLOOR_SEC = 2.0;
         /** ADD: time to sweep up the GARDEN line (s). Start 3.0 (2.0-5.0). */
         public static double INTAKE_DWELL_GARDEN_SEC = 3.0;
+        // GARDEN and floor pick-up: line up IN FRONT of the POLLEN, drive straight in slowly with the intake on, back straight out.
+        // Never sideways into the row: that knocks the POLLEN away.
+        /** TUNE: the line-up pose is this far behind the pick-up pose, along the heading (in). 7 = front edge 5 in above the 2.8 in POLLEN. */
+        public static final double INTAKE_LINEUP_STANDOFF_IN = 7.0;
+        /** TUNE: share of cruise speed for the straight drive in (intake on) and the straight back-out (0-1). */
+        public static final double INTAKE_APPROACH_SPEED_FRACTION = 0.3;
         /** ADD: time to aim and spin up before a volley (s). Start 1.5 (0.9-2.2); later time 20 spin-ups. */
         public static double AIM_SPINUP_SEC = 1.5;
         /** VERIFY (vendor figure): feeder time for ONE POLLEN at full power (s). */

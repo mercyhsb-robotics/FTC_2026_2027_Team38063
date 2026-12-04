@@ -129,8 +129,9 @@ public class LeaveRuleTest {
         // GARDEN POLLEN lie along the audience wall (1.4 in off it): a robot 1.6 in off the wall over one is not touching, so LEAVE stays.
         double y = FRONT + MARGIN + 0.1;
         double x = BioBuzzConstants.Robot.LEFT_EXTENT_IN + MARGIN + 0.1;  // also off the red wall (next to the GARDEN corner)
+        // the INTAKE backs out to its line-up pose, so a last straight DRIVE brings the robot back over the POLLEN
         AutoRoute withPollen = AutoRoute.builder("pollen").start(35, FRONT, -90).driveConstant(x, y, -90)
-                .intakeGarden(5.7, 1.4, x, y, -90, 3).build();
+                .intakeGarden(5.7, 1.4, x, y, -90, 3).driveConstant(x, y, -90).build();
         AutoRoute without = AutoRoute.builder("without").start(35, FRONT, -90).driveConstant(x, y, -90).build();
         assertTrue("POLLEN between the robot and the wall do not make it touch the wall (QA47)", withPollen.analyze().leave());
         assertEquals("LEAVE depends on the robot's footprint only", without.analyze().leave(), withPollen.analyze().leave());
@@ -138,7 +139,7 @@ public class LeaveRuleTest {
         // the same robot 1.0 in off the wall is inside the margin whatever lies there
         double closer = FRONT + 1.0;
         AutoRoute tooClose = AutoRoute.builder("close").start(35, FRONT, -90).driveConstant(x, closer, -90)
-                .intakeGarden(5.7, 1.4, x, closer, -90, 3).build();
+                .intakeGarden(5.7, 1.4, x, closer, -90, 3).driveConstant(x, closer, -90).build();
         assertFalse(tooClose.analyze().leave());
     }
 

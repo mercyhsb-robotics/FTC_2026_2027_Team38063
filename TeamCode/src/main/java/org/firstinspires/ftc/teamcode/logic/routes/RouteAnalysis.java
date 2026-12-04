@@ -33,7 +33,7 @@ public final class RouteAnalysis {
         public final Pose2 to;
         /** The DRIVE leg's path, else null. */
         public final DrivePath path;
-        /** The implicit straight move to the pose of an INTAKE, SHOOT or PARK step (FLOWER: its line-up pose); null if already there. */
+        /** The implicit straight move to the pose of an INTAKE, SHOOT or PARK step (any INTAKE: its line-up pose); null if already there. */
         public final DrivePath approach;
         public final double startSec;
         public final double durationSec;
@@ -96,8 +96,13 @@ public final class RouteAnalysis {
         public final FlowerPress press;
         /** FLOWER INTAKE: how the wheel was chosen (every option with its cost and legality); null when {@link #press} is null. */
         public final WheelChoice.Choice choice;
-        /** FLOWER INTAKE: seconds of the pick-up (approach, wiggle, retreat) without the move to the line-up pose; 0 otherwise. */
+        /**
+         * INTAKE: seconds of the pick-up without the move to the line-up pose (FLOWER: approach, wiggle, retreat; GARDEN or floor:
+         * straight drive in, dwell, straight back-out); 0 otherwise.
+         */
         public final double pickupSec;
+        /** GARDEN or floor INTAKE: the straight pick-up (line-up pose, drive in, back-out); null otherwise. */
+        public final StraightPickup straightPickup;
 
         StepInfo(int index, Step step, Pose2 from, Pose2 to, DrivePath path, DrivePath approach, double startSec,
                  double durationSec, int pollenBefore, int pollenAfter, Side upSideBefore, Side upSideAfter,
@@ -105,7 +110,7 @@ public final class RouteAnalysis {
                  int pollenInCellAfter, String sourceName, int sourceRemainingBefore, boolean sourceOffLimits,
                  double launchSec, double tipSec, int firedAfterTip, int nectarInCellBefore, double tipWaitSec,
                  int pollenInCellBefore, int tipNeeded, int tipSpare, double confirmWaitSec, boolean tipDependent, boolean skipped,
-                 FlowerPress press, WheelChoice.Choice choice, double pickupSec) {
+                 FlowerPress press, WheelChoice.Choice choice, double pickupSec, StraightPickup straightPickup) {
             this.index = index;
             this.step = step;
             this.from = from;
@@ -141,6 +146,7 @@ public final class RouteAnalysis {
             this.press = press;
             this.choice = choice;
             this.pickupSec = pickupSec;
+            this.straightPickup = straightPickup;
         }
 
         /** FLOWER INTAKE in plain words, e.g. "FLOWER pick-up: 4 POLLEN in about 5.2 s with the LEFT wheel". Empty for any other step. */
@@ -320,7 +326,7 @@ public final class RouteAnalysis {
             if (skip != null && skip[i]) {
                 // a volley whose tip is never confirmed: skipped
                 out.add(new StepInfo(i, step, pose, pose, null, null, t, 0.0, held, held, hive.up, hive.up, null, false, null, false,
-                        false, hive.pollen, null, -1, false, Double.NaN, Double.NaN, 0, 0, Double.NaN, 0, 0, 0, 0.0, true, true, null, null, 0.0));
+                        false, hive.pollen, null, -1, false, Double.NaN, Double.NaN, 0, 0, Double.NaN, 0, 0, 0, 0.0, true, true, null, null, 0.0, null));
                 continue;
             }
             Pose2 from = pose;
@@ -351,6 +357,7 @@ public final class RouteAnalysis {
             FlowerPress press = null;
             WheelChoice.Choice choice = null;
             double pickupSec = 0.0;
+            StraightPickup straight = null;
 
             switch (step.kind()) {
                 case START:
@@ -378,9 +385,17 @@ public final class RouteAnalysis {
                         // no FLOWER near the target: nothing to take (the validator warns)
                         to = from;
                     } else {
-                        approach = approachOrNull(from, in.robotPose());
-                        duration = (approach == null ? 0.0 : timing.moveSeconds(from, in.robotPose())) + timing.intakeSeconds(in);
-                        to = in.robotPose();
+                        // GARDEN or floor: line up in front, straight in with the intake on, dwell, straight back out to the line-up pose.
+                        // A robot already on the straight line in drives in from where it stands (the runner does the same).
+                        straight = StraightPickup.of(in);
+                        if (straight.onLine(from, ON_LINE_TOL_IN, ON_LINE_TOL_RAD)) {
+                            straight = straight.startingAt(from);
+                        } else {
+                            approach = approachOrNull(from, straight.lineUp);
+                        }
+                        pickupSec = timing.straightPickupSeconds(straight, in);
+                        duration = (approach == null ? 0.0 : timing.moveSeconds(from, straight.lineUp)) + pickupSec;
+                        to = straight.lineUp;
                     }
                     // a FLOWER pick-up delivers what its cycles take out (less than asked when the cycles are capped)
                     int delivers = press != null ? Math.min(in.expectedCount(), press.pollenDelivered()) : in.expectedCount();
@@ -509,7 +524,7 @@ public final class RouteAnalysis {
             out.add(new StepInfo(i, step, from, to, path, approach, t, duration, heldBefore, held, upBefore, hive.up,
                     targetSide, targetWasUp, shootPose, nominal, tipped, hive.pollen, sourceName, sourceLeft, offLimits,
                     launchSec, tipSec, firedAfterTip, nectarBefore, tipWaitSec, pollenBeforeInCell, tipNeeded, tipSpare, confirmWait,
-                    tipDependent, false, press, choice, pickupSec));
+                    tipDependent, false, press, choice, pickupSec, straight));
             t += duration;
             pose = to;
         }
@@ -535,7 +550,7 @@ public final class RouteAnalysis {
                     return WheelChoice.Lookahead.pose(((Step.Park) next).pose());
                 case INTAKE: {
                     Step.Intake n = (Step.Intake) next;
-                    return n.source() == IntakeSource.FLOWER ? WheelChoice.Lookahead.flower(n) : WheelChoice.Lookahead.pose(n.robotPose());
+                    return n.source() == IntakeSource.FLOWER ? WheelChoice.Lookahead.flower(n) : WheelChoice.Lookahead.pose(StraightPickup.of(n).lineUp);
                 }
                 case SHOOT: {
                     Step.Shoot sh = (Step.Shoot) next;
@@ -555,6 +570,10 @@ public final class RouteAnalysis {
     private static Side targetSide(Step.Shoot sh, Hive hive) {
         return sh.target().isUpCell() ? hive.up : sh.target().fixedSideOrNull();
     }
+
+    /** A robot this close (in, rad) to the straight line in of a GARDEN or floor pick-up is on it (the route put it there). */
+    private static final double ON_LINE_TOL_IN = 1e-6;
+    private static final double ON_LINE_TOL_RAD = 1e-9;
 
     private static DrivePath approachOrNull(Pose2 from, Pose2 to) {
         boolean sameSpot = from.distanceTo(to) < 1e-6;
@@ -579,6 +598,7 @@ public final class RouteAnalysis {
         }
         DrivePath leg = info.path != null ? info.path : info.approach;
         if (leg == null) {
+            addPickupPoses(info, out);
             out.add(info.to);
             return out;
         }
@@ -599,9 +619,18 @@ public final class RouteAnalysis {
             out.add(leg.poseAt(arcB));
         }
         if (tauB >= travel - TINY) {
+            addPickupPoses(info, out);
             out.add(info.to);
         }
         return out;
+    }
+
+    /** GARDEN or floor INTAKE: every pose of the straight drive in and the back-out (a check that uses them errs on the safe side). */
+    private static void addPickupPoses(StepInfo info, List<Pose2> out) {
+        if (info.straightPickup != null) {
+            out.addAll(info.straightPickup.approach.sample(AutoPlanning.Checker.PATH_SAMPLE_STEP_IN));
+            out.addAll(info.straightPickup.retreatPath.sample(AutoPlanning.Checker.PATH_SAMPLE_STEP_IN));
+        }
     }
 
     /** Arc length in inches reached {@code tau} s into a leg whose movement takes {@code travelSec}, turning included. */

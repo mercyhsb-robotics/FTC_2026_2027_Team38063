@@ -22,6 +22,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.FlowerWiggleSequence;
 import org.firstinspires.ftc.teamcode.logic.routes.IntakeSource;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
+import org.firstinspires.ftc.teamcode.logic.routes.StraightPickup;
 import org.firstinspires.ftc.teamcode.logic.shooting.AutoShootController;
 import org.firstinspires.ftc.teamcode.logic.shooting.ScoringPlanner;
 import org.firstinspires.ftc.teamcode.logic.shooting.ShotTable;
@@ -41,7 +42,8 @@ public final class RouteExecutor {
 
     /** What the runner is doing right now: for the screen and for the tests. */
     public enum Phase {
-        START, TURNING, DRIVING, MOVING, WAITING, WAITING_FOR_TIP, CONFIRMING_TIP, SHOOTING, INTAKING,
+        START, TURNING, DRIVING, MOVING, WAITING, WAITING_FOR_TIP, CONFIRMING_TIP, SHOOTING,
+        INTAKE_LINE_UP, INTAKE_APPROACH, INTAKING, INTAKE_RETREAT,
         FLOWER_LINE_UP, FLOWER_APPROACH, FLOWER_WIGGLE, FLOWER_RETREAT, PARKING, FINISHED, STOPPED
     }
 
@@ -74,6 +76,9 @@ public final class RouteExecutor {
         public double flowerLineUpTolIn;
         public double flowerStartTolIn;
         public double flowerSpeedFraction;
+        /** GARDEN or floor pick-up: lined up within this (in) of the straight line in, and the fraction of cruise speed in and out. */
+        public double intakeLineUpTolIn;
+        public double intakeSpeedFraction;
         /** One SHOOT step gives up after this many seconds. */
         public double shootStepTimeoutSec;
         /** The most POLLEN the robot may hold (G407). */
@@ -107,6 +112,8 @@ public final class RouteExecutor {
             c.flowerLineUpTolIn = AutoPlanning.Run.FLOWER_LINEUP_TOL_IN;
             c.flowerStartTolIn = AutoPlanning.Run.FLOWER_START_TOL_IN;
             c.flowerSpeedFraction = BioBuzzConstants.Auto.FLOWER_APPROACH_SPEED_FRACTION;
+            c.intakeLineUpTolIn = AutoPlanning.Run.INTAKE_LINEUP_TOL_IN;
+            c.intakeSpeedFraction = BioBuzzConstants.Auto.INTAKE_APPROACH_SPEED_FRACTION;
             c.shootStepTimeoutSec = AutoPlanning.Run.SHOOT_STEP_TIMEOUT_SEC;
             c.capacity = GameRules.POLLEN_CAPACITY;
             c.idleFlywheelTps = BioBuzzConstants.Shooter.FLYWHEEL_IDLE_TPS;
@@ -850,21 +857,65 @@ public final class RouteExecutor {
 
     // ---- INTAKE: GARDEN and FLOOR ---------------------------------------------------------------------------------------
 
+    /**
+     * A straight pick-up ({@link StraightPickup}): line up in front of the POLLEN (skipped if the robot is already on the straight
+     * line in), drive straight in slowly with the intake ON, dwell, then back straight out to the line-up pose with the intake off.
+     * The robot never moves sideways into the POLLEN, whatever the route says before this step.
+     */
     private final class IntakeRunner implements Runner {
         private final Step.Intake step;
-        private final Mover mover;
+        private final StraightPickup pickup;
         private final int take;
-        private boolean dwelling;
+        /** Most seconds the intake may run, counted from when it turns on (G407); infinity = only the dwell ends it. */
+        private final double intakeLimitSec;
+        private Mover lineUp;
+        private LegDrive approach;
+        private LegDrive retreat;
+        private int stage;                // 0 line up, 1 drive in, 2 dwell, 3 back out
+        private double intakeOnSec;
         private double dwellStartSec;
-        private double stopAfterSec;
 
         IntakeRunner(Step.Intake step) {
             this.step = step;
+            this.pickup = StraightPickup.of(step);
             int room = Math.max(0, cfg.capacity - held);
             this.take = Math.min(step.expectedCount(), room);
-            this.mover = take > 0 ? new Mover(step.robotPose(), cfg.arrivePosTolIn, cfg.turnDoneDeg, cfg.arriveSpeedInS) : null;
-            phase = Phase.MOVING;
-            doing = "driving to the " + step.source() + " pick-up pose";
+            // G407: with room for every GARDEN POLLEN nothing can go over the limit, so the full dwell runs at the pose. Otherwise
+            // POLLEN come in at an even rate over the dwell and the clock starts when the intake turns on (some may come in on the
+            // drive in), so it stops once the last one that fits can be in. A floor pick-up always counts: its POLLEN are not known.
+            boolean roomForAll = step.source() == IntakeSource.GARDEN && room >= GameRules.GARDEN_POLLEN;
+            this.intakeLimitSec = roomForAll ? Double.POSITIVE_INFINITY : step.dwellSec() * take / step.expectedCount();
+            if (take <= 0) {
+                phase = Phase.INTAKING;
+                doing = "no room for more POLLEN: nothing is taken";
+                return;
+            }
+            if (onLine()) {
+                startApproach();
+            } else {
+                lineUp = new Mover(pickup.lineUp, cfg.intakeLineUpTolIn, cfg.turnDoneDeg, cfg.arriveSpeedInS);
+                phase = Phase.INTAKE_LINE_UP;
+                doing = "lining up in front of the " + step.source() + " POLLEN";
+            }
+        }
+
+        /** True if the robot stands on the straight line in, turned to the pick-up heading. */
+        private boolean onLine() {
+            return pickup.onLine(pose, cfg.intakeLineUpTolIn, Math.toRadians(cfg.turnDoneDeg));
+        }
+
+        private void startApproach() {
+            // from the point of the line the robot stands on, so the drive in is along the heading only
+            approach = new LegDrive(pickup.startingAt(pose).approach, cfg.intakeSpeedFraction, cfg.arrivePosTolIn);
+            intakeOnSec = now;
+            stage = 1;
+            phase = Phase.INTAKE_APPROACH;
+            doing = "driving straight in slowly with the intake on";
+        }
+
+        /** True once the intake has run as long as G407 allows. */
+        private boolean intakeTimeUp() {
+            return now - intakeOnSec >= intakeLimitSec;
         }
 
         @Override
@@ -873,32 +924,73 @@ public final class RouteExecutor {
                 fail("the robot already holds " + held + " POLLEN: nothing is taken (G407, at most " + cfg.capacity + ")");
                 return true;
             }
-            if (!dwelling) {
-                if (!mover.tick(out)) {
+            switch (stage) {
+                case 0:
+                    if (!lineUp.tick(out)) {
+                        return false;
+                    }
+                    if (lineUp.timedOut() || !onLine()) {
+                        // never drive in from beside the line: a sideways move would knock the POLLEN away
+                        fail("could not line up in front of the " + step.source() + " POLLEN in time: the pick-up is skipped, so the POLLEN are not knocked away");
+                        holdPose = here();
+                        return true;
+                    }
+                    startApproach();
+                    return tick(out);
+                case 1: {
+                    boolean done = approach.tick(out);
+                    if (intakeTimeUp()) {
+                        // the last POLLEN that fits can be in already: stop here, nothing more is taken (G407)
+                        holdPose = here();
+                        return endPickup(out);
+                    }
+                    out.intakeOn = true;
+                    if (!done) {
+                        return false;
+                    }
+                    if (approach.timedOut()) {
+                        fail("did not reach the " + step.source() + " pick-up pose in time: it takes POLLEN where it is");
+                        holdPose = here();
+                    } else {
+                        holdPose = pickup.pickUp;
+                    }
+                    dwellStartSec = now;
+                    stage = 2;
+                    return tick(out);
+                }
+                case 2:
+                    phase = Phase.INTAKING;
+                    doing = String.format(Locale.ROOT, "taking POLLEN from the %s (%d to take)", step.source(), take);
+                    out.drive = DriveCommand.hold(holdPose);
+                    if (now - dwellStartSec >= step.dwellSec() || intakeTimeUp()) {
+                        return endPickup(out);
+                    }
+                    out.intakeOn = true;
                     return false;
-                }
-                if (mover.timedOut()) {
-                    fail("did not reach the " + step.source() + " pick-up pose in time: it takes POLLEN where it is");
-                    holdPose = here();
-                } else {
-                    holdPose = step.robotPose();
-                }
-                dwelling = true;
-                dwellStartSec = now;
-                // POLLEN come in at an even rate over the dwell, so the intake goes off when the last one that fits is in (G407).
-                stopAfterSec = step.dwellSec() * take / step.expectedCount();
+                default:
+                    if (!retreat.tick(out)) {
+                        return false;
+                    }
+                    if (retreat.timedOut()) {
+                        fail("the straight back-out from the " + step.source() + " did not arrive in time");
+                        holdPose = here();
+                    } else {
+                        holdPose = pickup.lineUp;
+                    }
+                    return true;
             }
-            double elapsed = now - dwellStartSec;
-            phase = Phase.INTAKING;
-            doing = String.format(Locale.ROOT, "taking POLLEN from the %s (%d to take)", step.source(), take);
-            out.drive = DriveCommand.hold(holdPose);
-            if (elapsed >= stopAfterSec) {
-                held += take;
-                event(index + 1, "took " + take + " POLLEN from the " + step.source() + ": holds " + held);
-                return true;
-            }
-            out.intakeOn = true;
-            return false;
+        }
+
+        /** The intake goes off, the POLLEN are counted, and the robot backs straight out to the line-up pose. */
+        private boolean endPickup(Outputs out) {
+            held += take;
+            event(index + 1, "took " + take + " POLLEN from the " + step.source() + ": holds " + held);
+            retreat = new LegDrive(DrivePath.straight(here(), pickup.lineUp), cfg.intakeSpeedFraction, cfg.arrivePosTolIn);
+            stage = 3;
+            phase = Phase.INTAKE_RETREAT;
+            doing = "backing straight out with the intake off";
+            out.intakeOn = false;
+            return tick(out);
         }
     }
 

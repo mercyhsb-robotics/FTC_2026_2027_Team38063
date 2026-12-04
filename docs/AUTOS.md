@@ -138,7 +138,7 @@ For the route and alliance you chose, the screen shows:
 | START | Sets its odometry to the start pose. The robot must really stand there. It stands still with zero drive power (no hold on a pose it has not confirmed) until the odometry shows that pose; if it does not within 0.5 s (`AutoPlanning.Run.START_POSE_CONFIRM_SEC`), everything stops. |
 | DRIVE | Turns on the spot to the leg's first heading (if the turn is more than 5 degrees), then follows the leg as one Pedro path: the same line and heading rule the route check used. |
 | SHOOT | Moves to the step's pose, then fires as in "BioBuzzRobot" auto-score (position, camera-confirmed cell, range, aim, flywheel speed). See "Aim and the camera" below. |
-| INTAKE GARDEN / FLOOR | Drives to the pose and runs the intake for the dwell time. Stops when it holds 4. |
+| INTAKE GARDEN / FLOOR | Lines up **in front** of the POLLEN (the pick-up pose backed off 7 in along its heading, `Auto.INTAKE_LINEUP_STANDOFF_IN`; skipped if the robot already stands on that straight line), drives **straight in** slowly (`Auto.INTAKE_APPROACH_SPEED_FRACTION`) **with the intake on**, runs the intake for the dwell time, then backs straight out to the line-up pose with the intake off. It never moves sideways into the POLLEN row (that knocks them away). If it cannot line up within 1 in (`AutoPlanning.Run.INTAKE_LINEUP_TOL_IN`), the pick-up is skipped. Stops when it holds 4. |
 | INTAKE FLOWER | Lines up, drives straight in slowly, **wiggles** one flat wheel into the FLOWER (one cycle per POLLEN), then backs straight out. |
 | WAIT | Stands still. |
 | WAIT_FOR_TIP | Stands still until the **camera** has seen the cell UP and steady, or gives up at its deadline. |
@@ -159,6 +159,7 @@ For the route and alliance you chose, the screen shows:
 1. **The camera decides, never the clock.** A volley at a cell that is UP only because the HIVE tipped starts only after the camera has seen that cell UP for 0.5 s (`AutoAimSettings.Tags.HIVE_STABLE_SEEN_SEC`).
    If the tip is not confirmed by the deadline, every volley that needs it is skipped and the route goes on with the safe steps (LEAVE, PARK). No camera, no shot.
 2. **At most 4 POLLEN (rule G407).** A FLOWER pick-up stops at 4, a GARDEN or floor pick-up switches the intake off at 4, and a volley never fires more than is held.
+   A GARDEN pick-up with room for fewer than 4 (or any floor pick-up) counts its intake time from the moment the intake turns on, on the drive in, so POLLEN that come in early are counted too.
 3. **Fail closed.** A move that does not arrive in time, a turn that never gets there, a volley that faults: the screen shows `PROBLEM: ...`, that step is given up, and the route goes on.
    A slow volley is cut at the latest time that still leaves time for the steps after it (LEAVE, PARK) before the clock stops at 30 s. The 2 s safety margin counts as usable here: the planned times are not measured yet.
    A volley the plan says tips the HIVE is never cut this way before the POLLEN the tip needs are fired (only the 30 s clock and the 12 s step time-out stop it).
@@ -251,7 +252,7 @@ The first step must be `start(...)`, and there is only one.
 | | `driveLinear(x, y, headingDeg)` | Turn evenly from the leg's first heading to this one. |
 | | `driveConstant(x, y, headingDeg)` | Turn first, then keep that heading (strafing if needed). |
 | | `driveFacing(x, y, px, py)` / `driveBackFacing(...)` | Keep the front / the back pointed at (px, py). |
-| **INTAKE** | `intakeFloor(...)`, `intakeGarden(...)` | Take POLLEN: `(targetX, targetY, robotX, robotY, robotHeadingDeg, count)`. |
+| **INTAKE** | `intakeFloor(...)`, `intakeGarden(...)` | Take POLLEN: `(targetX, targetY, robotX, robotY, robotHeadingDeg, count)`. The robot pose is where it takes them; the step lines up 7 in behind it, drives straight in and ends backed out at that line-up pose. Put a DRIVE to the line-up pose before it (the checker WARNs if it is far), never a DRIVE into the POLLEN. |
 | | `intakeFlower(targetX, targetY, count)` | Empty a FLOWER with the wiggle. Give only the FLOWER's center and the count; the stance, the turn and the wheel are worked out. Put a DRIVE before it if the straight line in would hit something. |
 | | `intakeFlower(targetX, targetY, IntakeWheel.LEFT, count)` | The same, forcing the wheel: `LEFT`, `RIGHT` (the robot's own sides) or `AUTO`. |
 | **SHOOT** | `shootUp(count)` | Fire at the UP cell; the solver picks the pose. |
@@ -524,6 +525,7 @@ The gallery shows it, and the checker WARNs if that plan loses a LEAVE or PARK. 
 * **DRIVE legs** are solid lines with arrowheads. **Dotted arrows** are moves a step makes by itself (to a SHOOT, INTAKE or PARK pose).
 * Every step has a **numbered circle**. A red triangle on it is an ERROR, a yellow one a WARN.
 * **INTAKE** is a dashed circle around the target (`INTAKE GARDEN +4`). A FLOWER INTAKE shows where the wiggle starts (the working wheel ringed in green), a faint outline where the push ends, an arrow for the wheel's push (straight for a slide, curved for a turn), `wiggle x4`, the approach and a dotted retreat.
+  A GARDEN or floor INTAKE shows the robot at the pick-up pose, a solid arrow for the straight drive in from the line-up pose and a dotted arrow for the back-out.
 * **SHOOT** is the robot at the shooting pose with a dashed arrow from the ball exit to the aim point (`SHOOT 4`). A dashed footprint is the solver's nominal pose. `HIVE TIP +20` marks the volley that tips.
 * **WAIT** is a small clock; **WAIT FOR TIP** adds "give up at ...". **PARK** is a bold dashed outline. A route that ends on a DRIVE gets an `END` outline.
 * The line under the title names the route, its start tile and who shoots the first tip.

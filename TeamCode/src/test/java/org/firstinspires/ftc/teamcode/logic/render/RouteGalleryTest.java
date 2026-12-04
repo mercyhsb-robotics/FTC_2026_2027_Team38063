@@ -214,7 +214,7 @@ public class RouteGalleryTest {
         assertEquals(String.format(Locale.ROOT, "(35.0, %.1f) in, heading -90 deg", BioBuzzConstants.Robot.FRONT_EXTENT_IN), rowValue(garden, "Start pose, RED"));
         assertEquals(String.format(Locale.ROOT, "(%.1f, %.1f) in, heading 90 deg", FieldGeometry.SIZE_IN - 35.0,
                 FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN), rowValue(garden, "Start pose, BLUE"));
-        assertEquals("6", rowValue(garden, "Steps"));
+        assertEquals("5", rowValue(garden, "Steps"));
         assertTrue(rowValue(garden, "Estimated time"), rowValue(garden, "Estimated time").contains("placeholder"));
         assertEquals("23 = LEAVE 3 + PARK 0 + our HIVE TIP 20", rowValue(garden, "Our AUTO points"));
         assertEquals("the camera stops the feeder only after the 4th is launched: 4 fired, 0 kept + 3 taken = 3 at the end",

@@ -224,7 +224,8 @@ public abstract class Step {
     }
 
     /**
-     * Take POLLEN from a source. GARDEN or floor: go to {@link #robotPose()}. FLOWER: a wiggle pick-up ({@link FlowerPress}).
+     * Take POLLEN from a source. GARDEN or floor: line up in front of {@link #robotPose()}, drive straight in with the intake on, back
+     * straight out ({@link StraightPickup}). FLOWER: a wiggle pick-up ({@link FlowerPress}).
      * The program picks the pose and the flat wheel ({@link WheelChoice}), then backs out {@link #retreatLengthIn()} (in).
      */
     public static final class Intake extends Step {

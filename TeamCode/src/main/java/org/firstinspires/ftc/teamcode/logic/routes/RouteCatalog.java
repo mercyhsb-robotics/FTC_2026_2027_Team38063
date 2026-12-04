@@ -24,6 +24,8 @@ import org.firstinspires.ftc.teamcode.logic.field.Side;
 public final class RouteCatalog {
     /** Center of rotation to a wall the FRONT edge touches, in (robot facing the wall). */
     private static final double FRONT_ON_WALL_IN = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
+    /** Y (in) of the line-up pose in front of the GARDEN: front edge 0.8 in off the wall at the pick-up, backed off the standoff. */
+    private static final double GARDEN_LINEUP_Y = FRONT_ON_WALL_IN + 0.8 + BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN;
     /** The first-tip rule in words (3 NECTAR are staged in the UP cell). */
     private static final String FOUR_TIP = "3 POLLEN can tip it and 4 make it reliable";
 
@@ -192,13 +194,14 @@ public final class RouteCatalog {
                             + "nominal pose in front of the cell. The 3 staged "
                             + "NECTAR plus 4 POLLEN tip the HIVE reliably (3 can be enough, then the 4th is probably spent: the feeder stops only "
                             + "about 0.85 s after the tip); the REAR cell is the UP one from now on.")
-                .driveConstant(9.0, 18.0, -90).label("to GARDEN")
-                    .note("Slides along the audience wall with the intake still facing it. The robot's side edge is only " + String.format(Locale.ROOT, "%.1f", 9.0 - BioBuzzConstants.Robot.LEFT_EXTENT_IN) + " in from the red wall all the way to the GARDEN and "
-                            + "back (by design, so that the wheel can reach the POLLEN): touching a wall is legal, but a heading error of about half a degree would press a corner into it.")
-                .driveConstant(9.0, FRONT_ON_WALL_IN + 0.8, -90).label("into GARDEN").wallContact()
-                    .note("Front edge ends 0.8 in from the wall, on the row of POLLEN (x 0..12).")
+                .driveConstant(9.0, GARDEN_LINEUP_Y, -90).label("line up in front of the GARDEN")
+                    .note("Drives to the spot IN FRONT of the GARDEN with the intake facing the wall: the front edge stops " + String.format(Locale.ROOT, "%.1f", GARDEN_LINEUP_Y - FRONT_ON_WALL_IN)
+                            + " in off the wall, well above the 2.8 in POLLEN. The robot's side edge is only " + String.format(Locale.ROOT, "%.1f", 9.0 - BioBuzzConstants.Robot.LEFT_EXTENT_IN) + " in from the red wall here and "
+                            + "in the GARDEN (by design, so that the wheel can reach the POLLEN): touching a wall is legal, but a heading error of about half a degree would press a corner into it.")
                 .intakeGarden(5.7, 1.4, 9.0, FRONT_ON_WALL_IN + 0.8, -90, 3)
-                    .note("NOT MEASURED YET (day one): at this pose a flat wheel disc sits over two GARDEN POLLEN (its middle is 1.6 to 1.7 in from them, and a wheel and a POLLEN "
+                    .note("Drives STRAIGHT in, slowly, with the intake already on, until the front edge is 0.8 in from the wall, on the row of POLLEN (x 0..12), then backs "
+                            + "straight out to the spot in front (never sideways across the row: that knocks the POLLEN away). "
+                            + "NOT MEASURED YET (day one): at this pose a flat wheel disc sits over two GARDEN POLLEN (its middle is 1.6 to 1.7 in from them, and a wheel and a POLLEN "
                             + "need 2.8 in between their middles), so which 3 of the 4 are taken, the +3 and the " + String.format(Locale.ROOT, "%.1f", BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC) + " s are placeholders until the intake is tried on the real GARDEN. "
                             + "The 4 GARDEN POLLEN lie along the wall at x 1.40, 4.29, 7.18 and 10.07 (CAD). The robot holds 0 (the spare "
                             + "pre-load was probably spent) or 1 (the feeder stopped in time) and takes 3, so it carries 3 or 4 into TELEOP; "
