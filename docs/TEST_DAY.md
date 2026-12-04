@@ -129,7 +129,7 @@ Kinetic checks: 2.11. Before an event: section 6. How our robot uses Kinetic: [`
 ### 2.8 Position, auto-aim and park (TeleOp **"BioBuzzRobot"**, group "AutoShoot"; robot on the start place, **no POLLEN**; steps 52 to 55 and 59)
 
 - [ ] **2.8.1** INIT. Press **D-pad left** (RED). Read the screen.
-  You should see: "Drive: Pedro + Pinpoint", "Gyro: hub IMU ok", the Vision line (camera running), "START POSE: NONE ..." (leave it on NONE: the camera must find the position). If not: "LEGACY drive" = Pedro or Pinpoint failed (name `pinpoint`, cable). No hub IMU = box 1.6.
+  You should see: "Drive: Pedro + Pinpoint", "Gyro: hub IMU ok", the Vision line (camera running), "START POSE: NONE ..." (leave it on NONE: the camera must find the position). If an autonomous ended (or was stopped) less than 30 s ago, AUTO is already chosen. Press **D-pad up** until the screen says NONE (the order is NONE, AUTO, START PLACE). If the robot was moved after the autonomous, always choose NONE. If not: "LEGACY drive" = Pedro or Pinpoint failed (name `pinpoint`, cable). No hub IMU = box 1.6.
 - [ ] **2.8.2** PLAY. Do not touch the sticks. Read the `Position` lines.
   You should see: within a second `Position: KNOWN` near x 58 in, y 9 in, heading -90 deg (the start place), `set by: the camera (HIVE tags)`, `last camera fix` under 0.5 s, and a `gyro` line with the two gyros under about 2 deg apart. If not: `UNKNOWN` = the camera sees no tags (2.5; the `[last image: ...]` text says why). Numbers more than about 3 in off: write them down.
   > **STOP: position never KNOWN or more than 3 in off.** Skip 2.8.4 to 2.8.6.

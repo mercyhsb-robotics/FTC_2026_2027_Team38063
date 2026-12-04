@@ -83,6 +83,7 @@ During matches no laptop may be on the robot's Wi-Fi (rule R704). Details: [`KIN
    A long "Placeholders still to measure" list is normal: those numbers are for planning autonomous routes.
 4. Put at most 4 POLLEN in the robot.
 5. Connect the gamepad: press **Menu and A** together.
+   A second person's gamepad 2 (optional): press **Menu and B** together. Never press Menu and A on the second pad: it takes over driving.
 6. Turn the robot to face away from you. Hold **View** for half a second until the gamepad blips twice.
    The line `HEADING NOT ZEROED` must be gone from the screen.
 7. Drive it once (stick forward, stick right, turn right). Press each reverse button (Y, B, A, X).
@@ -187,7 +188,7 @@ The Robot Check tests every part of the robot, one check at a time. **Nothing mo
 - [ ] **7. Prepare.** Robot on blocks, all four wheels in the air. Take the POLLEN out. Use a fresh battery. One person holds the Driver Station, ready to press STOP.
 
 - [ ] **8. Start it.** TeleOp, group "1 Start here", "00 Robot Check". Press INIT.
-  Connect the gamepad: press **Menu and A** together. Press PLAY.
+  Connect the gamepad: press **Menu and A** together (a second pad uses **Menu and B**). Press PLAY.
   **You should see:** "Step 0 of 10: Safety first".
   **If not:** the gamepad is not connected. The INIT screen says "Gamepad 1 is now:" and the gamepad type.
 
@@ -416,6 +417,8 @@ A **pipeline** is one saved set of detection settings inside the Limelight. The 
   **The range** is the distance from the **ball exit** to the aim point. To measure it: hold a tape level from the ball exit to the **foot line** of the HIVE frame at the end you shoot into, then **add 3 in**.
   Hold the robot at a range of 38, 59 and 79 in from a cluster and compare "range to aim point" with the tape.
   **You should see:** errors of about 1 in or less.
+  The stated place is the middle of tile C1, 1.0 in from the step 38 place (in line with the HIVE), so dx of about -1 in (RED; +1 in BLUE) is the placement, not a camera error.
+  Change the camera numbers only if dx is off by more than about 2 in, or dy or the range is off by more than 1 in.
   **If not:** correct `Vision.CAMERA_FORWARD_IN`, `CAMERA_LEFT_IN`, `CAMERA_HEIGHT_IN` and `CAMERA_PITCH_UP_DEG`. A height error shows as a range error; a pitch error shows as a range error that grows with distance.
 
 - [ ] **44. Tidy up.** If you changed a camera number, keep its word VERIFY and install the code (step 2).
@@ -494,7 +497,8 @@ With the Kinetic laptop app, its **Shot table** card can record the rows and wri
 
 - [ ] **53. Start "BioBuzzRobot".** TeleOp, group "AutoShoot". INIT. Choose the alliance with D-pad left (red) or D-pad right (blue). The gamepad light turns red or blue.
   **You should see:** "Drive: Pedro + Pinpoint", "Gyro: hub IMU ok", "Placeholders still to measure", the Vision line, and "START POSE: NONE ...".
-  Press **D-pad up** until it says **START PLACE** (the robot stands on the start place).
+  If an autonomous ended (or was stopped) less than 30 s ago, AUTO is already chosen. If the robot was moved after the autonomous, never use AUTO.
+  Press **D-pad up** until it says **START PLACE** (the robot stands on the start place; the order is NONE, AUTO, START PLACE).
   **If not:** "LEGACY drive" means Pedro or the Pinpoint did not start (check the name `pinpoint` and the cable). An error that names a setting: fix that number and run again.
 
 - [ ] **54. Press PLAY.** The robot now assumes it stands on the start place until the camera checks it.

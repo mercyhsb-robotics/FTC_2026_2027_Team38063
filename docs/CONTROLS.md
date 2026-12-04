@@ -34,7 +34,8 @@ Use an Xbox-style gamepad (the Xbox controller or the Logitech F310).
 - A PlayStation pad works too: cross = A, circle = B, square = X, triangle = Y, Options = Menu, Share = View.
 - A trigger counts as pressed when it is more than 0.3 of the way down (`Driving.TRIGGER_THRESHOLD`).
 - **Hold** means keep it pressed. **Press** means one quick press.
-- To connect a gamepad, press **Menu and A** together on it.
+- Gamepad 1 (driver): press **Menu and A** together. Gamepad 2 (optional, second person): press **Menu and B** together.
+  Never press Menu and A on the second pad: it takes over driving.
 
 ## "Manual TeleOp" (use this at competition)
 
@@ -70,7 +71,7 @@ TeleOp, group "AutoShoot". It drives with Pedro and the Pinpoint, and uses the c
 | Control | What it does | Setting |
 |---|---|---|
 | D-pad left / right (press) | Choose RED / BLUE. The gamepad light shows the alliance. | `Controls.ALLIANCE_RED_BUTTON`, `ALLIANCE_BLUE_BUTTON` |
-| D-pad up (press) | Next start pose: NONE (the camera finds the position), AUTO (where the autonomous ended; offered for 30 s after it) or START PLACE (the robot stands exactly on the start place). | `Controls.SHOOT_BUTTON`, `AutoAimSettings.Positioning.START_CARRYOVER_MAX_AGE_SEC` |
+| D-pad up (press) | Next start pose: NONE (the camera finds the position), AUTO (where the autonomous ended; offered for 30 s after it) or START PLACE (the robot stands exactly on the start place). If an autonomous ended (or was stopped) less than 30 s ago, AUTO is already chosen. Press D-pad up until the screen says NONE (the order is NONE, AUTO, START PLACE). If the robot was moved after the autonomous, always choose NONE. | `Controls.SHOOT_BUTTON`, `AutoAimSettings.Positioning.START_CARRYOVER_MAX_AGE_SEC` |
 
 **After PLAY:**
 
@@ -86,7 +87,8 @@ TeleOp, group "AutoShoot". It drives with Pedro and the Pinpoint, and uses the c
 | LB (hold) | 1 | Slow drive. | `Controls.SLOW_MODE_BUTTON` |
 | RT, RB, Y, B, A, X | Either | Same as in "Manual TeleOp". RT always shoots at 1300 (there is no speed trim here). | as above |
 
-- **Y or B** (either gamepad) cancels auto-score and park assist.
+- **Y or B** (either gamepad) cancels auto-score.
+- To stop parking, let go of Menu. Do not press A or B while you hold Menu: that re-assigns the gamepad.
 - While the robot auto-scores, RT, RB, A and X do nothing and the intake is off (the robot may hold at most 4 POLLEN).
 - A hard push of the left stick (more than 0.6 for 0.15 s) cancels automatic driving. (`AutoAimSettings.AutoShoot.DRIVER_OVERRIDE_STICK`, `DRIVER_OVERRIDE_SEC`)
 - If Pedro failed to start (the screen says "LEGACY drive"): the sticks drive robot-centric only. No slow mode, no View, no auto-score, no park. RT, RB, Y, B, A and X still work.
