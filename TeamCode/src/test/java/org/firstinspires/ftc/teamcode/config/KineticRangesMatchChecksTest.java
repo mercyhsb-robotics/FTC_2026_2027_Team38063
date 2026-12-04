@@ -159,8 +159,6 @@ public class KineticRangesMatchChecksTest {
             new Rule(DIAGRAM, "RENDER_START_BAND_THICKNESS_IN", Check.RUN, "Diagram.RENDER_START_BAND_THICKNESS_IN ("),
             new Rule(DIAGRAM, "RENDER_START_BAND_OPACITY", Check.RUN, "Diagram.RENDER_START_BAND_OPACITY ("),
             // ---- RunSettingsCheck.run(): the route runner (INIT menu, moves, FLOWER, SHOOT step, odometry checks)
-            new Rule(RUNNER, "MENU_MAX_ISSUE_LINES", Check.ROUTE, "or the INIT screen would show nothing"),
-            new Rule(RUNNER, "MENU_MAX_PLACEHOLDER_NAMES", Check.ROUTE, "or the INIT screen would show nothing"),
             new Rule(RUNNER, "ARRIVE_POS_TOL_IN", Check.ROUTE, "or a move could never count as arrived"),
             new Rule(RUNNER, "ARRIVE_SPEED_IN_S", Check.ROUTE, "or a move could never count as arrived"),
             new Rule(RUNNER, "ARRIVE_LOOSE_STILL_SEC", Check.ROUTE, "or a move could never count as arrived"),

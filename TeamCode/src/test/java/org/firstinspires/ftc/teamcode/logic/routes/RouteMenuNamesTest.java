@@ -1,0 +1,41 @@
+package org.firstinspires.ftc.teamcode.logic.routes;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import java.util.HashSet;
+import java.util.Set;
+
+import org.junit.Test;
+
+/** Every route has a short, unique Driver Station menu name. */
+public class RouteMenuNamesTest {
+
+    @Test
+    public void everyRouteHasAShortName() {
+        for (AutoRoute r : RouteCatalog.all()) {
+            assertTrue("give " + r.id() + " a short name in RouteMenuNames", RouteMenuNames.has(r.id()));
+            String name = RouteMenuNames.of(r);
+            assertTrue(r.id() + ": \"" + name + "\" is longer than " + RouteMenuNames.MAX_LENGTH,
+                    name.length() <= RouteMenuNames.MAX_LENGTH);
+            assertFalse(r.id() + ": no empty name", name.trim().isEmpty());
+        }
+    }
+
+    @Test
+    public void namesAreUniqueSoDriversCanTellRoutesApart() {
+        Set<String> seen = new HashSet<String>();
+        for (AutoRoute r : RouteCatalog.all()) {
+            assertTrue("two routes are both called \"" + RouteMenuNames.of(r) + "\"", seen.add(RouteMenuNames.of(r)));
+        }
+    }
+
+    @Test
+    public void theNameIsTheSameForBothAlliances() {
+        for (AutoRoute r : RouteCatalog.all()) {
+            for (org.firstinspires.ftc.teamcode.logic.field.Alliance a : org.firstinspires.ftc.teamcode.logic.field.Alliance.values()) {
+                assertTrue(r.id(), RouteMenuNames.of(r).equals(RouteMenuNames.of(r.forAlliance(a))));
+            }
+        }
+    }
+}

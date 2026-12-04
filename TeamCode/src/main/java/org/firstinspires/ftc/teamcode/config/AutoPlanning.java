@@ -93,12 +93,6 @@ public final class AutoPlanning {
         private Run() {
         }
 
-        /** TUNE: route findings and ADD names the INIT screen lists; the rest are only counted. */
-        @KineticTunable(min = 1)
-        public static int MENU_MAX_ISSUE_LINES = 6;
-        @KineticTunable(min = 1)
-        public static int MENU_MAX_PLACEHOLDER_NAMES = 5;
-
         /** TUNE: an auto move has arrived within this distance (in) and below this speed (in/s). */
         @KineticTunable(units = "in", min = 0.01)
         public static double ARRIVE_POS_TOL_IN = 1.5;

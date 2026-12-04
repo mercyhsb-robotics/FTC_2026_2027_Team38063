@@ -22,6 +22,7 @@ import org.firstinspires.ftc.teamcode.config.HardwareNames;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
+import org.firstinspires.ftc.teamcode.logic.routes.RouteMenuNames;
 import org.firstinspires.ftc.teamcode.logic.routes.SelfTipRoutes;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
@@ -120,60 +121,52 @@ public class RoutePickerTest {
         assertTrue("back to RED: the kept choice, not a new one", red == p.choice());
     }
 
+    /** Situation: a normal route. Expected: a short screen: verdict, alliance, short name, start, time and points, buttons. */
     @Test
-    public void theScreenShowsTheRouteTheAssumptionTheTimeThePointsThePlacementTheFindingsAndWhatIsStillToMeasure() {
+    public void theScreenIsShortAndShowsTheVerdictAllianceRouteStartTimeAndPoints() {
         RoutePicker p = picker();
         goTo(p, RouteCatalog.WALL_SHOOT_PARK);
-        List<String> placeholders = new ConstantsCheck.Report().placeholders;
-        placeholders.addAll(Arrays.asList(BioBuzzConstants.PLACEHOLDERS));
-        String screen = joined(p.screen(OK, placeholders));
+        List<String> lines = p.screen(OK);
+        String screen = joined(lines);
         RoutePicker.Choice c = p.choice();
-        assertTrue(screen, screen.contains(Controls.MENU_NEXT_ROUTE_BUTTON.label()));
-        assertTrue(screen, screen.contains("ALLIANCE: RED"));
-        assertTrue(screen, screen.contains(c.route.title()));
-        assertTrue(screen, screen.contains("FIRST TIP: " + c.route.firstTipSummary()));
-        assertTrue(screen, screen.contains(String.format(Locale.ROOT, "%.1f", c.analysis.totalSeconds())));
-        assertTrue(screen, screen.contains("OUR POINTS " + c.analysis.points()));
-        assertTrue(screen, screen.contains("PLACE THE ROBOT: " + c.placement));
-        assertTrue(screen, c.placement.toLowerCase().contains("front") && c.placement.contains("wall"));
-        assertTrue(screen, screen.contains("ROUTE CHECK: " + c.errors + " ERROR, " + c.warnings + " WARN"));
-        assertTrue(screen, screen.contains("STILL TO MEASURE (" + placeholders.size() + ")"));
-        assertTrue("only the first few names are spelled out", screen.contains("more"));
-        assertTrue(screen, screen.contains("READY"));
-        assertTrue("the verdict is the first line", p.screen(OK, placeholders).get(0).startsWith(">>> READY"));
-        // A WARN of the checker is listed with its step.
-        assertTrue(screen, c.warnings == 0 || screen.contains("WARN step"));
+        assertTrue("the verdict is the first line", lines.get(0).startsWith(">>> READY"));
+        assertEquals("RED alliance", lines.get(1));
+        assertTrue(screen, lines.get(2).startsWith("Route ") && lines.get(2).endsWith(": " + RouteMenuNames.of(c.route)));
+        assertTrue(screen, lines.get(3).startsWith("Start " + c.route.startTile() + ": ") && lines.get(3).contains(c.placementShort));
+        assertTrue(screen, c.placementShort.toLowerCase().contains("front") && c.placementShort.contains("wall"));
+        assertTrue(screen, screen.contains(c.analysis.points() + " points"));
+        assertEquals(RoutePicker.buttonsLine(), lines.get(lines.size() - 1));
+        assertTrue(screen, screen.contains(Controls.MENU_PREVIOUS_ROUTE_BUTTON.label()));
+        assertTrue(screen, screen.contains("RED") && screen.contains("BLUE"));
+        assertFalse("no checker details on the menu", screen.contains("WARN"));
+        assertTrue("at most 7 lines for a route that may start: " + screen, lines.size() <= 7);
+    }
+
+    /** Situation: every route and both alliances. Expected: no menu line is long (the phone screen is narrow). */
+    @Test
+    public void everyMenuLineIsShort() {
+        RoutePicker p = picker();
+        for (int i = 0; i < p.routeCount(); i++) {
+            p.select(i);
+            for (Alliance a : Alliance.values()) {
+                if (p.alliance() != a) {
+                    press(p, false, false, a == Alliance.RED, a == Alliance.BLUE);
+                }
+                List<String> lines = p.screen(OK);
+                for (int k = 1; k < lines.size(); k++) {
+                    assertTrue(p.choice().route.id() + "/" + a + " line too long: " + lines.get(k), lines.get(k).length() <= 110);
+                }
+                assertTrue(p.choice().route.id() + ": " + lines.get(0), lines.get(0).length() <= 70);
+            }
+        }
     }
 
     @Test
     public void aPartnerRouteSaysWhenTheLatestUsefulPartnerTipIs() {
         RoutePicker p = picker();
         goTo(p, "partner_rear_shoot_park");
-        String screen = joined(p.screen(OK, new ArrayList<String>()));
-        assertTrue(screen, screen.contains("LATEST PARTNER TIP"));
-        assertTrue(screen, screen.contains("partner tips first"));
-    }
-
-    @Test
-    public void theLongListOfFindingsIsCutAndTheRestIsCounted() {
-        RoutePicker p = picker();
-        goTo(p, RouteCatalog.RED_B1);
-        RoutePicker.Choice c = p.choice();
-        List<String> lines = p.screen(OK, new ArrayList<String>());
-        int listed = 0;
-        for (String l : lines) {
-            if (l.startsWith("  ERROR") || l.startsWith("  WARN")) {
-                listed++;
-            }
-        }
-        assertEquals(Math.min(c.issues.size(), AutoPlanning.Run.MENU_MAX_ISSUE_LINES), listed);
-        boolean seenWarn = false;
-        for (String l : lines) {
-            if (l.startsWith("  WARN")) {
-                seenWarn = true;
-            }
-            assertFalse("an ERROR after a WARN: " + l, seenWarn && l.startsWith("  ERROR"));
-        }
+        String screen = joined(p.screen(OK));
+        assertTrue(screen, screen.contains("partner must tip by " + (int) Math.floor(p.choice().analysis.latestPartnerTipSec()) + " s"));
     }
 
     @Test
@@ -186,9 +179,9 @@ public class RoutePickerTest {
         assertFalse(r.canStart());
         assertNotNull(r.refusal);
         assertTrue(r.refusal, r.refusal.contains("ERROR") && r.refusal.contains("step"));
-        String screen = joined(p.screen(OK, new ArrayList<String>()));
+        String screen = joined(p.screen(OK));
         assertTrue(screen, screen.contains("REFUSED"));
-        assertTrue("the verdict is the first line", p.screen(OK, new ArrayList<String>()).get(0).startsWith(">>> REFUSED"));
+        assertTrue("the verdict is the first line", p.screen(OK).get(0).startsWith(">>> REFUSED"));
         press(p, false, false, false, true);
         assertFalse(p.readiness(OK).canStart());
     }
@@ -220,7 +213,7 @@ public class RoutePickerTest {
             RoutePicker.Readiness r = p.readiness(status);
             assertFalse(status + " must refuse", r.canStart());
             assertTrue(status + ": " + r.refusal, r.refusal.toLowerCase().contains("limelight") || r.refusal.toLowerCase().contains("camera"));
-            assertTrue("the screen says so too", joined(p.screen(status, new ArrayList<String>())).contains("REFUSED"));
+            assertTrue("the screen says so too", joined(p.screen(status)).contains("REFUSED"));
         }
         // Not connected: the words mention the cable and the name in the configuration.
         assertTrue(p.readiness(VisionFrame.Status.NOT_CONNECTED).refusal.contains("cable"));
@@ -261,7 +254,7 @@ public class RoutePickerTest {
         assertEquals(indexOf(SelfTipRoutes.SHOOT_ONLY), p.routeIndex());
         assertEquals(0, p.choice().errors);
         assertTrue("it needs no camera", p.readiness(VisionFrame.Status.NOT_CONNECTED).canStart());
-        assertTrue(p.screen(OK, new ArrayList<String>()).get(0).startsWith(">>> READY"));
+        assertTrue(p.screen(OK).get(0).startsWith(">>> READY"));
         assertEquals("the first catalog route is still a refused one", RouteCatalog.RED_B1, RouteCatalog.all().get(0).id());
     }
 
@@ -330,18 +323,18 @@ public class RoutePickerTest {
     public void whenOdometryFailedTheTopLineRefusesEveryRouteAndNamesThePinpoint() {
         RoutePicker p = picker();
         assertTrue(p.readiness(OK).canStart());
-        List<String> lines = p.screen(OK, new ArrayList<String>(), "NO DRIVE (Pedro/Pinpoint failed: bus error)");
+        List<String> lines = p.screen(OK, "NO DRIVE (Pedro/Pinpoint failed: bus error)");
         String first = lines.get(0);
-        assertTrue(first, first.startsWith(">>> REFUSED, WILL NOT START"));
+        assertTrue(first, first.startsWith(">>> REFUSED, EVERY route"));
         assertTrue(first, first.contains("EVERY route") && first.contains("odometry failed"));
         assertTrue(first, first.contains("bus error"));
         assertTrue("names the configuration item", first.contains("\"" + HardwareNames.PINPOINT + "\""));
         assertTrue(first, first.contains("Robot Configuration") && first.contains("Manual TeleOp"));
         assertFalse("no READY line while odometry is down", joined(lines).contains(">>> READY"));
-        assertTrue("the route lines are still shown", joined(lines).contains("ROUTE "));
+        assertTrue("the route lines are still shown", joined(lines).contains("Route "));
         // With odometry the screen is the normal one.
-        assertTrue(p.screen(OK, new ArrayList<String>(), null).get(0).startsWith(">>> READY"));
-        assertEquals(p.screen(OK, new ArrayList<String>()), p.screen(OK, new ArrayList<String>(), null));
+        assertTrue(p.screen(OK, null).get(0).startsWith(">>> READY"));
+        assertEquals(p.screen(OK), p.screen(OK, null));
     }
 
     /**
@@ -358,7 +351,7 @@ public class RoutePickerTest {
             String problem = RoutePicker.pinpointProblem(status);
             assertNotNull(status + " must refuse", problem);
             assertTrue(problem, problem.contains(status) && problem.contains("cable"));
-            String first = p.screen(OK, new ArrayList<String>(), problem).get(0);
+            String first = p.screen(OK, problem).get(0);
             assertTrue(status + ": " + first, first.startsWith(">>> REFUSED") && first.contains("EVERY route"));
         }
     }

@@ -22,9 +22,6 @@ public final class RunSettingsCheck {
         ConstantsCheck.Report r = new ConstantsCheck.Report();
         checkMenuButtons(r, Controls.MENU_PREVIOUS_ROUTE_BUTTON, Controls.MENU_NEXT_ROUTE_BUTTON,
                 Controls.ALLIANCE_RED_BUTTON, Controls.ALLIANCE_BLUE_BUTTON);
-        if (AutoPlanning.Run.MENU_MAX_ISSUE_LINES < 1 || AutoPlanning.Run.MENU_MAX_PLACEHOLDER_NAMES < 1) {
-            r.errors.add("AutoPlanning.Run.MENU_MAX_ISSUE_LINES and AutoPlanning.Run.MENU_MAX_PLACEHOLDER_NAMES must be at least 1, or the INIT screen would show nothing.");
-        }
         checkMoves(r, AutoPlanning.Run.ARRIVE_POS_TOL_IN, AutoPlanning.Run.ARRIVE_LOOSE_IN, AutoPlanning.Run.ARRIVE_SPEED_IN_S,
                 AutoPlanning.Run.ARRIVE_LOOSE_STILL_SEC, AutoPlanning.Run.TURN_DONE_DEG, AutoPlanning.Run.PRE_TURN_MIN_DEG,
                 AutoPlanning.Run.TURN_TIMEOUT_SEC, AutoPlanning.Run.MOVE_TIMEOUT_SPEED_IN_S);

@@ -17,6 +17,7 @@ import org.firstinspires.ftc.teamcode.logic.input.ButtonPress;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
+import org.firstinspires.ftc.teamcode.logic.routes.RouteMenuNames;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteValidator;
 import org.firstinspires.ftc.teamcode.logic.routes.SelfTipRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.StartPlacement;
@@ -41,13 +42,17 @@ public final class RoutePicker {
         public final List<Issue> issues;
         public final int errors;
         public final int warnings;
-        /** Where to put the robot, in plain words. */
+        /** Where to put the robot, in plain words (docs and laptop). */
         public final String placement;
+        /** Where to put the robot, short (Driver Station menu). */
+        public final String placementShort;
+        /** The short route name for the Driver Station menu. */
+        public final String menuName;
         /** True if the route has a WAIT_FOR_TIP step. */
         public final boolean waitsForTip;
         private final Map<VisionFrame.Status, TipCameraPolicy.Finding> policies = new EnumMap<VisionFrame.Status, TipCameraPolicy.Finding>(VisionFrame.Status.class);
 
-        Choice(AutoRoute route, RouteAnalysis analysis, List<Issue> issues, String placement) {
+        Choice(AutoRoute route, RouteAnalysis analysis, List<Issue> issues, String placement, String placementShort) {
             this.route = route;
             this.analysis = analysis;
             this.issues = issues;
@@ -60,6 +65,8 @@ public final class RoutePicker {
             this.errors = e;
             this.warnings = issues.size() - e;
             this.placement = placement;
+            this.placementShort = placementShort;
+            this.menuName = RouteMenuNames.of(route);
             boolean waits = false;
             for (Step s : route.steps()) {
                 waits |= s.kind() == StepKind.WAIT_FOR_TIP;
@@ -82,11 +89,17 @@ public final class RoutePicker {
     public static final class Readiness {
         /** Null if the robot may start; otherwise the reason it refuses, in plain words. */
         public final String refusal;
+        /** The same reason in a few words, for the menu's first line (null if the robot may start). */
+        public final String shortRefusal;
         /** Things that do not stop the robot but that the drive team should know. */
         public final List<String> warnings;
+        /** True if the camera is down and the route will skip the volleys that need it (it still runs). */
+        public final boolean cameraWarning;
 
-        Readiness(String refusal, List<String> warnings) {
+        Readiness(String refusal, String shortRefusal, List<String> warnings, boolean cameraWarning) {
+            this.cameraWarning = cameraWarning;
             this.refusal = refusal;
+            this.shortRefusal = shortRefusal;
             this.warnings = Collections.unmodifiableList(warnings);
         }
 
@@ -208,7 +221,7 @@ public final class RoutePicker {
         Choice c = cache.get(key);
         if (c == null) {
             AutoRoute mine = red.forAlliance(alliance);
-            c = new Choice(mine, mine.analyze(), RouteValidator.check(mine), StartPlacement.placementText(mine));
+            c = new Choice(mine, mine.analyze(), RouteValidator.check(mine), StartPlacement.placementText(mine), StartPlacement.shortText(mine));
             cache.put(key, c);
         }
         return c;
@@ -221,7 +234,9 @@ public final class RoutePicker {
         Choice c = choice();
         List<String> warnings = new ArrayList<String>();
         String refusal = null;
+        String shortRefusal = null;
         if (c.errors > 0) {
+            shortRefusal = c.errors + " route ERROR" + (c.errors == 1 ? "" : "S") + ": pick another route";
             Issue first = null;
             for (Issue i : c.issues) {
                 if (i.isError()) {
@@ -234,6 +249,7 @@ public final class RoutePicker {
         }
         TipCameraPolicy.Finding policy = c.cameraPolicy(camera);
         String cameraRefusal = null;
+        boolean cameraWarning = false;
         if (policy.verdict == TipCameraPolicy.Verdict.REFUSE) {
             cameraRefusal = "the Limelight camera is not working and this route needs it: " + policy.message;
         } else if (c.waitsForTip && camera != VisionFrame.Status.OK) {
@@ -241,14 +257,17 @@ public final class RoutePicker {
                     + "), so it could never see the tip. Fix the camera or pick a route that does not wait.";
         } else if (policy.verdict == TipCameraPolicy.Verdict.WARN) {
             warnings.add(policy.message);
+            cameraWarning = true;
         }
         if (cameraRefusal != null) {
             refusal = refusal == null ? cameraRefusal : refusal + "  ALSO " + cameraRefusal;
+            String cameraShort = "camera not working, this route needs it";
+            shortRefusal = shortRefusal == null ? cameraShort : shortRefusal + "; " + cameraShort;
         }
         if (c.warnings > 0) {
             warnings.add(c.warnings + " WARN" + (c.warnings == 1 ? "" : "S") + " from the route checker: probably fine, check them on the field.");
         }
-        return new Readiness(refusal, warnings);
+        return new Readiness(refusal, shortRefusal, warnings, cameraWarning);
     }
 
     /** Why the Pinpoint cannot be trusted (null if READY). {@code status} is its DeviceStatus name; a loose cable still reads, so ask it. */
@@ -274,71 +293,56 @@ public final class RoutePicker {
 
     // ---- the screen --------------------------------------------------------------------------------------------------
 
-    /** The lines of the INIT screen when odometry works. See {@link #screen(VisionFrame.Status, List, String)}. */
-    public List<String> screen(VisionFrame.Status camera, List<String> placeholders) {
-        return screen(camera, placeholders, null);
+    /** The lines of the INIT screen when odometry works. See {@link #screen(VisionFrame.Status, String)}. */
+    public List<String> screen(VisionFrame.Status camera) {
+        return screen(camera, null);
     }
 
     /**
-     * The lines of the INIT screen, top to bottom. {@code placeholders} lists constants still waiting for a measurement.
+     * The INIT screen, short: the verdict, alliance, route, where to place the robot, time and points, the buttons.
+     * Extra lines only when something is wrong. The full route checker findings are in docs/autos and on the laptop.
      * @param odometryFailure null if Pedro and the Pinpoint started; otherwise why they did not (then EVERY route is refused).
      */
-    public List<String> screen(VisionFrame.Status camera, List<String> placeholders, String odometryFailure) {
+    public List<String> screen(VisionFrame.Status camera, String odometryFailure) {
         Choice c = choice();
         Readiness ready = readiness(camera);
         List<String> out = new ArrayList<String>();
         // The verdict goes first: the phone screen is short and this is the line the driver must see.
         if (odometryFailure != null) {
-            out.add(">>> REFUSED, WILL NOT START: EVERY route is refused because odometry failed (" + odometryFailure + "). FIX: in the Robot Configuration the Pinpoint must be named \""
-                    + HardwareNames.PINPOINT + "\" and its I2C cable, port and pod cables must be good; then restart the robot app. Meanwhile use the Manual TeleOp.");
-            out.add("(the lines below only show the route you picked; it cannot run)");
+            out.add(">>> REFUSED, EVERY route: odometry failed (" + odometryFailure + "). Check \"" + HardwareNames.PINPOINT
+                    + "\" in the Robot Configuration and its cables, restart the app. Use Manual TeleOp meanwhile.");
         } else {
-            out.add(ready.canStart() ? ">>> READY: put the robot where it says, then press PLAY" : ">>> REFUSED, WILL NOT START: " + ready.refusal);
+            out.add(ready.canStart() ? ">>> READY: place the robot, press PLAY" : ">>> REFUSED: " + ready.shortRefusal);
         }
-        out.add("AUTO ROUTE PICKER   " + Controls.MENU_PREVIOUS_ROUTE_BUTTON.label() + " / "
-                + Controls.MENU_NEXT_ROUTE_BUTTON.label() + " = route,  " + Controls.ALLIANCE_RED_BUTTON.label()
-                + " = RED,  " + Controls.ALLIANCE_BLUE_BUTTON.label() + " = BLUE");
-        out.add("ALLIANCE: " + alliance);
-        out.add("ROUTE " + (index + 1) + " of " + routes.size() + ": " + c.route.title() + "  [" + c.route.id() + "]");
-        out.add("FIRST TIP: " + c.route.firstTipSummary());
+        out.add(alliance + " alliance");
+        out.add("Route " + (index + 1) + "/" + routes.size() + ": " + c.menuName);
+        String tile = c.route.startTile();
+        out.add("Start" + (tile.isEmpty() ? "" : " " + tile) + ": " + c.placementShort);
         RouteAnalysis a = c.analysis;
-        String ours = "TIME about " + String.format(Locale.ROOT, "%.1f", a.totalSeconds()) + " s of " + GameRules.AUTO_DURATION_SEC
-                + " s   OUR POINTS " + a.points() + (a.partnerTipPoints() > 0 ? " (+" + a.partnerTipPoints() + " the partner's tip, not ours)" : "");
-        out.add(ours);
+        String plan = String.format(Locale.ROOT, "About %.0f s, %d points", a.totalSeconds(), a.points());
         if (a.partnerTipAssumed()) {
-            out.add(String.format(Locale.ROOT, "LATEST PARTNER TIP that still works: %.1f s (assumed %.1f s)", a.latestPartnerTipSec(), a.partnerTipSec()));
+            plan += String.format(Locale.ROOT, ", partner must tip by %.0f s", Math.floor(a.latestPartnerTipSec()));
         }
-        out.add("PLACE THE ROBOT: " + c.placement);
-        out.add("CAMERA: " + camera + " - " + c.cameraPolicy(camera).message);
-        out.add("ROUTE CHECK: " + c.errors + " ERROR, " + c.warnings + " WARN");
-        int shown = 0;
-        for (int pass = 0; pass < 2; pass++) {
-            for (Issue i : c.issues) {
-                if (i.isError() == (pass == 0)) {
-                    if (shown < AutoPlanning.Run.MENU_MAX_ISSUE_LINES) {
-                        out.add("  " + i);
-                    }
-                    shown++;
-                }
-            }
+        out.add(plan);
+        if (ready.cameraWarning) {
+            out.add("Camera not working: shots after a tip are skipped");
         }
-        if (shown > AutoPlanning.Run.MENU_MAX_ISSUE_LINES) {
-            out.add("  ... and " + (shown - AutoPlanning.Run.MENU_MAX_ISSUE_LINES) + " more finding(s) (see docs/autos)");
-        }
-        if (!placeholders.isEmpty()) {
-            int names = Math.min(placeholders.size(), AutoPlanning.Run.MENU_MAX_PLACEHOLDER_NAMES);
-            StringBuilder sb = new StringBuilder("STILL TO MEASURE (" + placeholders.size() + "): ");
-            for (int i = 0; i < names; i++) {
-                sb.append(i == 0 ? "" : ", ").append(placeholders.get(i));
-            }
-            if (placeholders.size() > names) {
-                sb.append(", and ").append(placeholders.size() - names).append(" more");
-            }
-            out.add(sb.toString());
-        }
-        for (String w : ready.warnings) {
-            out.add("WARNING: " + w);
-        }
+        out.add(buttonsLine());
         return out;
+    }
+
+    /** "D-pad up/down: route   left: RED   right: BLUE" (says "D-pad" once when all four buttons are on the D-pad). */
+    static String buttonsLine() {
+        String prev = Controls.MENU_PREVIOUS_ROUTE_BUTTON.label();
+        String next = Controls.MENU_NEXT_ROUTE_BUTTON.label();
+        String red = Controls.ALLIANCE_RED_BUTTON.label();
+        String blue = Controls.ALLIANCE_BLUE_BUTTON.label();
+        String pad = "D-pad ";
+        if (prev.startsWith(pad) && next.startsWith(pad) && red.startsWith(pad) && blue.startsWith(pad)) {
+            next = next.substring(pad.length());
+            red = red.substring(pad.length());
+            blue = blue.substring(pad.length());
+        }
+        return prev + "/" + next + ": route   " + red + ": RED   " + blue + ": BLUE";
     }
 }

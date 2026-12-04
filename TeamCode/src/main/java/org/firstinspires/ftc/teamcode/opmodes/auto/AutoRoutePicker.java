@@ -143,12 +143,16 @@ public class AutoRoutePicker extends OpMode {
             lastPinpointReadySec = secondsSince(initNanos);
         }
         menuStatus(camera, odometry == null);
-        // First line: READY or REFUSED (no odometry = every route refused). Then the drive and vision notes.
-        for (String line : picker.screen(camera, constantsReport.placeholders, odometry)) {
+        // First line: READY or REFUSED (no odometry = every route refused). The drive and camera only when they failed.
+        for (String line : picker.screen(camera, odometry)) {
             telemetry.addLine(line);
         }
-        telemetry.addData("Drive", driveNote);
-        telemetry.addData("Vision", visionNote);
+        if (drive == null) {
+            telemetry.addData("Drive", driveNote);
+        }
+        if (vision == null) {
+            telemetry.addData("Vision", visionNote);
+        }
         for (String w : constantsReport.warnings) {
             telemetry.addLine("Constants WARNING: " + w);
         }
@@ -176,7 +180,7 @@ public class AutoRoutePicker extends OpMode {
             statusCamera = camera;
             statusOdometryOk = odometryOk;
             boolean ready = odometryOk && picker.readiness(camera).canStart();
-            String text = picker.choice().route.title() + " (" + statusAlliance + "): " + (ready ? "READY" : "REFUSED, see DS");
+            String text = picker.choice().menuName + " (" + statusAlliance + "): " + (ready ? "READY" : "REFUSED, see DS");
             if (!constantsReport.warnings.isEmpty()) {
                 text += ", " + constantsReport.warnings.size() + " constant warnings";
             }
@@ -256,7 +260,7 @@ public class AutoRoutePicker extends OpMode {
             executor.saveForTeleOp(System.nanoTime());
             savedAtEnd = true;
         }
-        telemetry.addData("Route", picker.choice().route.title() + " (" + picker.alliance() + ")");
+        telemetry.addData("Route", picker.choice().menuName + " (" + picker.alliance() + ")");
         telemetry.addLine(out.status.line());
         telemetry.addData("Doing", out.status.doing);
         telemetry.addData("Pose", in.pose);

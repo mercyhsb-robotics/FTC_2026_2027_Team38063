@@ -155,7 +155,7 @@ Kinetic checks: 2.11. Before an event: section 6. How our robot uses Kinetic: [`
 ### 2.10 Auto Route Picker (Autonomous, group "2 Autonomous", **"Auto Route Picker"**; needs 2.7; steps 60 to 62)
 
 - [ ] **2.10.1** INIT. Press **Menu + A**. The screen opens on route 8 of 25, **`self_shoot_only`**. Press **D-pad left** (RED).
-  You should see: `>>> READY`, `ALLIANCE: RED` and `ROUTE 8 of 25: ... [self_shoot_only]`. If not: `>>> REFUSED` = read the reason. Every route refused = the Pinpoint did not start (steps 4, 23b).
+  You should see: `>>> READY`, `RED alliance` and `Route 8/25: SAFE: shoot 4, stay`. If not: `>>> REFUSED` = read the reason. Every route refused = the Pinpoint did not start (steps 4, 23b).
 - [ ] **2.10.2** Run the routes in the order of **section 4** (after the tape tests of section 3, or now if time is short).
 
 ### 2.11 Kinetic dashboard (only with the laptop app; robot on blocks, no POLLEN; [`KINETIC.md`](KINETIC.md))
@@ -195,8 +195,8 @@ Drive Tuning ("Kinetic Drive Tuning") is not a test-day step: see [`KINETIC.md`]
 Safest first. One box = one route. Run it **RED** first, then **BLUE** if there is time (BLUE needs the blue HIVE, tags 38 to 45, with its far-side cell UP).
 The numbers come from the route checker of the current code ([`autos/index.html`](autos/index.html)). Times use speeds nobody has measured yet: compare, do not trust them to the second.
 
-* **Picker N** = the number on the INIT screen (`ROUTE N of 25`). D-pad up / down to get there.
-* **Place:** the same words as the `PLACE THE ROBOT` line. Measure from the wall to the robot's **edge**, never to a tape mark (step 61).
+* **Picker N** = the number on the INIT screen (`Route N/25: <short name>`). D-pad up / down to get there.
+* **Place:** the `Start <tile>:` line on the INIT screen says the same thing in fewer words. Measure from the wall to the robot's **edge**, never to a tape mark (step 61).
   Left and right are the robot's own: stand behind it, looking where it faces.
 * **POLLEN:** every route starts holding 4. "Takes" = picked up, "shoots" = fired at the HIVE.
   The first tip: the UP cell holds 3 NECTAR, so 3 POLLEN can tip it and 4 make it sure. A cell that comes up after a tip is empty and needs 8.
@@ -210,8 +210,8 @@ The numbers come from the route checker of the current code ([`autos/index.html`
 - [ ] **4.0.2** Robot: the active configuration is `robot-config/Competition.xml` (names of box 1.6, with `imu` and `limelight`). The code is from box 0.3. The Pedro tests of 2.7 passed.
 - [ ] **4.0.3** Field reset. RED: the audience-side cell is UP with the 3 NECTAR in it. BLUE: the blue HIVE's far-side (rear) cell is UP with the 3 NECTAR. The GARDEN has 4 POLLEN. Each FLOWER has 4 POLLEN. The robot holds exactly 4 POLLEN (never more, G407).
 - [ ] **4.0.4** INIT "Auto Route Picker". Press **Menu + A**. D-pad up / down to the box's picker number. **D-pad left** = RED, **D-pad right** = BLUE.
-  You should see: `>>> READY`, the right `ALLIANCE:` and `ROUTE N of 25: ... [id]`, `ROUTE CHECK: 0 ERROR`. If not: `>>> REFUSED` = read the reason, do not run.
-- [ ] **4.0.5** Camera: the `CAMERA:` line starts with `OK`. Once per start place, check that the camera sees the HIVE tags from there ("Limelight Diagnostic", `tags` above 0, box 2.5.2).
+  You should see: `>>> READY`, the right `RED alliance` / `BLUE alliance` and `Route N/25: <short name>`. If not: `>>> REFUSED` = read the reason, do not run.
+- [ ] **4.0.5** Camera: there is no `Camera not working` line. Once per start place, check that the camera sees the HIVE tags from there ("Limelight Diagnostic", `tags` above 0, box 2.5.2).
   If not: routes that shoot only at the start cell still run (with no tags in view they wait 1 s, then shoot). A second volley (4.4.4 to 4.4.6) is skipped without it, and partner routes (4.5) are refused.
 - [ ] **4.0.6** Place the robot with the tape, square to the wall (the box's **Place** words).
 - [ ] **4.0.7** One person holds the Driver Station, ready to press **STOP**. Everyone else off the field, except the person who plays the partner in 4.5 and 4.7:

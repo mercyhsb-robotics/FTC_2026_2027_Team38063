@@ -35,6 +35,64 @@ public final class StartPlacement {
         return placementText(route.startPose(), route.alliance());
     }
 
+    /** The short words for the Driver Station menu, e.g. "Front on audience wall, right edge 49.0 in from red wall". */
+    public static String shortText(AutoRoute route) {
+        return shortText(route.startPose(), route.alliance());
+    }
+
+    /** Short words for a start, in the frame of {@code alliance} (same facts as {@link #placementText}, fewer words). */
+    public static String shortText(Pose2 start, Alliance alliance) {
+        double size = FieldGeometry.SIZE_IN;
+        Footprint fp = Footprint.of(start);
+        Rect b = fp.bounds();
+        List<Wall> touched = new ArrayList<Wall>();
+        for (Wall wall : Wall.values()) {
+            if (wall.gapIn(b, size) <= AutoPlanning.Checker.START_WALL_CONTACT_TOLERANCE_IN) {
+                touched.add(wall);
+            }
+        }
+        if (touched.isEmpty()) {
+            return "NOT LEGAL: touches no wall (G304.C)";
+        }
+        double quarter = Math.PI / 2.0;
+        double turns = start.heading / quarter;
+        double faceRad = Math.rint(turns) * quarter;
+        double offDeg = Math.toDegrees((turns - Math.rint(turns)) * quarter);
+        Wall faced = wallInDirection(faceRad);
+        boolean straight = Math.abs(offDeg) <= AutoPlanning.Checker.PLACEMENT_ALIGNED_TOLERANCE_DEG;
+        Wall own = alliance == Alliance.RED ? Wall.RED : Wall.BLUE;
+        StringBuilder sb = new StringBuilder();
+        if (!straight) {
+            // Turned: the corner on the wall, how far along, and the turn.
+            Wall wall = touched.get(0);
+            int cornerIndex = cornerOn(fp, wall);
+            Point2 corner = fp.corner(cornerIndex);
+            Wall reference = wall.runsAlongX() ? own : Wall.AUDIENCE;
+            sb.append(CORNER_NAMES[cornerIndex]).append(" corner on ").append(wall.plainName()).append(", ")
+                    .append(in(reference.gapIn(new Rect(corner.x, corner.x, corner.y, corner.y), size))).append(" from ").append(reference.plainName())
+                    .append(", turned ").append(degrees(Math.abs(offDeg))).append(" deg ").append(offDeg > 0.0 ? "counter-clockwise" : "clockwise");
+            if (faced != wall) {
+                sb.append(" from facing ").append(faced.plainName());   // facing the wall it is on goes without saying
+            }
+            return sb.toString();
+        }
+        boolean facingSaid = false;
+        for (int i = 0; i < touched.size(); i++) {
+            String side = sideOn(start, touched.get(i));
+            facingSaid |= side.equals("Front") || side.equals("Back");
+            sb.append(i == 0 ? side : lower(side)).append(" on ").append(touched.get(i).plainName()).append(i < touched.size() - 1 ? " and " : "");
+        }
+        if (touched.size() == 1) {
+            Wall reference = touched.get(0).runsAlongX() ? own : Wall.AUDIENCE;
+            sb.append(", ").append(lower(edgeNamed(start, reference))).append(" edge ").append(in(reference.gapIn(b, size))).append(" from ").append(reference.plainName());
+        }
+        if (!facingSaid) {
+            // "Front/Back on a wall" already says which way it faces; a side on the wall does not.
+            sb.append(", facing ").append(faced.plainName());
+        }
+        return sb.toString();
+    }
+
     /** The words for a start, in the frame of {@code alliance}. */
     public static String placementText(Pose2 start, Alliance alliance) {
         double size = FieldGeometry.SIZE_IN;
