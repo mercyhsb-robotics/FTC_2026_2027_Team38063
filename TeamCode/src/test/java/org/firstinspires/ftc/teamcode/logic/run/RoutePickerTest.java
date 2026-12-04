@@ -142,6 +142,26 @@ public class RoutePickerTest {
         assertTrue("at most 7 lines for a route that may start: " + screen, lines.size() <= 7);
     }
 
+    /**
+     * Situation (bug from the review): the Limelight cable is loose (NOT_CONNECTED) on a start-cell-only route and on a top-up route.
+     * Expected: both still show one camera line (the old screen showed none for these READY routes); the top-up route says its
+     * top-up volley is skipped. With the camera OK there is no camera line.
+     */
+    @Test
+    public void aDeadCameraShowsACameraLineOnEveryRoute() {
+        RoutePicker p = picker();
+        for (String id : new String[] {SelfTipRoutes.SHOOT_ONLY, SelfTipRoutes.GARDEN_TOPUP_PARK}) {
+            goTo(p, id);
+            List<String> dead = p.screen(VisionFrame.Status.NOT_CONNECTED);
+            assertTrue(id + " may still start: " + dead, dead.get(0).startsWith(">>> READY"));
+            assertTrue(id + " shows the camera: " + dead, joined(dead).contains("Camera NOT_CONNECTED"));
+            assertFalse(id + " no camera line when OK", joined(p.screen(OK)).contains("Camera"));
+        }
+        assertTrue(joined(p.screen(VisionFrame.Status.NOT_CONNECTED)), joined(p.screen(VisionFrame.Status.NOT_CONNECTED)).contains("top-up volley is skipped"));
+        goTo(p, SelfTipRoutes.SHOOT_ONLY);
+        assertFalse(joined(p.screen(VisionFrame.Status.NOT_CONNECTED)).contains("top-up"));
+    }
+
     /** Situation: every route and both alliances. Expected: no menu line is long (the phone screen is narrow). */
     @Test
     public void everyMenuLineIsShort() {
@@ -152,10 +172,13 @@ public class RoutePickerTest {
                 if (p.alliance() != a) {
                     press(p, false, false, a == Alliance.RED, a == Alliance.BLUE);
                 }
-                List<String> lines = p.screen(OK);
-                for (int k = 1; k < lines.size(); k++) {
-                    assertTrue(p.choice().route.id() + "/" + a + " line too long: " + lines.get(k), lines.get(k).length() <= 110);
+                for (VisionFrame.Status cam : VisionFrame.Status.values()) {
+                    List<String> lines = p.screen(cam);
+                    for (int k = 1; k < lines.size(); k++) {
+                        assertTrue(p.choice().route.id() + "/" + a + " line too long: " + lines.get(k), lines.get(k).length() <= 110);
+                    }
                 }
+                List<String> lines = p.screen(OK);
                 assertTrue(p.choice().route.id() + ": " + lines.get(0), lines.get(0).length() <= 70);
             }
         }

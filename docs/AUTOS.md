@@ -115,20 +115,23 @@ The gallery shows the same words for every route ("Place the robot, RED" and "Pl
 The buttons are in [`CONTROLS.md`](CONTROLS.md) ("Auto Route Picker"). The steps are START_HERE steps 60 to 62.
 
 **At INIT** the picker opens on a route that can run: `self_shoot_only`, else `self_shoot_step_off`, else `self_anchor_shoot_park`, else another Safe route.
-For the route and alliance you chose, the screen shows:
+For the route and alliance you chose, the screen is short, one line each:
 
-* the route and who tips the HIVE first;
-* the time and **our** points (the partner's tip is shown apart);
-* where to put the robot;
-* what the Limelight says;
-* the route check: the number of ERRORs and WARNs, and the first few;
-* the values still marked ADD.
+* `>>> READY: place the robot, press PLAY` or `>>> REFUSED: <short reason>`;
+* `RED alliance` or `BLUE alliance`;
+* `Route N/25: <short name>` (the short names are in `RouteMenuNames`; the full title is in the table above);
+* `Start <tile>: ...`: where to put the robot;
+* `About N s, N points`, plus `partner must tip by N s` on a partner route;
+* only when the Limelight is not OK: `Camera <status>: check cable, power, name`, plus what the route loses (`shots after a tip are skipped` or `the top-up volley is skipped`);
+* the buttons.
 
-**When the robot refuses to start**, the first line says `>>> REFUSED, WILL NOT START` and why (a route that can run says `>>> READY`). After PLAY the robot stays still. The reasons:
+The route check WARNs and its findings are not on the Driver Station: they are in [`autos/index.html`](autos/index.html) and on the laptop. The values still marked ADD are on the TeleOp INIT screens (`Placeholders still to measure`).
+
+**When the robot refuses to start**, the first line says `>>> REFUSED: <short reason>` (a route that can run says `>>> READY`), for example `>>> REFUSED: 4 route ERRORS: pick another route` or `>>> REFUSED: camera not working, this route needs it`. After PLAY the robot stays still and the screen shows the full reason: `>>> REFUSED, THE ROBOT STAYS STILL: ...`. The reasons:
 
 * the route has an **ERROR** from the route check;
 * the route **waits for the HIVE to tip** and the Limelight is not working (the message says what is wrong: cable, power, name or pipeline). At PLAY a camera that was OK in the last 1 s still counts (`AutoPlanning.Run.PLAY_GRACE_SEC`, at most 2 s), so one bad frame does not refuse the route;
-* **odometry failed**: Pedro or the Pinpoint did not start, or the Pinpoint status is not `READY` (a loose I2C or pod cable). Then **every** route is refused, and the first line says `EVERY route is refused because odometry failed (reason)`.
+* **odometry failed**: Pedro or the Pinpoint did not start, or the Pinpoint status is not `READY` (a loose I2C or pod cable). Then **every** route is refused, and the first line says `>>> REFUSED, EVERY route: odometry failed (reason)`.
   Check that the Pinpoint is named `pinpoint` and its cable and port are good, restart the robot app, and use "Manual TeleOp" meanwhile.
 
 **What the robot does on PLAY:**
@@ -138,7 +141,7 @@ For the route and alliance you chose, the screen shows:
 | START | Sets its odometry to the start pose. The robot must really stand there. It stands still with zero drive power (no hold on a pose it has not confirmed) until the odometry shows that pose; if it does not within 0.5 s (`AutoPlanning.Run.START_POSE_CONFIRM_SEC`), everything stops. |
 | DRIVE | Turns on the spot to the leg's first heading (if the turn is more than 5 degrees), then follows the leg as one Pedro path: the same line and heading rule the route check used. |
 | SHOOT | Moves to the step's pose, then fires as in "BioBuzzRobot" auto-score (position, camera-confirmed cell, range, aim, flywheel speed). See "Aim and the camera" below. |
-| INTAKE GARDEN / FLOOR | Lines up **in front** of the POLLEN (the pick-up pose backed off 7 in along its heading, `Auto.INTAKE_LINEUP_STANDOFF_IN`; skipped if the robot already stands on that straight line), drives **straight in** slowly (`Auto.INTAKE_APPROACH_SPEED_FRACTION`) **with the intake on**, runs the intake for the dwell time, then backs straight out to the line-up pose with the intake off. It never moves sideways into the POLLEN row (that knocks them away). If it cannot line up within 1 in (`AutoPlanning.Run.INTAKE_LINEUP_TOL_IN`), the pick-up is skipped. Stops when it holds 4. |
+| INTAKE GARDEN / FLOOR | Lines up **in front** of the POLLEN (the pick-up pose backed off 7 in along its heading, `Auto.INTAKE_LINEUP_STANDOFF_IN`; skipped if the robot already stands on that straight line), drives **straight in** slowly (`Auto.INTAKE_APPROACH_SPEED_FRACTION`) **with the intake on**, runs the intake for the dwell time, then backs straight out to the line-up pose with the intake off. It never moves sideways into the POLLEN row (that knocks them away). It counts as lined up within 1 in (`AutoPlanning.Run.INTAKE_LINEUP_TOL_IN`). If it stops up to 1.5 in (`AutoPlanning.Run.ARRIVE_POS_TOL_IN`) beside or a little short of that line (a wall, or a small error the drive will not fix), it drives straight in from where it stands. Farther off, the pick-up is skipped. Stops when it holds 4. |
 | INTAKE FLOWER | Lines up, drives straight in slowly, **wiggles** one flat wheel into the FLOWER (one cycle per POLLEN), then backs straight out. |
 | WAIT | Stands still. |
 | WAIT_FOR_TIP | Stands still until the **camera** has seen the cell UP and steady, or gives up at its deadline. |

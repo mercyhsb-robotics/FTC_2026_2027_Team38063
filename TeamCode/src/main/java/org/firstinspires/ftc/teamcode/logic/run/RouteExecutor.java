@@ -583,13 +583,20 @@ public final class RouteExecutor {
         private final double posTolIn;
         private final double headingTolRad;
         private final double speedTolInS;
+        private final double looseIn;
         private double stillSince = Double.NaN;
 
         /** @param headingTolDeg how well the heading must match; use {@link Double#POSITIVE_INFINITY} to ignore it */
         Arrival(double posTolIn, double headingTolDeg, double speedTolInS) {
+            this(posTolIn, headingTolDeg, speedTolInS, cfg.arriveLooseIn);
+        }
+
+        /** @param looseIn stopped within this (in) for a moment also counts as arrived */
+        Arrival(double posTolIn, double headingTolDeg, double speedTolInS, double looseIn) {
             this.posTolIn = posTolIn;
             this.headingTolRad = Math.toRadians(headingTolDeg);
             this.speedTolInS = speedTolInS;
+            this.looseIn = looseIn;
         }
 
         boolean arrived(Pose2 target) {
@@ -599,7 +606,7 @@ public final class RouteExecutor {
             if (slow && d <= posTolIn && h <= headingTolRad) {
                 return true;
             }
-            if (slow && d <= cfg.arriveLooseIn && h <= headingTolRad) {
+            if (slow && d <= looseIn && h <= headingTolRad) {
                 if (Double.isNaN(stillSince)) {
                     stillSince = now;
                 }
@@ -631,8 +638,13 @@ public final class RouteExecutor {
 
         /** The straight move to {@code target}: through one waypoint, turning evenly. */
         Mover(Pose2 target, double posTolIn, double headingTolDeg, double speedTolInS) {
+            this(target, new Arrival(posTolIn, headingTolDeg, speedTolInS), headingTolDeg);
+        }
+
+        /** As above with a ready-made arrival rule. */
+        Mover(Pose2 target, Arrival arrival, double headingTolDeg) {
             this(target, DriveCommand.waypoints(Collections.singletonList(new double[] {target.x, target.y}), target, 0.0, 0.0),
-                    new Arrival(posTolIn, headingTolDeg, speedTolInS), headingTolDeg);
+                    arrival, headingTolDeg);
         }
 
         /** True when the move is over (arrived, or given up: see {@link #timedOut()}). */
@@ -879,6 +891,8 @@ public final class RouteExecutor {
     private final class IntakeRunner implements Runner {
         private final Step.Intake step;
         private final StraightPickup pickup;
+        /** The line actually driven in on: the pick-up's own, or a parallel one through where the robot stopped. */
+        private StraightPickup line;
         private final int take;
         /** Most seconds the intake may run, counted from when it turns on (G407); infinity = only the dwell ends it. */
         private final double intakeLimitSec;
@@ -905,9 +919,11 @@ public final class RouteExecutor {
                 return;
             }
             if (onLine()) {
-                startApproach();
+                startApproach(pickup.startingAt(pose));
             } else {
-                lineUp = new Mover(pickup.lineUp, cfg.intakeLineUpTolIn, cfg.turnDoneDeg, cfg.arriveSpeedInS);
+                // stopped for a moment counts only within the drive-in limit, so it never gives up early 1-4 in away
+                lineUp = new Mover(pickup.lineUp, new Arrival(cfg.intakeLineUpTolIn, cfg.turnDoneDeg, cfg.arriveSpeedInS, driveInTolIn()),
+                        cfg.turnDoneDeg);
                 phase = Phase.INTAKE_LINE_UP;
                 doing = "lining up in front of the " + step.source() + " POLLEN";
             }
@@ -918,9 +934,26 @@ public final class RouteExecutor {
             return pickup.onLine(pose, cfg.intakeLineUpTolIn, Math.toRadians(cfg.turnDoneDeg));
         }
 
-        private void startApproach() {
+        /** Most (in) the robot may stand beside the line and still drive in, on a parallel line: the normal arrive limit. */
+        private double driveInTolIn() {
+            return Math.max(cfg.intakeLineUpTolIn, cfg.arrivePosTolIn);
+        }
+
+        /**
+         * True if the robot is close enough to drive in from where it stands: at most {@link #driveInTolIn()} beside the line, not far
+         * behind the line-up pose or past the pick-up pose, turned to the pick-up heading.
+         */
+        private boolean nearLine() {
+            double along = pickup.alongIn(pose);
+            return pickup.offLineIn(pose) <= driveInTolIn() && along >= -cfg.arriveLooseIn
+                    && along <= pickup.standoffIn + cfg.intakeLineUpTolIn
+                    && Angles.distance(pose.heading, pickup.pickUp.heading) <= Math.toRadians(cfg.turnDoneDeg);
+        }
+
+        private void startApproach(StraightPickup from) {
             // from the point of the line the robot stands on, so the drive in is along the heading only
-            approach = new LegDrive(pickup.startingAt(pose).approach, cfg.intakeSpeedFraction, cfg.arrivePosTolIn);
+            line = from;
+            approach = new LegDrive(line.approach, cfg.intakeSpeedFraction, cfg.arrivePosTolIn);
             intakeOnSec = now;
             stage = 1;
             phase = Phase.INTAKE_APPROACH;
@@ -943,14 +976,19 @@ public final class RouteExecutor {
                     if (!lineUp.tick(out)) {
                         return false;
                     }
-                    if (lineUp.timedOut() || !onLine()) {
-                        // never drive in from beside the line: a sideways move would knock the POLLEN away
-                        fail("could not line up in front of the " + step.source() + " POLLEN in time: the pick-up is skipped, so the POLLEN are not knocked away");
-                        holdPose = here();
-                        return true;
+                    if (onLine()) {
+                        startApproach(pickup.startingAt(pose));
+                        return tick(out);
                     }
-                    startApproach();
-                    return tick(out);
+                    if (nearLine()) {
+                        // a little beside or short of the line (a wall, or a small error the drive will not fix): drive in straight from here
+                        startApproach(pickup.alongside(pose));
+                        return tick(out);
+                    }
+                    // never drive in from farther beside the line: a sideways move would knock the POLLEN away
+                    fail("could not line up in front of the " + step.source() + " POLLEN in time: the pick-up is skipped, so the POLLEN are not knocked away");
+                    holdPose = here();
+                    return true;
                 case 1: {
                     boolean done = approach.tick(out);
                     if (intakeTimeUp()) {
@@ -966,7 +1004,7 @@ public final class RouteExecutor {
                         fail("did not reach the " + step.source() + " pick-up pose in time: it takes POLLEN where it is");
                         holdPose = here();
                     } else {
-                        holdPose = pickup.pickUp;
+                        holdPose = line.pickUp;
                     }
                     dwellStartSec = now;
                     stage = 2;
@@ -989,7 +1027,7 @@ public final class RouteExecutor {
                         fail("the straight back-out from the " + step.source() + " did not arrive in time");
                         holdPose = here();
                     } else {
-                        holdPose = pickup.lineUp;
+                        holdPose = line.lineUp;
                     }
                     return true;
             }
@@ -999,7 +1037,7 @@ public final class RouteExecutor {
         private boolean endPickup(Outputs out) {
             held += take;
             event(index + 1, "took " + take + " POLLEN from the " + step.source() + ": holds " + held);
-            retreat = new LegDrive(DrivePath.straight(here(), pickup.lineUp), cfg.intakeSpeedFraction, cfg.arrivePosTolIn);
+            retreat = new LegDrive(DrivePath.straight(here(), line.lineUp), cfg.intakeSpeedFraction, cfg.arrivePosTolIn);
             stage = 3;
             phase = Phase.INTAKE_RETREAT;
             doing = "backing straight out with the intake off";

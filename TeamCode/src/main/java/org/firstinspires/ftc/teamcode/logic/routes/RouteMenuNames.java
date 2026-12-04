@@ -6,7 +6,8 @@ import java.util.Map;
 /**
  * Short route names for the Driver Station menu (the full title is in docs/AUTOS.md and on the laptop).
  * SAFE = little can go wrong. PARTNER = the partner tips the HIVE first. TEST = for practice only.
- * No tile names here: a tile changes with the alliance, so the menu shows the start tile on its own line.
+ * No tile names and no fixed walls (audience, rear, red, blue) here: BLUE turns the route half a turn, so these change with the
+ * alliance. Say "behind the cell" or "by FLOWER" instead; the menu shows the start tile and walls on their own line.
  */
 public final class RouteMenuNames {
     /** The longest name allowed (characters), so it fits on one Driver Station line with "Route 25/25: ". */
@@ -28,12 +29,12 @@ public final class RouteMenuNames {
         NAMES.put("self_garden_refill_ready", "Shoot 4, GARDEN 4, wait");
         NAMES.put("self_garden_topup_step_off", "Shoot, GARDEN, shoot, step off");
         NAMES.put("self_garden_topup_park", "Shoot, GARDEN, shoot, park");
-        NAMES.put("self_rear_bank", "Shoot, GARDEN, shoot rear");
+        NAMES.put("self_rear_bank", "Shoot, GARDEN, other cell");
         NAMES.put("partner_rear_shoot_park", "PARTNER: corner, shoot, park");
-        NAMES.put("partner_safe_rear_wall_b6", "PARTNER SAFE: rear wall");
-        NAMES.put("partner_safe_red_corner_a6", "PARTNER SAFE: rear corner");
+        NAMES.put("partner_safe_rear_wall_b6", "PARTNER SAFE: wall behind cell");
+        NAMES.put("partner_safe_red_corner_a6", "PARTNER SAFE: corner by cell");
         NAMES.put("partner_standard_red_wall_a4", "PARTNER: side wall, middle");
-        NAMES.put("partner_standard_red_wall_a2", "PARTNER: side wall, audience");
+        NAMES.put("partner_standard_red_wall_a2", "PARTNER: side wall, by FLOWER");
         NAMES.put("partner_standard_b1_corridor", "PARTNER: usual spot");
         NAMES.put("partner_standard_c1_corridor", "PARTNER: in line with HIVE");
         NAMES.put("partner_standard_b1_back_first", "PARTNER: usual spot, back in");

@@ -47,6 +47,17 @@ public final class StraightPickup {
         return new StraightPickup(pickUp, standoffIn, pointOnLine(p));
     }
 
+    /**
+     * The same pick-up moved sideways onto a parallel line through {@code p}, drive in starting where {@code p} stands. For a robot that
+     * stopped a little beside the line (a wall, or a small error the drive will not fix): it still drives in straight, never sideways.
+     */
+    public StraightPickup alongside(Pose2 p) {
+        double left = lineUp.leftOf(p.x, p.y);   // + = robot is left of the line (in)
+        double h = pickUp.heading;
+        Pose2 moved = new Pose2(pickUp.x - left * Math.sin(h), pickUp.y + left * Math.cos(h), h);
+        return new StraightPickup(moved, standoffIn, null).startingAt(p);
+    }
+
     /** How far (in) {@code p} is past the line-up pose toward the pick-up pose: 0 at the line-up, {@link #standoffIn} at the pick-up. */
     public double alongIn(Pose2 p) {
         return lineUp.forwardOf(p.x, p.y);

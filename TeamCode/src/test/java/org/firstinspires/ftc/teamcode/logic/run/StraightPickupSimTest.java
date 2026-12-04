@@ -245,6 +245,55 @@ public class StraightPickupSimTest {
         }
     }
 
+    /** Shoots 4, drives to the GARDEN line-up pose moved by (dx, dy) in, then the GARDEN INTAKE (RED frame, facing the wall). */
+    private static AutoRoute lineUpOffBy(double dx, double dy, Alliance a) {
+        double lineUpY = FRONT + 0.8 + BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN;
+        return AutoRoute.builder("off_line").start(FieldGeometry.RED_HIVE_AXIS_X_IN, FRONT, -90).shootUp(4)
+                .driveConstant(9.5 + dx, lineUpY + dy, -90).intakeGarden(5.9, 1.4, 9.5, FRONT + 0.8, -90, 4).build().forAlliance(a);
+    }
+
+    /** Runs the route with the robot stuck (like a wall, or a small error the drive will not fix) for the whole line-up. */
+    private static RouteWorld runStuckDuringLineUp(AutoRoute r) {
+        RouteWorld w = new RouteWorld(r.analyze());
+        while (w.t < LIMIT + 1.0 && !w.executor.finished()) {
+            w.frozen = w.lastOut != null && w.lastOut.status.phase == RouteExecutor.Phase.INTAKE_LINE_UP;
+            w.tick();
+        }
+        return w;
+    }
+
+    /**
+     * Situation (bug from the review): the line-up DRIVE ends 1.3 in beside the straight line in, or 1.3 in short of the line-up pose,
+     * and the robot then cannot close that small gap (stopped counted as arrived after 0.6 s, but it was not within 1 in).
+     * Expected: it still drives straight in from where it stands and takes all 4; it never drives sideways near the POLLEN.
+     */
+    @Test
+    public void aSmallLineUpErrorTheDriveWillNotFixStillTakesThePollen() {
+        double[][] offsets = {{1.3, 0.0}, {-1.3, 0.0}, {0.0, 1.3}};
+        for (Alliance a : Alliance.values()) {
+            for (double[] o : offsets) {
+                AutoRoute r = lineUpOffBy(o[0], o[1], a);
+                RouteWorld w = runStuckDuringLineUp(r);
+                String what = name(r) + " off by " + o[0] + ", " + o[1];
+                assertTrue(what + ": it lined up first: " + w.phases, w.phases.contains(RouteExecutor.Phase.INTAKE_LINE_UP));
+                assertTrue(what + ": no problem: " + w.executor.failures(), w.executor.failures().isEmpty());
+                assertEquals(what + ": took all 4", 4, w.takenFromGarden);
+            }
+        }
+    }
+
+    /**
+     * Situation: the line-up DRIVE ends 3 in beside the straight line in and the robot cannot move closer.
+     * Expected: the pick-up is skipped (driving in from there would be too far off), with a PROBLEM line; nothing is taken.
+     */
+    @Test
+    public void aBigLineUpErrorSkipsThePickUp() {
+        AutoRoute r = lineUpOffBy(3.0, 0.0, Alliance.RED);
+        RouteWorld w = runStuckDuringLineUp(r);
+        assertEquals("nothing taken", 0, w.takenFromGarden);
+        assertTrue("a PROBLEM says why: " + w.executor.failures(), w.executor.failures().toString().contains("could not line up"));
+    }
+
     /**
      * Situation: an old-style route that slides sideways along the wall straight onto the pick-up pose, then the INTAKE.
      * Expected: the watch of these tests sees the sideways sweep over the POLLEN (so a pass above really means "only straight").

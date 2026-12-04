@@ -324,11 +324,39 @@ public final class RoutePicker {
             plan += String.format(Locale.ROOT, ", partner must tip by %.0f s", Math.floor(a.latestPartnerTipSec()));
         }
         out.add(plan);
-        if (ready.cameraWarning) {
-            out.add("Camera not working: shots after a tip are skipped");
+        String cameraLine = cameraLine(camera, ready.cameraWarning, hasTopUp(a));
+        if (cameraLine != null) {
+            out.add(cameraLine);
         }
         out.add(buttonsLine());
         return out;
+    }
+
+    /**
+     * One short camera line whenever the Limelight is not OK (null when it is), for every route: even a start-cell-only route loses
+     * camera aim. Adds what the route loses: shots after a tip (WARN), or the top-up volley.
+     */
+    static String cameraLine(VisionFrame.Status camera, boolean tipShotsSkipped, boolean hasTopUp) {
+        if (camera == VisionFrame.Status.OK) {
+            return null;
+        }
+        String line = "Camera " + camera + ": check cable, power, name";
+        if (tipShotsSkipped) {
+            line += "; shots after a tip are skipped";
+        } else if (hasTopUp) {
+            line += "; the top-up volley is skipped";
+        }
+        return line;
+    }
+
+    /** True if the route has a top-up volley (not after a tip, cell not up): the runner skips it with no camera. */
+    private static boolean hasTopUp(RouteAnalysis a) {
+        for (RouteAnalysis.StepInfo info : a.steps()) {
+            if (info.step instanceof Step.Shoot && !info.tipDependent && !info.targetWasUp) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** "D-pad up/down: route   left: RED   right: BLUE" (says "D-pad" once when all four buttons are on the D-pad). */

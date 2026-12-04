@@ -774,12 +774,46 @@ public class FieldPoseEstimatorTest {
         assertTrue(sim.est.gyrosDisagree());
         sim.pinpointDriftDegS = 10.0;
         for (int i = 0; i < 150; i++) {
-            sim.imuOn = sim.est.gyrosDisagree();       // BioBuzzRobot.skipImuRead during ALIGN / FEED
+            sim.imuOn = sim.est.needsImuEveryLoop();   // BioBuzzRobot.skipImuRead during ALIGN / FEED
             sim.drive(0.0, 0.0, 10.0, 0.02);
         }
         assertTrue("the IMU was read: still tripped", sim.est.gyrosDisagree());
         assertEquals("hub IMU", sim.est.usingGyro());
         assertTrue("heading right after the volley " + sim.headErrDeg(), sim.headErrDeg() < 0.5);
+    }
+
+    /**
+     * Situation (bug from the review): HUB_IMU chosen, the gyros agree so far, then a 3 s volley while the Pinpoint drifts 1.5 deg/s
+     * (too slow to trip the watchdog) and the robot turns 30 deg. The IMU is read as BioBuzzRobot does during ALIGN / FEED.
+     * Expected: HUB_IMU means the IMU is read every loop, so the heading stays within 0.5 deg (a skip would leave the drift in it).
+     */
+    @Test
+    public void hubImuStillReadsTheImuDuringAVolley() {
+        cfg.headingSource = HeadingSource.HUB_IMU;
+        Sim sim = new Sim(P0, ODOM0, 11);
+        sim.cameraOn = false;
+        sim.imuOn = true;
+        sim.est.seedStart(P0, sim.odom);
+        sim.drive(0.0, 0.0, 90.0, 4.0);
+        assertFalse("the gyros agree so far", sim.est.gyrosDisagree());
+        assertTrue("HUB_IMU needs the IMU every loop", sim.est.needsImuEveryLoop());
+        sim.pinpointDriftDegS = 1.5;
+        for (int i = 0; i < 150; i++) {
+            sim.imuOn = sim.est.needsImuEveryLoop();   // BioBuzzRobot.skipImuRead during ALIGN / FEED
+            sim.drive(0.0, 0.0, 10.0, 0.02);
+        }
+        assertEquals("hub IMU", sim.est.usingGyro());
+        assertTrue("heading right after the volley " + sim.headErrDeg(), sim.headErrDeg() < 0.5);
+    }
+
+    /** Situation: AUTO or PINPOINT before any disagreement. Expected: the IMU read may be skipped while aiming. */
+    @Test
+    public void autoAndPinpointMaySkipTheImuBeforeADisagreement() {
+        for (HeadingSource src : new HeadingSource[] {HeadingSource.AUTO, HeadingSource.PINPOINT}) {
+            cfg.headingSource = src;
+            FieldPoseEstimator est = new FieldPoseEstimator(field, null, cfg);
+            assertFalse(src.name(), est.needsImuEveryLoop());
+        }
     }
 
     /**

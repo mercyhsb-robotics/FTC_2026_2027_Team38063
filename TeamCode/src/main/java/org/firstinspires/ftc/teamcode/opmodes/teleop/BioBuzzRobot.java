@@ -339,9 +339,9 @@ public class BioBuzzRobot extends OpMode {
         // The field pose: odometry + both gyros + every HIVE tag in view. It never writes odometry.
         if (odom != null) {
             // While auto-aim aligns or feeds, skip the hub IMU read (a slow I2C read every loop delays the camera aim), but only while
-            // the heading follows the Pinpoint anyway. After the gyros disagree the heading needs the IMU every loop. The estimator
-            // takes NaN as "no IMU this loop": heading by the Pinpoint alone, and the gyro comparison starts over afterwards.
-            imuSkipped = skipImuRead(prevState, estimator.gyrosDisagree());
+            // the heading follows the Pinpoint anyway. With HUB_IMU, or after the gyros disagree, the IMU is read every loop. The
+            // estimator takes NaN as "no IMU this loop": heading by the Pinpoint alone, and the gyro comparison starts over afterwards.
+            imuSkipped = skipImuRead(prevState, estimator.needsImuEveryLoop());
             double imuYaw = imuSkipped ? Double.NaN : imu.yawRad();
             estimator.update(now, odom, drive.speedInPerSec(), drive.omegaRadPerSec(), imuYaw, frame);
         }
@@ -534,11 +534,11 @@ public class BioBuzzRobot extends OpMode {
     }
 
     /**
-     * True = skip the hub IMU read this loop: auto-aim aligns or feeds ({@code prev}) and the gyros have not disagreed (the heading
-     * follows the Pinpoint anyway). Once they disagree the heading follows the IMU, so it is read every loop.
+     * True = skip the hub IMU read this loop: auto-aim aligns or feeds ({@code prev}) and the heading follows the Pinpoint anyway.
+     * {@code imuNeeded} = the heading may follow the IMU (HUB_IMU, or the gyros disagreed): then it is read every loop.
      */
-    static boolean skipImuRead(AutoShootController.State prev, boolean gyrosDisagree) {
-        return (prev == AutoShootController.State.ALIGN || prev == AutoShootController.State.FEED) && !gyrosDisagree;
+    static boolean skipImuRead(AutoShootController.State prev, boolean imuNeeded) {
+        return (prev == AutoShootController.State.ALIGN || prev == AutoShootController.State.FEED) && !imuNeeded;
     }
 
     /** -1 for a reversed stick, otherwise +1. */

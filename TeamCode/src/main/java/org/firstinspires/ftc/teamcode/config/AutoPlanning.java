@@ -123,7 +123,7 @@ public final class AutoPlanning {
         public static double FLOWER_LINEUP_TOL_IN = 1.0;
         @KineticTunable(units = "in", min = 0.01)
         public static double FLOWER_START_TOL_IN = 1.0;
-        /** TUNE: GARDEN or floor pick-up: the robot counts as lined up within this distance (in) of the straight line in; else no pick-up. */
+        /** TUNE: GARDEN or floor pick-up: lined up within this distance (in) of the straight line in. Up to ARRIVE_POS_TOL_IN off it drives in on a parallel line; farther, no pick-up. */
         public static final double INTAKE_LINEUP_TOL_IN = 1.0;
         /** TUNE: one SHOOT step (drive, wait, aim, volley) gives up after this (s). */
         @KineticTunable(units = "s", min = 0.01)

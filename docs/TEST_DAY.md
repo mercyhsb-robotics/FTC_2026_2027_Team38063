@@ -214,7 +214,7 @@ The numbers come from the route checker of the current code ([`autos/index.html`
 - [ ] **4.0.3** Field reset. RED: the audience-side cell is UP with the 3 NECTAR in it. BLUE: the blue HIVE's far-side (rear) cell is UP with the 3 NECTAR. The GARDEN has 4 POLLEN. Each FLOWER has 4 POLLEN. The robot holds exactly 4 POLLEN (never more, G407).
 - [ ] **4.0.4** INIT "Auto Route Picker". Press **Menu + A**. D-pad up / down to the box's picker number. **D-pad left** = RED, **D-pad right** = BLUE.
   You should see: `>>> READY`, the right `RED alliance` / `BLUE alliance` and `Route N/25: <short name>`. If not: `>>> REFUSED` = read the reason, do not run.
-- [ ] **4.0.5** Camera: there is no `Camera not working` line. Once per start place, check that the camera sees the HIVE tags from there ("Limelight Diagnostic", `tags` above 0, box 2.5.2).
+- [ ] **4.0.5** Camera: there is no `Camera ...` line (it shows on every route whenever the Limelight is not OK). Once per start place, check that the camera sees the HIVE tags from there ("Limelight Diagnostic", `tags` above 0, box 2.5.2).
   If not: routes that shoot only at the start cell still run (with no tags in view they wait 1 s, then shoot). A second volley (4.4.4 to 4.4.6) is skipped without it, and partner routes (4.5) are refused.
 - [ ] **4.0.6** Place the robot with the tape, square to the wall (the box's **Place** words).
 - [ ] **4.0.7** One person holds the Driver Station, ready to press **STOP**. Everyone else off the field, except the person who plays the partner in 4.5 and 4.7:
@@ -397,7 +397,7 @@ Common to all: takes 0, shoots 4 into the empty cell that came up (no tip: they 
 ### 4.8 Refused routes (check once)
 
 - [ ] **4.8.1** Picker **1** `red_b1` and **2** `red_c1` (pictures: [red_b1](autos/red_b1_red.svg), [red_c1](autos/red_c1_red.svg)).
-  You should see: `>>> REFUSED, WILL NOT START` for both (red_b1 drives through the wall and the HIVE; red_c1 through the HIVE). Never run them. If not: tell a mentor.
+  You should see: `>>> REFUSED: N route ERRORS: pick another route` for both (N can differ) (red_b1 drives through the wall and the HIVE; red_c1 through the HIVE). Never run them. If not: tell a mentor.
 
 ## 5. At the end
 

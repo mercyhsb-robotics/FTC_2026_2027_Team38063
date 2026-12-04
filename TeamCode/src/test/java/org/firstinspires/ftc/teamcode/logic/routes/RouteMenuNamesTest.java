@@ -30,6 +30,19 @@ public class RouteMenuNamesTest {
         }
     }
 
+    /**
+     * Situation (bug from the review): BLUE turns a RED route half a turn, so a fixed wall in the name ("rear wall") is the audience
+     * wall on BLUE and contradicts the Start line under it. Expected: no name uses a fixed field wall or alliance word.
+     */
+    @Test
+    public void noNameUsesAWallThatChangesWithTheAlliance() {
+        java.util.regex.Pattern fixed = java.util.regex.Pattern.compile("(?i)\\b(audience|rear|red|blue)\\b");
+        for (AutoRoute r : RouteCatalog.all()) {
+            String name = RouteMenuNames.of(r);
+            assertFalse(r.id() + ": \"" + name + "\" names a wall that changes with the alliance", fixed.matcher(name).find());
+        }
+    }
+
     @Test
     public void theNameIsTheSameForBothAlliances() {
         for (AutoRoute r : RouteCatalog.all()) {

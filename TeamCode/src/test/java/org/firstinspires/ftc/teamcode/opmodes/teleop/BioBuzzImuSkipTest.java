@@ -10,14 +10,14 @@ import org.firstinspires.ftc.teamcode.logic.shooting.AutoShootController;
 /** Tests when BioBuzzRobot skips the hub IMU read (a slow I2C read) while auto-aim aims. */
 public class BioBuzzImuSkipTest {
 
-    /** Situation: auto-aim aligns or feeds and the gyros agree. Expected: skip the read (the heading follows the Pinpoint anyway). */
+    /** Situation: auto-aim aligns or feeds and the IMU is not needed (not HUB_IMU, gyros agree). Expected: skip the read. */
     @Test
     public void alignOrFeedWithAgreeingGyrosSkipsTheRead() {
         assertTrue(BioBuzzRobot.skipImuRead(AutoShootController.State.ALIGN, false));
         assertTrue(BioBuzzRobot.skipImuRead(AutoShootController.State.FEED, false));
     }
 
-    /** Situation: the gyros disagreed (the heading follows the IMU). Expected: read the IMU every loop, even while aiming. */
+    /** Situation: the IMU is needed (HUB_IMU, or the gyros disagreed). Expected: read the IMU every loop, even while aiming. */
     @Test
     public void afterTheGyrosDisagreeTheImuIsAlwaysRead() {
         assertFalse(BioBuzzRobot.skipImuRead(AutoShootController.State.ALIGN, true));

@@ -278,6 +278,14 @@ public final class FieldPoseEstimator {
         return gyrosTripped;
     }
 
+    /**
+     * True = the heading may follow the hub IMU, so read it every loop: HUB_IMU is chosen, or the gyros have disagreed. Uses the
+     * setting, not whether the IMU was read last loop, so a skipped read never turns itself into "skip again".
+     */
+    public boolean needsImuEveryLoop() {
+        return cfg.headingSource == HeadingSource.HUB_IMU || gyrosTripped;
+    }
+
     /** How far (deg) the two gyros' turns differ over the newest window; NaN without an IMU. */
     public double gyroDisagreeDeg() {
         return Math.toDegrees(gyroDiffRad);

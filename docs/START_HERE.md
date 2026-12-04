@@ -580,24 +580,24 @@ The "Auto Route Picker" runs an autonomous route. All routes, and how to choose 
 
 - [ ] **60. Start the picker and choose.** Do steps 22 to 29 first: the picker needs Pedro and the Pinpoint.
   Autonomous, group "2 Autonomous", "Auto Route Picker". INIT. Connect gamepad 1 (**Menu and A** together).
-  The screen opens on **route 8 of 25, `self_shoot_only`** (the robot never moves), and the first line says `>>> READY`.
+  The screen opens on **route 8, `self_shoot_only`** (the robot never moves): it shows `Route 8/25: SAFE: shoot 4, stay`, and the first line says `>>> READY`.
   D-pad down and D-pad up move through the list (it wraps round). Then press D-pad left (RED) or D-pad right (BLUE).
   Routes 1 and 2 (`red_b1`, `red_c1`) are REFUSED (they drive through a wall or the HIVE). They are kept only as examples.
   **The order to test the routes, safest first, is section 4 of [`TEST_DAY.md`](TEST_DAY.md).** It starts with route 9 `self_leave_park` (no shooting) and route 8 `self_shoot_only`.
   **If the shooter is broken:** route 9 `self_leave_park` (no shooting, no camera: it leaves the wall and parks).
-  **You should see:** the route name with its `[id]`, and the alliance.
+  **You should see:** `Route N/25: <short name>` (route 9 `self_leave_park` is `SAFE: no shooting, park`) and `RED alliance` or `BLUE alliance`.
   **If not:**
   * The D-pad does nothing: the gamepad is not connected. Press Menu and A again.
-  * The first line says `EVERY route is refused because odometry failed (reason)`: Pedro or the Pinpoint did not start, or the Pinpoint is not `READY`. Check the name `pinpoint`, its I2C cable and both pod cables (step 23b), restart the robot app, and use "Manual TeleOp" meanwhile.
+  * The first line says `>>> REFUSED, EVERY route: odometry failed (reason)`: Pedro or the Pinpoint did not start, or the Pinpoint is not `READY`. Check the name `pinpoint`, its I2C cable and both pod cables (step 23b), restart the robot app, and use "Manual TeleOp" meanwhile.
 
-- [ ] **61. Place the robot with a tape measure.** Read the line **where to put the robot**. Put the side that faces the wall **on** the wall, square to it.
+- [ ] **61. Place the robot with a tape measure.** Read the `Start <tile>:` line: **where to put the robot**. Put the side that faces the wall **on** the wall, square to it.
   Measure from the wall to the robot's **edge**, never to the tape mark.
   **You should see:** the distances on the screen match your tape.
   **If not:** move the robot. Never start from a different place: the robot believes it stands where the screen says.
 
-- [ ] **62. Wait for READY, clear the path, stand back, press PLAY.** Check the route check (0 ERROR), the Limelight line and the values still to measure.
+- [ ] **62. Wait for READY, clear the path, stand back, press PLAY.** There must be no `Camera ...` line (it shows only when the Limelight is not working).
   **You should see:** `>>> READY` on the first line. After PLAY the robot follows the route. The screen shows the step, the POLLEN it holds and the time left. Then it stops.
-  **If not:** `>>> REFUSED` means the robot will not move: read the reason, fix it or pick another route. During a run, press STOP and read the `PROBLEM` line.
+  **If not:** `>>> REFUSED: <short reason>` means the robot will not move: fix it or pick another route (the full reason shows after PLAY; route ERRORs are in [`autos/index.html`](autos/index.html)). A `Camera` line: check the Limelight's cable, power and name before you run. During a run, press STOP and read the `PROBLEM` line.
   What has not been checked on the robot yet is listed at the end of "Run it on the robot" in [`AUTOS.md`](AUTOS.md).
 
 ## If something goes wrong
