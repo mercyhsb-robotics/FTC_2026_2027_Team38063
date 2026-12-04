@@ -11,6 +11,9 @@ The robot sends them from [`dashboard/ControlLabels.java`](../TeamCode/src/main/
 
 Use an Xbox-style gamepad (the Xbox controller or the Logitech F310).
 
+**The D-pad drives the robot, or the left stick changes the shoot speed?** The Logitech **MODE** button is on (its light is lit): it swaps the D-pad and the left stick.
+Press MODE once so the light goes off. The code cannot see this, so check the light before every match.
+
 ```
   LT = left trigger                      RT = right trigger
   LB = left bumper                       RB = right bumper

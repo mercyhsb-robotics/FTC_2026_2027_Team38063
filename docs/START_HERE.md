@@ -85,6 +85,7 @@ During matches no laptop may be on the robot's Wi-Fi (rule R704). Details: [`KIN
 4. Put at most 4 POLLEN in the robot.
 5. Connect the gamepad: press **Menu and A** together.
    A second person's gamepad 2 (optional): press **Menu and B** together. Never press Menu and A on the second pad: it takes over driving.
+   Logitech gamepad: the light next to **MODE** must be off. When it is on, the D-pad drives the robot and the left stick works like the D-pad.
 6. Turn the robot to face away from you. Hold **View** for half a second until the gamepad blips twice.
    The line `HEADING NOT ZEROED` must be gone from the screen.
 7. Drive it once (stick forward, stick right, turn right). Press each reverse button (Y, B, A, X).
