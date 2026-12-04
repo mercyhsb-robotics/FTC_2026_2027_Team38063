@@ -33,6 +33,12 @@ public final class KineticRoles {
     public static final String CURRENT = "current";
     /** A live controller gain (writable number; meta.gain says which). */
     public static final String GAIN = "gain";
+    /** The volts the controller applies to the motor (double, V). */
+    public static final String APPLIED_VOLTS = "appliedVolts";
+    /** The final target of a profiled move (double, the mechanism's units); equals the setpoint without a profile. */
+    public static final String GOAL = "goal";
+    /** A Mechanism2d-style view of a mechanism (json; Phase 2, defined now so the app knows the name). */
+    public static final String MECHANISM_VIEW = "mechanismView";
 
     // ---- drive and odometry
 
@@ -90,11 +96,41 @@ public final class KineticRoles {
     public static final String STATUS_LEVEL = "statusLevel";
     /** How long one OpMode loop takes (double, milliseconds). */
     public static final String LOOP_TIME = "loopTime";
+    /** The SDK's current hub warnings, de-duplicated (string[], "Robot/HubWarnings"). */
+    public static final String HUB_WARNINGS = "hubWarnings";
 
     // ---- game pieces
 
     /** True while the robot holds a game piece (boolean; a touch, distance, color, or beam-break sensor). */
     public static final String GAME_PIECE = "gamePiece";
+
+    // ---- game counts (the app's Practice page scores them with the season pack; nothing scores points on the robot)
+
+    /**
+     * Game pieces the robot holds now (double; a team sensor or an estimate). Optional meta {@link #META_ELEMENT} names
+     * the season pack's element. The app shows "Held 3 of 4" against the pack's possession limit:
+     * <pre>
+     * Kinetic.topic("Intake/Held").role(KineticRoles.HELD_COUNT).meta(KineticRoles.META_ELEMENT, "pollen").put(held);
+     * </pre>
+     */
+    public static final String HELD_COUNT = "heldCount";
+    /**
+     * Game pieces launched (double, starts at 0 and never goes down during an OpMode). Optional meta
+     * {@link #META_ELEMENT}. The app can offer a shot-log row when it rises. With no topic in this role, the app reads a
+     * "Shooter/Shots" topic (the simulator's name) as the launch count.
+     */
+    public static final String LAUNCH_COUNT = "launchCount";
+    /**
+     * Times a scoring achievement happened (double, starts at 0 and never goes down during an OpMode), for example a
+     * tip that a team sensor saw. Meta {@link #META_ACHIEVEMENT} (the season pack's achievement id) is required; meta
+     * {@code alliance} ("red" or "blue") is optional. The app offers each rise for one-tap confirmation and ignores a
+     * decrease:
+     * <pre>
+     * Kinetic.topic("Score/Tips").role(KineticRoles.SCORE_COUNT).meta(KineticRoles.META_ACHIEVEMENT, "hiveTip")
+     *     .meta("alliance", "red").put(tips);
+     * </pre>
+     */
+    public static final String SCORE_COUNT = "scoreCount";
 
     // ---- gamepad monitor and Kinetic.controls
 
@@ -117,10 +153,24 @@ public final class KineticRoles {
     public static final String META_STEP = "step";
     /** Which wheel: fl, fr, bl, br, l, or r. */
     public static final String META_WHEEL = "wheel";
-    /** Which gain: kP, kI, kD, or kF. */
+    /**
+     * Which gain: kP, kI, kD, kF (PIDF), kS, kV, kA, kG (static, velocity, acceleration, and gravity feedforward), or kCos
+     * (the display name of kG for an arm, whose gravity term follows the cosine of the angle).
+     */
     public static final String META_GAIN = "gain";
     /** Frame of a speeds or command vector: field or robot. */
     public static final String META_RELATIVE = "relative";
     /** Field frame of a field topic: pedro or ftc. */
     public static final String META_FRAME = "frame";
+    /**
+     * A season pack's achievement id (for example "hiveTip"), required on a {@link #SCORE_COUNT} topic. On a plain
+     * number topic with no role it marks a gauge: a count right now (for example pieces in a goal) whose last value fills
+     * that achievement's at-rest count when the practice match is reviewed:
+     * <pre>
+     * Kinetic.topic("Score/CellCount").meta(KineticRoles.META_ACHIEVEMENT, "cellLeftover").put(inCell);
+     * </pre>
+     */
+    public static final String META_ACHIEVEMENT = "achievement";
+    /** A season pack's element id (for example "pollen") on a {@link #HELD_COUNT} or {@link #LAUNCH_COUNT} topic. */
+    public static final String META_ELEMENT = "element";
 }

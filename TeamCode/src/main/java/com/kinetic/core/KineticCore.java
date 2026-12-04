@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
+import java.net.BindException;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -14,11 +15,13 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -38,8 +41,16 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class KineticCore {
     public static final int PROTOCOL_VERSION = 1;
     public static final int DEFAULT_PORT = 5810;
-    public static final String VERSION = "1.4.0";
+    /** The port Kinetic tries when its port is in use, or first when it yields 5810 to NextFTC (ServerConfig). */
+    public static final int FALLBACK_PORT = 5812;
+    /** Why the server is on its port (hello serverPort.reason): the configured port, the fallback because the port was
+     * in use, or the fallback because NextFTC's telemetry server is in the robot code and the policy is "yield". */
+    public static final String REASON_CONFIGURED = "configured", REASON_FALLBACK_BUSY = "fallback-busy",
+            REASON_FALLBACK_NEXTFTC = "fallback-nextftc";
+    public static final String VERSION = "1.5.0";
     public static final String DEVICE_TESTER_OPMODE = "Kinetic Device Tester";
+    /** The built-in drive tuning OpMode (protocol.ts {@code DRIVE_TUNING_OPMODE}); it registers the drive TestHandler. */
+    public static final String DRIVE_TUNING_OPMODE = "Kinetic Drive Tuning";
     public static final String STOP_OPMODE = "$Stop$Robot$";
     public static final String LAYOUT_FILE = "layout.json";
     /** U+2215 DIVISION SLASH: replaces '/' in telemetry captions so they stay one topic level. */
@@ -132,6 +143,17 @@ public final class KineticCore {
     private volatile boolean appWroteFlagFile;
     private volatile boolean startRequested;
     private volatile int startPort;
+    /** The ports start tries, in order, and the reason reported for the first one (later ones: fallback-busy). */
+    private volatile int[] startPorts;
+    private volatile String startFirstReason = REASON_CONFIGURED;
+    /** Why the server is on its current port (null before the first successful start). */
+    private volatile String portReason;
+    /** The saved port settings reported in hello (serverPort.config); null when the platform did not set them. */
+    private volatile ServerConfig serverConfigInfo;
+    /** Ports whose failed bind was already logged (each is logged once per process). Guarded by this core. */
+    private final Set<Integer> bindFailLogged = new HashSet<Integer>();
+    /** Other dashboards and libraries found in the robot code (hello coexist); null = not reported. */
+    private volatile List<Map<String, Object>> coexist;
     /** Incremented by every start: the server's loops exit when it changes, so a quick stop/start never runs two. */
     private volatile int generation;
     private volatile boolean liveTuning = true;
@@ -146,6 +168,13 @@ public final class KineticCore {
     private volatile LogSink logSink;
     private volatile File robotLogFile;
     private volatile HwSetHandler hwSetHandler;
+    // tuning tests (see the "tuning tests" section): one handler per target kind, the simulator hook, the client that
+    // started the last test (its samples go to it), and the hello.features.tuning list last advertised
+    private final CopyOnWriteArrayList<TestHandler> testHandlers = new CopyOnWriteArrayList<TestHandler>();
+    private volatile SimHandler simHandler;
+    private volatile WsClient testClient;
+    private volatile String lastTestKind;
+    private volatile String tuningAdvertised = "";
 
     // hello
     private volatile String robotName = "Robot Controller";
@@ -176,6 +205,17 @@ public final class KineticCore {
     private final Slot[] slots = {new Slot(1), new Slot(2)};
     private volatile boolean hwEnabled;
     private volatile double hwHz = 5;
+    /** hwMonitor scope "hubs": only the hub readings (HubMonitor), no per-device reads. Reset whenever the monitor stops. */
+    private volatile boolean hwHubsOnly;
+    // Kinetic/MonitorMs: pass durations since the last publish (monitor thread only)
+    private boolean monitorMsStarted;
+    private long monitorMsSince;
+    private long monitorMsSumNanos;
+    private int monitorMsPasses;
+    // Robot/Loop*: one timer for Kinetic.loop() and telemetry.update(), guarded by itself
+    private final LoopTimer loopTimer = new LoopTimer();
+    /** Robot/LoopMs written by robot code itself (an older guide's snippet): the core then skips it. Guarded by loopTimer. */
+    private final CodeWriterWatch loopMsWatch = new CodeWriterWatch(LOOP_MS_CODE_HOLD_NANOS);
 
     // gamepad monitor: one lease per requesting client {hz, last renewal ms}, guarded by monitorLock; the rest is touched
     // by the gamepad thread only (and by tests through gamepadMonitorTick)
@@ -328,6 +368,14 @@ public final class KineticCore {
         this.robotLogFile = f;
     }
 
+    /**
+     * The FTC match-log folder ({@code FIRST/matchlogs} on a robot, {@code <storage>/FIRST/matchlogs} in the simulator),
+     * whose files {@code /api/logs/list} offers next to the RC logs; null (the default) or a missing folder lists none.
+     */
+    public void setMatchLogDir(File dir) {
+        this.matchLogDir = dir;
+    }
+
     /** Registered by the device tester OpMode while it runs (null to unregister). */
     public void setHwSetHandler(HwSetHandler h) {
         this.hwSetHandler = h;
@@ -335,6 +383,67 @@ public final class KineticCore {
 
     public HwSetHandler hwSetHandler() {
         return hwSetHandler;
+    }
+
+    /**
+     * Registers the tuning OpMode's (or the simulator's) handler for its target kind, replacing (and stopping) one
+     * already registered for that kind; null unregisters every handler. The handler is attached to a sink that sends its
+     * messages to the app. While its OpMode is in INIT or running, {@code hello.features.tuning} lists the kind; a
+     * connected app gets a fresh hello when that list changes. Never throws.
+     */
+    public void setTestHandler(TestHandler h) {
+        try {
+            if (h == null) {
+                for (TestHandler old : testHandlers) dropTestHandler(old, "The tuning OpMode stopped.");
+            } else {
+                String kind = h.targetKind();
+                for (TestHandler old : testHandlers) {
+                    if (old != h && kind != null && kind.equals(old.targetKind())) {
+                        dropTestHandler(old, "Another tuning handler took over.");
+                    }
+                }
+                if (!testHandlers.contains(h)) {
+                    testHandlers.add(h);
+                    h.attach(new TestSink());
+                }
+            }
+        } catch (Throwable t) {
+            logInternal("error", "Cannot register the tuning handler: " + t);
+        }
+        refreshTuningFeatures();
+    }
+
+    /** Unregisters {@code h} (stopping its test) if it is registered. Never throws. */
+    public void removeTestHandler(TestHandler h) {
+        if (h == null) return;
+        dropTestHandler(h, "The tuning OpMode stopped.");
+        refreshTuningFeatures();
+    }
+
+    /** The registered handler for {@code kind} ("drive" or "mechanism"), or null. */
+    public TestHandler testHandler(String kind) {
+        for (TestHandler h : testHandlers) {
+            if (kind != null && kind.equals(safeKind(h))) return h;
+        }
+        return null;
+    }
+
+    /** The first registered test handler (the drive one before the mechanism one), or null. */
+    public TestHandler testHandler() {
+        TestHandler d = testHandler(TestHandler.KIND_DRIVE);
+        if (d != null) return d;
+        for (TestHandler h : testHandlers) return h;
+        return null;
+    }
+
+    /** Registered by the simulator only (null to unregister): the simFault and simDrag commands. */
+    public void setSimHandler(SimHandler h) {
+        this.simHandler = h;
+        refreshTuningFeatures();
+    }
+
+    public SimHandler simHandler() {
+        return simHandler;
     }
 
     public void addTunableListener(Tunables.Listener l) {
@@ -531,6 +640,7 @@ public final class KineticCore {
     }
 
     private void onCompetitionOn() {
+        stopAllTests("Competition mode is on: tests never run during competition (R704).");
         logInternal("warn", "Kinetic competition mode is on (sources: " + joinList(competitionSources())
                 + "); the Kinetic server " + (running ? "stops" : "does not run"));
         if (!running) return;
@@ -552,13 +662,24 @@ public final class KineticCore {
 
     private void onCompetitionOff() {
         logInternal("info", "Kinetic competition mode is off");
-        if (startRequested && !running) {
-            int p = port != 0 ? port : startPort; // the port it had, so the app reconnects to the same address
-            try {
-                start(p, storageDir);
-            } catch (Throwable t) {
-                logInternal("error", "Cannot restart the Kinetic server on port " + p + ": " + t);
-            }
+        restartAfterCompetition();
+    }
+
+    /**
+     * Starts a server that had been started before competition mode: first on the port it had (so the app reconnects to
+     * the same address, keeping its previous reason), then on the saved list like {@link #startOnFirstFree}. Never calls
+     * {@code start(int, File)}, which would replace the saved list with one port. Never throws.
+     */
+    private synchronized void restartAfterCompetition() {
+        try {
+            if (!startRequested || running) return;
+            int had = port;
+            String hadReason = portReason;
+            prepareStart(storageDir, startPort); // a flag file that appeared meanwhile keeps it off
+            if (off) return;
+            bindFirstFree(had, hadReason);
+        } catch (Throwable t) {
+            logInternal("error", "Cannot restart the Kinetic server: " + t);
         }
     }
 
@@ -597,10 +718,95 @@ public final class KineticCore {
     /**
      * Starts the server (idempotent). storageDir holds tunables.json and layout.json. While competition mode is on (the
      * flag file exists or robot code asked), the storage folder is still set up but the port is not opened; the server
-     * starts when competition mode turns off.
+     * starts when competition mode turns off. Binds exactly this port and throws when it cannot (see
+     * {@link #startOnFirstFree} for a list of ports with a fallback).
      */
     public synchronized void start(int port, File storageDir) throws IOException {
         if (running) return;
+        prepareStart(storageDir, port);
+        startPorts = new int[]{port};
+        startFirstReason = REASON_CONFIGURED;
+        if (off) {
+            logInternal("warn", "Kinetic competition mode is on (sources: " + joinList(competitionSources())
+                    + "); the server is not started");
+            return;
+        }
+        ServerSocket ss = bindOn(port);
+        portReason = REASON_CONFIGURED;
+        startOn(ss);
+    }
+
+    /**
+     * Starts the server on the first port of {@code ports} that is free (idempotent: returns the bound port when it
+     * already runs). The list and {@code firstReason} are saved, so leaving competition mode tries them again. The first
+     * port reports {@code firstReason} ({@link #REASON_CONFIGURED} or {@link #REASON_FALLBACK_NEXTFTC}), a later one
+     * {@link #REASON_FALLBACK_BUSY}. Each port whose bind fails is logged once. While competition mode is on it binds
+     * nothing and returns -1, like {@link #start}. Returns the bound port, or -1 when none was free. Never throws.
+     */
+    public synchronized int startOnFirstFree(int[] ports, String firstReason, File storageDir) {
+        try {
+            if (running) return port;
+            int[] list = ports != null && ports.length > 0 ? ports.clone() : new int[]{DEFAULT_PORT};
+            prepareStart(storageDir, list[0]);
+            startPorts = list;
+            startFirstReason = firstReason != null ? firstReason : REASON_CONFIGURED;
+            if (off) {
+                logInternal("warn", "Kinetic competition mode is on (sources: " + joinList(competitionSources())
+                        + "); the server is not started");
+                return -1;
+            }
+            return bindFirstFree(0, null);
+        } catch (Throwable t) {
+            logInternal("error", "Cannot start the Kinetic server: " + t);
+            return -1;
+        }
+    }
+
+    /** Why the server is on its port: "configured", "fallback-busy", or "fallback-nextftc"; null before the first start. */
+    public String portReason() {
+        return portReason;
+    }
+
+    /** The ports the last start call tries, in order (a copy; null before the first start call). */
+    int[] startPorts() {
+        int[] p = startPorts;
+        return p == null ? null : p.clone();
+    }
+
+    /** The saved port settings reported in hello as serverPort.config (the FTC glue sets what it read from server.json). */
+    public void setServerConfigInfo(ServerConfig c) {
+        serverConfigInfo = c;
+    }
+
+    /** The port settings reported in hello, or null. */
+    public ServerConfig serverConfigInfo() {
+        return serverConfigInfo;
+    }
+
+    /**
+     * The other dashboards and libraries found in the robot code, reported in hello as {@code coexist} (each entry: id,
+     * and optionally version, ports, and note). Stores a copy; null clears it. Hello is not sent again (a second hello
+     * would reset the app's log list): new connections and {@code GET /api/info} see the new list.
+     */
+    public void setCoexist(List<Map<String, Object>> entries) {
+        if (entries == null) {
+            coexist = null;
+            return;
+        }
+        List<Map<String, Object>> copy = new ArrayList<Map<String, Object>>(entries.size());
+        for (Map<String, Object> e : entries) {
+            if (e != null) copy.add(Collections.unmodifiableMap(new LinkedHashMap<String, Object>(e)));
+        }
+        coexist = Collections.unmodifiableList(copy);
+    }
+
+    /** The list set by {@link #setCoexist}, or null. */
+    public List<Map<String, Object>> coexist() {
+        return coexist;
+    }
+
+    /** The storage folder, the start request, and the flag-file vote: the part of starting that never binds. */
+    private void prepareStart(File storageDir, int port) {
         if (storageDir != null) {
             if (!storageDir.isDirectory() && !storageDir.mkdirs()) {
                 logInternal("warn", "Cannot create the storage folder " + storageDir);
@@ -615,14 +821,33 @@ public final class KineticCore {
             if (flag != null && flag.exists()) setCompetitionVote(VOTE_FILE, true);
         } catch (Throwable ignored) {
         }
-        if (off) {
-            logInternal("warn", "Kinetic competition mode is on (sources: " + joinList(competitionSources())
-                    + "); the server is not started");
-            return;
-        }
+    }
+
+    /** Opens the listening socket on this port (0 = any free port); throws when the port cannot be bound. */
+    private static ServerSocket bindOn(int port) throws IOException {
         ServerSocket ss = new ServerSocket();
-        ss.setReuseAddress(true);
-        ss.bind(new InetSocketAddress(port));
+        try {
+            ss.setReuseAddress(true);
+            ss.bind(new InetSocketAddress(port));
+        } catch (IOException e) {
+            closeQuietly(ss);
+            throw e;
+        } catch (RuntimeException e) {
+            closeQuietly(ss); // a port outside 0 to 65535
+            throw e;
+        }
+        return ss;
+    }
+
+    private static void closeQuietly(ServerSocket ss) {
+        try {
+            ss.close();
+        } catch (IOException ignored) {
+        }
+    }
+
+    /** Starts the server's threads on a bound socket. */
+    private void startOn(ServerSocket ss) {
         this.serverSocket = ss;
         this.port = ss.getLocalPort();
         running = true;
@@ -654,6 +879,49 @@ public final class KineticCore {
         });
         publishOpModeTopics();
         logInternal("info", "Kinetic " + VERSION + " listening on port " + this.port);
+    }
+
+    /**
+     * The shared bind loop: tries {@code firstPort} with {@code firstPortReason} when firstPort is non-zero, then the
+     * saved list ({@link #startPorts}: index 0 with {@link #startFirstReason}, later ones fallback-busy), each port once.
+     * Starts on the first that binds and returns it; -1 (one error log) when none does. Caller holds this core's lock.
+     */
+    private int bindFirstFree(int firstPort, String firstPortReason) {
+        int[] list = startPorts != null ? startPorts : new int[]{startPort};
+        List<Integer> ports = new ArrayList<Integer>();
+        List<String> reasons = new ArrayList<String>();
+        if (firstPort > 0) {
+            ports.add(firstPort);
+            reasons.add(firstPortReason != null ? firstPortReason : REASON_CONFIGURED);
+        }
+        for (int i = 0; i < list.length; i++) {
+            if (list[i] != 0 && ports.contains(list[i])) continue; // port 0 (any free port) is never a duplicate
+            ports.add(list[i]);
+            reasons.add(i == 0 ? startFirstReason : REASON_FALLBACK_BUSY);
+        }
+        for (int i = 0; i < ports.size(); i++) {
+            int p = ports.get(i);
+            ServerSocket ss;
+            try {
+                ss = bindOn(p);
+            } catch (IOException | RuntimeException e) {
+                if (bindFailLogged.add(p)) {
+                    String what = e instanceof BindException ? "is in use" : "cannot be opened (" + e.getMessage() + ")";
+                    logInternal("warn", "Port " + p + " " + what
+                            + (i + 1 < ports.size() ? "; trying " + ports.get(i + 1) : ""));
+                }
+                continue;
+            }
+            portReason = reasons.get(i);
+            startOn(ss);
+            return this.port;
+        }
+        List<String> names = new ArrayList<String>();
+        for (Integer p : ports) names.add(String.valueOf(p));
+        logInternal("error", "Cannot start the Kinetic server: " + (names.size() == 1 ? "port " : "ports ")
+                + joinList(names) + (names.size() == 1 ? " is" : " are") + " not free. The robot keeps running without"
+                + " the dashboard.");
+        return -1;
     }
 
     public synchronized void stop() {
@@ -756,10 +1024,17 @@ public final class KineticCore {
         opName = name;
         opState = state;
         opTs = now();
+        resetLoopTimer();
         if (!"RUNNING".equals(state) && !"INIT".equals(state) && hwSetHandler != null && name != null
                 && DEVICE_TESTER_OPMODE.equals(name)) {
             hwSetHandler = null;
         }
+        if (!"RUNNING".equals(state) && !"INIT".equals(state) && name != null) {
+            for (TestHandler h : testHandlers) {
+                if (name.equals(safeOpMode(h))) dropTestHandler(h, "The " + name + " OpMode stopped.");
+            }
+        }
+        refreshTuningFeatures();
         broadcast(opModeStateJson(), false);
         publishOpModeTopics();
         if (prevState == null || !prevState.equals(state) || prevName == null || !prevName.equals(name)) {
@@ -868,6 +1143,7 @@ public final class KineticCore {
         if (rcApp != null) robot.put("rcApp", rcApp);
         if (device != null) robot.put("device", device);
         if (sim) robot.put("sim", true);
+        robot.put("wallMs", System.currentTimeMillis()); // maps recording times to robot log times
         Map<String, Object> features = Json.obj("opmodeControl", opModeControl != null, "gamepad", gamepadSink != null,
                 "hwMonitor", hardwareMonitor != null, "source", isSourceAvailable(), "tunables", true);
         features.put("competitionMode", true);
@@ -875,8 +1151,26 @@ public final class KineticCore {
         features.put("roles", true);
         features.put("gamepadMonitor", gamepadSource != null);
         features.put("controls", true);
-        return Json.obj("protocol", PROTOCOL_VERSION, "server", "kinetic-robot/" + VERSION, "ts", round3(now()),
-                "robot", robot, "build", buildInfo(), "cameras", new ArrayList<Object>(cameras), "features", features);
+        features.put("diag", hardwareMonitor instanceof HubMonitor);
+        features.put("logsFull", true);
+        features.put("tuning", tuningKinds());
+        SimHandler sh = simHandler;
+        if (sh != null) {
+            features.put("simFaults", safeBool(sh, true));
+            features.put("simDrag", safeBool(sh, false));
+        }
+        Map<String, Object> hello = Json.obj("protocol", PROTOCOL_VERSION, "server", "kinetic-robot/" + VERSION, "ts",
+                round3(now()), "robot", robot, "build", buildInfo(), "cameras", new ArrayList<Object>(cameras),
+                "features", features);
+        if (running) {
+            Map<String, Object> sp = Json.obj("port", port, "reason", portReason != null ? portReason : REASON_CONFIGURED);
+            ServerConfig cfg = serverConfigInfo;
+            if (cfg != null) sp.put("config", cfg.toJson());
+            hello.put("serverPort", sp);
+        }
+        List<Map<String, Object>> co = coexist;
+        if (co != null) hello.put("coexist", new ArrayList<Object>(co));
+        return hello;
     }
 
     private String helloJson() {
@@ -1177,6 +1471,10 @@ public final class KineticCore {
 
     void onClientClosed(WsClient c) {
         clients.remove(c);
+        if (c != null && c == testClient) {
+            testClient = null;
+            stopAllTests("Connection lost: the laptop that started the test disconnected, so the motors were stopped.");
+        }
         synchronized (monitorLock) {
             monitorLeases.remove(c);
         }
@@ -1230,6 +1528,12 @@ public final class KineticCore {
             HttpUtil.sendJson(out, Json.obj("topics", store.all(), "values", store.allValues()));
         } else if (p.equals("/api/logs/robot")) {
             sendRobotLog(out);
+        } else if (p.equals("/api/logs/robot/full")) {
+            sendRobotLogFull(out, "HEAD".equals(req.method));
+        } else if (p.equals("/api/logs/list")) {
+            sendLogList(out);
+        } else if (req.path.startsWith(LOG_FILE_PREFIX)) {
+            sendLogFile(out, req.path.substring(LOG_FILE_PREFIX.length()), "HEAD".equals(req.method));
         } else if (p.equals("/api/layout")) {
             sendLayout(out);
         } else if (p.equals("/ws")) {
@@ -1249,8 +1553,8 @@ public final class KineticCore {
                 .append(VERSION).append(", protocol ").append(PROTOCOL_VERSION).append(".</p>");
         sb.append("<p>Open the Kinetic desktop app and connect to this robot (port ").append(port)
                 .append("). WebSocket endpoint: <code>/ws</code>.</p><ul>");
-        String[] links = {"/api/info", "/api/build", "/api/topics", "/api/tunables", "/api/logs/robot", "/api/layout",
-                "/api/autos", "/api/source.zip"};
+        String[] links = {"/api/info", "/api/build", "/api/topics", "/api/tunables", "/api/logs/robot",
+                "/api/logs/robot/full", "/api/logs/list", "/api/layout", "/api/autos", "/api/source.zip"};
         for (String l : links) sb.append("<li><a href=\"").append(l).append("\">").append(l).append("</a></li>");
         for (Map<String, Object> c : cameras) {
             String u = String.valueOf(c.get("url"));
@@ -1259,6 +1563,133 @@ public final class KineticCore {
         }
         sb.append("</ul></body></html>");
         return sb.toString();
+    }
+
+    // ------------------------------------------------------------------------------------------------ log files
+    // Read only (GET and HEAD, like every route but the Auto Builder's files): the full RC log, a list of the RC logs and
+    // the FTC match logs, and one listed file. Only names from the list are served, never a path.
+
+    /** Cap of /api/logs/robot/full and /api/logs/file: a larger file sends its last 32 MB, cut at a line start. */
+    public static final long LOG_MAX_BYTES = 32L * 1024 * 1024;
+    /** Prefix of the one-file route; the rest of the decoded path is a name from /api/logs/list. */
+    static final String LOG_FILE_PREFIX = "/api/logs/file/";
+    /** Name prefix of the RC log and its siblings (rotated or older copies) in the RC log's folder. */
+    static final String RC_LOG_PREFIX = "robotControllerLog";
+
+    private volatile File matchLogDir;
+    /** The cap the log routes use (tests lower it). */
+    volatile long logMaxBytes = LOG_MAX_BYTES;
+
+    private void sendRobotLogFull(OutputStream out, boolean head) throws IOException {
+        File f = robotLogFile;
+        if (f == null || !f.isFile()) {
+            HttpUtil.sendText(out, 404, "No robot log file" + (f == null ? "" : " at " + f));
+            return;
+        }
+        HttpUtil.sendFile(out, f, logMaxBytes, true, head);
+    }
+
+    private void sendLogList(OutputStream out) throws IOException {
+        List<Object> list = new ArrayList<Object>();
+        for (File f : logFiles()) {
+            list.add(Json.obj("name", f.getName(), "size", f.length(), "modified", f.lastModified()));
+        }
+        HttpUtil.sendJson(out, list);
+    }
+
+    private void sendLogFile(OutputStream out, String name, boolean head) throws IOException {
+        if (safeLogName(name)) {
+            for (File f : logFiles()) {
+                if (f.getName().equals(name)) {
+                    HttpUtil.sendFile(out, f, logMaxBytes, true, head);
+                    return;
+                }
+            }
+        }
+        HttpUtil.sendText(out, 404, "No log file with that name");
+    }
+
+    /**
+     * The files /api/logs/list offers and /api/logs/file serves, in order: the RC log; the files in its folder named
+     * {@code robotControllerLog*.txt} or {@code robotControllerLog.txt.<n>} (by name); the files directly in the
+     * match-log folder (newest first). Only plain files that sit directly in those folders (no links out of them) and
+     * whose names pass {@link #safeLogName}; a name already listed is skipped.
+     */
+    List<File> logFiles() {
+        List<File> out = new ArrayList<File>();
+        Set<String> names = new HashSet<String>();
+        File rc = robotLogFile;
+        if (rc != null) {
+            if (rc.isFile()) addLogFile(out, names, rc, null);
+            File dir = rc.getAbsoluteFile().getParentFile();
+            File[] sib = dir == null ? null : dir.listFiles();
+            if (sib != null) {
+                Arrays.sort(sib, new java.util.Comparator<File>() {
+                    @Override
+                    public int compare(File a, File b) {
+                        return a.getName().compareTo(b.getName());
+                    }
+                });
+                for (File f : sib) {
+                    if (isRcLogName(f.getName())) addLogFile(out, names, f, dir);
+                }
+            }
+        }
+        File md = matchLogDir;
+        File[] match = md == null || !md.isDirectory() ? null : md.listFiles();
+        if (match != null) {
+            final Map<File, Long> times = new java.util.HashMap<File, Long>();
+            for (File f : match) times.put(f, f.lastModified());
+            Arrays.sort(match, new java.util.Comparator<File>() {
+                @Override
+                public int compare(File a, File b) {
+                    int c = times.get(b).compareTo(times.get(a));
+                    return c != 0 ? c : a.getName().compareTo(b.getName());
+                }
+            });
+            for (File f : match) addLogFile(out, names, f, md);
+        }
+        return out;
+    }
+
+    /** True for {@code robotControllerLog*.txt} and the rotated {@code robotControllerLog.txt.<n>}. */
+    static boolean isRcLogName(String name) {
+        if (!name.startsWith(RC_LOG_PREFIX)) return false;
+        if (name.endsWith(".txt")) return true;
+        String rot = RC_LOG_PREFIX + ".txt.";
+        if (!name.startsWith(rot) || name.length() == rot.length()) return false;
+        for (int i = rot.length(); i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (c < '0' || c > '9') return false;
+        }
+        return true;
+    }
+
+    /** A name the file route may look up: not empty, no slash, backslash, "..", or control character. */
+    static boolean safeLogName(String name) {
+        if (name == null || name.isEmpty()) return false;
+        if (name.indexOf('/') >= 0 || name.indexOf('\\') >= 0 || name.contains("..")) return false;
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (c < 0x20 || c == 0x7F) return false;
+        }
+        return true;
+    }
+
+    /** Adds a listable file once per name; with {@code dir}, only when its real location is directly in that folder. */
+    private static void addLogFile(List<File> out, Set<String> names, File f, File dir) {
+        String name = f.getName();
+        if (!f.isFile() || !safeLogName(name) || names.contains(name)) return;
+        if (dir != null) {
+            try {
+                File parent = f.getCanonicalFile().getParentFile();
+                if (parent == null || !parent.equals(dir.getCanonicalFile())) return;
+            } catch (IOException e) {
+                return;
+            }
+        }
+        names.add(name);
+        out.add(f);
     }
 
     private void sendRobotLog(OutputStream out) throws IOException {
@@ -1383,6 +1814,14 @@ public final class KineticCore {
             } else if ("layoutPut".equals(t)) {
                 handleLayoutPut(m);
                 reply(c, req, null, null);
+            } else if (TEST_COMMANDS.contains(t)) {
+                Object data = handleTest(c, t, m);
+                reply(c, req, null, data);
+            } else if ("simFault".equals(t) || "simDrag".equals(t)) {
+                reply(c, req, null, handleSim(t, m));
+            } else if ("serverConfig".equals(t)) {
+                File f = handleServerConfig(m);
+                reply(c, req, null, Json.obj("restartNeeded", true, "file", f.getAbsolutePath()));
             } else {
                 throw new IllegalArgumentException("Unknown command '" + t + "'");
             }
@@ -1757,29 +2196,79 @@ public final class KineticCore {
         }
     }
 
-    private void handleHwMonitor(Map<String, Object> m) {
-        if (hardwareMonitor == null) throw new IllegalStateException("The hardware monitor is not available");
+    /** Hub passes run at most this often (Hz); see {@link #hubEvery(double)}. */
+    static final double HUB_MAX_HZ = 2;
+    /** Every this-many hub passes is a slow one (5 V rail, bus currents, temperature, status flags). */
+    static final int HUB_SLOW_EVERY = 4;
+    private static final Map<String, Object> MS_META = Collections.unmodifiableMap(Json.obj("units", "ms"));
+    private static final Map<String, Object> MB_META = Collections.unmodifiableMap(Json.obj("units", "MB"));
+    private static final Map<String, Object> HZ_META = Collections.unmodifiableMap(Json.obj("units", "Hz"));
+    static final String LOOP_MS = "Robot/LoopMs";
+    /** How long the core leaves Robot/LoopMs to robot code after it saw robot code write it (as LoopTimer's code hold). */
+    static final long LOOP_MS_CODE_HOLD_NANOS = LoopTimer.CODE_HOLD_NANOS;
+    private static final Map<String, Object> LOOP_MS_META = Collections.unmodifiableMap(Json.obj(
+            "role", com.kinetic.KineticRoles.LOOP_TIME, "units", "ms"));
+    private static final Map<String, Object> HUB_WARNINGS_META = Collections.unmodifiableMap(Json.obj(
+            "role", com.kinetic.KineticRoles.HUB_WARNINGS));
+
+    void handleHwMonitor(Map<String, Object> m) {
+        HardwareMonitor mon = hardwareMonitor;
+        if (mon == null) throw new IllegalStateException("The hardware monitor is not available");
         boolean en = Json.bool(m, "enabled", false);
         Double hz = Json.num(m, "hz");
+        Object sc = m.get("scope");
+        boolean hubsOnly;
+        if (sc == null || "all".equals(sc)) {
+            hubsOnly = false;
+        } else if ("hubs".equals(sc)) {
+            hubsOnly = true;
+        } else {
+            throw new IllegalArgumentException("hwMonitor scope must be \"all\" or \"hubs\", not \"" + sc + "\"");
+        }
+        if (hubsOnly && en && !(mon instanceof HubMonitor)) {
+            throw new IllegalStateException("This robot cannot read its hubs (hwMonitor scope \"hubs\")");
+        }
         if (hz != null) hwHz = Math.max(1, Math.min(20, hz));
-        if (en != hwEnabled) logInternal("info", "Hardware monitor " + (en ? "on at " + hwHz + " Hz" : "off"));
+        if (!en) hubsOnly = false; // the scope never outlives the monitor
+        if (en != hwEnabled || hubsOnly != hwHubsOnly) {
+            String what;
+            if (!en) what = "off";
+            else if (hubsOnly) what = "on at " + hwHz + " Hz: the hubs only (at most " + (int) HUB_MAX_HZ + " Hz)";
+            else if (mon instanceof HubMonitor) what = "on at " + hwHz + " Hz: all devices, and the hubs at most "
+                    + (int) HUB_MAX_HZ + " Hz";
+            else what = "on at " + hwHz + " Hz: all devices";
+            logInternal("info", "Hardware monitor " + what);
+        }
+        hwHubsOnly = hubsOnly;
         hwEnabled = en;
     }
 
+    /** True while the app's hardware monitor asked for the hubs only (tests). */
+    boolean hwHubsOnly() {
+        return hwHubsOnly;
+    }
+
+    /** The hub pass runs on every n-th monitor tick: ceil(hz / 2), so hubs are read at most twice a second. */
+    static long hubEvery(double hz) {
+        long n = (long) Math.ceil(hz / HUB_MAX_HZ);
+        return n < 1 ? 1 : n;
+    }
+
     private void hwMonitorLoop(int gen) {
+        long tick = 0;
         while (running && gen == generation) {
             long sleep = 200;
             if (hwEnabled) {
-                HardwareMonitor mon = hardwareMonitor;
                 double hz = hwHz;
-                if (mon != null) {
-                    try {
-                        mon.sample(this, hz <= 5);
-                    } catch (Throwable t) {
-                        // per-device errors are handled by the monitor; ignore the rest
-                    }
+                try {
+                    monitorPass(tick, System.nanoTime());
+                } catch (Throwable t) {
+                    // per-device errors are handled by the monitor; ignore the rest
                 }
+                tick++;
                 sleep = (long) (1000 / hz);
+            } else {
+                tick = 0; // the next start reads the hubs (slow readings included) on its first pass
             }
             try {
                 Thread.sleep(sleep);
@@ -1789,7 +2278,168 @@ public final class KineticCore {
         }
     }
 
+    /**
+     * One hardware monitor tick ({@code tick} counts from 0 since the monitor started): the per-device sample unless the
+     * scope is "hubs" (motor current only at 5 Hz or slower), and on every {@link #hubEvery}-th tick the hub pass, slow on
+     * every 4th hub pass. The pass is timed and {@code Kinetic/MonitorMs} (the mean pass, ms) published at most once a
+     * second; {@code nowNanos} is the tick's System.nanoTime, used for that rate limit only.
+     */
+    void monitorPass(long tick, long nowNanos) {
+        HardwareMonitor mon = hardwareMonitor;
+        if (mon == null || off) return; // competition mode: no hub or device read while the server winds down
+        double hz = hwHz;
+        long t0 = System.nanoTime();
+        if (!hwHubsOnly) {
+            try {
+                mon.sample(this, hz <= 5);
+            } catch (Throwable t) {
+                // per-device errors are handled by the monitor
+            }
+        }
+        if (mon instanceof HubMonitor) {
+            long every = hubEvery(hz);
+            if (tick % every == 0) {
+                boolean slow = (tick / every) % HUB_SLOW_EVERY == 0;
+                try {
+                    ((HubMonitor) mon).sampleHubs(this, slow);
+                } catch (Throwable t) {
+                    // per-hub errors are handled by the monitor
+                }
+            }
+        }
+        long dt = System.nanoTime() - t0;
+        monitorMsSumNanos += dt;
+        monitorMsPasses++;
+        if (monitorMsStarted && nowNanos - monitorMsSince < 1000000000L) return;
+        double ms = monitorMsSumNanos / (double) monitorMsPasses / 1e6;
+        monitorMsStarted = true;
+        monitorMsSince = nowNanos;
+        monitorMsSumNanos = 0;
+        monitorMsPasses = 0;
+        putMeta("Kinetic/MonitorMs", Topic.DOUBLE, null, round3(ms), MS_META);
+    }
+
+    /**
+     * A hardware reading with meta (units, group): the hub monitor's {@code HW/<hub>/<prop>} topics. type is
+     * {@link Topic#DOUBLE}, {@link Topic#BOOLEAN}, or {@link Topic#STRING}; meta may be null. The topic is (re)declared
+     * only when it is new or its type or meta changed.
+     */
+    public void putHardware(String name, String type, Object value, Map<String, Object> meta) {
+        if (name == null || type == null || value == null) return;
+        putMeta(name, type, "hardware", value, meta);
+    }
+
+    private void putMeta(String name, String type, String kind, Object value, Map<String, Object> meta) {
+        Topic t = store.get(name);
+        if (t == null || !type.equals(t.type) || (meta != null && !TopicStore.metaEquals(meta, t.meta))) {
+            t = store.define(name, type, t == null ? kind : null, false, meta, null);
+        }
+        if (value instanceof Double) store.setDouble(t, ((Double) value).doubleValue(), now());
+        else store.setValue(t, value, now());
+    }
+
+    // ------------------------------------------------------------------------------------------------ diagnostics
+
+    /**
+     * True when the 1 Hz diagnostics poll (hub warnings, heap) may run: the server runs, competition mode is off, and at
+     * least one app is connected. The FTC glue checks it before it reads the hubs, so nothing is read otherwise.
+     */
+    public boolean diagPollAllowed() {
+        return running && !off && clientCount() > 0;
+    }
+
+    /**
+     * {@code Robot/HubWarnings} (string[], role hubWarnings): the SDK's hub warnings, de-duplicated, in order. A null list
+     * means the read failed (unknown) and publishes nothing. A no-op unless {@link #diagPollAllowed()}.
+     */
+    public void publishHubWarnings(List<String> warnings) {
+        if (warnings == null || !diagPollAllowed()) return;
+        try {
+            List<String> out = new ArrayList<String>(warnings.size());
+            for (String w : warnings) {
+                if (w != null && !out.contains(w)) out.add(w);
+            }
+            putMeta("Robot/HubWarnings", Topic.STRING_ARR, null, out.toArray(new String[0]), HUB_WARNINGS_META);
+        } catch (Throwable t) {
+            // never throw into the caller's thread
+        }
+    }
+
+    /**
+     * {@code Robot/HeapUsedMB} (total minus free) and {@code Robot/HeapMaxMB} of the robot's JVM (plain Java, no hub
+     * command). A no-op unless {@link #diagPollAllowed()}.
+     */
+    public void publishHeap() {
+        if (!diagPollAllowed()) return;
+        try {
+            Runtime rt = Runtime.getRuntime();
+            double mb = 1024.0 * 1024.0;
+            putMeta("Robot/HeapUsedMB", Topic.DOUBLE, null,
+                    Math.round((rt.totalMemory() - rt.freeMemory()) / mb * 10) / 10.0, MB_META);
+            long max = rt.maxMemory();
+            if (max > 0 && max != Long.MAX_VALUE) {
+                putMeta("Robot/HeapMaxMB", Topic.DOUBLE, null, Math.round(max / mb * 10) / 10.0, MB_META);
+            }
+        } catch (Throwable t) {
+            // never throw into the caller's thread
+        }
+    }
+
+    /**
+     * One OpMode loop at {@code nowNanos} (System.nanoTime) from a {@link LoopTimer} source: Kinetic.loop() or the
+     * telemetry wrapper's update(). Once a second, while an OpMode is in INIT or running, publishes {@code Robot/LoopMs}
+     * (mean, role loopTime), {@code Robot/LoopMsP95}, {@code Robot/LoopMsMax}, and {@code Robot/LoopHz}. A no-op in
+     * competition mode and while the server is stopped. Never throws; allocates only when it publishes.
+     *
+     * <p>One writer per topic: while robot code puts {@code Robot/LoopMs} itself (an older guide's snippet,
+     * {@code Kinetic.topic("Robot/LoopMs").role(KineticRoles.LOOP_TIME).put(ms)}), the core leaves that topic and its role
+     * alone, and takes it back {@link #LOOP_MS_CODE_HOLD_NANOS} after robot code stopped (see {@link CodeWriterWatch}).
+     * The other three topics are always the core's.
+     */
+    public void loopTick(long nowNanos, int source) {
+        if (off || !running) return;
+        try {
+            String st = opState;
+            if (!"RUNNING".equals(st) && !"INIT".equals(st)) return;
+            double mean, p95, max, hz;
+            synchronized (loopTimer) {
+                if (!loopTimer.tick(nowNanos, source) || !loopTimer.due(nowNanos)) return;
+                mean = loopTimer.meanMs();
+                p95 = loopTimer.p95Ms();
+                max = loopTimer.maxMs();
+                hz = loopTimer.hz();
+                loopTimer.nextWindow(nowNanos);
+                if (!loopMsWatch.codeHolds(store.get(LOOP_MS), nowNanos)) {
+                    putMeta(LOOP_MS, Topic.DOUBLE, null, round3(mean), LOOP_MS_META);
+                    loopMsWatch.ownWrite(store.get(LOOP_MS));
+                }
+            }
+            putMeta("Robot/LoopMsP95", Topic.DOUBLE, null, round3(p95), MS_META);
+            putMeta("Robot/LoopMsMax", Topic.DOUBLE, null, round3(max), MS_META);
+            putMeta("Robot/LoopHz", Topic.DOUBLE, null, Math.round(hz * 10) / 10.0, HZ_META);
+        } catch (Throwable t) {
+            // never throw into robot code
+        }
+    }
+
+    private void resetLoopTimer() {
+        synchronized (loopTimer) {
+            loopTimer.reset();
+            loopMsWatch.reset(store.get(LOOP_MS));
+        }
+    }
+
+    /**
+     * The app's hwSet command, passed to the Device Tester's {@link HwSetHandler} (which validates the device and the
+     * value and queues it for its OpMode thread). Checked here: competition mode (no device command ever, R704), the
+     * tester OpMode in INIT or running, a prop, a device name (not for {@code stop}, {@code clearFault}, or
+     * {@code currentLimit}), and a value (not for {@code stop} or {@code clearFault}).
+     */
     private String handleHwSet(Map<String, Object> m) throws Exception {
+        if (off) {
+            throw new IllegalStateException("Competition mode is on: device commands never run during competition"
+                    + " (R704)");
+        }
         HwSetHandler h = hwSetHandler;
         boolean active = DEVICE_TESTER_OPMODE.equals(opName) && ("INIT".equals(opState) || "RUNNING".equals(opState));
         if (!active || h == null) {
@@ -1798,13 +2448,41 @@ public final class KineticCore {
         }
         String name = Json.str(m, "name");
         String prop = Json.str(m, "prop");
-        if (prop == null) throw new IllegalArgumentException("hwSet needs prop: power, position, velocity, or stop");
-        if (!"stop".equals(prop) && (name == null || name.isEmpty())) {
+        if (prop == null || prop.isEmpty()) {
+            throw new IllegalArgumentException("hwSet needs prop: power, position, velocity, stop, currentLimit, or"
+                    + " clearFault");
+        }
+        boolean stop = "stop".equals(prop), clear = "clearFault".equals(prop);
+        boolean noName = stop || clear || "currentLimit".equals(prop);
+        if (!noName && (name == null || name.isEmpty())) {
             throw new IllegalArgumentException("hwSet needs a device name");
         }
         Double v = Json.num(m, "value");
-        if (!"stop".equals(prop) && v == null) throw new IllegalArgumentException("hwSet " + prop + " needs a value");
+        if (!stop && !clear && v == null) throw new IllegalArgumentException("hwSet " + prop + " needs a value");
         return h.handle(name, prop, v == null ? 0 : v);
+    }
+
+    /**
+     * The app's serverConfig command: saves the port settings in server.json (used when the Robot Controller app next
+     * starts). Refused while an OpMode runs. Returns the file.
+     */
+    File handleServerConfig(Map<String, Object> m) throws IOException {
+        if ("RUNNING".equals(opState)) {
+            throw new IllegalStateException("Stop the OpMode first; the port is saved only while no OpMode runs.");
+        }
+        File dir = storageDir;
+        if (dir == null) throw new IOException("Kinetic has no storage folder");
+        if (!m.containsKey("port") || !m.containsKey("fallbackPort") || !m.containsKey("nextFtc")) {
+            throw new IllegalArgumentException("serverConfig needs port, fallbackPort, and nextFtc");
+        }
+        ServerConfig cfg = ServerConfig.parse(m);
+        cfg.validate();
+        File f = cfg.write(dir);
+        serverConfigInfo = cfg;
+        logInternal("info", "Dashboard: saved the server port settings (port " + cfg.port + ", fallback "
+                + cfg.fallbackPort + ", NextFTC: " + cfg.nextFtc + ") in " + f.getAbsolutePath()
+                + "; restart the Robot Controller app to use them");
+        return f;
     }
 
     private void handleLayoutPut(Map<String, Object> m) throws IOException {
@@ -1823,5 +2501,228 @@ public final class KineticCore {
         if (f.exists() && !f.delete()) throw new IOException("Cannot replace " + f);
         if (!tmp.renameTo(f)) throw new IOException("Cannot write " + f);
         logInternal("info", "Dashboard layout saved on the robot");
+    }
+
+    // ------------------------------------------------------------------------------------------------ tuning tests
+
+    /** The test* commands (docs/protocol.md, "Tuning tests"). */
+    static final Set<String> TEST_COMMANDS = Collections.unmodifiableSet(new HashSet<String>(Arrays.asList("testStart",
+            "testStop", "testHeartbeat", "testApply", "testRead", "testRebuild", "testAck", "testResend",
+            "testClearFault")));
+
+    /**
+     * One test* command. testStop and testHeartbeat reach every registered handler and are never refused (nothing to
+     * stop is not an error). The others are refused with a readable message in competition mode, with no handler for the
+     * target kind, or while the handler's OpMode is not in INIT or running. testStart names its target kind; testApply,
+     * testRead, testAck, and testResend go to the handler of the optional {@code targetKind}, else the kind of the last
+     * test started, else the drive handler; testRebuild is for the drive handler only; testClearFault clears every
+     * handler's latched fault.
+     */
+    Object handleTest(WsClient c, String t, Map<String, Object> m) throws Exception {
+        if ("testStop".equals(t) || "testHeartbeat".equals(t)) {
+            // every handler hears it, even when one of them throws
+            Object data = null;
+            Exception first = null;
+            for (TestHandler h : testHandlers) {
+                try {
+                    Object d = h.handle(t, m);
+                    if (d != null) data = d;
+                } catch (Exception e) {
+                    if (first == null) first = e;
+                }
+            }
+            if (first != null) throw first;
+            return data;
+        }
+        if (off) {
+            throw new IllegalStateException("Kinetic competition mode is on: tests never run during competition (R704).");
+        }
+        if ("testStart".equals(t)) {
+            Object tg = m.get("target");
+            String kind = tg instanceof Map ? Json.str(castMap(tg), "kind") : null;
+            if (!TestHandler.KIND_DRIVE.equals(kind) && !TestHandler.KIND_MECHANISM.equals(kind)) {
+                throw new IllegalArgumentException("testStart needs target.kind \"drive\" or \"mechanism\".");
+            }
+            TestHandler h = activeTestHandler(kind);
+            for (TestHandler other : testHandlers) {
+                if (other != h && safeRunning(other)) {
+                    throw new IllegalStateException("A " + safeKind(other) + " test is running: stop it before starting"
+                            + " another.");
+                }
+            }
+            // set before the handler starts the test (its first samples go to c); put back when it refuses, so a
+            // refused start from another laptop never takes over a running test's samples or its disconnect stop
+            WsClient prevClient = testClient;
+            String prevKind = lastTestKind;
+            testClient = c;
+            lastTestKind = kind;
+            try {
+                return h.handle(t, m);
+            } catch (Exception e) {
+                testClient = prevClient;
+                lastTestKind = prevKind;
+                throw e;
+            }
+        }
+        if ("testClearFault".equals(t)) {
+            if (testHandlers.isEmpty()) activeTestHandler(lastTestKind != null ? lastTestKind : TestHandler.KIND_DRIVE);
+            for (TestHandler h : testHandlers) h.handle(t, m);
+            return null;
+        }
+        if ("testRebuild".equals(t)) {
+            if (testHandler(TestHandler.KIND_DRIVE) == null && testHandler(TestHandler.KIND_MECHANISM) != null) {
+                throw new IllegalStateException("testRebuild is for drive targets only: mechanism values take effect at"
+                        + " once or at the next INIT.");
+            }
+            return activeTestHandler(TestHandler.KIND_DRIVE).handle(t, m);
+        }
+        String kind = Json.str(m, "targetKind");
+        if (kind == null) kind = lastTestKind;
+        if (kind == null || testHandler(kind) == null) {
+            kind = testHandler(TestHandler.KIND_DRIVE) != null || testHandler(TestHandler.KIND_MECHANISM) == null
+                    ? TestHandler.KIND_DRIVE : TestHandler.KIND_MECHANISM;
+        }
+        return activeTestHandler(kind).handle(t, m);
+    }
+
+    /** The handler for {@code kind}, or a readable refusal when there is none or its OpMode is not in INIT or running. */
+    private TestHandler activeTestHandler(String kind) {
+        TestHandler h = testHandler(kind);
+        String opMode = TestHandler.KIND_MECHANISM.equals(kind) ? "Kinetic Mechanism Tuning" : DRIVE_TUNING_OPMODE;
+        if (h == null) {
+            throw new IllegalStateException("No " + kind + " tests are available: select the \"" + opMode + "\" OpMode on"
+                    + " the Driver Station (INIT is enough) or in Kinetic first.");
+        }
+        String name = safeOpMode(h);
+        if (name != null && !(name.equals(opName) && ("INIT".equals(opState) || "RUNNING".equals(opState)))) {
+            throw new IllegalStateException("Tests are accepted only while the \"" + name + "\" OpMode is in INIT or"
+                    + " running; select it on the Driver Station or in Kinetic first.");
+        }
+        return h;
+    }
+
+    /** simFault and simDrag: simulator only. */
+    Object handleSim(String t, Map<String, Object> m) throws Exception {
+        if (off) throw new IllegalStateException("Kinetic competition mode is on");
+        SimHandler h = simHandler;
+        if (h == null) throw new IllegalStateException(t + " works only in the Kinetic simulator.");
+        if ("simFault".equals(t)) {
+            if (!h.faults()) throw new IllegalStateException("This simulator has no simulated faults.");
+            String flag = Json.str(m, "flag");
+            if (flag == null || flag.isEmpty()) throw new IllegalArgumentException("simFault needs a flag");
+            Double v = Json.num(m, "value");
+            return h.simFault(flag, Json.bool(m, "on", false), v == null ? Double.NaN : v);
+        }
+        if (!h.drag()) throw new IllegalStateException("This simulator cannot drag mechanisms.");
+        String group = Json.str(m, "group");
+        if (group == null || group.isEmpty()) throw new IllegalArgumentException("simDrag needs a group");
+        Double v = Json.num(m, "value");
+        if (v == null || Double.isNaN(v) || Double.isInfinite(v)) throw new IllegalArgumentException("simDrag needs a value");
+        return h.simDrag(group, v, Json.bool(m, "done", false));
+    }
+
+    /** Stops every registered handler's test now (competition mode, the laptop that started it disconnected). */
+    private void stopAllTests(String reason) {
+        for (TestHandler h : testHandlers) {
+            try {
+                h.stopNow(reason);
+            } catch (Throwable t) {
+                // stopNow never throws
+            }
+        }
+    }
+
+    private void dropTestHandler(TestHandler h, String reason) {
+        if (!testHandlers.remove(h)) return;
+        try {
+            h.stopNow(reason);
+        } catch (Throwable ignored) {
+            // stopNow never throws
+        }
+        try {
+            h.attach(null);
+        } catch (Throwable ignored) {
+            // a handler must not stop the unregistration
+        }
+    }
+
+    /** {@code hello.features.tuning}: the kinds whose handler accepts commands right now, drive first. */
+    List<String> tuningKinds() {
+        List<String> out = new ArrayList<String>();
+        for (String k : new String[] {TestHandler.KIND_DRIVE, TestHandler.KIND_MECHANISM}) {
+            TestHandler h = testHandler(k);
+            if (h == null) continue;
+            String name = safeOpMode(h);
+            if (name == null || (name.equals(opName) && ("INIT".equals(opState) || "RUNNING".equals(opState)))) {
+                out.add(k);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Sends a fresh hello (with the initial-sync state, so the app's lists stay whole) to every synced client when
+     * {@code hello.features.tuning} or the simulator features changed since the last advertisement.
+     */
+    private void refreshTuningFeatures() {
+        SimHandler sh = simHandler;
+        String sig = joinList(tuningKinds()) + (sh == null ? "" : "|sim");
+        if (sig.equals(tuningAdvertised)) return;
+        tuningAdvertised = sig;
+        if (!running) return;
+        for (WsClient c : clients) {
+            if (c.synced && !c.isClosed()) outbox.add(new Out(c, null, false, 1));
+        }
+    }
+
+    /** Sends a handler's messages: testSamples to the laptop that started the test, everything else to every app. */
+    private final class TestSink implements TestHandler.Sink {
+        @Override
+        public void send(String json, boolean droppable) {
+            if (json == null || off) return;
+            WsClient owner = testClient;
+            if (owner != null && !owner.isClosed() && json.startsWith("{\"t\":\"testSamples\"")) {
+                outbox.add(new Out(owner, json, false, 0));
+            } else {
+                broadcast(json, droppable);
+            }
+        }
+    }
+
+    private static String safeKind(TestHandler h) {
+        try {
+            return h.targetKind();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static String safeOpMode(TestHandler h) {
+        try {
+            return h.opModeName();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static boolean safeRunning(TestHandler h) {
+        try {
+            return h.running();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static boolean safeBool(SimHandler h, boolean faults) {
+        try {
+            return faults ? h.faults() : h.drag();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> castMap(Object o) {
+        return (Map<String, Object>) o;
     }
 }

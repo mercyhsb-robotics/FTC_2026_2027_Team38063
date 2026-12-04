@@ -1,5 +1,6 @@
 package com.kinetic.ftc;
 
+import com.kinetic.core.AnalogReadings;
 import com.kinetic.core.DeviceInfo;
 import com.kinetic.core.DeviceProvider;
 import com.kinetic.core.GamepadSink;
@@ -7,6 +8,7 @@ import com.kinetic.core.GamepadSnapshot;
 import com.kinetic.core.GamepadSource;
 import com.kinetic.core.GamepadState;
 import com.kinetic.core.HardwareMonitor;
+import com.kinetic.core.HubMonitor;
 import com.kinetic.core.OpModeControl;
 import com.kinetic.core.OpModeInfo;
 import com.kinetic.core.KineticCore;
@@ -56,13 +58,17 @@ import java.util.Set;
  * Device classes that only newer SDKs or vendors provide (Limelight 3A, goBILDA Pinpoint) are recognized by class name,
  * never imported, so this compiles and runs on every SDK Kinetic supports.
  */
-final class FtcPlatform implements OpModeControl, DeviceProvider, HardwareMonitor, GamepadSink, GamepadSource,
-        OpModeManagerNotifier.Notifications {
+final class FtcPlatform implements OpModeControl, DeviceProvider, HardwareMonitor, HubMonitor, GamepadSink,
+        GamepadSource, OpModeManagerNotifier.Notifications {
 
     private final OpModeManagerImpl manager;
     private final KineticCore core;
+    /** Hub health: identity, readings, warnings, and the device-to-hub map (DIAGNOSTICS-SPEC section 3.3). */
+    private final FtcHubs hubs = new FtcHubs(this);
     private volatile String lastName;
     private volatile KineticTelemetry currentTelemetry;
+    /** The analog inputs' read rate (at most 5 Hz); the hardware monitor thread only. */
+    private final AnalogReadings analog = new AnalogReadings();
 
     FtcPlatform(OpModeManagerImpl manager, KineticCore core) {
         this.manager = manager;
@@ -71,6 +77,10 @@ final class FtcPlatform implements OpModeControl, DeviceProvider, HardwareMonito
 
     OpModeManagerImpl manager() {
         return manager;
+    }
+
+    FtcHubs hubs() {
+        return hubs;
     }
 
     HardwareMap hardwareMap() {
@@ -159,6 +169,7 @@ final class FtcPlatform implements OpModeControl, DeviceProvider, HardwareMonito
                 return;
             }
             lastName = name;
+            hubs.resetMinimums();
             KineticHooks.updateLimelightHost();
             if (core.off()) {
                 // competition mode: the OpMode keeps the SDK's own telemetry object (zero overhead)
@@ -323,7 +334,14 @@ final class FtcPlatform implements OpModeControl, DeviceProvider, HardwareMonito
                     else if (d instanceof Servo) port = ((Servo) d).getPortNumber();
                 } catch (Throwable ignored) {
                 }
-                byName.put(name, new DeviceInfo(name, type, d.getClass().getName(), conn, port));
+                DeviceInfo info = new DeviceInfo(name, type, d.getClass().getName(), conn, port);
+                if (d instanceof LynxModule) {
+                    // the firmware read is a hub command: none in competition mode
+                    info.hub = hubs.identity(d, !core.off());
+                } else if (d instanceof DcMotor || d instanceof Servo || d instanceof CRServo) {
+                    info.hubName = hubs.hubOf(d);
+                }
+                byName.put(name, info);
             } catch (Throwable ignored) {
                 // skip this device
             }
@@ -362,10 +380,16 @@ final class FtcPlatform implements OpModeControl, DeviceProvider, HardwareMonito
 
     // ------------------------------------------------------------------------------------------------ monitor
 
+    /**
+     * One per-device pass: motors (power, position, velocity, and current when {@code includeCurrent}), servos, and
+     * analog inputs ({@code HW/<name>/voltage} in volts, at most 5 times a second: {@link AnalogReadings}). Each read is
+     * caught on its own; a failed read publishes nothing.
+     */
     @Override
     public void sample(KineticCore core, boolean includeCurrent) {
         HardwareMap hm = hardwareMap();
         if (hm == null) return;
+        boolean readAnalog = analog.due(System.nanoTime());
         for (HardwareDevice d : devicesOf(hm)) {
             String name;
             try {
@@ -408,8 +432,22 @@ final class FtcPlatform implements OpModeControl, DeviceProvider, HardwareMonito
                     core.putHardware(p + "position", ((Servo) d).getPosition());
                 } catch (Throwable ignored) {
                 }
+            } else if (readAnalog && d instanceof AnalogInput) {
+                double v;
+                try {
+                    v = ((AnalogInput) d).getVoltage();
+                } catch (Throwable t) {
+                    v = Double.NaN;
+                }
+                AnalogReadings.put(core, name, v);
             }
         }
+    }
+
+    /** The hub pass (KineticCore decides the rate: at most 2 Hz, slow readings on every 4th pass). */
+    @Override
+    public void sampleHubs(KineticCore core, boolean slow) {
+        hubs.sample(core, slow);
     }
 
     // ------------------------------------------------------------------------------------------------ gamepad
