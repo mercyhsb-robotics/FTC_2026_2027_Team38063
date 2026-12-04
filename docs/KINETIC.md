@@ -4,9 +4,7 @@ Kinetic is a laptop app that shows what the robot is doing, live, over the robot
 **Never during a match** (rules R704 and R904): see [Competition mode](#competition-mode).
 The robot behaves the same with or without the laptop. The Driver Station is always the emergency stop.
 
-Checked against Kinetic **1.5.0** (`DashboardSetup.CHECKED_KINETIC_VERSION`). The Kinetic guides are in its **Help** menu.
-The Kinetic app is **1.5.1** (1.5.0 was never published). Its robot library is the same as our 1.5.0 copy except for the version number,
-so the app says "Your project has Kinetic 1.5.0; this app ships 1.5.1" (and the same for the robot code). That is expected.
+Checked against Kinetic **1.5.1** (`DashboardSetup.CHECKED_KINETIC_VERSION`). The Kinetic guides are in its **Help** menu.
 Never press **Update Kinetic in this project** on a test day. Library updates follow [After a Kinetic update](#after-a-kinetic-update), then set `CHECKED_KINETIC_VERSION` to the new version.
 What 1.5 adds for this robot: [New in Kinetic 1.5](#new-in-kinetic-15). Nothing from 1.5 has been run on our robot yet.
 
