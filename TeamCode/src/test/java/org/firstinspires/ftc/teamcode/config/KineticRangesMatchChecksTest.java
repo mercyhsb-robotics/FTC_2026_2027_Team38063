@@ -11,6 +11,7 @@ import com.kinetic.KineticTunable;
 
 import org.junit.Test;
 
+import org.firstinspires.ftc.teamcode.logic.robotcheck.RobotCheckConfig;
 import org.firstinspires.ftc.teamcode.logic.run.RunSettingsCheck;
 
 /**
@@ -24,7 +25,8 @@ public class KineticRangesMatchChecksTest {
         RUN,      // ConstantsCheck.run(): the Auto Route Picker
         ROUTE,    // RunSettingsCheck.run(): the route runner settings, also checked by the Auto Route Picker
         MANUAL,   // ConstantsCheck.runManual(): Manual TeleOp
-        BIOBUZZ   // ConstantsCheck.runBioBuzz(): BioBuzzRobot (TeleOp-only settings)
+        BIOBUZZ,  // ConstantsCheck.runBioBuzz(): BioBuzzRobot (TeleOp-only settings)
+        ROBOT_CHECK  // RobotCheckConfig.problems(): 00 Robot Check runs nothing if there is one
     }
 
     /** One setting, the check that reports it, and words found only in its one-setting error. */
@@ -35,6 +37,8 @@ public class KineticRangesMatchChecksTest {
         final String[] keys;
         /** True if Kinetic's min only keeps the value above a rule between two settings (checked in its own test below). */
         boolean minIsAFloor;
+        /** True if Kinetic's max only keeps the value below a rule between two settings (checked in its own test below). */
+        boolean maxIsACeiling;
 
         Rule(Class<?> owner, String field, Check check, String... keys) {
             this.owner = owner;
@@ -45,6 +49,11 @@ public class KineticRangesMatchChecksTest {
 
         Rule minIsAFloor() {
             minIsAFloor = true;
+            return this;
+        }
+
+        Rule maxIsACeiling() {
+            maxIsACeiling = true;
             return this;
         }
 
@@ -67,8 +76,9 @@ public class KineticRangesMatchChecksTest {
     private static final Class<?> CHECKER = AutoPlanning.Checker.class;
     private static final Class<?> DIAGRAM = AutoPlanning.Diagram.class;
     private static final Class<?> RUNNER = AutoPlanning.Run.class;
+    private static final Class<?> ROBOT_CHECK = DiagnosticsSettings.RobotCheck.class;
 
-    /** Every one-setting ERROR rule of run(), RunSettingsCheck.run(), runManual() and the TeleOp part of runBioBuzz(). */
+    /** Every one-setting ERROR rule of run(), RunSettingsCheck.run(), runManual(), the TeleOp part of runBioBuzz() and Robot Check. */
     private static final Rule[] RULES = {
             // ---- run(): shooter
             new Rule(SHOOTER, "AT_SPEED_BELOW_FRAC", Check.RUN, "AT_SPEED_ABOVE_FRAC must be above 0"),
@@ -199,6 +209,23 @@ public class KineticRangesMatchChecksTest {
             new Rule(POSITIONING, "POSITION_OUTLIER_IN", Check.BIOBUZZ, "Positioning.POSITION_OUTLIER_IN ("),
             new Rule(POSITIONING, "FIRST_LOCK_AGREE_IN", Check.BIOBUZZ, "Positioning.FIRST_LOCK_AGREE_IN ("),
             new Rule(POSITIONING, "FIRST_LOCK_AGREE_DEG", Check.BIOBUZZ, "Positioning.FIRST_LOCK_AGREE_DEG ("),
+            // ---- RobotCheckConfig.problems(): 00 Robot Check
+            new Rule(ROBOT_CHECK, "BUTTON_LOCKOUT_SEC", Check.ROBOT_CHECK, "BUTTON_LOCKOUT_SEC cannot be negative"),
+            new Rule(ROBOT_CHECK, "DRIVE_TEST_POWER", Check.ROBOT_CHECK, "every test power"),
+            new Rule(ROBOT_CHECK, "INTAKE_MOTOR_POWER", Check.ROBOT_CHECK, "every test power"),
+            new Rule(ROBOT_CHECK, "INTAKE_SERVO_POWER", Check.ROBOT_CHECK, "every test power"),
+            new Rule(ROBOT_CHECK, "FEEDER_TEST_POWER", Check.ROBOT_CHECK, "every test power"),
+            new Rule(ROBOT_CHECK, "DRIVE_TEST_SEC", Check.ROBOT_CHECK, "every time (seconds)").minIsAFloor(),
+            new Rule(ROBOT_CHECK, "INTAKE_RUN_SEC", Check.ROBOT_CHECK, "every time (seconds)").minIsAFloor(),
+            new Rule(ROBOT_CHECK, "FEEDER_FORWARD_SEC", Check.ROBOT_CHECK, "every time (seconds)"),
+            new Rule(ROBOT_CHECK, "FEEDER_REVERSE_SEC", Check.ROBOT_CHECK, "every time (seconds)"),
+            new Rule(ROBOT_CHECK, "LIMELIGHT_CHECK_SEC", Check.ROBOT_CHECK, "every time (seconds)"),
+            new Rule(ROBOT_CHECK, "LIMELIGHT_TAG_TIMEOUT_SEC", Check.ROBOT_CHECK, "every time (seconds)"),
+            new Rule(ROBOT_CHECK, "GAMEPAD_TIMEOUT_SEC", Check.ROBOT_CHECK, "every time (seconds)"),
+            new Rule(ROBOT_CHECK, "ENCODER_SILENT_TPS", Check.ROBOT_CHECK, "ENCODER_SILENT_TPS must be above 0"),
+            new Rule(ROBOT_CHECK, "ENCODER_CHECK_AFTER_SEC", Check.ROBOT_CHECK, "ENCODER_SILENT_TPS must be above 0").maxIsACeiling(),
+            new Rule(ROBOT_CHECK, "LIMELIGHT_MIN_NEW_FRAMES", Check.ROBOT_CHECK, "LIMELIGHT_MIN_NEW_FRAMES must be at least 1"),
+            new Rule(ROBOT_CHECK, "SUMMARY_LINES_PER_PAGE", Check.ROBOT_CHECK, "SUMMARY_LINES_PER_PAGE must be at least 4"),
     };
 
     /** Kinetic's own rule (see KineticTunable): a value below min or above max is refused. */
@@ -208,6 +235,9 @@ public class KineticRangesMatchChecksTest {
 
     /** True if the rule's check reports an error with one of the rule's words. */
     private static boolean checkRefuses(Rule rule) {
+        if (rule.check == Check.ROBOT_CHECK) {
+            return anyContains(RobotCheckConfig.fromConstants().problems(), rule.keys);
+        }
         ConstantsCheck.Report r = rule.check == Check.RUN ? ConstantsCheck.run()
                 : rule.check == Check.ROUTE ? RunSettingsCheck.run()
                 : rule.check == Check.MANUAL ? ConstantsCheck.runManual() : ConstantsCheck.runBioBuzz();
@@ -257,7 +287,7 @@ public class KineticRangesMatchChecksTest {
                 if (hasMin && !rule.minIsAFloor) {
                     checkEdge(rule, f, a, a.min(), -nudge, -step);
                 }
-                if (hasMax) {
+                if (hasMax && !rule.maxIsACeiling) {
                     checkEdge(rule, f, a, a.max(), nudge, step);
                 }
             } finally {
@@ -273,6 +303,29 @@ public class KineticRangesMatchChecksTest {
         set(f, edge + step);
         assertTrue(rule.name() + " = " + (edge + step) + " passes the INIT check: Kinetic's range is tighter than the rule",
                 checkRefuses(rule));
+    }
+
+    /**
+     * Situation: Robot Check's encoder wait at Kinetic's max, the wheel and roller test times at Kinetic's min.
+     * Expected: no settings problem, so every pair Kinetic allows works (the wait always ends inside the test).
+     */
+    @Test
+    public void theRobotCheckEncoderWaitAlwaysFitsInsideTheTests() throws Exception {
+        Field wait = ROBOT_CHECK.getField("ENCODER_CHECK_AFTER_SEC");
+        Field drive = ROBOT_CHECK.getField("DRIVE_TEST_SEC");
+        Field intake = ROBOT_CHECK.getField("INTAKE_RUN_SEC");
+        Object[] shipped = {wait.get(null), drive.get(null), intake.get(null)};
+        try {
+            set(wait, wait.getAnnotation(KineticTunable.class).max());
+            set(drive, drive.getAnnotation(KineticTunable.class).min());
+            set(intake, intake.getAnnotation(KineticTunable.class).min());
+            List<String> problems = RobotCheckConfig.fromConstants().problems();
+            assertTrue(problems.toString(), problems.isEmpty());
+        } finally {
+            wait.set(null, shipped[0]);
+            drive.set(null, shipped[1]);
+            intake.set(null, shipped[2]);
+        }
     }
 
     /**

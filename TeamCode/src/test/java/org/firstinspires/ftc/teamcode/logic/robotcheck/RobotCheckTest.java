@@ -536,6 +536,9 @@ public class RobotCheckTest {
         assertContains("advice", legacyAdvice, "subsystems/MecanumDrive.java");
         assertContains("advice", legacyAdvice, "backRightMotor.setDirection");
         assertContains("advice", legacyAdvice, "configureMotors()");
+        // The two copies must stay opposite: the backup-drive advice names Pedro's copy too.
+        assertContains("advice", legacyAdvice, "pedro/Constants.java");
+        assertContains("advice", legacyAdvice, "c.backRightDirection");
 
         Run two = new Run();
         two.toStep(StepId.DRIVE_WHEELS);
@@ -935,6 +938,8 @@ public class RobotCheckTest {
         trial(roller, roller.cfg.intakeSec, true);
         trial(roller, roller.cfg.intakeSec, true);
         assertContains("advice", roller.check.advice(StepId.INTAKE), "intakeMotor.setDirection(DcMotor.Direction.REVERSE)");
+        // configure(): the method this check runs too, so the fix is what the check tests.
+        assertContains("advice", roller.check.advice(StepId.INTAKE), "at the end of configure()");
     }
 
     /**
@@ -1043,6 +1048,8 @@ public class RobotCheckTest {
         assertShows(still, "did not turn");
         assertContains("advice", still.check.advice(StepId.FLYWHEEL), "motor's cable");
         assertContains("advice", still.check.advice(StepId.FLYWHEEL), "'flywheel'");
+        // A loose encoder cable reads 0 while the wheel spins fast: the advice names that cable too.
+        assertContains("advice", still.check.advice(StepId.FLYWHEEL), "4-pin encoder cable");
         assertEquals(0.0, still.last.commands.flywheelTps, 1e-9);
 
         Run back = new Run();
@@ -1309,6 +1316,7 @@ public class RobotCheckTest {
         assertEquals(Verdict.FAIL, r.verdict(StepId.LIMELIGHT));
         assertShows(r, "not running pipeline 0");
         assertContains("advice", r.check.advice(StepId.LIMELIGHT), "http://limelight.local:5801");
+        assertContains("advice", r.check.advice(StepId.LIMELIGHT), "still starting");
 
         Run s = limelightRun();
         s.in.frame = frame(VisionFrame.Status.STALE, s.t);

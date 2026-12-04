@@ -55,7 +55,10 @@ public final class ConstantsCheck {
         return runAll(false);
     }
 
-    /** BioBuzzRobot: every check of run() with the TeleOp settings as errors, plus the camera position filter (never stops an auto). */
+    /**
+     * BioBuzzRobot: every check of run() with the TeleOp settings as errors and the auto-only settings (route planner, FLOWER
+     * wiggle, tip model) only as warnings, plus the camera position filter (never stops an auto).
+     */
     public static Report runBioBuzz() {
         Report r = runAll(true);
         checkPositioning(r, AutoAimSettings.Positioning.HEADING_FILTER_ALPHA, AutoAimSettings.Positioning.POSITION_FILTER_ALPHA,
@@ -66,10 +69,16 @@ public final class ConstantsCheck {
         return r;
     }
 
-    /** Every check. {@code teleOpIsError}: true = a TeleOp setting problem is an error (BioBuzzRobot), false = a warning (autos). */
+    /**
+     * Every check. {@code teleOpIsError}: true = BioBuzzRobot (a TeleOp setting problem is an error, an auto-only one a warning),
+     * false = the autos (the other way round).
+     */
     private static Report runAll(boolean teleOpIsError) {
         Report r = new Report();
         r.placeholders.addAll(Arrays.asList(BioBuzzConstants.PLACEHOLDERS));
+        // Settings only the autos use (route planner, FLOWER wiggle, tip model, diagrams) go here: errors for the autos,
+        // only warnings for BioBuzzRobot (it never uses them).
+        Report autoOnly = new Report();
 
         // ---- the shot table and the planner band
         // Building the table also validates its rows; a bad table throws.
@@ -93,7 +102,7 @@ public final class ConstantsCheck {
                         + lo + ", " + hi + "].");
             }
             // The route checker's standoff band must stay inside the table, or a route may shoot from a range with no measured speed.
-            checkStandoffBand(r, AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN, AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN, table.minRange(), table.maxRange());
+            checkStandoffBand(autoOnly, AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN, AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN, table.minRange(), table.maxRange());
         }
 
         // ---- shooter timing and windows
@@ -155,7 +164,7 @@ public final class ConstantsCheck {
         }
 
         // ---- the FLOWER wiggle (logic.routes.FlowerWiggle)
-        checkFlowerWiggle(r);
+        checkFlowerWiggle(autoOnly);
 
         // ---- planner
         // The cone half-angle is allowed either side of the opening's center line; 60 degrees is already extreme.
@@ -172,15 +181,16 @@ public final class ConstantsCheck {
             r.errors.add("AutoAimSettings.AutoShoot.ALIGN_TIMEOUT_SEC must be longer than ALIGN_SETTLE_SEC.");
         }
         checkReapproachHeading(r, AutoAimSettings.AutoShoot.REAPPROACH_HEADING_DEG, AutoAimSettings.AutoShoot.APPROACH_HANDOFF_DEG);
-        checkSpillZone(r, GameRules.TIP_SPILL_REACH_IN, FieldGeometry.DOWN_CELL_PLAN_OUT_FAR_IN,
+        checkSpillZone(autoOnly, GameRules.TIP_SPILL_REACH_IN, FieldGeometry.DOWN_CELL_PLAN_OUT_FAR_IN,
                 GameRules.TIP_SPILL_MARGIN_IN, GameRules.TIP_SPILL_CLEAR_SEC);
-        checkTipStop(r, BioBuzzConstants.Auto.BALL_FLIGHT_SEC, BioBuzzConstants.Auto.TIP_STOP_LATENCY_SEC, BioBuzzConstants.Auto.TIME_PER_SHOT_SEC);
+        checkTipStop(autoOnly, BioBuzzConstants.Auto.BALL_FLIGHT_SEC, BioBuzzConstants.Auto.TIP_STOP_LATENCY_SEC, BioBuzzConstants.Auto.TIME_PER_SHOT_SEC);
+        // Shared: BioBuzzRobot feeds with FEEDER_FORWARD_POWER too.
         checkPlanningNumbers(r, BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER, BioBuzzConstants.Auto.PLAN_SHOT_SUCCESS, BioBuzzConstants.Auto.TIP_SETTLE_PLAN_SEC);
-        checkStartSearch(r, AutoPlanning.Checker.START_SEARCH_STEP_IN, AutoPlanning.Checker.START_SEARCH_HEADING_STEP_DEG);
-        checkStartPlacementMargin(r, AutoPlanning.Checker.START_PLACEMENT_MARGIN_IN, AutoPlanning.Checker.START_PLACEMENT_MARGIN_DEG);
-        checkStartSearchLimits(r, AutoPlanning.Checker.START_SEARCH_MAX_VALIDATIONS, AutoPlanning.Checker.START_SEARCH_TIE_SEC);
-        checkPlacementWords(r, AutoPlanning.Checker.PLACEMENT_ALIGNED_TOLERANCE_DEG);
-        checkRenderStartBands(r, AutoPlanning.Diagram.RENDER_START_BAND_THICKNESS_IN, AutoPlanning.Diagram.RENDER_START_BAND_OPACITY);
+        checkStartSearch(autoOnly, AutoPlanning.Checker.START_SEARCH_STEP_IN, AutoPlanning.Checker.START_SEARCH_HEADING_STEP_DEG);
+        checkStartPlacementMargin(autoOnly, AutoPlanning.Checker.START_PLACEMENT_MARGIN_IN, AutoPlanning.Checker.START_PLACEMENT_MARGIN_DEG);
+        checkStartSearchLimits(autoOnly, AutoPlanning.Checker.START_SEARCH_MAX_VALIDATIONS, AutoPlanning.Checker.START_SEARCH_TIE_SEC);
+        checkPlacementWords(autoOnly, AutoPlanning.Checker.PLACEMENT_ALIGNED_TOLERANCE_DEG);
+        checkRenderStartBands(autoOnly, AutoPlanning.Diagram.RENDER_START_BAND_THICKNESS_IN, AutoPlanning.Diagram.RENDER_START_BAND_OPACITY);
         // A stick value is 0..1: 0 or less would cancel the drive on stick noise, more than 1 could never be reached.
         if (AutoAimSettings.AutoShoot.DRIVER_OVERRIDE_STICK <= 0 || AutoAimSettings.AutoShoot.DRIVER_OVERRIDE_STICK > 1) {
             r.errors.add("AutoAimSettings.AutoShoot.DRIVER_OVERRIDE_STICK must be between 0 and 1.");
@@ -256,7 +266,7 @@ public final class ConstantsCheck {
                 FieldGeometry.TAG_ROW_BEHIND_CELL_FRONT_IN, FieldGeometry.CLUSTER_ORIGIN_ABOVE_STICKER_IN);
 
         // ---- the HIVE tip arithmetic must reproduce FIRST's own calibration table
-        checkTipModel(r, GameRules.NECTAR_STAGED_IN_UP_CELL, GameRules.NECTAR_POLLEN_EQUIVALENT_NUMERATOR,
+        checkTipModel(autoOnly, GameRules.NECTAR_STAGED_IN_UP_CELL, GameRules.NECTAR_POLLEN_EQUIVALENT_NUMERATOR,
                 GameRules.NECTAR_POLLEN_EQUIVALENT_DENOMINATOR, GameRules.TIP_POLLEN_EQUIVALENT_THRESHOLD,
                 AutoPlanning.Checker.TIP_PLANNING_MARGIN_POLLEN, GameRules.PRELOAD_POLLEN);
 
@@ -285,10 +295,16 @@ public final class ConstantsCheck {
             r.warnings.addAll(teleOp.errors);
         }
         r.warnings.addAll(teleOp.warnings);
+        if (teleOpIsError) {
+            r.warnings.addAll(autoOnly.errors);
+        } else {
+            r.errors.addAll(autoOnly.errors);
+        }
+        r.warnings.addAll(autoOnly.warnings);
         return r;
     }
 
-    /** Settings only the TeleOps use: buttons, park assist, Manual controls, BioBuzzRobot drive signs and default start. */
+    /** Settings only the TeleOps use: buttons, park assist, Manual controls and default start. */
     private static void checkTeleOpSettings(Report r) {
         Button indexerButton = Controls.UNJAM_INDEXER_BUTTON;
         Button shooterButton = Controls.UNJAM_SHOOTER_BUTTON;
@@ -335,14 +351,6 @@ public final class ConstantsCheck {
                 AutoAimSettings.Park.HEADING_STEP_DEG, AutoAimSettings.Park.MAX_ROUTE_CHECKS,
                 FieldGeometry.RED_LOADING_ZONE_X_MAX_IN - FieldGeometry.RED_LOADING_ZONE_X_MIN_IN,
                 AutoAimSettings.AutoShoot.WALL_CLEARANCE_IN);
-        double[] signs = {BioBuzzConstants.Driving.BIOBUZZROBOT_FORWARD_SIGN, BioBuzzConstants.Driving.BIOBUZZROBOT_STRAFE_SIGN,
-                BioBuzzConstants.Driving.BIOBUZZROBOT_TURN_SIGN};
-        for (double sgn : signs) {
-            if (Math.abs(sgn) != 1.0) {
-                r.errors.add("Driving.BIOBUZZROBOT_*_SIGN must be +1 or -1.");
-                break;
-            }
-        }
 
         // The TeleOp default start must be on the field, clear of the HIVE and FLOWERS, and a legal set-up place (G304).
         try {

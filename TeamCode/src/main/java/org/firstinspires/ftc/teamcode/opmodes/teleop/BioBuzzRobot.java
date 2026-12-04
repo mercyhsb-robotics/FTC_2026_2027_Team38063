@@ -13,6 +13,7 @@ import com.qualcomm.robotcore.hardware.Gamepad;
 
 import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
+import org.firstinspires.ftc.teamcode.config.Button;
 import org.firstinspires.ftc.teamcode.config.ConstantsCheck;
 import org.firstinspires.ftc.teamcode.config.Controls;
 import org.firstinspires.ftc.teamcode.config.GameRules;
@@ -441,8 +442,9 @@ public class BioBuzzRobot extends OpMode {
                 AutoShootController.Outputs cmd = parkDriving ? toOdometry(park.toDriveCommand(), parkTargets, fieldKnown, fieldPose) : out;
                 drive.apply(cmd, sticks[0], sticks[1], sticks[2]);
             } else {
-                // Legacy drive takes raw stick values (signs: see MecanumDrive.drive).
-                legacyDrive.drive(gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
+                // Legacy drive takes raw stick values (signs: see MecanumDrive.drive). Robot-centric only; slow mode still works.
+                double slow = GamepadButtons.pressed(gamepad1, Controls.SLOW_MODE_BUTTON) ? BioBuzzConstants.Driving.SLOW_MODE_SCALE : 1.0;
+                legacyDrive.driveRobotCentricFromSticks(gamepad1.left_stick_x, gamepad1.left_stick_y, gamepad1.right_stick_x, slow);
             }
             manualControls();
         }
@@ -493,13 +495,37 @@ public class BioBuzzRobot extends OpMode {
         double scale = mag < db ? 0.0 : (mag - db) / (1.0 - db) / mag;
         // Left bumper held = slow mode (left hand: stick + bumper), so the right hand can take POLLEN in at the same time.
         double slow = GamepadButtons.pressed(gamepad1, Controls.SLOW_MODE_BUTTON) ? BioBuzzConstants.Driving.SLOW_MODE_SCALE : 1.0;
-        double fwd = ly * scale * BioBuzzConstants.Driving.BIOBUZZROBOT_FORWARD_SIGN
+        double fwd = ly * scale * sign(BioBuzzConstants.Driving.BIOBUZZROBOT_FORWARD_REVERSED)
                 * BioBuzzConstants.Driving.BIOBUZZROBOT_DRIVE_SCALE * slow;
-        double str = lx * scale * BioBuzzConstants.Driving.BIOBUZZROBOT_STRAFE_SIGN
+        double str = lx * scale * sign(BioBuzzConstants.Driving.BIOBUZZROBOT_STRAFE_REVERSED)
                 * BioBuzzConstants.Driving.BIOBUZZROBOT_DRIVE_SCALE * slow;
         double turn = Math.abs(rx) < db ? 0.0
-                : rx * BioBuzzConstants.Driving.BIOBUZZROBOT_TURN_SIGN * BioBuzzConstants.Driving.BIOBUZZROBOT_TURN_SCALE * slow;
+                : rx * sign(BioBuzzConstants.Driving.BIOBUZZROBOT_TURN_REVERSED) * BioBuzzConstants.Driving.BIOBUZZROBOT_TURN_SCALE * slow;
         return new double[]{fwd, str, turn, Math.min(1.0, mag)};
+    }
+
+    /**
+     * The "Sticks" line. {@code legacy} = the backup drive (no odometry): always robot-centric, so the field-centric and
+     * heading hints would be wrong there.
+     */
+    static String sticksLine(boolean legacy, boolean fieldCentric, boolean autoActive, boolean headingKnown,
+                             Button modeButton, Button headingButton, Button slowButton) {
+        if (legacy) {
+            return "robot-centric (LEGACY drive, no odometry: no field-centric; " + slowButton.label() + " = slow)";
+        }
+        if (fieldCentric && autoActive) {
+            return "robot-centric while the robot aims, shoots or parks (field-centric returns when you let go)";
+        }
+        if (fieldCentric) {
+            return "FIELD-CENTRIC, up = away from you (" + modeButton.label() + " = robot-centric)"
+                    + (headingKnown ? "" : "  heading NOT known yet: hold " + headingButton.label());
+        }
+        return "robot-centric (" + modeButton.label() + " = field-centric)";
+    }
+
+    /** -1 for a reversed stick, otherwise +1. */
+    private static double sign(boolean reversed) {
+        return reversed ? -1.0 : 1.0;
     }
 
     /** Manual shoot, intake and jam controls ({@link ManualMechanisms}); used only when not auto-shooting. */
@@ -641,14 +667,12 @@ public class BioBuzzRobot extends OpMode {
     private void report(AutoShootController.Outputs out, double now) {
         telemetry.addData("Alliance", alliance + "   Drive: " + driveNote);
         reportPosition(now);
-        telemetry.addData("Sticks", fieldCentric && autoActive()
-                ? "robot-centric while the robot aims, shoots or parks (field-centric returns when you let go)"
-                : fieldCentric
-                ? "FIELD-CENTRIC, up = away from you (" + Controls.DRIVE_MODE_BUTTON.label() + " = robot-centric)"
-                + (estimator.headingKnown() ? "" : "  heading NOT known yet: hold " + Controls.HEADING_RESET_BUTTON.label())
-                : "robot-centric (" + Controls.DRIVE_MODE_BUTTON.label() + " = field-centric)");
-        telemetry.addLine("Heading wrong? Face the robot's FRONT away from you and hold "
-                + Controls.HEADING_RESET_BUTTON.label() + " half a second.");
+        telemetry.addData("Sticks", sticksLine(drive == null, fieldCentric, autoActive(), estimator.headingKnown(),
+                Controls.DRIVE_MODE_BUTTON, Controls.HEADING_RESET_BUTTON, Controls.SLOW_MODE_BUTTON));
+        if (drive != null) {
+            telemetry.addLine("Heading wrong? Face the robot's FRONT away from you and hold "
+                    + Controls.HEADING_RESET_BUTTON.label() + " half a second.");
+        }
         telemetry.addData("Auto-aim", "the camera steers when it sees the UP cell; otherwise the robot drives to the "
                 + RobotCheckText.f1(arcPlanner.config().rangeMinIn) + " in arc by its field position (needs Position KNOWN)");
         if (unjamIndexerNow || unjamShooterNow) {

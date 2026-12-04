@@ -167,7 +167,9 @@ public final class RobotCheckJudge {
         }
         return "The " + name + " wheel did not turn forward. Open subsystems/MecanumDrive.java, find configureMotors() and change "
                 + RobotCheckText.wheelLegacySetting(wheel) + ".setDirection(...) to the other value (FORWARD becomes REVERSE, or REVERSE"
-                + " becomes FORWARD)." + other;
+                + " becomes FORWARD). BioBuzzRobot and the autos have their own copy: in pedro/Constants.java, drivetrainConfig, flip "
+                + RobotCheckText.wheelPedroSetting(wheel) + " too (it is the opposite value)."
+                + other;
     }
 
     /** The Pinpoint (or Pedro) could not be started at all: FAIL. */
@@ -332,7 +334,7 @@ public final class RobotCheckJudge {
         String missing = "Did it not move at all? Check its cable and that '" + d.configName + "' is in Configure Robot.";
         if (part == 0) {
             return missing + " Did it push POLLEN OUT instead of in? Open subsystems/Intake.java and add"
-                    + " intakeMotor.setDirection(DcMotor.Direction.REVERSE); at the end of init().";
+                    + " intakeMotor.setDirection(DcMotor.Direction.REVERSE); at the end of configure().";
         }
         boolean left = part == 1;
         String side = left ? "LEFT" : "RIGHT";
@@ -414,7 +416,8 @@ public final class RobotCheckJudge {
         if (peakTps < notTurning && -lowestTps < notTurning) {
             return fail("The flywheel did not turn (its fastest speed was " + f0(peakTps) + " ticks per second; " + goal + ").",
                     "Check the flywheel motor's cable and port, that it is named '" + RobotCheckDevice.FLYWHEEL.configName
-                            + "' in Configure Robot, and that nothing blocks the wheel.");
+                            + "' in Configure Robot, and that nothing blocks the wheel. If the wheel DID spin (fast), its encoder"
+                            + " is not reporting: push the flywheel's 4-pin encoder cable firmly into the matching encoder port on the hub.");
         }
         if (lowestTps <= -notTurning && -lowestTps > peakTps) {
             return fail("The flywheel turned the WRONG WAY (it reached " + f0(lowestTps) + " ticks per second; " + goal + ").",
@@ -468,8 +471,9 @@ public final class RobotCheckJudge {
         }
         if (status == VisionFrame.Status.WRONG_PIPELINE) {
             return fail("The Limelight is not running pipeline " + cfg.pipelineIndex + " (the AprilTag pipeline).",
-                    "Open the Limelight web page (http://limelight.local:5801) and make sure pipeline " + cfg.pipelineIndex
-                            + " is the AprilTag pipeline (HardwareNames.PIPELINE_INDEX).");
+                    "If the camera was still starting (about 20 seconds after switching on), press STOP and run the check again:"
+                            + " it picks the pipeline again during INIT. If not, open the Limelight web page (http://limelight.local:5801)"
+                            + " and make sure pipeline " + cfg.pipelineIndex + " is the AprilTag pipeline (HardwareNames.PIPELINE_INDEX).");
         }
         if (status == VisionFrame.Status.STALE || status == VisionFrame.Status.STALLED) {
             return fail("The camera pictures are too old or frozen (status " + status + ").", LIMELIGHT_RESTART_ADVICE);

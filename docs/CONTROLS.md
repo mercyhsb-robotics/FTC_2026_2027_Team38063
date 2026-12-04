@@ -77,8 +77,8 @@ TeleOp, group "AutoShoot". It drives with Pedro and the Pinpoint, and uses the c
 
 | Control | Gamepad | What it does | Setting |
 |---|---|---|---|
-| Left stick | 1 | Drive. Field-centric by default. While auto-aim or park assist is driving, the sticks are robot-centric. | `Driving.BIOBUZZROBOT_FORWARD_SIGN`, `BIOBUZZROBOT_STRAFE_SIGN`, `BIOBUZZROBOT_DRIVE_SCALE`, `BIOBUZZROBOT_STICK_DEADBAND` |
-| Right stick, left / right | 1 | Turn (right = clockwise). | `Driving.BIOBUZZROBOT_TURN_SIGN`, `BIOBUZZROBOT_TURN_SCALE` |
+| Left stick | 1 | Drive. Field-centric by default. While auto-aim or park assist is driving, the sticks are robot-centric. | `Driving.BIOBUZZROBOT_FORWARD_REVERSED`, `BIOBUZZROBOT_STRAFE_REVERSED`, `BIOBUZZROBOT_DRIVE_SCALE`, `BIOBUZZROBOT_STICK_DEADBAND` |
+| Right stick, left / right | 1 | Turn (right = clockwise). | `Driving.BIOBUZZROBOT_TURN_REVERSED`, `BIOBUZZROBOT_TURN_SCALE` |
 | **D-pad up** (hold) | 1 | **Auto-score:** the robot drives to the closest spot in front of the UP cell, aims and shoots every POLLEN. Let go to stop. | `Controls.SHOOT_BUTTON` |
 | D-pad down (press) | 1 | "The other cell is up": flips which HIVE cell the robot thinks is UP. | `Controls.TOGGLE_HIVE_BUTTON` |
 | **Menu** (hold) | 1 | **Park assist:** the robot drives into its own LOADING ZONE and holds there. Let go to stop. | `Controls.PARK_BUTTON` |

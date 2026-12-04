@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.lang.reflect.Field;
 import java.util.List;
 
 import org.firstinspires.ftc.teamcode.logic.shooting.ManualRules;
@@ -28,7 +29,8 @@ public class CrossFieldSettingsTest {
     private static final Button REVERSE_INTAKE = Controls.REVERSE_INTAKE_BUTTON;
     private static final double PARK_OVERLAP = AutoAimSettings.Park.MIN_OVERLAP_IN;
     private static final double START_Y = AutoAimSettings.Positioning.DEFAULT_START_Y_IN;
-    private static final double FORWARD_SIGN = BioBuzzConstants.Driving.BIOBUZZROBOT_FORWARD_SIGN;
+    private static final int CYCLES_PER_POLLEN = BioBuzzConstants.Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN;
+    private static final double WHEEL_START = BioBuzzConstants.Auto.FLOWER_WHEEL_START_OFFSET_IN;
 
     @After
     public void restore() {
@@ -44,7 +46,8 @@ public class CrossFieldSettingsTest {
         Controls.REVERSE_INTAKE_BUTTON = REVERSE_INTAKE;
         AutoAimSettings.Park.MIN_OVERLAP_IN = PARK_OVERLAP;
         AutoAimSettings.Positioning.DEFAULT_START_Y_IN = START_Y;
-        BioBuzzConstants.Driving.BIOBUZZROBOT_FORWARD_SIGN = FORWARD_SIGN;
+        BioBuzzConstants.Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN = CYCLES_PER_POLLEN;
+        BioBuzzConstants.Auto.FLOWER_WHEEL_START_OFFSET_IN = WHEEL_START;
     }
 
     private static boolean mentions(List<String> lines, String word) {
@@ -133,9 +136,46 @@ public class CrossFieldSettingsTest {
         restore();
         AutoAimSettings.Positioning.DEFAULT_START_Y_IN = 0.0;  // center of rotation on the wall: the robot is through it
         onlyWarnsForAutos("DEFAULT_START_*");
+    }
+
+    /** The BioBuzzRobot case for an auto-only pair: run() (autos) stops on it; runBioBuzz() starts with a warning. */
+    private static void onlyWarnsInBioBuzzRobot(String word) {
+        assertTrue("the autos should stop on " + word, mentions(ConstantsCheck.run().errors, word));
+        ConstantsCheck.Report bio = ConstantsCheck.runBioBuzz();
+        assertTrue("BioBuzzRobot would not start: " + bio.errors, bio.ok());
+        assertTrue("no BioBuzzRobot warning about " + word + ": " + bio.warnings, mentions(bio.warnings, word));
+    }
+
+    /**
+     * Situation: FLOWER wiggle pairs Kinetic accepts one at a time (2 cycles per POLLEN with 6 cycles at most; start 1.5 in
+     * closer than press 1.8 in). Expected: the autos stop; BioBuzzRobot never wiggles, so it starts with a warning.
+     */
+    @Test
+    public void anAutoOnlyPairOnlyWarnsInBioBuzzRobot() {
+        BioBuzzConstants.Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN = 2;   // 6 cycles < 4 POLLEN x 2
+        onlyWarnsInBioBuzzRobot("Auto.FLOWER_WIGGLE_MAX_CYCLES (");
         restore();
-        BioBuzzConstants.Driving.BIOBUZZROBOT_FORWARD_SIGN = 0.5;  // Kinetic allows -1..1; only +1 or -1 work
-        onlyWarnsForAutos("BIOBUZZROBOT_*_SIGN");
+        BioBuzzConstants.Auto.FLOWER_WHEEL_START_OFFSET_IN = 1.5;    // not more than FLOWER_WHEEL_PRESS_OFFSET_IN
+        onlyWarnsInBioBuzzRobot("must be more than FLOWER_WHEEL_PRESS_OFFSET_IN");
+    }
+
+    /** Situation: each BioBuzzRobot stick flip set true or false on Kinetic. Expected: a plain switch, so BioBuzzRobot always starts. */
+    @Test
+    public void everyStickFlipKineticCanSaveStartsBioBuzzRobot() throws Exception {
+        for (String name : new String[]{"BIOBUZZROBOT_FORWARD_REVERSED", "BIOBUZZROBOT_STRAFE_REVERSED", "BIOBUZZROBOT_TURN_REVERSED"}) {
+            Field f = BioBuzzConstants.Driving.class.getField(name);
+            assertEquals(name + " must be true / false", boolean.class, f.getType());
+            boolean shipped = f.getBoolean(null);
+            try {
+                for (boolean value : new boolean[]{false, true}) {
+                    f.setBoolean(null, value);
+                    ConstantsCheck.Report bio = ConstantsCheck.runBioBuzz();
+                    assertTrue(name + " = " + value + " stops BioBuzzRobot: " + bio.errors, bio.ok());
+                }
+            } finally {
+                f.setBoolean(null, shipped);
+            }
+        }
     }
 
     /** Situation: the shipped settings. Expected: no Manual TeleOp warning, and the normal speed is MANUAL_TARGET_TPS itself. */

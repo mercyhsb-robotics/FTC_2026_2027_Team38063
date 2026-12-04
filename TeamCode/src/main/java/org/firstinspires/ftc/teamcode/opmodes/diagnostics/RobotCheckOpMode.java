@@ -27,6 +27,7 @@ import org.firstinspires.ftc.teamcode.logic.robotcheck.RobotCheckConfig;
 import org.firstinspires.ftc.teamcode.logic.robotcheck.RobotCheckDevice;
 import org.firstinspires.ftc.teamcode.logic.vision.CameraModel;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Launcher;
 import org.firstinspires.ftc.teamcode.subsystems.MecanumDrive;
 
@@ -195,8 +196,8 @@ public class RobotCheckOpMode extends OpMode {
             intakeMotor = null;
         }
         if (intakeMotor != null) {
-            // Same mode as the Intake class.
-            intakeMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+            // Set up by the real Intake class, so a direction set in Intake.java is the one this check tests.
+            new Intake().configure(intakeMotor);
         }
         leftServo = tryServo(RobotCheckDevice.LEFT_INTAKE_SERVO);
         rightServo = tryServo(RobotCheckDevice.RIGHT_INTAKE_SERVO);
@@ -226,6 +227,10 @@ public class RobotCheckOpMode extends OpMode {
     /** INIT loop: tells the team what to do first. */
     @Override
     public void init_loop() {
+        if (vision != null) {
+            // Ask again for the AprilTag pipeline: the first ask fails while the Limelight is still starting (about 20 s).
+            vision.maintainPipeline();
+        }
         telemetry.addLine("00 ROBOT CHECK: a guided check of every robot part.");
         telemetry.addLine("1. Connect gamepad 1: press Menu (Start) and A on it. Gamepad 1 is now: " + gamepad1.type + ".");
         telemetry.addLine("2. Put the robot on blocks so all its wheels hang in the air.");
@@ -257,7 +262,8 @@ public class RobotCheckOpMode extends OpMode {
                 for (String problem : configProblems) {
                     telemetry.addLine("SETTINGS PROBLEM: " + problem);
                 }
-                telemetry.addLine("Fix it in DiagnosticsSettings.RobotCheck, then run the check again.");
+                telemetry.addLine("Fix it in DiagnosticsSettings.RobotCheck, or Revert it on Kinetic if it was saved there,"
+                        + " then run the check again.");
             } else if (faultText != null) {
                 showFault();
             } else {

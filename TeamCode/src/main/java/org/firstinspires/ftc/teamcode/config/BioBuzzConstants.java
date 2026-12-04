@@ -298,13 +298,10 @@ public final class BioBuzzConstants {
         public static double SLOW_MODE_SCALE = 0.35;
         /** TUNE: BioBuzzRobot only: stick values below this count as zero (0-1). */
         public static double BIOBUZZROBOT_STICK_DEADBAND = 0.05;
-        /** VERIFY: BioBuzzRobot only: +1 or -1 for forward, strafe and turn; flip one if its stick moves the robot the wrong way. */
-        @KineticTunable(min = -1, max = 1)
-        public static double BIOBUZZROBOT_FORWARD_SIGN = 1.0;
-        @KineticTunable(min = -1, max = 1)
-        public static double BIOBUZZROBOT_STRAFE_SIGN = 1.0;
-        @KineticTunable(min = -1, max = 1)
-        public static double BIOBUZZROBOT_TURN_SIGN = 1.0;
+        /** VERIFY: BioBuzzRobot only: true = this stick moves the robot the wrong way (forward, strafe or turn). */
+        public static boolean BIOBUZZROBOT_FORWARD_REVERSED = false;
+        public static boolean BIOBUZZROBOT_STRAFE_REVERSED = false;
+        public static boolean BIOBUZZROBOT_TURN_REVERSED = false;
         /** TUNE: BioBuzzRobot only: stick multipliers for drive and turn (0-1). */
         @KineticTunable(min = 0, max = 1)
         public static double BIOBUZZROBOT_DRIVE_SCALE = 1.0;
