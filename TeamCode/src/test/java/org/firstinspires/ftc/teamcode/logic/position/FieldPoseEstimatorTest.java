@@ -78,9 +78,18 @@ public class FieldPoseEstimatorTest {
         /** A loose cable: the odometry stops changing. */
         boolean odomStuck;
 
-        // Hub IMU (exact; its zero is anywhere).
+        // Hub IMU (exact unless set below; its zero is anywhere).
         boolean imuOn;
         double imuZeroRad = 1.0;
+        /** 0.015 = the IMU reads turns 1.5 % long. */
+        double imuScaleError;
+        /** -1 = the IMU turns the wrong way (a wrong hub mount setting). */
+        double imuSign = 1.0;
+        /** The IMU is read this long (s) behind the Pinpoint. */
+        double imuLagSec;
+        /** The true turn since the start (rad, not wrapped), one per loop. */
+        final List<Double> turnLog = new ArrayList<Double>();
+        final double startHeading;
 
         // Camera.
         boolean cameraOn = true;
@@ -103,6 +112,17 @@ public class FieldPoseEstimatorTest {
             truth = start;
             odom = odomStart;
             truthLog.add(start);
+            turnLog.add(0.0);
+            startHeading = start.heading;
+        }
+
+        /** The true turn (rad) at time {@code sec}, between loops by straight lines. */
+        double turnAt(double sec) {
+            double i = Math.max(0.0, sec / DT);
+            int i0 = Math.min((int) Math.floor(i), turnLog.size() - 1);
+            int i1 = Math.min(i0 + 1, turnLog.size() - 1);
+            double f = i - i0;
+            return turnLog.get(i0) + (turnLog.get(i1) - turnLog.get(i0)) * Math.min(1.0, f);
         }
 
         double t() {
@@ -117,6 +137,7 @@ public class FieldPoseEstimatorTest {
             truthLog.add(next);
             // The move in the robot's own frame (forward, left), measured at the middle heading.
             double dh = Angles.error(before.heading, next.heading);
+            turnLog.add(turnLog.get(turnLog.size() - 1) + dh);
             double mid = before.heading + dh / 2.0;
             double dx = next.x - before.x;
             double dy = next.y - before.y;
@@ -130,7 +151,8 @@ public class FieldPoseEstimatorTest {
                 odom = new Pose2(odom.x + k * (df * Math.cos(om) - dl * Math.sin(om)),
                         odom.y + k * (df * Math.sin(om) + dl * Math.cos(om)), oh);
             }
-            double imu = imuOn ? truth.heading + imuZeroRad : Double.NaN;
+            double imuRead = startHeading + imuSign * (1.0 + imuScaleError) * turnAt(t() - imuLagSec);
+            double imu = imuOn ? imuRead + imuZeroRad : Double.NaN;
             est.update(t(), odom, Math.hypot(dx, dy) / DT, dh / DT, imu, makeFrame());
         }
 
@@ -618,6 +640,75 @@ public class FieldPoseEstimatorTest {
     }
 
     /**
+     * Situation: AUTO, both gyros healthy: the IMU reads turns 1.5 % long and 15 ms late. The robot spins 360 deg in 2 s, then stands.
+     * Expected: no disagreement (the limit grows with the turn, and fast spins are not compared): the Pinpoint stays in use, exact.
+     */
+    @Test
+    public void healthyGyrosWithScaleErrorAndLagDoNotDisagree() {
+        Sim sim = new Sim(P0, ODOM0, 21);
+        sim.cameraOn = false;
+        sim.imuOn = true;
+        sim.imuScaleError = 0.015;
+        sim.imuLagSec = 0.015;
+        sim.est.seedStart(P0, sim.odom);
+        sim.drive(0.0, 0.0, 180.0, 2.0);
+        sim.hold(2.0);
+        sim.drive(0.0, 0.0, -180.0, 2.0);
+        sim.hold(2.0);
+        assertFalse("gap " + sim.est.gyroDisagreeDeg(), sim.est.gyrosDisagree());
+        assertEquals("Pinpoint", sim.est.usingGyro());
+        assertTrue("error " + sim.headErrDeg(), sim.headErrDeg() < 0.01);
+    }
+
+    /**
+     * Situation: AUTO; the hub IMU turns the wrong way (HUB_USB_FACING set wrong). The robot turns 30 deg one way, then 60 deg back.
+     * Expected: the gyros disagree, but the IMU is never followed: the Pinpoint heading stays exact and the screen names the mount.
+     */
+    @Test
+    public void anImuTurningTheWrongWayIsNeverFollowed() {
+        Sim sim = new Sim(P0, ODOM0, 22);
+        sim.cameraOn = false;
+        sim.imuOn = true;
+        sim.imuSign = -1.0;
+        sim.est.seedStart(P0, sim.odom);
+        sim.drive(0.0, 0.0, 30.0, 1.0);
+        assertTrue(sim.est.gyrosDisagree());
+        assertEquals("Pinpoint", sim.est.usingGyro());
+        assertTrue("error " + sim.headErrDeg(), sim.headErrDeg() < 0.01);
+        sim.drive(0.0, 0.0, -60.0, 1.0);
+        sim.hold(1.0);
+        assertEquals("Pinpoint", sim.est.usingGyro());
+        assertTrue("error " + sim.headErrDeg(), sim.headErrDeg() < 0.01);
+        assertTrue(sim.est.status(), sim.est.status().contains("HUB_USB_FACING"));
+    }
+
+    /**
+     * Situation: AUTO, locked on 2+ tags; then the camera sees only ONE tag while the Pinpoint drifts 10 deg/s, so the gyros disagree.
+     * Expected: after the switch the heading is unchecked, so the 1-tag images wait for a camera heading (screen says so). When 2+
+     * tags are back, the heading comes back within 1 deg and the position within 1 in.
+     */
+    @Test
+    public void afterTheGyrosDisagreeOneTagWaitsForACameraHeading() {
+        Sim sim = new Sim(P0, ODOM0, 23);
+        sim.imuOn = true;
+        sim.holdUntilImages(cfg.firstLockFrames);
+        assertTrue(sim.est.poseKnown());
+        sim.hold(1.0);
+        sim.onlyTagId = field.cell(Alliance.RED, Side.AUDIENCE).baseTagId + 1;
+        sim.pinpointDriftDegS = 10.0;
+        sim.hold(1.5);
+        sim.pinpointDriftDegS = 0.0;
+        assertTrue(sim.est.gyrosDisagree());
+        sim.holdUntilImages(sim.images + 10);
+        assertTrue(sim.est.status(), sim.est.status().contains("one tag needs a camera-checked heading"));
+
+        sim.onlyTagId = -1;
+        sim.hold(3.0);
+        assertTrue("heading " + sim.headErrDeg(), sim.headErrDeg() < 1.0);
+        assertTrue("error " + sim.posErr(), sim.posErr() < 1.0);
+    }
+
+    /**
      * Situation: PINPOINT (IMU only watched), and AUTO with no IMU (NaN).
      * Expected: PINPOINT says the gyros disagree but keeps the Pinpoint: heading about 20 deg off and the drive ends over 3 in off.
      * Without an IMU nothing is compared: no disagreement, "Pinpoint", same errors.
@@ -872,6 +963,7 @@ public class FieldPoseEstimatorTest {
     public void theConfigComesFromTheConstants() {
         assertSame(AutoAimSettings.Positioning.HEADING_SOURCE, cfg.headingSource);
         assertEquals(AutoAimSettings.Positioning.IMU_DISAGREE_DEG, cfg.imuDisagreeDeg, 0.0);
+        assertEquals(AutoAimSettings.Positioning.IMU_DISAGREE_PCT, cfg.imuDisagreePct, 0.0);
         assertEquals(AutoAimSettings.Positioning.IMU_WINDOW_SEC, cfg.imuWindowSec, 0.0);
         assertEquals(AutoAimSettings.Positioning.HISTORY_SEC, cfg.historySec, 0.0);
         assertEquals(AutoAimSettings.Positioning.CAMERA_MAX_OMEGA_DEG_S, cfg.cameraMaxOmegaDegS, 0.0);

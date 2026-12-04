@@ -33,6 +33,8 @@ public final class FieldPoseEstimator {
         public HeadingSource headingSource;
         /** The gyros disagree if their turns differ by more than this (deg) ... */
         public double imuDisagreeDeg;
+        /** ... plus this percent of the Pinpoint's turn (a gyro's scale error grows with the turn) ... */
+        public double imuDisagreePct;
         /** ... within this window (s). */
         public double imuWindowSec;
         /** Seconds of odometry kept to match a camera image to where the robot was. Older images are not used. */
@@ -65,6 +67,7 @@ public final class FieldPoseEstimator {
             Config c = new Config();
             c.headingSource = AutoAimSettings.Positioning.HEADING_SOURCE;
             c.imuDisagreeDeg = AutoAimSettings.Positioning.IMU_DISAGREE_DEG;
+            c.imuDisagreePct = AutoAimSettings.Positioning.IMU_DISAGREE_PCT;
             c.imuWindowSec = AutoAimSettings.Positioning.IMU_WINDOW_SEC;
             c.historySec = AutoAimSettings.Positioning.HISTORY_SEC;
             c.cameraMaxOmegaDegS = AutoAimSettings.Positioning.CAMERA_MAX_OMEGA_DEG_S;
@@ -123,6 +126,8 @@ public final class FieldPoseEstimator {
     private final List<double[]> gyroWindow = new ArrayList<double[]>();
     private boolean imuValid;
     private boolean gyrosTripped;
+    // True once the hub IMU turned the other way from the Pinpoint (wrong mount setting?): AUTO never follows it then.
+    private boolean imuWrongWay;
     private double gyroDiffRad = Double.NaN;
 
     // For the screen.
@@ -193,7 +198,7 @@ public final class FieldPoseEstimator {
         lastOdom = odom;
         lastNowSec = nowSec;
         history.add(nowSec, odom);
-        updateGyros(nowSec, odom, imuYawRad);
+        updateGyros(nowSec, odom, imuYawRad, omegaRadS);
         useCamera(nowSec, speedInS, omegaRadS, frame);
     }
 
@@ -299,7 +304,7 @@ public final class FieldPoseEstimator {
         }
         sb.append(" | gyro ").append(usingGyro());
         if (gyrosTripped) {
-            sb.append(" (gyros disagreed)");
+            sb.append(imuWrongWay ? " (gyros disagreed: hub IMU turns the wrong way, check HUB_USB_FACING)" : " (gyros disagreed)");
         }
         if (!note.isEmpty()) {
             sb.append(" | ").append(note);
@@ -312,7 +317,7 @@ public final class FieldPoseEstimator {
     // =========================================================================================
 
     /** Compares the Pinpoint and hub IMU turns; follows the IMU when the settings say so (see HeadingSource). */
-    private void updateGyros(double nowSec, Pose2 odom, double imuYaw) {
+    private void updateGyros(double nowSec, Pose2 odom, double imuYaw, double omegaRadS) {
         if (!isFinite(imuYaw)) {
             // No IMU: the Pinpoint alone. Start the comparison over when it comes back.
             imuValid = false;
@@ -342,24 +347,42 @@ public final class FieldPoseEstimator {
             gyroWindow.remove(0);
         }
         double[] oldest = gyroWindow.get(0);
-        gyroDiffRad = (imuTurn - oldest[1]) - (odomTurn - oldest[2]);
+        double imuWin = imuTurn - oldest[1];
+        double odomWin = odomTurn - oldest[2];
+        gyroDiffRad = imuWin - odomWin;
 
         boolean wasFollowing = followsImu();
-        if (Math.abs(gyroDiffRad) > Math.toRadians(cfg.imuDisagreeDeg)) {
+        // Compared only while turning slowly: in a fast spin the two gyros are read at slightly different times.
+        // The limit grows with the turn, as a gyro's scale error does.
+        double limit = Math.toRadians(cfg.imuDisagreeDeg) + cfg.imuDisagreePct / 100.0 * Math.abs(odomWin);
+        boolean slow = Math.abs(omegaRadS) <= Math.toRadians(cfg.cameraMaxOmegaDegS);
+        if (slow && Math.abs(gyroDiffRad) > limit) {
+            if (!gyrosTripped) {
+                // Nothing tells which gyro is right: 1-tag fixes wait until the camera checks the heading (2+ tags).
+                headingFromCamera = false;
+            }
             gyrosTripped = true;
+            // Both turned a real amount (each over a quarter of the gap), opposite ways: the IMU is wrong, keep the Pinpoint.
+            if (imuWin * odomWin < 0.0 && 4 * Math.min(Math.abs(imuWin), Math.abs(odomWin)) > Math.abs(gyroDiffRad)) {
+                imuWrongWay = true;
+            }
         }
-        if (wasFollowing) {
+        if (wasFollowing && followsImu()) {
             // Turn T by what the IMU turned minus what the Pinpoint turned this loop.
             turnBy(dImu - dOdom);
-        } else if (followsImu()) {
+        } else if (!wasFollowing && followsImu()) {
             // AUTO just switched to the IMU: also take back what the Pinpoint got wrong within the window.
             turnBy(gyroDiffRad);
         }
     }
 
-    /** True when the heading follows the hub IMU: HUB_IMU, or AUTO after the gyros disagreed; never without an IMU. */
+    /**
+     * True when the heading follows the hub IMU: HUB_IMU, or AUTO after the gyros disagreed (unless the IMU turned the wrong way);
+     * never without an IMU.
+     */
     private boolean followsImu() {
-        return imuValid && (cfg.headingSource == HeadingSource.HUB_IMU || (cfg.headingSource == HeadingSource.AUTO && gyrosTripped));
+        return imuValid && (cfg.headingSource == HeadingSource.HUB_IMU
+                || (cfg.headingSource == HeadingSource.AUTO && gyrosTripped && !imuWrongWay));
     }
 
     // =========================================================================================

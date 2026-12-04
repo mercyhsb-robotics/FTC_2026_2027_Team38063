@@ -177,7 +177,7 @@ public final class AutoAimSettings {
         private Positioning() {
         }
 
-        /** Gyro for the odometry heading: AUTO = Pinpoint, switching to the hub IMU if they disagree. */
+        /** Gyro for the odometry heading: AUTO = Pinpoint, switching to the hub IMU if they disagree (not if it turns the other way). */
         public enum HeadingSource { AUTO, PINPOINT, HUB_IMU }
 
         /** TUNE: which gyro the heading follows between camera fixes. */
@@ -185,6 +185,8 @@ public final class AutoAimSettings {
         /** TUNE: AUTO switches to the hub IMU if the gyros disagree by this (deg) within IMU_WINDOW_SEC (s). */
         public static double IMU_DISAGREE_DEG = 5.0;
         public static double IMU_WINDOW_SEC = 2.0;
+        /** TUNE: plus this percent of the turn in the window (gyro scale errors grow with the turn; 1.5 % of 360 deg = 5.4 deg). */
+        public static double IMU_DISAGREE_PCT = 3.0;
         /** TUNE: an auto's saved start pose is offered to the TeleOp only this soon after (s). */
         public static double START_CARRYOVER_MAX_AGE_SEC = 30.0;
         /** TUNE: odometry history kept to match a camera image to where the robot was (s). */

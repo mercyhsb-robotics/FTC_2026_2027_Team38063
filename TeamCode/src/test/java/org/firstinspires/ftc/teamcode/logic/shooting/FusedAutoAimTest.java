@@ -275,6 +275,54 @@ public class FusedAutoAimTest {
         assertEquals(arcRange(s.table), trueRange(s), RANGE_TOL_IN);
     }
 
+    /**
+     * Situation: no field pose (the odometry frame is 30 in and 20 in off the field); the camera sees the UP cell and steers. The field
+     * pose is found mid-ALIGN (after the camera steered; on a loop with a new image and on one without) and mid-FEED (feeder on).
+     * Expected: the camera alignment carries on: no new PLAN, no second ARRIVED cue, the servo command does not drop back toward 0,
+     * the feeder stays on, and FEED holds where the robot is in the new frame. Then DONE with 4 balls.
+     */
+    @Test
+    public void whenTheFieldPoseArrivesWhileTheCameraAlignsItCarriesOn() {
+        AutoShootController.State[] cases = {ALIGN, ALIGN, AutoShootController.State.FEED};
+        for (int k = 0; k < cases.length; k++) {
+            AutoShootController.State at = cases[k];
+            ShootWorld s = fused(Alliance.RED, offTheAnchor(), false);
+            s.odomShiftX = 30.0;
+            s.odomShiftY = -20.0;
+            s.held = true;
+            while (s.t < 20.0) {
+                s.step();
+                boolean steering = s.last.driveMode == AutoShootController.DriveMode.ROBOT
+                        && Math.abs(s.last.cmdForward) + Math.abs(s.last.cmdTurn) > 0.1;
+                // ALIGN: the flip loop has no new image in run 0 (the camera gap carries the aim), a new one in run 1.
+                boolean newImage = s.lastFrameAt == s.t;
+                if (at == ALIGN ? s.controller.state() == ALIGN && steering && newImage == (k == 0) : s.last.feederOn) {
+                    break;
+                }
+            }
+            assertEquals(at, s.controller.state());
+            AutoShootController.Outputs before = s.last;
+            s.poseTrusted = true;
+            s.step();
+            AutoShootController.Outputs after = s.last;
+            assertEquals(at + ": " + after.message, at, s.controller.state());
+            assertEquals(at + ": no new cue", AutoShootController.Cue.NONE, after.cue);
+            if (at == ALIGN) {
+                assertEquals(AutoShootController.DriveMode.ROBOT, after.driveMode);
+                assertEquals("forward kept", before.cmdForward, after.cmdForward, 0.1);
+                assertEquals("turn kept", before.cmdTurn, after.cmdTurn, 0.1);
+            } else {
+                assertTrue("the feeder stays on", after.feederOn);
+                assertEquals(AutoShootController.DriveMode.HOLD, after.driveMode);
+                assertTrue("holds where it is", after.holdPose.distanceTo(s.pose()) < 1.0);
+            }
+            s.run(25, DONE, FAULT);
+            assertEquals(at + ": " + s.last.message, DONE, s.controller.state());
+            assertEquals(4, s.shotsIntoUpCell);
+            assertEquals(0, s.badShots);
+        }
+    }
+
     /** Runs {@code seconds} one tick at a time; every tick's drive mode must be {@code mode}. */
     private static void runInMode(ShootWorld s, double seconds, AutoShootController.DriveMode mode) {
         double end = s.t + seconds;

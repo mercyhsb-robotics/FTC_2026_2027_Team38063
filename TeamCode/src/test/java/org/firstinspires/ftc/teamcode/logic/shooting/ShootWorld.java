@@ -94,6 +94,10 @@ public class ShootWorld {
     public double visionNoiseIn = 0.0;
     /** Whether the odometry has a trustworthy start pose. */
     public boolean poseTrusted = true;
+    /** While the pose is NOT trusted the controller sees it shifted by this (in), as in the odometry's own frame. */
+    public double odomShiftX, odomShiftY;
+    /** True when this tick's pose went out shifted (a HOLD target is then shifted back). */
+    private boolean shifted;
     /** Random numbers for noise and dropouts. The fixed seed makes every run identical. */
     public final Random rng = new Random(11);
 
@@ -214,7 +218,8 @@ public class ShootWorld {
         AutoShootController.Inputs in = new AutoShootController.Inputs();
         in.nowSec = t;
         in.shootHeld = held;
-        in.pose = pose();
+        shifted = !poseTrusted;
+        in.pose = shifted ? new Pose2(x + odomShiftX, y + odomShiftY, heading) : pose();
         in.speedInS = Math.hypot(vx, vy);
         in.omegaRadS = omega;
         in.poseTrusted = poseTrusted;
@@ -249,8 +254,8 @@ public class ShootWorld {
             }
             tw = Math.max(-MAX_OMEGA, Math.min(MAX_OMEGA, 5.0 * Angles.error(heading, out.holdPose.heading)));
         } else if (out.driveMode == AutoShootController.DriveMode.HOLD && out.holdPose != null) {
-            double dx = out.holdPose.x - x;
-            double dy = out.holdPose.y - y;
+            double dx = out.holdPose.x - (shifted ? odomShiftX : 0.0) - x;
+            double dy = out.holdPose.y - (shifted ? odomShiftY : 0.0) - y;
             double dist = Math.hypot(dx, dy);
             double speed = Math.min(20.0, 5.0 * dist);
             if (dist > 1e-6) {

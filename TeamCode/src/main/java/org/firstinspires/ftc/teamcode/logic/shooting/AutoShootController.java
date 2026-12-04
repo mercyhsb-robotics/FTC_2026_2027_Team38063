@@ -428,6 +428,7 @@ public final class AutoShootController {
         // Time since the last loop, clamped so one long hiccup cannot make the feeder timer jump (0 on the first call).
         dt = Double.isNaN(lastNow) ? 0.0 : clamp(in.nowSec - lastNow, 0.0, cfg.maxLoopDtSec);
         lastNow = in.nowSec;
+        Pose2 prevPose = lastPose;
         lastPose = in.pose;
         if (cfg.fused) {
             rememberCellSighting(in);
@@ -480,11 +481,17 @@ public final class AutoShootController {
                 overrideSince = Double.NaN;
             }
             trackCluster(in);
-            // Fused mode: the field pose was just found (or lost), so the pose is in another frame now: plan again from here.
+            // Fused mode: the field pose was just found (or lost), so the pose is in another frame now.
             if (cfg.fused && state != State.PLAN && in.poseTrusted != plannedTrusted) {
-                out.feederOn = false;
-                ready.reset();
-                enter(State.PLAN, in.nowSec);
+                if (in.poseTrusted && cameraOwnsAlign()) {
+                    // The camera steers, or FEED holds where it aligned us: carry on, only move the held spots to the new frame.
+                    reanchorToFieldFrame(in, prevPose);
+                } else {
+                    // Otherwise plan again from here.
+                    out.feederOn = false;
+                    ready.reset();
+                    enter(State.PLAN, in.nowSec);
+                }
             }
         }
 
@@ -513,6 +520,40 @@ public final class AutoShootController {
                 break;
         }
         return finish(out, in);
+    }
+
+    /** True while the camera owns the alignment: it has steered in this ALIGN, or FEED holds the pose it aligned us at. */
+    private boolean cameraOwnsAlign() {
+        return (state == State.ALIGN && !Double.isNaN(lastServoSec)) || (state == State.FEED && feedHold != null);
+    }
+
+    /**
+     * Fused mode, the field pose was just found while the camera owns the alignment: keep the servo, timers and feeder as they are.
+     * The held spots become this loop's pose (the robot is where the camera put it). The carried aim point keeps its place next to
+     * the robot: from last loop's pose (odometry frame) to this loop's (field frame); off by one loop's move until the next image.
+     */
+    private void reanchorToFieldFrame(Inputs in, Pose2 prevPose) {
+        plannedTrusted = in.poseTrusted;
+        if (feedHold != null) {
+            feedHold = in.pose;
+        }
+        if (alignHold != null) {
+            alignHold = in.pose;
+        }
+        if (prevPose == null) {
+            latchValid = false;
+            return;
+        }
+        // The aim point in the robot frame (forward, left) of last loop's pose ...
+        double dx = latchX - prevPose.x;
+        double dy = latchY - prevPose.y;
+        double ph = prevPose.heading;
+        double af = dx * Math.cos(ph) + dy * Math.sin(ph);
+        double al = -dx * Math.sin(ph) + dy * Math.cos(ph);
+        // ... put back around this loop's pose.
+        double h = in.pose.heading;
+        latchX = in.pose.x + af * Math.cos(h) - al * Math.sin(h);
+        latchY = in.pose.y + af * Math.sin(h) + al * Math.cos(h);
     }
 
     /** A fresh press was accepted: forget the previous press and plan. */
