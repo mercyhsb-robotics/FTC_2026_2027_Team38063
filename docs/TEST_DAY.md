@@ -60,7 +60,7 @@ Kinetic checks: 2.11. Before an event: section 6. How our robot uses Kinetic: [`
 ### 2.2 Manual TeleOp: drive and field-centric heading (robot on the floor, 6 ft / 180 cm clear)
 
 - [ ] **2.2.1** TeleOp, group "0 Competition", **"Manual TeleOp"**. INIT. Read the screen.
-  You should see: "Manual TeleOp ready. Press PLAY." and `HEADING NOT ZEROED: face the robot away from you and hold View (Back) for 0.5 s`. If it says **IMU FAILED**: field-centric is off, tell a mentor.
+  You should see: "Manual TeleOp ready. Press PLAY." and `HEADING NOT ZEROED: face the robot away from you and hold View (Back) for 0.5 s`, and no `Manual TeleOp WARNINGS` line. If it says **IMU FAILED**: field-centric is off, tell a mentor. A `Manual TeleOp WARNINGS` line names a setting: fix it (or Revert it on Kinetic).
 - [ ] **2.2.2** Robot facing **away from you**. Hold **View** for 0.5 s.
   You should see: two blips on the gamepad and the `HEADING NOT ZEROED` line gone. If not: hold longer, robot still facing away.
 - [ ] **2.2.3** PLAY. Hand-turn the robot **90 degrees left** (counter-clockwise), keeping it level.
@@ -78,7 +78,7 @@ Kinetic checks: 2.11. Before an event: section 6. How our robot uses Kinetic: [`
 - [ ] **2.3.1** Hold **RB** (intake is on the right bumper).
   You should see: "Now: INTAKE"; the roller and both corner servos pull inward. If not: Robot Check check 5.
 - [ ] **2.3.2** Hold **RT** for 3 s, then let go.
-  You should see: "SHOOTING: wheel spinning up", then "SHOOTING (feeding)" above about 950 ticks/s; at let-go the flywheel **brakes to a stop at once**. If not: problem-table row "flywheel never gets to speed".
+  You should see: "SHOOTING: wheel spinning up", then "SHOOTING (feeding)" above about 950 ticks/s; at let-go the flywheel **brakes to a stop at once**. If not: problem-table row "flywheel never gets to speed". Speed reached but no "(feeding)": read the INIT warning about `Shooter.MANUAL_MIN_TPS` ([`CONTROLS.md`](CONTROLS.md) RT row).
 - [ ] **2.3.3** Hold **Y**, then **B**, then **A**, then **X** (one at a time).
   You should see: indexer backward, shooter wheel backward (brakes at let-go), roller pushes out, corner servos push out. If not: tell a mentor which one.
 - [ ] **2.3.4** Press **D-pad up**, then **D-pad left**.
@@ -425,7 +425,7 @@ During matches only the Driver Station may be on the robot's Wi-Fi (rules R704 a
 - [ ] **6.4** PLAY.
   You should see: `Competition mode flag written: Kinetic is off.` It stays on after a restart. STOP.
 - [ ] **6.5** INIT **"Manual TeleOp"**.
-  You should see: no `Kinetic laptop link ON` line. If not: 6.3 and 6.4 again.
+  You should see: no `Kinetic laptop link ON` line and no `Manual TeleOp WARNINGS` line. If not: 6.3 and 6.4 again (a warning: fix the setting it names, then 6.1).
 - [ ] **6.6** On every team laptop: Kinetic **Settings**, **Network**, **Competition mode** on.
 - [ ] **6.7** Laptops off the robot's Wi-Fi during matches. Gamepads on USB cables (no Bluetooth).
 

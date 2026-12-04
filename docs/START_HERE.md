@@ -79,7 +79,8 @@ During matches no laptop may be on the robot's Wi-Fi (rule R704). Details: [`KIN
 1. Put in a fresh battery.
 2. Check that the Driver Station shows the configuration name.
 3. Choose TeleOp, group "0 Competition", "Manual TeleOp". Press INIT. The screen must show no error,
-   and no `Kinetic laptop link ON` line (if it shows, run "Kinetic Competition Mode" first).
+   no `Manual TeleOp WARNINGS` line, and no `Kinetic laptop link ON` line (if it shows, run "Kinetic Competition Mode" first).
+   A `Manual TeleOp WARNINGS` line names a setting: fix it (or Revert the saved value on Kinetic) before the match.
    A long "Placeholders still to measure" list is normal: those numbers are for planning autonomous routes.
 4. Put at most 4 POLLEN in the robot.
 5. Connect the gamepad: press **Menu and A** together.
@@ -215,7 +216,7 @@ The Robot Check tests every part of the robot, one check at a time. **Nothing mo
   Fix each FAIL ([If something goes wrong](#if-something-goes-wrong) helps) and run the check again until there is no FAIL.
   If you skipped a check with Y, run the whole Robot Check again without skipping before a match.
   **You should see:** "RESULT: ... 0 FAIL".
-  **If not:** a wheel that turned the wrong way is fixed in step 23. A missing Limelight is fixed in steps 34 to 44. Come back here after those steps.
+  **If not:** a wheel that turned the wrong way: do what the Robot Check advice says. That is step 23 AND the matching `setDirection` in `subsystems/MecanumDrive.java` `configureMotors()` (ask a mentor; it is the opposite value). Then check that "Manual TeleOp" drives straight (step 30). A missing Limelight is fixed in steps 34 to 44. Come back here after those steps.
 
 ## Measure the robot
 
@@ -317,7 +318,7 @@ The Pinpoint and Foresight Tuners last ran on 2026-11-30; their results are in t
   * The heading changes the wrong way, or changes when you tilt the robot: the hub mounting settings are wrong. Our hub stands on a short edge, the "Control Hub" text facing the robot's **left** and the motor ports on **top**:
     `HardwareNames.HUB_LOGO_FACING = LEFT` and `HardwareNames.HUB_USB_FACING = BACKWARD`. Change one at a time, install (step 2) and test again. Ask a mentor if none pass.
   * "Manual TeleOp" goes the wrong way in robot-centric mode, or twists instead of driving straight: a wheel direction is wrong in `subsystems/MecanumDrive.java`. Ask a mentor.
-  * In "BioBuzzRobot" (it drives with Pedro): flip `Driving.BIOBUZZROBOT_FORWARD_SIGN`, `BIOBUZZROBOT_STRAFE_SIGN` or `BIOBUZZROBOT_TURN_SIGN` between `1.0` and `-1.0`, one at a time. A wrong wheel: redo step 23.
+  * In "BioBuzzRobot" (it drives with Pedro): set `Driving.BIOBUZZROBOT_FORWARD_REVERSED`, `BIOBUZZROBOT_STRAFE_REVERSED` or `BIOBUZZROBOT_TURN_REVERSED` to the other value (`true` or `false`), one at a time. A wrong wheel: redo step 23.
 
 - [ ] **31. Run the Robot Check again** (step 8). Check that "Drive wheels" and "Pinpoint odometry" pass.
   **You should see:** PASS for both. Turning the robot on the spot should not slide its position more than about 3 in.
@@ -589,8 +590,8 @@ The "Auto Route Picker" runs an autonomous route. All routes, and how to choose 
 |---|---|
 | A TeleOp refuses to start at INIT, with a message about errors | The message names the setting. Fix that number. ("Manual TeleOp" stops only for errors in the settings it uses.) |
 | The Driver Station does not list the OpModes | Run step 2 again. |
-| Stick forward, robot goes backward (or slides or turns the wrong way) | "BioBuzzRobot": flip `Driving.BIOBUZZROBOT_FORWARD_SIGN`, `BIOBUZZROBOT_STRAFE_SIGN` or `BIOBUZZROBOT_TURN_SIGN`, one at a time. "Manual TeleOp": ask a mentor (`subsystems/MecanumDrive.java`). |
-| The robot twists instead of driving straight, or the Robot Check says a wheel went backward | A wheel direction is wrong. Pedro: redo step 23. "Manual TeleOp": ask a mentor. Run the Robot Check again. |
+| Stick forward, robot goes backward (or slides or turns the wrong way) | "BioBuzzRobot": flip `Driving.BIOBUZZROBOT_FORWARD_REVERSED`, `BIOBUZZROBOT_STRAFE_REVERSED` or `BIOBUZZROBOT_TURN_REVERSED` (`true` / `false`), one at a time. "Manual TeleOp": ask a mentor (`subsystems/MecanumDrive.java`). |
+| The robot twists instead of driving straight, or the Robot Check says a wheel went backward | A wheel direction is wrong. Do what the Robot Check advice says: there are two copies. Pedro: redo step 23. "Manual TeleOp": the matching `setDirection` in `subsystems/MecanumDrive.java` `configureMotors()` (ask a mentor; it is the opposite value). Run the Robot Check again and check that "Manual TeleOp" drives straight (step 30). |
 | The Pedro tuner page does not open | The laptop must be on the robot's Wi-Fi and the Driver Station must stay connected. Try `http://192.168.43.1:10158` again. |
 | "BioBuzzRobot" says "LEGACY drive" | Pedro or the Pinpoint did not start. Check the name `pinpoint`, the cable and the Robot Check Pinpoint check. |
 | The camera is not seen: "NO Limelight", `NOT_CONNECTED`, `NO_RESULT`, `STALE`, `STALLED` or `WRONG_PIPELINE` | Check the cable in the blue port. Wait 20 s after power-on. The name must be exactly `limelight`. Pipeline 0 must be the AprilTag pipeline (steps 36 and 37). |
@@ -614,7 +615,7 @@ The "Auto Route Picker" runs an autonomous route. All routes, and how to choose 
 | The camera says DOWN for the UP cell | Step 41. If `tx` **and** `ty` are both backwards, set `Vision.CAMERA_RESULTS_ROLLED_180` the other way. (From about 24 in, DOWN is normal.) |
 | Tags show but no cluster line in the Limelight Diagnostic | The Diagnostic shows only the HIVE of the alliance chosen at INIT: RED tags 30 to 37, BLUE tags 38 to 45. Check that all four tags of the cell are in view, the marker size and Full 3D. |
 | In the Pedro tuners or tests the robot drives much farther than 48 in (or the tuner prints offsets of 0) | Run "Pinpoint Live" (step 23b). FAULT or zero ticks = a pod cable or port. About 32 in for a real 48 in = a pod wheel is not pressed on the floor or does not turn freely. |
-| The position slowly drifts | Normal between camera sightings; the next HIVE tag in view corrects it (the `last camera fix` line). If the `gyro` line says the gyros DISAGREED, check the Pinpoint cable (`AutoAimSettings.Positioning.HEADING_SOURCE`). |
+| The position slowly drifts | Normal between camera sightings; the next HIVE tag in view corrects it (the `last camera fix` line). If the `gyro` line says `(gyros disagreed)`, check the Pinpoint cable (`AutoAimSettings.Positioning.HEADING_SOURCE`). If it says the hub IMU turns the wrong way, fix `HardwareNames.HUB_LOGO_FACING` / `HUB_USB_FACING` with the step 30 heading test (ask a mentor). |
 | The `Position` line stays `UNKNOWN` | The camera must see 2 or more tags of one HIVE cell (back of the robot toward the HIVE). The text in `[last image: ...]` says why the last image was not used. |
 
 ## Reference: the robot configuration
