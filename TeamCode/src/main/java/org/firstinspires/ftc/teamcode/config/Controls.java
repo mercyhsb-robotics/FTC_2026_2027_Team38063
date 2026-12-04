@@ -24,7 +24,7 @@ public final class Controls {
     public static Button REVERSE_FEELERS_BUTTON = Button.X;
     /** TUNE: HOLD to drive and turn slowly (Driving.SLOW_MODE_SCALE). */
     public static Button SLOW_MODE_BUTTON = Button.LEFT_BUMPER;
-    /** TUNE: HOLD with the robot's front facing away from you to set the field heading (Driving.HEADING_RESET_HOLD_SEC). */
+    /** TUNE: HOLD with the robot's front facing away from you (away from your alliance wall) to set the field heading (Driving.HEADING_RESET_HOLD_SEC). */
     public static Button HEADING_RESET_BUTTON = Button.BACK;
     /** TUNE: press to switch field-centric / robot-centric drive (1 buzz = field, 2 blips = robot). */
     public static Button DRIVE_MODE_BUTTON = Button.DPAD_RIGHT;

@@ -281,8 +281,12 @@ public final class BioBuzzConstants {
 
         /** TUNE: both TeleOps start field-centric (stick up = away from the driver); false = robot-centric. */
         public static boolean FIELD_CENTRIC_START = true;
-        /** TUNE: field direction of stick UP (deg, RED frame; 90 = away from the audience). BLUE adds 180. */
-        public static double FIELD_CENTRIC_FORWARD_DEG = 90.0;
+        /**
+         * FIXED (field): field direction of stick UP (deg, RED frame). The drive teams stand at the red and blue walls, so 0 = away
+         * from the red wall (toward blue); BLUE adds 180 (away from the blue wall). 90 would be away from the AUDIENCE: wrong, the
+         * camera then turns field-centric drive 90 deg the first time it sees the HIVE tags.
+         */
+        public static final double FIELD_CENTRIC_FORWARD_DEG = 0.0;
         /** TUNE: how long Controls.HEADING_RESET_BUTTON must be held (s), so a brush cannot fire it. */
         @KineticTunable(units = "s", min = 0.01, max = 5)
         public static double HEADING_RESET_HOLD_SEC = 0.5;

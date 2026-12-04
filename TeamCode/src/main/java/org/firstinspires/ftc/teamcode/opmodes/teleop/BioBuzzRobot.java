@@ -559,7 +559,7 @@ public class BioBuzzRobot extends OpMode {
                 || (parkAssist != null && parkAssist.state() != ParkAssist.State.IDLE);
     }
 
-    /** The field direction "away from the driver" in radians (RED frame; BLUE is the RED field turned half a turn). */
+    /** "Away from the driver" in field radians: away from our alliance wall, where the drive team stands (RED frame; BLUE + half a turn). */
     private double awayFromDriverRad() {
         return Angles.normalize(Math.toRadians(BioBuzzConstants.Driving.FIELD_CENTRIC_FORWARD_DEG)
                 + (alliance == Alliance.BLUE ? Math.PI : 0.0));
@@ -580,7 +580,8 @@ public class BioBuzzRobot extends OpMode {
                 gamepad1.rumbleBlips(Controls.RUMBLE_DONE_BLIPS);
             }
         }
-        // Hold View with the robot's front facing away from you: the robot then knows its field heading (only when not auto-shooting).
+        // Hold View with the robot's front facing away from you (away from your alliance wall): the robot then knows its field heading
+        // (only when not auto-shooting).
         // Odometry is not touched: the estimator turns its correction about the robot. The camera's heading still wins if it disagrees.
         if (odom != null && !auto && GamepadButtons.pressed(gamepad1, Controls.HEADING_RESET_BUTTON)) {
             if (Double.isNaN(zeroHeldSinceSec)) {

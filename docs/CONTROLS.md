@@ -62,7 +62,7 @@ Gamepad 2 is optional. It can do everything in the "Either" rows, so one person 
 | X (hold) | Either | Both corner servos run **backward**: push a POLLEN out. | `Controls.REVERSE_FEELERS_BUTTON`, `IntakePower.FEELER_REVERSE_POWER` |
 
 - If you hold several: Y or B (clear a jam) beats shooting, and shooting beats intake. A and X work at any time.
-- Until you hold View, the screen says `HEADING NOT ZEROED`. Hold View with the robot facing away from you before you drive.
+- Until you hold View, the screen says `HEADING NOT ZEROED`. Hold View with the robot facing away from you, that is away from your alliance wall (red or blue) and toward the other alliance, before you drive. Not away from the audience.
 - Not used: LT, Menu, LS, RS.
 
 ## "BioBuzzRobot" (auto-aim and park, for testing)
