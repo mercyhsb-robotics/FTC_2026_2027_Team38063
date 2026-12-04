@@ -137,12 +137,15 @@ public final class BioBuzzConstants {
         /** TUNE: flywheel speed between volleys (ticks/s); 0 = stopped. */
         @KineticTunable(units = "ticks/s", min = 0, max = FLYWHEEL_MAX_TPS)
         public static double FLYWHEEL_IDLE_TPS = 0.0;
-        /** TUNE: "at speed" window below and above the target (fraction of target). */
-        @KineticTunable(min = 0, max = 1)
+        /** Largest "at speed" window fraction allowed (0.5 = 50 %); ConstantsCheck and Kinetic both use it. */
+        public static final double AT_SPEED_FRAC_MAX = 0.5;
+        /** TUNE: "at speed" window below and above the target (fraction of target). Read at INIT: Kinetic locks them while RUNNING. */
+        @KineticTunable(min = 0, max = AT_SPEED_FRAC_MAX, whileRunning = false)
         public static double AT_SPEED_BELOW_FRAC = 0.06;
-        @KineticTunable(min = 0, max = 1)
+        @KineticTunable(min = 0, max = AT_SPEED_FRAC_MAX, whileRunning = false)
         public static double AT_SPEED_ABOVE_FRAC = 0.06;
-        /** TUNE: slack added to both ends of the window for encoder noise (ticks/s). */
+        /** TUNE: slack added to both ends of the window for encoder noise (ticks/s). Read at INIT. */
+        @KineticTunable(units = "ticks/s", min = 0, whileRunning = false)
         public static double AT_SPEED_FLOOR_TPS = 20.0;
         /** TUNE: time inside the window before ready, then outside it before not ready (s; keep the second short). */
         public static double AT_SPEED_RISE_SEC = 0.10;

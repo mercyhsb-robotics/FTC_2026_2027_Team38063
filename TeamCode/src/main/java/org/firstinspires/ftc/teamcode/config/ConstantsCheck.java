@@ -76,10 +76,12 @@ public final class ConstantsCheck {
         }
 
         // ---- shooter timing and windows
-        // The "at speed" window is a fraction of the target speed (0.06 = 6 %): above 0 and below 0.5 (50 % or more is too loose).
-        if (BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC <= 0 || BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC >= 0.5
-                || BioBuzzConstants.Shooter.AT_SPEED_ABOVE_FRAC <= 0 || BioBuzzConstants.Shooter.AT_SPEED_ABOVE_FRAC >= 0.5) {
-            r.errors.add("Shooter.AT_SPEED_BELOW_FRAC and AT_SPEED_ABOVE_FRAC must be between 0 and 0.5.");
+        // The "at speed" window is a fraction of the target speed (0.06 = 6 %): above 0 and at most AT_SPEED_FRAC_MAX (0.5),
+        // the same limit Kinetic uses, so a live edit Kinetic accepts never fails the next INIT.
+        double fracMax = BioBuzzConstants.Shooter.AT_SPEED_FRAC_MAX;
+        if (!(BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC > 0 && BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC <= fracMax
+                && BioBuzzConstants.Shooter.AT_SPEED_ABOVE_FRAC > 0 && BioBuzzConstants.Shooter.AT_SPEED_ABOVE_FRAC <= fracMax)) {
+            r.errors.add("Shooter.AT_SPEED_BELOW_FRAC and AT_SPEED_ABOVE_FRAC must be above 0 and at most " + fracMax + ".");
         }
         // A dip as deep as the "at speed" window closes the window (the feeder pauses) before the dip is seen, so shots go uncounted.
         if (BioBuzzConstants.Shooter.SHOT_DIP_FRAC <= 0 || BioBuzzConstants.Shooter.SHOT_DIP_FRAC >= 0.5) {

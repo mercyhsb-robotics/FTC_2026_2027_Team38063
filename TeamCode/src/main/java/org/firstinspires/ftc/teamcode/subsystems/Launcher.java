@@ -63,6 +63,8 @@ public class Launcher {
         feederPower = 0.0;
         flywheelReversing = false;
         openLoop = false;
+        // Shooter/AtSpeed on the dashboard uses the AT_SPEED window as it is now, like the robot's own at-speed logic.
+        DashboardHooks.resetAtSpeedWindow();
     }
 
     // ------------------------------------------------------------------------------------ flywheel

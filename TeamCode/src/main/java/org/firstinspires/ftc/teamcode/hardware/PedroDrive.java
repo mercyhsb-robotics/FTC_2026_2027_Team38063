@@ -66,8 +66,9 @@ public final class PedroDrive {
         follower.update();
         if (dashboard) {
             // Robot and its speed (in/s, rad/s; same frame as the pose) on the laptop dashboard's field. No extra hub read.
+            // 0 tags: this is odometry only, never corrected by the camera, so it is never drawn as a tag fix.
             Velocity v = follower.velocity();
-            DashboardHooks.pose(pose(), v.vx, v.vy, v.omega);
+            DashboardHooks.pose(pose(), v.vx, v.vy, v.omega, 0);
         }
     }
 

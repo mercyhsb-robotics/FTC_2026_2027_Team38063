@@ -31,11 +31,8 @@ import org.firstinspires.ftc.teamcode.logic.run.RoutePicker;
 public final class DashboardHooks {
     /** Limelight frame rate is averaged over this many seconds. */
     private static final double FPS_WINDOW_SEC = 1.0;
-    /** A Limelight frame at most this old (s) makes the robot pose a tag fix on the dashboard. */
+    /** Tags that corrected the pose at most this long ago (s) draw it as a tag fix on the dashboard. */
     public static final double TAG_FIX_MAX_AGE_SEC = 0.25;
-    private static final long TAG_FIX_MAX_AGE_NANOS = (long) (TAG_FIX_MAX_AGE_SEC * 1.0e9);
-    /** A reported image age above this (s) is not believed (treated as 0). */
-    private static final double MAX_FRAME_AGE_SEC = 10.0;
     /** A gap between loops this long or longer (s) is a pause or an OpMode switch, not a loop time; not sent. */
     public static final double MAX_LOOP_GAP_SEC = 1.0;
     private static final long MAX_LOOP_GAP_NANOS = (long) (MAX_LOOP_GAP_SEC * 1.0e9);
@@ -46,9 +43,6 @@ public final class DashboardHooks {
     // Limelight frame rate: frame count and time at the start of the current window (-1 = not started).
     private static long fpsWindowStartNanos;
     private static int fpsWindowStartFrames = -1;
-    // Pose source: tags in the latest usable Limelight frame and when it was taken (System.nanoTime(); 0 = never).
-    private static volatile int lastTagCount;
-    private static volatile long lastTagNanos;
     // Tag IDs last sent (null = none yet); a new array is made only for a new frame.
     private static int[] lastTagIds;
     // The route plan last sent and the progress number last sent.
@@ -62,11 +56,8 @@ public final class DashboardHooks {
     // Status last sent (null = none yet).
     private static String lastStatusLevel;
     private static String lastStatusText;
-    // At-speed window and the 3 constants it was built from (rebuilt only when one of them changes).
-    private static FlywheelReady atSpeedWindow;
-    private static double windowBelowFrac = Double.NaN;
-    private static double windowAboveFrac = Double.NaN;
-    private static double windowFloorTps = Double.NaN;
+    // At-speed window, built from the constants at INIT (see resetAtSpeedWindow); null = not built yet.
+    private static volatile FlywheelReady atSpeedWindow;
 
     /**
      * Topic handles with their roles, made once on first use (inside a try block, so a Kinetic problem cannot stop the
@@ -204,27 +195,30 @@ public final class DashboardHooks {
 
     /**
      * Robot pose (in, rad, field frame) and its speed (in/s, in/s, rad/s; field frame, NaN = unknown). Sends
-     * "Field/Robot" with its tag count (tags in a Limelight frame at most TAG_FIX_MAX_AGE_SEC old, else 0),
-     * "Robot/HeadingDeg" (deg) and "Robot/Velocity".
+     * "Field/Robot", "Robot/HeadingDeg" (deg) and "Robot/Velocity". {@code tagsUsed} = tags that really corrected this
+     * pose just now (see {@link #tagsUsed}); 0 = odometry only. 1 or more draws a green "tag fix", so never pass raw tags in view.
      */
-    public static void pose(Pose2 pose, double vxInS, double vyInS, double omegaRadS) {
+    public static void pose(Pose2 pose, double vxInS, double vyInS, double omegaRadS, int tagsUsed) {
         if (Kinetic.isCompetitionMode()) {
             return;
         }
         try {
             if (pose != null) {
-                int tags = 0;
-                long seen = lastTagNanos;
-                if (seen != 0L && (System.nanoTime() - seen) <= TAG_FIX_MAX_AGE_NANOS) {
-                    tags = lastTagCount;
-                }
                 // NaN speed is still sent, so an old speed never stays on the card
                 Topics.ODOMETRY.pose(pose.x, pose.y, pose.heading).velocity(vxInS, vyInS, omegaRadS)
-                        .tagsInView(tags).send();
+                        .tagsInView(Math.max(0, tagsUsed)).send();
             }
         } catch (Throwable ignored) {
             // the dashboard is optional
         }
+    }
+
+    /**
+     * Tags for {@link #pose}: {@code tagCount} if the camera corrected the pose at most {@link #TAG_FIX_MAX_AGE_SEC} ago,
+     * else 0. {@code secondsSinceCamera} = seconds since a camera image last changed the pose (+infinity = never).
+     */
+    public static int tagsUsed(int tagCount, double secondsSinceCamera) {
+        return secondsSinceCamera >= 0.0 && secondsSinceCamera <= TAG_FIX_MAX_AGE_SEC ? Math.max(0, tagCount) : 0;
     }
 
     /** Where the robot is told to hold. */
@@ -350,21 +344,25 @@ public final class DashboardHooks {
         }
     }
 
-    /** The at-speed window, rebuilt only when one of its 3 constants changed (so live-tuned limits apply). */
-    private static FlywheelReady atSpeedWindow() {
-        double below = BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC;
-        double above = BioBuzzConstants.Shooter.AT_SPEED_ABOVE_FRAC;
-        double floor = BioBuzzConstants.Shooter.AT_SPEED_FLOOR_TPS;
-        FlywheelReady w = atSpeedWindow;
-        if (w == null || Double.compare(below, windowBelowFrac) != 0 || Double.compare(above, windowAboveFrac) != 0
-                || Double.compare(floor, windowFloorTps) != 0) {
-            w = new FlywheelReady(below, above, floor, 0.0, 0.0);
-            atSpeedWindow = w;
-            windowBelowFrac = below;
-            windowAboveFrac = above;
-            windowFloorTps = floor;
+    /**
+     * Rebuilds the Shooter/AtSpeed window from the 3 AT_SPEED constants now. Called at INIT (Launcher setup), the same time
+     * the robot's own at-speed logic copies them, so the dashboard flag matches what the robot uses.
+     */
+    public static void resetAtSpeedWindow() {
+        try {
+            atSpeedWindow = new FlywheelReady(BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC,
+                    BioBuzzConstants.Shooter.AT_SPEED_ABOVE_FRAC, BioBuzzConstants.Shooter.AT_SPEED_FLOOR_TPS, 0.0, 0.0);
+        } catch (Throwable ignored) {
+            // the dashboard is optional
         }
-        return w;
+    }
+
+    /** The at-speed window from the last INIT (built now if there was none). */
+    private static FlywheelReady atSpeedWindow() {
+        if (atSpeedWindow == null) {
+            resetAtSpeedWindow();
+        }
+        return atSpeedWindow;
     }
 
     /** Range (in) the shot is labelled with: the Shooter Tuner's range, or the planner's. Used by the app's shot table. */
@@ -423,14 +421,6 @@ public final class DashboardHooks {
                 }
             }
             long now = System.nanoTime();
-            if (frame.usable()) {
-                // Pose source for pose(): when the image was taken (now minus its age) and how many tags it shows.
-                double age = frame.ageSec;
-                long ageNanos = (age > 0.0 && age < MAX_FRAME_AGE_SEC) ? (long) (age * 1.0e9) : 0L;
-                lastTagCount = n;
-                long taken = now - ageNanos;
-                lastTagNanos = taken == 0L ? 1L : taken;   // 0 means "never seen"
-            }
             double sec = (now - fpsWindowStartNanos) / 1.0e9;
             if (fpsWindowStartFrames < 0) {
                 fpsWindowStartFrames = framesSeen;

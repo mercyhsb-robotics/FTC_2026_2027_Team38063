@@ -347,7 +347,7 @@ public class BioBuzzRobot extends OpMode {
             parkTargets.reset();
         }
         if (fieldPose != null) {
-            sendFieldPose(fieldPose, odom);     // the robot and its speed on the laptop dashboard's field
+            sendFieldPose(fieldPose, odom, now);     // the robot and its speed on the laptop dashboard's field
         }
         // What the camera says about each cell of our HIVE.
         List<ClusterView> views = odom != null ? analyzer.analyze(alliance, heading, frame.tags)
@@ -567,8 +567,9 @@ public class BioBuzzRobot extends OpMode {
     /**
      * Sends the field pose and the robot's speed to the laptop dashboard. Odometry measures the speed in its own frame, so it is
      * turned by the same angle as the pose (field heading minus odometry heading). Nothing in competition mode; never throws.
+     * It is a tag fix only if the estimator really used a camera image just now ({@code now} = s since PLAY, its clock).
      */
-    private void sendFieldPose(Pose2 fieldPose, Pose2 odom) {
+    private void sendFieldPose(Pose2 fieldPose, Pose2 odom, double now) {
         try {
             if (Kinetic.isCompetitionMode()) {
                 return;
@@ -578,7 +579,8 @@ public class BioBuzzRobot extends OpMode {
             double sin = Math.sin(turn);
             double vx = drive.vxInPerSec();                      // in/s, odometry frame
             double vy = drive.vyInPerSec();
-            DashboardHooks.pose(fieldPose, cos * vx - sin * vy, sin * vx + cos * vy, drive.omegaRadPerSec());
+            int tags = DashboardHooks.tagsUsed(estimator.lastTagCount(), estimator.secondsSinceCamera(now));
+            DashboardHooks.pose(fieldPose, cos * vx - sin * vy, sin * vx + cos * vy, drive.omegaRadPerSec(), tags);
         } catch (Throwable ignored) {
             // the dashboard is optional
         }

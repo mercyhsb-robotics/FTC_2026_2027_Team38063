@@ -7,6 +7,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Map;
 
 import com.kinetic.Kinetic;
@@ -17,7 +18,9 @@ import org.junit.After;
 import org.junit.Test;
 
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
+import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
+import org.firstinspires.ftc.teamcode.logic.position.FieldPoseEstimator;
 import org.firstinspires.ftc.teamcode.logic.vision.TagObservation;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
@@ -34,6 +37,7 @@ public class DashboardHooksTest {
     public void restore() {
         Kinetic.competitionMode(false);
         BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC = BELOW;
+        DashboardHooks.resetAtSpeedWindow();
     }
 
     private static Topic topic(String name) {
@@ -122,6 +126,7 @@ public class DashboardHooksTest {
     /** Situation: 1300 target with 1250 and 900 measured. Expected: mechanism roles on the old names; at speed true, then false. */
     @Test
     public void shooterIsAKineticMechanism() {
+        DashboardHooks.resetAtSpeedWindow();
         DashboardHooks.shooter(1300.0, 1250.0);
         assertMeta("Shooter/TargetTps", "setpoint", "Shooter", "ticks/s");
         assertMeta("Shooter/VelocityTps", "measured", "Shooter", "ticks/s");
@@ -133,8 +138,12 @@ public class DashboardHooksTest {
         DashboardHooks.shooter(1300.0, 900.0);
         assertEquals(Boolean.FALSE, value("Shooter/AtSpeed"));
 
-        // a live-tuned window applies at once: 50% below the target lets 900 count
+        // a live edit does NOT apply: the robot's own at-speed logic copied the window at INIT, so the flag must too
         BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC = 0.5;
+        DashboardHooks.shooter(1300.0, 900.0);
+        assertEquals(Boolean.FALSE, value("Shooter/AtSpeed"));
+        // the next INIT (Launcher setup) takes it: 50% below the target lets 900 count
+        DashboardHooks.resetAtSpeedWindow();
         DashboardHooks.shooter(1300.0, 900.0);
         assertEquals(Boolean.TRUE, value("Shooter/AtSpeed"));
 
@@ -160,35 +169,86 @@ public class DashboardHooksTest {
 
     // ------------------------------------------------------------------------------------------------ field and drive
 
-    /** Situation: a pose with speed, then without. Expected: Field/Robot with tag count, heading in deg, velocity or NaN. */
+    /** Situation: a pose with speed, then without. Expected: Field/Robot with the tags used, heading in deg, velocity or NaN. */
     @Test
     public void poseSendsHeadingAndVelocity() {
-        DashboardHooks.pose(new Pose2(10.0, 20.0, 0.5), 3.0, 4.0, 0.1);
+        DashboardHooks.pose(new Pose2(10.0, 20.0, 0.5), 3.0, 4.0, 0.1, 2);
         double[] p = (double[]) value("Field/Robot");
         assertEquals(4, p.length);
         assertEquals(10.0, p[0], EPS);
         assertEquals(20.0, p[1], EPS);
         assertEquals(0.5, p[2], EPS);
-        assertTrue("tag count " + p[3], p[3] >= 0.0);
+        assertEquals(2.0, p[3], EPS);
         assertEquals("pose", topic("Field/Robot").kind());
         assertMeta("Robot/HeadingDeg", "heading", "Robot", "deg");
         assertEquals(Math.toDegrees(0.5), number("Robot/HeadingDeg"), EPS);
         assertMeta("Robot/Velocity", "chassisSpeeds", "Robot", "in/s, in/s, rad/s");
         assertArrayEquals(new double[]{3.0, 4.0, 0.1}, (double[]) value("Robot/Velocity"), EPS);
 
-        DashboardHooks.pose(new Pose2(11.0, 20.0, 0.5), Double.NaN, Double.NaN, Double.NaN);
+        DashboardHooks.pose(new Pose2(11.0, 20.0, 0.5), Double.NaN, Double.NaN, Double.NaN, 0);
         assertEquals(11.0, ((double[]) value("Field/Robot"))[0], EPS);
         double[] v = (double[]) value("Robot/Velocity");
         assertTrue(Arrays.toString(v), Double.isNaN(v[0]) && Double.isNaN(v[1]) && Double.isNaN(v[2]));
 
-        DashboardHooks.pose(new Pose2(Double.NaN, Double.NaN, Double.NaN), Double.NaN, 0.0, 0.0);   // must not throw
-        DashboardHooks.pose(null, 0.0, 0.0, 0.0);
+        DashboardHooks.pose(new Pose2(Double.NaN, Double.NaN, Double.NaN), Double.NaN, 0.0, 0.0, -1);   // must not throw
+        assertEquals(0.0, ((double[]) value("Field/Robot"))[3], EPS);
+        DashboardHooks.pose(null, 0.0, 0.0, 0.0, 0);
         DashboardHooks.target(null);
         DashboardHooks.start(null);
 
         Kinetic.competitionMode(true);
-        DashboardHooks.pose(new Pose2(99.0, 99.0, 0.0), 1.0, 1.0, 1.0);
+        DashboardHooks.pose(new Pose2(99.0, 99.0, 0.0), 1.0, 1.0, 1.0, 0);
         assertTrue(((double[]) value("Field/Robot"))[0] != 99.0);
+    }
+
+    /**
+     * Situation: the Limelight just saw 2 HIVE tags, then an auto sends its odometry pose (never corrected by tags) with 0 tags.
+     * Expected: Field/Robot says 0 tags, so a wrong odometry pose is never drawn as a green "tag fix".
+     */
+    @Test
+    public void tagsInViewAreNotATagFix() {
+        TagObservation a = TagObservation.withPosition(31, 2.0, 1.0, 0.8, 0.0, 30.0, 40.0, 12.0);
+        TagObservation b = TagObservation.withPosition(32, -2.0, 1.0, 0.8, 0.0, 30.0, 30.0, 12.0);
+        DashboardHooks.vision(frame(true, a, b), 20);
+        assertEquals(2.0, number("Limelight/tagCount"), EPS);   // the raw count stays on its own topic
+        DashboardHooks.pose(new Pose2(5.0, 6.0, 0.0), 0.0, 0.0, 0.0, 0);
+        assertEquals(0.0, ((double[]) value("Field/Robot"))[3], EPS);
+    }
+
+    /** Situation: tags used 0.1 s ago, 0.3 s ago, never, NaN, a negative age or count. Expected: the count only when fresh. */
+    @Test
+    public void tagsUsedOnlyWhenTheCameraJustCorrectedThePose() {
+        assertEquals(3, DashboardHooks.tagsUsed(3, 0.1));
+        assertEquals(3, DashboardHooks.tagsUsed(3, DashboardHooks.TAG_FIX_MAX_AGE_SEC));
+        assertEquals(0, DashboardHooks.tagsUsed(3, 0.3));
+        assertEquals(0, DashboardHooks.tagsUsed(3, Double.POSITIVE_INFINITY));
+        assertEquals(0, DashboardHooks.tagsUsed(3, Double.NaN));
+        assertEquals(0, DashboardHooks.tagsUsed(3, -1.0));
+        assertEquals(0, DashboardHooks.tagsUsed(-2, 0.0));
+    }
+
+    /**
+     * Situation: the estimator gets new frames full of tags, but the robot moves too fast, or the tags give no fix.
+     * Expected: the camera never corrected the pose, so the dashboard gets 0 tags, not the tags in view.
+     */
+    @Test
+    public void estimatorSkippingTheCameraSendsNoTagFix() {
+        FieldModel field = new FieldModel();
+        FieldPoseEstimator est = new FieldPoseEstimator(field, null, FieldPoseEstimator.Config.fromConstants());
+        TagObservation a = TagObservation.withPosition(31, 2.0, 1.0, 0.8, 0.0, 30.0, 40.0, 12.0);
+        TagObservation b = TagObservation.withPosition(32, -2.0, 1.0, 0.8, 0.0, 30.0, 30.0, 12.0);
+        Pose2 odom = new Pose2(0.0, 0.0, 0.0);
+        double t = 0.0;
+        for (int i = 0; i < 20; i++) {
+            t += 0.02;
+            VisionFrame f = new VisionFrame(VisionFrame.Status.OK, true, 0.02, t, Arrays.asList(a, b));
+            est.update(t, odom, 200.0, 0.0, Double.NaN, f);   // far too fast for the camera
+            assertEquals(0, DashboardHooks.tagsUsed(est.lastTagCount(), est.secondsSinceCamera(t)));
+        }
+        t += 0.02;
+        est.update(t, odom, 0.0, 0.0, Double.NaN,
+                new VisionFrame(VisionFrame.Status.OK, true, 0.02, t, Collections.<TagObservation>emptyList()));
+        assertEquals(0, DashboardHooks.tagsUsed(est.lastTagCount(), est.secondsSinceCamera(t)));
     }
 
     /** Situation: heading(PI/2) as Manual TeleOp sends it. Expected: Robot/HeadingDeg = 90 with the odometry's meta. */

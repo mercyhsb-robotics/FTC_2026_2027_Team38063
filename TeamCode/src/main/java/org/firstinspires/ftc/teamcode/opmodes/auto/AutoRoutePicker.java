@@ -203,17 +203,38 @@ public class AutoRoutePicker extends OpMode {
             refusedBecause = "there is no working odometry: " + odometry;
         } else if (!ready.canStart()) {
             refusedBecause = ready.refusal;
+        } else {
+            refusedBecause = settingsRefusal();   // the laptop can edit settings after INIT
         }
         // The plan the robot runs (or refuses), on the dashboard's field once more at PLAY.
         DashboardHooks.plan(picker.choice(), picker.alliance());
+        if (refusedBecause.isEmpty()) {
+            try {
+                executor = new RouteExecutor(picker.choice().analysis);
+            } catch (IllegalArgumentException e) {
+                refusedBecause = "a setting edited after INIT is invalid: " + e.getMessage();
+            }
+        }
         if (!refusedBecause.isEmpty()) {
             running = false;
             DashboardHooks.routeStep(-1);
             DashboardHooks.status("error", "REFUSED, the robot stays still: see DS");
             return;
         }
-        executor = new RouteExecutor(picker.choice().analysis);
         running = true;
+    }
+
+    /**
+     * Runs the INIT checks again at PLAY: "" if they pass, else why the route is refused. A table edited on the laptop after INIT
+     * (for example a shot table row {0, 1300}) is caught here instead of crashing PLAY.
+     */
+    static String settingsRefusal() {
+        ConstantsCheck.Report constants = ConstantsCheck.run();
+        ConstantsCheck.Report run = RunSettingsCheck.run();
+        if (constants.ok() && run.ok()) {
+            return "";
+        }
+        return "settings edited after INIT are invalid: " + constants.errors + " " + run.errors;
     }
 
     /** The loop: sense, decide, act, report. */

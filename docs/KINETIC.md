@@ -27,7 +27,7 @@ The robot keeps the last value of every topic until the robot app restarts, so a
 | `Robot/LoopMs` | loopTime (ms) | "Manual TeleOp", "Auto Route Picker", "BioBuzzRobot" (INIT and PLAY), "Shooter Tuner" (PLAY) | **Loop time**, **Robot status** |
 | `Robot/Status`, `Robot/StatusLevel` | status, statusLevel (ok / info / warn / error) | the same 4 OpModes, only when something changes | **Robot status**, **Readouts**, status bar |
 | `Robot/HeadingDeg` | heading (deg, counter-clockwise +) | "Manual TeleOp": the IMU heading from the driver's zero. Pose OpModes: the field heading | **Heading**, **Readouts** |
-| `Field/Robot` | robot pose (in, Pedro frame) with the tag count | "Auto Route Picker" after PLAY, "BioBuzzRobot" | **Field**, **Position** |
+| `Field/Robot` | robot pose (in, Pedro frame) with the tags that corrected it (Auto Route Picker: always 0, odometry only) | "Auto Route Picker" after PLAY, "BioBuzzRobot" | **Field**, **Position** |
 | `Robot/Velocity` | chassisSpeeds (in/s, in/s, rad/s; field frame) | with `Field/Robot` | **Speed** |
 | `Field/Start`, `Field/Target`, `Field/Path` | poses and paths (in) | "Auto Route Picker" INIT (start pose); Pedro moves; auto-score | **Field** |
 | `Field/Auto`, `Field/AutoStep` | route plan, step running now | "Auto Route Picker" | **Field** |
@@ -122,7 +122,8 @@ The buttons come from `config/Controls.java`, so a button changed there changes 
 Every non-final value in the 8 `config/` classes can be changed live on the **Tunables** page (or the **Tunables** card on Testing).
 
 - A typed value outside the `@KineticTunable` range is refused. A saved value outside it is ignored at start (the code value is used).
-- **Locked while running**: values read only at INIT (`FLYWHEEL_BRAKE_ON_STOP`, `HardwareNames.POLL_RATE_HZ`, `Tags.FRAME_STALL_MS`, `Tags.TS_DISTRUST_AFTER_REPLIES`). Change them between OpModes. `FLYWHEEL_APPLY_PIDF` is checked every loop but is locked too, so turn it on or off between OpModes.
+- **Locked while running**: values read only at INIT (`FLYWHEEL_BRAKE_ON_STOP`, the 3 at-speed window values `AT_SPEED_BELOW_FRAC`, `AT_SPEED_ABOVE_FRAC` and `AT_SPEED_FLOOR_TPS`, `HardwareNames.POLL_RATE_HZ`, `Tags.FRAME_STALL_MS`, `Tags.TS_DISTRUST_AFTER_REPLIES`). Change them between OpModes. `FLYWHEEL_APPLY_PIDF` is checked every loop but is locked too, so turn it on or off between OpModes.
+- **Shot table in Auto Route Picker**: an edit after INIT is checked again at PLAY. A bad table refuses the route (the robot stays still).
 - Fixed field arrays and lists (`FieldGeometry`, `Controls.GAMEPAD_BUTTONS_TO_CHECK`, `PLACEHOLDERS`) are hidden from Kinetic.
 - A value read at INIT changes at the next INIT. A value read every loop changes at once.
 
