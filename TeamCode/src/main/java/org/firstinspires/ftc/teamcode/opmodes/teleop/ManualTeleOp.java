@@ -14,6 +14,7 @@ import org.firstinspires.ftc.teamcode.config.DiagnosticsSettings;
 import org.firstinspires.ftc.teamcode.config.HardwareNames;
 import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 import org.firstinspires.ftc.teamcode.hardware.GamepadButtons;
+import org.firstinspires.ftc.teamcode.logic.driving.ImuReadGuard;
 import org.firstinspires.ftc.teamcode.logic.input.ButtonPress;
 import org.firstinspires.ftc.teamcode.logic.shooting.ManualRules;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
@@ -42,9 +43,12 @@ public class ManualTeleOp extends OpMode {
     private double rollRad;
     // False if the IMU did not start: field-centric drive is off and the screen says so.
     private boolean imuOk = true;
-    // Last good heading, and the count of failed reads (a failed read keeps the last good heading).
-    private double lastGoodHeadingRad;
-    private int imuReadFailures;
+    // Last good heading and failed reads (a failed read keeps the last good heading). Too many in a row = IMU LOST: robot-centric.
+    // Enough good reads in a row end IMU LOST (see readOrientation).
+    private final ImuReadGuard imuGuard = new ImuReadGuard(BioBuzzConstants.Driving.IMU_LOST_AFTER_FAILED_READS,
+            BioBuzzConstants.Driving.IMU_BACK_AFTER_GOOD_READS, Math.toRadians(BioBuzzConstants.Driving.IMU_BACK_MAX_JUMP_DEG));
+    // Drive mode just before IMU LOST: true = it goes back to field-centric when the IMU comes back without a jump.
+    private boolean fieldCentricBeforeLoss;
     // getRuntime time (s) when the heading reset button was first held; NaN = not held. Done = fired for this hold.
     private double headingResetHeldSince = Double.NaN;
     private boolean headingResetDone;
@@ -143,8 +147,8 @@ public class ManualTeleOp extends OpMode {
         sendHeading();
         // Mode button: field-centric or robot-centric. One buzz = field-centric, two blips = robot-centric. No IMU = robot-centric only.
         if (modeOn1.pressed(GamepadButtons.pressed(gamepad1, Controls.DRIVE_MODE_BUTTON))) {
-            if (!imuOk) {
-                gamepad1.rumble(Controls.RUMBLE_FAULT_MS);          // refused: no IMU
+            if (!imuOk || imuGuard.lost()) {
+                gamepad1.rumble(Controls.RUMBLE_FAULT_MS);          // refused: no IMU or IMU lost
             } else {
                 fieldCentric = !fieldCentric;
                 if (fieldCentric) {
@@ -212,25 +216,51 @@ public class ManualTeleOp extends OpMode {
         if (!headingResetDone && now - headingResetHeldSince >= BioBuzzConstants.Driving.HEADING_RESET_HOLD_SEC) {
             drive.resetHeading();
             headingRad = 0.0;
+            imuGuard.zeroed();
             headingResetDone = true;
             headingZeroed = true;
             gamepad1.rumbleBlips(Controls.RUMBLE_DONE_BLIPS);
         }
     }
 
-    /** Reads heading, pitch and roll (rad) from the IMU. A failed read keeps the last good heading. */
+    /**
+     * Reads heading, pitch and roll (rad) from the IMU. A failed read (throws, or NaN) keeps the last good heading.
+     * Too many failed reads in a row: IMU LOST, drive switches to robot-centric with a long rumble.
+     * Enough good reads in a row: the IMU is back (see the end of this method).
+     */
     private void readOrientation() {
+        double[] o;
         try {
-            double[] o = drive.orientationRad();
-            headingRad = o[0];
+            o = drive.orientationRad();
+        } catch (RuntimeException e) {
+            o = null;
+        }
+        boolean wasLost = imuGuard.lost();
+        boolean good = imuGuard.read(o == null ? Double.NaN : o[0]);
+        headingRad = imuGuard.headingRad();
+        if (good) {
             pitchRad = o[1];
             rollRad = o[2];
-            lastGoodHeadingRad = headingRad;
-        } catch (RuntimeException e) {
-            imuReadFailures++;
-            headingRad = lastGoodHeadingRad;
-            if (imuReadFailures == 1) {
-                DashboardHooks.status("warn", "IMU read failed: heading kept at the last good value");   // once, on the first failure
+        } else if (imuGuard.failures() == 1) {
+            DashboardHooks.status("warn", "IMU read failed: heading kept at the last good value");   // once, on the first failure
+        }
+        if (imuOk && !wasLost && imuGuard.lost()) {
+            fieldCentricBeforeLoss = fieldCentric;
+            fieldCentric = false;          // a frozen heading would drive the wrong way
+            gamepad1.rumble(Controls.RUMBLE_FAULT_MS);
+            DashboardHooks.status("warn", "IMU LOST: robot-centric only");
+        }
+        // IMU back: the mode button works again. Back to field-centric only if it was on and the heading did not jump.
+        if (imuOk && imuGuard.justBack()) {
+            if (imuGuard.backToFieldCentric(fieldCentricBeforeLoss)) {
+                fieldCentric = true;
+                gamepad1.rumble(Controls.RUMBLE_STARTED_MS);
+                DashboardHooks.status("ok", "IMU back: field-centric again");
+            } else if (imuGuard.jumped()) {
+                gamepad1.rumble(Controls.RUMBLE_FAULT_MS);
+                DashboardHooks.status("warn", "IMU back, heading jumped: zero it");
+            } else {
+                DashboardHooks.status("ok", "IMU back: field-centric allowed");
             }
         }
     }
@@ -263,8 +293,14 @@ public class ManualTeleOp extends OpMode {
         if (zeroWarning != null) {
             telemetry.addLine(zeroWarning);
         }
-        if (imuReadFailures > 0) {
-            telemetry.addData("IMU read failures", imuReadFailures);
+        if (imuOk && imuGuard.lost()) {
+            telemetry.addLine("IMU LOST: robot-centric drive only until the IMU answers again. Tell a mentor.");
+        } else if (imuOk && imuGuard.jumped()) {
+            telemetry.addLine("IMU came back: hold " + Controls.HEADING_RESET_BUTTON.label() + " to zero, then "
+                    + Controls.DRIVE_MODE_BUTTON.label());
+        }
+        if (imuGuard.failures() > 0) {
+            telemetry.addData("IMU read failures", imuGuard.failures());
         }
     }
 

@@ -141,13 +141,28 @@ public class MecanumDrive {
     /**
      * IMU {heading, pitch, roll} in rad: heading counter-clockwise positive, pitch + = front tips up, roll + = left side tips up.
      * Pitch and roll near zero on level ground; if not, check HardwareNames.HUB_LOGO_FACING and HUB_USB_FACING.
+     * A failed read gives all three NaN (see {@link #toOrientationRad}).
      */
     public double[] orientationRad() {
         if (imu == null) {
             return new double[]{0.0, 0.0, 0.0};
         }
-        YawPitchRollAngles a = imu.getRobotYawPitchRollAngles();
-        return new double[]{a.getYaw(AngleUnit.RADIANS), a.getPitch(AngleUnit.RADIANS), a.getRoll(AngleUnit.RADIANS)};
+        return toOrientationRad(imu.getRobotYawPitchRollAngles());
+    }
+
+    /**
+     * {heading, pitch, roll} in rad from one IMU read, or all NaN if the read failed. The SDK does not throw on a failed read:
+     * it gives 0 angles with acquisition time 0 (same check as HubImu). Public so a unit test can check it.
+     */
+    public static double[] toOrientationRad(YawPitchRollAngles a) {
+        if (a == null || a.getAcquisitionTime() == 0) {
+            return new double[]{Double.NaN, Double.NaN, Double.NaN};
+        }
+        double yaw = a.getYaw(AngleUnit.RADIANS);
+        if (Double.isNaN(yaw) || Double.isInfinite(yaw)) {
+            return new double[]{Double.NaN, Double.NaN, Double.NaN};
+        }
+        return new double[]{yaw, a.getPitch(AngleUnit.RADIANS), a.getRoll(AngleUnit.RADIANS)};
     }
 
     /** The IMU heading in rad, counter-clockwise positive. Zero after {@link #resetHeading}, not after INIT. 0 if there is no IMU. */

@@ -251,6 +251,12 @@ public final class BioBuzzConstants {
         public static double FIELD_CENTRIC_FORWARD_DEG = 90.0;
         /** TUNE: how long Controls.HEADING_RESET_BUTTON must be held (s), so a brush cannot fire it. */
         public static double HEADING_RESET_HOLD_SEC = 0.5;
+        /** TUNE: Manual TeleOp: this many failed IMU reads in a row = IMU LOST, drive switches to robot-centric (1-200 reads; 50 = about 1 s at 20 ms a loop). */
+        public static int IMU_LOST_AFTER_FAILED_READS = 50;
+        /** TUNE: Manual TeleOp: this many good IMU reads in a row end IMU LOST (1-200 reads; 25 = about 0.5 s). */
+        public static int IMU_BACK_AFTER_GOOD_READS = 25;
+        /** TUNE: Manual TeleOp: heading change while IMU LOST (deg) above this = a jump: field-centric stays off until the heading is zeroed. */
+        public static double IMU_BACK_MAX_JUMP_DEG = 20.0;
         /** TUNE: a trigger counts as pressed above this (0-1). */
         public static double TRIGGER_THRESHOLD = 0.3;
         /** TUNE: slow mode multiplies every stick by this (0.1-1). */

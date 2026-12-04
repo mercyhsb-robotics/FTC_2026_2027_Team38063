@@ -43,7 +43,7 @@ Gamepad 2 is optional. It can do everything in the "Either" rows, so one person 
 
 | Control | Gamepad | What it does | Setting |
 |---|---|---|---|
-| Left stick | 1 | Drive. **Field-centric**: stick up always drives away from you, however the robot is turned. If the gyro failed (the screen says IMU FAILED), it is robot-centric only. | `Driving.FIELD_CENTRIC_START` |
+| Left stick | 1 | Drive. **Field-centric**: stick up always drives away from you, however the robot is turned. If the gyro failed (the screen says IMU FAILED or IMU LOST, with a long buzz), it is robot-centric only. When IMU LOST ends, field-centric comes back by itself if the heading did not jump; if it jumped, hold View, then press D-pad right. | `Driving.FIELD_CENTRIC_START` |
 | Right stick, left / right | 1 | Turn (right = clockwise). | |
 | **RT** (hold) | Either | **SHOOT.** The flywheel spins up. The feeder pushes POLLEN in once the flywheel is fast enough (950 ticks/s at the normal 1300). Let go: the flywheel brakes to a stop. | `Shooter.MANUAL_TARGET_TPS`, `Shooter.MANUAL_MIN_TPS` |
 | **RB** (hold) | Either | **INTAKE.** The front roller and both corner servos pull POLLEN in. | `Controls.INTAKE_BUTTON` |

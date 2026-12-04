@@ -454,6 +454,8 @@ public final class ConstantsCheck {
                         "Controls.UNJAM_INDEXER_BUTTON", "Controls.UNJAM_SHOOTER_BUTTON", "Controls.REVERSE_INTAKE_BUTTON",
                         "Controls.REVERSE_FEELERS_BUTTON", "Controls.DRIVE_MODE_BUTTON", "Controls.HEADING_RESET_BUTTON"});
         checkHeadingReset(r, BioBuzzConstants.Driving.HEADING_RESET_HOLD_SEC);
+        checkImuLostAfter(r, BioBuzzConstants.Driving.IMU_LOST_AFTER_FAILED_READS);
+        checkImuBack(r, BioBuzzConstants.Driving.IMU_BACK_AFTER_GOOD_READS, BioBuzzConstants.Driving.IMU_BACK_MAX_JUMP_DEG);
         checkHubOrientation(r, HardwareNames.HUB_LOGO_FACING, HardwareNames.HUB_USB_FACING);
         checkReversePowers(r, BioBuzzConstants.IntakePower.ROLLER_REVERSE_POWER, BioBuzzConstants.IntakePower.FEELER_REVERSE_POWER);
         checkTriggerThreshold(r, BioBuzzConstants.Driving.TRIGGER_THRESHOLD);
@@ -473,6 +475,23 @@ public final class ConstantsCheck {
     public static void checkHeadingReset(Report r, double holdSec) {
         if (!(holdSec > 0.0 && holdSec <= 5.0)) {
             r.errors.add("Driving.HEADING_RESET_HOLD_SEC (" + holdSec + ") must be above 0 and at most 5 seconds.");
+        }
+    }
+
+    /** Failed IMU reads in a row before IMU LOST: at least 1, and at most 200 (about 2 to 4 s of a frozen heading). */
+    public static void checkImuLostAfter(Report r, int reads) {
+        if (reads < 1 || reads > 200) {
+            r.errors.add("Driving.IMU_LOST_AFTER_FAILED_READS (" + reads + ") must be 1 to 200 reads.");
+        }
+    }
+
+    /** End of IMU LOST: 1 to 200 good reads in a row, and a heading jump limit above 0 and at most 180 deg. */
+    public static void checkImuBack(Report r, int goodReads, double maxJumpDeg) {
+        if (goodReads < 1 || goodReads > 200) {
+            r.errors.add("Driving.IMU_BACK_AFTER_GOOD_READS (" + goodReads + ") must be 1 to 200 reads.");
+        }
+        if (!(maxJumpDeg > 0.0 && maxJumpDeg <= 180.0)) {
+            r.errors.add("Driving.IMU_BACK_MAX_JUMP_DEG (" + maxJumpDeg + ") must be above 0 and at most 180 degrees.");
         }
     }
 

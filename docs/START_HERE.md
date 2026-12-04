@@ -311,6 +311,7 @@ The Pinpoint and Foresight Tuners last ran on 2026-11-30; their results are in t
   Do all four: a wrong setting can pass the first turn and fail the rest.
   Until you hold View, the screen shows `HEADING NOT ZEROED: face the robot away from you and hold View (Back) for 0.5 s`. It must be gone before you drive field-centric.
   If the screen says **IMU FAILED**, the hub's gyro did not start: the robot drives robot-centric only. Tell a mentor.
+  If **IMU LOST** shows while driving (long buzz), the gyro stopped answering for about 1 s: the robot drives robot-centric until it answers again (about 0.5 s of good reads). Then it goes back to field-centric by itself, unless the screen says `IMU came back: hold View (Back) to zero, then D-pad right` (the heading jumped): face the robot away from you, hold View, then press D-pad right. Tell a mentor.
   **If not:**
   * The heading changes the wrong way, or changes when you tilt the robot: the hub mounting settings are wrong. Our hub stands on a short edge, the "Control Hub" text facing the robot's **left** and the motor ports on **top**:
     `HardwareNames.HUB_LOGO_FACING = LEFT` and `HardwareNames.HUB_USB_FACING = BACKWARD`. Change one at a time, install (step 2) and test again. Ask a mentor if none pass.
