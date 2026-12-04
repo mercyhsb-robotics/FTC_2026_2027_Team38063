@@ -20,6 +20,7 @@ The Kinetic laptop dashboard (what the robot sends, tuning, competition mode, up
 | Limelight Diagnostic, Shooter Tuner | AutoShoot | Check the camera; build the shot table. |
 | PedroPathingAuto_Forward, _Strafe | Autonomous | Pedro path tests. They stop if a leg takes over 6 s or the robot gets 60 in from its start. |
 | Kinetic Device Tester | Kinetic | Used only by the Kinetic laptop app (Hardware page). |
+| Kinetic Drive Tuning | Kinetic | Used only by the Kinetic laptop app (Drive Tuning page). Practice only ([`docs/KINETIC.md`](docs/KINETIC.md#kinetic-drive-tuning)). |
 | Kinetic Competition Mode | Kinetic | Turns the Kinetic laptop link off (or on) for an event: PLAY switches it. Run it before every event ([`docs/KINETIC.md`](docs/KINETIC.md#competition-mode)). |
 
 The Pedro tuners are a web page, not a list item: `http://192.168.43.1:10158` on the robot's Wi-Fi.

@@ -6,6 +6,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Map;
@@ -68,29 +72,46 @@ public class DashboardHooksTest {
 
     // ------------------------------------------------------------------------------------------------ loop time
 
-    /** Situation: no earlier reading, a 20 ms gap, a 5 s gap, a backwards clock. Expected: NaN, 20, NaN, NaN. */
-    @Test
-    public void loopMsSkipsFirstPassAndLongGaps() {
-        assertTrue(Double.isNaN(DashboardHooks.loopMs(0L, 123456789L)));
-        assertEquals(20.0, DashboardHooks.loopMs(1000000000L, 1020000000L), EPS);
-        assertTrue(Double.isNaN(DashboardHooks.loopMs(1000000000L, 6000000000L)));
-        assertTrue(Double.isNaN(DashboardHooks.loopMs(2000000000L, 1000000000L)));
+    /** Writes to Robot/LoopMs so far (0 if the topic does not exist). */
+    private static long loopMsWrites() {
+        Topic t = KineticCore.get().topics().get("Robot/LoopMs");
+        return t == null ? 0L : t.writeCount();
     }
 
-    /** Situation: loopTick twice, then once in competition mode. Expected: Robot/LoopMs with role loopTime, ms; then unchanged. */
-    @Test
-    public void loopTickPublishesLoopTime() throws InterruptedException {
-        DashboardHooks.loopTick();
-        Thread.sleep(3);
-        DashboardHooks.loopTick();
-        assertMeta("Robot/LoopMs", "loopTime", null, "ms");
-        double ms = number("Robot/LoopMs");
-        assertTrue("loop ms " + ms, ms > 0.0 && ms < 1000.0);
+    /** Body of DashboardHooks.loopTick() from the main source (tests may start in TeamCode or the repo root). */
+    private static String loopTickBody() throws IOException {
+        String path = "org/firstinspires/ftc/teamcode/dashboard/DashboardHooks.java";
+        File f = new File("src/main/java/" + path);
+        if (!f.isFile()) {
+            f = new File("TeamCode/src/main/java/" + path);
+        }
+        assertTrue("Cannot find DashboardHooks.java from " + new File(".").getAbsolutePath(), f.isFile());
+        String src = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).replace("\r\n", "\n");
+        int start = src.indexOf("public static void loopTick()");
+        assertTrue("loopTick() not found", start >= 0);
+        int end = src.indexOf("\n    }\n", start);
+        assertTrue("end of loopTick() not found", end > start);
+        return src.substring(start, end);
+    }
 
+    /**
+     * Situation: loopTick 5 times, then once in competition mode. Expected: no throw, and our code never writes Robot/LoopMs.
+     * The source of loopTick() calls Kinetic.loop() and never names Robot/LoopMs (Kinetic 1.5 times the loop itself).
+     */
+    @Test
+    public void loopTickLeavesLoopTimeToKinetic() throws IOException {
+        long before = loopMsWrites();
+        for (int i = 0; i < 5; i++) {
+            DashboardHooks.loopTick();
+        }
         Kinetic.competitionMode(true);
-        Thread.sleep(3);
         DashboardHooks.loopTick();
-        assertEquals(ms, number("Robot/LoopMs"), 0.0);
+        // the shared core is not started in unit tests, so Kinetic.loop() sends nothing here
+        assertEquals(before, loopMsWrites());
+
+        String body = loopTickBody();
+        assertTrue("loopTick() must call Kinetic.loop()", body.contains("Kinetic.loop();"));
+        assertFalse("loopTick() must not put Robot/LoopMs", body.contains("Robot/LoopMs"));
     }
 
     // ------------------------------------------------------------------------------------------------ status

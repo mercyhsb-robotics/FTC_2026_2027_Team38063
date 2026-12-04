@@ -5,6 +5,7 @@ import com.pedropathing.revhub.localizers.PinpointLocalizer;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
+import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /**
@@ -34,6 +35,7 @@ public class PedroPoseLive extends OpMode {
 
     @Override
     public void loop() {
+        DashboardHooks.loopTick();            // laptop dashboard loop time (ms)
         localizer.update();
         Pose p = localizer.pose();
         telemetry.addData("x forward (in)", String.format("%.1f", p.x()));

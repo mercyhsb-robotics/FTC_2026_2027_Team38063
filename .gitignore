@@ -42,8 +42,8 @@ AGENTS.md
 # Test Day reports written by the Kinetic laptop app
 docs/test-results/
 
-# Backup Kinetic makes when it saves controls.json (Controllers page, Save to project)
-TeamCode/src/main/assets/kinetic/*.kinetic-bak
+# Backups Kinetic makes before it writes a file (controls.json, Write to code, Drive Tuning)
+*.kinetic-bak
 
 # Reference material that is NOT part of the robot code: keep it out of git.
 # CAD models and drawing sheets

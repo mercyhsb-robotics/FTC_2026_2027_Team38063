@@ -23,7 +23,7 @@ import org.firstinspires.ftc.teamcode.logic.run.RoutePicker;
 
 /**
  * The values robot code sends to the Kinetic dashboard by hand (telemetry is sent automatically).
- * Topics: Robot/LoopMs, Robot/Status, Robot/HeadingDeg, Robot/Velocity, Drive/*, Shooter/*, Limelight/*, Field/Robot,
+ * Topics: Robot/Status, Robot/HeadingDeg, Robot/Velocity, Drive/*, Shooter/*, Limelight/*, Field/Robot,
  * Field/Target, Field/Start, Field/Path, Field/Auto (route plan) and Field/AutoStep (plan step now). Each has a Kinetic
  * role so the app's cards find it. The app draws the field itself.
  * Every method is cheap, safe to call every loop, never throws into robot code, and does nothing in competition mode.
@@ -33,9 +33,6 @@ public final class DashboardHooks {
     private static final double FPS_WINDOW_SEC = 1.0;
     /** Tags that corrected the pose at most this long ago (s) draw it as a tag fix on the dashboard. */
     public static final double TAG_FIX_MAX_AGE_SEC = 0.25;
-    /** A gap between loops this long or longer (s) is a pause or an OpMode switch, not a loop time; not sent. */
-    public static final double MAX_LOOP_GAP_SEC = 1.0;
-    private static final long MAX_LOOP_GAP_NANOS = (long) (MAX_LOOP_GAP_SEC * 1.0e9);
     /** The route plan topic: "Field/Auto", with progress in "Field/AutoStep". */
     private static final String ROUTE_TOPIC = "Auto";
     private static final int[] NO_TAGS = new int[0];
@@ -51,8 +48,6 @@ public final class DashboardHooks {
     // Last value sent per two-way topic (see syncNumber).
     private static final Map<String, Double> lastNumbers = new HashMap<String, Double>();
     private static final Map<String, Boolean> lastToggles = new HashMap<String, Boolean>();
-    // Time of the last loopTick (System.nanoTime(); 0 = none yet).
-    private static long lastLoopNanos;
     // Status last sent (null = none yet).
     private static String lastStatusLevel;
     private static String lastStatusText;
@@ -64,7 +59,6 @@ public final class DashboardHooks {
      * robot code). Names are the same as before roles were added.
      */
     private static final class Topics {
-        static final KineticTopic LOOP_MS = Kinetic.topic("Robot/LoopMs").role(KineticRoles.LOOP_TIME).units("ms");
         // Same handle and meta as the odometry heading, so the two never fight.
         static final KineticTopic HEADING = Kinetic.topic("Robot/HeadingDeg").role(KineticRoles.HEADING).group("Robot")
                 .units("deg");
@@ -107,8 +101,8 @@ public final class DashboardHooks {
     // ------------------------------------------------------------------------------------------------ robot
 
     /**
-     * Loop time: call as the FIRST line of init_loop() and loop(). Sends "Robot/LoopMs" (ms since the last call). The
-     * first call, and a gap of {@link #MAX_LOOP_GAP_SEC} or more, send nothing.
+     * Loop time: call as the FIRST line of init_loop() and loop(). Kinetic.loop() times each loop; the library sends
+     * "Robot/LoopMs" (mean), LoopMsP95, LoopMsMax and LoopHz once a second. Our code no longer puts Robot/LoopMs.
      */
     public static void loopTick() {
         if (Kinetic.isCompetitionMode()) {
@@ -116,27 +110,10 @@ public final class DashboardHooks {
         }
         try {
             ControlLabels.publishIfMissed(); // labels missed at boot (competition mode was on)
-            long now = System.nanoTime();
-            double ms = loopMs(lastLoopNanos, now);
-            lastLoopNanos = now == 0L ? 1L : now;   // 0 means "none yet"
-            if (!Double.isNaN(ms)) {
-                Topics.LOOP_MS.put(ms);
-            }
+            Kinetic.loop();
         } catch (Throwable ignored) {
             // the dashboard is optional
         }
-    }
-
-    /** Ms between two System.nanoTime() readings; NaN if there is no earlier reading (0) or the gap is not 0 to 1 s. */
-    static double loopMs(long prevNanos, long nowNanos) {
-        if (prevNanos == 0L) {
-            return Double.NaN;
-        }
-        long gap = nowNanos - prevNanos;
-        if (gap <= 0L || gap >= MAX_LOOP_GAP_NANOS) {
-            return Double.NaN;
-        }
-        return gap / 1.0e6;
     }
 
     /**

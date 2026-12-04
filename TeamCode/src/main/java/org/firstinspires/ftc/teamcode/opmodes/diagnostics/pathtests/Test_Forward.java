@@ -11,6 +11,7 @@ import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
+import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /**
@@ -56,6 +57,7 @@ public class Test_Forward extends OpMode {
     // After PLAY, every loop: safety check, then start the next path when the follower is idle.
     @Override
     public void loop() {
+        DashboardHooks.loopTick();            // laptop dashboard loop time (ms)
         if (pathState == STOPPED) {
             telemetry.addLine("SAFETY STOP: " + stopReason);
             telemetry.addLine("Press STOP on the Driver Station.");

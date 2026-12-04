@@ -4,14 +4,18 @@ Kinetic is a laptop app that shows what the robot is doing, live, over the robot
 **Never during a match** (rules R704 and R904): see [Competition mode](#competition-mode).
 The robot behaves the same with or without the laptop. The Driver Station is always the emergency stop.
 
-Checked against Kinetic **1.4.0** (`DashboardSetup.CHECKED_KINETIC_VERSION`). The Kinetic guides are in its **Help** menu.
+Checked against Kinetic **1.5.0** (`DashboardSetup.CHECKED_KINETIC_VERSION`). The Kinetic guides are in its **Help** menu.
+The Kinetic app is **1.5.1** (1.5.0 was never published). Its robot library is the same as our 1.5.0 copy except for the version number,
+so the app says "Your project has Kinetic 1.5.0; this app ships 1.5.1" (and the same for the robot code). That is expected.
+Never press **Update Kinetic in this project** on a test day. Library updates follow [After a Kinetic update](#after-a-kinetic-update), then set `CHECKED_KINETIC_VERSION` to the new version.
+What 1.5 adds for this robot: [New in Kinetic 1.5](#new-in-kinetic-15). Nothing from 1.5 has been run on our robot yet.
 
 Our Kinetic code is in 3 files plus the settings files:
 
 | File | What it does |
 |---|---|
 | [`dashboard/DashboardSetup.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/DashboardSetup.java) | Runs once when the robot app starts: field frame (Pedro), robot size, the 8 `config/` classes for tuning, the controller labels. |
-| [`dashboard/DashboardHooks.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/DashboardHooks.java) | Every value the robot sends, each with a **role** so the app's cards find it. |
+| [`dashboard/DashboardHooks.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/DashboardHooks.java) | Every value our code sends, each with a **role** so the app's cards find it. `loopTick()` calls `Kinetic.loop()` (loop time). |
 | [`dashboard/ControlLabels.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/ControlLabels.java) | The gamepad labels for the app's **Controllers** page (same text as [`CONTROLS.md`](CONTROLS.md)). |
 | `config/*.java` | `@KineticTunable` lines give a setting its units, its allowed range, or a lock (below). |
 
@@ -24,8 +28,9 @@ The robot keeps the last value of every topic until the robot app restarts, so a
 
 | Topic | Role (units) | Sent by | Cards that read it |
 |---|---|---|---|
-| `Robot/LoopMs` | loopTime (ms) | "Manual TeleOp", "Auto Route Picker", "BioBuzzRobot" (INIT and PLAY), "Shooter Tuner" (PLAY) | **Loop time**, **Robot status** |
-| `Robot/Status`, `Robot/StatusLevel` | status, statusLevel (ok / info / warn / error) | the same 4 OpModes, only when something changes | **Robot status**, **Readouts**, status bar |
+| `Robot/LoopMs` | loopTime (ms): the mean loop time, once a second in INIT and PLAY | the Kinetic library. "Manual TeleOp", "Auto Route Picker", "BioBuzzRobot" (INIT and PLAY), "Shooter Tuner", "Pedro Pose Live", "PedroPathingAuto_Forward" and "PedroPathingAuto_Strafe" (PLAY) call `Kinetic.loop()` every loop (`DashboardHooks.loopTick()`). Other OpModes are timed from `telemetry.update()`, which the SDK already calls after every loop, so do not also call it in `loop()` without `DashboardHooks.loopTick()` (the loop time would read about half) | **Loop time**, **Robot status** |
+| `Robot/LoopMsP95`, `Robot/LoopMsMax`, `Robot/LoopHz` | ms, ms, Hz: 95 of 100 loops were this fast or faster; the slowest loop; loops per second | the Kinetic library, with `Robot/LoopMs` | **Loop time** card (**Hardware** page) |
+| `Robot/Status`, `Robot/StatusLevel` | status, statusLevel (ok / info / warn / error) | "Manual TeleOp", "Auto Route Picker", "BioBuzzRobot" and "Shooter Tuner", only when something changes | **Robot status**, **Readouts**, status bar |
 | `Robot/HeadingDeg` | heading (deg, counter-clockwise +) | "Manual TeleOp": the IMU heading from the driver's zero. Pose OpModes: the field heading | **Heading**, **Readouts** |
 | `Field/Robot` | robot pose (in, Pedro frame) with the tags that corrected it (Auto Route Picker: always 0, odometry only) | "Auto Route Picker" after PLAY, "BioBuzzRobot" | **Field**, **Position** |
 | `Robot/Velocity` | chassisSpeeds (in/s, in/s, rad/s; field frame) | with `Field/Robot` | **Speed** |
@@ -41,19 +46,20 @@ The robot keeps the last value of every topic until the robot app restarts, so a
 | `Kinetic/Controls/<OpMode>` | controlMap | robot app start | **Controllers** page |
 
 `Limelight/rangeIn` is the floor (horizontal) distance to the nearest tag, not the straight-line distance.
-Kinetic itself sends the battery (`Robot/Battery`), the telemetry, and the Limelight camera stream.
+Kinetic itself sends the battery (`Robot/Battery`), the loop time (above), the telemetry, and the Limelight camera stream.
+With the hardware monitor on it also sends the hub readings (`HW/<hub>/...`, see [New in Kinetic 1.5](#new-in-kinetic-15)). In competition mode it sends none of them.
 
 **Field robot box.** Kinetic draws the robot (`Robot.WIDTH_IN` x `Robot.LENGTH_IN`) centered on the pose. Our pose is the rotation center, which is not the middle of the robot, so the box is drawn about 0.24 in too far back.
 
 ## The default tabs: which card reads what
 
-Kinetic 1.4 makes 5 tabs. Each card finds its data by role.
+Kinetic 1.5 makes the same 5 tabs as 1.4. Each card finds its data by role.
 
 | Tab | Card | Our data |
 |---|---|---|
 | Setup | **Robot status** | status line, loop time, and "Dashboard data: N of M found" with **What's missing?** |
 | Setup | **Readouts** | Status, Heading, Position, Tags seen, Target in view (Game piece: see below) |
-| Setup | **Loop time** | `Robot/LoopMs` |
+| Setup | **Loop time** | `Robot/LoopMs` (sent by the Kinetic library) |
 | Setup | **Robot buttons**, **Auto choices** | Shooter Tuner buttons; route and alliance of "Auto Route Picker" |
 | Setup, Autonomous | **Camera** | the Limelight stream (when `limelight` is in the robot configuration) |
 | Autonomous | **Field**, **Heading**, **Speed**, **Position**, **Target in view** | pose, heading, velocity, Limelight |
@@ -65,6 +71,7 @@ Kinetic 1.4 makes 5 tabs. Each card finds its data by role.
 
 **Old layout?** Kinetic never redraws tabs you already have. Take the note **New default tabs**, **See them…**, **Open as a new layout**.
 Or **File**, **Open the default tabs as a new layout**.
+The 1.5 robot health cards are on the **Hardware** page, not on the default tabs (see [New in Kinetic 1.5](#new-in-kinetic-15)).
 
 ## Cards that stay missing, and why
 
@@ -79,6 +86,44 @@ Or **File**, **Open the default tabs as a new layout**.
   - **Camera**: `limelight` must be in the active robot configuration.
 
 So after "Auto Route Picker" (INIT), "Shooter Tuner" (flywheel on) and "Manual TeleOp" (PLAY, drive a little), only Game piece should be missing.
+
+## New in Kinetic 1.5
+
+None of this has been run on our robot yet. Treat every hub warning as advice until we have checked it on our robot.
+
+- **Loop time.** The library times the loop now. Our 7 OpModes in the `Robot/LoopMs` row above call `Kinetic.loop()` once per loop (in `DashboardHooks.loopTick()`); our code no longer sends `Robot/LoopMs` itself.
+- **Hardware page, Robot health.** 3 new cards:
+  - **Hubs**: one row per hub (Control Hub and Expansion Hub): input voltage (and the lowest since INIT), current, temperature, **Firmware**, **Bulk reads**, and the SDK's **Hub warnings**.
+  - **Link and power**: the laptop link round trip (Kinetic's own link, not the Driver Station's), with the battery and hub volts.
+  - **Loop time**: mean, 95th percentile, slowest, loops per second.
+- **Hub health widget.** **Add widget**, **Hub health** puts the same hub readings on a dashboard tab.
+- **Hub readings cost loop time.** Kinetic reads the hubs while the hardware monitor is on (off at start), and while a **Hubs** card or **Hub health** widget is on screen with **Live hub readings** on (on at start: **Settings**, **Network**, **Robot health**, **Read hub health automatically**). For a loop time: hardware monitor off, **Hardware** page closed, no **Hub health** widget on the tab. Never in competition mode.
+- **Fault chip.** The status bar shows the newest fault on every page: **Possible brownout** (a hub input fell to 9 V or less), **Hub not responding**, **Over-current**, **Test stopped**.
+  Click it for the Hubs card; **Clear** it there. It only shows things: Kinetic never stops our OpModes.
+- **Device Tester.** A **Current limit** (0.1 to 15 A, 8 A at the start) and a guard. A brownout sign or a hub that stops answering stops everything; a motor above the limit for 0.3 s, or stalled, is turned off.
+  A red banner says why. Fix the cause, then press **Clear**.
+- **Robot log over Wi-Fi.** **Logs & Recordings**, **Robot log**, source **Wi-Fi: whole log** or **Wi-Fi: robot files**.
+  To review a match: in the pit, USB data cable to the Control Hub, source **USB: device files**, open the match log in `FIRST/matchlogs`. Only the Driver Station may be on the robot's Wi-Fi during a match, and competition mode hides the Wi-Fi sources.
+- **Port.** If something else on the robot uses port 5810, Kinetic moves to **5812** and finds it. **Settings**, **Network**, **Robot server port** shows which and why.
+
+### Kinetic Drive Tuning
+
+The library adds the OpMode **"Kinetic Drive Tuning"** (TeleOp, group "Kinetic"). The app's **Drive Tuning** page runs it.
+It moves nothing until the laptop starts a test, and it runs no tests in competition mode. Practice and pit only.
+
+Our drive is Pedro Pathing 3 with the goBILDA Pinpoint. Its numbers are in `pedro/Constants.java`, measured with Pedro's own tuners (2026-11-30).
+
+Before step 1: pass TEST_DAY 2.1 (Robot Check, 0 FAIL) and 2.7.2 (pod signs right). Not passed? Do not run Drive Tuning.
+
+1. Start with **Measure only**: it runs the tests and writes nothing. Compare its numbers with `pedro/Constants.java` and write them down.
+   Run **Directions** first: in Measure only Kinetic lets you run the tests in any order. Robot on the floor (only Directions may be on a block).
+   The Pinpoint pod offsets came from Pedro's Pinpoint Tuner, not a tape measure: do not replace them without comparing.
+2. Before you apply anything: commit, so git can bring the old numbers back. (Kinetic also keeps a `.kinetic-bak` copy next to the file; git ignores it.)
+3. Pedro's follower gains and braking coefficients are **written to code only**, not live. Build and deploy (TEST_DAY 0.2 and 0.3) to try them,
+   then run "PedroPathingAuto_Forward" and "PedroPathingAuto_Strafe". Worse than before? Go back to the commit.
+4. One tuner at a time: STOP "Kinetic Drive Tuning" before you INIT another OpMode or use the Pedro tuner page (`:10158`).
+
+Needs a charged battery (tests do not start below 12.0 V), clear floor (each test says how much), and one person at **STOP** (or **Esc**).
 
 ## Tune the flywheel PIDF
 
@@ -165,11 +210,12 @@ except the INIT route and alliance chooser, which then simply follows the Driver
 `KineticVersionTest` fails on purpose when the library copy changes. Then work through this list:
 
 1. Read Kinetic's changelog (the notes the app shows after it updates, or `docs/changelog.md` in the Kinetic repo).
-2. Update our copy only with the app: **Settings**, **About**, **Robot library**, **Update Kinetic in this project**. Never edit `com/kinetic` by hand.
+2. Update our copy only with the app: **Settings**, **About**, **Robot library**, **Update Kinetic in this project** (also on **Code & Deploy**). Never edit `com/kinetic` by hand.
 3. Build with JDK 17 (TEST_DAY 0.2).
 4. Run the unit tests: `./gradlew :TeamCode:testDebugUnitTest`. Only `KineticVersionTest` may fail. Fix anything else first
    (`PureJavaBuildTest` and `TunableRangesTest` check the `@KineticTunable` lines; `ControlLabelsTest` the labels).
 5. Compare the new Kinetic guide "How the default tabs find your data" and its roles table with [What the robot sends](#what-the-robot-sends).
    Check that the Shot table record button is still `Shooter/Record row`, and that competition mode still turns every call off.
+   If the library now sends a topic our code sends too, use the library's and remove ours (1.5: `Robot/LoopMs`, now `Kinetic.loop()`).
 6. On the robot: TEST_DAY section 2.11 (the Kinetic checks).
 7. Change `DashboardSetup.CHECKED_KINETIC_VERSION` to the new version. Run the tests again (all pass). Update the version at the top of this file. Commit.

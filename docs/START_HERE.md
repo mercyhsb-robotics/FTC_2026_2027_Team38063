@@ -176,7 +176,7 @@ If you add a part that sticks out, measure again: the Robot Check and both TeleO
 
 - [ ] **5. Look at the OpMode lists.**
   **You should see:** under TeleOp: "Manual TeleOp" (group "0 Competition"); "00 Robot Check", "Pinpoint Live" and "Pedro Pose Live" (group "1 Start here");
-  "BioBuzzRobot", "Limelight Diagnostic" and "Shooter Tuner" (group "AutoShoot"); "Kinetic Device Tester" and "Kinetic Competition Mode" (group "Kinetic", from the Kinetic library: the laptop app's Hardware page runs the Device Tester; run Competition Mode before an event, see Match day).
+  "BioBuzzRobot", "Limelight Diagnostic" and "Shooter Tuner" (group "AutoShoot"); "Kinetic Device Tester", "Kinetic Drive Tuning" and "Kinetic Competition Mode" (group "Kinetic", from the Kinetic library: the laptop app's Hardware page runs the Device Tester, its Drive Tuning page runs Drive Tuning; run Competition Mode before an event, see Match day).
   Under Autonomous: "Auto Route Picker" (group "2 Autonomous"), "PedroPathingAuto_Forward" and "PedroPathingAuto_Strafe".
   **If not:** step 2 did not finish. Run it again.
 
