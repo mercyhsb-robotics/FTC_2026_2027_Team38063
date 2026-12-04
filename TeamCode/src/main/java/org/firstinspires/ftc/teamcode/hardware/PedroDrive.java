@@ -187,7 +187,7 @@ public final class PedroDrive {
                 followLeg(command.leg, command.speedFraction);
                 break;
             case ROBOT:
-                // The camera steers a volley's aim: robot-centric power.
+                // Robot-centric power, no odometry needed: the camera steers a volley's aim, or 0, 0, 0 when the odometry is bad.
                 manual(command.forward, command.strafe, command.turn);
                 break;
             case HOLD:

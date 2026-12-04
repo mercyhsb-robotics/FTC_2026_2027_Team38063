@@ -343,4 +343,49 @@ public class RoutePickerTest {
         assertTrue(p.screen(OK, new ArrayList<String>(), null).get(0).startsWith(">>> READY"));
         assertEquals(p.screen(OK, new ArrayList<String>()), p.screen(OK, new ArrayList<String>(), null));
     }
+
+    /**
+     * Situation: the Pinpoint is in the configuration (the drive is built) but a cable is loose, so its status is not READY.
+     * Expected: only READY lets a route start; every other status refuses every route and says to check the cables.
+     */
+    @Test
+    public void aPinpointThatIsNotReadyRefusesEveryRoute() {
+        assertEquals(null, RoutePicker.pinpointProblem("READY"));
+        String[] bad = {"NOT_READY", "CALIBRATING", "FAULT_X_POD_NOT_DETECTED", "FAULT_Y_POD_NOT_DETECTED", "FAULT_NO_PODS_DETECTED",
+                "FAULT_IMU_RUNAWAY", "FAULT_BAD_READ", "no status"};
+        RoutePicker p = picker();
+        for (String status : bad) {
+            String problem = RoutePicker.pinpointProblem(status);
+            assertNotNull(status + " must refuse", problem);
+            assertTrue(problem, problem.contains(status) && problem.contains("cable"));
+            String first = p.screen(OK, new ArrayList<String>(), problem).get(0);
+            assertTrue(status + ": " + first, first.startsWith(">>> REFUSED") && first.contains("EVERY route"));
+        }
+    }
+
+    /**
+     * Situation: a partner route (needs the camera); the camera was OK in INIT, and the one read at PLAY is a bad frame.
+     * Expected: a camera OK within PLAY_GRACE_SEC still counts as OK, so the route runs; a camera down longer is refused.
+     */
+    @Test
+    public void oneBadCameraFrameAtPlayDoesNotRefuseAPartnerRoute() {
+        RoutePicker p = picker();
+        goTo(p, "partner_rear_shoot_park");
+        double grace = AutoPlanning.Run.PLAY_GRACE_SEC;
+        VisionFrame.Status[] glitches = {VisionFrame.Status.STALLED, VisionFrame.Status.STALE, VisionFrame.Status.NO_RESULT};
+        for (VisionFrame.Status glitch : glitches) {
+            VisionFrame.Status atPlay = RoutePicker.playCamera(glitch, 60.0, 60.0 - grace / 2.0, grace);
+            assertEquals(glitch + " right after an OK frame", OK, atPlay);
+            assertTrue(p.readiness(atPlay).canStart());
+            VisionFrame.Status down = RoutePicker.playCamera(glitch, 60.0, 60.0 - grace - 0.1, grace);
+            assertEquals(glitch + " for longer than the grace time", glitch, down);
+            assertFalse(p.readiness(down).canStart());
+        }
+        assertEquals("never OK in INIT", VisionFrame.Status.NOT_CONNECTED, RoutePicker.playCamera(VisionFrame.Status.NOT_CONNECTED, 60.0, Double.NaN, grace));
+        assertEquals(OK, RoutePicker.playCamera(OK, 60.0, Double.NaN, grace));
+        // The same window for a Pinpoint that was READY in INIT.
+        assertTrue(RoutePicker.okRecently(60.0, 60.0 - grace / 2.0, grace));
+        assertFalse(RoutePicker.okRecently(60.0, 60.0 - grace - 0.1, grace));
+        assertFalse("never READY", RoutePicker.okRecently(60.0, Double.NaN, grace));
+    }
 }

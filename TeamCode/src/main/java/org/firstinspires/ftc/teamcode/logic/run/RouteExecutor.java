@@ -80,6 +80,12 @@ public final class RouteExecutor {
         public int capacity;
         /** The flywheel speed while nothing is being shot, in ticks per second. */
         public double idleFlywheelTps;
+        /** After START the odometry must show the start pose within these (in, deg) before {@link #startPoseConfirmSec} (s), or all stops. */
+        public double startPoseTolIn;
+        public double startPoseTolDeg;
+        public double startPoseConfirmSec;
+        /** Loops in a row without a READY Pinpoint that stop the route for good with zero drive power (fewer are ignored). */
+        public int odometryFaultLoops;
 
         /** The values in the config/ settings files. */
         public static Config fromConstants() {
@@ -104,6 +110,10 @@ public final class RouteExecutor {
             c.shootStepTimeoutSec = AutoPlanning.Run.SHOOT_STEP_TIMEOUT_SEC;
             c.capacity = GameRules.POLLEN_CAPACITY;
             c.idleFlywheelTps = BioBuzzConstants.Shooter.FLYWHEEL_IDLE_TPS;
+            c.startPoseTolIn = AutoPlanning.Run.START_POSE_TOL_IN;
+            c.startPoseTolDeg = AutoPlanning.Run.START_POSE_TOL_DEG;
+            c.startPoseConfirmSec = AutoPlanning.Run.START_POSE_CONFIRM_SEC;
+            c.odometryFaultLoops = AutoPlanning.Run.ODOMETRY_FAULT_LOOPS;
             return c;
         }
     }
@@ -114,6 +124,8 @@ public final class RouteExecutor {
         public double nowSec;
         /** Where odometry says the robot is (field frame, inches and radians). */
         public Pose2 pose;
+        /** "" while the odometry is healthy (Pinpoint READY); otherwise what is wrong, e.g. "Pinpoint FAULT_BAD_READ". */
+        public String odometryFault = "";
         /** Translation speed, inches per second. */
         public double speedInS;
         /** Turn rate, radians per second. */
@@ -242,6 +254,17 @@ public final class RouteExecutor {
     private Side waitConfirmedSide;
     /** True once any volley of this run fired a POLLEN: only the route's first volley may go on a blind camera. */
     private boolean anyShotFired;
+    /** True once the odometry showed the start pose after START (the start pose was taken). */
+    private boolean startPoseSeen;
+    /** Route time (s) of the START loop. */
+    private double startLoopSec;
+    /** Loops in a row without a READY Pinpoint (0 = the last loop was READY). */
+    private int faultLoopCount;
+    /**
+     * True once the odometry failed (a check stopped the run, or it went bad after a stop). The drive then gets zero power,
+     * never a hold on the bad pose, and no pose is handed to the TeleOp.
+     */
+    private boolean odometryFailed;
 
     /** @param plan the route played through, IN THE FRAME OF THE ALLIANCE IT RUNS FOR ({@code route.forAlliance(alliance).analyze()}) */
     public RouteExecutor(RouteAnalysis plan) {
@@ -319,9 +342,20 @@ public final class RouteExecutor {
         return tipFailed;
     }
 
-    /** Saves pose, alliance and HIVE belief for the TeleOp ({@link PoseStore}). Call when the route ends and when the OpMode stops. */
-    public void saveForTeleOp(Pose2 poseNow, long nowNanos) {
-        PoseStore.save(poseNow, alliance, tracker.upSide(), tracker.confirmed(), nowNanos);
+    /**
+     * Saves pose, alliance and HIVE belief for the TeleOp ({@link PoseStore}). Call when the route ends and when the OpMode stops.
+     * The pose is the last one this runner took from the odometry (see {@link #poseForTeleOp}), never a new read.
+     */
+    public void saveForTeleOp(long nowNanos) {
+        PoseStore.save(poseForTeleOp(), alliance, tracker.upSide(), tracker.confirmed(), nowNanos);
+    }
+
+    /**
+     * The last odometry pose this runner took, or null if it cannot be trusted: the odometry failed, the last loop was not
+     * READY, or the start pose was never seen. A pose from a bad Pinpoint must never become a TeleOp start pose.
+     */
+    public Pose2 poseForTeleOp() {
+        return odometryFailed || faultLoopCount > 0 || !startPoseSeen ? null : pose;
     }
 
     // ---- the loop ------------------------------------------------------------------------------------------------------
@@ -337,9 +371,11 @@ public final class RouteExecutor {
         if (!started) {
             // START: the first loop only tells the odometry where the robot stands; its own measurement is not trusted yet.
             started = true;
+            startLoopSec = now;
             out.setPose = route.startPose();
             holdPose = route.startPose();
-            out.drive = DriveCommand.hold(holdPose);
+            // Zero power, not a hold: Pedro would run a hold against the Pinpoint's OLD reading before it takes the start pose.
+            out.drive = DriveCommand.stop(holdPose);
             pose = route.startPose();
             index = 0;
             phase = Phase.START;
@@ -350,10 +386,24 @@ public final class RouteExecutor {
             return first;
         }
         if (in.pose == null) {
-            stopEverything("there is no odometry pose");
+            odometryFailed = true;
+            if (stoppedBy.isEmpty()) {
+                stopEverything("there is no odometry pose");
+            }
             return finish(out);
         }
         pose = in.pose;
+        if (!stoppedBy.isEmpty()) {
+            watchOdometryAfterStop(in);
+        } else if (!odometryOk(in)) {
+            return finish(out);         // stopped: finish() gives zero drive power, feeder and intake off
+        }
+        if (!startPoseSeen && stoppedBy.isEmpty()) {
+            // Stand still with zero power (no hold on an unconfirmed pose) until the odometry shows the start pose.
+            out.drive = DriveCommand.stop(pose);
+            doing = "waiting for the odometry to show the start pose";
+            return finish(out);
+        }
         frame = in.frame == null ? VisionFrame.unavailable(VisionFrame.Status.NOT_CONNECTED, in.nowSec) : in.frame;
         views = analyzer.analyze(alliance, pose.heading, frame.tags);
         tracker.update(now, frame, views, HiveTracker.sideOf(pose, field));
@@ -362,8 +412,7 @@ public final class RouteExecutor {
             stopEverything(String.format(Locale.ROOT, "the AUTO clock reached %.1f s", cfg.clockStopSec));
         }
         if (!stoppedBy.isEmpty()) {
-            out.drive = DriveCommand.hold(stopPose);
-            return finish(out);
+            return finish(out);         // finish() sets the stopped outputs
         }
 
         int guard = plan.steps().size() + 1;
@@ -392,6 +441,48 @@ public final class RouteExecutor {
         return finish(out);
     }
 
+    /**
+     * Odometry checks; false if the run just stopped. A dead Pinpoint keeps its last pose, so a move would never arrive and the
+     * robot would push at full speed. So: the start pose must show up after START, and once the Pinpoint is not READY for
+     * odometryFaultLoops loops in a row everything stops for good (zero drive power, no pose for the TeleOp).
+     */
+    private boolean odometryOk(Inputs in) {
+        String fault = in.odometryFault == null ? "" : in.odometryFault;
+        if (!fault.isEmpty()) {
+            faultLoopCount++;
+            if (faultLoopCount >= cfg.odometryFaultLoops) {
+                odometryFailed = true;
+                stopEverything(String.format(Locale.ROOT, "the odometry reports a fault (%s) for %d loops in a row: check the Pinpoint I2C and pod cables",
+                        fault, faultLoopCount));
+                return false;
+            }
+            // One bad read now and then is normal: go on (the Pinpoint keeps the pose of its last good read).
+        } else {
+            faultLoopCount = 0;
+        }
+        if (!startPoseSeen) {
+            Pose2 start = route.startPose();
+            startPoseSeen = pose.distanceTo(start) <= cfg.startPoseTolIn
+                    && Angles.distance(pose.heading, start.heading) <= Math.toRadians(cfg.startPoseTolDeg);
+            if (!startPoseSeen && now - startLoopSec > cfg.startPoseConfirmSec) {
+                odometryFailed = true;
+                stopEverything("the odometry never showed the start pose " + start + " (it says " + pose
+                        + "): the Pinpoint did not take it, check its I2C cable");
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Already stopped: a fault that lasts now means the stop pose cannot be held either (zero power, no pose for the TeleOp). */
+    private void watchOdometryAfterStop(Inputs in) {
+        boolean bad = in.odometryFault != null && !in.odometryFault.isEmpty();
+        faultLoopCount = bad ? faultLoopCount + 1 : 0;
+        if (faultLoopCount >= cfg.odometryFaultLoops) {
+            odometryFailed = true;
+        }
+    }
+
     private void stopEverything(String why) {
         stoppedBy = why;
         finished = true;
@@ -406,7 +497,8 @@ public final class RouteExecutor {
     private Outputs finish(Outputs out) {
         out.finished = finished;
         if (!stoppedBy.isEmpty()) {
-            out.drive = DriveCommand.hold(stopPose);
+            // Bad odometry: zero power (a hold on a bad pose could drive away). Good odometry: hold the stop pose.
+            out.drive = odometryFailed ? DriveCommand.stop(stopPose) : DriveCommand.hold(stopPose);
             out.flywheelTps = cfg.idleFlywheelTps;
             out.feederOn = false;
             out.intakeOn = false;
@@ -923,6 +1015,11 @@ public final class RouteExecutor {
         private final RouteAnalysis.StepInfo info;
         private final Side target;
         private final double startSec;
+        /**
+         * Route time (s) the step gives up: the step time-out, or earlier so LEAVE and PARK still fit before the clock stops.
+         * A tipping volley is not cut early before its tipNeeded POLLEN are fired.
+         */
+        private final double endBySec;
         private final int volley;
         private String skipReason = "";
         private Stage stage = Stage.FIRE;
@@ -939,6 +1036,10 @@ public final class RouteExecutor {
             this.info = info;
             this.target = info.targetSide;
             this.startSec = now;
+            // The latest end that still fits the planned rest of the route before the clock stops (s). The safety margin counts as
+            // usable here: the planned times are not measured yet, so a cut by the margin could throw away a tip-capable volley.
+            double latestEndSec = info.endSec() + Math.max(0.0, cfg.clockStopSec - plan.totalSeconds());
+            this.endBySec = Math.min(startSec + cfg.shootStepTimeoutSec, latestEndSec);
             this.volley = Math.min(step.count(), held);
             phase = Phase.SHOOTING;
             if (volley <= 0) {
@@ -1002,9 +1103,18 @@ public final class RouteExecutor {
                 holdPose = here();
                 return true;
             }
-            if (now - startSec > cfg.shootStepTimeoutSec) {
-                fail("the shoot step took longer than " + cfg.shootStepTimeoutSec + " s: given up");
-                return endVolley(controller == null ? 0 : controller.shotsFired());
+            int shots = controller == null ? 0 : controller.shotsFired();
+            // A volley the plan says tips the HIVE is not cut late before the tip's POLLEN are out (the AUTO clock still stops it).
+            boolean tipStillToFire = info.tipped && shots < info.tipNeeded;
+            boolean stepTimedOut = now - startSec > cfg.shootStepTimeoutSec;
+            if (stepTimedOut || (now > endBySec && !tipStillToFire)) {
+                if (stepTimedOut) {
+                    fail("the shoot step took longer than " + cfg.shootStepTimeoutSec + " s: given up after " + shots + " shot(s)");
+                } else {
+                    fail(String.format(Locale.ROOT, "the volley ran past %.1f s, the latest that still leaves time for LEAVE and PARK: given up after %d shot(s)",
+                            endBySec, shots));
+                }
+                return endVolley(shots);
             }
             if (stage == Stage.MOVE) {
                 if (!mover.tick(out)) {

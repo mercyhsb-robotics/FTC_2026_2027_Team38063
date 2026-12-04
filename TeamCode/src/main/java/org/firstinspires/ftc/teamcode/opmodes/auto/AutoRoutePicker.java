@@ -1,12 +1,14 @@
 package org.firstinspires.ftc.teamcode.opmodes.auto;
 
 import com.kinetic.Kinetic;
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.Gamepad;
 
+import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.ConstantsCheck;
 import org.firstinspires.ftc.teamcode.config.Controls;
 import org.firstinspires.ftc.teamcode.config.DiagnosticsSettings;
@@ -31,11 +33,13 @@ import org.firstinspires.ftc.teamcode.subsystems.Launcher;
 /**
  * Autonomous OpMode. In INIT, gamepad 1 picks the route (D-pad up/down) and alliance (left = RED, right = BLUE); PLAY runs it.
  * A route with a checker ERROR, or one that waits for the HIVE tip while the Limelight is down, is REFUSED (the robot stays still).
+ * So is every route while the Pinpoint is not READY (a loose cable still builds the drive, but the pose would freeze).
  */
 @Autonomous(name = "Auto Route Picker", group = "2 Autonomous", preselectTeleOp = "Manual TeleOp")
 public class AutoRoutePicker extends OpMode {
     private PedroDrive drive;
     private String driveNote = "";
+    private GoBildaPinpointDriver pinpoint;
     private LimelightVision vision;
     private String visionNote = "";
     private RouteRunnerHardware hardware;
@@ -48,6 +52,9 @@ public class AutoRoutePicker extends OpMode {
     private boolean running;
     private boolean savedAtEnd;
     private String refusedBecause = "";
+    /** INIT clock times (s) the camera was last OK and the Pinpoint last READY; NaN = never. */
+    private double lastCameraOkSec = Double.NaN;
+    private double lastPinpointReadySec = Double.NaN;
 
     // Clock start times, in nanoseconds (System.nanoTime()).
     private long initNanos;
@@ -57,6 +64,7 @@ public class AutoRoutePicker extends OpMode {
     private int statusRouteIndex = -1;
     private Alliance statusAlliance;
     private VisionFrame.Status statusCamera;
+    private boolean statusOdometryOk;
     private int statusStep = -1;
     private int statusProblems;
     private boolean statusStopped;
@@ -86,6 +94,7 @@ public class AutoRoutePicker extends OpMode {
         // Odometry is required: no route can run without it.
         try {
             drive = new PedroDrive(Constants.create(hardwareMap)).withPathSpeedLimit(Constants.foresightConfig.maxPathSpeed);
+            pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, HardwareNames.PINPOINT);   // the same device Pedro reads
             driveNote = "Pedro + Pinpoint";
         } catch (RuntimeException e) {
             drive = null;
@@ -100,7 +109,7 @@ public class AutoRoutePicker extends OpMode {
             visionNote = "NO Limelight (" + e.getMessage() + ")";
         }
         if (drive != null) {
-            hardware = new RouteRunnerHardware(drive, launcher, intake, servoLeft, servoRight, vision);
+            hardware = new RouteRunnerHardware(drive, launcher, intake, servoLeft, servoRight, vision, pinpoint);
         }
         picker = new RoutePicker(RouteCatalog.all(), Alliance.RED);
         menuSync = new RouteMenuSync(RouteCatalog.all());
@@ -126,9 +135,16 @@ public class AutoRoutePicker extends OpMode {
             vision.maintainPipeline();        // re-send pipeline 0 if the camera was still booting
         }
         VisionFrame.Status camera = visionStatus();
-        menuStatus(camera);
+        if (camera == VisionFrame.Status.OK) {
+            lastCameraOkSec = secondsSince(initNanos);
+        }
+        String odometry = odometryProblem();
+        if (odometry == null) {
+            lastPinpointReadySec = secondsSince(initNanos);
+        }
+        menuStatus(camera, odometry == null);
         // First line: READY or REFUSED (no odometry = every route refused). Then the drive and vision notes.
-        for (String line : picker.screen(camera, constantsReport.placeholders, drive == null ? driveNote : null)) {
+        for (String line : picker.screen(camera, constantsReport.placeholders, odometry)) {
             telemetry.addLine(line);
         }
         telemetry.addData("Drive", driveNote);
@@ -146,18 +162,20 @@ public class AutoRoutePicker extends OpMode {
      * Laptop dashboard status line in INIT: the route, the alliance and READY or REFUSED. Built only when one of them changes.
      * Never throws.
      */
-    private void menuStatus(VisionFrame.Status camera) {
+    private void menuStatus(VisionFrame.Status camera, boolean odometryOk) {
         if (!kineticLinkOn()) {
             return;                           // competition mode: nothing is sent, so nothing is built
         }
         try {
-            if (picker.routeIndex() == statusRouteIndex && picker.alliance() == statusAlliance && camera == statusCamera) {
+            if (picker.routeIndex() == statusRouteIndex && picker.alliance() == statusAlliance && camera == statusCamera
+                    && odometryOk == statusOdometryOk) {
                 return;
             }
             statusRouteIndex = picker.routeIndex();
             statusAlliance = picker.alliance();
             statusCamera = camera;
-            boolean ready = drive != null && picker.readiness(camera).canStart();
+            statusOdometryOk = odometryOk;
+            boolean ready = odometryOk && picker.readiness(camera).canStart();
             String text = picker.choice().route.title() + " (" + statusAlliance + "): " + (ready ? "READY" : "REFUSED, see DS");
             if (!constantsReport.warnings.isEmpty()) {
                 text += ", " + constantsReport.warnings.size() + " constant warnings";
@@ -172,9 +190,17 @@ public class AutoRoutePicker extends OpMode {
     @Override
     public void start() {
         startNanos = System.nanoTime();
-        RoutePicker.Readiness ready = picker.readiness(visionStatus());
-        if (drive == null) {
-            refusedBecause = "there is no odometry: " + driveNote;
+        // One bad read right at PLAY must not refuse the route: OK within the grace time counts as OK.
+        // A Pinpoint that really died is still caught: the route stops if it never shows the start pose or stays not READY.
+        double initSec = secondsSince(initNanos);
+        VisionFrame.Status camera = RoutePicker.playCamera(visionStatus(), initSec, lastCameraOkSec, AutoPlanning.Run.PLAY_GRACE_SEC);
+        RoutePicker.Readiness ready = picker.readiness(camera);
+        String odometry = odometryProblem();
+        if (odometry != null && drive != null && RoutePicker.okRecently(initSec, lastPinpointReadySec, AutoPlanning.Run.PLAY_GRACE_SEC)) {
+            odometry = null;
+        }
+        if (odometry != null) {
+            refusedBecause = "there is no working odometry: " + odometry;
         } else if (!ready.canStart()) {
             refusedBecause = ready.refusal;
         }
@@ -206,7 +232,7 @@ public class AutoRoutePicker extends OpMode {
         routeStatus(out.status);
 
         if (out.finished && !savedAtEnd) {
-            executor.saveForTeleOp(in.pose, System.nanoTime());
+            executor.saveForTeleOp(System.nanoTime());
             savedAtEnd = true;
         }
         telemetry.addData("Route", picker.choice().route.title() + " (" + picker.alliance() + ")");
@@ -224,7 +250,10 @@ public class AutoRoutePicker extends OpMode {
         telemetry.update();
     }
 
-    /** STOP: everything off, and the pose saved for the TeleOp. */
+    /**
+     * STOP: everything off, and the pose saved for the TeleOp: the last pose the route runner took from a READY Pinpoint,
+     * not a new read (none after an odometry fault).
+     */
     @Override
     public void stop() {
         DashboardHooks.routeStep(-1);         // the route is not running any more
@@ -234,8 +263,8 @@ public class AutoRoutePicker extends OpMode {
         if (vision != null) {
             vision.stop();                    // stop the camera thread even without a drive
         }
-        if (running && executor != null && drive != null) {
-            executor.saveForTeleOp(drive.pose(), System.nanoTime());
+        if (running && executor != null) {
+            executor.saveForTeleOp(System.nanoTime());
         }
     }
 
@@ -296,6 +325,20 @@ public class AutoRoutePicker extends OpMode {
             return !Kinetic.isCompetitionMode();
         } catch (Throwable ignored) {
             return false;
+        }
+    }
+
+    /** Why no route can run on this odometry (null if it can): no drive, or a Pinpoint that is not READY. Reads it once. */
+    private String odometryProblem() {
+        if (drive == null) {
+            return driveNote;
+        }
+        try {
+            pinpoint.update();
+            GoBildaPinpointDriver.DeviceStatus status = pinpoint.getDeviceStatus();
+            return RoutePicker.pinpointProblem(status == null ? "no status" : status.name());
+        } catch (RuntimeException e) {
+            return "the Pinpoint cannot be read: " + e.getMessage();
         }
     }
 

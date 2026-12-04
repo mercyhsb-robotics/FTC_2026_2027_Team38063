@@ -104,6 +104,17 @@ public final class AutoPlanning {
         public static double FLOWER_START_TOL_IN = 1.0;
         /** TUNE: one SHOOT step (drive, wait, aim, volley) gives up after this (s). */
         public static double SHOOT_STEP_TIMEOUT_SEC = 12.0;
+
+        // ---- odometry and camera checks (a dead Pinpoint once made the robot run away) ----
+        /** TUNE: after START the odometry must show the start pose within this (in, deg), or the robot stops. */
+        public static double START_POSE_TOL_IN = 3.0;
+        public static double START_POSE_TOL_DEG = 5.0;
+        /** TUNE: how long the robot holds still for the odometry to show the start pose before it stops (s). */
+        public static double START_POSE_CONFIRM_SEC = 0.5;
+        /** TUNE: after this many loops in a row without a READY Pinpoint the route stops for good, zero drive power (one bad read is normal). */
+        public static int ODOMETRY_FAULT_LOOPS = 5;
+        /** TUNE: at PLAY a camera or Pinpoint that was OK this recently still counts as OK (s); one bad read must not refuse the route. */
+        public static double PLAY_GRACE_SEC = 1.0;
     }
 
     /** ROUTE DIAGRAMS (logic.render; SVG top view, audience at the bottom; PC only). */

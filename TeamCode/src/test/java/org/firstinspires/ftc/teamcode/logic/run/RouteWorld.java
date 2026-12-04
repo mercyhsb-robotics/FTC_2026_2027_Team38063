@@ -49,6 +49,17 @@ public final class RouteWorld extends ShootWorld {
     public double odoHeadingErrorRad;
     /** True once the camera steered the robot (a ROBOT drive command that turns). */
     public boolean cameraSteered;
+    /** From this route time (s) the Pinpoint is dead (loose I2C cable): its pose stays what it last read; 0 = dead from the start. */
+    public double odometryDeadFrom = Double.POSITIVE_INFINITY;
+    /** From this route time (s) the dead Pinpoint works again (READY, true pose); infinity = it stays dead. */
+    public double odometryDeadUntil = Double.POSITIVE_INFINITY;
+    /** The status a dead Pinpoint reports to the runner ("" = it still says READY). */
+    public String deadOdometryFault = "Pinpoint FAULT_BAD_READ";
+    /** Every this many ticks one Pinpoint read is bad (0 = never); a healthy Pinpoint does this now and then. */
+    public int badReadEvery;
+    /** The odometry's last reading; a Pinpoint never read says (0, 0, 0). */
+    private Pose2 lastOdometry = new Pose2(0, 0, 0);
+    private int ticks;
 
     /** Route time (s) at which the alliance partner's tip is done and the HIVE flips; infinity = never. */
     public double partnerTipAt = Double.POSITIVE_INFINITY;
@@ -145,6 +156,7 @@ public final class RouteWorld extends ShootWorld {
     /** Runs one 20 ms tick: the world measures, the runner decides, the world moves. */
     public void tick() {
         t += DT;
+        ticks++;
         landBalls();
         if (!partnerTipped && t >= partnerTipAt) {
             partnerTipped = true;
@@ -154,6 +166,9 @@ public final class RouteWorld extends ShootWorld {
         RouteExecutor.Inputs in = new RouteExecutor.Inputs();
         in.nowSec = t;
         in.pose = odometryPose();
+        boolean dead = odometryDead();
+        boolean badRead = badReadEvery > 0 && ticks % badReadEvery == 0;
+        in.odometryFault = dead ? deadOdometryFault : badRead ? "Pinpoint FAULT_BAD_READ" : "";
         in.speedInS = Math.hypot(vx, vy);
         in.omegaRadS = omega;
         in.flywheelTps = flyV;
@@ -285,14 +300,23 @@ public final class RouteWorld extends ShootWorld {
         return Math.max(-TURN_LIMIT, Math.min(TURN_LIMIT, HEADING_GAIN * Angles.error(odometryHeading(), targetHeading)));
     }
 
+    /** True while the Pinpoint is dead (between odometryDeadFrom and odometryDeadUntil). */
+    private boolean odometryDead() {
+        return t >= odometryDeadFrom && t < odometryDeadUntil;
+    }
+
     /** The heading the odometry reports (the truth minus the odometry error). */
     private double odometryHeading() {
         return Angles.normalize(heading - odoHeadingErrorRad);
     }
 
-    /** The pose the odometry reports: the true position with the odometry's heading. */
+    /** The pose the odometry reports: the true position with the odometry's heading; frozen while the Pinpoint is dead. */
     private Pose2 odometryPose() {
-        return new Pose2(x, y, odometryHeading());
+        if (odometryDead()) {
+            return lastOdometry;
+        }
+        lastOdometry = new Pose2(x, y, odometryHeading());
+        return lastOdometry;
     }
 
     private void hold(Pose2 target) {

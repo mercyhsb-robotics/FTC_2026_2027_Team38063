@@ -30,6 +30,8 @@ public final class RunSettingsCheck {
         checkIntake(r, BioBuzzConstants.IntakePower.LEFT_SERVO_POWER, BioBuzzConstants.IntakePower.RIGHT_SERVO_POWER,
                 AutoPlanning.Run.FLOWER_LINEUP_TOL_IN, AutoPlanning.Run.FLOWER_START_TOL_IN);
         checkShootStep(r, AutoPlanning.Run.SHOOT_STEP_TIMEOUT_SEC, BioBuzzConstants.Shooter.VOLLEY_MAX_SEC, AutoAimSettings.AutoShoot.SPINUP_TIMEOUT_SEC);
+        checkOdometry(r, AutoPlanning.Run.START_POSE_TOL_IN, AutoPlanning.Run.START_POSE_TOL_DEG, AutoPlanning.Run.START_POSE_CONFIRM_SEC,
+                AutoPlanning.Run.ODOMETRY_FAULT_LOOPS, AutoPlanning.Run.PLAY_GRACE_SEC);
         return r;
     }
 
@@ -81,6 +83,14 @@ public final class RunSettingsCheck {
         } else if (stepTimeoutSec < volleyMaxSec + spinupTimeoutSec) {
             r.warnings.add("AutoPlanning.Run.SHOOT_STEP_TIMEOUT_SEC (" + stepTimeoutSec + " s) is shorter than Shooter.VOLLEY_MAX_SEC + AutoAimSettings.AutoShoot.SPINUP_TIMEOUT_SEC ("
                     + (volleyMaxSec + spinupTimeoutSec) + " s): a slow volley could be cut off by the step time-out before the shooting sequence's own limits.");
+        }
+    }
+
+    /** The odometry and camera checks must be able to pass and to trip: every value above 0. */
+    static void checkOdometry(ConstantsCheck.Report r, double startTolIn, double startTolDeg, double confirmSec, int faultLoops, double playGraceSec) {
+        if (!(startTolIn > 0.0) || !(startTolDeg > 0.0) || !(confirmSec > 0.0) || faultLoops < 1 || playGraceSec < 0.0) {
+            r.errors.add("AutoPlanning.Run.START_POSE_TOL_IN, START_POSE_TOL_DEG, START_POSE_CONFIRM_SEC and ODOMETRY_FAULT_LOOPS must be above 0,"
+                    + " and PLAY_GRACE_SEC 0 or more.");
         }
     }
 }

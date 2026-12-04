@@ -15,7 +15,8 @@ public final class DriveCommand {
     /**
      * HOLD: stay at one pose, push back if bumped. WAYPOINTS: drive through points, turning once, evenly ({@code HeadingProfile}).
      * LEG: follow the {@link DrivePath} of a DRIVE step, the same path the validator swept.
-     * ROBOT: the camera steers a volley's aim: robot-centric power (forward +, strafe + = left, turn + = counter-clockwise).
+     * ROBOT: robot-centric power (forward +, strafe + = left, turn + = counter-clockwise): the camera steers a volley's aim, or
+     * zero power when the odometry is bad ({@link #stop}).
      */
     public enum Kind { HOLD, WAYPOINTS, LEG, ROBOT }
 
@@ -62,6 +63,19 @@ public final class DriveCommand {
     /** The camera steers: robot-centric power. {@code pose} is where the robot is now (kept for the screen and for a fallback hold). */
     public static DriveCommand robot(Pose2 pose, double forward, double strafe, double turn) {
         return new DriveCommand(Kind.ROBOT, pose, Collections.<double[]>emptyList(), 0.0, 0.0, null, 1.0, forward, strafe, turn);
+    }
+
+    /**
+     * Zero power on every drive motor (the motors brake). Needs no odometry: used when the odometry cannot be trusted.
+     * {@code pose} is only for the screen.
+     */
+    public static DriveCommand stop(Pose2 pose) {
+        return robot(pose, 0.0, 0.0, 0.0);
+    }
+
+    /** True if the drive needs the odometry pose to run this command (HOLD, WAYPOINTS, LEG); ROBOT power does not. */
+    public boolean needsOdometry() {
+        return kind != Kind.ROBOT;
     }
 
     /** Follow a DRIVE leg at {@code speedFraction} of the cruise speed. */

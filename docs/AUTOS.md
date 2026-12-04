@@ -127,15 +127,15 @@ For the route and alliance you chose, the screen shows:
 **When the robot refuses to start**, the first line says `>>> REFUSED, WILL NOT START` and why (a route that can run says `>>> READY`). After PLAY the robot stays still. The reasons:
 
 * the route has an **ERROR** from the route check;
-* the route **waits for the HIVE to tip** and the Limelight is not working (the message says what is wrong: cable, power, name or pipeline);
-* **odometry failed**: Pedro or the Pinpoint did not start. Then **every** route is refused, and the first line says `EVERY route is refused because odometry failed (reason)`.
+* the route **waits for the HIVE to tip** and the Limelight is not working (the message says what is wrong: cable, power, name or pipeline). At PLAY a camera that was OK in the last 1 s still counts (`AutoPlanning.Run.PLAY_GRACE_SEC`, at most 2 s), so one bad frame does not refuse the route;
+* **odometry failed**: Pedro or the Pinpoint did not start, or the Pinpoint status is not `READY` (a loose I2C or pod cable). Then **every** route is refused, and the first line says `EVERY route is refused because odometry failed (reason)`.
   Check that the Pinpoint is named `pinpoint` and its cable and port are good, restart the robot app, and use "Manual TeleOp" meanwhile.
 
 **What the robot does on PLAY:**
 
 | Step | What the robot does |
 |---|---|
-| START | Sets its odometry to the start pose. The robot must really stand there. |
+| START | Sets its odometry to the start pose. The robot must really stand there. It stands still with zero drive power (no hold on a pose it has not confirmed) until the odometry shows that pose; if it does not within 0.5 s (`AutoPlanning.Run.START_POSE_CONFIRM_SEC`), everything stops. |
 | DRIVE | Turns on the spot to the leg's first heading (if the turn is more than 5 degrees), then follows the leg as one Pedro path: the same line and heading rule the route check used. |
 | SHOOT | Moves to the step's pose, then fires as in "BioBuzzRobot" auto-score (position, camera-confirmed cell, range, aim, flywheel speed). See "Aim and the camera" below. |
 | INTAKE GARDEN / FLOOR | Drives to the pose and runs the intake for the dwell time. Stops when it holds 4. |
@@ -160,8 +160,13 @@ For the route and alliance you chose, the screen shows:
    If the tip is not confirmed by the deadline, every volley that needs it is skipped and the route goes on with the safe steps (LEAVE, PARK). No camera, no shot.
 2. **At most 4 POLLEN (rule G407).** A FLOWER pick-up stops at 4, a GARDEN or floor pick-up switches the intake off at 4, and a volley never fires more than is held.
 3. **Fail closed.** A move that does not arrive in time, a turn that never gets there, a volley that faults: the screen shows `PROBLEM: ...`, that step is given up, and the route goes on.
-4. **Everything stops when AUTO ends** (`GameRules.AUTO_DURATION_SEC`, 30 s): the drive holds, the flywheel stops, the feeder and intake switch off.
-5. **The pose is saved** when the route ends. For 30 s (`AutoAimSettings.Positioning.START_CARRYOVER_MAX_AGE_SEC`) "BioBuzzRobot" offers it as its AUTO start pose (same alliance only, first run only). The camera checks it and replaces it.
+   A slow volley is cut at the latest time that still leaves time for the steps after it (LEAVE, PARK) before the clock stops at 30 s. The 2 s safety margin counts as usable here: the planned times are not measured yet.
+   A volley the plan says tips the HIVE is never cut this way before the POLLEN the tip needs are fired (only the 30 s clock and the 12 s step time-out stop it).
+   If the Pinpoint is not `READY` for 5 loops in a row (`AutoPlanning.Run.ODOMETRY_FAULT_LOOPS`, about 0.1 s), the route **stops for good**: zero power on the drive motors (they brake), feeder and intake off, flywheel idle. It is not a Pedro hold: a hold on a bad pose can drive the robot away.
+   The screen says `the odometry reports a fault (...) for 5 loops in a row`. The route does not go on, even if the Pinpoint is `READY` again. Fewer bad loops in a row (one bad read now and then is normal) do not stop it.
+   After every stop caused by the odometry (also a Pinpoint that goes bad for 5 loops after another stop) the drive gets zero power, never a hold, and no pose is saved for the TeleOp.
+4. **Everything stops when AUTO ends** (`GameRules.AUTO_DURATION_SEC`, 30 s): the drive holds (zero power instead if the odometry is bad, see rule 3), the flywheel stops, the feeder and intake switch off.
+5. **The pose is saved** when the route ends and at STOP: the last pose the runner took from a `READY` Pinpoint, never a new read. No pose is saved after an odometry stop, or if the last loop was not `READY` (one bad read is enough). For 30 s (`AutoAimSettings.Positioning.START_CARRYOVER_MAX_AGE_SEC`) "BioBuzzRobot" offers it as its AUTO start pose (same alliance only, first run only). The camera checks it and replaces it.
 
 During the run the screen shows the step, what the robot is doing, the POLLEN it holds and the time left.
 The runner's tolerances and time-outs are `AutoPlanning.Run`. The slow FLOWER approach speed is `Auto.FLOWER_APPROACH_SPEED_FRACTION`.

@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.hardware;
 
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.hardware.CRServo;
 
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
@@ -19,19 +20,24 @@ public final class RouteRunnerHardware {
     private final CRServo servoLeft;
     private final CRServo servoRight;
     private final LimelightVision vision;
+    private final GoBildaPinpointDriver pinpoint;
 
     // Intake motor and servos are written only when this changes.
     private boolean intakeIsOn;
 
-    /** @param vision the Limelight camera, or null if it did not start */
+    /**
+     * @param vision the Limelight camera, or null if it did not start
+     * @param pinpoint the odometry computer Pedro reads (only its status is read here)
+     */
     public RouteRunnerHardware(PedroDrive drive, Launcher launcher, Intake intake, CRServo servoLeft, CRServo servoRight,
-                               LimelightVision vision) {
+                               LimelightVision vision, GoBildaPinpointDriver pinpoint) {
         this.drive = drive;
         this.launcher = launcher;
         this.intake = intake;
         this.servoLeft = servoLeft;
         this.servoRight = servoRight;
         this.vision = vision;
+        this.pinpoint = pinpoint;
     }
 
     /**
@@ -43,11 +49,25 @@ public final class RouteRunnerHardware {
         RouteExecutor.Inputs in = new RouteExecutor.Inputs();
         in.nowSec = routeClockSec;
         in.pose = drive.pose();
+        in.odometryFault = odometryFault();
         in.speedInS = drive.speedInPerSec();
         in.omegaRadS = drive.omegaRadPerSec();
         in.flywheelTps = launcher.velocity();
         in.frame = camera(visionClockSec);
         return in;
+    }
+
+    /** "" if the Pinpoint is READY (status from Pedro's read this loop, no extra I2C read); otherwise what is wrong. */
+    private String odometryFault() {
+        if (pinpoint == null) {
+            return "no Pinpoint";
+        }
+        try {
+            GoBildaPinpointDriver.DeviceStatus status = pinpoint.getDeviceStatus();
+            return status == GoBildaPinpointDriver.DeviceStatus.READY ? "" : "Pinpoint " + status;
+        } catch (RuntimeException e) {
+            return "Pinpoint status unreadable: " + e.getMessage();
+        }
     }
 
     /** This loop's camera frame; "not connected" if there is no Limelight. */

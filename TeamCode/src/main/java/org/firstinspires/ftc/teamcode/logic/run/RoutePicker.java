@@ -251,6 +251,27 @@ public final class RoutePicker {
         return new Readiness(refusal, warnings);
     }
 
+    /** Why the Pinpoint cannot be trusted (null if READY). {@code status} is its DeviceStatus name; a loose cable still reads, so ask it. */
+    public static String pinpointProblem(String status) {
+        if ("READY".equals(status)) {
+            return null;
+        }
+        return "the Pinpoint reports " + status + ", not READY: wait a moment, or check its I2C cable and both pod cables";
+    }
+
+    /**
+     * The camera status to decide on at PLAY ({@code AutoPlanning.Run.PLAY_GRACE_SEC}). One bad frame is normal, so a camera that was OK at most {@code graceSec} (s) ago
+     * still counts as OK; the route's own camera checks still stop any volley that needs it. Clocks in s; NaN = never OK.
+     */
+    public static VisionFrame.Status playCamera(VisionFrame.Status now, double nowSec, double lastOkSec, double graceSec) {
+        return now != VisionFrame.Status.OK && okRecently(nowSec, lastOkSec, graceSec) ? VisionFrame.Status.OK : now;
+    }
+
+    /** True if something was last OK at most {@code graceSec} (s) before {@code nowSec} (s). NaN = never OK = false. */
+    public static boolean okRecently(double nowSec, double lastOkSec, double graceSec) {
+        return nowSec - lastOkSec <= graceSec;
+    }
+
     // ---- the screen --------------------------------------------------------------------------------------------------
 
     /** The lines of the INIT screen when odometry works. See {@link #screen(VisionFrame.Status, List, String)}. */
@@ -269,7 +290,7 @@ public final class RoutePicker {
         // The verdict goes first: the phone screen is short and this is the line the driver must see.
         if (odometryFailure != null) {
             out.add(">>> REFUSED, WILL NOT START: EVERY route is refused because odometry failed (" + odometryFailure + "). FIX: in the Robot Configuration the Pinpoint must be named \""
-                    + HardwareNames.PINPOINT + "\" and its I2C cable and port must be good; then restart the robot app. Meanwhile use the Manual TeleOp.");
+                    + HardwareNames.PINPOINT + "\" and its I2C cable, port and pod cables must be good; then restart the robot app. Meanwhile use the Manual TeleOp.");
             out.add("(the lines below only show the route you picked; it cannot run)");
         } else {
             out.add(ready.canStart() ? ">>> READY: put the robot where it says, then press PLAY" : ">>> REFUSED, WILL NOT START: " + ready.refusal);

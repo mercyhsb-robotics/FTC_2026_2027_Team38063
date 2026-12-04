@@ -87,4 +87,19 @@ public class RunSettingsCheckTest {
         RunSettingsCheck.checkShootStep(bad, 0.0, 5.0, 3.5);
         assertEquals(1, bad.errors.size());
     }
+
+    @Test
+    public void odometryAndCameraCheckValuesThatCouldNeverPassOrTripAreErrors() {
+        ConstantsCheck.Report ok = new ConstantsCheck.Report();
+        RunSettingsCheck.checkOdometry(ok, 3.0, 5.0, 0.5, 5, 1.0);
+        assertTrue(ok.errors.toString(), ok.errors.isEmpty());
+        ConstantsCheck.Report shipped = RunSettingsCheck.run();
+        assertTrue(shipped.errors.toString(), shipped.errors.isEmpty());
+        double[][] bad = {{0.0, 5.0, 0.5, 5, 1.0}, {3.0, 0.0, 0.5, 5, 1.0}, {3.0, 5.0, 0.0, 5, 1.0}, {3.0, 5.0, 0.5, 0, 1.0}, {3.0, 5.0, 0.5, 5, -1.0}};
+        for (double[] b : bad) {
+            ConstantsCheck.Report r = new ConstantsCheck.Report();
+            RunSettingsCheck.checkOdometry(r, b[0], b[1], b[2], (int) b[3], b[4]);
+            assertEquals(r.errors.toString(), 1, r.errors.size());
+        }
+    }
 }

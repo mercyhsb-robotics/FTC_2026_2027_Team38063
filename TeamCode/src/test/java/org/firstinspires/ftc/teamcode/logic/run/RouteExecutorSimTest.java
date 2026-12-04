@@ -9,6 +9,8 @@ import static org.junit.Assert.assertTrue;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.After;
 import org.junit.Test;
@@ -86,6 +88,11 @@ public class RouteExecutorSimTest {
 
     private static String name(AutoRoute r) {
         return r.id() + "/" + r.alliance();
+    }
+
+    /** True if the drive command needs no odometry and gives zero power (the motors brake). */
+    private static boolean zeroPowerWithoutOdometry(DriveCommand d) {
+        return !d.needsOdometry() && d.forward == 0.0 && d.strafe == 0.0 && d.turn == 0.0;
     }
 
     @Test
@@ -446,12 +453,12 @@ public class RouteExecutorSimTest {
             w.partnerTipAt = r.firstTip() == FirstTip.PARTNER ? 4.0 : Double.POSITIVE_INFINITY;
             w.runUntilFinished(LIMIT + 1.0);
             long now = System.nanoTime();
-            w.executor.saveForTeleOp(w.pose(), now);
+            w.executor.saveForTeleOp(now);
             PoseStore.Snapshot s = PoseStore.load(now, AutoAimSettings.Positioning.POSE_CARRYOVER_MAX_AGE_SEC);
             assertNotNull(name(r), s);
             assertEquals(name(r), r.alliance(), s.alliance);
-            assertEquals(name(r), w.pose().x, s.pose.x, 1e-9);
-            assertEquals(name(r), w.pose().y, s.pose.y, 1e-9);
+            assertTrue(name(r) + ": the pose the runner took last", s.pose == w.executor.poseForTeleOp());
+            assertTrue(name(r) + ": where the robot is, at " + s.pose, w.pose().distanceTo(s.pose) < 0.5);
             assertEquals(name(r) + ": the belief the TeleOp starts with is the runner's", w.executor.tracker().upSide(), s.hiveUpSide);
         }
     }
@@ -647,7 +654,8 @@ public class RouteExecutorSimTest {
         RouteExecutor.Outputs first = ex.update(in);
         assertNotNull(first.setPose);
         assertEquals(r.startPose().x, first.setPose.x, 1e-9);
-        assertEquals(DriveCommand.Kind.HOLD, first.drive.kind);
+        // START sends zero power: Pedro must not run a hold against the Pinpoint's old reading.
+        assertTrue("zero power at START: " + first.drive, zeroPowerWithoutOdometry(first.drive));
         assertFalse(first.finished);
         assertEquals("the first loop is the START step", 1, first.status.stepNumber);
         assertEquals(4, first.status.pollenHeld);
@@ -732,6 +740,335 @@ public class RouteExecutorSimTest {
         assertTrue(ex.stoppedBy(), ex.stoppedBy().contains("odometry"));
         assertEquals(0.0, out.flywheelTps, 0.0);
         assertFalse(out.feederOn || out.intakeOn);
+        assertTrue("zero power, no hold: " + out.drive, zeroPowerWithoutOdometry(out.drive));
+    }
+
+    /**
+     * Situation: the Pinpoint's I2C cable is loose from the start but its status still says READY; its pose stays (0, 0, 0).
+     * Expected: the robot only holds where the odometry says it is (Pedro sees no error, so no motion), then stops with the reason
+     * and zero drive power (no hold on the bad pose). Before: the route drove from the believed (0, 0) at path speed into walls
+     * (the "strafing ran away" robot day).
+     */
+    @Test
+    public void anOdometryThatNeverShowsTheStartPoseStopsTheRobotBeforeItMoves() {
+        for (AutoRoute r : runnableRoutes()) {
+            RouteWorld w = worldFor(r);
+            w.partnerTipAt = r.firstTip() == FirstTip.PARTNER ? 4.0 : Double.POSITIVE_INFINITY;
+            w.odometryDeadFrom = 0.0;
+            w.deadOdometryFault = "";
+            w.tick();                                   // START: sets the pose (the dead Pinpoint ignores it)
+            while (!w.executor.finished() && w.t < LIMIT) {
+                w.tick();
+                DriveCommand d = w.lastOut.drive;
+                if (w.executor.finished()) {
+                    assertTrue(name(r) + ": zero power once stopped: " + d, zeroPowerWithoutOdometry(d));
+                } else {
+                    assertTrue(name(r) + ": zero power while waiting for the start pose: " + d, zeroPowerWithoutOdometry(d));
+                }
+                assertFalse(name(r) + ": nothing fed", w.lastOut.feederOn || w.lastOut.intakeOn);
+            }
+            assertTrue(name(r) + ": stopped: " + w.executor.stoppedBy(), w.executor.stoppedBy().contains("start pose"));
+            assertTrue(name(r) + ": stopped soon, at " + w.t, w.t <= AutoPlanning.Run.START_POSE_CONFIRM_SEC + 3 * RouteWorld.DT);
+            assertEquals(name(r) + ": nothing was fired", 0, w.shotsFired);
+            w.runFor(0.5);
+            assertTrue(name(r) + ": still zero power: " + w.lastOut.drive, zeroPowerWithoutOdometry(w.lastOut.drive));
+            w.executor.saveForTeleOp(0L);
+            assertNull(name(r) + ": no dead-odometry pose for the TeleOp", PoseStore.load(0L, 1.0).pose);
+            assertEquals(r.alliance(), PoseStore.load(0L, 1.0).alliance);
+        }
+    }
+
+    /**
+     * Situation: the Pinpoint's I2C cable comes loose 3 s into the route (or half way, if shorter) for good: its pose freezes,
+     * its status says FAULT_BAD_READ.
+     * Expected: after ODOMETRY_FAULT_LOOPS bad loops in a row the route stops for good: zero drive power (never a hold on the
+     * frozen pose), no new leg or other command that needs the odometry, nothing fed, flywheel idle, no pose for the TeleOp.
+     */
+    @Test
+    public void aLastingPinpointFaultStopsTheRouteForGood() {
+        int loops = AutoPlanning.Run.ODOMETRY_FAULT_LOOPS;
+        for (AutoRoute r : runnableRoutes()) {
+            RouteWorld w = worldFor(r);
+            w.partnerTipAt = r.firstTip() == FirstTip.PARTNER ? 4.0 : Double.POSITIVE_INFINITY;
+            double deadAt = Math.min(3.0, r.analyze().totalSeconds() / 2.0);
+            w.odometryDeadFrom = deadAt;
+            String what = name(r) + ", Pinpoint dead at " + deadAt + " s";
+            w.runUntilFinished(LIMIT + 1.0);
+            assertTrue(what + ": stopped by the fault: " + w.executor.stoppedBy(), w.executor.stoppedBy().contains("FAULT_BAD_READ"));
+            assertTrue(what + ": not before " + loops + " bad loops, at " + w.t, w.t >= deadAt + (loops - 1) * RouteWorld.DT - 1e-9);
+            assertTrue(what + ": right after " + loops + " bad loops, at " + w.t, w.t <= deadAt + loops * RouteWorld.DT + 1e-9);
+            int legs = w.legsFollowed.size();
+            int shots = w.shotsFired;
+            Pose2 stillAt = w.pose();
+            for (int i = 0; i < 100; i++) {
+                assertTrue(what + ": zero power, nothing that needs the odometry: " + w.lastOut.drive, zeroPowerWithoutOdometry(w.lastOut.drive));
+                assertFalse(what + ": nothing fed", w.lastOut.feederOn || w.lastOut.intakeOn);
+                assertEquals(what + ": flywheel idle", BioBuzzConstants.Shooter.FLYWHEEL_IDLE_TPS, w.lastOut.flywheelTps, 0.0);
+                w.tick();
+            }
+            assertEquals(what + ": no new leg", legs, w.legsFollowed.size());
+            assertEquals(what + ": no shot after the stop", shots, w.shotsFired);
+            assertEquals(what + ": the robot does not move", 0.0, w.pose().distanceTo(stillAt), 1e-9);
+            w.executor.saveForTeleOp(0L);
+            assertNull(what + ": no dead-odometry pose for the TeleOp", PoseStore.load(0L, 1.0).pose);
+        }
+    }
+
+    /**
+     * Situation: the Pinpoint is not READY for 0.5 s (longer than ODOMETRY_FAULT_LOOPS loops), then READY again.
+     * Expected: the route stopped for good: no going on when READY comes back, still zero drive power, no new leg, nothing fed,
+     * no pose for the TeleOp.
+     */
+    @Test
+    public void aPinpointThatIsReadyAgainAfterTheStopStaysStopped() {
+        for (AutoRoute r : runnableRoutes()) {
+            RouteWorld w = worldFor(r);
+            w.partnerTipAt = r.firstTip() == FirstTip.PARTNER ? r.partnerTipSec() : Double.POSITIVE_INFINITY;
+            double deadAt = Math.min(3.0, r.analyze().totalSeconds() / 2.0);
+            w.odometryDeadFrom = deadAt;
+            w.odometryDeadUntil = deadAt + 0.5;
+            String what = name(r) + ", Pinpoint glitch at " + deadAt + " s";
+            w.runUntilFinished(LIMIT + 1.0);
+            assertTrue(what + ": stopped by the fault: " + w.executor.stoppedBy(), w.executor.stoppedBy().contains("FAULT_BAD_READ"));
+            int legs = w.legsFollowed.size();
+            int shots = w.shotsFired;
+            w.runFor(2.0);                              // READY again after 0.5 s
+            assertTrue(what + ": still zero power: " + w.lastOut.drive, zeroPowerWithoutOdometry(w.lastOut.drive));
+            assertFalse(what + ": nothing fed", w.lastOut.feederOn || w.lastOut.intakeOn);
+            assertEquals(what + ": no new leg", legs, w.legsFollowed.size());
+            assertEquals(what + ": no shot after the stop", shots, w.shotsFired);
+            w.executor.saveForTeleOp(0L);
+            assertNull(what + ": no pose for the TeleOp", PoseStore.load(0L, 1.0).pose);
+        }
+    }
+
+    /**
+     * Situation: good odometry, then one bad Pinpoint read on the last loop before STOP (too few to stop the route).
+     * Expected: no pose for the TeleOp, since the last loop was not READY. After one READY loop the pose the runner took is
+     * saved again.
+     */
+    @Test
+    public void aFaultOnTheLastLoopBeforeStopSavesNoPose() {
+        AutoRoute r = RouteCatalog.byId(RouteCatalog.WALL_SHOOT_PARK);
+        RouteExecutor ex = new RouteExecutor(r.analyze());
+        RouteExecutor.Inputs in = new RouteExecutor.Inputs();
+        in.pose = r.startPose();
+        int i = 1;
+        for (; i <= 25; i++) {                          // 0.5 s of READY loops
+            in.nowSec = i * RouteWorld.DT;
+            ex.update(in);
+        }
+        ex.saveForTeleOp(0L);
+        assertNotNull("READY: the pose is saved", PoseStore.load(0L, 1.0).pose);
+        assertEquals(0.0, PoseStore.load(0L, 1.0).pose.distanceTo(r.startPose()), 1e-9);
+
+        in.nowSec = i++ * RouteWorld.DT;
+        in.odometryFault = "Pinpoint FAULT_BAD_READ";
+        ex.update(in);
+        assertEquals("one bad read does not stop the route", "", ex.stoppedBy());
+        ex.saveForTeleOp(0L);
+        assertNull("the last loop was not READY: no pose", PoseStore.load(0L, 1.0).pose);
+        assertEquals("the alliance still carries over", r.alliance(), PoseStore.load(0L, 1.0).alliance);
+
+        in.nowSec = i * RouteWorld.DT;
+        in.odometryFault = "";
+        ex.update(in);
+        ex.saveForTeleOp(0L);
+        assertNotNull("READY again: the pose is saved", PoseStore.load(0L, 1.0).pose);
+    }
+
+    /**
+     * Situation: the Pinpoint goes bad 2 loops before the AUTO clock stop (a 1 s clock here, so the route is still running).
+     * Expected: the clock stops the route; no pose is saved while the fault count is not cleared; once the fault lasts
+     * ODOMETRY_FAULT_LOOPS loops the drive gets zero power (no hold on the bad pose) and still no pose.
+     */
+    @Test
+    public void aFaultJustBeforeTheClockStopSavesNoPoseAndEndsWithZeroPower() {
+        AutoRoute r = RouteCatalog.byId(RouteCatalog.WALL_SHOOT_PARK);
+        RouteExecutor.Config cfg = RouteExecutor.Config.fromConstants();
+        cfg.clockStopSec = 1.0;
+        cfg.odometryFaultLoops = 5;
+        double faultFrom = cfg.clockStopSec - 2.5 * RouteWorld.DT;   // s
+        RouteExecutor ex = new RouteExecutor(r.analyze(), cfg);
+        RouteExecutor.Inputs in = new RouteExecutor.Inputs();
+        in.pose = r.startPose();
+        RouteExecutor.Outputs out = null;
+        for (int i = 1; i * RouteWorld.DT < 2.0; i++) {
+            in.nowSec = i * RouteWorld.DT;
+            in.odometryFault = in.nowSec >= faultFrom ? "Pinpoint FAULT_BAD_READ" : "";
+            out = ex.update(in);
+            if (in.nowSec >= faultFrom) {
+                ex.saveForTeleOp(0L);
+                assertNull("no pose while the fault is not cleared, at " + in.nowSec, PoseStore.load(0L, 1.0).pose);
+            }
+            if (in.nowSec >= faultFrom + cfg.odometryFaultLoops * RouteWorld.DT) {
+                assertTrue("zero power at " + in.nowSec + ": " + out.drive, zeroPowerWithoutOdometry(out.drive));
+                assertFalse("nothing fed", out.feederOn || out.intakeOn);
+            }
+        }
+        assertTrue(ex.stoppedBy(), ex.stoppedBy().contains("AUTO clock"));
+        assertTrue("zero power after the stop: " + out.drive, zeroPowerWithoutOdometry(out.drive));
+    }
+
+    /**
+     * Situation: the AUTO clock stops a run with good odometry; later the Pinpoint goes bad.
+     * Expected: the stop pose is held while the odometry is good; once it is not READY for ODOMETRY_FAULT_LOOPS loops: zero power
+     * and no pose for the TeleOp.
+     */
+    @Test
+    public void aPinpointThatGoesBadAfterTheStopIsNotHeldOn() {
+        AutoRoute r = RouteCatalog.byId(RouteCatalog.WALL_SHOOT_PARK);
+        RouteExecutor.Config cfg = RouteExecutor.Config.fromConstants();
+        cfg.clockStopSec = 1.0;
+        double faultFrom = 1.5;                     // s, after the clock stop
+        RouteExecutor ex = new RouteExecutor(r.analyze(), cfg);
+        RouteExecutor.Inputs in = new RouteExecutor.Inputs();
+        in.pose = r.startPose();
+        for (int i = 1; i * RouteWorld.DT < 2.0; i++) {
+            in.nowSec = i * RouteWorld.DT;
+            in.odometryFault = in.nowSec >= faultFrom ? "Pinpoint FAULT_BAD_READ" : "";
+            RouteExecutor.Outputs out = ex.update(in);
+            if (in.nowSec > cfg.clockStopSec && in.nowSec < faultFrom) {
+                assertEquals("good odometry: holds the stop pose at " + in.nowSec, DriveCommand.Kind.HOLD, out.drive.kind);
+            }
+            if (in.nowSec >= faultFrom + cfg.odometryFaultLoops * RouteWorld.DT) {
+                assertTrue("zero power at " + in.nowSec + ": " + out.drive, zeroPowerWithoutOdometry(out.drive));
+            }
+        }
+        assertTrue(ex.stoppedBy(), ex.stoppedBy().contains("AUTO clock"));
+        ex.saveForTeleOp(0L);
+        assertNull("no pose for the TeleOp", PoseStore.load(0L, 1.0).pose);
+    }
+
+    /** Situation: a healthy Pinpoint with one bad read every 10 loops. Expected: no false stop; every route still finishes cleanly. */
+    @Test
+    public void oneBadPinpointReadNowAndThenDoesNotStopTheRoute() {
+        for (AutoRoute r : runnableRoutes()) {
+            RouteWorld w = worldFor(r);
+            w.partnerTipAt = r.firstTip() == FirstTip.PARTNER ? r.partnerTipSec() : Double.POSITIVE_INFINITY;
+            w.badReadEvery = 10;
+            w.runUntilFinished(LIMIT + 1.0);
+            assertSafeRun(name(r) + ", a bad read every 10 loops", w);
+            assertEquals(name(r) + ": not stopped", "", w.executor.stoppedBy());
+            assertTrue(name(r) + ": no problem: " + w.executor.failures(), w.executor.failures().isEmpty());
+            assertTrue(name(r) + ": the route finished", w.executor.finished());
+        }
+    }
+
+    /**
+     * Situation: the partner tips just before the latest time the route can use, and every volley is slow (a weak flywheel that
+     * spins up late, and the feeder needs 1 s per ball).
+     * Expected: the robot still parks before 30 s (a slow volley is cut at the latest time that still fits the rest of the route).
+     * A route whose volley tips the HIVE itself keeps shooting until the tip's POLLEN are out (only the 30 s clock stops it).
+     * Before: only the 12 s step time-out cut it, the 30 s clock stopped the robot at the shot pose, PARK and LEAVE were lost.
+     */
+    @Test
+    public void aSlowVolleyAfterALateTipIsCutSoTheRobotStillParks() {
+        assertFalse(partnerRoutes().isEmpty());
+        int parked = 0;
+        for (AutoRoute r : partnerRoutes()) {
+            RouteWorld w = worldFor(r);
+            w.partnerTipAt = r.analyze().latestPartnerTipSec() - 0.3;
+            w.flyMaxFrac = 0.95;
+            w.feedSecPerBall = 1.0;
+            w.runUntilFinished(LIMIT + 1.0);
+            String what = name(r) + ", late tip and slow volley";
+            // Not assertSafeRun: after a cut volley a FLOWER pick-up counts POLLEN by its plan, not by a sensor (a separate topic).
+            assertTrue(what + ": over at " + w.t, w.executor.finished() && w.t <= LIMIT + 2 * RouteWorld.DT);
+            assertTrue(what + ": never more than 4 POLLEN held (G407), the most was " + w.maxHeld, w.maxHeld <= GameRules.POLLEN_CAPACITY);
+            assertEquals(what + ": no POLLEN into a cell that faces down", 0, w.shotsAtDownCell);
+            assertEquals(what + ": on the field, out of the HIVE; first clip " + w.firstClip, 0, w.clipTicks);
+            if (firstOwnTip(w.plan) != null) {
+                // our own tip is worth more than PARK: that volley is never cut for time, the clock may stop it
+                assertFalse(what + ": the tipping volley was cut: " + w.executor.failures(),
+                        w.executor.failures().toString().contains("leaves time for LEAVE and PARK"));
+                continue;
+            }
+            assertEquals(what + ": the clock did not have to stop it", "", w.executor.stoppedBy());
+            assertParkedInTheZone(what, w);
+            parked++;
+        }
+        assertTrue("at least one route without a tip of its own was checked", parked > 0);
+    }
+
+    /**
+     * Situation: the partner tips just before the latest time the route can use; the volley is a little slow (flywheel 97 %,
+     * 0.9 s per ball), so it runs into TIME_SAFETY_MARGIN but still fits before the 30 s clock stop.
+     * Expected: the volley is not cut (the cut uses the clock stop: the planned times are not measured yet), and the robot still
+     * parks before 30 s. Before: the cut used the 28 s budget and threw away the last POLLEN of a tip-capable volley.
+     */
+    @Test
+    public void aSlightlySlowVolleyAfterALateTipIsNotCutByTheSafetyMargin() {
+        assertFalse(partnerRoutes().isEmpty());
+        for (AutoRoute r : partnerRoutes()) {
+            RouteWorld w = worldFor(r);
+            w.partnerTipAt = r.analyze().latestPartnerTipSec() - 0.3;
+            w.flyMaxFrac = 0.97;
+            w.feedSecPerBall = 0.9;
+            w.runUntilFinished(LIMIT + 1.0);
+            String what = name(r) + ", late tip and slightly slow volley";
+            assertFalse(what + ": cut: " + w.executor.failures(), w.executor.failures().toString().contains("leaves time for LEAVE and PARK"));
+            assertTrue(what + ": over at " + w.t, w.executor.finished() && w.t <= LIMIT + 2 * RouteWorld.DT);
+            assertEquals(what + ": the clock did not have to stop it", "", w.executor.stoppedBy());
+            assertParkedInTheZone(what, w);
+        }
+    }
+
+    /** The first SHOOT step of the plan that tips the HIVE itself; null if there is none. */
+    private static RouteAnalysis.StepInfo firstOwnTip(RouteAnalysis a) {
+        for (RouteAnalysis.StepInfo info : a.steps()) {
+            if (info.tipped && info.tipNeeded > 0) {
+                return info;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Situation: a route we tip first with starts late: its first DRIVE begins the route's slack (30 s minus the plan) plus the
+     * tipping step's planned time up to the tip after PLAY. So every volley runs past the latest end that still fits LEAVE and PARK.
+     * Expected: the volley the plan marks as tipping is not cut before the POLLEN the tip needs are fired: the HIVE still tips
+     * before the 30 s clock stop. Its spare POLLEN after those are still cut, so the rest of the route keeps its time.
+     * Before: the late-volley cut threw that volley away to save LEAVE and PARK, and the tip was lost.
+     */
+    @Test
+    public void aLateStartNeverCutsTheVolleyThatTipsTheHive() {
+        int checked = 0;
+        int spareCut = 0;
+        for (AutoRoute r : runnableRoutes()) {
+            RouteAnalysis a = r.analyze();
+            RouteAnalysis.StepInfo tipping = firstOwnTip(a);
+            if (r.firstTip() != FirstTip.SELF || tipping == null) {
+                continue;
+            }
+            // s: the slack, plus the step's planned time up to the tip, so the old cut came before the tip
+            double delay = Math.max(0.0, LIMIT - a.totalSeconds()) + (tipping.tipSec - tipping.startSec);
+            if (tipping.tipSec + delay > LIMIT - 3.0) {
+                continue;    // the tip itself would not fit before the clock stop
+            }
+            RouteWorld w = worldFor(r);
+            w.t = delay;     // the first loop (START), and so the first DRIVE, comes this late
+            w.runUntilFinished(LIMIT + 1.0);
+            String what = name(r) + ", started " + delay + " s late";
+            assertFalse(what + ": the HIVE tipped; problems: " + w.executor.failures(), w.flipTimes.isEmpty());
+            assertTrue(what + ": tipped before the clock stop, at " + w.flipTimes.get(0), w.flipTimes.get(0) <= LIMIT);
+            assertEquals(what + ": no POLLEN into a cell that faces down", 0, w.shotsAtDownCell);
+            assertTrue(what + ": never more than 4 POLLEN held (G407), the most was " + w.maxHeld, w.maxHeld <= GameRules.POLLEN_CAPACITY);
+            assertTrue(what + ": over at " + w.t, w.executor.finished() && w.t <= LIMIT + 2 * RouteWorld.DT);
+            String cutLine = "step " + (tipping.index + 1) + ": the volley ran past";
+            for (String problem : w.executor.failures()) {
+                if (problem.startsWith(cutLine)) {
+                    Matcher m = Pattern.compile("given up after (\\d+) shot").matcher(problem);
+                    assertTrue(problem, m.find());
+                    assertTrue(what + ": cut before the tip's " + tipping.tipNeeded + " POLLEN: " + problem,
+                            Integer.parseInt(m.group(1)) >= tipping.tipNeeded);
+                    spareCut++;
+                }
+            }
+            checked++;
+        }
+        assertTrue("at least one own-tip route was checked", checked > 0);
+        assertTrue("the spare POLLEN after a tip are still cut late", spareCut > 0);
     }
 
     @Test

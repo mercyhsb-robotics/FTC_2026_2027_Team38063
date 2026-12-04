@@ -567,7 +567,7 @@ The "Auto Route Picker" runs an autonomous route. All routes, and how to choose 
   **You should see:** the route name with its `[id]`, and the alliance.
   **If not:**
   * The D-pad does nothing: the gamepad is not connected. Press Menu and A again.
-  * The first line says `EVERY route is refused because odometry failed (reason)`: Pedro or the Pinpoint did not start. Check the name `pinpoint` and its cable (step 23b), restart the robot app, and use "Manual TeleOp" meanwhile.
+  * The first line says `EVERY route is refused because odometry failed (reason)`: Pedro or the Pinpoint did not start, or the Pinpoint is not `READY`. Check the name `pinpoint`, its I2C cable and both pod cables (step 23b), restart the robot app, and use "Manual TeleOp" meanwhile.
 
 - [ ] **61. Place the robot with a tape measure.** Read the line **where to put the robot**. Put the side that faces the wall **on** the wall, square to it.
   Measure from the wall to the robot's **edge**, never to the tape mark.
