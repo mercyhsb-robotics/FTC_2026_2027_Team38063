@@ -203,7 +203,7 @@ The Robot Check tests every part of the robot, one check at a time. **Nothing mo
   * **Check 3, Drive wheels:** each wheel spins gently for 0.6 s. Say if the top of the wheel moved toward the FRONT (the intake end). It also FAILS a wheel whose encoder cable is not reporting: that wheel would run away in Manual TeleOp.
   * **Check 4, Pinpoint odometry:** (odometry = tracking where the robot is with small wheels on the floor.) Take the robot off the blocks. Push it straight forward about 12 in, then turn it a quarter turn counter-clockwise by hand. The motors do not move.
   * **Check 5, Intake:** the roller, then each corner servo, spins for 1.5 s. Say if each one pulled inward. The roller's encoder is checked too.
-  * **Check 6, Flywheel:** it spins up to 1300 ticks per second. Keep hands away from the back.
+  * **Check 6, Flywheel:** it spins up to 1125 ticks per second. Keep hands away from the back.
   * **Check 7, Feeder:** it turns forward for 1 s, then backward for 0.5 s. Say if it turned the right way.
   * **Check 8, Limelight camera:** hold a HIVE tag (number 30 to 45) at arm's length behind the robot. The camera faces the BACK.
   * **Check 9, Gamepad:** press every button and both triggers once. Each one shows SEEN.
@@ -449,12 +449,22 @@ Tick each box. If one fails, go to the step in brackets.
 
 The shooter has one fixed angle. To reach the HIVE from different distances, the flywheel spins at different speeds.
 The **shot table** `Shooter.SHOT_TABLE` lists, for several distances, the speed that scores. Each row is `{range in inches, speed in ticks per second}`.
-Today it has three rows, `{30, 1300}`, `{37, 1300}` and `{43, 1300}`: 1300 ticks/s scored from 30 to 43 in on the robot. It is marked TUNE: improve it with steps 45 to 51.
+Today it has three rows, `{30, 1125}`, `{37, 1125}` and `{43, 1125}`. It is marked TUNE: improve it with steps 45 to 51.
+
+**The speed depends on the flywheel.** Same ranges (30 to 43 in), speed that scores:
+
+| Flywheel | Speed (ticks/s) |
+|---|---|
+| goBILDA flywheel | 1300 |
+| goBILDA flywheel + weight | 1175 |
+| Squishy flywheel + weight (now) | 1125 |
+
+Change the flywheel = check the shot again and set `Shooter.SHOT_TABLE` and `Shooter.MANUAL_TARGET_TPS` to the new speed.
 
 **The range** is the distance from the **ball exit** (step 15) to the aim point, the middle of the cell's opening.
 To measure it: a tape from the ball exit to the **foot line** of the HIVE frame at the end you shoot into, level with the floor, then **add 3 in** (2.95 in exactly).
 
-**The anchor shot.** The robot's front against the audience wall, in line with the HIVE, scores at about 1300 ticks/s.
+**The anchor shot.** The robot's front against the audience wall, in line with the HIVE, scores at about 1125 ticks/s (squishy flywheel + weight).
 Its range, **39.0 in**, is computed from the field and robot numbers, not taped. Step 19 checks it.
 
 With the Kinetic laptop app, its **Shot table** card can record the rows and write them into the code: [`KINETIC.md`](KINETIC.md#build-the-shot-table-with-the-shooter-tuner).
@@ -478,9 +488,9 @@ With the Kinetic laptop app, its **Shot table** card can record the rows and wri
   Too fast flies over the cell. Hitting the outside of a cell is a foul.
   Set the range to your tape number with D-pad left and right (0.5 in a press, 2 in with LB held). Press Y to **record a row** (X clears them).
   Against the audience wall, in line, the range is at most 39.0 in. For longer ranges stand to one side (at most 30 degrees off the line: `AutoAimSettings.AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG`). For shorter ones stand closer.
-  **You should see:** at least three rows like `{30.0, 1300},`.
+  **You should see:** at least three rows like `{30.0, 1125},`.
 
-- [ ] **48. Paste the rows into `Shooter.SHOT_TABLE`**, sorted by range. The shipped rows ({30, 1300}, {37, 1300}, {43, 1300}) scored on the robot.
+- [ ] **48. Paste the rows into `Shooter.SHOT_TABLE`**, sorted by range. The shipped rows ({30, 1125}, {37, 1125}, {43, 1125}) are for the squishy flywheel + weight (see the flywheel table above).
   The robot only stands where the table covers: from the first range + 1.5 in to the last range - 1.5 in (`Shooter.RANGE_MARGIN_IN`). A table that is too narrow gives `NO_FEASIBLE_POSE`.
 
 - [ ] **49. Look at the dip.** Each POLLEN slows the flywheel a little. The tuner shows "Last feed: lowest speed ... (dip x%)".
@@ -605,7 +615,7 @@ The "Auto Route Picker" runs an autonomous route. All routes, and how to choose 
 | The flywheel never gets to speed (`FLYWHEEL_NOT_AT_SPEED`, `SPINUP_TIMEOUT`) | Use a fresh battery. Check the flywheel cable and encoder (Robot Check). The target must stay below about 2800 ticks/s. `Shooter.AT_SPEED_BELOW_FRAC`, `AT_SPEED_ABOVE_FRAC` and `AT_SPEED_RISE_SEC` set the "at speed" window. |
 | The robot will not shoot | Read the `Waiting:` or `Stopped:` line and use the tables in step 55. |
 | A POLLEN is **jammed** in the indexer or the flywheel | Hold **Y** (the indexer runs slowly backward) or **B** (the flywheel runs slowly backward). In "BioBuzzRobot", let go of D-pad up first. A POLLEN stuck in the front: hold **A** (roller) or **X** (corner servos). If it will not come free, switch the robot off and free it by hand with a mentor. The jam speeds are `Shooter.FEEDER_REVERSE_POWER` and `Shooter.FLYWHEEL_UNJAM_POWER` (0.15 each; never above 0.5). |
-| Every shot at one distance is high or short | "BioBuzzRobot": change that row of `Shooter.SHOT_TABLE` (lower speed for high, higher for short). "Manual TeleOp": press D-pad up or down until it scores, write the speed down, and after the match set `Shooter.MANUAL_TARGET_TPS` to it and `Shooter.MANUAL_MIN_TPS` to about three quarters of it (now 950 of 1300). |
+| Every shot at one distance is high or short | "BioBuzzRobot": change that row of `Shooter.SHOT_TABLE` (lower speed for high, higher for short). "Manual TeleOp": press D-pad up or down until it scores, write the speed down, and after the match set `Shooter.MANUAL_TARGET_TPS` to it and `Shooter.MANUAL_MIN_TPS` to about three quarters of it (now 822 of 1125). |
 | Shots are wrong only beyond some distance | Add table rows out to that distance. |
 | Every shot lands to one side | Is the ball exit really where `Robot.LAUNCH_POINT_LEFT_IN` says? |
 | The volley ends with 3 or fewer although 4 were fed | Raise `Shooter.EMPTY_AFTER_LAST_SHOT_SEC` (1.8 s). Or `Shooter.SHOT_DIP_FRAC` is too big. |

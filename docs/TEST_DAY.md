@@ -78,11 +78,11 @@ Kinetic checks: 2.11. Before an event: section 6. How our robot uses Kinetic: [`
 - [ ] **2.3.1** Hold **RB** (intake is on the right bumper).
   You should see: "Now: INTAKE"; the roller and both corner servos pull inward. If not: Robot Check check 5.
 - [ ] **2.3.2** Hold **RT** for 3 s, then let go.
-  You should see: "SHOOTING: wheel spinning up", then "SHOOTING (feeding)" above about 950 ticks/s; at let-go the flywheel **brakes to a stop at once**. If not: problem-table row "flywheel never gets to speed". Speed reached but no "(feeding)": read the INIT warning about `Shooter.MANUAL_MIN_TPS` ([`CONTROLS.md`](CONTROLS.md) RT row).
+  You should see: "SHOOTING: wheel spinning up", then "SHOOTING (feeding)" above about 822 ticks/s; at let-go the flywheel **brakes to a stop at once**. If not: problem-table row "flywheel never gets to speed". Speed reached but no "(feeding)": read the INIT warning about `Shooter.MANUAL_MIN_TPS` ([`CONTROLS.md`](CONTROLS.md) RT row).
 - [ ] **2.3.3** Hold **Y**, then **B**, then **A**, then **X** (one at a time).
   You should see: indexer backward, shooter wheel backward (brakes at let-go), roller pushes out, corner servos push out. If not: tell a mentor which one.
 - [ ] **2.3.4** Press **D-pad up**, then **D-pad left**.
-  You should see: "Shoot speed" goes up 25 ticks/s, then back to 1300. If not: read the "Shoot speed" line.
+  You should see: "Shoot speed" goes up 25 ticks/s, then back to 1125. If not: read the "Shoot speed" line.
 
 ### 2.4 Pinpoint Live (motors stay off)
 
@@ -110,9 +110,9 @@ Kinetic checks: 2.11. Before an event: section 6. How our robot uses Kinetic: [`
 
 - [ ] **2.6.1** Robot on the start place (front on the audience wall, right edge 49.0 in from the red wall, in line with the HIVE). Load **1** POLLEN. Nobody behind the robot.
 - [ ] **2.6.2** TeleOp, group "AutoShoot", **"Shooter Tuner"**. INIT, PLAY. Press **A**. Wait for `at speed: true`. Hold **B** to feed the POLLEN. Watch it. (Kinetic's **Shooter & Vision** page shows the same speed and range.)
-  You should see: "Flywheel RUNNING"; the POLLEN goes through the middle of the cell at about 1300 ticks/s. If not: too high = **D-pad down** (10 ticks/s a press); step 46.
+  You should see: "Flywheel RUNNING"; the POLLEN goes through the middle of the cell at about 1125 ticks/s (squishy flywheel + weight). If not: too high = **D-pad down** (10 ticks/s a press); step 46.
 - [ ] **2.6.3** Find the **lowest** speed that scores. Press **Y** to record a row. Then tape the distance from the ball exit to the middle of the cell opening (step 19).
-  You should see: the tape near 39.0 in (within about 0.5 in) and a row like `{39.0, 1300},`. If not: the computed 39.0 was off. Record the row at the tape range and tell a mentor (step 19).
+  You should see: the tape near 39.0 in (within about 0.5 in) and a row like `{39.0, 1125},`. If not: the computed 39.0 was off. Record the row at the tape range and tell a mentor (step 19).
 - [ ] **2.6.4** Go to 2 or 3 other spots between 30 and 43 in range (to one side, at most 30 degrees; or closer). At each: set the range with **D-pad left/right**, find the lowest speed that scores, press **Y**.
   You should see: at least 3 rows. Write them down; put them in `Shooter.SHOT_TABLE` at the end of the day (steps 48 to 51). Note the "Last feed ... (dip x%)" line (step 49).
 
@@ -171,7 +171,7 @@ Kinetic checks: 2.11. Before an event: section 6. How our robot uses Kinetic: [`
 - [ ] **2.11.3** STOP. **"Shooter Tuner"**: INIT, PLAY, press **A** (flywheel on). Open the **Tuning** tab.
   You should see: the **Flywheel tuner** (Mechanism **Automatic (Shooter)**) with the target and measured speed and the 4 `FLYWHEEL_PIDF` gains, and **At speed** on. If not: [`KINETIC.md`](KINETIC.md#tune-the-flywheel-pidf).
 - [ ] **2.11.4** **Shot table** card, settings (⚙): turn on **Robot record button** (`Shooter/Record row`). Click **Record row**.
-  You should see: "Added row {39.0, 1300}" or "Replaced row ..." (the tuner's range and speed) and the same row under "Recorded rows" on the Driver Station. Then click **Revert** in the card to throw the test row away (do not **Send live**). If not: the flywheel must be on.
+  You should see: "Added row {39.0, 1125}" or "Replaced row ..." (the tuner's range and speed) and the same row under "Recorded rows" on the Driver Station. Then click **Revert** in the card to throw the test row away (do not **Send live**). If not: the flywheel must be on.
 - [ ] **2.11.5** STOP. **"Auto Route Picker"**: INIT (do not PLAY).
   You should see: on the **Setup** tab, **Auto choices** shows the route and the alliance, and **Robot status** shows the route and READY or REFUSED. STOP.
 - [ ] **2.11.6** **Setup** tab, **Robot status** card. Dashboard data ____ of ____ found. Click **What's missing?**

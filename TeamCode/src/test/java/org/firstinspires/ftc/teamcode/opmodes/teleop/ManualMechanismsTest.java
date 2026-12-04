@@ -66,7 +66,7 @@ public class ManualMechanismsTest {
 
     /**
      * Situation: the shoot trigger is held while the flywheel is slow, then fast, at the normal speed and at a trimmed speed.
-     * Expected: the feeder stays off until the flywheel passes the feed gate: 950 at 1200, higher at 1600 (ticks/s).
+     * Expected: the feeder stays off until the flywheel passes the feed gate: about 877 at 1200, higher at 1600 (ticks/s).
      */
     @Test
     public void theFeederWaitsForTheFlywheelToBeFastEnough() {
@@ -80,7 +80,7 @@ public class ManualMechanismsTest {
 
         pretendFlywheelSpeed = 1000.0;
         mechanisms.apply(decide(true, false, false, false, false, false), 1200.0);
-        assertTrue("1000 is above the gate of 950", mechanisms.feeding());
+        assertTrue("1000 is above the gate of about 877", mechanisms.feeding());
         assertEquals("power " + feed, last(feederLog));
 
         clearLogs();

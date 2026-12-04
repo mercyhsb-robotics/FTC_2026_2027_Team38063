@@ -49,11 +49,11 @@ Gamepad 2 is optional. It can do everything in the "Either" rows, so one person 
 |---|---|---|---|
 | Left stick | 1 | Drive. **Field-centric**: stick up always drives away from you, however the robot is turned. If the gyro failed (the screen says IMU FAILED or IMU LOST, with a long buzz), it is robot-centric only. When IMU LOST ends, field-centric comes back by itself if the heading did not jump; if it jumped, hold View, then press D-pad right. | `Driving.FIELD_CENTRIC_START` |
 | Right stick, left / right | 1 | Turn (right = clockwise). | |
-| **RT** (hold) | Either | **SHOOT.** The flywheel spins up. The feeder pushes POLLEN in once the flywheel is fast enough (950 ticks/s at the normal 1300). Let go: the flywheel brakes to a stop. If the INIT screen warns about `Shooter.MANUAL_MIN_TPS`, the TeleOp still runs but the feeder never pushes: set it below `Shooter.MANUAL_TARGET_TPS`. | `Shooter.MANUAL_TARGET_TPS`, `Shooter.MANUAL_MIN_TPS` |
+| **RT** (hold) | Either | **SHOOT.** The flywheel spins up. The feeder pushes POLLEN in once the flywheel is fast enough (822 ticks/s at the normal 1125). Let go: the flywheel brakes to a stop. If the INIT screen warns about `Shooter.MANUAL_MIN_TPS`, the TeleOp still runs but the feeder never pushes: set it below `Shooter.MANUAL_TARGET_TPS`. | `Shooter.MANUAL_TARGET_TPS`, `Shooter.MANUAL_MIN_TPS` |
 | **RB** (hold) | Either | **INTAKE.** The front roller and both corner servos pull POLLEN in. | `Controls.INTAKE_BUTTON` |
 | LB (hold) | Either | Slow drive (0.35 of full speed), for careful aiming. | `Controls.SLOW_MODE_BUTTON`, `Driving.SLOW_MODE_SCALE` |
 | D-pad up / down (press) | Either | Shoot speed 25 ticks/s faster / slower (800 to 1600). | `Controls.SPEED_UP_BUTTON`, `SPEED_DOWN_BUTTON`, `Shooter.MANUAL_SPEED_*` |
-| D-pad left (press) | Either | Shoot speed back to normal (1300). | `Controls.SPEED_RESET_BUTTON` |
+| D-pad left (press) | Either | Shoot speed back to normal (1125). | `Controls.SPEED_RESET_BUTTON` |
 | D-pad right (press) | 1 | Switch field-centric / robot-centric. One buzz = field-centric, two blips = robot-centric, one long rumble = refused (no gyro). | `Controls.DRIVE_MODE_BUTTON` |
 | View (hold 0.5 s) | 1 | "The robot faces away from me now": sets the field-centric heading. Works in INIT and after PLAY. Two blips = done. | `Controls.HEADING_RESET_BUTTON`, `Driving.HEADING_RESET_HOLD_SEC` |
 | Y (hold) | Either | Indexer (feeder) runs slowly **backward**: clears a jam. | `Controls.UNJAM_INDEXER_BUTTON`, `Shooter.FEEDER_REVERSE_POWER` |
@@ -88,7 +88,7 @@ TeleOp, group "AutoShoot". It drives with Pedro and the Pinpoint, and uses the c
 | D-pad right (press) | 1 | Switch field-centric / robot-centric (one buzz = field, two blips = robot). | `Controls.DRIVE_MODE_BUTTON` |
 | View (hold 0.5 s) | 1 | "The robot's front faces away from me now": sets the field heading only. Works only when no automatic feature is running. | `Controls.HEADING_RESET_BUTTON` |
 | LB (hold) | 1 | Slow drive. | `Controls.SLOW_MODE_BUTTON` |
-| RT, RB, Y, B, A, X | Either | Same as in "Manual TeleOp". RT always shoots at 1300 (there is no speed trim here). | as above |
+| RT, RB, Y, B, A, X | Either | Same as in "Manual TeleOp". RT always shoots at 1125 (there is no speed trim here). | as above |
 
 - **Y or B** (either gamepad) cancels auto-score.
 - To stop parking, let go of Menu. Do not press A or B while you hold Menu: that re-assigns the gamepad.

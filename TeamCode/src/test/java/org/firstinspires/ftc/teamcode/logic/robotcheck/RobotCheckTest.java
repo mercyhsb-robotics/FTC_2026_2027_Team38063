@@ -989,21 +989,24 @@ public class RobotCheckTest {
         Run r = new Run();
         r.toStep(StepId.FLYWHEEL);
         assertEquals("Step 6 of 10: Flywheel", r.last.title);
-        assertShows(r, "1300 ticks per second");
-        assertShows(r, "1202 to 1398 ticks per second");
+        double target = r.cfg.flywheelTargetTps;   // the shoot speed (changes with the flywheel), ticks/s
+        assertShows(r, String.format(java.util.Locale.ROOT, "spins up to %.0f ticks per second", target));
+        java.util.regex.Matcher w = Pattern.compile("([0-9]+) to ([0-9]+) ticks per second").matcher(r.text());
+        assertTrue("the pass window is shown: " + r.text(), w.find());
+        assertTrue("the window is around the target", Double.parseDouble(w.group(1)) < target - 10.0 && Double.parseDouble(w.group(2)) > target);
         r.wait(1.0);
         assertEquals(0.0, r.last.commands.flywheelTps, 1e-9);
         r.yes();
-        assertEquals(1300.0, r.last.commands.flywheelTps, 1e-9);
+        assertEquals(target, r.last.commands.flywheelTps, 1e-9);
         r.in.flywheelTps = 600.0;
         r.wait(0.3);
         assertShows(r, "Speed now: 600 ticks per second.");
-        assertEquals(1300.0, r.last.commands.flywheelTps, 1e-9);
-        r.in.flywheelTps = 1290.0;
+        assertEquals(target, r.last.commands.flywheelTps, 1e-9);
+        r.in.flywheelTps = target - 10.0;
         r.wait(0.3);
         assertEquals(Verdict.PASS, r.verdict(StepId.FLYWHEEL));
         assertEquals(0.0, r.last.commands.flywheelTps, 1e-9);
-        assertShows(r, "The flywheel reached 1290 ticks per second");
+        assertShows(r, String.format(java.util.Locale.ROOT, "The flywheel reached %.0f ticks per second", target - 10.0));
     }
 
     /**
@@ -1015,7 +1018,7 @@ public class RobotCheckTest {
         Run r = new Run();
         r.toStep(StepId.FLYWHEEL);
         r.yes();
-        r.in.flywheelTps = 1200.0;
+        r.in.flywheelTps = 1150.0;
         r.tick();
         r.in.flywheelTps = 500.0;
         r.wait(0.5);

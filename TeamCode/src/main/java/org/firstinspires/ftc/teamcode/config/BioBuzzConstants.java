@@ -102,10 +102,10 @@ public final class BioBuzzConstants {
          * Kinetic min 2: always above the lowest MANUAL_MIN_TPS (1). Keep it above MANUAL_MIN_TPS (the INIT check warns).
          */
         @KineticTunable(units = "ticks/s", min = 2, max = FLYWHEEL_MAX_TPS)
-        public static int MANUAL_TARGET_TPS = 1300;
+        public static int MANUAL_TARGET_TPS = 1125;   // squishy flywheel + weight (see SHOT_TABLE for the history)
         /** TUNE: the right-trigger shot feeds only above this flywheel speed (ticks/s), scaled with the speed trim. At least 1. */
         @KineticTunable(units = "ticks/s", min = 1, max = FLYWHEEL_MAX_TPS)
-        public static int MANUAL_MIN_TPS = 950;
+        public static int MANUAL_MIN_TPS = 822;       // same share of the target as 950 of 1300
         /** FIXED (ask a mentor): fastest speed the Manual TeleOp D-pad may reach (ticks/s); ConstantsCheck and Kinetic both use it. */
         public static final double MANUAL_SPEED_TOP_TPS = 2400.0;
         /** TUNE: Manual TeleOp shoot speed change per D-pad press (ticks/s). */
@@ -120,14 +120,16 @@ public final class BioBuzzConstants {
         @KineticTunable(units = "ticks/s", min = 0.01, max = MANUAL_SPEED_TOP_TPS)
         public static double MANUAL_SPEED_MAX_TPS = 1600.0;
         /**
-         * TUNE: flywheel speed by range {range_in, velocity_tps}, sorted; range = ball exit to aim point. Scored on the robot (30-43 in).
+         * TUNE: flywheel speed by range {range_in, velocity_tps}, sorted; range = ball exit to aim point. Scored on the robot (30-43 in)
+         * Speed that scored, same ranges, by flywheel (ticks/s): goBILDA flywheel 1300; goBILDA flywheel + weight 1175;
+         * squishy flywheel + weight 1125 (now, 2026-12-04). Change the flywheel = re-check this table and MANUAL_TARGET_TPS.
          * The 39.0 in anchor is computed: re-measure the distance from the ball exit to the cell opening center with a tape.
          */
         @KineticTunable(units = "in, ticks/s", min = 0, max = FLYWHEEL_MAX_TPS)  // checks every number in the table
         public static double[][] SHOT_TABLE = {
-                {30.0, 1300.0},
-                {37.0, 1300.0},
-                {43.0, 1300.0}};
+                {30.0, 1125.0},
+                {37.0, 1125.0},
+                {43.0, 1125.0}};
         /** TUNE: Shooter Tuner steps: speed (ticks/s) and range (in), normal and big (left bumper held). */
         public static double TUNER_SPEED_STEP_TPS = 10.0;
         public static double TUNER_SPEED_BIG_STEP_TPS = 50.0;
