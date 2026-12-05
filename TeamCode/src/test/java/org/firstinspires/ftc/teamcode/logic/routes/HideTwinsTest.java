@@ -181,7 +181,7 @@ public class HideTwinsTest {
         assertEquals(1, RouteCatalog.menuNumber(SelfTipRoutes.SHOOT_ONLY));
     }
 
-    /** Situation: the menu name of a HIDE twin. Expected: the PARK twin's name with "park" changed to "hide" (or "hide in corner"). */
+    /** Situation: the menu name of a HIDE twin. Expected: the PARK twin's name with "PARK" changed to "HIDE" (or "HIDE IN CORNER"). */
     @Test
     public void aHideTwinIsNamedLikeItsParkTwin() {
         List<AutoRoute> all = RouteCatalog.all();
@@ -191,9 +191,9 @@ public class HideTwinsTest {
             }
             String park = RouteMenuNames.of(all.get(i));
             String hide = RouteMenuNames.of(all.get(i + 1));
-            assertTrue(park, park.endsWith(", park"));
-            String stem = park.substring(0, park.length() - "park".length());
-            assertTrue(hide + " vs " + park, hide.equals(stem + "hide") || hide.equals(stem + "hide in corner"));
+            assertTrue(park, park.endsWith(", PARK"));
+            String stem = park.substring(0, park.length() - "PARK".length());
+            assertTrue(hide + " vs " + park, hide.equals(stem + "HIDE") || hide.equals(stem + "HIDE IN CORNER"));
         }
     }
 }

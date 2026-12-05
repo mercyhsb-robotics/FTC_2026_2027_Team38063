@@ -35,15 +35,38 @@ import org.firstinspires.ftc.teamcode.logic.routes.TimingModel;
  * README.md (plus docs/AUTOS.md and docs/CONTROLS.md), at build time. {@code tools/render-booklet.sh} writes it and prints it to PDF.
  */
 public final class DriveTeamBooklet {
-    /** Team name on every page. */
-    public static final String TEAM = "Team 38063 BIOBUZZ";
+    /** Team name on every page (BIOBUZZ is the game, not the team). */
+    public static final String TEAM = "Mercy Bears 38063";
+    /** The game line: the locked game name. */
+    public static final String GAME = "BIOBUZZ presented by RTX";
+    /** The branded footer on every page but the cover; the page number is printed at its right. */
+    public static final String FOOTER = TEAM + "  |  Drive Team Booklet  |  " + GAME;
+
+    /** Printable page (in): US Letter landscape less the {@link #MARGIN_IN} print margin on every side. */
+    static final double MARGIN_IN = 0.3;
+    static final double PAGE_W_IN = 11.0 - 2 * MARGIN_IN;
+    static final double PAGE_H_IN = 8.5 - 2 * MARGIN_IN - 0.04;
+
+    /** Page title size (pt): one size on every page. */
+    static final double TITLE_PT = 24.0;
+
     /**
-     * Width (in) of one field picture on a route page: two fit side by side in the 10.2 in printable width. Every route page draws
-     * them at this one size (the field texts are sized for it: 18 px prints at about 8.2 pt).
+     * The smallest a field picture may print (in, its width): its smallest words (18 px of the {@link RouteSvgRenderer#FIELD_VIEW_WIDTH_PX}
+     * wide picture) then still print at 7.7 pt or more.
      */
-    static final double FIELD_WIDTH_IN = 4.85;
-    /** Width (px) of the legend drawing on a route page (printed 10.2 in wide: its 14.5 px text is about 8.4 pt). */
-    static final double LEGEND_WIDTH_PX = 1260.0;
+    static final double MIN_FIELD_WIDTH_IN = 4.65;
+
+    /** Width (px) of the legend drawing on a route page (printed the page width: its 14.5 px text is about 8.1 pt). */
+    static final double LEGEND_WIDTH_PX = 1340.0;
+
+    /** The Mercy palette (Mercy Presentation Standard, section 3). */
+    static final String DARK_BLUE = "#00205F";
+    static final String LIGHT_BLUE = "#ACC9EA";
+    static final String MEDIUM_BLUE = "#2388DB";
+    static final String DARK_GRAY = "#474747";
+    static final String CARD_BLUE = "#E6EFF9";
+    static final String RULE_BLUE = "#DEE9F7";
+    static final String STATUS = "#7A3B3B";
 
     private DriveTeamBooklet() {
     }
@@ -71,8 +94,8 @@ public final class DriveTeamBooklet {
         /** The small label beside the title, e.g. "CHECKLIST". */
         public final String kicker;
         final String body;
-        /** Short facts printed at the right of the title (HTML), or "". */
-        final String headerFacts;
+        /** Short facts printed on the chip line, at the right (HTML), or "". */
+        final String facts;
         /** The page number (1 = the cover). */
         public int number;
 
@@ -80,18 +103,18 @@ public final class DriveTeamBooklet {
             this(id, title, kicker, body, "");
         }
 
-        Page(String id, String title, String kicker, String body, String headerFacts) {
+        Page(String id, String title, String kicker, String body, String facts) {
             this.id = id;
             this.title = title;
             this.kicker = kicker;
             this.body = body;
-            this.headerFacts = headerFacts;
+            this.facts = facts;
         }
     }
 
-    /** The whole booklet as HTML; {@code commit} and {@code date} say what it was built from (printed in every footer). */
-    public static String html(Sources src, String commit, String date) {
-        return html(pages(src, new TimingModel()), commit, date);
+    /** The whole booklet as HTML. */
+    public static String html(Sources src) {
+        return html(pages(src, new TimingModel()));
     }
 
     /** Every page, numbered, in the printed order. */
@@ -106,7 +129,7 @@ public final class DriveTeamBooklet {
         pages.add(controllerPage(src, OpMode.MANUAL_TELEOP, 1));
         int guideAt = pages.size();
         pages.add(null);    // names the PARTNER TEAMS pages: written once they have numbers
-        Page index = new Page("route-index", "All 36 autos at a glance", "Choosing the auto", "");
+        Page index = new Page("route-index", "All 36 Autos at a Glance", "Choosing the auto", "");
         pages.add(index);
         int partnerAt = pages.size();
         pages.add(null);
@@ -115,7 +138,7 @@ public final class DriveTeamBooklet {
         pages.add(null);
         int firstRoute = pages.size() + 1;
         for (AutoRoute r : routes) {
-            pages.add(routePage(r, timing));
+            pages.add(routePage(r, timing, m2At + 1, m2At + 2));
         }
         pages.add(driverStationPage(src));
         pages.add(troubleshootingPage(src));
@@ -135,7 +158,7 @@ public final class DriveTeamBooklet {
         for (int at : new int[] {guideAt, partnerAt, m2At, m2At + 1}) {
             pages.get(at).number = at + 1;
         }
-        Page filled = routeIndex(routes, timing, firstRoute);
+        Page filled = routeIndex(routes, timing, firstRoute, m2At + 1, m2At + 2);
         filled.number = index.number;
         pages.set(pages.indexOf(index), filled);
         // words copied from the README that point to a page of this booklet get its number
@@ -166,7 +189,7 @@ public final class DriveTeamBooklet {
                 body = body.replace("Camera check after the match", "Camera check (page " + trouble + ") after the match");
             }
             if (!body.equals(p.body)) {
-                Page q = new Page(p.id, p.title, p.kicker, body, p.headerFacts);
+                Page q = new Page(p.id, p.title, p.kicker, body, p.facts);
                 q.number = p.number;
                 pages.set(i, q);
             }
@@ -177,71 +200,58 @@ public final class DriveTeamBooklet {
         return Collections.unmodifiableList(pages);
     }
 
-    /** The pages as one printable HTML document. */
-    public static String html(List<Page> pages, String commit, String date) {
+    /** The pages as one printable HTML document (US Letter landscape, Roboto from docs/booklet/fonts). */
+    public static String html(List<Page> pages) {
         StringBuilder h = new StringBuilder(2 * 1024 * 1024);
         h.append("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\" />\n");
-        h.append("<meta name=\"built-from-commit\" content=\"").append(esc(commit)).append("\" />\n");
-        h.append("<meta name=\"built-on\" content=\"").append(esc(date)).append("\" />\n");
         h.append("<title>").append(esc(TEAM)).append(" - Drive Team Booklet</title>\n<style>\n").append(CSS).append("</style>\n</head>\n<body>\n");
-        // "abc1234+changes": the build script saw code changes not yet committed
-        String built = commit.endsWith("+changes")
-                ? "built from commit " + commit.substring(0, commit.length() - "+changes".length()) + " plus changes not yet committed, on " + date
-                : "built from commit " + commit + " on " + date;
         for (Page p : pages) {
-            // a route page always has its facts under the title, so every route page looks the same
-            boolean twoLines = !fitsOneLine(p) || p.id.startsWith("route-") && !p.id.equals("route-index");
-            h.append("<section class=\"page").append(twoLines ? " two-line" : "").append("\" id=\"").append(esc(p.id)).append("\" data-page=\"")
-                    .append(p.number).append("\" data-title=\"").append(esc(p.title)).append("\">\n");
-            h.append("<header><h1>").append(esc(p.title)).append("</h1><div class=\"hright\">");
-            if (!p.headerFacts.isEmpty()) {
-                h.append("<span class=\"hfacts\">").append(p.headerFacts).append("</span>");
+            h.append("<section class=\"page\" id=\"").append(esc(p.id)).append("\" data-page=\"").append(p.number).append("\" data-title=\"")
+                    .append(esc(p.title)).append("\">\n");
+            if (p.id.equals("cover")) {
+                h.append("<div class=\"content\">\n").append(p.body).append("</div>\n</section>\n");
+                continue;
             }
+            h.append("<div class=\"band\"></div>\n<header>");
             if (!p.kicker.isEmpty()) {
-                h.append("<span class=\"kicker\">").append(esc(p.kicker)).append("</span>");
+                h.append("<span class=\"chip\">").append(esc(p.kicker.toUpperCase(Locale.ROOT))).append("</span>");
             }
-            h.append("</div></header>\n<div class=\"content\">\n").append(p.body).append("</div>\n");
-            h.append("<footer><span>").append(esc(TEAM)).append(" - page ").append(p.number).append("</span><span class=\"built\">")
-                    .append(esc(built)).append("</span></footer>\n</section>\n");
+            if (!p.facts.isEmpty()) {
+                h.append("<span class=\"facts\">").append(p.facts).append("</span>");
+            }
+            h.append("<h1>").append(esc(p.title)).append("</h1></header>\n<div class=\"title-rule\"></div>\n");
+            h.append("<div class=\"content\">\n").append(p.body).append("</div>\n");
+            h.append("<footer><span class=\"ft\">").append(esc(FOOTER).replace("  |  ", "&nbsp;&nbsp;|&nbsp;&nbsp;")).append("</span><span class=\"pg\">")
+                    .append(p.number).append("</span></footer>\n</section>\n");
         }
         h.append("<script>\n").append(OVERFLOW_CHECK).append("</script>\n</body>\n</html>\n");
         return h.toString();
     }
 
-    /** Title size (pt) on one line with the facts and the label beside it. */
-    static final double TITLE_PT = 18.0;
-
-    /**
-     * True if the title, the facts and the label fit on one line at {@link #TITLE_PT}. If not, the facts go on a second line under the
-     * title: every page title stays the same size.
-     */
-    static boolean fitsOneLine(Page p) {
-        double avail = 10.2 * 72.0 - 8.0;
-        String facts = p.headerFacts.replaceAll("<[^>]+>", "").replace("&nbsp;", " ");
-        double factsW = facts.isEmpty() ? 0.0 : TextMetrics.width(facts, 10.0, false) + 10.0;
-        double kickerW = p.kicker.isEmpty() ? 0.0 : TextMetrics.width(p.kicker.toUpperCase(Locale.ROOT), 8.5, true, 0.43) + 24.0;
-        double titleW = TextMetrics.width(p.title, TITLE_PT, true);
-        return titleW + factsW + kickerW <= avail;
+    /** True if a page title fits on one line at {@link #TITLE_PT} (Roboto Bold): titles are never made smaller to fit. */
+    static boolean titleFits(Page p) {
+        return TextMetrics.width(p.title, TITLE_PT, true) <= PAGE_W_IN * 72.0 - 4.0;
     }
 
     // ------------------------------------------------------------------------------------------------ cover and checklists
 
     private static Page cover(List<Page> pages, int firstRoute, List<AutoRoute> routes) {
         StringBuilder b = new StringBuilder();
-        b.append("<div class=\"cover\">\n<p class=\"big\">").append(esc(TEAM)).append("</p>\n<p class=\"sub\">Drive Team Booklet</p>\n");
-        b.append("<p class=\"game\">FIRST Tech Challenge 2026-27, game BIOBUZZ</p>\n");
-        b.append("<p class=\"note\">Everything in this booklet is made from the robot code by our build script: the routes, points and ")
-                .append("buttons match the code it was built from (see the bottom of each page). The times are estimates until we measure them on ")
-                .append("the robot. Print it again after a code change. US Letter, landscape. It reads in black and white too.</p>\n");
-        b.append("</div>\n<div class=\"contents\">\n<h2>Contents</h2>\n<table class=\"toc\">\n");
+        b.append(hexagons());
+        b.append("<div class=\"cover-block\">\n<span class=\"chip\">DRIVE TEAM</span>\n<p class=\"cover-title\">Drive Team Booklet</p>\n");
+        b.append("<p class=\"cover-sub\">").append(esc(GAME)).append("&nbsp;&nbsp;|&nbsp;&nbsp;2026–27</p>\n");
+        b.append("<p class=\"cover-program\"><i>FIRST</i> Tech Challenge</p>\n<p class=\"cover-team\">").append(esc(TEAM)).append("</p>\n");
+        b.append("<p class=\"cover-note\">Made from the robot code: routes, points, and buttons match it. Times are <i>estimates</i> until ")
+                .append("measured on the robot. Print again after a code change.</p>\n</div>\n");
+        b.append("<div class=\"contents\">\n<p class=\"cover-label\">CONTENTS</p>\n<table class=\"toc\">\n");
         int lastRoute = firstRoute + routes.size() - 1;
         for (Page p : pages) {
             if (p == null || p.id.startsWith("route-") && !p.id.equals("route-index")) {
                 if (p != null && p.number == firstRoute) {
-                    tocRow(b, firstRoute + "-" + lastRoute, "Route pages: one per auto, RED and BLUE side by side, with the steps");
+                    tocRow(b, firstRoute + "–" + lastRoute, "Route pages: one per auto, RED and BLUE");
                     for (String[] g : groups(routes)) {
-                        tocRow(b, (firstRoute + Integer.parseInt(g[1]) - 1) + "-" + (firstRoute + Integer.parseInt(g[2]) - 1),
-                                "&nbsp;&nbsp;&nbsp;" + esc(g[0]) + " (" + range(g) + ")", true);
+                        tocRow(b, (firstRoute + Integer.parseInt(g[1]) - 1) + "–" + (firstRoute + Integer.parseInt(g[2]) - 1),
+                                "<span class=\"sub\">" + esc(g[0]) + " (" + range(g) + ")</span>", true);
                     }
                 }
                 continue;
@@ -250,6 +260,46 @@ public final class DriveTeamBooklet {
         }
         b.append("</table>\n</div>\n");
         return new Page("cover", TEAM + " - Drive Team Booklet", "", b.toString());
+    }
+
+    /**
+     * The Mercy hexagon cluster (decorative): 7 flat-top hexagons with 1/16 in gaps, the ring alternating Light Blue fills and Medium
+     * Blue outlines around a Medium Blue center (as tools/mps_deck.py _hexes of the presentation standard). Sizes in 1/100 in.
+     */
+    static String hexagons() {
+        double w = 140.0;
+        double h = w * Math.sqrt(3) / 2.0;
+        double wc = w + 2 * 6.25 / Math.sqrt(3);
+        double hc = wc * Math.sqrt(3) / 2.0;
+        double bw = 1.5 * wc + w;
+        double bh = 2 * hc + h;
+        double cx = bw / 2.0 + 4.0;
+        double cy = bh / 2.0 + 4.0;
+        double[][] ring = {{0, -hc}, {0.75 * wc, -hc / 2}, {0.75 * wc, hc / 2}, {0, hc}, {-0.75 * wc, hc / 2}, {-0.75 * wc, -hc / 2}};
+        StringBuilder outlines = new StringBuilder();
+        StringBuilder fills = new StringBuilder();
+        for (int i = 0; i < ring.length; i++) {
+            String hex = hexPath(cx + ring[i][0], cy + ring[i][1], w);
+            if (i % 2 == 0) {
+                fills.append("<path d=\"").append(hex).append("\" fill=\"").append(LIGHT_BLUE).append("\"/>");
+            } else {
+                outlines.append("<path d=\"").append(hex).append("\" fill=\"none\" stroke=\"").append(MEDIUM_BLUE).append("\" stroke-width=\"3.1\"/>");
+            }
+        }
+        fills.append("<path d=\"").append(hexPath(cx, cy, w)).append("\" fill=\"").append(MEDIUM_BLUE).append("\"/>");
+        return "<svg class=\"hexes\" viewBox=\"0 0 " + ControllerSvg.n(bw + 8.0) + " " + ControllerSvg.n(bh + 8.0) + "\" aria-hidden=\"true\">"
+                + outlines + fills + "</svg>\n";
+    }
+
+    /** A flat-top regular hexagon {@code w} wide around (cx, cy). */
+    private static String hexPath(double cx, double cy, double w) {
+        double h = w * Math.sqrt(3) / 2.0;
+        double[][] p = {{-w / 2, 0}, {-w / 4, -h / 2}, {w / 4, -h / 2}, {w / 2, 0}, {w / 4, h / 2}, {-w / 4, h / 2}};
+        StringBuilder d = new StringBuilder();
+        for (int i = 0; i < p.length; i++) {
+            d.append(i == 0 ? "M" : " L").append(ControllerSvg.n(cx + p[i][0])).append(' ').append(ControllerSvg.n(cy + p[i][1]));
+        }
+        return d.append(" Z").toString();
     }
 
     private static void tocRow(StringBuilder b, String number, String title) {
@@ -262,29 +312,29 @@ public final class DriveTeamBooklet {
 
     private static Page matchChecklist(Sources src) {
         StringBuilder b = new StringBuilder("<div class=\"cols2\">\n<div>\n");
-        b.append("<h2>Before every match</h2>\n");
+        b.append("<h2>Before Every Match</h2>\n");
         b.append(md(MarkdownText.section(src.readme, "Before every match"), Numbers.TICK));
-        b.append("</div>\n<div>\n<h2>After the auto: BioBuzzRobot</h2>\n");
+        b.append("</div>\n<div>\n<h2>After the Auto (BioBuzzRobot)</h2>\n");
         b.append(md(MarkdownText.section(src.readme, "After the auto"), Numbers.TICK));
         b.append("<h2>During TeleOp</h2>\n").append(md(MarkdownText.section(src.readme, "During TeleOp"), Numbers.TICK));
-        b.append("<h2>After the match</h2>\n").append(md(MarkdownText.section(src.readme, "After the match"), Numbers.TICK));
+        b.append("<h2>After the Match</h2>\n").append(md(MarkdownText.section(src.readme, "After the match"), Numbers.TICK));
         b.append("</div>\n</div>\n");
-        return new Page("checklist-match", "Match checklist", "Checklist", b.toString());
+        return new Page("checklist-match", "Match Checklist", "Checklist", b.toString());
     }
 
     private static Page eventChecklist(Sources src) {
         String matchDay = MarkdownText.intro(MarkdownText.section(src.readme, "Match day"));
         StringBuilder b = new StringBuilder("<div class=\"safety\">").append(md(matchDay, Numbers.PLAIN)).append("</div>\n");
-        b.append("<h2>Before an event</h2>\n<div class=\"cols2 flow\">\n");
+        b.append("<h2>Before an Event</h2>\n<div class=\"cols2 flow\">\n");
         b.append(md(MarkdownText.section(src.readme, "Before an event"), Numbers.TICK));
         b.append("</div>\n");
         // the rest of the page: lines to write on (what went wrong at this event, what to bring next time)
-        b.append("<h2>Notes for this event</h2>\n<div class=\"write-lines\">");
+        b.append("<h2>Notes for This Event</h2>\n<div class=\"write-lines\">");
         for (int i = 0; i < 6; i++) {
             b.append("<div></div>");
         }
         b.append("</div>\n");
-        return new Page("checklist-event", "Before an event, and safety", "Checklist", b.toString());
+        return new Page("checklist-event", "Before an Event and Safety", "Checklist", b.toString());
     }
 
     private static String md(String markdown, Numbers numbers) {
@@ -362,9 +412,9 @@ public final class DriveTeamBooklet {
             b.append("<li>Not used: ").append(esc(join(unused, ", "))).append(".</li>\n");
         }
         b.append("</ul>\n");
-        String who = pad == 1 ? "gamepad 1 (driver)" : "gamepad 2 (optional)";
+        String who = pad == 1 ? "Gamepad 1 (Driver)" : "Gamepad 2 (Optional)";
         return new Page("controller-" + (opMode == OpMode.BIOBUZZ_ROBOT ? "biobuzz" : "manual") + "-" + pad,
-                opMode.driverStationName + " (" + opMode.role + ") - " + who, "Controllers", b.toString());
+                opMode.driverStationName + ": " + who, "Controllers: " + opMode.role, b.toString());
     }
 
     /** Leaves out "(`Setting.NAME`, `OTHER`)" brackets: the page is for drivers, the settings are in docs/CONTROLS.md. */
@@ -408,7 +458,7 @@ public final class DriveTeamBooklet {
     }
 
     private static String range(String[] g) {
-        return g[1].equals(g[2]) ? "route " + g[1] : "routes " + g[1] + "-" + g[2];
+        return g[1].equals(g[2]) ? "route " + g[1] : "routes " + g[1] + "\u2013" + g[2];
     }
 
     private static Page chooseGuide(Sources src, List<AutoRoute> routes, TimingModel timing, String teamPages) {
@@ -420,7 +470,7 @@ public final class DriveTeamBooklet {
         int basic = RouteCatalog.menuNumber(SelfTipRoutes.ANCHOR_SHOOT_PARK);
         int leave = RouteCatalog.menuNumber(SelfTipRoutes.LEAVE_PARK);
         double[] tipBy = tipByRange(routes, timing, tip2);
-        StringBuilder b = new StringBuilder("<div class=\"cols2\">\n<div>\n<h2>Ask these questions in order</h2>\n<ol class=\"flow-q\">\n");
+        StringBuilder b = new StringBuilder("<div class=\"cols2\">\n<div>\n<h2>Ask These Questions in Order</h2>\n<ol class=\"flow-q\">\n");
         question(b, "Is the partner TEAM M or COASTSIDE CIRCUITS?",
                 "TEAM M: <b>route " + m2 + "</b>. COASTSIDE CIRCUITS: <b>route " + wb + "</b>. Read their page together (" + esc(teamPages) + ").");
         question(b, "Is our shooter broken?",
@@ -429,8 +479,8 @@ public final class DriveTeamBooklet {
                         + basic + ").");
         question(b, "Does the partner shoot into our HIVE first and tip it?",
                 "No, or not sure: <b>TIP 1, " + range(tip1) + "</b>. Our 4 pre-loads tip it; we wait for nobody. Route " + basic
-                        + " (shoot 4, park) is the basic one.<br/>Yes: <b>TIP 2, " + range(tip2) + "</b>. Ask when their tip is done. It must be "
-                        + "before the route's <b>tip by</b> time (" + sec(tipBy[0]) + " to " + sec(tipBy[1]) + " s, see the list on the next page).");
+                        + " (SHOOT 4, PARK) is the basic one.<br/>Yes: <b>TIP 2, " + range(tip2) + "</b>. Ask when their tip is done. It must be "
+                        + "before the route's <b>tip by</b> time (" + sec(tipBy[0]) + "\u2013" + sec(tipBy[1]) + " s, see the list on the next page).");
         question(b, "Does our Limelight camera work?",
                 "If not, only TIP 1 and NO SHOT routes: the Auto Route Picker refuses the routes that wait for the tip, and a second volley "
                         + "needs the camera too.");
@@ -439,10 +489,10 @@ public final class DriveTeamBooklet {
                         + "(no PARK points)" + hideCrossings(routes, timing) + ".");
         question(b, "Look at both pictures on the route page.",
                 "The BLUE route is the RED one turned half a turn, not a mirror image. Agree on where both robots drive.");
-        b.append("</ol>\n</div>\n<div>\n<h2>At the field</h2>\n");
+        b.append("</ol>\n</div>\n<div>\n<h2>At the Field</h2>\n");
         b.append(md(MarkdownText.section(src.readme, "Choosing the auto"), Numbers.TICK));
         b.append("</div>\n</div>\n");
-        return new Page("choose-guide", "Choosing the auto", "Choosing the auto", b.toString());
+        return new Page("choose-guide", "Choosing the Auto", "Choosing the auto", b.toString());
     }
 
     private static void question(StringBuilder b, String q, String answerHtml) {
@@ -464,10 +514,10 @@ public final class DriveTeamBooklet {
         return new double[] {lo, hi};
     }
 
-    private static Page routeIndex(List<AutoRoute> routes, TimingModel timing, int firstRoutePage) {
-        StringBuilder b = new StringBuilder("<table class=\"index\">\n<thead><tr><th>#</th><th>Menu name on the Driver Station</th>")
-                .append("<th>Start tile<br/>RED / BLUE</th><th>Ends</th><th>Time</th><th>AUTO<br/>points</th><th>Partner must<br/>tip by</th>")
-                .append("<th>Page</th></tr></thead>\n<tbody>\n");
+    private static Page routeIndex(List<AutoRoute> routes, TimingModel timing, int firstRoutePage, int m2Page, int wbPage) {
+        StringBuilder b = new StringBuilder("<table class=\"index\">\n<thead><tr><th class=\"n\">#</th><th>Menu Name on the Driver Station</th>")
+                .append("<th>Start Tile (RED / BLUE)</th><th>Ends</th><th>Time</th><th class=\"n\">AUTO Points</th><th>Partner Tips By</th>")
+                .append("<th class=\"n\">Page</th></tr></thead>\n<tbody>\n");
         String lastGroup = "";
         for (int i = 0; i < routes.size(); i++) {
             AutoRoute r = routes.get(i);
@@ -476,17 +526,18 @@ public final class DriveTeamBooklet {
             b.append("<tr").append(g.equals(lastGroup) ? "" : " class=\"first\"").append("><td class=\"n\">").append(i + 1).append("</td><td>")
                     .append(esc(s.menuName())).append("</td><td>").append(esc(s.startTile(Alliance.RED))).append(" / ")
                     .append(esc(s.startTile(Alliance.BLUE))).append("</td><td>").append(esc(s.ending())).append("</td><td>")
-                    .append(esc(s.timeText().replace(" of 30 s", ""))).append("</td><td class=\"n\">").append(s.points()).append("</td><td>")
-                    .append(esc(tipBy(analysis(r, timing)))).append("</td><td class=\"n\">").append(firstRoutePage + i).append("</td></tr>\n");
+                    .append(esc(upperFirst(s.timeText().replace(" of 30 s", "")))).append("</td><td class=\"n\">").append(s.points()).append("</td><td>")
+                    .append(esc(tipBy(analysis(r, timing)))).append(esc(teamPageMark(r, m2Page, wbPage))).append("</td><td class=\"n\">")
+                    .append(firstRoutePage + i).append("</td></tr>\n");
             lastGroup = g;
         }
         b.append("</tbody>\n</table>\n");
-        b.append("<p class=\"small\">Times are estimates from speeds not yet measured on the robot: compare routes with them, but do not ")
+        b.append("<p class=\"caption\">Times are <i>estimates</i> from speeds not yet measured on the robot: compare routes with them, but do not ")
                 .append("trust them to the second. Points are our robot's only (LEAVE ").append(GameRules.LEAVE_POINTS).append(", PARK ")
                 .append(GameRules.PARK_POINTS).append(", ").append(GameRules.TIP_POINTS)
                 .append(" for a HIVE tip our volley makes); POLLEN in the HIVE and a partner's tip are not counted. Tip-by times already keep ")
                 .append(sec(PartnerTeamRoutes.TIP_TEXT_MARGIN_SEC)).append(" s to spare. Route 35 is M\u00b2 (the Driver Station writes M^2).</p>\n");
-        return new Page("route-index", "All " + routes.size() + " autos at a glance", "Choosing the auto", b.toString());
+        return new Page("route-index", "All " + routes.size() + " Autos at a Glance", "Choosing the auto", b.toString());
     }
 
     /**
@@ -504,7 +555,7 @@ public final class DriveTeamBooklet {
             hides++;
             double[] t = PartnerTeamRoutes.timesInOwnLoadingZone(analysis(r, timing));
             if (!Double.isNaN(t[0])) {
-                cross.add("route " + (i + 1) + " at " + sec(t[0]) + "-" + sec(t[1]) + " s");
+                cross.add("route " + (i + 1) + " at " + sec(t[0]) + "\u2013" + sec(t[1]) + " s");
             }
         }
         if (cross.isEmpty()) {
@@ -514,12 +565,20 @@ public final class DriveTeamBooklet {
                 + (cross.size() < hides ? "; the others never enter it)" : ")");
     }
 
-    /** "-", "any time" or "19.1 s". */
+    /** A partner team route: ", more: page 10" (its partner page says what else the partner must do); "" for the other routes. */
+    private static String teamPageMark(AutoRoute r, int m2Page, int wbPage) {
+        if (r.id().equals(PartnerTeamRoutes.M2)) {
+            return " (page " + m2Page + ")";
+        }
+        return r.id().equals(PartnerTeamRoutes.WATER_BEARS) ? " (page " + wbPage + ")" : "";
+    }
+
+    /** "\u2013" (none), "Any time" or "19.1 s". */
     private static String tipBy(RouteAnalysis a) {
         if (!a.partnerTipAssumed()) {
-            return "-";
+            return "\u2013";
         }
-        return Double.isInfinite(a.latestPartnerTipSec()) ? "any time" : sec(PartnerTeamRoutes.quotedLatestTip(a)) + " s";
+        return Double.isInfinite(a.latestPartnerTipSec()) ? "Any time" : sec(PartnerTeamRoutes.quotedLatestTip(a)) + " s";
     }
 
     // ------------------------------------------------------------------------------------------------ partners
@@ -532,15 +591,15 @@ public final class DriveTeamBooklet {
         double zoneFree = FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN - Footprint.of(ParkPoses.LOW_FACING_FIELD).bounds().maxY;
         double parkDepth = Footprint.of(ParkPoses.LOW_FACING_FIELD).bounds().maxY - FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN;
         StringBuilder b = new StringBuilder("<div class=\"cols2\">\n<div>\n");
-        b.append("<h2>Our robot</h2>\n<ul>\n");
-        b.append("<li>A mecanum robot, ").append(oneDecimal(BioBuzzConstants.Robot.LENGTH_IN)).append(" x ")
+        b.append("<h2>Our Robot</h2>\n<ul>\n");
+        b.append("<li>A mecanum robot, ").append(oneDecimal(BioBuzzConstants.Robot.LENGTH_IN)).append(" \u00d7 ")
                 .append(oneDecimal(BioBuzzConstants.Robot.WIDTH_IN)).append(" in. Intake at the front, shooter and camera at the back.</li>\n");
         b.append("<li>Starts with ").append(GameRules.PRELOAD_POLLEN).append(" POLLEN and holds at most ").append(GameRules.POLLEN_CAPACITY)
-                .append(". It shoots into the UP cell of our HIVE from about ").append(Math.round(BioBuzzConstants.Shooter.TUNER_START_RANGE_IN))
+                .append(" balls (POLLEN and NECTAR together). It shoots into the UP cell of our HIVE from about ").append(Math.round(BioBuzzConstants.Shooter.TUNER_START_RANGE_IN))
                 .append(" in away.</li>\n");
         b.append("<li>Its camera (Limelight) sees the HIVE tags: it knows where it is and which cell is UP, and it sees the HIVE tip.</li>\n");
         b.append("<li>").append(routes.size()).append(" autos. We pick one with you before the match.</li>\n</ul>\n");
-        b.append("<h2>What we can do in AUTO</h2>\n<table class=\"md autos\">\n<tr><th>Autos</th><th>What our robot does</th><th>What we need from you</th></tr>\n");
+        b.append("<h2>What We Can Do in AUTO</h2>\n<table class=\"md autos\">\n<tr><th>Autos</th><th>What Our Robot Does</th><th>What We Need From You</th></tr>\n");
         AutoRoute basic = RouteCatalog.byId(SelfTipRoutes.ANCHOR_SHOOT_PARK);
         b.append("<tr><td><b>TIP 1</b><br/>").append(range(tip1)).append("</td><td>Shoots its ").append(GameRules.PRELOAD_POLLEN)
                 .append(" pre-loads from tile ").append(startTile(basic)).append(" (BLUE: ")
@@ -553,32 +612,36 @@ public final class DriveTeamBooklet {
                 .append("<td>Nothing.</td></tr>\n");
         b.append("<tr><td><b>PARTNER TEAMS</b><br/>").append(range(teams)).append("</td><td>Made for TEAM M and COASTSIDE CIRCUITS.</td>")
                 .append("<td>See their pages (").append(esc(teamPages)).append(").</td></tr>\n</table>\n");
-        b.append("<h2>Where we park</h2>\n<ul>\n");
+        b.append("<h2>Where We Park</h2>\n<ul>\n");
         b.append("<li><b>PARK</b>: at the end of our LOADING ZONE nearer the HIVE, about ").append(oneDecimal(parkDepth))
-                .append(" in into it. About ").append(oneDecimal(zoneFree)).append(" in of the zone stay free for you at the other end.</li>\n");
+                .append(" in into it. About ").append(oneDecimal(zoneFree)).append(" in of the zone stay free for you at the other end (").append(range(teams))
+                .append(" park differently: see their page).</li>\n");
         b.append("<li><b>HIDE</b>: if you need the whole LOADING ZONE, we pick the HIDE twin: it ends out of the zone")
                 .append(hideCrossings(routes, timing)).append(".</li>\n</ul>\n");
-        b.append("</div>\n<div>\n<h2>TIP 2: when you tip our HIVE</h2>\n");
-        b.append("<table class=\"md tight\">\n<tr><th>#</th><th>Auto</th><th>We start</th><th>We are ready at</th><th>You tip by</th></tr>\n");
+        b.append("</div>\n<div>\n<h2>TIP 2: When You Tip Our HIVE</h2>\n");
+        b.append("<table class=\"md tight\">\n<tr><th class=\"n\">#</th><th>Auto</th><th>We Start</th><th class=\"n\">We Are Ready At</th><th class=\"n\">You Tip By</th></tr>\n");
         for (int i = Integer.parseInt(tip2[1]); i <= Integer.parseInt(tip2[2]); i++) {
             AutoRoute r = routes.get(i - 1);
             RouteAnalysis a = analysis(r, timing);
             b.append("<tr><td class=\"n\">").append(i).append("</td><td>").append(esc(RouteMenuNames.of(r).replace("TIP 2: ", "")))
-                    .append("</td><td>").append(esc(startTile(r))).append("</td><td>").append(sec(PartnerTeamRoutes.waitStart(a)))
-                    .append(" s</td><td><b>").append(esc(tipBy(a))).append("</b></td></tr>\n");
+                    .append("</td><td>").append(esc(startTile(r))).append("</td><td class=\"n\">").append(sec(PartnerTeamRoutes.waitStart(a)))
+                    .append(" s</td><td class=\"n\"><b>").append(esc(tipBy(a))).append("</b></td></tr>\n");
         }
-        b.append("</table>\n<p class=\"small\">Tiles for RED (BLUE is turned half a turn: B6 becomes E1). Seconds from the start of AUTO. ")
+        b.append("</table>\n<p class=\"caption\">Tiles for RED (BLUE is turned half a turn: B6 becomes E1). Seconds from the start of AUTO. ")
                 .append("Tip-by times already keep ").append(sec(PartnerTeamRoutes.TIP_TEXT_MARGIN_SEC)).append(" s to spare. ")
                 .append("If our camera does not see the tip in time, our robot skips its shot and still parks (PARK routes) or hides (HIDE routes).</p>\n");
-        b.append("<h2>Tell us before the match</h2>\n<ul class=\"ticks\">\n");
+        b.append("<h2>Tell Us Before the Match</h2>\n<ul class=\"ticks\">\n");
         for (String q : new String[] {"Does your auto shoot into our HIVE? When is your tip done (seconds of AUTO)?",
                 "Where do you start, and where do you drive?", "Where do you park? Do you need the whole LOADING ZONE?",
                 "Does your robot need any area at a certain time?"}) {
             b.append("<li><span class=\"box\"></span>").append(esc(q)).append("</li>\n");
         }
         b.append("</ul>\n</div>\n</div>\n");
-        return new Page("partner","For our alliance partner", "Alliance partner", b.toString());
+        return new Page("partner", "For Our Alliance Partner", "Alliance partner", b.toString());
     }
+
+    /** A partner timeline with more rows than this gets the smaller words (class "dense"). */
+    static final int DENSE_TIMELINE_ROWS = 18;
 
     private static Page partnerTeamPage(String id, String partner, TimingModel timing, int firstRoutePage) {
         AutoRoute route = RouteCatalog.byId(id);
@@ -594,43 +657,53 @@ public final class DriveTeamBooklet {
         List<String> must = new ArrayList<String>();
         List<String> mustNot = new ArrayList<String>();
         double sure = Math.max(0.0, f.giveUpSec - f.latestTipToTellSec - PartnerTeamRoutes.TIP_TEXT_MARGIN_SEC);
+        boolean lateTipSafe = m2 && Double.isNaN(f.noLateTipUntilSec);
         must.add("Tip our HIVE by <b>" + sec(f.latestTipToTellSec) + " s</b> at the latest (planned: " + sec(f.tipSec) + " s, " + clock(f.tipSec)
-                + " on the match clock). Our robot waits until " + sec(f.giveUpSec) + " s: its camera needs about " + sec(sure)
-                + " s to be sure of a tip, and the tip-by time keeps " + sec(PartnerTeamRoutes.TIP_TEXT_MARGIN_SEC) + " s to spare.");
+                + "). Our robot waits until " + sec(f.giveUpSec) + " s: its camera needs about " + sec(sure)
+                + " s to be sure of a tip, and the tip-by time keeps " + sec(PartnerTeamRoutes.TIP_TEXT_MARGIN_SEC) + " s to spare."
+                + (lateTipSafe ? " A later tip is safe for our robot: it only skips its shot." : ""));
         if (m2) {
-            must.add("After your first volley into the audience cell (BLUE: rear cell) tips the HIVE, shoot your next 4 into the rear cell "
-                    + "(BLUE: audience cell) as usual. We shoot only " + f.shots + " of our " + GameRules.PRELOAD_POLLEN
-                    + " POLLEN, so the rear cell holds " + (f.shots + 4) + " and does not tip.");
+            must.add("Be <b>fully in your spot</b> in front of the rear FLOWER by <b>" + sec(f.partnerInSpotBySec) + " s</b> ("
+                    + clock(f.partnerInSpotBySec) + "). Come into it from the side wall's side (RED: red wall, BLUE: blue wall), not straight up "
+                    + "past the HIVE's corner.");
+            must.add("After the tip, shoot your next 4 into the rear cell (BLUE: audience cell) as usual: we shoot only " + f.shots + " of our "
+                    + GameRules.PRELOAD_POLLEN + " POLLEN there, so it holds " + (f.shots + 4) + " and does not tip.");
             must.add("Park at the corner end of the LOADING ZONE (by about " + sec(PartnerTeamRoutes.TEAM_M_PARKED_BY_SEC) + " s): ours parks only "
                     + oneDecimal(f.parkDepthIn) + " in into the HIVE end, so " + oneDecimal(f.zoneFreeIn) + " in stay free for you.");
-            mustNot.add("Put an 8th POLLEN into the rear cell (BLUE: audience cell) before <b>" + sec(f.outFromUnderHiveSec) + " s</b>: our robot "
-                    + "is under the HIVE, or where its POLLEN fall, until then.");
-            mustNot.add("Tip late: if you have not tipped by " + sec(f.latestTipToTellSec) + " s, do not tip until <b>" + sec(f.noLateTipUntilSec)
-                    + " s</b> (our robot has given up and drives under the HIVE).");
-            mustNot.add("Still be in our side corridor (between the HIVE and our alliance wall) at <b>" + sec(f.inTeamMCorridorSec)
-                    + " s</b>: our robot drives into it then.");
+            mustNot.add("Put an 8th POLLEN into the rear cell (BLUE: audience cell) before <b>" + sec(f.outOfRearSpillSec) + " s</b>: until "
+                    + "then our robot is where that cell's POLLEN would land.");
+            mustNot.add("Come into your spot before <b>" + sec(f.spotClearBySec) + " s</b>: our robot starts and shoots from its right edge "
+                    + "(the edge nearer the center line) and is out of it by " + sec(f.spotClearSec) + " s.");
+            mustNot.add("Come into your spot straight up past the HIVE's corner: from <b>" + sec(f.approachFromSec) + " s</b> ("
+                    + sec(f.approachFromAfterGiveUpSec) + " s if our robot gave up waiting for the tip) to <b>" + sec(f.approachUntilSec)
+                    + " s</b> our robot is right beside your way in. It holds between the HIVE and your spot until <b>" + sec(f.holdUntilSec)
+                    + " s</b>, then crosses right below your spot toward our alliance wall and goes down the side corridor (between the HIVE "
+                    + "and our alliance wall).");
+            if (!lateTipSafe) {
+                mustNot.add("Tip late: if you have not tipped by " + sec(f.latestTipToTellSec) + " s, do not tip until <b>" + sec(f.noLateTipUntilSec)
+                        + " s</b> (our robot has given up and is where that cell's POLLEN would land).");
+            }
         } else {
             must.add("Be <b>parked by " + sec(f.partnerParkedBySec) + " s</b> (" + clock(f.partnerParkedBySec) + "): at the zone's HIVE end, "
-                    + "against the side wall, reaching no more than <b>" + oneDecimal(f.partnerZoneDepthIn) + " in</b> into the zone.");
+                    + "against our alliance wall (RED: red wall, BLUE: blue wall), reaching no more than <b>" + oneDecimal(f.partnerZoneDepthIn) + " in</b> into the zone.");
             mustNot.add("Still be crossing to the zone at " + sec(f.partnerParkedBySec) + " s: our robot drives through your crossing from "
                     + sec(f.inPartnerCrossingSec) + " s.");
             mustNot.add("Reach more than " + oneDecimal(f.partnerZoneDepthIn) + " in into the zone: our robot parks " + oneDecimal(f.parkGapIn)
                     + " in from you, on the rear-wall side (BLUE: the audience-wall side).");
         }
-        b.append("<div class=\"cols2 boxes\">\n<div class=\"box-must\"><h3>").append(esc(partner)).append(" must</h3>\n<ul>\n");
+        b.append("<div class=\"cols2 boxes\">\n<div class=\"box-must\"><h3>").append(esc(partner)).append(" Must</h3>\n<ul>\n");
         for (String s : must) {
             b.append("<li>").append(s).append("</li>\n");
         }
-        b.append("</ul>\n</div>\n<div class=\"box-must\"><h3>").append(esc(partner)).append(" must not</h3>\n<ul>\n");
+        b.append("</ul>\n</div>\n<div class=\"box-must\"><h3>").append(esc(partner)).append(" Must Not</h3>\n<ul>\n");
         for (String s : mustNot) {
             b.append("<li>").append(s).append("</li>\n");
         }
         b.append("</ul>\n</div>\n</div>\n");
-        b.append("<h2>Timeline</h2>\n<table class=\"md timeline\">\n<tr><th>Match clock</th><th>AUTO s</th><th>").append(esc(partner))
-                .append(" (from their match video)</th><th>Our robot (plan)</th></tr>\n");
         List<Object[]> rows = new ArrayList<Object[]>();
         for (RouteStepList.Line l : steps.lines()) {
-            String text = l.text;
+            // what our drive team must watch at a FLOWER (4 POLLEN held) is on the route page, not for the partner
+            String text = RouteStepList.withoutDriveTeamNotes(l.text);
             if (l.number == 1) {
                 text = "Start in tile " + steps.startTile(Alliance.RED) + " (BLUE: " + steps.startTile(Alliance.BLUE) + ")";
             }
@@ -641,10 +714,12 @@ public final class DriveTeamBooklet {
             rows.add(new Object[] {f.tipSec, f.tipSec, "HIVE tipped: the rear cell is UP", ""});
             rows.add(new Object[] {PartnerTeamRoutes.TEAM_M_CORRIDOR_FROM_SEC, PartnerTeamRoutes.TEAM_M_CORRIDOR_TO_SEC,
                     "Drives up our side corridor (between the HIVE and our alliance wall)", ""});
-            rows.add(new Object[] {PartnerTeamRoutes.TEAM_M_AT_REAR_FLOWER_SEC, PartnerTeamRoutes.TEAM_M_AT_REAR_FLOWER_SEC,
-                    "In front of the rear FLOWER, ready to shoot", ""});
-            rows.add(new Object[] {f.outFromUnderHiveSec, f.outFromUnderHiveSec, "", event("Out from under the HIVE")});
-            rows.add(new Object[] {f.inTeamMCorridorSec, f.inTeamMCorridorSec, "", event("Enters our side corridor (TEAM M has left it)")});
+            rows.add(new Object[] {f.partnerInSpotBySec, f.partnerInSpotBySec,
+                    "<b>Fully in its spot</b> in front of the rear FLOWER", ""});
+            rows.add(new Object[] {f.spotClearSec, f.spotClearSec, "", event("Out of TEAM M's spot")});
+            rows.add(new Object[] {f.approachFromSec, f.approachFromSec, "", event("Beside TEAM M's way into its spot until "
+                    + sec(f.approachUntilSec) + " s")});
+            rows.add(new Object[] {f.outOfRearSpillSec, f.outOfRearSpillSec, "", event("Out of where the rear cell's POLLEN land")});
             rows.add(new Object[] {PartnerTeamRoutes.TEAM_M_FOURTH_REAR_SHOT_SEC, PartnerTeamRoutes.TEAM_M_FOURTH_REAR_SHOT_SEC,
                     "4th shot into the rear cell at the earliest (" + (f.shots + 4) + " POLLEN: no tip)", ""});
             rows.add(new Object[] {PartnerTeamRoutes.TEAM_M_REAR_TIP_SEC, PartnerTeamRoutes.TEAM_M_REAR_TIP_SEC,
@@ -683,16 +758,20 @@ public final class DriveTeamBooklet {
                 rows.remove(i);
             }
         }
+        // a long timeline: a little smaller words, so the page still fits
+        b.append("<h2>Timeline</h2>\n<table class=\"md timeline").append(rows.size() > DENSE_TIMELINE_ROWS ? " dense" : "")
+                .append("\">\n<tr><th>Match Clock</th><th>AUTO (s)</th><th>").append(esc(partner))
+                .append(" (From Their Match Video)</th><th>Our Robot (Plan)</th></tr>\n");
         for (Object[] r : rows) {
             double t0 = (Double) r[0];
             double t1 = (Double) r[1];
             boolean span = t1 - t0 >= 0.05;
-            b.append("<tr><td>").append(span ? clock(t0) + " to " + clock(t1) : clock(t0)).append("</td><td>")
-                    .append(span ? sec(t0) + " to " + sec(t1) : sec(t0)).append("</td><td>").append(r[2]).append("</td><td>").append(r[3])
+            b.append("<tr><td>").append(span ? clock(t0) + "\u2013" + clock(t1) : clock(t0)).append("</td><td>")
+                    .append(span ? sec(t0) + "\u2013" + sec(t1) : sec(t0)).append("</td><td>").append(r[2]).append("</td><td>").append(r[3])
                     .append("</td></tr>\n");
         }
         b.append("</table>\n");
-        b.append("<p class=\"small\">Match clock: AUTO starts at 2:30 and ends at 2:00, so AUTO second = 150 - the clock in seconds. ")
+        b.append("<p class=\"caption\">Match clock: AUTO starts at 2:30 and ends at 2:00, so AUTO second = 150 - the clock in seconds. ")
                 .append("Our robot shoots only after its camera has seen the tip (gives up at ").append(sec(f.giveUpSec)).append(" s).</p>\n");
         String title = "Route " + n + " " + RouteStepList.printName(RouteMenuNames.of(route).split(":")[0]) + " with " + partner;
         return new Page("partner-" + (m2 ? "m2" : "water-bears"), title, "Alliance partner", b.toString());
@@ -710,7 +789,7 @@ public final class DriveTeamBooklet {
 
     /** Step words as HTML: a tile name never breaks from the word "tile" or "BLUE:" in front of it. */
     static String stepHtml(String text) {
-        return esc(text).replaceAll("(tile|BLUE:|RED) ([A-F][1-6])\\b", "$1&nbsp;$2");
+        return esc(text).replaceAll("(tile|BLUE:|BLUE|RED|corner|to|in) ([A-F][1-6])\\b", "$1&nbsp;$2");
     }
 
     /** Something that happens with no step of its own (bold, the same on both partner pages). */
@@ -720,50 +799,58 @@ public final class DriveTeamBooklet {
 
     // ------------------------------------------------------------------------------------------------ route pages
 
-    private static Page routePage(AutoRoute route, TimingModel timing) {
+    private static Page routePage(AutoRoute route, TimingModel timing, int m2Page, int wbPage) {
         int n = RouteCatalog.menuNumber(route.id());
         RouteStepList steps = RouteStepList.forBoth(route, timing);
         StringBuilder b = new StringBuilder();
-        String facts = "Ends: <b>" + esc(steps.ending()) + "</b> &nbsp;|&nbsp; " + esc(steps.timeText()) + " &nbsp;|&nbsp; <b>" + steps.points()
-                + "</b>" + esc(steps.pointsText().substring(String.valueOf(steps.points()).length()));
+        String facts = "<span class=\"lbl\">Ends:</span> <b>" + esc(steps.ending()) + "</b>&nbsp;&nbsp;|&nbsp;&nbsp;"
+                + esc(upperFirst(steps.timeText())) + "&nbsp;&nbsp;|&nbsp;&nbsp;<b>" + steps.points() + "</b>"
+                + esc(steps.pointsText().substring(String.valueOf(steps.points()).length()));
+        b.append("<p class=\"place\"><span class=\"lbl\">Place:</span> ").append(stepHtml(steps.placeText())).append("</p>\n");
         b.append("<div class=\"pair\">\n");
         for (Alliance a : new Alliance[] {Alliance.RED, Alliance.BLUE}) {
-            b.append("<figure class=\"").append(a.name().toLowerCase(Locale.ROOT)).append("\"><figcaption>").append(a).append(" alliance - start tile ")
-                    .append(esc(steps.startTile(a))).append("</figcaption>")
+            b.append("<figure class=\"").append(a.name().toLowerCase(Locale.ROOT)).append("\"><figcaption>").append(a).append(" alliance")
+                    .append(" <span>(start tile ").append(esc(steps.startTile(a))).append(")</span></figcaption>")
                     .append(inlineSvg(RouteSvgRenderer.renderField(route, a, timing), "r" + n + a.name().toLowerCase(Locale.ROOT).charAt(0)))
                     .append("</figure>\n");
         }
         b.append("</div>\n");
         if (!steps.partnerNote().isEmpty()) {
-            b.append("<p class=\"partner-note\">").append(esc(steps.partnerNote())).append("</p>\n");
+            b.append("<p class=\"partner-note\"><span class=\"lbl\">Partner:</span> ").append(esc(steps.partnerNoteShort()))
+                    .append(esc(teamNote(route, m2Page, wbPage))).append("</p>\n");
         }
-        // one list for both pictures: one column under both when it fits, else two columns under one heading
-        boolean oneColumn = oneColumnFits(steps);
-        b.append("<p class=\"steps-head\">Steps (the same for RED and BLUE; seconds from the start of AUTO)</p>\n");
-        // two columns: the first half of the steps on the left, the rest on the right (1-5 / 6-10), always split the same way
-        b.append("<ol class=\"steps").append(oneColumn ? " one\"" : "\" style=\"grid-template-rows: repeat("
-                + (steps.lines().size() + 1) / 2 + ", auto)\"").append(">\n");
+        // one list for both pictures, in 3 columns (filled top to bottom); the time at the right of each step
+        boolean full = false;
         for (RouteStepList.Line l : steps.lines()) {
-            b.append("<li>").append(badge(l.number)).append("<span class=\"stx\">").append(stepHtml(l.text)).append(" <span class=\"t\">(")
-                    .append(esc(l.timeText())).append(")</span></span></li>\n");
+            full |= RouteStepList.holdsFourAtFlower(l.text);
+        }
+        b.append("<p class=\"steps-head\"><b>Steps</b> <i>(the same for RED and BLUE; times in seconds from the start of AUTO)</i>")
+                .append(full ? "<span class=\"full\">" + esc(RouteStepList.FULL_NOTE) + "</span>" : "").append("</p>\n");
+        b.append("<ol class=\"steps\" style=\"--rows: ").append((steps.lines().size() + 2) / 3).append("\">\n");
+        for (RouteStepList.Line l : steps.lines()) {
+            b.append("<li>").append(badge(l.number)).append("<span class=\"stx\">").append(stepHtml(l.text)).append("</span><span class=\"t\">")
+                    .append(esc(l.timeText().replace("-", "\u2013"))).append("</span></li>\n");
         }
         b.append("</ol>\n");
         b.append("<div class=\"legend\">").append(inlineSvg(RouteSvgRenderer.renderLegend(route, Alliance.RED, timing, LEGEND_WIDTH_PX), "lg" + n))
                 .append("</div>\n");
-        // a long list beside a partner note: a little smaller words, so the pictures keep their full size like every other page
-        boolean dense = !oneColumn && !steps.partnerNote().isEmpty() && steps.lines().size() >= 10;
-        return new Page("route-" + n, steps.title(), "", "<div class=\"route-layout" + (dense ? " dense" : "") + "\">\n" + b + "</div>\n", facts);
+        return new Page("route-" + n, steps.title(), "Route " + n, "<div class=\"route-layout\">\n" + b + "</div>\n", facts);
     }
 
-    /** Lines (9 pt) the steps take in one full-width column, and the most a route page has room for under the pictures. */
-    static boolean oneColumnFits(RouteStepList steps) {
-        double width = 10.2 * 72.0 - 22.0;      // pt: the page width less the number column
-        int lines = 0;
-        for (RouteStepList.Line l : steps.lines()) {
-            lines += (int) Math.ceil(TextMetrics.width(l.text + " (" + l.timeText() + ")", 9.0, false) / width);
+    /**
+     * A partner team route: what the partner must also do (the times are on its partner page, from the same code), after the tip-by
+     * line. "" for the other routes.
+     */
+    static String teamNote(AutoRoute route, int m2Page, int wbPage) {
+        if (route.id().equals(PartnerTeamRoutes.M2)) {
+            PartnerTeamRoutes.Facts f = PartnerTeamRoutes.facts(PartnerTeamRoutes.M2);
+            return " TEAM M: be in your spot by " + sec(f.partnerInSpotBySec) + " s, coming from the side wall's side (page " + m2Page + ").";
         }
-        int room = steps.partnerNote().isEmpty() ? 8 : 6;
-        return lines <= room;
+        if (route.id().equals(PartnerTeamRoutes.WATER_BEARS)) {
+            PartnerTeamRoutes.Facts f = PartnerTeamRoutes.facts(PartnerTeamRoutes.WATER_BEARS);
+            return " COASTSIDE CIRCUITS: parked by " + sec(f.partnerParkedBySec) + " s (page " + wbPage + ").";
+        }
+        return "";
     }
 
     // ------------------------------------------------------------------------------------------------ messages, judges, log
@@ -781,14 +868,14 @@ public final class DriveTeamBooklet {
         b.append("</div>\n<div>\n<h2>BioBuzzRobot: Waiting and Stopped</h2>\n");
         b.append(md(MarkdownText.section(src.readme, "Waiting and Stopped"), Numbers.PLAIN));
         b.append("</div>\n</div>\n");
-        return new Page("driver-station", "Driver Station messages", "At the field", b.toString());
+        return new Page("driver-station", "Driver Station Messages", "At the field", b.toString());
     }
 
     private static Page troubleshootingPage(Sources src) {
         String trouble = MarkdownText.intro(MarkdownText.section(src.readme, "Troubleshooting"));
         StringBuilder b = new StringBuilder(md(trouble, Numbers.PLAIN));
-        b.append("<h2>Camera check</h2>\n").append(md(MarkdownText.section(src.readme, "Camera check"), Numbers.PLAIN));
-        return new Page("troubleshooting", "Quick troubleshooting", "At the field", "<div class=\"trouble\">" + b + "</div>\n");
+        b.append("<h2>Camera Check</h2>\n").append(md(MarkdownText.section(src.readme, "Camera check"), Numbers.PLAIN));
+        return new Page("troubleshooting", "Quick Troubleshooting", "At the field", "<div class=\"trouble\">" + b + "</div>\n");
     }
 
     private static Page judgesPage(Sources src, List<AutoRoute> routes, TimingModel timing) {
@@ -808,10 +895,10 @@ public final class DriveTeamBooklet {
                 }
             }
         }
-        StringBuilder b = new StringBuilder("<div class=\"cols2 judges\">\n<div>\n<h2>The robot</h2>\n");
+        StringBuilder b = new StringBuilder("<div class=\"cols2 judges\">\n<div>\n<h2>The Robot</h2>\n");
         b.append(md(robot.toString(), Numbers.PLAIN));
-        b.append("<ul>\n<li>Size: ").append(oneDecimal(BioBuzzConstants.Robot.LENGTH_IN)).append(" x ").append(oneDecimal(BioBuzzConstants.Robot.WIDTH_IN))
-                .append(" in. It holds at most ").append(GameRules.POLLEN_CAPACITY).append(" POLLEN.</li>\n");
+        b.append("<ul>\n<li>Size: ").append(oneDecimal(BioBuzzConstants.Robot.LENGTH_IN)).append(" \u00d7 ").append(oneDecimal(BioBuzzConstants.Robot.WIDTH_IN))
+                .append(" in. It may control at most ").append(GameRules.POLLEN_CAPACITY).append(" balls, POLLEN and NECTAR together.</li>\n");
         b.append("<li>Shooter: a flywheel and a feeder. The feeder pushes a POLLEN in only when the flywheel is fast enough: by hand it aims for ")
                 .append(BioBuzzConstants.Shooter.MANUAL_TARGET_TPS).append(" speed-sensor counts per second and only feeds once the flywheel is ")
                 .append("above ").append(BioBuzzConstants.Shooter.MANUAL_MIN_TPS).append(" counts per second.</li>\n</ul>\n");
@@ -821,13 +908,7 @@ public final class DriveTeamBooklet {
         b.append("<li><b>goBILDA Pinpoint</b> odometry (two free-spinning tracking wheels) and <b>Pedro Pathing</b>: the robot knows how far it drove and ")
                 .append("follows planned paths.</li>\n");
         b.append("<li><b>Gyro</b> (IMU) for field-centric driving, and the <b>flywheel speed sensor</b>.</li>\n</ul>\n");
-        b.append("<h2>How we test</h2>\n<ul>\n");
-        b.append("<li>Unit tests on a laptop (no robot needed) check the route plans, the shot planner, the safety limits and that the ")
-                .append("team docs match the code.</li>\n");
-        b.append("<li>\"00 Robot Check\" tests every motor, servo and sensor, robot on blocks, after a change to a part or a cable.</li>\n");
-        b.append("<li>The drawings, buttons and points in this booklet are made from the code. The times are estimates from speeds we have ")
-                .append("not measured on the robot yet.</li>\n</ul>\n");
-        b.append("</div>\n<div>\n<h2>AUTO (first 30 s)</h2>\n<ul>\n");
+        b.append("</div>\n<div>\n<h2>AUTO (First 30 s)</h2>\n<ul>\n");
         b.append("<li>").append(routes.size()).append(" autos on the Driver Station menu, in groups: ");
         List<String> gs = new ArrayList<String>();
         for (String[] g : groups(routes)) {
@@ -845,14 +926,22 @@ public final class DriveTeamBooklet {
         b.append("<li><b>Park assist:</b> the driver holds <b>").append(esc(buttonName(Controls.PARK_BUTTON)))
                 .append("</b>; the robot drives into our LOADING ZONE at the end.</li>\n");
         b.append("<li>Field-centric driving (stick up = away from the driver). A backup TeleOp drives and shoots by hand if a sensor fails.</li>\n");
-        b.append("</ul>\n</div>\n</div>\n");
-        return new Page("judges", "Robot at a glance (for judges)", "Judges", b.toString());
+        b.append("</ul>\n");
+        // how we test: in the right column, which has the room
+        b.append("<h2>How We Test</h2>\n<ul>\n");
+        b.append("<li>Unit tests on a laptop (no robot needed) check the route plans, the shot planner, the safety limits and that the ")
+                .append("team docs match the code.</li>\n");
+        b.append("<li>\"00 Robot Check\" tests every motor, servo and sensor, robot on blocks, after a change to a part or a cable.</li>\n");
+        b.append("<li>The drawings, buttons and points in this booklet are made from the code. The times are estimates from speeds we have ")
+                .append("not measured on the robot yet.</li>\n</ul>\n");
+        b.append("</div>\n</div>\n");
+        return new Page("judges", "Robot at a Glance for Judges", "Judges", b.toString());
     }
 
     private static Page matchLogPage() {
         StringBuilder b = new StringBuilder("<table class=\"log\">\n<thead><tr>");
-        String[] cols = {"Match", "Alliance<br/>R / B", "Partner team", "Auto picked<br/>(route #)", "Partner tip<br/>time seen",
-                "AUTO result<br/>(tip, LEAVE, PARK, HIDE)", "Final score", "Problems, Driver Station lines, notes"};
+        String[] cols = {"Match", "Alliance<br/>(RED / BLUE)", "Partner Team", "Auto Picked<br/>(Route #)", "Partner Tip<br/>Time Seen",
+                "AUTO Result<br/>(Tip, LEAVE, PARK, HIDE)", "Final Score", "Problems, Driver Station Lines, and Notes"};
         for (String c : cols) {
             b.append("<th>").append(c).append("</th>");
         }
@@ -864,9 +953,9 @@ public final class DriveTeamBooklet {
             }
             b.append("</tr>\n");
         }
-        b.append("</tbody>\n</table>\n<p class=\"small\">Write every PROBLEM line word for word. After the event, give this page to the ")
+        b.append("</tbody>\n</table>\n<p class=\"caption\">Write every PROBLEM line word for word. After the event, give this page to the ")
                 .append("programmers.</p>\n");
-        return new Page("match-log", "Match log", "Notes", b.toString());
+        return new Page("match-log", "Match Log", "Notes", b.toString());
     }
 
     // ------------------------------------------------------------------------------------------------ helpers
@@ -944,6 +1033,10 @@ public final class DriveTeamBooklet {
         return MarkdownText.esc(s);
     }
 
+    private static String upperFirst(String s) {
+        return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
+    }
+
     /** Marks a page whose content is taller than the page (the render script reads the mark with a headless browser). */
     private static final String OVERFLOW_CHECK = "window.addEventListener('load', function () {\n"
             + "  var bad = [];\n"
@@ -954,48 +1047,49 @@ public final class DriveTeamBooklet {
             + "  document.body.setAttribute('data-overflow-pages', bad.join(' '));\n"
             + "});\n";
 
+    /** Least height (in) of the two field pictures: they print at least {@link #MIN_FIELD_WIDTH_IN} wide. */
+    static double minFieldHeightIn() {
+        return MIN_FIELD_WIDTH_IN * RouteSvgRenderer.FIELD_VIEW_HEIGHT_PX / RouteSvgRenderer.FIELD_VIEW_WIDTH_PX;
+    }
+
     private static final String CSS = ""
-            + "@page { size: 11in 8.5in; margin: 0.4in; }\n"
+            + "@font-face { font-family: 'Roboto'; src: url('fonts/Roboto-Regular.ttf') format('truetype'); font-weight: normal; font-style: normal; }\n"
+            + "@font-face { font-family: 'Roboto'; src: url('fonts/Roboto-Bold.ttf') format('truetype'); font-weight: bold; font-style: normal; }\n"
+            + "@font-face { font-family: 'Roboto'; src: url('fonts/Roboto-Italic.ttf') format('truetype'); font-weight: normal; font-style: italic; }\n"
+            + "@font-face { font-family: 'Roboto'; src: url('fonts/Roboto-BoldItalic.ttf') format('truetype'); font-weight: bold; font-style: italic; }\n"
+            + "@page { size: 11in 8.5in; margin: 0.3in; }\n"
+            + "@page :first { margin: 0; }\n"
             + "* { box-sizing: border-box; }\n"
             + "html, body { margin: 0; padding: 0; }\n"
-            + "body { font-family: Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.25; color: #000;"
-            + " -webkit-print-color-adjust: exact; print-color-adjust: exact; }\n"
-            + ".page { position: relative; width: 10.2in; height: 7.66in; overflow: hidden; page-break-after: always; break-after: page; }\n"
+            + "body { font-family: Roboto, Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.22; color: #000000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }\n"
+            + ".page { position: relative; width: 10.4in; height: 7.86in; overflow: hidden; page-break-after: always; break-after: page; }\n"
             + ".page:last-of-type { page-break-after: auto; break-after: auto; }\n"
-            + ".page > header { position: absolute; top: 0; left: 0; right: 0; height: 0.5in; border-bottom: 1.5pt solid #000;"
-            + " display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: 4pt; }\n"
-            + ".page > header h1 { font-size: 18pt; margin: 0; line-height: 1.1; }\n"
-            + ".hright { display: flex; align-items: flex-end; white-space: nowrap; }\n"
-            + ".hfacts { font-size: 10pt; margin-left: 10pt; }\n"
-            + "#cover > header { display: none; }\n"
-            + ".page.two-line > header { height: 0.66in; flex-direction: column; align-items: flex-start; justify-content: flex-end; }\n"
-            + ".page.two-line .hright { margin-top: 3pt; }\n"
-            + ".page.two-line .hfacts { margin-left: 0; }\n"
-            + ".page.two-line > .content { top: 0.74in; }\n"
-            + "#cover > .content { top: 0; }\n"
-            + ".kicker { font-size: 8.5pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.05em; border: 1pt solid #000;"
-            + " padding: 1pt 5pt; white-space: nowrap; margin-left: 12pt; }\n"
-            + ".content { position: absolute; top: 0.6in; bottom: 0.3in; left: 0; right: 0; overflow: hidden; }\n"
-            // the space under the last line is not needed: the footer line is below it
+            + ".band { position: absolute; top: 0; left: 0; right: 0; height: 0.125in; background: " + DARK_BLUE + "; }\n"
+            + ".page > header { position: absolute; top: 0.21in; left: 0; right: 0; }\n"
+            + ".chip { display: inline-block; background: " + LIGHT_BLUE + "; color: " + DARK_BLUE + "; font-weight: bold; font-size: 8pt; letter-spacing: 0.05em; height: 0.21in; line-height: 0.21in; padding: 0 0.125in; border-radius: 0.105in; white-space: nowrap; }\n"
+            + ".page > header h1 { font-size: 24pt; font-weight: bold; color: " + DARK_BLUE + "; margin: 0.03in 0 0; line-height: 1.15; white-space: nowrap; }\n"
+            + ".title-rule { position: absolute; top: 0.86in; left: 0; right: 0; height: 0.0625in; background: " + LIGHT_BLUE + "; border-radius: 0.03125in; }\n"
+            + ".content { position: absolute; top: 1.02in; bottom: 0.34in; left: 0; right: 0; overflow: hidden; }\n"
             + ".content > :last-child { margin-bottom: 0; }\n"
-            + ".page > footer { position: absolute; bottom: 0; left: 0; right: 0; height: 0.2in; border-top: 0.5pt solid #000; font-size: 8pt;"
-            + " display: flex; justify-content: space-between; align-items: flex-end; }\n"
-            + ".page > footer .built { color: #333; }\n"
-            + "h2 { font-size: 12.5pt; margin: 6pt 0 3pt; }\n"
+            + ".page > footer { position: absolute; bottom: 0; left: 0; right: 0; height: 0.25in; border-top: 0.75pt solid " + RULE_BLUE + "; font-size: 8pt; font-weight: bold; display: flex; justify-content: space-between; align-items: flex-end; }\n"
+            + "h2 { font-size: 12pt; font-weight: bold; color: " + DARK_BLUE + "; margin: 7pt 0 3pt; line-height: 1.15; }\n"
             + "h2:first-child { margin-top: 0; }\n"
-            + "h3 { font-size: 10.5pt; margin: 4pt 0 2pt; }\n"
+            + "h3 { font-size: 11pt; font-weight: bold; color: " + DARK_BLUE + "; margin: 0 0 3pt; }\n"
             + "p { margin: 0 0 4pt; }\n"
+            + "b, strong { color: " + DARK_BLUE + "; }\n"
             + "ul, ol { margin: 0 0 4pt; padding-left: 16pt; }\n"
             + "li { margin: 0 0 2.5pt; }\n"
-            + ".ds { font-family: Consolas, 'Courier New', monospace; font-size: 0.92em; border: 0.5pt solid #777; padding: 0 2pt; border-radius: 2pt;"
-            + " white-space: nowrap; margin: 0 1.5pt; }\n"
-            // a line with a screen-text box gets a little more height, so boxes on lines next to each other never touch
-            + "p:has(.ds), li:has(.ds) { line-height: 1.36; }\n"
-            + ".write-lines div { height: 0.3in; border-bottom: 0.6pt solid #000; }\n"
+            + "li::marker { color: " + MEDIUM_BLUE + "; }\n"
+            + "i, em { font-style: italic; }\n"
+            + ".caption { font-size: 8pt; font-style: italic; margin-top: 3pt; }\n"
+            + ".small { font-size: 8.5pt; }\n"
+            + ".lbl { font-weight: bold; color: " + DARK_BLUE + "; }\n"
+            + ".ds { font-family: Roboto, Helvetica, Arial, sans-serif; font-style: italic; background: " + CARD_BLUE + "; padding: 0 3pt; border-radius: 3pt; white-space: nowrap; margin: 0 1pt; }\n"
+            + ".write-lines div { height: 0.3in; border-bottom: 0.75pt solid " + DARK_GRAY + "; }\n"
             + "ul.ticks, ol.ticks { list-style: none; padding-left: 0; }\n"
-            + ".ticks > li { position: relative; padding-left: 20pt; margin-bottom: 4pt; }\n"
-            + ".box { position: absolute; left: 0; top: 0.5pt; width: 11pt; height: 11pt; border: 1.3pt solid #000; }\n"
-            + ".num { font-weight: bold; }\n"
+            + ".ticks > li { position: relative; padding-left: 19pt; margin-bottom: 4pt; }\n"
+            + ".box { position: absolute; left: 0; top: 0.5pt; width: 11pt; height: 11pt; border: 1.3pt solid " + DARK_BLUE + "; border-radius: 2.5pt; background: #FFFFFF; }\n"
+            + ".num { font-weight: bold; color: " + DARK_BLUE + "; }\n"
             + "ul.ticks.sub { margin: 2pt 0 1pt; padding-left: 0; }\n"
             + ".ticks.sub > li { padding-left: 15pt; margin-bottom: 1.5pt; }\n"
             + ".ticks.sub .box { width: 9pt; height: 9pt; top: 1pt; }\n"
@@ -1003,103 +1097,104 @@ public final class DriveTeamBooklet {
             + ".cols2 > div { flex: 1 1 0; min-width: 0; }\n"
             + ".cols2.flow { display: block; columns: 2; column-gap: 0.3in; }\n"
             + ".cols2.flow li { break-inside: avoid; }\n"
-            + ".small { font-size: 8.5pt; }\n"
             + "table { border-collapse: collapse; }\n"
-            + "table.md { width: 100%; font-size: 9pt; margin-bottom: 5pt; }\n"
-            + "table.md th, table.md td { border: 0.6pt solid #000; padding: 2pt 4pt; vertical-align: top; text-align: left; }\n"
-            + "table.md th { background: #e6e6e6; }\n"
-            + "table.tight td, table.tight th { padding: 1.2pt 4pt; }\n"
-            + "td.n { text-align: right; }\n"
+            + "table.md, table.index, table.log { width: 100%; }\n"
+            + "table.md { font-size: 9pt; margin-bottom: 5pt; }\n"
+            + "th { background: " + DARK_BLUE + "; color: #FFFFFF; font-weight: bold; text-align: left; vertical-align: middle; }\n"
+            + "th b { color: #FFFFFF; }\n"
+            + "table.md th, table.md td { padding: 2pt 0.08in; vertical-align: top; text-align: left; border-bottom: 0.75pt solid " + RULE_BLUE + "; }\n"
+            + "table.md th { vertical-align: middle; }\n"
+            + "table tbody tr:nth-child(even) td, table.md tr:nth-child(odd) td { background: " + CARD_BLUE + "; }\n"
+            + "table.md tr:nth-child(even) td { background: #FFFFFF; }\n"
+            + ".pair figcaption { white-space: nowrap; }\n"
+            + "table th:first-child { border-top-left-radius: 3pt; }\n"
+            + "table th:last-child { border-top-right-radius: 3pt; }\n"
+            + "table.tight td, table.tight th { padding: 1.2pt 0.08in; }\n"
+            + "td.n, th.n { text-align: right; }\n"
             + "table.autos td:first-child { white-space: nowrap; }\n"
-            // cover
-            + ".cover { text-align: center; margin-top: 0.45in; }\n"
-            + ".cover .big { font-size: 40pt; font-weight: bold; margin: 0; }\n"
-            + ".cover .sub { font-size: 28pt; margin: 0 0 8pt; }\n"
-            + ".cover .game { font-size: 13pt; margin: 0 0 8pt; }\n"
-            + ".cover .note { font-size: 9.5pt; max-width: 7.6in; margin: 0 auto 10pt; }\n"
-            + ".contents { width: 7.2in; margin: 0 auto; }\n"
-            + ".contents h2 { font-size: 13pt; border-bottom: 1pt solid #000; }\n"
-            + "table.toc { width: 100%; font-size: 10pt; }\n"
-            + "table.toc td { padding: 1pt 4pt; }\n"
-            + "table.toc td.pg { width: 0.8in; text-align: right; font-weight: bold; padding-right: 12pt; }\n"
-            // checklists
-            + ".safety { border: 1.2pt solid #000; padding: 4pt 8pt; margin-bottom: 6pt; }\n"
+            + "#cover { width: 11in; height: 8.5in; background: " + DARK_BLUE + "; color: #FFFFFF; }\n"
+            + "#cover .content { top: 0; bottom: 0; }\n"
+            + "#cover b { color: #FFFFFF; }\n"
+            + ".hexes { position: absolute; right: 0.6in; top: 1.1in; width: 3.7in; }\n"
+            + ".cover-block { position: absolute; left: 0.6in; top: 0.75in; width: 6.3in; }\n"
+            + ".cover-title { font-size: 44pt; font-weight: bold; margin: 0.14in 0 0; line-height: 1.05; }\n"
+            + ".cover-sub { font-size: 16pt; margin: 0.06in 0 0.16in; }\n"
+            + ".cover-program { font-size: 13pt; font-weight: bold; margin: 0; }\n"
+            + ".cover-team { font-size: 13pt; margin: 0.03in 0 0; }\n"
+            + ".cover-note { font-size: 9pt; font-style: italic; margin: 0.16in 0 0; max-width: 5.6in; }\n"
+            + ".cover-label { font-size: 8pt; font-weight: bold; letter-spacing: 0.05em; margin: 0 0 3pt; }\n"
+            + ".contents { position: absolute; left: 0.6in; top: 3.85in; width: 6.3in; }\n"
+            + "table.toc { width: 100%; font-size: 9.5pt; }\n"
+            + "table.toc td { padding: 1.3pt 4pt; border-bottom: 0.75pt solid rgba(255,255,255,0.18); background: none !important; color: #FFFFFF; }\n"
+            + "table.toc td.pg { width: 0.75in; text-align: right; font-weight: bold; padding-right: 12pt; }\n"
+            + "table.toc .sub { padding-left: 12pt; }\n"
+            + ".safety { background: " + CARD_BLUE + "; border-radius: 0.08in; padding: 0.1in 0.18in; margin-bottom: 7pt; }\n"
             + ".safety p { margin: 0; }\n"
-            // controllers
-            + ".controller svg { display: block; margin: 0 auto; width: 100%; height: 4.2in; }\n"
-            + ".controller { margin-bottom: 4pt; }\n"
-            + "ul.notes { columns: 2; column-gap: 0.3in; font-size: 9pt; padding-left: 13pt; margin-top: 6pt; }\n"
+            + ".controller { margin-bottom: 2pt; }\n"
+            + ".controller svg { display: block; margin: 0 auto; width: 100%; height: 3.75in; }\n"
+            + "ul.notes { columns: 2; column-gap: 0.3in; font-size: 9pt; padding-left: 13pt; margin-top: 4pt; }\n"
             + "ul.notes li { break-inside: avoid; }\n"
-            + ".cols2.small { font-size: 9pt; }\n"
-            // choosing
             + "ol.flow-q { padding-left: 18pt; }\n"
-            + "ol.flow-q > li { margin-bottom: 6pt; font-weight: bold; }\n"
-            + ".q { margin: 0 0 1pt; font-weight: bold; }\n"
-            + ".a { margin: 0; font-weight: normal; border-left: 2pt solid #000; padding-left: 6pt; }\n"
-            + "table.index { width: 100%; font-size: 8.8pt; line-height: 1.12; }\n"
-            + "table.index th, table.index td { border: 0.5pt solid #000; padding: 0.3pt 4pt; text-align: left; }\n"
-            + "table.index th { background: #e6e6e6; font-size: 8.6pt; line-height: 1.1; }\n"
-            + "table.index tr.first td { border-top: 1.6pt solid #000; }\n"
-            // partner team pages
-            + ".boxes .box-must { border: 1.3pt solid #000; padding: 3pt 8pt; }\n"
+            + "ol.flow-q > li { margin-bottom: 6pt; font-weight: bold; color: " + DARK_BLUE + "; }\n"
+            + ".q { margin: 0 0 1pt; font-weight: bold; color: " + DARK_BLUE + "; }\n"
+            + ".a { margin: 0; font-weight: normal; color: #000000; border-left: 2pt solid " + MEDIUM_BLUE + "; padding-left: 6pt; }\n"
+            + "table.index { font-size: 8.5pt; line-height: 1.1; }\n"
+            + "table.index th { font-size: 8.5pt; padding: 2pt 0.08in; line-height: 1.1; }\n"
+            + "table.index td { padding: 0.6pt 0.08in; border-bottom: 0.75pt solid " + RULE_BLUE + "; }\n"
+            + "table.index tr.first td { border-top: 1.5pt solid " + DARK_BLUE + "; }\n"
+            + ".boxes .box-must { background: " + CARD_BLUE + "; border-radius: 0.08in; padding: 0.07in 0.16in; }\n"
             + ".boxes ul { padding-left: 13pt; margin: 0; }\n"
+            + ".boxes { font-size: 9pt; line-height: 1.18; }\n"
             + "table.timeline td:first-child, table.timeline td:nth-child(2) { white-space: nowrap; }\n"
-            + "table.timeline td:nth-child(3), table.timeline td:nth-child(4) { width: 40%; }\n"
+            + "table.timeline td:nth-child(3) { width: 34%; }\n"
+            + "table.timeline td:nth-child(4) { width: 50%; }\n"
             + "table.timeline { font-size: 8.5pt; line-height: 1.15; }\n"
-            + ".boxes { font-size: 9.3pt; }\n"
-            + "#driver-station .content { font-size: 9.5pt; }\n"
-            // room above and below a step number circle, so it never touches the row lines
-            + "table.timeline td { padding: 1.3pt 4pt; }\n"
-            + "table.timeline .badge { min-width: 11pt; height: 11pt; border-radius: 5.5pt; line-height: 8.8pt; }\n"
+            + "table.timeline td { padding: 0.8pt 0.08in; vertical-align: middle; }\n"
             + "table.timeline .stx { line-height: 11pt; }\n"
+            + "table.timeline .bcol { width: 15pt; }\n"
+            + "table.timeline .badge { min-width: 11pt; height: 11pt; border-radius: 5.5pt; line-height: 9pt; }\n"
+            + "table.timeline.dense td { padding: 0.3pt 0.08in; }\n"
+            + "table.timeline.dense { font-size: 8pt; line-height: 1.1; }\n"
+            + "table.timeline.dense .badge { min-width: 10pt; height: 10pt; border-radius: 5pt; line-height: 8pt; }\n"
+            + "table.timeline.dense .stx { line-height: 10pt; }\n"
             + ".st { display: flex; align-items: flex-start; }\n"
-            + ".ev { font-weight: bold; }\n"
-            // route pages
-            + ".meta { font-size: 10.5pt; margin: 0 0 3pt; }\n"
+            + ".ev { font-weight: bold; color: " + DARK_BLUE + "; }\n"
+            + "#driver-station .content { font-size: 9.5pt; }\n"
             + ".route-layout { height: 100%; display: flex; flex-direction: column; }\n"
             + ".route-layout > * { flex: none; }\n"
-            // the pictures give up a little height (never width beyond it) when the steps need one more line
-            + ".route-layout > .pair { flex: 0 1 auto; min-height: 0; height: " + String.format(Locale.ROOT, "%.3f", FIELD_WIDTH_IN
-                    * RouteSvgRenderer.FIELD_VIEW_HEIGHT_PX / RouteSvgRenderer.FIELD_VIEW_WIDTH_PX) + "in; }\n"
-            + ".pair { display: flex; justify-content: space-between; }\n"
-            + ".pair figure { position: relative; margin: 0; width: " + FIELD_WIDTH_IN + "in; height: 100%; display: flex; flex-direction: column; }\n"
-            // the caption sits in the empty top left corner of the picture, left of REAR WALL
-            + ".pair figcaption { position: absolute; top: 0; left: 0; font-weight: bold; font-size: 10pt; }\n"
-            + ".pair svg { display: block; flex: 1 1 0; min-height: 0; width: 100%; height: 100%; }\n"
-            + ".partner-note { font-weight: bold; font-size: 9.5pt; border: 1.2pt solid #000; padding: 2pt 6pt; margin: 4pt 0 3pt; }\n"
-            + ".steps-head { font-weight: bold; font-size: 9.5pt; margin: 4pt 0 1pt; }\n"
-            + "ol.steps { list-style: none; padding: 0; margin: 1pt 0 2pt; columns: 2; column-gap: 0.3in; font-size: 9pt; }\n"
-            + "ol.steps.one { columns: 1; }\n"
-            + ".dense ol.steps { font-size: 8.3pt; }\n"
-            + ".dense ol.steps .stx { line-height: 11.2pt; }\n"
-            + ".dense .partner-note { font-size: 8.8pt; padding: 1pt 6pt; }\n"
-            + "ol.steps:not(.one) { display: grid; grid-auto-flow: column; grid-template-columns: 1fr 1fr; column-gap: 0.3in; columns: auto; }\n"
-            + "ol.steps li { break-inside: avoid; display: flex; align-items: flex-start; margin-bottom: 1pt; }\n"
-            // the number in a column of one width (the words of every step start at the same place); the badge is as tall as a line
-            // of words, so it sits level with it; a pill for two digits, so they never touch the edge
-            + ".bcol { flex: none; width: 19pt; }\n"
-            + ".badge { display: inline-block; box-sizing: border-box; min-width: 12.5pt; height: 12.5pt; padding: 0 1pt; vertical-align: top;"
-            + " border: 1.1pt solid #000; border-radius: 6.25pt; text-align: center; font-size: 8pt; line-height: 10.3pt; font-weight: bold; }\n"
-            + ".badge.two { padding: 0 2.8pt; }\n"
-            + ".stx { line-height: 12.5pt; }\n"
-            + ".t { color: #444; white-space: nowrap; }\n"
+            + ".page > header .facts { position: absolute; top: 0; right: 0; height: 0.21in; line-height: 0.21in; font-size: 9pt; white-space: nowrap; }\n"
+            + ".place { font-size: 9pt; margin: 0 0 1pt; white-space: nowrap; overflow: hidden; }\n"
+            + ".route-layout > .pair { flex: 1 1 auto; min-height: " + String.format(Locale.ROOT, "%.2f", minFieldHeightIn()) + "in; display: flex; justify-content: space-between; gap: 0.1in; margin-top: 2pt; }\n"
+            + ".pair figure { position: relative; margin: 0; flex: 1 1 0; min-width: 0; display: flex; }\n"
+            + ".pair figcaption { position: absolute; top: 0; left: 0; font-weight: bold; font-size: 9pt; line-height: 1.15; }\n"
+            + ".pair figcaption span { font-weight: normal; font-style: italic; }\n"
+            + ".pair figure.red figcaption { color: " + org.firstinspires.ftc.teamcode.config.AutoPlanning.Diagram.RENDER_INK_RED + "; }\n"
+            + ".pair figure.blue figcaption { color: " + org.firstinspires.ftc.teamcode.config.AutoPlanning.Diagram.RENDER_INK_BLUE + "; }\n"
+            + ".pair svg { display: block; flex: 1 1 0; min-width: 0; width: 100%; height: 100%; }\n"
+            + ".partner-note { font-size: 8.5pt; line-height: 1.2; background: " + CARD_BLUE + "; border-radius: 0.06in; padding: 2pt 0.125in; margin: 3pt 0 2pt; }\n"
+            + ".steps-head { font-size: 9pt; color: " + DARK_BLUE + "; margin: 3pt 0 1pt; }\n"
+            + ".steps-head i { color: #000000; font-size: 8pt; }\n"
+            + ".steps-head .full { float: right; font-size: 8pt; font-style: italic; color: " + STATUS + "; }\n"
+            + "ol.steps { list-style: none; padding: 0; margin: 0 0 1pt; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), auto); grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 0.22in; row-gap: 1pt; font-size: 8.5pt; }\n"
+            + "ol.steps li { display: flex; align-items: flex-start; margin: 0; }\n"
+            + ".bcol { flex: none; width: 17pt; }\n"
+            + ".badge { display: inline-block; box-sizing: border-box; min-width: 12pt; height: 12pt; padding: 0 1pt; vertical-align: top; border: 1pt solid " + DARK_BLUE + "; border-radius: 6pt; text-align: center; font-size: 8pt; line-height: 10pt; font-weight: bold; color: " + DARK_BLUE + "; background: #FFFFFF; }\n"
+            + ".badge.two { padding: 0 2.5pt; }\n"
+            + ".stx { flex: 1 1 auto; line-height: 12pt; min-width: 0; }\n"
+            + ".t { flex: none; margin-left: 5pt; white-space: nowrap; font-style: italic; color: " + DARK_BLUE + "; line-height: 12pt; }\n"
+            + ".legend { margin-top: 2pt; }\n"
             + ".legend svg { display: block; width: 100%; height: auto; }\n"
-            + ".page.two-line .partner-note { margin: 3pt 0 1pt; }\n"
-            // messages
             + ".trouble { font-size: 9.5pt; }\n"
-            + ".trouble table.md { font-size: 9.2pt; }\n"
-            + ".trouble table.md td, .trouble table.md th { padding: 1.4pt 4pt; }\n"
+            + ".trouble table.md { font-size: 9pt; }\n"
+            + ".trouble table.md td, .trouble table.md th { padding: 1.4pt 0.08in; }\n"
             + ".trouble li { margin-bottom: 1pt; }\n"
             + ".trouble table.md td:first-child { width: 34%; }\n"
-            // judges
-            + ".judges { font-size: 11pt; line-height: 1.3; }\n"
-            + ".judges h2 { font-size: 14pt; margin-top: 10pt; }\n"
+            + ".judges { font-size: 10.5pt; line-height: 1.28; }\n"
+            + ".judges h2 { margin-top: 9pt; }\n"
             + ".judges li { margin-bottom: 4pt; }\n"
-            // log
-            + "table.log { width: 100%; font-size: 9pt; }\n"
-            + "table.log th { border: 0.8pt solid #000; background: #e6e6e6; padding: 3pt; text-align: left; line-height: 1.1; }\n"
-            + "table.log td { border: 0.8pt solid #000; height: 0.4in; }\n"
+            + "table.log { font-size: 9pt; }\n"
+            + "table.log th { padding: 3pt 0.08in; line-height: 1.1; }\n"
+            + "table.log td { height: 0.38in; border-bottom: 0.75pt solid " + RULE_BLUE + "; }\n"
             + "table.log + p { margin-top: 6pt; }\n"
-            + "@media screen { body { background: #8a8a8a; } .page { background: #fff; margin: 0.4in auto; outline: 0.4in solid #fff; }"
-            + " .page[data-overflow] { box-shadow: 0 0 0 0.45in #d00; } }\n";
+            + "@media screen { body { background: #8a8a8a; } .page { background: #FFFFFF; margin: 0.4in auto; outline: 0.3in solid #FFFFFF; } #cover { outline: none; } .page[data-overflow] { box-shadow: 0 0 0 0.35in #d00; } }\n";
 }

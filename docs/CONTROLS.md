@@ -72,7 +72,7 @@ Gamepad 2 is optional. It can do everything in the "Either" rows, so one person 
 | A (hold) | Either | Intake roller runs **backward**: pushes a POLLEN out of the front. | `Controls.REVERSE_INTAKE_BUTTON`, `IntakePower.ROLLER_REVERSE_POWER` |
 | X (hold) | Either | Both corner servos run **backward**: push a POLLEN out. | `Controls.REVERSE_FEELERS_BUTTON`, `IntakePower.FEELER_REVERSE_POWER` |
 
-- While the robot auto-scores, RT, RB, A and X do nothing and the intake is off (rule G407: the robot may control at most 4 SCORING ELEMENTS).
+- While the robot auto-scores, RT, RB, A and X do nothing and the intake is off: the robot may control at most 4 balls, POLLEN and NECTAR together (rule G407).
 - A NECTAR counts toward the 4 too: with 4 POLLEN inside, do not pick up or push a NECTAR (for example one spilled from a tipped cell).
 - If you hold several: Y or B (clear a jam) beats shooting, and shooting beats intake. A and X work at any time when you shoot by hand (not during auto-score).
 - A hard push of the left stick (pushed more than 60% of the way for 0.15 s) cancels automatic driving. (`AutoAimSettings.AutoShoot.DRIVER_OVERRIDE_STICK`, `DRIVER_OVERRIDE_SEC`)
@@ -104,7 +104,8 @@ Gamepad 2 is optional. It can do everything in the "Either" rows. RB, LB, Y, B, 
 | RB, LB, Y, B, A, X (hold) | Either | As in "BioBuzzRobot": intake, slow drive, and the four reverse buttons. | as above |
 
 - If you hold several: Y or B (clear a jam) beats shooting, and shooting beats intake. A and X work at any time.
-- Until you hold View, the screen says `HEADING NOT ZEROED`. Before you drive, hold View with the robot facing away from you: toward the other alliance's wall, away from your own alliance wall (red or blue). Do not face it away from the audience side.
+- You may control at most 4 balls, POLLEN and NECTAR together (rule G407). Nothing stops the intake here: with 4 inside, do not hold RB or push a NECTAR (for example one spilled from a tipped cell).
+- Until you hold View, the screen says `HEADING NOT ZEROED`. Before you drive, hold View with the robot facing away from you: toward the other alliance's wall, away from your own alliance wall (red or blue). Not toward the audience or the rear wall.
 - Not used: LT, D-pad right, left stick press, right stick press.
 
 ## "00 Robot Check"

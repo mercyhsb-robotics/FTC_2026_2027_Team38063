@@ -47,7 +47,7 @@ public class DriveTeamBookletTest {
     public static void build() throws IOException {
         sources = new DriveTeamBooklet.Sources(read("README.md"), read("docs/AUTOS.md"), read("docs/CONTROLS.md"));
         pages = DriveTeamBooklet.pages(sources, new TimingModel());
-        html = DriveTeamBooklet.html(pages, "abc1234", "2026-12-05");
+        html = DriveTeamBooklet.html(pages);
     }
 
     private static String read(String relativeToRepoRoot) throws IOException {
@@ -83,23 +83,82 @@ public class DriveTeamBookletTest {
         }
     }
 
-    /** Situation: each printed page. Expected: a title at the top and "page N" in the footer, in the HTML in page order. */
+    /**
+     * Situation: each printed page. Expected: a title at the top, the branded footer with the page number, in the HTML in page order;
+     * no build footer (commit, date) anywhere.
+     */
     @Test
     public void everyPageHasItsTitleAndNumber() {
         int last = -1;
         for (DriveTeamBooklet.Page p : pages) {
             assertFalse(p.id + " has a title", p.title.trim().isEmpty());
-            // the class may also say "two-line" (a long title)
             int at = html.indexOf("\" id=\"" + p.id + "\" data-page=\"");
             assertTrue(p.id + " is in the HTML after the page before it", at > last);
             int end = html.indexOf("</section>", at);
             String section = html.substring(at, end);
-            assertTrue(p.id + " prints its title", Pattern.compile("<h1[^>]*>" + Pattern.quote(DriveTeamBooklet.esc(p.title)) + "</h1>")
-                    .matcher(section).find());
-            assertTrue(p.id + " prints its page number", section.contains(DriveTeamBooklet.TEAM + " - page " + p.number + "</span>"));
-            assertTrue(p.id + " prints the commit and date", section.contains("built from commit abc1234 on 2026-12-05"));
+            // the cover prints "Drive Team Booklet" big on the dark page; every other page has its title at the top
+            assertTrue(p.id + " prints its title", p.id.equals("cover") ? section.contains("<p class=\"cover-title\">Drive Team Booklet</p>")
+                    : Pattern.compile("<h1[^>]*>" + Pattern.quote(DriveTeamBooklet.esc(p.title)) + "</h1>").matcher(section).find());
+            if (!p.id.equals("cover")) {
+                assertTrue(p.id + " prints the branded footer and its page number", section.contains(
+                        DriveTeamBooklet.esc(DriveTeamBooklet.FOOTER).replace("  |  ", "&nbsp;&nbsp;|&nbsp;&nbsp;") + "</span><span class=\"pg\">"
+                                + p.number + "</span>"));
+                assertTrue(p.id + " has a kicker chip", !p.kicker.isEmpty() && section.contains("<span class=\"chip\">"));
+                assertTrue(p.id + ": \"" + p.title + "\" fits on one line at the title size", DriveTeamBooklet.titleFits(p));
+            }
             last = at;
         }
+        String text = visibleText(html).toLowerCase(Locale.ROOT);
+        assertFalse("no build footer", text.contains("built from") || html.contains("built-from-commit") || text.contains("not yet committed"));
+    }
+
+    /**
+     * Situation: the booklet HTML (Mercy Presentation Standard). Expected: only Roboto; outside the field drawings only the palette's
+     * colors; the team is "Mercy Bears 38063" (BIOBUZZ is the game), never "Team 38063 BIOBUZZ"; the game line and the footer.
+     */
+    @Test
+    public void theBookletFollowsTheMercyStyle() {
+        assertFalse(html.contains("Team 38063 BIOBUZZ"));
+        assertFalse(visibleText(html).contains("Team 38063 BIOBUZZ"));
+        assertTrue(html.contains("Mercy Bears 38063"));
+        assertTrue(html.contains("BIOBUZZ presented by RTX"));
+        assertTrue(html.contains("<i>FIRST</i> Tech Challenge"));
+        for (String f : new String[] {"Regular", "Bold", "Italic", "BoldItalic"}) {
+            assertTrue("loads Roboto " + f, html.contains("url('fonts/Roboto-" + f + ".ttf')"));
+            assertTrue("the font file is in the repository", exists("docs/booklet/fonts/Roboto-" + f + ".ttf"));
+        }
+        // every font-family names Roboto first (the CSS and the controller drawings)
+        Matcher fam = Pattern.compile("font-family(?:=\"|:\\s*)'?([A-Za-z ]+)").matcher(html);
+        int families = 0;
+        while (fam.find()) {
+            families++;
+            assertEquals("only Roboto: " + fam.group(), "Roboto", fam.group(1).trim());
+        }
+        assertTrue(families > 0);
+        for (String other : new String[] {"Helvetica,", "Consolas", "monospace", "Courier"}) {
+            String noFallback = html.replace("Roboto, Helvetica, Arial, sans-serif", "Roboto");
+            assertFalse("only Roboto: found " + other, noFallback.contains(other));
+        }
+        // colors outside the route field drawings and their legends (those keep the game's RED, BLUE, FLOWER and POLLEN colors)
+        String chrome = html.replaceAll("(?s)<div class=\"pair\">.*?</div>\n<(p|ol) class", "<$1 class")
+                .replaceAll("(?s)<div class=\"legend\">.*?</div>", "")
+                .replace(org.firstinspires.ftc.teamcode.config.AutoPlanning.Diagram.RENDER_INK_RED, "")
+                .replace(org.firstinspires.ftc.teamcode.config.AutoPlanning.Diagram.RENDER_INK_BLUE, "")
+                .replace("#8a8a8a", "").replace("#d00", "");     // screen-only page background and overflow mark, never printed
+        Set<String> palette = new HashSet<String>(java.util.Arrays.asList("#00205F", "#ACC9EA", "#2388DB", "#474747", "#FFFFFF", "#000000",
+                "#E6EFF9", "#DEE9F7", "#7A3B3B"));
+        Matcher c = Pattern.compile("#[0-9a-fA-F]{6}\\b|#[0-9a-fA-F]{3}\\b").matcher(chrome);
+        Set<String> bad = new HashSet<String>();
+        while (c.find()) {
+            String col = c.group().toUpperCase(Locale.ROOT);
+            if (col.length() == 4) {
+                col = "#" + col.charAt(1) + col.charAt(1) + col.charAt(2) + col.charAt(2) + col.charAt(3) + col.charAt(3);
+            }
+            if (!palette.contains(col)) {
+                bad.add(col);
+            }
+        }
+        assertTrue("colors outside the palette: " + bad, bad.isEmpty());
     }
 
     /** Situation: the route pages. Expected: all 36, in menu order, each titled with its menu number and Driver Station name. */
@@ -122,8 +181,9 @@ public class DriveTeamBookletTest {
             assertEquals("route-" + n, p.id);
             assertEquals("Route " + n + " - " + RouteStepList.printName(RouteMenuNames.of(r)), p.title);
             String section = section(p);
-            assertTrue(p.id + " shows RED", section.contains("RED alliance - start tile"));
-            assertTrue(p.id + " shows BLUE", section.contains("BLUE alliance - start tile"));
+            assertTrue(p.id + " shows RED", section.contains("RED alliance <span>(start tile"));
+            assertTrue(p.id + " shows BLUE", section.contains("BLUE alliance <span>(start tile"));
+            assertEquals("the chip names the route", "Route " + n, p.kicker);
             assertTrue(p.id + " has two field pictures", count(section, "<svg") >= 2);
         }
     }
@@ -156,6 +216,59 @@ public class DriveTeamBookletTest {
                     assertFalse("the booklet prints a validator finding: " + i.message, i.message.length() > 12 && text.contains(i.message));
                 }
             }
+        }
+    }
+
+    /**
+     * Situation: the whole booklet HTML, after the tip rule changed (a robot may be under a tipping HIVE; only where the POLLEN land
+     * matters, for 1 s) and M^2 was re-planned. Expected: no "NaN" anywhere (not even in a hidden part), and none of the removed
+     * rules' words.
+     */
+    @Test
+    public void noNaNAndNoWordsOfRemovedTipRules() {
+        assertFalse("the booklet HTML has a NaN in it", html.contains("NaN"));
+        assertFalse("the booklet HTML has an Infinity in it", html.contains("Infinity"));
+        String text = visibleText(html).toLowerCase(Locale.ROOT);
+        for (String stale : new String[] {"out from under", "under the hive until", "drives under the hive", "is under the hive",
+                "spill clear", "spill-clear", "can still tip", "3 s after the tip", "3.5 s after", "on the seam"}) {
+            assertFalse("the booklet still says '" + stale + "'", text.contains(stale));
+        }
+        for (String id : new String[] {"partner", "partner-m2", "partner-water-bears"}) {
+            String partner = visibleText(page(id).body).toLowerCase(Locale.ROOT);
+            assertFalse(id + " talks about being under the HIVE", partner.contains("under the hive"));
+            assertFalse(id + " says the robot crosses the whole field", partner.contains("across the field"));
+        }
+    }
+
+    /**
+     * Situation: the Route 35 M^2 page for TEAM M. Expected: every time on it comes from the route as built, the same numbers the route's
+     * own TELL TEAM M text gives: tip-by, be fully in your spot by, the hold-until and crossing time, the time our robot is beside Team M's
+     * way into its spot (on plan and after a give-up, and until when), and the 8th-POLLEN time.
+     */
+    @Test
+    public void theM2PageQuotesTheRouteTimes() {
+        String m2 = visibleText(page("partner-m2").body);
+        org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes.Facts f =
+                org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes.facts(org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes.M2);
+        String tell = RouteCatalog.byId(org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes.M2).description();
+        double[] quoted = {f.latestTipToTellSec, f.partnerInSpotBySec, f.holdUntilSec, f.approachFromSec, f.approachFromAfterGiveUpSec,
+                f.approachUntilSec, f.outOfRearSpillSec, f.giveUpSec};
+        String[] what = {"tip by", "fully in its spot by", "hold until", "beside its way in from", "beside its way in after a give-up from",
+                "beside its way in until", "no 8th POLLEN before", "give-up"};
+        for (int i = 0; i < quoted.length; i++) {
+            assertFalse(what[i] + " is a number", Double.isNaN(quoted[i]) || Double.isInfinite(quoted[i]));
+            assertTrue("the M^2 page quotes " + what[i] + " " + quoted[i] + " s", m2.contains(DriveTeamBooklet.sec(quoted[i]) + " s"));
+            assertTrue("the route's own text quotes " + what[i] + " " + quoted[i] + " s",
+                    tell.contains(String.format(Locale.ROOT, "%.1f s", quoted[i])));
+        }
+        assertEquals(org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes.M2_HOLD_UNTIL_SEC, f.holdUntilSec, 1e-9);
+        assertEquals(org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes.TEAM_M_AT_REAR_FLOWER_SEC, f.partnerInSpotBySec, 1e-9);
+        assertTrue("the approach window starts before it ends", f.approachFromAfterGiveUpSec <= f.approachFromSec && f.approachFromSec < f.approachUntilSec);
+        assertTrue("TEAM M is told to be fully in its spot", m2.contains("fully in your spot"));
+        assertTrue("TEAM M is told to come in from the side wall's side", m2.contains("from the side wall's side"));
+        if (Double.isNaN(f.noLateTipUntilSec)) {
+            assertTrue("a late tip is safe: the page says so", m2.contains("A later tip is safe for our robot"));
+            assertFalse(m2.contains("do not tip until"));
         }
     }
 
@@ -242,20 +355,19 @@ public class DriveTeamBookletTest {
     }
 
     /**
-     * Situation: the committed docs/booklet/booklet.html and controller drawings, compared with what the code makes now (with the
-     * commit and date written in the committed copy). Expected: identical. If it fails: run tools/render-booklet.sh and commit docs/booklet.
+     * Situation: the committed docs/booklet/booklet.html and controller drawings, compared with what the code makes now.
+     * Expected: identical. If it fails: run tools/render-booklet.sh and commit docs/booklet.
      */
     @Test
     public void theCommittedBookletIsWhatTheCodeMakes() throws IOException {
         String committed = read("docs/booklet/" + BookletMain.HTML_FILE);
-        String commit = meta(committed, "built-from-commit");
-        String date = meta(committed, "built-on");
         assertTrue("docs/booklet/booklet.html is out of date: run tools/render-booklet.sh and commit docs/booklet",
-                DriveTeamBooklet.html(pages, commit, date).equals(committed));
+                DriveTeamBooklet.html(pages).equals(committed));
         for (String[] f : BookletMain.controllerFiles()) {
             OpMode m = OpMode.valueOf(f[1]);
             int pad = Integer.parseInt(f[2]);
-            String fresh = ControllerSvg.draw(m, pad, m.driverStationName + " (" + m.role + ") - gamepad " + pad);
+            String role = Character.toUpperCase(m.role.charAt(0)) + m.role.substring(1);
+            String fresh = ControllerSvg.draw(m, pad, m.driverStationName + " (" + role + "): Gamepad " + pad);
             assertTrue("docs/booklet/" + f[0] + " is out of date: run tools/render-booklet.sh", fresh.equals(read("docs/booklet/" + f[0])));
         }
         assertTrue("the PDF is committed next to the HTML", exists("docs/booklet/BIOBUZZ-drive-team-booklet.pdf"));
@@ -264,7 +376,7 @@ public class DriveTeamBookletTest {
     /** Situation: building twice. Expected: the same text (no clock, no random order). */
     @Test
     public void buildingTwiceGivesTheSameBooklet() {
-        assertEquals(html, DriveTeamBooklet.html(DriveTeamBooklet.pages(sources, new TimingModel()), "abc1234", "2026-12-05"));
+        assertEquals(html, DriveTeamBooklet.html(DriveTeamBooklet.pages(sources, new TimingModel())));
     }
 
     // ------------------------------------------------------------------------------------------------ helpers
@@ -328,12 +440,6 @@ public class DriveTeamBookletTest {
             n++;
         }
         return n;
-    }
-
-    private static String meta(String page, String name) {
-        Matcher m = Pattern.compile("<meta name=\"" + name + "\" content=\"([^\"]*)\"").matcher(page);
-        assertTrue("docs/booklet/booklet.html has no " + name + ": run tools/render-booklet.sh", m.find());
-        return m.group(1).replace("&amp;", "&").replace("&quot;", "\"").replace("&lt;", "<").replace("&gt;", ">");
     }
 
     /** GitHub heading anchors of a Markdown text. */

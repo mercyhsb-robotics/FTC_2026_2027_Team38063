@@ -143,15 +143,50 @@ public class RouteValidatorTest {
 
     /**
      * Situation (review): a route that never drives (start, wait) with the right edge 0.18 in short of the center line.
-     * Expected: one SIDE_G402 ERROR on step 1, the START: the whole robot keeps SIDE_LINE_MARGIN_IN there too, not only on a leg.
+     * Expected: a SIDE_G402 WARN on the START (legal there, G304.A) and an ERROR on step 2, the wait: the robot stays on the line.
      */
     @Test
-    public void aStartInsideTheCenterLineMarginIsAnErrorEvenWithNoDrive() {
+    public void aStartInsideTheCenterLineMarginThatNeverDrivesOffIsAnError() {
         List<Issue> l = validate(AutoRoute.builder("x").start(61.6, FieldGeometry.SIZE_IN - FRONT, 90).waitSeconds(5));
         assertEquals(1, count(l, Rule.SIDE_G402, Severity.ERROR));
+        assertEquals(1, count(l, Rule.SIDE_G402, Severity.WARN));
         assertEquals(0, count(l, Rule.START_G304, Severity.ERROR));
         assertEquals(0, first(l, Rule.SIDE_G402).stepIndex);
         assertTrue(first(l, Rule.SIDE_G402).message, first(l, Rule.SIDE_G402).message.contains("START: the robot outline is only 0.2 in from the center line"));
+        for (Issue i : l) {
+            if (i.rule == Rule.SIDE_G402 && i.isError()) {
+                assertEquals(1, i.stepIndex);
+                assertTrue(i.message, i.message.contains("does not move it off the line"));
+            }
+        }
+    }
+
+    /**
+     * Situation (M^2, user 2026-12-05): right edge ON the center line, then one move off it. Expected: only a WARN at the START (G304.A
+     * allows touching the line from our side). A first move that ends inside the 0.5 in margin, one that comes closer to the line than
+     * the start, or a second move inside the margin is an ERROR.
+     */
+    @Test
+    public void aStartOnTheCenterLineIsAWarnWhenTheFirstMoveLeavesTheLine() {
+        double y = FieldGeometry.SIZE_IN - FRONT;
+        double onLine = FieldGeometry.CENTER_IN - SIDE;
+        List<Issue> ok = validate(AutoRoute.builder("x").start(onLine, y, 90).driveConstant(onLine - 2.0, y - 6.0, 90));
+        assertEquals(ok.toString(), 0, count(ok, Rule.SIDE_G402, Severity.ERROR));
+        assertEquals(1, count(ok, Rule.SIDE_G402, Severity.WARN));
+        assertTrue(first(ok, Rule.SIDE_G402).message, first(ok, Rule.SIDE_G402).message.contains("never over it"));
+        // ends 0.3 in from the line: too close
+        List<Issue> shortMove = validate(AutoRoute.builder("x").start(onLine, y, 90).driveConstant(onLine - 0.3, y - 6.0, 90));
+        assertEquals(shortMove.toString(), 1, count(shortMove, Rule.SIDE_G402, Severity.ERROR));
+        // turns so a front corner swings over the line before the robot has moved away
+        List<Issue> swing = validate(AutoRoute.builder("x").start(onLine, y, 90).driveLinear(onLine - 1.0, y - 2.0, 60));
+        assertTrue(swing.toString(), count(swing, Rule.SIDE_G402, Severity.ERROR) >= 1);
+        // back into the margin on the second move
+        List<Issue> back = validate(AutoRoute.builder("x").start(onLine, y, 90).driveConstant(onLine - 2.0, y - 6.0, 90)
+                .driveConstant(onLine - 0.2, y - 12.0, 90));
+        assertEquals(back.toString(), 1, count(back, Rule.SIDE_G402, Severity.ERROR));
+        // over the line by less than the G304.A rounding tolerance: still an ERROR
+        List<Issue> over = validate(AutoRoute.builder("x").start(onLine + 0.05, y, 90).driveConstant(onLine - 2.0, y - 6.0, 90));
+        assertTrue(over.toString(), count(over, Rule.SIDE_G402, Severity.ERROR) + count(over, Rule.START_G304, Severity.ERROR) >= 1);
     }
 
     @Test

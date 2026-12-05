@@ -61,4 +61,14 @@ public class RouteMenuNamesTest {
             }
         }
     }
+
+    /** Situation: the user asked for "M^2: WAIT, SHOOT, FLOWER, PARK". Expected: the action words after the colon are UPPERCASE. */
+    @Test
+    public void theActionWordsAreUppercase() {
+        for (AutoRoute r : RouteCatalog.all()) {
+            String name = RouteMenuNames.of(r);
+            String actions = name.substring(name.indexOf(':') + 1);
+            assertTrue(r.id() + ": \"" + name + "\" has lowercase action words", actions.equals(actions.toUpperCase(java.util.Locale.ROOT)));
+        }
+    }
 }

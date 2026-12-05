@@ -47,6 +47,11 @@ final class LegSweeps {
      * {@code underHive} allows the lane under the HIVE.
      */
     static LegSweeps run(final AllianceField f, DrivePath leg, FlowerPress press, final boolean underHive) {
+        return run(f, leg, press, underHive, AutoPlanning.Checker.SIDE_LINE_MARGIN_IN);
+    }
+
+    /** Like {@link #run(AllianceField, DrivePath, FlowerPress, boolean)}, with the center-line margin {@code sideMargin} (in). */
+    static LegSweeps run(final AllianceField f, DrivePath leg, FlowerPress press, final boolean underHive, final double sideMargin) {
         final HiveSolid solid = f.model().hiveSolid();
         final double laneMargin = AutoPlanning.Checker.HIVE_LANE_MARGIN_IN;
         // A wall may be touched, never entered.
@@ -73,7 +78,6 @@ final class LegSweeps {
                 return f.pastCenterLine(p.x) - eps;
             }
         });
-        final double sideMargin = AutoPlanning.Checker.SIDE_LINE_MARGIN_IN;
         Sweep.Result sideBody = Sweep.run(leg, new Sweep.Depth() {
             @Override
             public double at(Pose2 p) {

@@ -45,20 +45,11 @@ if [ -z "$BROWSER" ]; then
     done
 fi
 
-# What the booklet was built from (printed in every page footer): the last commit. The booklet is committed together with the code
-# change it shows, so it is often built before that commit exists: then the footer says "+changes" (code changed since that commit).
-# The booklet's own files do not count as changes.
-COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
-if [ "$COMMIT" != "unknown" ] && [ -n "$(git status --porcelain --untracked-files=normal -- . ':(exclude)docs/booklet' 2>/dev/null)" ]; then
-    COMMIT="$COMMIT+changes"
-fi
-DATE="$(date +%Y-%m-%d)"
-
 BUILD="$(mktemp -d "${TMPDIR:-/tmp}/render-booklet.XXXXXX")"
 trap 'rm -rf "$BUILD"' EXIT
 
 "$JAVAC" -encoding UTF-8 -nowarn -sourcepath "$SRC" -d "$BUILD/classes" "$MAIN_FILE"
-PAGES="$("$JAVA" -cp "$BUILD/classes" "$MAIN_CLASS" --commit "$COMMIT" --date "$DATE" "$OUT" | tee /dev/stderr | sed -n 's/^PAGES=//p')"
+PAGES="$("$JAVA" -cp "$BUILD/classes" "$MAIN_CLASS" "$OUT" | tee /dev/stderr | sed -n 's/^PAGES=//p')"
 
 if [ -z "$BROWSER" ]; then
     echo "No Edge or Chrome found: wrote $HTML but not the PDF. Set BROWSER=/path/to/chrome and run again." >&2

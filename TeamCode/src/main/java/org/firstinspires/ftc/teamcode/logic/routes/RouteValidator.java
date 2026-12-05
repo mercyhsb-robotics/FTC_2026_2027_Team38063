@@ -129,17 +129,65 @@ public final class RouteValidator {
             out.add(finding.error ? error(0, Rule.START_G304, finding.message) : warn(0, Rule.START_G304, finding.message));
             overTheLine |= finding.part == StartRules.Part.OWN_SIDE;
         }
-        // The whole robot keeps the center-line margin at the start too (a route that shoots in place never drives a leg).
-        // A start already over the line is the G304.A finding above.
+        // At the start G304.A is the rule: touching the line from our side is on our side. Inside the margin there is only a WARN;
+        // the first step must then move the robot off the line (checkDeparture). A start over the line is the G304.A finding above.
         Pose2 start = a.route().startPose();
         double margin = AutoPlanning.Checker.SIDE_LINE_MARGIN_IN;
         double past = a.field().bodyPastCenterLine(Footprint.of(start));     // in past the line (0 or less: short of it)
-        if (!overTheLine && past + margin > PressRules.EPS) {
-            String how = past > 0.0 ? "reaches " + in(past) + " past the center line into the opponent half"
-                    : "is only " + in(-past) + " from the center line";
-            out.add(error(0, Rule.SIDE_G402, "START: the robot outline " + how + " at " + pose(start) + "; in AUTO the WHOLE robot stays at "
-                    + "least " + in(margin) + " on the " + a.route().alliance() + " side (AutoPlanning.Checker.SIDE_LINE_MARGIN_IN). "
-                    + "Going into the other side is a MAJOR FOUL"));
+        if (!overTheLine && past > PressRules.EPS) {
+            // over by less than the G304.A rounding tolerance: still over the line
+            out.add(error(0, Rule.SIDE_G402, "START: the robot outline reaches " + in(past) + " past the center line into the opponent half at "
+                    + pose(start) + "; set the edge ON the line, never over it. Going into the other side in AUTO is a MAJOR FOUL"));
+        } else if (startInsideLineMargin(a)) {
+            double gap = -a.field().bodyPastCenterLine(Footprint.of(start));     // in short of the line
+            out.add(warn(0, Rule.SIDE_G402, "START: the robot outline is only " + in(Math.max(0.0, gap)) + " from the center line at "
+                    + pose(start) + ", inside the " + in(margin) + " margin (AutoPlanning.Checker.SIDE_LINE_MARGIN_IN). Legal at the start "
+                    + "(G304.A: touching the line from our side is on our side): set the edge ON the line, never over it. The first move "
+                    + "must take the robot " + in(margin) + " or more off the line; over the line in AUTO is a MAJOR FOUL"));
+        }
+    }
+
+    /** True if the start is on our side (touching the line is) but closer than {@code SIDE_LINE_MARGIN_IN} to the center line (G304.A allows it). */
+    private static boolean startInsideLineMargin(RouteAnalysis a) {
+        double past = a.field().bodyPastCenterLine(Footprint.of(a.route().startPose()));     // in past the line (0 or less: short of it)
+        return past <= PressRules.EPS && past + AutoPlanning.Checker.SIDE_LINE_MARGIN_IN > PressRules.EPS;
+    }
+
+    /**
+     * The center-line margin a leg must keep (in). Every leg: SIDE_LINE_MARGIN_IN. Only the move of step 1 from a start inside the
+     * margin: never closer to the line than the start (it is leaving the line); {@link #checkDeparture} wants the margin at its end.
+     */
+    private static double lineMarginFor(RouteAnalysis a, RouteAnalysis.StepInfo info, DrivePath leg) {
+        double margin = AutoPlanning.Checker.SIDE_LINE_MARGIN_IN;
+        if (info.index != 1 || leg != (info.path != null ? info.path : info.approach) || !startInsideLineMargin(a)) {
+            return margin;
+        }
+        double gap = -a.field().bodyPastCenterLine(Footprint.of(a.route().startPose()));
+        return Math.max(0.0, Math.min(margin, gap));
+    }
+
+    /**
+     * A start inside the center-line margin: step 1 must be a move that ends with the whole robot SIDE_LINE_MARGIN_IN or more on our
+     * side. A wait or a volley at the start would hold the robot on the line.
+     */
+    private void checkDeparture(RouteAnalysis a, RouteAnalysis.StepInfo info, List<Issue> out) {
+        if (info.index != 1 || !startInsideLineMargin(a)) {
+            return;
+        }
+        double margin = AutoPlanning.Checker.SIDE_LINE_MARGIN_IN;
+        DrivePath leg = info.path != null ? info.path : info.approach;
+        if (leg == null) {
+            out.add(error(info.index, Rule.SIDE_G402, describe(info) + ": the robot starts inside the " + in(margin) + " center-line margin "
+                    + "and this step does not move it off the line. Make step 1 a move that ends " + in(margin) + " or more from the line "
+                    + "(AutoPlanning.Checker.SIDE_LINE_MARGIN_IN): in AUTO the WHOLE robot stays on its side"));
+            return;
+        }
+        Pose2 end = leg.end();
+        double past = a.field().bodyPastCenterLine(Footprint.of(end));
+        if (past + margin > PressRules.EPS) {
+            out.add(error(info.index, Rule.SIDE_G402, describe(info) + ": the first move from a start on the center line ends only "
+                    + in(Math.max(0.0, -past)) + " from the line at " + pose(end) + "; it must end " + in(margin) + " or more from it "
+                    + "(AutoPlanning.Checker.SIDE_LINE_MARGIN_IN)"));
         }
     }
 
@@ -149,6 +197,7 @@ public final class RouteValidator {
     // Exceptions: the wheel pressing a FLOWER (9.7, G418.B; see checkPress) and a DRIVE with allowUnderHive (HIVE_LANE_MARGIN_IN to spare).
 
     private void checkMotion(RouteAnalysis a, RouteAnalysis.StepInfo info, List<Issue> out) {
+        checkDeparture(a, info, out);
         FlowerPress press = info.press;
         DrivePath leg = info.path != null ? info.path : info.approach;
         if (leg != null) {
@@ -187,7 +236,8 @@ public final class RouteValidator {
             out.add(pathShapeError(info, what, leg.poseAt(jumpArc)));
             return;
         }
-        LegSweeps sweeps = LegSweeps.run(f, leg, press, underHive);
+        final double lineMargin = lineMarginFor(a, info, leg);
+        LegSweeps sweeps = LegSweeps.run(f, leg, press, underHive, lineMargin);
         Sweep.Result bounds = sweeps.bounds;
         Sweep.Result hive = sweeps.hive;
         Sweep.Result side = sweeps.side;
@@ -249,7 +299,7 @@ public final class RouteValidator {
         } else if (sweeps.sideBody.broken()) {
             // the center is fine but a corner reaches over: still on the other alliance's side
             double margin = AutoPlanning.Checker.SIDE_LINE_MARGIN_IN;
-            double past = sweeps.sideBody.worst - margin + EPS;      // in past the line (0 or less: short of it, but inside the margin)
+            double past = sweeps.sideBody.worst - lineMargin + EPS;      // in past the line (0 or less: short of it, but inside the margin)
             String how = past > 0.0 ? "reaches " + in(past) + " past the center line into the opponent half"
                     : "comes within " + in(-past) + " of the center line";
             out.add(error(info.index, Rule.SIDE_G402, what + ": the robot outline " + how + " (first at " + pose(sweeps.sideBody.firstPose)

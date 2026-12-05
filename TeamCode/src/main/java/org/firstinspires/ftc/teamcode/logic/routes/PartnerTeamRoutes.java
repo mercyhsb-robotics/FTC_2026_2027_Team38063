@@ -52,14 +52,18 @@ public final class PartnerTeamRoutes {
     public static final double TEAM_M_FOURTH_REAR_SHOT_SEC = 16.0;
     /** Safety margin (s) on every Team M time below. */
     public static final double M2_SAFETY_MARGIN_SEC = 0.5;
-    /** The time (s) the M^2 robot must be out of Team M's spot in front of the rear FLOWER by: 14.0 - 0.5. */
+    /** TEAM M may be on its way in ({@link #TEAM_M_WAY}) from this time (s): 8.5 - 0.5. */
+    public static final double TEAM_M_WAY_FROM_SEC = TEAM_M_CORRIDOR_FROM_SEC - M2_SAFETY_MARGIN_SEC;
+    /** ... until this time (s): in its spot by 14.0, plus 0.5. */
+    public static final double TEAM_M_WAY_TO_SEC = TEAM_M_AT_REAR_FLOWER_SEC + M2_SAFETY_MARGIN_SEC;
+    /** The time (s) the M^2 robot must be 3 in clear of Team M's spot in front of the rear FLOWER by: 14.0 - 0.5. */
     public static final double M2_SPOT_CLEAR_BY_SEC = TEAM_M_AT_REAR_FLOWER_SEC - M2_SAFETY_MARGIN_SEC;
     /** The M^2 robot holds above the HIVE until this route time (s), then crosses right below Team M's spot: 14.0 + 0.5. */
     public static final double M2_HOLD_UNTIL_SEC = TEAM_M_AT_REAR_FLOWER_SEC + M2_SAFETY_MARGIN_SEC;
     /** The time (s) the M^2 robot must be out of the rear cell's spill zone by (extra safe, no tip planned then): 16.0 - 0.5. */
     public static final double M2_SAFE_BY_SEC = TEAM_M_FOURTH_REAR_SHOT_SEC - M2_SAFETY_MARGIN_SEC;
     /**
-     * M^2 volley: 3 of the 4 pre-loads. The shooting spot is inside Team M's spot, and a volley of 4 ends too late to be out of it by
+     * M^2 volley: 3 of the 4 pre-loads. The shooting spot is inside Team M's spot, and a volley of 4 ends too late to be 3 in clear of it by
      * {@link #M2_SPOT_CLEAR_BY_SEC}. Our 3 + Team M's first 4 = 7 do not tip the rear cell; their next POLLEN (about 20 s) tips it when
      * our robot is far away.
      */
@@ -94,16 +98,29 @@ public final class PartnerTeamRoutes {
 
     // ---- partner places on the field (RED frame, in) ----
 
-    /** TEAM M's shooting spot in front of the rear-wall FLOWER (x 38-56): the M^2 robot keeps out of x < 57 there. */
-    public static final Rect TEAM_M_SPOT = new Rect(38.0, 57.0, 120.0, SIZE);
+    /** TEAM M's robot (assumed): 18 x 18 in, the most a robot may be (in). */
+    public static final double TEAM_M_ROBOT_IN = 18.0;
+    /** Our outline keeps at least this far (in) from TEAM M's robot: the same 3 in as the gap past the parked Coastside. */
+    public static final double TEAM_M_CLEARANCE_IN = 3.0;
+    /**
+     * TEAM M's robot in front of the rear-wall FLOWER, ready to shoot (RED frame): 18 x 18 in, facing the FLOWER, centered on it, its
+     * front ON the FLOWER plate's edge (5.0 in off the rear wall, the closest it can stand). x 38.3-56.3, y 118.3-136.3.
+     */
+    public static final Rect TEAM_M_SPOT = teamMSpot();
     /** TEAM M's way up our side: between the HIVE and the red wall, from the top of the GARDEN tiles to the zone's audience end. */
     public static final Rect TEAM_M_CORRIDOR = new Rect(0.0, CENTER - FieldGeometry.HIVE_FRAME_WIDTH_X_IN / 2.0, TileGrid.seamIn(1),
             FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN);
     /**
-     * TEAM M's way into its spot: the strip between the top of its corridor and its spot (x 0-57, y 95-120). The M^2 robot holds and
+     * TEAM M's way into its spot: the strip between the top of its corridor and its spot (x 0-56.3, y 94.6-118.3). The M^2 robot holds and
      * crosses here; the text tells Team M when.
      */
     public static final Rect TEAM_M_APPROACH = new Rect(0.0, TEAM_M_SPOT.maxX, TEAM_M_CORRIDOR.maxY, TEAM_M_SPOT.minY);
+    /**
+     * Where TEAM M's robot can be while it drives in (from {@link #TEAM_M_WAY_FROM_SEC} to {@link #TEAM_M_WAY_TO_SEC}): up its corridor
+     * and on up to its spot's height, no farther right than the corridor (the HIVE frame's side): it comes in from the side wall's
+     * side, then slides right into its spot. x 0-45.9, y 23.6-136.3.
+     */
+    public static final Rect TEAM_M_WAY = new Rect(0.0, TEAM_M_CORRIDOR.maxX, TEAM_M_CORRIDOR.minY, TEAM_M_SPOT.maxY);
     /**
      * COASTSIDE's crossing from the top of the HIVE lane into the zone, about 9 to 11 s: our half, from the HIVE frame's top edge
      * (y 90.1: Coastside may turn as soon as it is clear of the frame) to y 120.
@@ -115,15 +132,12 @@ public final class PartnerTeamRoutes {
      */
     public static final Rect COASTSIDE_PARKED = new Rect(0.0, 18.0, 95.0, 113.0);
 
-    /** M^2 start x (in) with the right edge 0.5 in short of the C6/D6 seam (the center line, SIDE_LINE_MARGIN_IN): the most it may be. */
-    private static final double M2_START_LINE_X = SEAM_3 - SIDE - AutoPlanning.Checker.SIDE_LINE_MARGIN_IN;
-    /** M^2 start x (in) with the left edge on the rear FLOWER's wall bracket: the least it may be. */
-    private static final double M2_START_BRACKET_X = redField().flowerBracket(REAR_WALL_FLOWER).maxX + BioBuzzConstants.Robot.LEFT_EXTENT_IN;
     /**
-     * M^2 start: front ON the rear wall, facing it, halfway between the FLOWER bracket and the line margin, so a placement error either
-     * way costs the same (about 0.9 in each way).
+     * M^2 start: front ON the rear wall, facing it, right edge ON the center line (the C6/D6 seam), never over it (G304.A: touching the
+     * line from our side is on our side). The left edge is then 2.3 in right of the rear FLOWER's bracket. The first move takes the
+     * robot 0.5 in or more off the line (SIDE_LINE_MARGIN_IN).
      */
-    static final Pose2 M2_START = Pose2.ofDegrees((M2_START_LINE_X + M2_START_BRACKET_X) / 2.0, SIZE - FRONT, 90.0);
+    static final Pose2 M2_START = Pose2.ofDegrees(SEAM_3 - SIDE, SIZE - FRONT, 90.0);
     /** WATER BEARS start: front ON the red wall, facing it, right edge ON the A3/A4 seam, above the red-wall FLOWER. */
     static final Pose2 WATER_BEARS_START = Pose2.ofDegrees(FRONT, SEAM_3 - SIDE, 180.0);
 
@@ -134,14 +148,15 @@ public final class PartnerTeamRoutes {
 
     /**
      * M^2 shooting spot (in, deg) in column C: back pointed at the rear cell (86 deg), 34 in from its aim point, the whole robot 0.5 in
-     * or more left of the center line. It is inside Team M's spot, so the robot leaves before {@link #M2_SPOT_CLEAR_BY_SEC}.
+     * or more left of the center line. It is inside Team M's spot, so the robot is 3 in clear of it by {@link #M2_SPOT_CLEAR_BY_SEC}.
      */
     static final Pose2 M2_SHOT = Pose2.ofDegrees(60.4, 127.0, 86.0);
     /**
-     * M^2 hold (in) above the HIVE, facing the rear wall: 4 in above the HIVE keep-out, 5 in below Team M's spot, right edge 0.8 in
-     * left of the center line. It waits here until Team M is in its spot.
+     * M^2 hold (in) above the HIVE, facing the rear wall: 1.2 in above the HIVE keep-out (4.2 in above the HIVE), 6.2 in below Team M's
+     * robot in its spot (3 in needed), right edge 0.8 in left of the center line. It waits here until Team M is in its spot. y 103 (was
+     * 106): the robot is 3 in clear of Team M's spot sooner, so a tip at the latest time still works.
      */
-    static final Pose2 M2_HOLD = Pose2.ofDegrees(61.0, 106.0, 90.0);
+    static final Pose2 M2_HOLD = Pose2.ofDegrees(61.0, 103.0, 90.0);
     /**
      * M^2: x (in) of the side corridor it crosses to, above the HIVE. Far enough left that the robot leaves the rear cell's spill zone
      * (x 41.4) before it slows down at the end of the move.
@@ -191,6 +206,13 @@ public final class PartnerTeamRoutes {
         return new AllianceField(new FieldModel(), Alliance.RED);
     }
 
+    /** {@link #TEAM_M_SPOT}: an 18 in box centered on the rear FLOWER, its top edge on the FLOWER plate's field-side edge (RED frame, in). */
+    private static Rect teamMSpot() {
+        double x = FieldGeometry.FLOWER_CENTERS_IN[REAR_WALL_FLOWER][0];
+        double front = redField().flowerPlate(REAR_WALL_FLOWER).minY;
+        return new Rect(x - TEAM_M_ROBOT_IN / 2.0, x + TEAM_M_ROBOT_IN / 2.0, front - TEAM_M_ROBOT_IN, front);
+    }
+
     /** Both routes, written for RED (BLUE is the half turn), M^2 first. */
     public static List<AutoRoute> routes() {
         List<AutoRoute> routes = new ArrayList<AutoRoute>();
@@ -202,7 +224,7 @@ public final class PartnerTeamRoutes {
     // ---- M^2 (TEAM M) ----
 
     /**
-     * Built in passes: a draft finds the give-up time (the latest tip confirm that still has the robot out of Team M's spot by
+     * Built in passes: a draft finds the give-up time (the latest tip confirm that still has the robot 3 in clear of Team M's spot by
      * {@link #M2_SPOT_CLEAR_BY_SEC}, and inside the time budget), then the text quotes the real numbers.
      */
     private static AutoRoute m2() {
@@ -215,23 +237,26 @@ public final class PartnerTeamRoutes {
         RouteAnalysis.StepInfo shot = shootStep(a);
         double rearOut = m2OutBy(a);
         RouteAnalysis four = m2WithVolley(4).analyze();
-        double[] approach = m2ApproachWindow(a);
-        double[] approachGiveUp = m2ApproachWindow(g);
+        double[] approach = m2ApproachQuoted(a);
+        TeamMGap onPlan = teamMGap(a);
         String text = String.format(Locale.ROOT, "MADE FOR TEAM M, who tips our HIVE first (match video: fully flipped up by 2:22 on the match clock, "
                         + "8 s into AUTO). It needs Team M to tip by %.1f s; the latest tip that still works is %.1f s (tell Team M %.1f s at the latest: "
-                        + "a little sooner, for the camera's frame timing); the robot gives up waiting at %.1f s, the latest that still has it out of "
-                        + "Team M's spot in front of the rear FLOWER by %.1f s. "
+                        + "a little sooner, for the camera's frame timing); the robot gives up waiting at %.1f s, the latest that still has it %.0f in "
+                        + "clear of Team M's spot in front of the rear FLOWER by %.1f s. "
                         + "The robot starts on the end-wall FLOWER's inside (rear wall for RED, audience wall for BLUE): front on that wall, between the FLOWER "
-                        + "and the center line, its right edge %.1f in short of the line. It stays fully on our half (columns A-C for RED) all the way: in "
-                        + "AUTO the other half belongs to the other alliance (MAJOR FOUL). One short move takes it to a shooting spot %s in from the aim "
+                        + "and the center line, its right edge on the center line (C6/D6 seam), never over it (G304.A). From its first move on it stays "
+                        + "fully on our half (columns A-C for RED), %.1f in or more from the line: in "
+                        + "AUTO the other half belongs to the other alliance (MAJOR FOUL). One short move takes it off the line to a shooting spot %s in from the aim "
                         + "point of the cell behind the HIVE. The flywheel spins up while it waits for the camera to SEE that cell come up and stay steady. "
                         + "Then it fires %d of its 4 pre-loads into it (%.1f s to %.1f s); it stops at %.1f s at the latest, even with POLLEN left (a slow "
-                        + "flywheel), so it is out of Team M's spot by %.1f s. WHY %d: the shooting spot is inside the spot Team M takes at 14 s; with all "
-                        + "4 the volley would end at %.1f s and the robot would leave Team M's spot only at %.1f s, after the %.1f s it must be out by. "
+                        + "flywheel), so it is %.0f in clear of Team M's spot by %.1f s. WHY %d: the shooting spot is inside the spot Team M takes at 14 s; with all "
+                        + "4 the volley would end at %.1f s and the robot would be %.0f in clear of Team M's spot only at %.1f s, after the %.1f s it must be. "
                         + "Our POLLEN and Team M's 4 go into the same empty cell, and 8 tip it: with %d, Team M's 4 make %d (no tip) and their next POLLEN "
                         + "tips it (about 20 s) when our robot is far away. The last pre-load stays in the robot for TELEOP. "
                         + "It drives down to a hold above the HIVE (between the HIVE and Team M's spot) and waits there until %.1f s on the route clock: "
-                        + "Team M is in its spot by %.1f s, plus %.1f s to spare. It does NOT drive under "
+                        + "Team M is in its spot by %.1f s, plus %.1f s to spare. It passes Team M (an 18 in robot facing the rear FLOWER, its front at the "
+                        + "FLOWER plate) with %.1f in or more to spare on plan, never less than %.0f in (also with the latest tip), also while Team M "
+                        + "drives in. It does NOT drive under "
                         + "the HIVE: on our half the lane between the HIVE's legs is only %.1f in wide where the legs lean in (leg to center line), "
                         + "too narrow for our %.1f in robot plus %.1f in from the leg and %.1f in from the line. Then it crosses above the HIVE, right below Team M's spot, to the side corridor "
                         + "and goes down it to the side-wall FLOWER and releases its 4 POLLEN toward the GARDEN (the LEFT wheel slides along the wall "
@@ -244,30 +269,34 @@ public final class PartnerTeamRoutes {
                         + "TELL TEAM M: tip by %.1f s (%.1f s at the latest). Your first rear volley of 4 is fine (with our %d it makes %d), but put no 8th "
                         + "POLLEN into that cell before about %.1f s: our robot is in its spill zone until then (on plan). Our robot is between the top of "
                         + "your corridor and your spot (x up to %.0f in, y %.0f to %.0f in, RED frame) from about %.1f s (from %.1f s if it gave up waiting "
-                        + "for the tip) until %.1f s: it holds above the HIVE until %.1f s, then crosses right below your spot to the side wall and goes "
-                        + "down the corridor. Be fully in your spot by %.1f s, and come into it from the side wall's side, not straight up past the "
+                        + "for the tip) until %.1f s: it holds between the HIVE and your spot until %.1f s, then crosses right below your spot toward "
+                        + "our alliance wall and goes down the side corridor (between the HIVE and our alliance wall). Our robot starts and shoots "
+                        + "from the right edge of your spot (the edge nearer the center line) and is %.0f in clear of it by %.1f s: do not come into your spot "
+                        + "before %.1f s. Be fully in your spot by %.1f s, and come into it from our alliance wall's side, not straight up past the "
                         + "HIVE's corner. "
-                        + "WHAT TO WATCH: the robot fits between the FLOWER bracket and the %.1f in line margin with only %.1f in to spare each way, so "
-                        + "keep the robot's right edge %.1f in short of the seam (G304.A, AUTO sides); the hold and the crossing next to Team M's way "
+                        + "WHAT TO WATCH: set the robot's right edge ON the center line, never over it (G304.A); its left edge is then %.1f in from the "
+                        + "FLOWER bracket, and the first move takes it %.1f in or more off the line; the hold and the crossing next to Team M's way "
                         + "into its spot.",
-                a.partnerTipSec(), a.latestPartnerTipSec(), quotedLatestTip(a), giveUp, M2_SPOT_CLEAR_BY_SEC,
-                m2StartLineGap(),
+                a.partnerTipSec(), a.latestPartnerTipSec(), quotedLatestTip(a), giveUp, TEAM_M_CLEARANCE_IN, M2_SPOT_CLEAR_BY_SEC,
+                AutoPlanning.Checker.SIDE_LINE_MARGIN_IN,
                 PartnerTipRoutes.standoffText(M2_SHOT.x, M2_SHOT.y, M2_SHOT.headingDegrees()),
-                M2_VOLLEY, shot.startSec, shot.endSec(), endBy, M2_SPOT_CLEAR_BY_SEC, M2_VOLLEY, shootStep(four).endSec(), m2SpotClearSec(four),
+                M2_VOLLEY, shot.startSec, shot.endSec(), endBy, TEAM_M_CLEARANCE_IN, M2_SPOT_CLEAR_BY_SEC, M2_VOLLEY, shootStep(four).endSec(),
+                TEAM_M_CLEARANCE_IN, m2SpotClearSec(four),
                 M2_SPOT_CLEAR_BY_SEC, M2_VOLLEY, M2_VOLLEY + 4,
-                M2_HOLD_UNTIL_SEC, TEAM_M_AT_REAR_FLOWER_SEC, M2_SAFETY_MARGIN_SEC, ownLaneWidth(a), robotWidth(),
+                M2_HOLD_UNTIL_SEC, TEAM_M_AT_REAR_FLOWER_SEC, M2_SAFETY_MARGIN_SEC, floorTenth(onPlan.gapIn), TEAM_M_CLEARANCE_IN,
+                ownLaneWidth(a), robotWidth(),
                 AutoPlanning.Checker.HIVE_LANE_MARGIN_IN,
                 AutoPlanning.Checker.SIDE_LINE_MARGIN_IN, parkOverlap(M2_PARK), zoneFreeAbove(M2_PARK), a.totalSeconds(), a.points(),
                 giveUp, M2_HOLD_UNTIL_SEC, g.totalSeconds(),
                 a.partnerTipSec(), quotedLatestTip(a), M2_VOLLEY, M2_VOLLEY + 4, ceilTenth(rearOut),
-                TEAM_M_APPROACH.maxX, TEAM_M_APPROACH.minY, TEAM_M_APPROACH.maxY, floorTenth(approach[0]), floorTenth(approachGiveUp[0]),
-                ceilTenth(Math.max(approach[1], approachGiveUp[1])), M2_HOLD_UNTIL_SEC, TEAM_M_AT_REAR_FLOWER_SEC,
-                AutoPlanning.Checker.SIDE_LINE_MARGIN_IN, m2StartRoom(), m2StartLineGap());
+                TEAM_M_APPROACH.maxX, TEAM_M_APPROACH.minY, TEAM_M_APPROACH.maxY, approach[0], approach[1],
+                approach[2], M2_HOLD_UNTIL_SEC, TEAM_M_CLEARANCE_IN, ceilTenth(m2SpotClearSec(a)), M2_SPOT_CLEAR_BY_SEC, TEAM_M_AT_REAR_FLOWER_SEC,
+                m2StartRoom(), AutoPlanning.Checker.SIDE_LINE_MARGIN_IN);
         return m2(giveUp, text, M2_VOLLEY, endBy);
     }
 
     /**
-     * M^2: the latest end (s, rounded down to a tenth) of the volley that still has the robot out of Team M's spot by
+     * M^2: the latest end (s, rounded down to a tenth) of the volley that still has the robot 3 in clear of Team M's spot by
      * {@link #M2_SPOT_CLEAR_BY_SEC}. The runner stops the volley then, even with POLLEN left (a slow flywheel).
      */
     static double m2VolleyEndBy(RouteAnalysis plan) {
@@ -275,7 +304,7 @@ public final class PartnerTeamRoutes {
     }
 
     /**
-     * The M^2 give-up time (s, a tenth): the latest tip confirm that still has the robot out of Team M's spot by
+     * The M^2 give-up time (s, a tenth): the latest tip confirm that still has the robot 3 in clear of Team M's spot by
      * {@link #M2_SPOT_CLEAR_BY_SEC} (everything up to the hold moves later with it), and never later than the time budget allows.
      * Never before the assumed tip is confirmed plus {@link #TIP_TEXT_MARGIN_SEC} (the camera's frame timing): slow timing values
      * (Kinetic) would otherwise plan the volley at the cell that is up before Team M's tip, or give up just before an on-time tip is
@@ -296,9 +325,94 @@ public final class PartnerTeamRoutes {
         return timesIn(a, inFrame(a, TEAM_M_APPROACH), shootStep(a).endSec() + 1e-6, stepStart(a, Step.Intake.class));
     }
 
-    /** Route time (s) when the robot is last in Team M's spot in front of the rear FLOWER. */
+    /**
+     * The approach window Team M is told (s, a tenth): {from (on plan, rounded down), from after a give-up (rounded down), until (the
+     * later of the two ends, rounded up)}.
+     */
+    static double[] m2ApproachQuoted(RouteAnalysis a) {
+        double[] plan = m2ApproachWindow(a);
+        double[] giveUp = m2ApproachWindow(a.giveUpPlan());
+        return new double[] {floorTenth(plan[0]), floorTenth(giveUp[0]), ceilTenth(Math.max(plan[1], giveUp[1]))};
+    }
+
+    /** Route time (s) when the robot is last closer than {@link #TEAM_M_CLEARANCE_IN} (3 in) to Team M's spot in front of the rear FLOWER. */
     static double m2SpotClearSec(RouteAnalysis a) {
-        return timesIn(a, inFrame(a, TEAM_M_SPOT))[1];
+        return timesIn(a, inFrame(a, TEAM_M_SPOT.inflate(TEAM_M_CLEARANCE_IN)))[1];
+    }
+
+    /** The closest our outline comes to TEAM M's robot (in), with when and where. */
+    public static final class TeamMGap {
+        /** Gap (in) between our outline and Team M's box; below 0 = overlap. */
+        public final double gapIn;
+        /** Route time (s) and our pose then. */
+        public final double sec;
+        public final Pose2 pose;
+        /** "spot" (Team M in front of the rear FLOWER) or "way in" (Team M driving up to it). */
+        public final String where;
+
+        public TeamMGap(double gapIn, double sec, Pose2 pose, String where) {
+            this.gapIn = gapIn;
+            this.sec = sec;
+            this.pose = pose;
+            this.where = where;
+        }
+
+        /** The smaller of two gaps. */
+        public TeamMGap min(TeamMGap o) {
+            return o != null && o.gapIn < gapIn ? o : this;
+        }
+
+        @Override
+        public String toString() {
+            return String.format(Locale.ROOT, "%.2f in from Team M's %s at %.2f s, our robot at %s", gapIn, where, sec, pose);
+        }
+    }
+
+    /**
+     * Gap (in) between our outline at {@code p} and Team M at route time {@code t} (s): its spot from {@link #M2_SPOT_CLEAR_BY_SEC} to
+     * the end of AUTO, its way in from {@link #TEAM_M_WAY_FROM_SEC} to {@link #TEAM_M_WAY_TO_SEC}. Null when Team M is in neither.
+     * {@code blue}: the BLUE frame (the half turn).
+     */
+    public static TeamMGap teamMGapAt(double t, Pose2 p, boolean blue) {
+        Footprint fp = Footprint.of(p);
+        TeamMGap best = null;
+        if (t >= M2_SPOT_CLEAR_BY_SEC - 1e-9) {
+            Rect spot = blue ? TEAM_M_SPOT.rotated180(CENTER, CENTER) : TEAM_M_SPOT;
+            best = new TeamMGap(fp.signedGap(spot), t, p, "spot");
+        }
+        if (t >= TEAM_M_WAY_FROM_SEC - 1e-9 && t <= TEAM_M_WAY_TO_SEC + 1e-9) {
+            Rect way = blue ? TEAM_M_WAY.rotated180(CENTER, CENTER) : TEAM_M_WAY;
+            TeamMGap g = new TeamMGap(fp.signedGap(way), t, p, "way in");
+            best = best == null ? g : best.min(g);
+        }
+        return best;
+    }
+
+    /** The closest our robot comes to TEAM M on this plan (every 0.05 s, to the end of AUTO). */
+    public static TeamMGap teamMGap(RouteAnalysis a) {
+        boolean blue = a.field().alliance() == Alliance.BLUE;
+        TeamMGap best = null;
+        for (RouteAnalysis.StepInfo info : a.steps()) {
+            for (double t = info.startSec; t <= info.endSec() + 1e-9; t += 0.05) {
+                for (Pose2 p : a.posesDuring(info, t, t)) {
+                    TeamMGap g = teamMGapAt(t, p, blue);
+                    best = best == null ? g : best.min(g);
+                }
+            }
+        }
+        for (double t = a.totalSeconds(); t <= GameRules.AUTO_DURATION_SEC + 1e-9; t += 0.05) {
+            TeamMGap g = teamMGapAt(t, a.endPose(), blue);       // parked until the end of AUTO
+            best = best == null ? g : best.min(g);
+        }
+        return best;
+    }
+
+    /** The smallest Team M gap of the M^2 plans: on plan, after a give-up, with the latest tip the text promises and the real latest. */
+    public static TeamMGap teamMGapOfAllPlans(AutoRoute r) {
+        RouteAnalysis a = r.analyze();
+        TeamMGap g = teamMGap(a).min(teamMGap(a.giveUpPlan()));
+        g = g.min(teamMGap(RouteAnalysis.ofWithPartnerTipAt(r, quotedLatestTip(a))));
+        return g.min(teamMGap(RouteAnalysis.ofWithPartnerTipAt(r, a.latestPartnerTipSec())));
     }
 
     /** Route time (s) when the robot is last in the spill zone of the rear cell (the cell Team M's 4th shot tips). */
@@ -326,34 +440,34 @@ public final class PartnerTeamRoutes {
                 .description(description)
                 .startTile(TileGrid.nameAt(s.x, s.y))
                 .start(s.x, s.y, s.headingDegrees())
-                    .note("Front edge ON the rear wall (the end wall: rear for RED, audience for BLUE), facing it, right edge "
-                            + PartnerTipRoutes.oneDecimal(m2StartLineGap()) + " in short of the C6/D6 seam (the center line), left edge "
-                            + PartnerTipRoutes.oneDecimal(m2StartRoom()) + " in right of the rear-wall FLOWER's bracket. Never on or past the "
-                            + "seam: the other half is the other alliance's in AUTO.")
+                    .note("Front edge ON the rear wall (the end wall: rear for RED, audience for BLUE), facing it, right edge on the center "
+                            + "line (C6/D6 seam), never over it. The left edge is then " + PartnerTipRoutes.oneDecimal(m2StartRoom())
+                            + " in right of the rear-wall FLOWER's bracket. The other half is the other alliance's in AUTO.")
                 .driveLinear(shot.x, shot.y, shot.headingDegrees()).label("to the shot")
-                    .note("One short move off the wall, turning a little while it drives so the back points at the rear cell. The whole robot "
-                            + "stays on our half.")
+                    .note("One short move off the wall and off the center line, turning a little while it drives so the back points at the "
+                            + "rear cell. From here on the whole robot stays " + PartnerTipRoutes.oneDecimal(AutoPlanning.Checker.SIDE_LINE_MARGIN_IN)
+                            + " in or more on our half.")
                 .waitForTip(giveUpSec).note(m2WaitNote(giveUpSec))
                 .shootUp(shot.x, shot.y, shot.headingDegrees(), volley)
                     .note(volley + " POLLEN into the empty cell that came up, at once. The ball leaves "
                             + PartnerTipRoutes.standoffText(shot.x, shot.y, shot.headingDegrees()) + " in from the aim point. With Team M's 4 they "
                             + "make " + (volley + 4) + " (8 tip it)." + (Double.isNaN(endBy) ? "" : " It stops at " + PartnerTipRoutes.seconds(endBy)
-                            + " at the latest, even with POLLEN left (a slow flywheel), so the robot is out of Team M's spot by "
-                            + PartnerTipRoutes.seconds(M2_SPOT_CLEAR_BY_SEC) + "."));
+                            + " at the latest, even with POLLEN left (a slow flywheel), so the robot is " + PartnerTipRoutes.oneDecimal(TEAM_M_CLEARANCE_IN)
+                            + " in clear of Team M's spot by " + PartnerTipRoutes.seconds(M2_SPOT_CLEAR_BY_SEC) + "."));
         if (!Double.isNaN(endBy)) {
             b.endBy(endBy);
         }
         return b.driveLinear(hold.x, hold.y, hold.headingDegrees()).label("above the HIVE")
                     .note("Straight down toward the HIVE, square to the rear wall again, to a hold between the HIVE and Team M's spot "
-                            + "(4 in above the HIVE keep-out, 5 in below the spot).")
+                            + "(1 in above the HIVE keep-out, 6 in below Team M's robot in its spot).")
                 .waitUntil(M2_HOLD_UNTIL_SEC)
                     .note("Holds until " + PartnerTipRoutes.seconds(M2_HOLD_UNTIL_SEC) + " on the route clock (a clock time: an early robot "
                             + "still waits): Team M stands in its spot in front of the rear FLOWER by " + PartnerTipRoutes.seconds(TEAM_M_AT_REAR_FLOWER_SEC)
                             + ", plus " + PartnerTipRoutes.seconds(M2_SAFETY_MARGIN_SEC) + " to spare. Until then Team M drives up our side "
                             + "corridor and into its spot.")
                 .driveConstant(M2_CORRIDOR_X, hold.y, hold.headingDegrees()).label("across")
-                    .note("Sideways toward the side wall, still facing the rear wall, above the HIVE and right below Team M's spot (Team M "
-                            + "must be fully in it by then).")
+                    .note("Sideways toward the side wall, still facing the rear wall, above the HIVE and 6 in below Team M's robot in its "
+                            + "spot (Team M must be fully in it by then).")
                 .driveLinear(lineUp.x, lineUp.y, lineUp.headingDegrees()).label("down the side")
                     .note("Down the side corridor (between the HIVE and the side wall) to the spot above the red-wall FLOWER, turning a quarter "
                             + "turn while it drives, so it ends facing the red wall.")
@@ -369,8 +483,9 @@ public final class PartnerTeamRoutes {
 
     private static String m2WaitNote(double giveUp) {
         return "Waits for the CAMERA to see the rear cell up and steady (0.5 s), never for a time; the flywheel spins up meanwhile. "
-                + PartnerTipRoutes.seconds(giveUp) + " on the route clock is the give-up time: the latest tip confirm that still has the robot out "
-                + "of Team M's spot by " + PartnerTipRoutes.seconds(M2_SPOT_CLEAR_BY_SEC) + " (rounded down to a tenth). A later tip gets no volley "
+                + PartnerTipRoutes.seconds(giveUp) + " on the route clock is the give-up time: the latest tip confirm that still has the robot "
+                + PartnerTipRoutes.oneDecimal(TEAM_M_CLEARANCE_IN) + " in clear of Team M's spot by " + PartnerTipRoutes.seconds(M2_SPOT_CLEAR_BY_SEC)
+                + " (rounded down to a tenth). A later tip gets no volley "
                 + "from us: the robot skips it and goes on to the hold, the FLOWER and PARK.";
     }
 
@@ -428,7 +543,7 @@ public final class PartnerTeamRoutes {
                         + "between the HIVE's legs is only %.1f in wide where the legs lean in (leg to center line), and our %.1f in robot needs %.1f "
                         + "in from the leg and %.1f in from the line. This way has no drive under the HIVE at all. "
                         + "TELL COASTSIDE: tip by %.1f s and be PARKED by %.1f s (2:19), as in your video. That time is firm: our robot drives up past "
-                        + "your parking spot right after it. Park at the zone's HIVE end, against the side wall, with your robot's HIVE-side edge on the "
+                        + "your parking spot right after it. Park at the zone's HIVE end, against our alliance wall, with your robot's HIVE-side edge on the "
                         + "zone's HIVE-end line, reaching no more than %.1f in into the zone: our robot parks just above you. The latest tip that still "
                         + "gets our volley is %.1f s (tell them %.1f s), but only if Coastside is still parked by %.1f s: it only says how long our camera "
                         + "may take. "
@@ -553,8 +668,8 @@ public final class PartnerTeamRoutes {
     }
 
     /**
-     * The numbers a printed partner page quotes (s of AUTO, in), measured on the route as built. NaN where a number does not apply to
-     * that route (M^2 has no partner park, WATER BEARS no under-HIVE window).
+     * The numbers a printed partner page quotes (s of AUTO, in), measured on the route as built, rounded as the route's own text rounds
+     * them. NaN where a number does not apply to that route (M^2 has no partner park, WATER BEARS no Team M times).
      */
     public static final class Facts {
         /** The partner's tip the route assumes (s). */
@@ -570,10 +685,30 @@ public final class PartnerTeamRoutes {
         /** How deep (in) our robot parks in the LOADING ZONE, and the zone length (in) left free beside it. */
         public final double parkDepthIn;
         public final double zoneFreeIn;
-        /** M^2: our robot is out from under the HIVE and its spill zone by then (s). */
-        public final double outFromUnderHiveSec;
-        /** M^2: after a missed tip (no tip by the latest time) the partner must not tip until then (s). */
+        /** M^2: our robot is out of the rear cell's spill zone (where its POLLEN land when it tips) by then (s, rounded up). */
+        public final double outOfRearSpillSec;
+        /**
+         * M^2: after a missed tip (no tip by the latest time) the partner must not tip until then (s); NaN if a late tip is no danger
+         * (the robot never goes where that cell's POLLEN land after it gave up).
+         */
         public final double noLateTipUntilSec;
+        /** M^2: Team M must be fully in its spot in front of the rear FLOWER by then (s). */
+        public final double partnerInSpotBySec;
+        /**
+         * M^2: our robot starts and shoots from the right edge of Team M's spot; it is out of the spot by then (s, on plan, rounded up),
+         * and Team M must not come into its spot before {@link #spotClearBySec} (s).
+         */
+        public final double spotClearSec;
+        public final double spotClearBySec;
+        /** M^2: our robot holds above the HIVE until then (s), then crosses right below Team M's spot. */
+        public final double holdUntilSec;
+        /**
+         * M^2: our robot is beside Team M's way into its spot from then (s, on plan), from then after a give-up (s), until then (s):
+         * as the route's TELL TEAM M text says.
+         */
+        public final double approachFromSec;
+        public final double approachFromAfterGiveUpSec;
+        public final double approachUntilSec;
         /** WATER BEARS: the partner must be parked by then (s), reaching at most this far (in) into the zone. */
         public final double partnerParkedBySec;
         public final double partnerZoneDepthIn;
@@ -595,13 +730,21 @@ public final class PartnerTeamRoutes {
             Pose2 park = m2 ? M2_PARK : WATER_BEARS_PARK;
             parkDepthIn = parkOverlap(park);
             zoneFreeIn = zoneFreeAbove(park);
-            outFromUnderHiveSec = m2 ? m2OutBy(a) : Double.NaN;
+            outOfRearSpillSec = m2 ? ceilTenth(m2OutBy(a)) : Double.NaN;
             noLateTipUntilSec = m2 ? ceilTenth(unsafeTipWindow(a.giveUpPlan(), a.field().initialUpSide())[1]) : Double.NaN;
             partnerParkedBySec = m2 ? Double.NaN : COASTSIDE_PARKED_SEC;
             partnerZoneDepthIn = m2 ? Double.NaN : coastsideZoneDepth();
             parkGapIn = m2 ? Double.NaN : parkGapToCoastside();
             inPartnerCrossingSec = m2 ? Double.NaN : firstTimeIn(a, COASTSIDE_CROSSING);
             inTeamMCorridorSec = m2 ? firstTimeIn(a, TEAM_M_CORRIDOR) : Double.NaN;
+            partnerInSpotBySec = m2 ? TEAM_M_AT_REAR_FLOWER_SEC : Double.NaN;
+            spotClearSec = m2 ? ceilTenth(m2SpotClearSec(a)) : Double.NaN;
+            spotClearBySec = m2 ? M2_SPOT_CLEAR_BY_SEC : Double.NaN;
+            holdUntilSec = m2 ? M2_HOLD_UNTIL_SEC : Double.NaN;
+            double[] approach = m2 ? m2ApproachQuoted(a) : new double[] {Double.NaN, Double.NaN, Double.NaN};
+            approachFromSec = approach[0];
+            approachFromAfterGiveUpSec = approach[1];
+            approachUntilSec = approach[2];
         }
     }
 
@@ -644,10 +787,6 @@ public final class PartnerTeamRoutes {
         return Footprint.of(M2_START).bounds().minX - bracket.maxX;
     }
 
-    /** Gap (in) at the M^2 start between the robot's right edge and the C6/D6 seam (the center line). */
-    static double m2StartLineGap() {
-        return SEAM_3 - Footprint.of(M2_START).bounds().maxX;
-    }
 
     /** A RED-frame rectangle in the route's own alliance frame (BLUE: the half turn). */
     public static Rect inFrame(RouteAnalysis a, Rect red) {

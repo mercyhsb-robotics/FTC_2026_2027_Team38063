@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.TimingModel;
 /**
  * Writes the drive team booklet ({@link #HTML_FILE}) and the controller drawings to docs/booklet (or the folder given), reading
  * README.md, docs/AUTOS.md and docs/CONTROLS.md from the repository root (the working folder). Run {@code tools/render-booklet.sh},
- * which also prints the HTML to PDF. Arguments: {@code [--commit TEXT] [--date TEXT] [output folder]}.
+ * which also prints the HTML to PDF. Argument: {@code [output folder]}.
  */
 public final class BookletMain {
     /** Default output folder, relative to the repository root. */
@@ -24,17 +24,9 @@ public final class BookletMain {
     }
 
     public static void main(String[] args) throws IOException {
-        String commit = "unknown";
-        String date = "unknown";
         String out = DEFAULT_DIR;
-        for (int i = 0; i < args.length; i++) {
-            if (args[i].equals("--commit") && i + 1 < args.length) {
-                commit = args[++i];
-            } else if (args[i].equals("--date") && i + 1 < args.length) {
-                date = args[++i];
-            } else {
-                out = args[i];
-            }
+        for (String a : args) {
+            out = a;
         }
         DriveTeamBooklet.Sources src = new DriveTeamBooklet.Sources(read("README.md"), read("docs/AUTOS.md"), read("docs/CONTROLS.md"));
         List<DriveTeamBooklet.Page> pages = DriveTeamBooklet.pages(src, new TimingModel());
@@ -42,11 +34,11 @@ public final class BookletMain {
         if (!dir.isDirectory() && !dir.mkdirs()) {
             throw new IOException("cannot make " + dir);
         }
-        write(new File(dir, HTML_FILE), DriveTeamBooklet.html(pages, commit, date));
+        write(new File(dir, HTML_FILE), DriveTeamBooklet.html(pages));
         for (String[] f : controllerFiles()) {
             OpMode m = OpMode.valueOf(f[1]);
             int pad = Integer.parseInt(f[2]);
-            write(new File(dir, f[0]), ControllerSvg.draw(m, pad, m.driverStationName + " (" + m.role + ") - gamepad " + pad));
+            write(new File(dir, f[0]), ControllerSvg.draw(m, pad, m.driverStationName + " (" + upperFirst(m.role) + "): Gamepad " + pad));
         }
         System.out.println("Wrote " + new File(dir, HTML_FILE).getPath() + " (" + pages.size() + " pages) and " + controllerFiles().length
                 + " controller drawings.");
@@ -61,6 +53,10 @@ public final class BookletMain {
                 {"controller-manual-teleop-gamepad1.svg", OpMode.MANUAL_TELEOP.name(), "1"},
                 {"controller-manual-teleop-gamepad2.svg", OpMode.MANUAL_TELEOP.name(), "2"},
         };
+    }
+
+    private static String upperFirst(String s) {
+        return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
     private static String read(String path) throws IOException {

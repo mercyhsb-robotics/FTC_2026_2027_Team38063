@@ -272,27 +272,28 @@ public final class RouteGallery {
 
     private static final String PRINT_CSS =
             "* { box-sizing: border-box; }\n"
-            + "body { margin: 0; background: #ffffff; color: #1d1d1b; font: 15px/1.45 Helvetica, Arial, sans-serif; }\n"
+            + "body { margin: 0; background: #FFFFFF; color: #000000; font: 15px/1.45 Roboto, Helvetica, Arial, sans-serif; }\n"
             + "header, main, footer { max-width: 1400px; margin: 0 auto; padding: 0 16px; }\n"
             + "header { padding-top: 20px; }\n"
-            + "h1 { margin: 0 0 6px; font-size: 1.6rem; }\n"
-            + "h2 { margin: 0 0 4px; font-size: 1.2rem; }\n"
+            + "h1 { margin: 0 0 6px; font-size: 1.6rem; color: #00205F; }\n"
+            + "h2 { margin: 0 0 4px; font-size: 1.2rem; color: #00205F; }\n"
             + "p { margin: 4px 0; }\n"
-            + ".muted { color: #5d5d57; }\n"
+            + ".muted { color: #000000; font-style: italic; }\n"
             + "a { color: #0b57d0; }\n"
             + "table.summary { border-collapse: collapse; width: 100%; margin: 14px 0 6px; font-size: 0.9rem; }\n"
-            + "table.summary th, table.summary td { text-align: left; padding: 3px 8px; border-bottom: 1px solid #d6d3c8; }\n"
-            + "table.summary thead th { color: #5d5d57; font-weight: 600; }\n"
-            + "section.route { border-top: 2px solid #1d1d1b; padding: 10px 0 14px; margin-top: 12px; }\n"
+            + "table.summary th, table.summary td { text-align: left; padding: 3px 8px; border-bottom: 1px solid #DEE9F7; }\n"
+            + "table.summary thead th { background: #00205F; color: #FFFFFF; font-weight: 700; }\n"
+            + "table.summary tbody tr:nth-child(even) td { background: #E6EFF9; }\n"
+            + "section.route { border-top: 3px solid #ACC9EA; padding: 10px 0 14px; margin-top: 12px; }\n"
             + ".meta { font-size: 0.95rem; }\n"
-            + ".partner { font-weight: 700; }\n"
+            + ".partner { font-weight: 700; background: #E6EFF9; border-radius: 6px; padding: 4px 10px; }\n"
             + ".pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }\n"
             + "figure { margin: 0; }\n"
             + "figcaption { font-weight: 700; font-size: 0.9rem; margin-top: 2px; }\n"
             + "figure.red figcaption { color: " + AutoPlanning.Diagram.RENDER_INK_RED + "; }\n"
             + "figure.blue figcaption { color: " + AutoPlanning.Diagram.RENDER_INK_BLUE + "; }\n"
-            + "img.diagram { display: block; width: 100%; height: auto; border: 1px solid #d6d3c8; }\n"
-            + "footer { padding: 16px; color: #5d5d57; font-size: 0.85rem; }\n"
+            + "img.diagram { display: block; width: 100%; height: auto; border: 1px solid #DEE9F7; border-radius: 6px; }\n"
+            + "footer { padding: 16px; color: #000000; font-size: 0.85rem; font-weight: 700; }\n"
             + "@page { size: letter landscape; margin: 0.4in; }\n"
             + "@media print { body { font-size: 11pt; } a { color: inherit; text-decoration: none; }"
             + " section.route { break-inside: avoid; page-break-inside: avoid; } table.summary { break-after: page; } }\n";
@@ -303,12 +304,12 @@ public final class RouteGallery {
         h.append("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\" />\n");
         h.append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n");
         h.append("<title>BIOBUZZ autonomous routes</title>\n<style>\n").append(PRINT_CSS).append("</style>\n</head>\n<body>\n");
-        h.append("<header>\n<h1>BIOBUZZ autonomous routes - Team 38063</h1>\n");
+        h.append("<header>\n<h1>Mercy Bears 38063: BIOBUZZ Autonomous Routes</h1>\n");
         h.append("<p>Every AUTO route on the Driver Station menu, drawn for the RED and the BLUE alliance. The field is seen from above with the ")
                 .append("AUDIENCE at the bottom. The numbers on the field match the numbered steps beside it. Click a picture to open it full size.</p>\n");
         h.append("<p class=\"muted\">Made from the route code by <code>tools/render-autos.sh</code>: do not edit by hand.</p>\n</header>\n<main>\n");
         h.append("<table class=\"summary\">\n<thead><tr>");
-        for (String col : new String[] {"Route", "Start tile (RED / BLUE)", "Ends", "Time", "AUTO points", "Partner"}) {
+        for (String col : new String[] {"Route", "Start Tile (RED / BLUE)", "Ends", "Time", "AUTO Points", "Partner"}) {
             h.append("<th>").append(esc(col)).append("</th>");
         }
         h.append("</tr></thead>\n<tbody>\n");
@@ -364,7 +365,7 @@ public final class RouteGallery {
         h.append("<style>\n").append(CSS).append("</style>\n</head>\n<body>\n");
 
         h.append("<header>\n<h1>BIOBUZZ autonomous routes</h1>\n");
-        h.append("<p class=\"muted\">Team 38063. Every route of <code>RouteCatalog</code>, drawn for both alliances and checked by the validator. ");
+        h.append("<p class=\"muted\">Mercy Bears 38063. Every route of <code>RouteCatalog</code>, drawn for both alliances and checked by the validator. ");
         h.append("This page and the diagrams are generated: do not edit them by hand, change the catalog and run ");
         h.append("<code>tools/render-autos.sh</code> (or <code>tools/render-autos.bat</code>).</p>\n");
         h.append("<p class=\"muted\">How to read a diagram: top view of the ").append(n(FieldGeometry.SIZE_IN)).append(" x ")
@@ -428,7 +429,7 @@ public final class RouteGallery {
         return h.toString();
     }
 
-    /** "Route 3: TIP 1: shoot 4, park": the menu number and the short menu name, as on the Driver Station. */
+    /** "Route 3: TIP 1: SHOOT 4, PARK": the menu number and the short menu name, as on the Driver Station. */
     private static String menuHeading(Entry e) {
         return "Route " + e.number + ": " + RouteMenuNames.of(e.route);
     }

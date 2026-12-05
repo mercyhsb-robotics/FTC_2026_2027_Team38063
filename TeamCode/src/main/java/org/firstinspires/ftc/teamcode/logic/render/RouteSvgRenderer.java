@@ -28,6 +28,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.DrivePath;
 import org.firstinspires.ftc.teamcode.logic.routes.FlowerPress;
 import org.firstinspires.ftc.teamcode.logic.routes.IntakeSource;
+import org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
@@ -155,13 +156,16 @@ public final class RouteSvgRenderer {
         return new Drawing(own, RouteAnalysis.of(own, new FieldModel(), timing), issues, startBands, menuNumber, Mode.DEBUG).draw();
     }
 
-    /** The heading of a route: "Route 3: TIP 1: shoot 4, park | full title", or the full title alone when it has no menu number (0). */
+    /** The heading of a route: "Route 3: TIP 1: SHOOT 4, PARK | full title", or the full title alone when it has no menu number (0). */
     public static String heading(AutoRoute route, int menuNumber) {
         return menuNumber <= 0 ? route.title() : "Route " + menuNumber + ": " + RouteMenuNames.of(route) + " | " + route.title();
     }
 
     // small style details, kept here instead of in config/
-    private static final String FONT = "Helvetica, Arial, sans-serif";
+    private static final String FONT = "Roboto, Helvetica, Arial, sans-serif";
+    /** Chrome (title, step times) in the Mercy palette: Dark Blue headings, Black body text. */
+    private static final String CHROME_HEADING = "#00205F";
+    private static final String CHROME_TEXT = "#000000";
     private static final String BORDER_COLOR = "#333333";
     private static final String MUTED_TEXT = "#555555";
     private static final String FRAME_FILL = "#9a9a9a";
@@ -209,6 +213,11 @@ public final class RouteSvgRenderer {
     private static final double PRINT_STEP_PX = 15.5;
     private static final double PRINT_STEP_LINE_PX = 20.0;
     private static final double PRINT_BADGE_R_PX = 14.0;
+    /** Print: the back (shooter) edge is this much thicker than the front edge, and dashed: they differ in black and white too. */
+    private static final double BACK_EDGE_PRINT_WIDTH = 1.4;
+    private static final String BACK_EDGE_PRINT_DASH = "7 4";
+    /** Print: the light gray hatch on the other alliance's HIVE cells, so a black and white print still shows which cells are ours. */
+    private static final String OTHER_HIVE_HATCH = "#9a9a9a";
     private static final double PRINT_BADGE_FONT_PX = 18.0;
     /** Space kept free (px) around a step number circle (5 px is about 2 pt). */
     private static final double PRINT_BADGE_GAP_PX = 9.0;
@@ -470,7 +479,7 @@ public final class RouteSvgRenderer {
                         break;
                     }
                     case SHOOT:
-                        addRobot(info.shootPose);
+                        addRobot(shotStand(info));
                         break;
                     case PARK:
                         addRobot(((Step.Park) info.step).pose());
@@ -796,14 +805,14 @@ public final class RouteSvgRenderer {
 
         private void printTitle() {
             fixedText("title", "title", steps.title(), PRINT_MARGIN_PX, PRINT_TOP_PX + 30.0, PRINT_TITLE_PX, true, "start",
-                    AutoPlanning.Diagram.RENDER_TEXT_COLOR, 0.0, false);
+                    CHROME_HEADING, 0.0, false);
             String who = alliance + " alliance";
             String rest = "   |   " + steps.summary(alliance).replace("  |  ", "   |   ");
             double y = PRINT_TOP_PX + 56.0;
             double wd = TextMetrics.width(who, PRINT_INFO_PX, true) + TextMetrics.width(rest, PRINT_INFO_PX, false);
             textBoxes.add(new double[] {PRINT_MARGIN_PX, y - TextMetrics.ascent(PRINT_INFO_PX), PRINT_MARGIN_PX + wd, y + TextMetrics.descent(PRINT_INFO_PX)});
             w.openInline("text", "id", "info", "class", "info", "x", n(PRINT_MARGIN_PX), "y", n(y), "font-family", FONT, "font-size", n(PRINT_INFO_PX),
-                    "fill", AutoPlanning.Diagram.RENDER_TEXT_COLOR);
+                    "fill", CHROME_TEXT);
             w.inlineElement("tspan", who, "font-weight", "bold", "fill", ink);
             w.text(rest);
             w.closeInline("text");
@@ -989,7 +998,11 @@ public final class RouteSvgRenderer {
                     legEnds.add(new double[] {sx(end.x), sy(end.y), k});
                 }
                 if (info.step.kind() == StepKind.SHOOT) {
-                    Point2 launch = RouteShotGeometry.launchPoint(info.shootPose);
+                    Pose2 stand = shotStand(info);
+                    if (stand != info.shootPose) {
+                        segment(info.shootPose.x, info.shootPose.y, stand.x, stand.y, k);
+                    }
+                    Point2 launch = RouteShotGeometry.launchPoint(stand);
                     Point2 aim = shotTip(launch, RouteShotGeometry.aimPoint(f.cell(info.targetSide)), info.targetSide);
                     segment(launch.x, launch.y, aim.x, aim.y, k);
                     shotLines.add(new double[] {sx(launch.x), sy(launch.y), sx(aim.x), sy(aim.y), k});
@@ -1321,8 +1334,11 @@ public final class RouteSvgRenderer {
                 }
             }
             for (double[] b : printBadges) {
-                if (Math.hypot(b[0] - c[0], b[1] - c[1]) < 2.0 * r + gap) {
+                double apart = Math.hypot(b[0] - c[0], b[1] - c[1]);
+                if (apart < 2.0 * r + gap) {
                     cost += 1000.0;
+                } else if (apart < 4.0 * r) {
+                    cost += 12.0;     // close beside another number: still readable, but slow to match
                 }
                 if (leader && needsLeader(b) && segmentsCross(c[0], c[1], c[2], c[3], b[0], b[1], b[2], b[3])) {
                     cost += 400.0;    // leader lines that cross
@@ -1465,9 +1481,9 @@ public final class RouteSvgRenderer {
             double hw = TextMetrics.width(heading, 18.0, true) + TextMetrics.width(note, 14.5, false);
             textBoxes.add(new double[] {x, y - TextMetrics.ascent(18.0), x + hw, y + TextMetrics.descent(18.0)});
             w.openInline("text", "id", "steps-heading", "x", n(x), "y", n(y), "font-family", FONT, "font-size", "18", "font-weight", "bold",
-                    "fill", AutoPlanning.Diagram.RENDER_TEXT_COLOR);
+                    "fill", CHROME_HEADING);
             w.text(heading);
-            w.inlineElement("tspan", note, "font-size", "14.5", "font-weight", "normal", "fill", MUTED_TEXT);
+            w.inlineElement("tspan", note, "font-size", "14.5", "font-weight", "normal", "font-style", "italic", "fill", CHROME_TEXT);
             w.closeInline("text");
             y += 34.0;
             for (RouteStepList.Line item : steps.lines()) {
@@ -1485,14 +1501,14 @@ public final class RouteSvgRenderer {
                     String all = join(row).replace('\u0000', ' ');
                     textBoxes.add(new double[] {textX, y - TextMetrics.ascent(size), textX + TextMetrics.width(all, size, false), y + TextMetrics.descent(size)});
                     w.openInline("text", "class", "step-text", "x", n(textX), "y", n(y), "font-family", FONT, "font-size", n(size), "fill",
-                            AutoPlanning.Diagram.RENDER_TEXT_COLOR);
+                            CHROME_TEXT);
                     String last = row.get(row.size() - 1);
                     if (last.indexOf('\u0000') >= 0 || last.equals(time)) {
                         List<String> front = row.subList(0, row.size() - 1);
                         if (!front.isEmpty()) {
                             w.text(join(front) + " ");
                         }
-                        w.inlineElement("tspan", last.replace('\u0000', ' '), "class", "step-time", "fill", MUTED_TEXT);
+                        w.inlineElement("tspan", last.replace('\u0000', ' '), "class", "step-time", "fill", CHROME_HEADING, "font-style", "italic");
                     } else {
                         w.text(all);
                     }
@@ -1534,6 +1550,7 @@ public final class RouteSvgRenderer {
                 }
                 StepKind k = info.step.kind();
                 shoot |= k == StepKind.SHOOT;
+                approach |= k == StepKind.SHOOT && shotStand(info) != info.shootPose;     // the step to the planner's shot spot
                 park |= k == StepKind.PARK;
                 if (k == StepKind.INTAKE) {
                     if (((Step.Intake) info.step).source() == IntakeSource.FLOWER) {
@@ -1551,36 +1568,36 @@ public final class RouteSvgRenderer {
                     Pose2 shown = info.press != null ? info.press.start : in.robotPose();
                     onTheWay |= shown != null && ghostShown(shown);
                 }
-                onTheWay |= info.step.kind() == StepKind.SHOOT && !atStart(info.shootPose) && ghostShown(info.shootPose);
+                onTheWay |= info.step.kind() == StepKind.SHOOT && !atStart(shotStand(info)) && ghostShown(shotStand(info));
             }
             List<String[]> items = new ArrayList<String[]>();
-            items.add(new String[] {"badge", "step"});
-            items.add(new String[] {"robot", "start"});
+            items.add(new String[] {"badge", "Step"});
+            items.add(new String[] {"robot", "Start"});
             if (onTheWay) {
-                items.add(new String[] {"ghost", "on the way"});
+                items.add(new String[] {"ghost", "On the way"});
             }
-            items.add(new String[] {"front", "front (intake)"});
-            items.add(new String[] {"back", "back (shooter)"});
+            items.add(new String[] {"front", "Front (intake)"});
+            items.add(new String[] {"back", "Back (shooter)"});
             if (drive) {
-                items.add(new String[] {"drive", "drive"});
+                items.add(new String[] {"drive", "Drive"});
             }
             if (approach) {
-                items.add(new String[] {"approach", "short move"});
+                items.add(new String[] {"approach", "Short move"});
             }
             if (shoot) {
-                items.add(new String[] {"shoot", "shot"});
+                items.add(new String[] {"shoot", "Shot"});
             }
             if (intake) {
-                items.add(new String[] {"intake", "pick up"});
+                items.add(new String[] {"intake", "Pick up"});
             }
             if (flower) {
-                items.add(new String[] {"flower", "release FLOWER"});
+                items.add(new String[] {"flower", "Release FLOWER"});
             }
             if (park) {
-                items.add(new String[] {"park", "parked"});
+                items.add(new String[] {"park", "Parked"});
             }
             if (end) {
-                items.add(new String[] {"end", "end"});
+                items.add(new String[] {"end", "End"});
             }
             items.add(new String[] {"up", "UP cell"});
             items.add(new String[] {"down", "DOWN cell (tilted)"});
@@ -1829,6 +1846,13 @@ public final class RouteSvgRenderer {
             Side up = f.model().initialUpSide(h);
             String color = inkFor(h);
             w.open("g", "class", "hive", "data-alliance", h.name());
+            boolean hatch = print && h != alliance;
+            if (hatch) {
+                w.open("pattern", "id", "other-hive-hatch", "patternUnits", "userSpaceOnUse", "width", "7", "height", "7", "patternTransform",
+                        "rotate(45)");
+                w.empty("line", "x1", "0", "y1", "0", "x2", "0", "y2", "7", "stroke", OTHER_HIVE_HATCH, "stroke-width", "1.3");
+                w.close("pattern");
+            }
             for (int pass = 0; pass < 2; pass++) {
                 boolean isUp = pass == 1;
                 Side side = isUp ? up : up.opposite();
@@ -1848,6 +1872,10 @@ public final class RouteSvgRenderer {
                     w.empty("rect", "x", n(sx(plan.minX)), "y", n(sy(plan.maxY)), "width", n(len(plan.maxX - plan.minX)), "height",
                             n(len(plan.maxY - plan.minY)), "fill", "#ffffff", "fill-opacity", "0.35", "stroke", color, "stroke-width", "1.5",
                             "stroke-dasharray", "5 3");
+                }
+                if (hatch) {
+                    w.empty("rect", "class", "other-hive-hatch", "x", n(sx(plan.minX)), "y", n(sy(plan.maxY)), "width", n(len(plan.maxX - plan.minX)),
+                            "height", n(len(plan.maxY - plan.minY)), "fill", "url(#other-hive-hatch)", "stroke", "none");
                 }
                 if (print) {
                     printCellLabel(h, side, isUp, plan, color);
@@ -2002,6 +2030,9 @@ public final class RouteSvgRenderer {
                 clip = "url(#field-clip)";
             }
             w.open("g", "id", "route", "data-ink", ink, "data-alliance", alliance.name(), "data-route", route.id(), "clip-path", clip);
+            if (print) {
+                partnerSpot();
+            }
             // pass 1: paths and implicit moves (under everything else)
             for (RouteAnalysis.StepInfo info : a.steps()) {
                 if (info.path != null) {
@@ -2046,6 +2077,26 @@ public final class RouteSvgRenderer {
             w.close("g");
         }
 
+        /**
+         * Print: where the partner team of a PARTNER TEAMS route is assumed to be (the same rectangles the route check uses): a gray
+         * dashed box, named in the partner note ({@link RouteStepList#partnerNote}); a name in the field would crowd the labels there.
+         * Nothing for the other routes.
+         */
+        private void partnerSpot() {
+            Rect red;
+            if (route.id().equals(PartnerTeamRoutes.M2)) {
+                red = PartnerTeamRoutes.TEAM_M_SPOT;
+            } else if (route.id().equals(PartnerTeamRoutes.WATER_BEARS)) {
+                red = PartnerTeamRoutes.COASTSIDE_PARKED;
+            } else {
+                return;
+            }
+            Rect r = PartnerTeamRoutes.inFrame(a, red);
+            double[] b = pxBox(r);
+            w.empty("rect", "class", "partner-spot", "x", n(b[0]), "y", n(b[1]), "width", n(b[2] - b[0]), "height", n(b[3] - b[1]), "fill", MUTED_TEXT,
+                    "fill-opacity", "0.12", "stroke", MUTED_TEXT, "stroke-width", "2.6", "stroke-dasharray", "1 5", "stroke-linecap", "round");
+        }
+
         /** Print: the FLOWERs and the GARDEN POLLEN again, as outlines over the robots, so a robot beside them never hides them. */
         private void piecesOnTop() {
             w.open("g", "class", "pieces-on-top");
@@ -2088,7 +2139,10 @@ public final class RouteSvgRenderer {
 
         private void driveLeg(RouteAnalysis.StepInfo info) {
             DrivePath path = info.path;
-            w.open("g", "class", "drive-leg", "data-step", Integer.toString(info.index + 1), "data-mode", ((Step.Drive) info.step).mode().name());
+            // a leg back along an earlier one is drawn a little to the side, so the two lines can be told apart (also in black and white)
+            double[] off = backAlongOffsetPx(info);
+            w.open("g", "class", "drive-leg", "data-step", Integer.toString(info.index + 1), "data-mode", ((Step.Drive) info.step).mode().name(),
+                    "transform", off == null ? null : "translate(" + n(off[0]) + " " + n(off[1]) + ")");
             w.element("title", stepTitle(info));
             w.empty("path", "class", "leg", "d", pathData(path), "fill", "none", "stroke", ink, "stroke-width", "3", "stroke-linecap", "round",
                     "stroke-linejoin", "round");
@@ -2100,6 +2154,72 @@ public final class RouteSvgRenderer {
                 arrowAt(path, length);
             }
             w.close("g");
+        }
+
+        /** Print: how far (in) a leg may be from an earlier leg it runs back along, and how far (px) it is then drawn to the side. */
+        private static final double BACK_ALONG_NEAR_IN = 2.0;
+        private static final double BACK_ALONG_OFFSET_PX = 7.0;
+
+        /**
+         * Print: a px offset {dx, dy} for a leg that runs back along most of an earlier leg (the opposite way, almost on top of it),
+         * away from that leg; null for every other leg.
+         */
+        private double[] backAlongOffsetPx(RouteAnalysis.StepInfo info) {
+            if (!print || info.path == null || info.path.length() < 6.0) {
+                return null;
+            }
+            DrivePath p = info.path;
+            Point2 a0 = p.pointAt(0.0);
+            Point2 a1 = p.pointAt(p.length());
+            double ux = sx(a1.x) - sx(a0.x);
+            double uy = sy(a1.y) - sy(a0.y);
+            double norm = Math.hypot(ux, uy);
+            if (norm < 1.0) {
+                return null;
+            }
+            for (RouteAnalysis.StepInfo other : a.steps()) {
+                if (other.index >= info.index) {
+                    break;
+                }
+                DrivePath q = other.path;
+                if (q == null || q.length() < 6.0) {
+                    continue;
+                }
+                Point2 b0 = q.pointAt(0.0);
+                Point2 b1 = q.pointAt(q.length());
+                double vx = sx(b1.x) - sx(b0.x);
+                double vy = sy(b1.y) - sy(b0.y);
+                if (ux * vx + uy * vy > -0.5 * norm * Math.hypot(vx, vy)) {
+                    continue;     // not the opposite way
+                }
+                int near = 0;
+                int count = 0;
+                double side = 0.0;
+                for (double t = 0.0; t <= p.length() + 1e-9; t += 1.0) {
+                    Point2 pt = p.pointAt(t);
+                    count++;
+                    double best = Double.MAX_VALUE;
+                    Point2 closest = null;
+                    for (double u = 0.0; u <= q.length() + 1e-9; u += 0.5) {
+                        Point2 qt = q.pointAt(u);
+                        double d = Math.hypot(qt.x - pt.x, qt.y - pt.y);
+                        if (d < best) {
+                            best = d;
+                            closest = qt;
+                        }
+                    }
+                    if (best < BACK_ALONG_NEAR_IN) {
+                        near++;
+                        // which side of this leg the earlier one is on (px, left of travel > 0)
+                        side += ux * (sy(closest.y) - sy(pt.y)) - uy * (sx(closest.x) - sx(pt.x));
+                    }
+                }
+                if (near >= 0.5 * count) {
+                    double sign = side > 0.0 ? -1.0 : 1.0;     // away from the earlier leg (either way if it is right on it)
+                    return new double[] {-uy / norm * BACK_ALONG_OFFSET_PX * sign, ux / norm * BACK_ALONG_OFFSET_PX * sign};
+                }
+            }
+            return null;
         }
 
         private String pathData(DrivePath path) {
@@ -2229,8 +2349,8 @@ public final class RouteSvgRenderer {
             w.empty("line", "class", "front-edge", "x1", n(sx(fp.corner(0).x)), "y1", n(sy(fp.corner(0).y)), "x2", n(sx(fp.corner(3).x)),
                     "y2", n(sy(fp.corner(3).y)), "stroke", AutoPlanning.Diagram.RENDER_FRONT_COLOR, "stroke-width", width);
             w.empty("line", "class", "back-edge", "x1", n(sx(fp.corner(1).x)), "y1", n(sy(fp.corner(1).y)), "x2", n(sx(fp.corner(2).x)),
-                    "y2", n(sy(fp.corner(2).y)), "stroke", AutoPlanning.Diagram.RENDER_BACK_COLOR, "stroke-width", width,
-                    "stroke-dasharray", print ? "5 3.5" : null);
+                    "y2", n(sy(fp.corner(2).y)), "stroke", AutoPlanning.Diagram.RENDER_BACK_COLOR, "stroke-width",
+                    print ? n(Double.parseDouble(width) * BACK_EDGE_PRINT_WIDTH) : width, "stroke-dasharray", print ? BACK_EDGE_PRINT_DASH : null);
         }
 
         /**
@@ -2508,15 +2628,20 @@ public final class RouteSvgRenderer {
 
         private void shoot(RouteAnalysis.StepInfo info) {
             CellSpec cell = f.cell(info.targetSide);
-            Point2 launch = RouteShotGeometry.launchPoint(info.shootPose);
+            Pose2 stand = shotStand(info);
+            Point2 launch = RouteShotGeometry.launchPoint(stand);
             Point2 aim = shotTip(launch, RouteShotGeometry.aimPoint(cell), info.targetSide);
             w.open("g", "class", "shoot-pose", "data-step", Integer.toString(info.index + 1), "data-nominal",
                     info.shootPoseIsNominal ? "true" : "false");
             w.element("title", stepTitle(info) + (info.shootPoseIsNominal && !print ? " - pose drawn is the nominal standoff pose; the solver picks the real one" : ""));
+            if (stand != info.shootPose) {
+                // the route's spot is too close to an end of the shot table: the step to the spot the planner picks (on our half)
+                shortMove(info.shootPose, stand);
+            }
             if (!print) {
-                footprint(info.shootPose, 0.10, info.shootPoseIsNominal, broken(info), null);
-            } else if (!atStart(info.shootPose) && ghostShown(info.shootPose)) {
-                ghost(info.shootPose, null);     // a shot from the start: the start robot already shows it
+                footprint(stand, 0.10, info.shootPoseIsNominal, broken(info), null);
+            } else if (!atStart(stand) && ghostShown(stand)) {
+                ghost(stand, null);     // a shot from the start: the start robot already shows it
             }
             double lx = sx(launch.x);
             double ly = sy(launch.y);
@@ -2537,6 +2662,33 @@ public final class RouteSvgRenderer {
                 }
             }
             w.close("g");
+        }
+
+        /**
+         * Where the robot really shoots from: the route's spot, or the spot the shooting planner picks when the route's spot is outside
+         * its range band ({@link RouteStepList#plannerShotPose}, the same pose object as {@code info.shootPose} when it does not move).
+         */
+        private Pose2 shotStand(RouteAnalysis.StepInfo info) {
+            if (!shotStands.containsKey(info.index)) {
+                Pose2 moved = RouteStepList.plannerShotPose(a, info);
+                shotStands.put(info.index, moved == null ? info.shootPose : moved);
+            }
+            return shotStands.get(info.index);
+        }
+
+        private final java.util.Map<Integer, Pose2> shotStands = new java.util.HashMap<Integer, Pose2>();
+
+        /** A short dotted move with an arrowhead (as a "short move" step), from one pose to another. */
+        private void shortMove(Pose2 from, Pose2 to) {
+            double dx = sx(to.x) - sx(from.x);
+            double dy = sy(to.y) - sy(from.y);
+            double norm = Math.hypot(dx, dy);
+            if (norm < 1.0) {
+                return;
+            }
+            w.empty("line", "class", "step-to-shot", "x1", n(sx(from.x)), "y1", n(sy(from.y)), "x2", n(sx(to.x)), "y2", n(sy(to.y)), "stroke", ink,
+                    "stroke-width", "2", "stroke-dasharray", "2 5", "stroke-linecap", "round", "opacity", "0.85");
+            arrowhead(sx(to.x), sy(to.y), dx / norm, dy / norm, 8.0);
         }
 
         /**
@@ -2613,7 +2765,7 @@ public final class RouteSvgRenderer {
                 return new double[] {sx(mid.x), sy(mid.y)};
             }
             if (info.step.kind() == StepKind.SHOOT) {
-                return new double[] {sx(info.shootPose.x), sy(info.shootPose.y)};
+                return new double[] {sx(shotStand(info).x), sy(shotStand(info).y)};
             }
             if (info.step.kind() == StepKind.INTAKE && info.press != null) {
                 return new double[] {sx(info.press.start.x), sy(info.press.start.y)};     // the robot at the wiggle start, not backed out
@@ -2865,7 +3017,7 @@ public final class RouteSvgRenderer {
         }
 
         private double legendItem(double x, double y, String icon, String text) {
-            String col = AutoPlanning.Diagram.RENDER_TEXT_COLOR;
+            String col = print ? CHROME_TEXT : AutoPlanning.Diagram.RENDER_TEXT_COLOR;
             w.open("g", "class", "legend-item", "data-icon", icon);
             switch (icon) {
                 case "drive":
@@ -2922,8 +3074,8 @@ public final class RouteSvgRenderer {
                     w.empty("line", "x1", n(x), "y1", n(y), "x2", n(x + 24), "y2", n(y), "stroke", AutoPlanning.Diagram.RENDER_FRONT_COLOR, "stroke-width", "4.5");
                     break;
                 case "back":
-                    w.empty("line", "x1", n(x), "y1", n(y), "x2", n(x + 24), "y2", n(y), "stroke", AutoPlanning.Diagram.RENDER_BACK_COLOR, "stroke-width", "4.5",
-                            "stroke-dasharray", print ? "5 3.5" : null);
+                    w.empty("line", "x1", n(x), "y1", n(y), "x2", n(x + 24), "y2", n(y), "stroke", AutoPlanning.Diagram.RENDER_BACK_COLOR, "stroke-width",
+                            print ? n(4.5 * BACK_EDGE_PRINT_WIDTH) : "4.5", "stroke-dasharray", print ? BACK_EDGE_PRINT_DASH : null);
                     break;
                 case "intake":
                     w.empty("circle", "cx", n(x + 12), "cy", n(y), "r", "6.5", "fill", "none", "stroke", ink, "stroke-width", "2", "stroke-dasharray", "5 3");

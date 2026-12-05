@@ -4,22 +4,29 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
 
+import org.firstinspires.ftc.teamcode.config.AutoPlanning;
+import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.field.TileGrid;
 import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
+import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.IntakeSource;
 import org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteMenuNames;
+import org.firstinspires.ftc.teamcode.logic.routes.RouteShotGeometry;
 import org.firstinspires.ftc.teamcode.logic.routes.StartPlacement;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
 import org.firstinspires.ftc.teamcode.logic.routes.StepKind;
 import org.firstinspires.ftc.teamcode.logic.routes.TimingModel;
+import org.firstinspires.ftc.teamcode.logic.shooting.ScoringPlanner;
+import org.firstinspires.ftc.teamcode.logic.shooting.ShotTable;
 
 /**
  * A route in plain words for printed pages: title, one summary line and a numbered step list with times.
@@ -76,18 +83,8 @@ public final class RouteStepList {
         this.startBlue = startText(route.forAlliance(Alliance.BLUE));
         List<Line> out = new ArrayList<Line>();
         for (RouteAnalysis.StepInfo info : analysis.steps()) {
-            String text;
-            if (info.step.kind() == StepKind.START) {
-                text = both ? bothStartText(route.forAlliance(Alliance.RED), route.forAlliance(Alliance.BLUE))
-                        : route.alliance() == Alliance.RED ? startRed : startBlue;
-            } else {
-                text = words(info);
-            }
-            boolean last = info.index == analysis.steps().size() - 1;
-            if (last && analysis.leave() && TileGrid.nameAt(info.to.x, info.to.y).equals(TileGrid.nameAt(route.startPose().x, route.startPose().y))) {
-                // LEAVE is scored where the robot ends: touching no wall. Ending in the start tile still counts.
-                text += " (it ends touching no wall, so LEAVE counts even in its start tile)";
-            }
+            // step 1 is short (tile and the main wall): every placing detail is on the place line ({@link #placeText})
+            String text = info.step.kind() == StepKind.START ? shortStart() : words(info);
             out.add(new Line(info.index + 1, info.step.kind(), text, info.startSec, info.endSec()));
         }
         this.lines = Collections.unmodifiableList(out);
@@ -120,12 +117,12 @@ public final class RouteStepList {
         return menuNumber;
     }
 
-    /** The short menu name, e.g. "TIP 1: shoot 4, park". */
+    /** The short menu name, e.g. "TIP 1: SHOOT 4, PARK". */
     public String menuName() {
         return RouteMenuNames.of(route);
     }
 
-    /** "Route 3 - TIP 1: shoot 4, park" (the menu name alone if the route has no number), as printed ({@link #printName}). */
+    /** "Route 3 - TIP 1: SHOOT 4, PARK" (the menu name alone if the route has no number), as printed ({@link #printName}). */
     public String title() {
         return menuNumber <= 0 ? printName(menuName()) : "Route " + menuNumber + " - " + printName(menuName());
     }
@@ -141,7 +138,7 @@ public final class RouteStepList {
         return TileGrid.nameAt(r.startPose().x, r.startPose().y);
     }
 
-    /** How the route ends: "PARK", "HIDE", "LEAVE" or "stays at start (no LEAVE)". */
+    /** How the route ends: "PARK", "HIDE", "LEAVE" or "Stays at start (no LEAVE)". */
     public String ending() {
         if (analysis.park()) {
             return "PARK";
@@ -149,7 +146,7 @@ public final class RouteStepList {
         if (RouteMenuNames.of(route).toLowerCase(Locale.ROOT).contains("hide")) {
             return "HIDE";
         }
-        return analysis.leave() ? "LEAVE" : "stays at start (no LEAVE)";
+        return analysis.leave() ? "LEAVE" : "Stays at start (no LEAVE)";
     }
 
     /** The planned time (s) of the whole route. */
@@ -205,11 +202,11 @@ public final class RouteStepList {
         return false;
     }
 
-    /** "start tile C1  |  ends: PARK  |  about 10 s of 30 s  |  28 AUTO points (...)" for one alliance (null = both tiles). */
+    /** "Start tile C1  |  Ends: PARK  |  about 10 s of 30 s  |  28 AUTO points (...)" for one alliance (null = both tiles). */
     public String summary(Alliance alliance) {
-        String tile = alliance == null ? "start tile RED " + startTile(Alliance.RED) + ", BLUE " + startTile(Alliance.BLUE)
-                : "start tile " + startTile(alliance);
-        return tile + "  |  ends: " + ending() + "  |  " + timeText() + "  |  " + pointsText();
+        String tile = alliance == null ? "Start tile RED " + startTile(Alliance.RED) + ", BLUE " + startTile(Alliance.BLUE)
+                : "Start tile " + startTile(alliance);
+        return tile + "  |  Ends: " + ending() + "  |  " + timeText() + "  |  " + pointsText();
     }
 
     /** The numbered steps; step 1 is the start. */
@@ -220,6 +217,48 @@ public final class RouteStepList {
     /** Where to put the robot for an alliance, e.g. "Start in tile C1, front on audience wall, centered on C1". */
     public String startLine(Alliance alliance) {
         return alliance == Alliance.RED ? startRed : startBlue;
+    }
+
+    /**
+     * Step 1 in a few words: "Start C1 (BLUE D6), front on wall" on the list for both pictures, "Start C1, front on wall" on one
+     * alliance's list. The M^2 start says where its right edge is (on the center line).
+     */
+    private String shortStart() {
+        AutoRoute red = route.forAlliance(Alliance.RED);
+        String tile = startTile(both ? Alliance.RED : route.alliance());
+        String head = "Start " + tile + (both ? " (BLUE " + startTile(Alliance.BLUE) + ")" : "");
+        if (route.id().equals(PartnerTeamRoutes.M2)) {
+            return head + ", " + m2EdgeWords(red);
+        }
+        String where = StartPlacement.shortText(red).toLowerCase(Locale.ROOT);
+        if (where.startsWith("in the ")) {
+            head = "Start in corner " + tile + (both ? " (BLUE " + startTile(Alliance.BLUE) + ")" : "");
+        }
+        String main = where.contains("front on") ? "front on wall" : where.contains("back on") ? "back on wall"
+                : where.contains("side on") ? "side on wall" : "";
+        return main.isEmpty() ? head : head + ", " + main;
+    }
+
+    /** The M^2 start: "right edge on center line", or "right edge 1.4 in. from center line" (RED frame: the edge nearer x = 72). */
+    private static String m2EdgeWords(AutoRoute red) {
+        double gap = org.firstinspires.ftc.teamcode.config.FieldGeometry.CENTER_IN
+                - org.firstinspires.ftc.teamcode.logic.geometry.Footprint.of(red.startPose()).bounds().maxX;
+        return Math.abs(gap) < 0.05 ? "right edge on center line" : "right edge " + sec1(gap) + " in. from center line";
+    }
+
+    /**
+     * Where to put the robot, for both pictures, in full: "RED tile C1, BLUE tile D6; front on the audience wall (BLUE: rear wall),
+     * centered in the tile". Printed once on the route page (the place line), not in the steps.
+     */
+    public String placeText() {
+        String text = bothStartText(route.forAlliance(Alliance.RED), route.forAlliance(Alliance.BLUE));
+        if (route.id().equals(PartnerTeamRoutes.M2) && !text.contains("center line")) {
+            String edge = m2EdgeWords(route.forAlliance(Alliance.RED)).replace("center line", "the center line") + ", never over it";
+            // say the right edge once: "robot's right edge on the line between D6 and C6 (BLUE: ...)" becomes the center line words
+            String once = text.replaceFirst("robot's right edge on the line between [^;]*?\\)", Matcher.quoteReplacement(edge));
+            text = once.equals(text) ? text + "; " + edge : once;
+        }
+        return text.startsWith("Start: ") ? text.substring("Start: ".length()) : text;
     }
 
     /** What the alliance partner must do for this route, or "" if the route does not need the partner. */
@@ -245,6 +284,44 @@ public final class RouteStepList {
             sb.append(g.park() ? " and still parks." : g.leave() ? (hide ? " and still drives to its hiding corner (LEAVE points)."
                     : " and still drives off its start (LEAVE points).") : ".");
         }
+        // the gray dotted box in the pictures (the partner's assumed place, the same one the route check uses)
+        if (route.id().equals(PartnerTeamRoutes.M2)) {
+            sb.append(" Gray dotted box: TEAM M's spot.");
+        } else if (route.id().equals(PartnerTeamRoutes.WATER_BEARS)) {
+            sb.append(" Gray dotted box: COASTSIDE CIRCUITS parked.");
+        }
+        return sb.toString();
+    }
+
+    /**
+     * {@link #partnerNote} in fewer words, for the one-line note box of a route page: "Partner tips our HIVE by 19.1 s (usually 12.5 s).
+     * No tip seen by 19.9 s: we skip the shot and still park." "" if the route does not need the partner.
+     */
+    public String partnerNoteShort() {
+        if (!analysis.partnerTipAssumed()) {
+            return "";
+        }
+        double latest = analysis.latestPartnerTipSec();
+        StringBuilder sb = new StringBuilder();
+        if (Double.isInfinite(latest)) {
+            sb.append("Partner tips our HIVE first (usually at ").append(sec(analysis.partnerTipSec())).append(" s); any time works.");
+        } else {
+            String by = sec1(PartnerTeamRoutes.quotedLatestTip(analysis));
+            String usual = sec1(analysis.partnerTipSec());
+            sb.append("Partner tips our HIVE by ").append(by).append(" s").append(by.equals(usual) ? "." : " (usually " + usual + " s).");
+        }
+        RouteAnalysis g = analysis.giveUpPlan();
+        double giveUp = giveUpSec();
+        if (g != null && analysis.dependsOnTipConfirmation() && !Double.isNaN(giveUp)) {
+            boolean hide = ending().equals("HIDE");
+            sb.append(" No tip seen by ").append(sec1(giveUp)).append(" s: we skip the shot")
+                    .append(g.park() ? " and still park." : g.leave() ? (hide ? " and still hide." : " and still leave.") : ".");
+        }
+        if (route.id().equals(PartnerTeamRoutes.M2)) {
+            sb.append(" Gray dotted box: TEAM M's spot.");
+        } else if (route.id().equals(PartnerTeamRoutes.WATER_BEARS)) {
+            sb.append(" Gray dotted box: COASTSIDE CIRCUITS parked.");
+        }
         return sb.toString();
     }
 
@@ -265,60 +342,74 @@ public final class RouteStepList {
         boolean last = info.index == analysis.steps().size() - 1;
         switch (step.kind()) {
             case DRIVE:
-                return driveWords(info, (Step.Drive) step) + (last ? lastDriveEnd(info) : "");
+                return driveWords(info, (Step.Drive) step) + zoneCrossing(info) + (last ? lastDriveEnd(info) : "");
             case INTAKE:
                 return intakeWords(info, (Step.Intake) step);
             case SHOOT:
                 return shootWords(info, (Step.Shoot) step);
             case WAIT_FOR_TIP:
-                return (analysis.partnerTipAssumed() ? "Wait until the camera sees the partner's tip" : "Wait until the camera sees the HIVE tip")
-                        + ", at most until " + sec1(((Step.WaitForTip) step).giveUpSec()) + " s";
+                return (analysis.partnerTipAssumed() ? "Wait for partner's tip" : "Wait for HIVE tip") + " (until "
+                        + sec1(((Step.WaitForTip) step).giveUpSec()) + " s)";
             case WAIT: {
                 Step.Wait wait = (Step.Wait) step;
                 if (!wait.isUntil()) {
                     return "Wait " + sec(wait.seconds()) + " s";
                 }
                 // a hold that is already over in the plan only matters when the robot gets here early (after skipping its shot)
-                return wait.untilSec() <= info.startSec + 0.05 ? "If it is early, wait here until " + sec(wait.untilSec()) + " s; usually no wait"
+                return wait.untilSec() <= info.startSec + 0.05 ? "If early, hold until " + sec(wait.untilSec()) + " s"
                         : "Hold until " + sec(wait.untilSec()) + " s";
             }
             case PARK:
-                return (analysis.park() ? "Park partly in the LOADING ZONE" : "Stop (not inside the LOADING ZONE)")
-                        + (info.pollenAfter > 0 ? ", holding " + info.pollenAfter + " POLLEN for TeleOp" : "");
+                return (analysis.park() ? "Park" : "Stop (outside LOADING ZONE)")
+                        + (info.pollenAfter > 0 ? ", holding " + info.pollenAfter + " POLLEN" : "");
             default:
                 return step.describe();
         }
     }
 
     /**
-     * Route labels that are RED-only words ("up the left corridor": BLUE drives down the right side) or code words, in words that fit
-     * both pictures. Labels not listed keep their own words.
+     * Route labels that are RED-only words ("up the left corridor": BLUE drives down the right side) or code words, as short words
+     * that fit both pictures. Labels not listed keep their own words.
      */
     private static final String[][] PLAIN_DRIVE = {
-            {"up the left corridor", "Drive along the corridor between the HIVE and our alliance wall"},
-            {"up the corridor", "Drive along the corridor between the HIVE and our alliance wall"},
-            {"corridor", "Drive along the corridor between the HIVE and our alliance wall"},
-            {"up the side", "Drive up the field, on our side of the HIVE"},
-            {"up the wall", "Drive along our alliance wall"},
-            {"up past the zone", "Drive past the LOADING ZONE"},
-            {"up, wide of the POLLEN", "Drive around the POLLEN on the floor (do not touch it)"},
-            {"below the FLOWER", "Drive past the FLOWER, between it and the HIVE"},
-            {"to the rear shot", "Drive to the second shot spot"},
-            {"back to the shot", "Drive back to the shot spot"},
-            {"to the shooting pose", "Drive to the shot spot"},
-            {"step to the shooting pose", "Step to the shot spot"},
-            {"step toward the cell", "Turn to face the cell and creep forward"},
-            {"past Coastside", "Drive past the COASTSIDE CIRCUITS robot"},
-            {"under the HIVE", "Drive under the HIVE and out the other side"},
-            {"slide left", "Slide left (the robot's own left)"},
+            {"up the left corridor", "Drive the side corridor"},
+            {"up the corridor", "Drive the side corridor"},
+            {"corridor", "Drive the side corridor"},
+            {"up the wall", "Drive along our wall"},
+            {"up past the zone", "Drive past LOADING ZONE"},
+            {"up, wide of the POLLEN", "Drive around the POLLEN"},
+            {"below the FLOWER", "Drive past FLOWER (HIVE side)"},
+            {"past the FLOWER", "Drive past FLOWER"},
+            {"to the rear shot", "Drive to 2nd shot spot"},
+            {"back to the shot", "Back to shot spot"},
+            {"to the shooting pose", "Drive to shot"},
+            {"to the shot", "Drive to shot"},
+            {"step to the shooting pose", "Step to shot"},
+            {"step toward the cell", "Turn back to cell, short step"},
+            {"to the zone", "Drive to LOADING ZONE"},
+            {"to zone", "Drive to LOADING ZONE"},
+            {"into the zone", "Drive into LOADING ZONE"},
+            {"slide into the zone", "Slide into zone"},
+            {"past Coastside", "Drive past COASTSIDE robot"},
+            {"under the HIVE", "Drive under the HIVE"},
+            {"slide left", "Slide left (robot's left)"},
+            {"off the wall", "Drive off wall"},
+            {"away from the wall", "Drive off wall"},
+            {"to the FLOWER", "Drive to FLOWER"},
+            {"in front of the FLOWER", "Drive to FLOWER"},
+            {"line up in front of the GARDEN", "Line up at GARDEN"},
+            {"up the side", "Drive up our side of HIVE"},
+            {"down the side", "Down the side"},
+            {"above the HIVE", "Drive above HIVE"},
+            {"out of the corner", "Out of the corner"},
     };
 
-    /** How the last step ends: "then stop", and what the robot still holds for TeleOp. */
+    /** How the last step ends: "stop", and what the robot still holds for TeleOp. */
     private static String lastDriveEnd(RouteAnalysis.StepInfo info) {
-        return info.pollenAfter > 0 ? " and wait there holding " + info.pollenAfter + " POLLEN for TeleOp" : ", then stop";
+        return info.pollenAfter > 0 ? ", hold " + info.pollenAfter + " POLLEN" : ", stop";
     }
 
-    /** Labels that already start with what the robot does ("slide left") are kept; the others get "Drive" in front. */
+    /** A short fragment for a drive: "Drive the side corridor", "Cross to B5 (BLUE: E2), past TEAM M". */
     private String driveWords(RouteAnalysis.StepInfo info, Step.Drive drive) {
         String label = drive.label().trim();
         String text = null;
@@ -331,7 +422,7 @@ public final class RouteStepList {
             // a leg to the shot spot that also turns the robot (a side shot): say so, the picture shows the turned robot
             double turn = Math.abs(Math.toDegrees(org.firstinspires.ftc.teamcode.logic.geometry.Angles.normalize(info.to.heading - info.from.heading)));
             if (label.equals("to the shooting pose") && turn > 5.0) {
-                text += ", turning sideways to aim";
+                text += ", turning to aim";
             }
             return text;
         }
@@ -340,38 +431,43 @@ public final class RouteStepList {
             double dx = Math.abs(info.to.x - info.from.x);
             double dy = Math.abs(info.to.y - info.from.y);
             boolean endWall = info.from.y < 24.0 || info.from.y > new FieldModel().size() - 24.0;
-            return endWall == (dx > dy) ? "Slide to tile " + tileText(info.to.x, info.to.y) + ", easing off the wall"
-                    : "Drive along the wall to tile " + tileText(info.to.x, info.to.y);
+            return endWall == (dx > dy) ? "Slide to " + tileText(info.to.x, info.to.y) + ", off wall"
+                    : "Along wall to " + tileText(info.to.x, info.to.y);
         }
         if (label.equals("top of the lane")) {
-            return "Move to the shot spot in tile " + tileText(info.to.x, info.to.y);
+            return "To shot spot in " + tileText(info.to.x, info.to.y);
         }
         if (label.equals("across")) {
-            return "Drive across the field to tile " + tileText(info.to.x, info.to.y);
+            // across on our half: say which way (never "across the field": the other half is not ours in AUTO)
+            double size = new FieldModel().size();
+            boolean red = route.alliance() == Alliance.RED;
+            double fromWall = red ? info.from.x : size - info.from.x;
+            double toWall = red ? info.to.x : size - info.to.x;
+            String to = tileText(info.to.x, info.to.y);
+            if (route.id().equals(PartnerTeamRoutes.M2)) {
+                return "Cross to " + to + ", past TEAM M";
+            }
+            return (toWall < fromWall ? "Toward our wall to " : "Toward center line to ") + to;
         }
         if (label.isEmpty()) {
-            text = "Drive to the next spot";
+            text = "Drive to next spot";
         } else if (startsWithVerb(label)) {
             text = upperFirst(label);
-        } else if (label.startsWith("top ")) {
-            text = "Drive to the " + label;
-        } else if (label.equals("to zone")) {
-            text = "Drive to the LOADING ZONE";
         } else {
             text = "Drive " + label;
         }
         if (drive.allowsUnderHive() && !label.toUpperCase(Locale.ROOT).contains("HIVE")) {
-            text += " (under the HIVE)";
+            text += " (under HIVE)";
         }
         // "the corner" alone does not say which one: name its tile
-        if (text.contains("the corner") && !text.contains("the corner at")) {
-            text = text.replaceFirst("the corner", "the corner at tile " + java.util.regex.Matcher.quoteReplacement(tileText(info.to.x, info.to.y)));
+        if (text.contains("the corner")) {
+            text = text.replaceFirst("the corner", "corner " + java.util.regex.Matcher.quoteReplacement(tileText(info.to.x, info.to.y)));
         }
         return text;
     }
 
     private static boolean startsWithVerb(String label) {
-        for (String verb : new String[] {"line up", "hide", "slide", "step", "turn", "back up", "drive", "move", "go "}) {
+        for (String verb : new String[] {"line up", "hide", "slide", "step", "turn", "back up", "drive", "move", "go ", "into "}) {
             if (label.startsWith(verb)) {
                 return true;
             }
@@ -411,35 +507,149 @@ public final class RouteStepList {
 
     private String intakeWords(RouteAnalysis.StepInfo info, Step.Intake in) {
         if (in.source() == IntakeSource.FLOWER) {
-            int cycles = info.press != null ? info.press.cycles : in.expectedCount();
             String wheel = (info.press != null ? info.press.wheel : in.wheel()).name().toLowerCase(Locale.ROOT);
-            String which = wheel.equals("auto") ? "a" : "the " + wheel;
-            String flower = info.press != null ? flowerName(analysis.field().flowerCenter(info.press.flower)) : "the FLOWER";
-            return "Release " + flower + ": wiggle " + which + " wheel " + cycles + (cycles == 1 ? " time" : " times") + " to knock its "
-                    + in.expectedCount() + " POLLEN onto the field";
+            String which = wheel.equals("auto") ? "a wheel" : wheel + " wheel";
+            String full = fullWhileReleasing(info);
+            // holding 4 there: a shorter wiggle note, so the step stays one line
+            String w = wheel.equals("auto") ? "a wheel" : wheel;
+            return full.equals(FULL) ? "Release FLOWER" + FULL + " (wiggle " + w + ")"
+                    : full.equals(FULL_IF_NO_SHOT) ? "Release FLOWER (wiggle " + w + FULL_IF_NO_SHOT + ")"
+                    : "Release FLOWER (wiggle " + which + ")";
         }
         if (in.source() == IntakeSource.GARDEN) {
-            return "Pick up " + in.expectedCount() + " POLLEN at the GARDEN: drive in slowly with intake on, back out";
+            return "Take " + in.expectedCount() + " POLLEN at GARDEN";
         }
-        return "Pick up " + in.expectedCount() + " POLLEN from the floor";
+        return "Pick up " + in.expectedCount() + " POLLEN from floor";
     }
 
     private String shootWords(RouteAnalysis.StepInfo info, Step.Shoot shoot) {
-        StringBuilder sb = new StringBuilder("Shoot ").append(shoot.count()).append(" POLLEN");
-        if (info.shootPose != null && info.shootPose.distanceTo(route.startPose()) < 0.5) {
-            sb.append(" from the start");
+        String shot = "Shoot " + shoot.count();
+        Pose2 moved = plannerShotPose(analysis, info);
+        if (moved != null) {
+            // the route's spot is too close to an end of the shot table: the planner picks another one (on our half in AUTO)
+            double dx = moved.x - info.shootPose.x;
+            double dy = moved.y - info.shootPose.y;
+            boolean red = route.alliance() == Alliance.RED;
+            String way = Math.abs(dx) >= Math.abs(dy) ? ((dx < 0) == red ? "toward our wall" : "toward center line")
+                    : "to " + tileText(moved.x, moved.y);
+            return "Step " + Math.round(Math.hypot(dx, dy)) + " in. " + way + ", " + lowerFirst(shot);
         }
-        boolean cameUp = info.targetWasUp && info.upSideBefore != analysis.field().initialUpSide();
-        // a cell the tip turned UP is drawn as DOWN (how it starts) with "UP after tip" in it
-        sb.append(cameUp ? " into the cell the tip turned UP" : info.targetWasUp ? " into the UP cell" : " at the DOWN cell (they do not count)");
-        if (info.tipped) {
-            sb.append(": this tips the HIVE (+").append(GameRules.TIP_POINTS).append(" points)");
+        if (stepsFirst(info)) {
+            return "Small step, then " + lowerFirst(shot);
         }
         if (route.id().equals(PartnerTeamRoutes.M2) && shoot.count() < GameRules.PRELOAD_POLLEN) {
             // M^2 shoots fewer on purpose: TEAM M's next 4 into the same cell must not tip it
-            sb.append(" (only ").append(shoot.count()).append(", so TEAM M's next 4 do not tip it)");
+            return shot + " only (TEAM M's 4 must not tip)";
         }
-        return sb.toString();
+        boolean cameUp = info.targetWasUp && info.upSideBefore != analysis.field().initialUpSide();
+        if (info.tipped) {
+            return shot + ", tips the HIVE (+" + GameRules.TIP_POINTS + " points)";
+        }
+        // a cell the tip turned UP is drawn as DOWN (how it starts) with "UP after tip" in it
+        return shot + (cameUp ? " into new UP cell" : info.targetWasUp ? " into UP cell" : " at DOWN cell (no points)");
+    }
+
+    /**
+     * Where the robot really shoots from when the route's own spot is outside the planner's range band: the spot the shooting
+     * planner picks from there, kept on our half (the same planner, settings and area as the AUTO run); null if it shoots from the
+     * route's spot. The time estimate does not include this move.
+     */
+    public static Pose2 plannerShotPose(RouteAnalysis a, RouteAnalysis.StepInfo info) {
+        if (info.step.kind() != StepKind.SHOOT || info.shootPose == null || info.shootPoseIsNominal || info.targetSide == null) {
+            return null;
+        }
+        ScoringPlanner.Config cfg = ScoringPlanner.Config.fromConstants(ShotTable.fromConstants());
+        cfg.area = a.field().ownHalf(AutoPlanning.Checker.SIDE_LINE_MARGIN_IN);
+        ScoringPlanner planner = new ScoringPlanner(a.field().model(), cfg);
+        org.firstinspires.ftc.teamcode.logic.field.CellSpec cell = a.field().cell(info.targetSide);
+        if (planner.inBand(planner.standAt(info.shootPose, cell, info.shootPose).rangeIn)) {
+            return null;
+        }
+        ScoringPlanner.Solution sol = planner.solve(info.shootPose, cell);
+        return sol.ok() && sol.pose.distanceTo(info.shootPose) >= 1.0 ? sol.pose : null;
+    }
+
+    /** True if a step drawn toward this y change (route frame) heads to the rear wall in RED words (BLUE: the audience wall). */
+    private boolean rearInRed(double dy) {
+        return (dy > 0) == (route.alliance() == Alliance.RED);
+    }
+
+    /**
+     * An end wall in RED words, with the BLUE wall on the one list for both pictures ("the rear wall (BLUE: audience wall)"); on the
+     * list of one alliance's picture, that picture's own wall.
+     */
+    private String endWall(boolean rearInRed) {
+        if (both) {
+            return rearInRed ? "the rear wall (BLUE: audience wall)" : "the audience wall (BLUE: rear wall)";
+        }
+        boolean rear = rearInRed == (route.alliance() == Alliance.RED);
+        return rear ? "the rear wall" : "the audience wall";
+    }
+
+    /**
+     * A HIDE route that crosses our LOADING ZONE on the way (partners are told it on their page): " (crosses the LOADING ZONE on the
+     * way, 0.4-0.9 s)" on the drive where it first enters the zone; "" otherwise.
+     */
+    private String zoneCrossing(RouteAnalysis.StepInfo info) {
+        if (!ending().equals("HIDE")) {
+            return "";
+        }
+        double[] t = PartnerTeamRoutes.timesInOwnLoadingZone(analysis);
+        if (Double.isNaN(t[0]) || t[0] < info.startSec - 1e-6 || t[0] > info.endSec() + 1e-6) {
+            return "";
+        }
+        return " (in zone " + sec(t[0]) + "\u2013" + sec(t[1]) + " s)";
+    }
+
+    /**
+     * A FLOWER release while the robot still holds 4 POLLEN (always, or only after a skipped shot): the knocked-out POLLEN must not be
+     * pushed or picked up (4 is the most a robot may control). "" if it never holds 4 there.
+     */
+    private String fullWhileReleasing(RouteAnalysis.StepInfo info) {
+        if (info.pollenAfter >= GameRules.POLLEN_CAPACITY) {
+            return FULL;
+        }
+        RouteAnalysis g = analysis.giveUpPlan();
+        if (g != null && g.steps().size() == analysis.steps().size() && g.steps().get(info.index).pollenAfter >= GameRules.POLLEN_CAPACITY) {
+            return FULL_IF_NO_SHOT;
+        }
+        return "";
+    }
+
+    /** In a FLOWER release: the robot holds 4 POLLEN there (always, or only after a skipped shot). See {@link #FULL_NOTE}. */
+    private static final String FULL = ", holding 4";
+    private static final String FULL_IF_NO_SHOT = "; 4 if no shot";
+
+    /** What the drive team watches at a FLOWER release with 4 POLLEN held (printed once on the route page, not in the step). */
+    public static final String FULL_NOTE = "Holding 4 at a FLOWER: it must not push or pick up the released POLLEN. Log it if it does.";
+
+    /** True if a step releases a FLOWER while holding 4 POLLEN (always, or after a skipped shot): print {@link #FULL_NOTE}. */
+    public static boolean holdsFourAtFlower(String text) {
+        return text.startsWith("Release FLOWER" + FULL) || text.startsWith("Release FLOWER") && text.endsWith(FULL_IF_NO_SHOT + ")");
+    }
+
+    /** Step words without the notes only our drive team needs (the FLOWER release with 4 POLLEN held), e.g. for a partner's page. */
+    public static String withoutDriveTeamNotes(String text) {
+        if (!holdsFourAtFlower(text)) {
+            return text;
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("wiggle (left|right|a wheel)").matcher(text);
+        String w = m.find() ? m.group(1) : "a wheel";
+        return "Release FLOWER (wiggle " + (w.equals("a wheel") ? w : w + " wheel") + ")";
+    }
+
+    /**
+     * True if the robot moves before this volley: the route's shot spot is outside the planner's range band (the shot table less
+     * RANGE_MARGIN_IN at each end), so the robot steps to a spot the planner picks (on our half in AUTO).
+     */
+    private boolean stepsFirst(RouteAnalysis.StepInfo info) {
+        if (info.shootPose == null || info.shootPoseIsNominal || info.targetSide == null) {
+            return false;
+        }
+        ShotTable table = ShotTable.fromConstants();
+        double margin = BioBuzzConstants.Shooter.RANGE_MARGIN_IN;
+        double range = RouteShotGeometry.standoff(info.shootPose, analysis.field().cell(info.targetSide));
+        return range < table.minRange() + margin - 1e-6 || range > table.maxRange() - margin + 1e-6;
     }
 
     /** "Start in tile C1: front on the audience wall, centered on C1". */
@@ -506,7 +716,8 @@ public final class RouteStepList {
 
     /** The start's own alliance wall as "our alliance wall": the same words for RED and BLUE. */
     private static String ownWall(String where, Alliance a) {
-        return where.replace("the " + a + " alliance wall", "our alliance wall");
+        return where.replace("the " + a + " alliance wall", "our alliance wall")
+                .replace("from " + a.name().toLowerCase(Locale.ROOT) + " wall", "from our alliance wall");
     }
 
     /** One clause for both: "front on the audience wall" + "front on the rear wall" -> "front on the audience wall (BLUE: rear wall)". */

@@ -578,7 +578,7 @@ public class RouteSvgPrintStyleTest {
                         byId(d, "title").getTextContent());
                 String info = byId(d, "info").getTextContent();
                 RouteStepList steps = RouteStepList.of(r, a);
-                for (String part : new String[] {a + " alliance", "start tile " + steps.startTile(a), "ends: " + steps.ending(), "s of 30 s",
+                for (String part : new String[] {a + " alliance", "Start tile " + steps.startTile(a), "Ends: " + steps.ending(), "s of 30 s",
                         steps.points() + " AUTO points"}) {
                     assertTrue(key(r, a) + ": " + info + " lacks " + part, info.contains(part));
                 }
@@ -597,7 +597,8 @@ public class RouteSvgPrintStyleTest {
         if (!withClass(route, "g", "drive-leg").isEmpty()) {
             out.add("drive");
         }
-        if (!withClass(route, "g", "approach").isEmpty()) {
+        // a short move: an approach leg, or the step to the spot the shot planner picks
+        if (!withClass(route, "g", "approach").isEmpty() || !withClass(route, "line", "step-to-shot").isEmpty()) {
             out.add("approach");
         }
         if (!withClass(route, "polygon", "ghost").isEmpty()) {
@@ -677,9 +678,12 @@ public class RouteSvgPrintStyleTest {
                 assertEquals(red.lines().get(i).fullText(), shared.lines().get(i).fullText().replaceAll(" \\(BLUE: [^)]*\\)", ""));
             }
             String start = shared.lines().get(0).text;
-            assertTrue(start, start.contains("RED") && start.contains("BLUE"));
-            assertFalse("one sentence: no capital after the semicolon: " + start, start.matches(".*; [A-Z][a-z].*"));
+            assertTrue(start, start.startsWith("Start ") && start.contains("(BLUE "));
             assertTrue(start, start.contains(red.startTile(Alliance.RED)) && start.contains(red.startTile(Alliance.BLUE)));
+            // the full placing words are on the place line, once per page
+            String place = shared.placeText();
+            assertTrue(place, place.contains("RED") && place.contains("BLUE"));
+            assertFalse("one sentence: no capital after the semicolon: " + place, place.matches(".*; [A-Z][a-z].*"));
         }
     }
 
@@ -689,6 +693,24 @@ public class RouteSvgPrintStyleTest {
     }
 
     private static final Pattern NUMBERS_IN_PARENS = Pattern.compile("\\(\\s*-?\\d+\\.\\d+\\s*,");
+
+    /**
+     * Situation: every step of every route, on the list for both pictures and for each alliance (the user: "the numbered steps should be
+     * shorter and can be incomplete sentences"). Expected: a short fragment (48 characters at most, one line in the booklet column).
+     */
+    @Test
+    public void theStepWordsAreShortFragments() {
+        for (AutoRoute r : RouteCatalog.all()) {
+            java.util.List<RouteStepList> lists = java.util.Arrays.asList(RouteStepList.forBoth(r, new TimingModel()),
+                    RouteStepList.of(r, Alliance.RED), RouteStepList.of(r, Alliance.BLUE));
+            for (RouteStepList list : lists) {
+                for (RouteStepList.Line line : list.lines()) {
+                    assertTrue(r.id() + ": \"" + line.text + "\" is longer than 48", line.text.length() <= 48);
+                    assertFalse(r.id() + ": a fragment has no end period: " + line.text, line.text.endsWith("."));
+                }
+            }
+        }
+    }
 
     /** Situation: every step of every route. Expected: plain words: no step kind in capitals, no coordinates, no degrees, no ids. */
     @Test

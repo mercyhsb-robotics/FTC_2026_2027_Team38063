@@ -103,30 +103,37 @@ public class PartnerTeamRoutesTest {
     }
 
     /**
-     * Situation: the M^2 start (the user's "inside of the FLOWER on the audience wall" = our END-wall FLOWER: rear wall for RED).
-     * Expected: front flat ON the rear wall facing it, halfway between the rear FLOWER's bracket and the line margin (0.5 in short of the
-     * C6/D6 seam, AUTO sides), so the room to spare is the same each way; a legal start, and the words say which wall it is for each alliance.
+     * Situation: the M^2 start (the user's "inside of the FLOWER on the audience wall" = our END-wall FLOWER: rear wall for RED; user,
+     * 2026-12-05: "start on the field midline"). Expected: front flat ON the rear wall facing it, right edge ON the C6/D6 seam (the center
+     * line), never over it, the left edge clear of the rear FLOWER's bracket; a legal start (G304.A), only a WARN for the line margin, and
+     * the first move ends 0.5 in or more off the line; the words say which wall it is for each alliance and to never go over the line.
      */
     @Test
-    public void m2StartsFrontOnTheEndWallInsideItsFlowerWithTheRightEdgeJustShortOfTheCenterSeam() {
+    public void m2StartsFrontOnTheEndWallInsideItsFlowerWithTheRightEdgeOnTheCenterSeam() {
         AutoRoute r = m2();
         Pose2 s = r.startPose();
         Rect b = Footprint.of(s).bounds();
         assertEquals(90.0, s.headingDegrees(), EPS);
         assertEquals("front on the rear wall", SIZE, b.maxY, EPS);
-        double toMargin = SEAM_3 - AutoPlanning.Checker.SIDE_LINE_MARGIN_IN - b.maxX;
-        assertTrue("right edge more than 0.5 in short of the C6/D6 seam", toMargin > 0.5);
-        assertEquals(PartnerTeamRoutes.m2StartLineGap(), SEAM_3 - b.maxX, EPS);
+        assertEquals("right edge on the C6/D6 seam", SEAM_3, b.maxX, EPS);
         assertEquals("C6", r.startTile());
         Rect bracket = new AllianceField(new org.firstinspires.ftc.teamcode.logic.field.FieldModel(), Alliance.RED).flowerBracket(1);
-        assertTrue("inside (right of) the rear FLOWER", b.minX > bracket.maxX);
+        assertTrue("inside (right of) the rear FLOWER", b.minX > bracket.maxX + 2.0);
         assertEquals(PartnerTeamRoutes.m2StartRoom(), b.minX - bracket.maxX, EPS);
-        assertEquals("the same room each way", toMargin, b.minX - bracket.maxX, EPS);
         for (Alliance a : Alliance.values()) {
-            assertTrue(a + ": " + StartRules.check(r.forAlliance(a).analyze().field(), r.forAlliance(a).startPose()),
-                    StartRules.isLegal(r.forAlliance(a).analyze().field(), r.forAlliance(a).startPose()));
+            AutoRoute ra = r.forAlliance(a);
+            RouteAnalysis an = ra.analyze();
+            assertTrue(a + ": " + StartRules.check(an.field(), ra.startPose()), StartRules.isLegal(an.field(), ra.startPose()));
+            List<Issue> side = issuesOf(ra, Issue.Rule.SIDE_G402);
+            assertEquals(a + ": " + side, 1, side.size());
+            assertFalse(a + ": only a WARN at the START", side.get(0).isError());
+            assertEquals(0, side.get(0).stepIndex);
+            double past = an.field().bodyPastCenterLine(Footprint.of(an.step(1).to));
+            assertTrue(a + ": the first move ends " + (-past) + " in off the line", past <= -AutoPlanning.Checker.SIDE_LINE_MARGIN_IN + EPS);
         }
         assertTrue(r.description(), r.description().contains("rear wall for RED, audience wall for BLUE"));
+        assertTrue(r.description(), r.description().contains("right edge on the center line (C6/D6 seam), never over it"));
+        assertTrue(r.step(0).note(), r.step(0).note().contains("right edge on the center line (C6/D6 seam), never over it"));
     }
 
     /** Situation: the WATER BEARS start. Expected: front flat ON the red wall facing it, right edge ON the A3/A4 seam, above the red-wall FLOWER plate. */
@@ -236,10 +243,14 @@ public class PartnerTeamRoutesTest {
             for (AutoRoute red : both()) {
                 AutoRoute r = red.forAlliance(al);
                 RouteAnalysis a = r.analyze();
+                // M^2 starts with its right edge ON the line (G304.A): the start and its first move only leave the line
+                double startPast = a.field().bodyPastCenterLine(Footprint.of(r.startPose()));
                 for (RouteAnalysis.StepInfo info : a.steps()) {
+                    boolean leaving = startPast > -AutoPlanning.Checker.SIDE_LINE_MARGIN_IN && info.index <= 1;
+                    double allowed = leaving ? Math.min(startPast, 0.0) : -AutoPlanning.Checker.SIDE_LINE_MARGIN_IN;
                     for (Pose2 p : a.posesDuring(info, 0.0, Double.POSITIVE_INFINITY)) {
                         double past = a.field().bodyPastCenterLine(Footprint.of(p));
-                        assertTrue(r.id() + " " + al + ": " + past + " at " + p, past <= -AutoPlanning.Checker.SIDE_LINE_MARGIN_IN + 1e-6);
+                        assertTrue(r.id() + " " + al + ": " + past + " at " + p, past <= allowed + 1e-6);
                     }
                 }
                 assertTrue(r.id() + " " + al + ": never under the HIVE", Double.isNaN(PartnerTeamRoutes.underHiveWindow(a)[0]));
@@ -300,9 +311,10 @@ public class PartnerTeamRoutesTest {
 
     /**
      * Situation: both routes, both alliances. Expected: no ERROR, inside the 28 s budget, LEAVE and PARK. WATER BEARS (outside the HIVE)
-     * has two G407 WARNs (herding): the first FLOWER release holds 4, and so does the second one if the tip is never seen. M^2 has three WARNs: the small slack (its give-up keeps
-     * the robot out of Team M's spot by 13.5 s, so Team M must tip on time), the hold inside the opponent HIVE's spill zone (G409), and
-     * the FLOWER release while holding 4 if the tip is never seen (G407).
+     * has two G407 WARNs (herding): the first FLOWER release holds 4, and so does the second one if the tip is never seen. M^2 has four WARNs: the start ON the center line
+     * (G304.A allows it; the first move leaves the line), the small slack (its give-up keeps the robot 3 in clear of Team M's spot by
+     * 13.5 s, so Team M must tip on time), the hold inside the opponent HIVE's spill zone (G409), and the FLOWER release while holding 4
+     * if the tip is never seen (G407).
      */
     @Test
     public void bothRoutesAreLegalAndFitTheBudget() {
@@ -321,7 +333,8 @@ public class PartnerTeamRoutesTest {
                     assertEquals(r.id() + " " + al + ": " + issues, 2, issues.size());
                     assertEquals(2, issuesOf(r, Issue.Rule.CAPACITY_G407).size());
                 } else {
-                    assertEquals(r.id() + " " + al + ": " + issues, 3, issues.size());
+                    assertEquals(r.id() + " " + al + ": " + issues, 4, issues.size());
+                    assertEquals(1, issuesOf(r, Issue.Rule.SIDE_G402).size());
                     assertEquals(1, issuesOf(r, Issue.Rule.TIP_ASSUMPTION).size());
                     assertEquals(1, issuesOf(r, Issue.Rule.SPILL_G409).size());
                     assertEquals(1, issuesOf(r, Issue.Rule.CAPACITY_G407).size());

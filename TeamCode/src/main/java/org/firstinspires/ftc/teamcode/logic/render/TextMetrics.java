@@ -1,28 +1,28 @@
 package org.firstinspires.ftc.teamcode.logic.render;
 
 /**
- * Estimated width of a line of Helvetica / Arial text, so labels can be kept apart and inside the picture.
- * Uses the standard Helvetica glyph widths (1/1000 of the font size) plus a small safety margin.
+ * Estimated width of a line of Roboto text (the booklet and diagram font), so labels can be kept apart and inside the picture.
+ * Uses the Roboto advance widths (1/1000 of the font size, from docs/booklet/fonts with fontTools) plus a small safety margin.
  */
 public final class TextMetrics {
-    /** Extra width added to every estimate (share), so a real font a little wider still fits. */
+    /** Extra width added to every estimate (share), so a fallback font a little wider still fits. */
     public static final double SAFETY = 0.04;
 
-    // widths of ASCII 32..126, regular and bold (Helvetica AFM)
+    // widths of ASCII 32..126, regular and bold (Roboto, docs/booklet/fonts)
     private static final int[] REGULAR = {
-        278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278,
-        556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
-        1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778,
-        667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
-        333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556,
-        556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584};
+        248, 258, 320, 616, 562, 732, 622, 175, 342, 348, 431, 567, 197, 276, 264, 413,
+        562, 562, 562, 562, 562, 562, 562, 562, 562, 562, 242, 211, 508, 549, 523, 473,
+        898, 652, 623, 651, 656, 568, 553, 681, 713, 272, 552, 627, 539, 873, 713, 688,
+        631, 688, 616, 594, 597, 648, 637, 887, 627, 601, 599, 265, 411, 265, 418, 451,
+        309, 544, 562, 523, 564, 530, 348, 562, 551, 243, 239, 507, 243, 877, 552, 570,
+        562, 568, 339, 516, 327, 551, 484, 751, 496, 473, 496, 338, 244, 338, 680};
     private static final int[] BOLD = {
-        278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278,
-        556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611,
-        975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778,
-        667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556,
-        333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611,
-        611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584};
+        249, 271, 318, 592, 574, 739, 657, 161, 350, 351, 454, 545, 246, 394, 290, 371,
+        574, 574, 574, 574, 574, 574, 574, 574, 574, 574, 282, 263, 510, 574, 516, 498,
+        896, 672, 638, 654, 650, 562, 549, 682, 706, 292, 559, 636, 541, 875, 706, 689,
+        645, 689, 641, 616, 620, 659, 653, 875, 635, 619, 607, 277, 421, 277, 438, 445,
+        330, 535, 562, 521, 563, 540, 358, 571, 560, 265, 260, 534, 265, 866, 561, 564,
+        562, 564, 366, 514, 338, 560, 506, 734, 509, 503, 509, 330, 252, 330, 648};
 
     private TextMetrics() {
     }

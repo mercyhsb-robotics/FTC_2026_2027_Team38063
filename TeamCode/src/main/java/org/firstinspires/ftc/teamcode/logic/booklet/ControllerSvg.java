@@ -17,8 +17,9 @@ import org.firstinspires.ftc.teamcode.logic.render.TextMetrics;
 
 /**
  * Draws an Xbox controller (front view, with the bumpers and triggers on top) and a callout box for every control a gamepad uses
- * in one TeleOp, from {@link ControllerBindings}. Black lines and text only, so it prints well in black and white.
- * Controls the gamepad does not use are drawn light grey. Each callout line names the control, how to use it and what it does.
+ * in one TeleOp, from {@link ControllerBindings}, in the Mercy palette (Roboto; Dark Blue and Light Blue controls, Card Blue callouts,
+ * Medium Blue leader lines). Controls the gamepad does not use are drawn with a thin Light Blue outline and plain labels.
+ * Each callout line names the control (bold), how to use it and what it does.
  */
 public final class ControllerSvg {
     /** Width (px) of the drawing; the height depends on the callouts. */
@@ -29,15 +30,26 @@ public final class ControllerSvg {
     private static final double BOX_PAD = 8.0;
     private static final double ITEM_GAP = 5.0;
     private static final double BOX_GAP = 12.0;
-    private static final String FONT = "Helvetica, Arial, sans-serif";
+    private static final String FONT = "Roboto, Helvetica, Arial, sans-serif";
+    /** Body text (callout words). */
     private static final String INK = "#000000";
-    private static final String UNUSED = "#b5b5b5";
-    /** Words on a control the gamepad does not use: grey, but dark enough to read in black and white. */
-    private static final String UNUSED_TEXT = "#666666";
+    /** Headings, control names and the outline of a used control. */
+    private static final String DARK_BLUE = "#00205F";
+    /** Fill of a used control; outline of an unused one. */
+    private static final String LIGHT_BLUE = "#ACC9EA";
+    /** Callout box fill. */
+    private static final String CARD_BLUE = "#E6EFF9";
+    /** Leader lines and dots (never text). */
+    private static final String MEDIUM_BLUE = "#2388DB";
+    /** The controller body outline (lines only). */
+    private static final String DARK_GRAY = "#474747";
+    private static final String UNUSED = LIGHT_BLUE;
+    /** Words on a control the gamepad does not use: plain (not bold) Dark Blue on White. */
+    private static final String UNUSED_TEXT = DARK_BLUE;
     /** The controller is drawn this much smaller than its plan (around its top middle), so the callout boxes stay clear of its outline. */
     private static final double SCALE = 0.83;
     private static final double MID_X = 600.0;
-    private static final String BODY_FILL = "#f4f4f4";
+    private static final String BODY_FILL = "#FFFFFF";
 
     /** Lowest point of the controller body below {@link #TOP} (px): the bottom of the grips. */
     private static final double BODY_BOTTOM = 386.0;
@@ -163,9 +175,9 @@ public final class ControllerSvg {
                 .append("\" font-family=\"").append(FONT).append("\" data-style=\"controller\" role=\"img\">\n");
         s.append("<title>").append(esc(title == null ? "Gamepad buttons" : title)).append("</title>\n");
         s.append("<rect x=\"").append(n(left)).append("\" y=\"").append(n(top)).append("\" width=\"").append(n(width)).append("\" height=\"")
-                .append(n(height)).append("\" fill=\"#ffffff\"/>\n");
+                .append(n(height)).append("\" fill=\"#FFFFFF\"/>\n");
         if (title != null) {
-            text(s, LEFT_X0, 30, title, 22, true, "start", "title");
+            text(s, LEFT_X0, 30, title, 22, true, "start", "title", DARK_BLUE);
         }
         controller(s, used);
         for (Box box : boxes) {
@@ -310,8 +322,7 @@ public final class ControllerSvg {
     private static void callout(StringBuilder s, Box box) {
         s.append("<g class=\"callout\" data-group=\"").append(box.group.name().toLowerCase(Locale.ROOT)).append("\">\n");
         s.append("<rect x=\"").append(n(box.x0)).append("\" y=\"").append(n(box.top)).append("\" width=\"").append(n(box.x1 - box.x0))
-                .append("\" height=\"").append(n(box.height)).append("\" rx=\"7\" fill=\"#ffffff\" stroke=\"").append(INK)
-                .append("\" stroke-width=\"1.3\"/>\n");
+                .append("\" height=\"").append(n(box.height)).append("\" rx=\"8\" fill=\"").append(CARD_BLUE).append("\"/>\n");
         double y = box.top + BOX_PAD + TextMetrics.ascent(FONT_PX) + 1.0;
         for (List<Span[]> item : box.items) {
             boolean first = true;
@@ -320,7 +331,7 @@ public final class ControllerSvg {
                 s.append("<text x=\"").append(n(x)).append("\" y=\"").append(n(y)).append("\" font-family=\"").append(FONT)
                         .append("\" font-size=\"").append(n(FONT_PX)).append("\" fill=\"").append(INK).append("\">");
                 for (Span sp : line) {
-                    s.append(sp.bold ? "<tspan font-weight=\"bold\">" : "<tspan>").append(esc(sp.text)).append("</tspan>");
+                    s.append(sp.bold ? "<tspan font-weight=\"bold\" fill=\"" + DARK_BLUE + "\">" : "<tspan>").append(esc(sp.text)).append("</tspan>");
                 }
                 s.append("</text>\n");
                 y += LINE_PX;
@@ -346,11 +357,11 @@ public final class ControllerSvg {
         if (g == Group.FACE && box.items.size() > 1) {
             // one callout for several face buttons: a ring around all four, the leader starts on the ring (not on one button)
             s.append("<circle class=\"face-ring\" cx=\"").append(n(MID_X + (755 - MID_X) * SCALE)).append("\" cy=\"").append(n(TOP + 95 * SCALE))
-                    .append("\" r=\"").append(n(58 * SCALE)).append("\" fill=\"none\" stroke=\"").append(INK).append("\" stroke-width=\"1.4\"/>\n");
+                    .append("\" r=\"").append(n(58 * SCALE)).append("\" fill=\"none\" stroke=\"").append(MEDIUM_BLUE).append("\" stroke-width=\"1.6\"/>\n");
         }
         s.append("<line class=\"leader\" x1=\"").append(n(g.ax)).append("\" y1=\"").append(n(g.ay)).append("\" x2=\"").append(n(ex))
-                .append("\" y2=\"").append(n(ey)).append("\" stroke=\"").append(INK).append("\" stroke-width=\"1.4\"/>\n");
-        s.append("<circle cx=\"").append(n(g.ax)).append("\" cy=\"").append(n(g.ay)).append("\" r=\"4.5\" fill=\"").append(INK).append("\"/>\n");
+                .append("\" y2=\"").append(n(ey)).append("\" stroke=\"").append(MEDIUM_BLUE).append("\" stroke-width=\"1.6\"/>\n");
+        s.append("<circle cx=\"").append(n(g.ax)).append("\" cy=\"").append(n(g.ay)).append("\" r=\"4.5\" fill=\"").append(MEDIUM_BLUE).append("\"/>\n");
     }
 
     // ------------------------------------------------------------------------------------------------ the controller
@@ -367,7 +378,7 @@ public final class ControllerSvg {
         s.append("<path d=\"M 455 0 C 520 -12, 680 -12, 745 0 C 800 10, 835 35, 850 85 C 875 165, 900 265, 890 335 ")
                 .append("C 882 380, 830 395, 800 365 C 770 330, 740 285, 700 275 L 500 275 C 460 285, 430 330, 400 365 ")
                 .append("C 370 395, 318 380, 310 335 C 300 265, 325 165, 350 85 C 365 35, 400 10, 455 0 Z\" fill=\"").append(BODY_FILL)
-                .append("\" stroke=\"").append(INK).append("\" stroke-width=\"2.5\"/>\n");
+                .append("\" stroke=\"").append(DARK_GRAY).append("\" stroke-width=\"2.5\"/>\n");
         stick(s, 445, 95, used.contains(Control.LEFT_STICK) || used.contains(Control.LEFT_STICK_BUTTON));
         stick(s, 670, 185, used.contains(Control.RIGHT_STICK_X) || used.contains(Control.RIGHT_STICK_BUTTON));
         dpad(s, 530, 185, used);
@@ -378,23 +389,24 @@ public final class ControllerSvg {
         small(s, 555, 95, "View", used.contains(Control.BACK));
         small(s, 645, 95, "Menu", used.contains(Control.START));
         boolean guide = used.contains(Control.GUIDE);
-        s.append("<circle cx=\"600\" cy=\"45\" r=\"20\" fill=\"#ffffff\" stroke=\"").append(guide ? INK : UNUSED).append("\" stroke-width=\"2\"/>\n");
-        s.append("<circle cx=\"600\" cy=\"45\" r=\"9\" fill=\"none\" stroke=\"").append(guide ? INK : UNUSED).append("\" stroke-width=\"1.5\"/>\n");
+        s.append("<circle cx=\"600\" cy=\"45\" r=\"20\" fill=\"").append(guide ? LIGHT_BLUE : "#FFFFFF").append("\" stroke=\"").append(guide ? DARK_BLUE : UNUSED)
+                .append("\" stroke-width=\"2\"/>\n");
+        s.append("<circle cx=\"600\" cy=\"45\" r=\"9\" fill=\"none\" stroke=\"").append(guide ? DARK_BLUE : UNUSED).append("\" stroke-width=\"1.5\"/>\n");
         s.append("</g>\n");
     }
 
     private static void shoulder(StringBuilder s, double x, double y, double w, double h, double r, String label, boolean on) {
         s.append("<rect x=\"").append(n(x)).append("\" y=\"").append(n(y)).append("\" width=\"").append(n(w)).append("\" height=\"").append(n(h))
-                .append("\" rx=\"").append(n(r)).append("\" fill=\"#ffffff\" stroke=\"").append(on ? INK : UNUSED).append("\" stroke-width=\"")
-                .append(on ? "2.4" : "1.6").append("\"/>\n");
-        text(s, x + w / 2, y + h / 2 + 6.5, label, 18, true, "middle", null, on ? INK : UNUSED_TEXT);
+                .append("\" rx=\"").append(n(r)).append("\" fill=\"").append(on ? LIGHT_BLUE : "#FFFFFF").append("\" stroke=\"").append(on ? DARK_BLUE : UNUSED)
+                .append("\" stroke-width=\"").append(on ? "2.4" : "1.6").append("\"/>\n");
+        text(s, x + w / 2, y + h / 2 + 6.5, label, 18, on, "middle", null, on ? DARK_BLUE : UNUSED_TEXT);
     }
 
     private static void stick(StringBuilder s, double cx, double cy, boolean on) {
-        String c = on ? INK : UNUSED;
-        s.append("<circle cx=\"").append(n(cx)).append("\" cy=\"").append(n(cy)).append("\" r=\"38\" fill=\"#ffffff\" stroke=\"").append(c)
+        String c = on ? DARK_BLUE : UNUSED;
+        s.append("<circle cx=\"").append(n(cx)).append("\" cy=\"").append(n(cy)).append("\" r=\"38\" fill=\"#FFFFFF\" stroke=\"").append(c)
                 .append("\" stroke-width=\"").append(on ? "2.4" : "1.6").append("\"/>\n");
-        s.append("<circle cx=\"").append(n(cx)).append("\" cy=\"").append(n(cy)).append("\" r=\"25\" fill=\"").append(on ? "#d9d9d9" : "#f2f2f2")
+        s.append("<circle cx=\"").append(n(cx)).append("\" cy=\"").append(n(cy)).append("\" r=\"25\" fill=\"").append(on ? LIGHT_BLUE : "#FFFFFF")
                 .append("\" stroke=\"").append(c).append("\" stroke-width=\"1.5\"/>\n");
     }
 
@@ -406,7 +418,7 @@ public final class ControllerSvg {
         s.append("<path d=\"M ").append(n(cx - a)).append(' ').append(n(cy - l)).append(" h ").append(n(2 * a)).append(" v ").append(n(l - a))
                 .append(" h ").append(n(l - a)).append(" v ").append(n(2 * a)).append(" h ").append(n(-(l - a))).append(" v ").append(n(l - a))
                 .append(" h ").append(n(-2 * a)).append(" v ").append(n(-(l - a))).append(" h ").append(n(-(l - a))).append(" v ").append(n(-2 * a))
-                .append(" h ").append(n(l - a)).append(" Z\" fill=\"#ffffff\" stroke=\"").append(any ? INK : UNUSED).append("\" stroke-width=\"")
+                .append(" h ").append(n(l - a)).append(" Z\" fill=\"").append(any ? LIGHT_BLUE : "#FFFFFF").append("\" stroke=\"").append(any ? DARK_BLUE : UNUSED).append("\" stroke-width=\"")
                 .append(any ? "2.2" : "1.6").append("\"/>\n");
         arrow(s, cx, cy - l + 9, 0, used.contains(Control.DPAD_UP));
         arrow(s, cx, cy + l - 9, 180, used.contains(Control.DPAD_DOWN));
@@ -416,19 +428,19 @@ public final class ControllerSvg {
 
     private static void arrow(StringBuilder s, double x, double y, double rotateDeg, boolean on) {
         s.append("<path d=\"M 0 -6 L 6 4 L -6 4 Z\" transform=\"translate(").append(n(x)).append(' ').append(n(y)).append(") rotate(")
-                .append(n(rotateDeg)).append(")\" fill=\"").append(on ? INK : UNUSED).append("\"/>\n");
+                .append(n(rotateDeg)).append(")\" fill=\"").append(on ? DARK_BLUE : UNUSED).append("\"/>\n");
     }
 
     private static void face(StringBuilder s, double cx, double cy, String letter, boolean on) {
-        s.append("<circle cx=\"").append(n(cx)).append("\" cy=\"").append(n(cy)).append("\" r=\"17\" fill=\"#ffffff\" stroke=\"")
-                .append(on ? INK : UNUSED).append("\" stroke-width=\"").append(on ? "2.2" : "1.6").append("\"/>\n");
-        text(s, cx, cy + 6.5, letter, 18, true, "middle", null, on ? INK : UNUSED_TEXT);
+        s.append("<circle cx=\"").append(n(cx)).append("\" cy=\"").append(n(cy)).append("\" r=\"17\" fill=\"").append(on ? LIGHT_BLUE : "#FFFFFF").append("\" stroke=\"")
+                .append(on ? DARK_BLUE : UNUSED).append("\" stroke-width=\"").append(on ? "2.2" : "1.6").append("\"/>\n");
+        text(s, cx, cy + 6.5, letter, 18, on, "middle", null, on ? DARK_BLUE : UNUSED_TEXT);
     }
 
     private static void small(StringBuilder s, double cx, double cy, String label, boolean on) {
-        s.append("<rect x=\"").append(n(cx - 14)).append("\" y=\"").append(n(cy - 9)).append("\" width=\"28\" height=\"18\" rx=\"9\" fill=\"#ffffff\" stroke=\"")
-                .append(on ? INK : UNUSED).append("\" stroke-width=\"").append(on ? "2" : "1.5").append("\"/>\n");
-        text(s, cx, cy + 32, label, 17.5, true, "middle", null, on ? INK : UNUSED_TEXT);
+        s.append("<rect x=\"").append(n(cx - 14)).append("\" y=\"").append(n(cy - 9)).append("\" width=\"28\" height=\"18\" rx=\"9\" fill=\"").append(on ? LIGHT_BLUE : "#FFFFFF").append("\" stroke=\"")
+                .append(on ? DARK_BLUE : UNUSED).append("\" stroke-width=\"").append(on ? "2" : "1.5").append("\"/>\n");
+        text(s, cx, cy + 32, label, 17.5, on, "middle", null, on ? DARK_BLUE : UNUSED_TEXT);
     }
 
     // ------------------------------------------------------------------------------------------------ helpers
