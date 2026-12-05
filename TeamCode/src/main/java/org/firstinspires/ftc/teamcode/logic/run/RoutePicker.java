@@ -109,7 +109,7 @@ public final class RoutePicker {
         }
     }
 
-    /** Routes to open on, best first: the first runs in START_HERE (the robot never moves, then a slide off the wall, then a park). */
+    /** Routes to open on, best first: the safest shooting routes (docs/AUTOS.md; the robot never moves, then a slide off the wall, then a park). */
     static final String[] FIRST_RUN_IDS = {SelfTipRoutes.SHOOT_ONLY, SelfTipRoutes.SHOOT_SLIDE_OFF, SelfTipRoutes.ANCHOR_SHOOT_PARK};
 
     private final List<AutoRoute> routes;

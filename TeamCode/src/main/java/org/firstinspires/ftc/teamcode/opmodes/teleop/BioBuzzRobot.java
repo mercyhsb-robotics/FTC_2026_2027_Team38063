@@ -689,7 +689,7 @@ public class BioBuzzRobot extends OpMode {
         }
     }
 
-    /** Shows the key numbers on the Driver Station. The tables in docs/START_HERE.md explain each "Waiting:" and "Stopped:" line. */
+    /** Shows the key numbers on the Driver Station. README.md "Waiting and Stopped" explains each "Waiting:" and "Stopped:" line. */
     private void report(AutoShootController.Outputs out, double now) {
         telemetry.addData("Alliance", alliance + "   Drive: " + driveNote);
         reportPosition(now);

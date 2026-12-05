@@ -125,8 +125,8 @@ public class AnchorShotTest {
      */
     @Test
     public void theChecklistAndTheConstantsTellTheTeamToCheckTheComputedAnchorWithATape() throws IOException {
-        String checklist = flat(read("docs/START_HERE.md"));
-        assertTrue("docs/START_HERE.md must say '" + REMEASURE + "'", checklist.contains(REMEASURE));
+        String checklist = flat(read("README.md"));
+        assertTrue("README.md must say '" + REMEASURE + "'", checklist.contains(REMEASURE));
         String constants = flat(read("TeamCode/src/main/java/org/firstinspires/ftc/teamcode/config/BioBuzzConstants.java"));
         assertTrue("the Javadoc of Shooter.SHOT_TABLE must say '" + REMEASURE + "'", constants.contains(REMEASURE));
         assertFalse("the guide must not quote the old 37.7 in", checklist.contains("37.7"));

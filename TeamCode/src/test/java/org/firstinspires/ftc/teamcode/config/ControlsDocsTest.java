@@ -28,7 +28,7 @@ public class ControlsDocsTest {
         assertTrue(controls.contains("Gamepad 2 (optional, second person): press **Menu and B** together."));
         assertTrue(controls.contains("Never press Menu and A on the second pad: it takes over driving."));
         assertFalse("no plain 'press Menu and A' for every pad", controls.contains("To connect a gamepad, press **Menu and A** together on it."));
-        String start = flat(read("docs/START_HERE.md"));
+        String start = flat(read("README.md"));
         assertTrue("match day step 5", start.contains("gamepad 2 (optional): press **Menu and B** together. Never press Menu and A on the second pad"));
     }
 
@@ -46,7 +46,7 @@ public class ControlsDocsTest {
     public void theCameraCheckSaysTheStatedPlaceIsTheStartPlace() throws IOException {
         assertEquals("the stated place is the middle of tile C1", TileGrid.centerX(2), AutoAimSettings.Positioning.DEFAULT_START_X_IN, 1e-9);
         assertEquals("facing the audience wall", -90.0, AutoAimSettings.Positioning.DEFAULT_START_HEADING_DEG, 1e-9);
-        String start = flat(read("docs/START_HERE.md"));
+        String start = flat(read("README.md"));
         assertTrue(start.contains("front touching the audience wall, centered on tile C1"));
         assertFalse("no tape-measure start words", start.contains("right edge 49.0 in from the red wall"));
         assertTrue(start.contains("The stated place is the middle of tile C1, the same as the start place, so dx should be about 0 in."));
@@ -64,7 +64,7 @@ public class ControlsDocsTest {
         assertEquals(StartChoice.Option.NONE, c.option());
 
         String age = String.format(Locale.US, "less than %.0f s ago, AUTO is already chosen", AutoAimSettings.Positioning.START_CARRYOVER_MAX_AGE_SEC);
-        for (String doc : new String[]{"docs/CONTROLS.md", "docs/START_HERE.md", "docs/TEST_DAY.md"}) {
+        for (String doc : new String[]{"docs/CONTROLS.md", "README.md", "docs/AUTOS.md"}) {
             String text = flat(read(doc));
             assertTrue(doc + " must say '" + age + "'", text.contains(age));
             assertTrue(doc + " must give the order", text.contains("the order is NONE, AUTO, START PLACE"));

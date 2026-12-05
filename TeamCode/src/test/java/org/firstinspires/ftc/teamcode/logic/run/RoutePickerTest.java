@@ -279,7 +279,7 @@ public class RoutePickerTest {
         assertFalse(withCamera.refusal, withCamera.refusal.contains("ALSO"));
     }
 
-    /** Situation: INIT. Expected: it opens on the runnable route START_HERE runs first. */
+    /** Situation: INIT. Expected: it opens on the safest runnable route (docs/AUTOS.md). */
     @Test
     public void thePickerOpensOnTheFirstRunWhichIsRunnableNotOnARefusedRoute() {
         RoutePicker p = picker();

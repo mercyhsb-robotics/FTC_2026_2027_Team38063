@@ -432,7 +432,7 @@ public class RobotCheckTest {
         assertEquals(Verdict.WARN, noImu.verdict);
         assertContains("detail", noImu.detail, "Manual TeleOp field-centric drive");
         assertContains("advice", noImu.advice, "Manual TeleOp drives robot-centric only");
-        assertContains("advice", noImu.advice, "Reference: the robot configuration");   // the START_HERE section that says how to add it
+        assertContains("advice", noImu.advice, "README, \"Robot configuration\"");   // the README section that says how to add it
         assertEquals(Verdict.WARN, j.names(12, Arrays.asList(RobotCheckDevice.LIMELIGHT)).verdict);
         RobotCheckJudge.Judgement two = j.names(12, Arrays.asList(RobotCheckDevice.FLYWHEEL, RobotCheckDevice.LIMELIGHT));
         assertEquals(Verdict.FAIL, two.verdict);

@@ -4,10 +4,22 @@ Robot code for our goBILDA StarterBot (converted to mecanum wheels) in the FIRST
 It uses the FTC SDK, Pedro Pathing with a goBILDA Pinpoint for odometry, and a Limelight 3A camera.
 The intake is at the front. The shooter (a flywheel and a feeder servo) and the camera face the back.
 
-**New here? Read [`docs/START_HERE.md`](docs/START_HERE.md) first** (match day, before an event, build and deploy, problems).
-Still to test (the autos and the Kinetic app): [`docs/TEST_DAY.md`](docs/TEST_DAY.md).
-The autonomous routes and their pictures: [`docs/AUTOS.md`](docs/AUTOS.md) and [`docs/autos/index.html`](docs/autos/index.html).
-The Kinetic laptop dashboard (what the robot sends, tuning, competition mode, updating Kinetic): [`docs/KINETIC.md`](docs/KINETIC.md).
+The other guides:
+
+* [`docs/CONTROLS.md`](docs/CONTROLS.md): every button of every OpMode.
+* [`docs/AUTOS.md`](docs/AUTOS.md): the 36 autonomous routes, how to pick one, the partner-team routes, and the test checklist for the new autos. Pictures: [`docs/autos/index.html`](docs/autos/index.html).
+* [`docs/KINETIC.md`](docs/KINETIC.md): the Kinetic laptop app (what the robot sends, tuning, competition mode, updates).
+
+**Contents**
+
+* [OpModes on the Driver Station](#opmodes-on-the-driver-station)
+* [Match day](#match-day)
+* [Build and deploy](#build-and-deploy)
+* [Troubleshooting](#troubleshooting)
+* [After a change to the robot](#after-a-change-to-the-robot)
+* [Robot configuration](#robot-configuration)
+* [Where the numbers live](#where-the-numbers-live)
+* [Folders](#folders)
 
 ## OpModes on the Driver Station
 
@@ -16,24 +28,204 @@ The Kinetic laptop dashboard (what the robot sends, tuning, competition mode, up
 | BioBuzzRobot | 0 Competition | **The competition TeleOp: use this in matches.** Hold D-pad up to auto-aim and shoot, hold D-pad down to park, Menu switches field/robot-centric. The Auto Route Picker picks it after AUTO. |
 | 00 Robot Check | 1 Start here | A guided test of every part, robot on blocks. Run it after a change to a part or a cable. |
 | Pinpoint Live, Pedro Pose Live | 1 Start here | Show what the odometry counts while you push the robot. Motors stay off. |
-| Auto Route Picker | 2 Autonomous | **The way to run an auto.** Pick one of the 36 routes and the alliance at INIT. |
+| Auto Route Picker | 2 Autonomous | **The way to run an auto.** Pick one of the 36 routes and the alliance at INIT ([`docs/AUTOS.md`](docs/AUTOS.md)). |
 | Manual TeleOp | 3 Backup | The backup TeleOp: drive, aim and shoot by hand (no camera, no odometry). Only when BioBuzzRobot cannot run. |
 | Limelight Diagnostic, Shooter Tuner | AutoShoot | Check the camera; build the shot table. |
 | PedroPathingAuto_Forward, _Strafe | Autonomous | Pedro path tests. They stop if a leg takes over 6 s or the robot gets 60 in from its start. |
-| Kinetic Device Tester | Kinetic | Used only by the Kinetic laptop app (Hardware page). |
-| Kinetic Drive Tuning | Kinetic | Used only by the Kinetic laptop app (Drive Tuning page). Practice only ([`docs/KINETIC.md`](docs/KINETIC.md#kinetic-drive-tuning)). |
-| Kinetic Mechanism Tuning | Kinetic | Used only by the Kinetic laptop app (Mechanisms page). Practice only; never **Save** a Kinetic flywheel class ([`docs/KINETIC.md`](docs/KINETIC.md#mechanisms-page-and-kinetic-mechanism-tuning)). |
-| Kinetic Competition Mode | Kinetic | Turns the Kinetic laptop link off (or on) for an event: PLAY switches it. Run it before every event ([`docs/START_HERE.md`](docs/START_HERE.md#before-an-event)). |
+| Kinetic Competition Mode | Kinetic | Turns the Kinetic laptop link off (or on) for an event: PLAY switches it. Run it before every event ([Before an event](#before-an-event)). |
+| Kinetic Device Tester, Kinetic Drive Tuning, Kinetic Mechanism Tuning | Kinetic | Run only by the Kinetic laptop app. Practice only. Never **Save** a Kinetic flywheel class ([`docs/KINETIC.md`](docs/KINETIC.md#mechanism-tuning)). |
 
 The Pedro tuners are a web page, not a list item: `http://192.168.43.1:10158` on the robot's Wi-Fi (only after a change to the wheels, pods or weight).
 
-**Buttons:** every OpMode's buttons are in [`docs/CONTROLS.md`](docs/CONTROLS.md).
+**Buttons** (all of them: [`docs/CONTROLS.md`](docs/CONTROLS.md)):
 BioBuzzRobot: D-pad up = auto-score, D-pad down = park, right trigger = shoot, right bumper = intake, left bumper = slow, Y / B / A / X = reverse, Menu = field/robot-centric.
 Manual TeleOp (backup): the same RT, RB, LB and Y / B / A / X; D-pad = shoot speed.
 
+## Match day
+
+**Safety.** Robot on blocks for a motor test, POLLEN out. Hands, hair and sleeves away from the wheels, the front roller and the back flywheel.
+One person always holds the Driver Station, ready to press **STOP**. Stand clear when the robot drives itself (auto-score, park, an auto).
+Shoot only into the cell that is UP.
+
+### Before an event
+
+During matches only the Driver Station may be on the robot's Wi-Fi (rules R704 and R904).
+Values saved on the robot from Kinetic still apply in competition mode, so write them into the code first ([`docs/KINETIC.md`](docs/KINETIC.md#competition-mode)).
+
+- [ ] **E1.** Kinetic **Tunables** page, filter **Saved on robot**. **Write to code…** the values to keep. [Build and deploy](#build-and-deploy) and commit. Then **Revert all**.
+  You should see: the **Saved on robot** filter is empty.
+- [ ] **E2.** Print the controller sheet: Kinetic **Controllers** page, **Export PNG** ([`docs/KINETIC.md`](docs/KINETIC.md#printed-controller-sheet)).
+- [ ] **E3.** Driver Station: TeleOp, group "Kinetic", **"Kinetic Competition Mode"**. INIT.
+  You should see: `Tuned values: all match the code.` If not: E1 again.
+- [ ] **E4.** PLAY.
+  You should see: `Competition mode flag written: Kinetic is off.` It stays on after a restart. STOP.
+- [ ] **E5.** INIT **"BioBuzzRobot"**, then **"Auto Route Picker"**, then **"Manual TeleOp"**.
+  You should see: no `Kinetic laptop link ON` line, no `Manual TeleOp WARNINGS` line and no `Constants WARNINGS` line.
+  `Kinetic laptop link ON`: E3 and E4 again. `Manual TeleOp WARNINGS` or `Constants WARNINGS`: fix the setting it names (E1 for a value saved on the robot).
+- [ ] **E6.** Every team laptop: Kinetic **Settings**, **Network**, **Competition mode** on. Then keep every laptop off the robot's Wi-Fi for the whole event.
+- [ ] **E7.** Pack: charged batteries, gamepads with USB cables (no Bluetooth), this page and the controller sheet printed.
+
+**New venue:** [build and deploy](#build-and-deploy) if the code changed, pair the Driver Station, check the OpMode list (table above), and drive "BioBuzzRobot" once.
+
+**After the event:** run "Kinetic Competition Mode" again and press PLAY (`Competition mode flag removed.`).
+
+### Before every match
+
+About 60 seconds:
+
+1. Put in a fresh battery.
+2. Check that the Driver Station shows the configuration name.
+3. TeleOp, group "0 Competition", **"BioBuzzRobot"**. INIT. You should see: no error, `Drive: Pedro + Pinpoint`, and no `Constants WARNINGS` line (it names a setting: fix it first).
+   A "Placeholders still to measure" list is normal (auto timings nobody has measured yet).
+   `LEGACY drive`, or a camera that does not work: use the backup "Manual TeleOp" (group "3 Backup") for this match. Its INIT must show no `Manual TeleOp WARNINGS` line.
+   No `Kinetic laptop link ON` line on either TeleOp (else run "Kinetic Competition Mode").
+4. Put at most 4 POLLEN in the robot.
+5. Connect gamepad 1: press **Menu and A** together.
+   A second person's gamepad 2 (optional): press **Menu and B** together. Never press Menu and A on the second pad: it takes over driving.
+   Logitech gamepad: the light next to **MODE** must be off.
+6. "BioBuzzRobot": press **D-pad left** (RED) or **D-pad right** (BLUE) during INIT. The gamepad light shows the alliance.
+7. In the pit, before you queue: PLAY, drive once (stick forward, stick right, turn right), press Y, B, A, X, check that the flywheel stops when you let go of RT, then STOP.
+8. Press STOP before you choose the auto.
+
+### Choosing the auto
+
+1. **Ask the partner team** what their auto does and when it tips our HIVE. Pick the route with [How to pick a route](docs/AUTOS.md#how-to-pick-a-route).
+   Partner is TEAM M: route 35 (M^2). Partner is COASTSIDE CIRCUITS: route 36 (WATER BEARS). See [PARTNER TEAMS](docs/AUTOS.md#partner-teams-routes-35-and-36).
+   Shooter broken: route 33 `self_leave_park` (no shooting, no camera).
+2. Autonomous, group "2 Autonomous", **"Auto Route Picker"**. INIT. Gamepad 1: **Menu and A** together.
+   It opens on route 1 (`Route 1/36: TIP 1: shoot 4, do not move`). D-pad down and D-pad up move through the list.
+   **D-pad left** = RED, **D-pad right** = BLUE.
+3. **Place the robot** where the `Start <tile>:` line says: that side **on** the wall, square to it, lined up with the floor tiles ([Place the robot](docs/AUTOS.md#place-the-robot)).
+   The robot believes it stands where the screen says.
+4. Wait for `>>> READY` on the first line. No `Camera ...` line may show. Clear the path, stand back, press PLAY.
+   `>>> REFUSED: <short reason>` = the robot will not move: fix it or pick another route ([On the Driver Station](docs/AUTOS.md#on-the-driver-station)).
+   Anything unsafe during the run: press STOP and read the `PROBLEM` line.
+
+### After the auto
+
+When AUTO ends, the Driver Station has already picked **"BioBuzzRobot"**. Press INIT and check the alliance (D-pad left = RED, D-pad right = BLUE).
+`START POSE` should say AUTO (where the auto ended): if an autonomous ended (or was stopped) less than 30 s ago, AUTO is already chosen.
+D-pad up steps through the choices (the order is NONE, AUTO, START PLACE). If the robot was moved after the auto, choose NONE: the camera finds the position. Then PLAY.
+After PLAY, if the `Sticks` line says `heading NOT known yet`, face the robot away from you and hold **View** 0.5 s (two blips).
+
+With the backup "Manual TeleOp": face the robot away from you (toward the other alliance's wall) and hold **View** 0.5 s until `HEADING NOT ZEROED` is gone. Or press Menu for robot-centric drive.
+
+### During TeleOp
+
+* Hold **D-pad up**: auto-score (drive to the UP cell, aim, shoot every POLLEN). Hold **D-pad down**: park in our LOADING ZONE. Let go to stop either one.
+* **Y** or **B** cancels auto-score. A hard push of the left stick cancels any automatic driving.
+* A jam: hold **Y** (feeder backward) or **B** (flywheel backward). A POLLEN stuck in the front: hold **A** (roller) or **X** (corner servos).
+
+## Build and deploy
+
+Every time the code changes. The build needs **JDK 17**.
+
+* **Android Studio:** first time only: **File**, **Settings**, **Build, Execution, Deployment**, **Build Tools**, **Gradle**, **Gradle JDK**: pick a JDK 17 (Eclipse Adoptium 17), not the built-in JBR.
+  Open this project and wait for the progress bar to end. Plug the laptop into the Control Hub with a USB cable. Choose `TeamCode` next to the green Run triangle and press Run.
+* **Terminal** (Git Bash, project folder, `JAVA_HOME` set to a JDK 17):
+
+  ```bash
+  export JAVA_HOME="C:\Program Files\Eclipse Adoptium\jdk-17.0.19.10-hotspot"   # your JDK 17 folder
+  ./gradlew :TeamCode:assembleDebug                                  # build the robot app
+  adb install -r TeamCode/build/outputs/apk/debug/TeamCode-debug.apk  # put it on the robot (USB)
+  ./gradlew :TeamCode:testDebugUnitTest                              # unit tests on a laptop, no robot needed
+  tools/render-autos.sh                                              # redraw docs/autos after a route change (tools\render-autos.bat on Windows)
+  ```
+
+  By Wi-Fi: join the robot's Wi-Fi, `adb connect 192.168.43.1:5555`, then the same `adb install`. (`adb` is in `%LOCALAPPDATA%\Android\Sdk\platform-tools`.)
+* **Kinetic:** **Code & Deploy**, JDK 17, pick Wi-Fi or USB, **Build & Deploy**.
+
+You should see: `BUILD SUCCESSFUL`, then `Success` (Kinetic: every step ✓ and "the robot runs your current commit"), and the OpModes of the table above on the Driver Station.
+If not: try another USB cable (some only charge). Ask a mentor. Do not edit code to "fix" a build error.
+
+## Troubleshooting
+
+Only problems that can happen at a match. An auto that is refused or stops: [On the Driver Station](docs/AUTOS.md#on-the-driver-station).
+
+| What you see | What to try |
+|---|---|
+| A TeleOp refuses to start at INIT | The message names the setting. Fix that number, or **Revert** the value saved on Kinetic. |
+| The Driver Station does not list the OpModes | [Build and deploy](#build-and-deploy) again. |
+| "BioBuzzRobot" says `LEGACY drive`, or every auto is refused with `odometry failed` | Pedro or the Pinpoint did not start. Check the name `pinpoint`, its I2C cable (bus 3) and both pod cables (forward pod = X port, sideways pod = Y port). Restart the robot app. Use "Manual TeleOp" meanwhile. |
+| "NO Limelight", `NOT_CONNECTED`, `NO_RESULT`, `STALE`, `STALLED` or `WRONG_PIPELINE` | Cable in the Control Hub's **blue** USB 3 port. Wait 20 s after power-on. The name must be exactly `limelight`. Pipeline 0 must be the AprilTag pipeline. |
+| The camera sees no tags | Exposure (redo it under the field's lights), marker size 82.55 mm, ID filter `30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45`, Full 3D on. Then the [camera check](#camera-check). |
+| The robot will not shoot | Read the `Waiting:` or `Stopped:` line ([table below](#waiting-and-stopped)). |
+| The flywheel never gets to speed | Fresh battery. Check the flywheel cable and encoder (Robot Check). |
+| A POLLEN is jammed | Hold **Y** (feeder backward) or **B** (flywheel backward); in "BioBuzzRobot" let go of D-pad up first. Front: **A** (roller) or **X** (corner servos). Still stuck: robot off, free it by hand with a mentor. |
+| Shots high or short ("Manual TeleOp") | D-pad up or down until it scores. After the match set `Shooter.MANUAL_TARGET_TPS` to that speed and `Shooter.MANUAL_MIN_TPS` to about three quarters of it (now 822 of 1125). |
+| **IMU LOST** (long buzz) | ("Manual TeleOp") Robot-centric until the gyro answers again. If the screen says `IMU came back: hold View (Back) to zero, then Menu (Start)`, face the robot away from you, hold View, then press Menu. Tell a mentor. |
+| The `Position` line stays `UNKNOWN` | The camera must see 2 or more tags of one HIVE cell (back of the robot toward the HIVE). |
+| "Park refused" | `Position` must say `KNOWN`: let the camera see HIVE tags, then hold D-pad down again. "no safe route": try from open floor. |
+| It goes to the wrong side after a tip | Let go of D-pad up. The camera alone decides which cell is UP: do the [camera check](#camera-check) after the match. |
+
+### Waiting and Stopped
+
+`Waiting:` = the feeder is paused until this clears. `Stopped:` = the robot gave up; you drive until you let go of D-pad up.
+
+| Word | Meaning | What to do |
+|---|---|---|
+| `POSE_UNTRUSTED`, `NO_POSE` | The robot does not know its field position. | Let the camera see HIVE tags. |
+| `HIVE_UNCONFIRMED`, `TAGS_LOST`, `HIVE_NOT_VISIBLE` | The camera has not confirmed the UP cell, or lost its tags. | Keep the UP cell's tags in view. Wait if the HIVE is tipping. |
+| `OUT_OF_RANGE`, `NO_FEASIBLE_POSE` | The range is outside the shot table, or there is no safe spot to shoot from. | Drive to open floor, nearer the 39 in spot. |
+| `ROBOT_MOVING`, `HEADING_ERROR` | Not still yet, or not pointed at the cell yet. | Wait. |
+| `FLYWHEEL_NOT_AT_SPEED`, `SPINUP_TIMEOUT (gate: ...)` | The flywheel is not at speed. The word after `gate:` is the `Waiting:` reason. | Fresh battery; look up the gate word. |
+| `VOLLEY_COMPLETE` | 4 shots fired (rule G407). | Let go. |
+| `APPROACH_TIMEOUT`, `APPROACH_STALLED`, `ALIGN_TIMEOUT` | Blocked, or could not settle on the aim in time. | Clear the way. Camera check after the match. |
+| `DRIVER_OVERRIDE` | You pushed the left stick hard. | Let go of D-pad up and press it again. |
+| `FEED_TIMEOUT` | No shot was counted. | Check that POLLEN are loaded. |
+
+### Camera check
+
+Do this when the camera seems wrong, or after a change to the camera mount.
+
+1. Put the robot on the start place: RED, front touching the audience wall, centered on tile C1. (BLUE: front touching the rear wall, centered on tile D6.)
+2. TeleOp, group "AutoShoot", "Limelight Diagnostic". INIT. D-pad left (RED) or D-pad right (BLUE). Wait for `connected=true pipeline=0` and fps above 0. PLAY. The robot does not drive.
+3. The "Frame" line says `OK` and `tags` is above 0. The cluster line says `CLUSTER ... UP  tags=4`.
+   Tag numbers: red audience side 34-37, red far side 30-33, blue audience side 38-41, blue far side 42-45.
+4. "IMPLIED robot position ... error vs stated: dx= dy=" is within about 1 in. The stated place is the middle of tile C1, the same as the start place, so dx should be about 0 in.
+5. "range to aim point" matches a tape within about 1 in: tape from the ball exit to the **foot line** of the HIVE frame at the end you shoot into, then **add 3 in**.
+
+Still wrong? Tell a mentor (`Vision.CAMERA_*` settings in `BioBuzzConstants`).
+
+## After a change to the robot
+
+Everything here has passed on the robot. Redo a step only after the change it names.
+
+* **A part, a cable or the configuration:** "00 Robot Check" (group "1 Start here"), robot on blocks, until `RESULT: ... 0 FAIL`.
+* **Wheels, odometry pods or weight:** the Pedro tuners (`http://192.168.43.1:10158`): Mecanum Tuner, Pinpoint Tuner (3 runs, use the average), Foresight Tuner, then "PedroPathingAuto_Forward" and "PedroPathingAuto_Strafe" (each ends within about 1 to 2 in of its start).
+* **The Control Hub's mounting:** the heading test in "Manual TeleOp" (a quarter turn counter-clockwise reads about +90). Ours: `HardwareNames.HUB_LOGO_FACING = LEFT`, `HUB_USB_FACING = BACKWARD`.
+* **The camera mount or Limelight software:** upload `docs/limelight/AprilTagsFTC_pipeline0.vpr` to pipeline 0, type the ID filter (above), redo the exposure, then the [camera check](#camera-check).
+* **The flywheel or the shooter:** "Shooter Tuner" ([`docs/KINETIC.md`](docs/KINETIC.md#shot-table-with-the-shooter-tuner)): rows into `Shooter.SHOT_TABLE`, speed into `Shooter.MANUAL_TARGET_TPS`.
+  Then re-measure the distance from the ball exit to the cell opening center with a tape (should be 39.0 in; else tell a mentor).
+* **Something that sticks out of the robot:** measure from the center of rotation to each edge: `Robot.FRONT_EXTENT_IN`, `REAR_EXTENT_IN`, `LEFT_EXTENT_IN`, `RIGHT_EXTENT_IN`.
+  Also set the new outside size: `Robot.LENGTH_IN` (only in the code, then [build and deploy](#build-and-deploy)) and `Robot.WIDTH_IN`.
+  FRONT + REAR must equal LENGTH_IN and LEFT + RIGHT must equal WIDTH_IN, or "BioBuzzRobot" and every auto refuse at INIT.
+* **A lost robot configuration:** rebuild it from [Robot configuration](#robot-configuration).
+
+## Robot configuration
+
+Keep this for the day a configuration is lost (a new Control Hub, a reset). Driver Station: three-dot menu, **Configure Robot**, one entry per part.
+**The names must be exactly as written, capital letters included**, and each part must be on the port it is really plugged into.
+
+| Name | Part | Type | Where |
+|---|---|---|---|
+| `frontLeft`, `frontRight`, `backLeft`, `backRight` | the four wheel motors | goBILDA 5202 motor | Control Hub motor ports 0, 1, 2, 3 |
+| `pinpoint` | goBILDA Pinpoint (odometry computer) | goBILDA Pinpoint | Control Hub I2C **bus 3** |
+| `imu` | the Control Hub's built-in gyro | REV internal IMU (BHI260AP) | Control Hub I2C bus 0 |
+| `servoLeft`, `servoRight` | the two corner intake servos | continuous-rotation servo | Control Hub servo ports 0, 1 |
+| `intakeMotor` | the front roller | goBILDA 5202 motor | Expansion Hub motor port 0 |
+| `flywheel` | the flywheel at the back | goBILDA 5202 motor | Expansion Hub motor port 1 |
+| `feeder` | the feeder at the back | continuous-rotation servo | Expansion Hub servo port 0 |
+| `limelight` | the Limelight 3A camera | Ethernet device (scan, then rename) | Control Hub **blue** USB 3 port |
+
+* **`imu` missing:** open the configuration, **Control Hub Portal**, **Control Hub**, **I2C Bus 0**, add **REV Internal IMU** (BHI260AP unless the hub says BNO055), name it `imu`. Without it "Manual TeleOp" drives robot-centric only.
+* **`limelight` missing:** camera on (green light, 20 s) in the blue USB 3 port. **Control Hub Portal**, **Ethernet Devices**, scan, add **Limelight 3A**, name it `limelight`.
+
+A copy of the working configuration is `robot-config/Competition.xml`. The names are in `HardwareNames.java`. Save the configuration and make it active.
+
 ## Where the numbers live
 
-All files are in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/config/`. How to change one: [`docs/START_HERE.md`](docs/START_HERE.md#change-a-number).
+All files are in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/config/`. In Android Studio press `Shift` twice and type the file name.
 
 | To change | File |
 |---|---|
@@ -44,6 +236,11 @@ All files are in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/config/`
 | Advanced, ask a mentor: auto-aim, park, positioning, route checker, Robot Check | `AutoAimSettings.java`, `AutoPlanning.java`, `DiagnosticsSettings.java` |
 | Pedro drive tuning (written by the tuners) | `pedro/Constants.java` |
 
+A name like `Shooter.SHOT_TABLE` means `SHOT_TABLE` in the block `Shooter` of `BioBuzzConstants`. The unit is in the name: `_IN` inches, `_DEG` degrees, `_SEC` seconds, `_TPS` ticks per second.
+Every number has a comment that starts with one word: **FIXED** (rule book, do not change), **ADD** (waits for a measurement), **VERIFY** (check once), **TUNE** (adjust by testing), **MEASURED** (our tape), **Derived** (change the numbers it is made of).
+
+**To change a number:** type the new number. If its word was ADD, change it to VERIFY or TUNE and delete its name from `PLACEHOLDERS` at the top of `BioBuzzConstants` (a test checks the two agree). Then [build and deploy](#build-and-deploy).
+
 ## Folders
 
 ```
@@ -53,26 +250,16 @@ TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
   subsystems/   the robot parts: Launcher, Intake, MecanumDrive
   hardware/     wrappers for the Limelight, Pedro, the hub gyro and the gamepad buttons
   logic/        plain Java, tested on a laptop: geometry, field, vision, position, shooting,
-                driving, input (button presses), robotcheck, routes (autonomous routes as data), run (route runner), render (route pictures)
+                driving, input, robotcheck, routes (autos as data), run (route runner), render (route pictures)
   dashboard/    hooks for the Kinetic laptop app (docs/KINETIC.md)
   pedro/        Pedro Pathing settings and tuners
 TeamCode/src/main/java/com/kinetic/   Kinetic dashboard library (copied in: do not edit)
 TeamCode/src/test/                    unit tests
 docs/           guides; docs/autos/ = route pictures (generated: do not edit); docs/limelight/ = camera pipeline backup
-robot-config/   the robot configuration that worked on the robot (with imu and limelight); the name table is in START_HERE
+robot-config/   the robot configuration that worked on the robot (names: README "Robot configuration")
 tools/          scripts that draw the route pictures and search start poses
 doc/legal/      FTC SDK licence notices
 ```
-
-## Build and test
-
-```bash
-./gradlew :TeamCode:assembleDebug        # build the robot app (use JDK 17)
-./gradlew :TeamCode:testDebugUnitTest    # run the unit tests on a laptop, no robot needed
-tools/render-autos.sh                    # redraw docs/autos after changing a route (tools\render-autos.bat on Windows)
-```
-
-To install the app on the robot: [`docs/START_HERE.md`](docs/START_HERE.md#build-and-deploy).
 
 ## Licence
 
