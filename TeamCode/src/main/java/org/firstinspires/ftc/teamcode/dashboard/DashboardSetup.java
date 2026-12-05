@@ -26,7 +26,7 @@ public final class DashboardSetup {
      * The Kinetic library version this code was last checked against. KineticVersionTest fails when the library copy
      * changes: work through docs/KINETIC.md "After a Kinetic update", then change this.
      */
-    public static final String CHECKED_KINETIC_VERSION = "1.5.1";
+    public static final String CHECKED_KINETIC_VERSION = "1.6.0";
 
     private static boolean registered;
 

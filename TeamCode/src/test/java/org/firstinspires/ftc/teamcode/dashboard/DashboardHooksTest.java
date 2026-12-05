@@ -177,6 +177,36 @@ public class DashboardHooksTest {
         assertEquals(Boolean.FALSE, value("Shooter/AtSpeed"));
     }
 
+    /**
+     * Situation: at speed, then two dips while feeding, a dip while NOT feeding, then a new INIT.
+     * Expected: Shooter/Shots (role launchCount, element pollen) goes 0, 1, 2, stays 2, then starts at 0 again.
+     */
+    @Test
+    public void shotsCountDipsWhileFeedingAndRestartAtInit() throws InterruptedException {
+        long refractoryMs = (long) Math.ceil(BioBuzzConstants.Shooter.SHOT_REFRACTORY_SEC * 1000.0) + 20L;
+        DashboardHooks.resetAtSpeedWindow();
+        DashboardHooks.shooter(1300.0, 1300.0, false);            // at speed: arms the counter
+        assertEquals(0.0, number("Shooter/Shots"), EPS);
+        assertEquals("launchCount", meta("Shooter/Shots", "role"));
+        assertEquals("pollen", meta("Shooter/Shots", "element"));
+
+        DashboardHooks.shooter(1300.0, 1000.0, true);             // dip while feeding = 1 POLLEN
+        assertEquals(1.0, number("Shooter/Shots"), EPS);
+        Thread.sleep(refractoryMs);
+        DashboardHooks.shooter(1300.0, 1300.0, true);             // back at speed
+        DashboardHooks.shooter(1300.0, 1000.0, true);             // second POLLEN
+        assertEquals(2.0, number("Shooter/Shots"), EPS);
+        Thread.sleep(refractoryMs);
+        DashboardHooks.shooter(1300.0, 1300.0, false);
+        DashboardHooks.shooter(1300.0, 1000.0, false);            // dip without feeding: not a shot
+        DashboardHooks.shooter(1300.0, Double.NaN, true);         // must not throw or count
+        assertEquals(2.0, number("Shooter/Shots"), EPS);
+
+        DashboardHooks.resetAtSpeedWindow();                      // next OpMode INIT
+        DashboardHooks.shooter(0.0, 0.0, false);
+        assertEquals(0.0, number("Shooter/Shots"), EPS);
+    }
+
     /** Situation: range(40). Expected: Shooter/RangeIn = 40 with role targetRange, group Shooter, units in. */
     @Test
     public void rangeHasTargetRangeRole() {

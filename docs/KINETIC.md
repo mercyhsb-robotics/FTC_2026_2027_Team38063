@@ -4,9 +4,9 @@ Kinetic is a laptop app that shows what the robot is doing, live, over the robot
 **Never during a match** (rules R704 and R904): see [Competition mode](#competition-mode).
 The robot behaves the same with or without the laptop. The Driver Station is always the emergency stop.
 
-Checked against Kinetic **1.5.1** (`DashboardSetup.CHECKED_KINETIC_VERSION`). The Kinetic guides are in its **Help** menu.
+Checked against Kinetic **1.6.0** (`DashboardSetup.CHECKED_KINETIC_VERSION`). The Kinetic guides are in its **Help** menu.
 Never press **Update Kinetic in this project** on a test day. Library updates follow [After a Kinetic update](#after-a-kinetic-update), then set `CHECKED_KINETIC_VERSION` to the new version.
-What 1.5 adds for this robot: [New in Kinetic 1.5](#new-in-kinetic-15). Nothing from 1.5 has been run on our robot yet.
+What 1.6 adds for this robot: [New in Kinetic 1.6](#new-in-kinetic-16). What 1.5 added: [New in Kinetic 1.5](#new-in-kinetic-15). Nothing from 1.5 or 1.6 has been run on our robot yet.
 
 Our Kinetic code is in 3 files plus the settings files:
 
@@ -38,6 +38,7 @@ The robot keeps the last value of every topic until the robot app restarts, so a
 | `Drive/frontLeft/power` and 3 more | wheelPower (-1 to 1; + = pushes forward) | `MecanumDrive` ("Manual TeleOp") | **Drive** |
 | `Shooter/TargetTps`, `Shooter/VelocityTps`, `Shooter/AtSpeed` | setpoint, measured (ticks/s), atTarget; mechanism "Shooter" | `Launcher.velocity()`: every OpMode with the flywheel, after PLAY | **Mechanisms**, **Target vs. actual**, **At speed**, **Flywheel tuner**, **Shot table** |
 | `Shooter/RangeIn` | targetRange (in) | "Shooter Tuner" (its range setting) | **Shot table** |
+| `Shooter/Shots` | launchCount (POLLEN, element `pollen`): POLLEN launched since INIT, never goes down. An estimate: a speed dip while the feeder runs (no ball sensor), only when it changes | `Launcher.velocity()`: every OpMode with the flywheel | **Practice Match** (tip assist, robot events), shot log **Add a row per launch** |
 | `Limelight/valid`, `tagCount`, `tags`, `tagId`, `tx`, `ty`, `ta`, `rangeIn`, `ageMs`, `fps`, `status` | vision roles (deg, %, in, ms, Hz) | `LimelightVision.read()` | **Target in view**, **Tags seen**, **Limelight**, Camera marker |
 | `Shooter Tuner/Speed (tps)`, `Shooter Tuner/Range (in)` | laptop sliders (0 to 2800 ticks/s, 0 to 144 in) | "Shooter Tuner" | **Setpoints** |
 | `Shooter Tuner/Flywheel on`, `Shooter Tuner/Record row`, `Shooter/Record row` | laptop switch and buttons | "Shooter Tuner" | **Robot buttons**, **Commands**, **Shot table** |
@@ -84,6 +85,17 @@ The 1.5 robot health cards are on the **Hardware** page, not on the default tabs
   - **Camera**: `limelight` must be in the active robot configuration.
 
 So after "Auto Route Picker" (INIT), "Shooter Tuner" (flywheel on) and "Manual TeleOp" (PLAY, drive a little), only Game piece should be missing.
+
+## New in Kinetic 1.6
+
+None of this has been run on our robot yet.
+
+- **Launch count.** Our code now sends `Shooter/Shots` (role launchCount, see [What the robot sends](#what-the-robot-sends)). The **Practice Match** page and the shot log's **Add a row per launch** follow it.
+  It counts a speed dip while the feeder runs, the same way auto-shoot counts a volley, so a dip without a ball can count. Check it with TEST_DAY 2.11.9.
+- **No held count, no score count.** We have no POLLEN sensor and no tip sensor, so we send no `heldCount` and no `scoreCount`. Practice Match shows no held count, and the tip assist counts only the shot log's **Into CELL** rows.
+- **Mechanisms page and "Kinetic Mechanism Tuning"** (TeleOp, group "Kinetic"). The page's tests can measure the flywheel (kS, kV, kA) without changing our code. Practice and pit only.
+  Do **not** press **Save** to make a Kinetic flywheel class: our `Launcher` uses the hub's own speed control (`setVelocity` with the 4 `FLYWHEEL_PIDF` gains), and the two must never run on one motor. Keep tuning with the **Flywheel tuner** ([Tune the flywheel PIDF](#tune-the-flywheel-pidf)). Changing that is a mentor decision.
+- **Version check.** `CHECKED_KINETIC_VERSION` is 1.6.0.
 
 ## New in Kinetic 1.5
 

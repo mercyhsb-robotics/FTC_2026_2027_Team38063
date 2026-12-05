@@ -43,7 +43,7 @@ Kinetic checks: 2.11. Before an event: section 6. How our robot uses Kinetic: [`
   **`imu` missing:** Configure Robot, open the configuration, **Control Hub Portal**, **Control Hub**, **I2C Bus 0**, add the built-in IMU (**REV Internal IMU**; pick BHI260AP unless the hub says BNO055) and name it `imu`. Save and activate.
   **`limelight` missing:** the camera must be on (green light, 20 s) in the blue USB 3 port. Configure Robot, open the configuration, **Control Hub Portal**, **Ethernet Devices**, scan, add **Limelight 3A**, name it `limelight`. Save and activate (step 34).
 - [ ] **1.7** Look at the OpMode lists (step 5).
-  You should see: TeleOp "Manual TeleOp", "00 Robot Check", "Pinpoint Live", "Pedro Pose Live", "BioBuzzRobot", "Limelight Diagnostic", "Shooter Tuner"; Autonomous "Auto Route Picker", "PedroPathingAuto_Forward", "PedroPathingAuto_Strafe". Also there: TeleOp group "Kinetic" (part of the Kinetic library): "Kinetic Device Tester" (the laptop app's **Hardware** page runs it to test one motor or servo), "Kinetic Drive Tuning" (the laptop app's **Drive Tuning** page runs it) and "Kinetic Competition Mode" (switches the laptop link off before an event: section 6, [`KINETIC.md`](KINETIC.md#competition-mode)). If not: do 0.3 again.
+  You should see: TeleOp "Manual TeleOp", "00 Robot Check", "Pinpoint Live", "Pedro Pose Live", "BioBuzzRobot", "Limelight Diagnostic", "Shooter Tuner"; Autonomous "Auto Route Picker", "PedroPathingAuto_Forward", "PedroPathingAuto_Strafe". Also there: TeleOp group "Kinetic" (part of the Kinetic library): "Kinetic Device Tester" (the laptop app's **Hardware** page runs it to test one motor or servo), "Kinetic Drive Tuning" (the laptop app's **Drive Tuning** page runs it), "Kinetic Mechanism Tuning" (the laptop app's **Mechanisms** page runs it) and "Kinetic Competition Mode" (switches the laptop link off before an event: section 6, [`KINETIC.md`](KINETIC.md#competition-mode)). If not: do 0.3 again.
 - [ ] **1.8** (Only with the laptop app.) Laptop on the robot's Wi-Fi. Open Kinetic.
   You should see: the robot connected (`192.168.43.1:5810`, or `:5812` if 5810 was busy), live telemetry, and on **Code & Deploy** "the robot runs your current commit". If not: Wi-Fi again; no laptop app is fine, use the Driver Station for everything (the robot behaves the same).
 
@@ -163,9 +163,9 @@ Kinetic checks: 2.11. Before an event: section 6. How our robot uses Kinetic: [`
 
 ### 2.11 Kinetic dashboard (only with the laptop app; robot on blocks, no POLLEN; [`KINETIC.md`](KINETIC.md))
 
-- [ ] **2.11.1** Kinetic connected (box 1.8). Open the default tabs of Kinetic 1.5: Setup, Autonomous, TeleOp, Testing, Tuning.
+- [ ] **2.11.1** Kinetic connected (box 1.8). Open the default tabs of Kinetic 1.6: Setup, Autonomous, TeleOp, Testing, Tuning.
   Older tabs? Take the note **New default tabs**, **See them…**, **Open as a new layout** (or **File**, **Open the default tabs as a new layout**).
-  You should see: the 5 tabs, and **Settings**, **About** shows Kinetic 1.5.1 or newer. If not: update Kinetic (**Help**, **Check for updates**).
+  You should see: the 5 tabs, and **Settings**, **About** shows Kinetic 1.6.0 or newer. If not: update Kinetic (**Help**, **Check for updates**).
 - [ ] **2.11.2** **"Manual TeleOp"**: INIT, PLAY, move the left stick a little. Click the **Setup** tab (a click pauses the automatic tab switching).
   You should see: **Loop time** about ____ ms, new once a second (the mean; hardware monitor off, no **Hub health** widget on the tab: they slow the loop). **TeleOp** tab: the **Drive** wheels follow the stick; **Heading** follows the robot when you turn it by hand. If not: [`KINETIC.md`](KINETIC.md#what-the-robot-sends).
 - [ ] **2.11.3** STOP. **"Shooter Tuner"**: INIT, PLAY, press **A** (flywheel on). Open the **Tuning** tab.
@@ -182,7 +182,10 @@ Kinetic checks: 2.11. Before an event: section 6. How our robot uses Kinetic: [`
   You should see: a row for the Control Hub and the Expansion Hub, each **Input** within about 0.5 V of the Driver Station battery, **Firmware** with no **!** mark (not **Older than 1.8.2**, no **Differs from**: the same on both hubs), no **Hub warnings**, no fault chip in the status bar.
   If not: write down the warning or fault and the hub; for a firmware **!** mark, write down both hub versions: a mentor updates them with REV Hardware Client (not today) (advice only until we have checked it on our robot; [`KINETIC.md`](KINETIC.md#new-in-kinetic-15)). Either way, leave the **Hardware** page at the end (it reads the hubs only while the card is on screen, and that slows the loop).
 
-Drive Tuning ("Kinetic Drive Tuning") is not a test-day step: see [`KINETIC.md`](KINETIC.md#kinetic-drive-tuning).
+- [ ] **2.11.9** STOP. **"Shooter Tuner"**: INIT, PLAY, press **A** (flywheel on). Wait for at speed, then feed 3 POLLEN, one at a time (robot on blocks, nobody in front).
+  You should see: `Shooter/Shots` (Kinetic **Telemetry**) goes 1, 2, 3, the same as "Shots counted by dip" on the Driver Station; a new INIT starts it at 0. If not: write down both numbers ([`KINETIC.md`](KINETIC.md#new-in-kinetic-16)). STOP.
+
+Drive Tuning ("Kinetic Drive Tuning") and Mechanism Tuning ("Kinetic Mechanism Tuning") are not test-day steps: see [`KINETIC.md`](KINETIC.md#kinetic-drive-tuning) and [`KINETIC.md`](KINETIC.md#new-in-kinetic-16).
 
 ## 3. Field tests with the tape measure
 

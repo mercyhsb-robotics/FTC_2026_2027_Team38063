@@ -14,6 +14,7 @@ import com.kinetic.KineticTopic;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.shooting.FlywheelReady;
+import org.firstinspires.ftc.teamcode.logic.shooting.ShotCounter;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.vision.TagObservation;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
@@ -53,6 +54,10 @@ public final class DashboardHooks {
     private static String lastStatusText;
     // At-speed window, built from the constants at INIT (see resetAtSpeedWindow); null = not built yet.
     private static volatile FlywheelReady atSpeedWindow;
+    // Counts POLLEN launched since the last INIT (speed dips while feeding), for Shooter/Shots; null = not built yet.
+    private static volatile ShotCounter launchCounter;
+    // Last Shooter/Shots value sent (-1 = none yet).
+    private static int lastLaunchSent = -1;
 
     /**
      * Topic handles with their roles, made once on first use (inside a try block, so a Kinetic problem cannot stop the
@@ -68,6 +73,9 @@ public final class DashboardHooks {
                 .units("ticks/s");
         static final KineticTopic SHOOTER_RANGE = Kinetic.topic("Shooter/RangeIn").role(KineticRoles.TARGET_RANGE)
                 .group("Shooter").units("in");
+        // POLLEN launched in this OpMode (starts at 0, never goes down): Kinetic's Practice Match page and shot log follow it.
+        static final KineticTopic SHOTS = Kinetic.topic("Shooter/Shots").role(KineticRoles.LAUNCH_COUNT)
+                .meta(KineticRoles.META_ELEMENT, "pollen").group("Shooter");
     }
 
     /** Limelight topic handles. Group "Limelight" lets the Camera widget draw its marker on the Limelight stream. */
@@ -310,14 +318,41 @@ public final class DashboardHooks {
      * Shooter/VelocityTps and Shooter/AtSpeed (in the at-speed window right now, no debounce). Called by Launcher.velocity().
      */
     public static void shooter(double targetTps, double measuredTps) {
+        shooter(targetTps, measuredTps, false);
+    }
+
+    /**
+     * Same as {@link #shooter(double, double)}, and counts a launched POLLEN on each speed dip while {@code feeding}
+     * (Shooter/Shots, role launchCount). An estimate: no ball sensor. Called by Launcher.velocity().
+     */
+    public static void shooter(double targetTps, double measuredTps, boolean feeding) {
         if (Kinetic.isCompetitionMode()) {
             return;
         }
         try {
-            Topics.SHOOTER.setpoint(targetTps).measured(measuredTps)
-                    .atTarget(atSpeedWindow().rawInWindow(targetTps, measuredTps)).send();
+            boolean inWindow = atSpeedWindow().rawInWindow(targetTps, measuredTps);
+            Topics.SHOOTER.setpoint(targetTps).measured(measuredTps).atTarget(inWindow).send();
+            countLaunches(feeding, inWindow, targetTps, measuredTps);
         } catch (Throwable ignored) {
             // the dashboard is optional
+        }
+    }
+
+    // Feeds the launch counter and sends Shooter/Shots when the count changed (no send in other loops).
+    private static void countLaunches(boolean feeding, boolean inWindow, double targetTps, double measuredTps) {
+        ShotCounter c = launchCounter;
+        if (c == null) {
+            resetAtSpeedWindow();
+            c = launchCounter;
+        }
+        if (Double.isNaN(measuredTps)) {
+            return;
+        }
+        c.update(System.nanoTime() / 1e9, feeding, inWindow, targetTps, measuredTps);
+        int total = c.count();
+        if (total != lastLaunchSent) {
+            Topics.SHOTS.put(total);
+            lastLaunchSent = total;
         }
     }
 
@@ -329,6 +364,12 @@ public final class DashboardHooks {
         try {
             atSpeedWindow = new FlywheelReady(BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC,
                     BioBuzzConstants.Shooter.AT_SPEED_ABOVE_FRAC, BioBuzzConstants.Shooter.AT_SPEED_FLOOR_TPS, 0.0, 0.0);
+            // New OpMode: the launch count starts again at 0 (sent on the next shooter() call).
+            ShotCounter c = new ShotCounter(BioBuzzConstants.Shooter.SHOT_DIP_FRAC,
+                    BioBuzzConstants.Shooter.AT_SPEED_FLOOR_TPS, BioBuzzConstants.Shooter.SHOT_REFRACTORY_SEC);
+            c.start(System.nanoTime() / 1e9);
+            lastLaunchSent = -1;
+            launchCounter = c;
         } catch (Throwable ignored) {
             // the dashboard is optional
         }

@@ -139,7 +139,7 @@ public class Launcher {
     public double velocity() {
         applyPidfIfChanged();
         double v = flywheel.getVelocity();
-        DashboardHooks.shooter(targetTps, v);       // laptop dashboard graph (no extra hub read)
+        DashboardHooks.shooter(targetTps, v, feederPower > 0.0);   // laptop dashboard graph and shot count (no extra hub read)
         return v;
     }
 
