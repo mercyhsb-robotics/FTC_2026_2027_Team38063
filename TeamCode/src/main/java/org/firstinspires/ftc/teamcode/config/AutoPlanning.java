@@ -125,9 +125,9 @@ public final class AutoPlanning {
         public static double FLOWER_START_TOL_IN = 1.0;
         /** TUNE: GARDEN or floor pick-up: lined up within this distance (in) of the straight line in. Up to ARRIVE_POS_TOL_IN off it drives in on a parallel line; farther, no pick-up. */
         public static final double INTAKE_LINEUP_TOL_IN = 1.0;
-        /** TUNE: one SHOOT step (drive, wait, aim, volley) gives up after this (s). */
+        /** TUNE: one SHOOT step (drive, wait, aim, volley) gives up after this (s). 12.5 for the heavier flywheel (2026-12-04, was 12.0). */
         @KineticTunable(units = "s", min = 0.01)
-        public static double SHOOT_STEP_TIMEOUT_SEC = 12.0;
+        public static double SHOOT_STEP_TIMEOUT_SEC = 12.5;
 
         // ---- odometry and camera checks (a dead Pinpoint once made the robot run away) ----
         /** Fixed safety caps (not tunable): a bigger start pose tolerance would accept a wrong pose (in, deg). */

@@ -83,6 +83,8 @@ public class ShootWorld {
     public double flyV;
     /** Fraction of the commanded speed the flywheel can reach (1.0 = healthy, 0.5 = weak). */
     public double flyMaxFrac = 1.0;
+    /** Flywheel time constant (s): each tick it closes part of the gap to the command. 0.35 = the light flywheel. */
+    public double flyTauSec = 0.35;
     /** Seconds the feeder has run since the last ball left. */
     public double feedProgress;
     /** False = the camera is not connected. */
@@ -374,8 +376,8 @@ public class ShootWorld {
     /** Spins the flywheel toward the commanded speed and, while the feeder runs, releases a ball every {@link #feedSecPerBall}. */
     public void applyFlywheelAndFeeder(AutoShootController.Outputs out) {
         double target = out.flywheelTargetTps * flyMaxFrac;
-        // Lag again: the flywheel closes part of the gap each tick (time constant 0.35 s).
-        flyV += (target - flyV) * (1.0 - Math.exp(-DT / 0.35));
+        // Lag again: the flywheel closes part of the gap each tick (time constant flyTauSec).
+        flyV += (target - flyV) * (1.0 - Math.exp(-DT / flyTauSec));
         if (out.feederOn) {
             if (Double.isNaN(firstFeedAt)) {
                 firstFeedAt = t;

@@ -153,10 +153,10 @@ public class WheelChoiceTest {
 
     @Test
     public void whenNeitherWheelIsLegalTheCheapestIsReturnedMarkedNotLegalWithTheReason() {
-        // The shipped robot with the ball INBOARD (a turn): the wheels fall short, so neither wheel is legal.
+        // Wheels that stick out only 2.0 in fall short, so neither wheel is legal.
         Step.Intake auto = step(IntakeWheel.AUTO);
-        TimingModel inboard = new TimingModel().withFlowerSpec(FlowerWiggle.Spec.fromConstants().withBallInboard(true));
-        WheelChoice.Choice c = WheelChoice.choose(RED, inboard, auto, 0, new Pose2(30, 30, Math.PI), WheelChoice.Lookahead.none());
+        TimingModel shortWheels = new TimingModel().withFlowerSpec(FlowerWiggle.Spec.fromConstants().withIntakeReach(2.0));
+        WheelChoice.Choice c = WheelChoice.choose(RED, shortWheels, auto, 0, new Pose2(30, 30, Math.PI), WheelChoice.Lookahead.none());
         assertFalse(c.anyLegal());
         assertFalse(c.chosen().legal);
         assertNotNull(c.press());

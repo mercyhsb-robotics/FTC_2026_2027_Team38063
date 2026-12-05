@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Locale;
 
+import org.firstinspires.ftc.teamcode.logic.field.TileGrid;
 import org.junit.Test;
 
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
@@ -40,18 +41,15 @@ public class ControlsDocsTest {
         assertFalse("B must not be told to cancel park", controls.contains("cancels auto-score and park assist"));
     }
 
-    /** The Diagnostic's stated place is 1.0 in from the step 38 place, so dx of about -1 in is not a camera error. */
+    /** The camera check's start place is centered on tile C1, the same as the Diagnostic's stated place and the anchor auto start. */
     @Test
-    public void step43ExplainsTheStatedPlaceOffset() throws IOException {
-        // Step 38: right edge 49.0 in from the red wall, facing the audience wall (-90 deg), so the center is 49.0 + RIGHT_EXTENT_IN.
-        double step38X = 49.0 + BioBuzzConstants.Robot.RIGHT_EXTENT_IN;
-        double offset = AutoAimSettings.Positioning.DEFAULT_START_X_IN - step38X;
+    public void theCameraCheckSaysTheStatedPlaceIsTheStartPlace() throws IOException {
+        assertEquals("the stated place is the middle of tile C1", TileGrid.centerX(2), AutoAimSettings.Positioning.DEFAULT_START_X_IN, 1e-9);
         assertEquals("facing the audience wall", -90.0, AutoAimSettings.Positioning.DEFAULT_START_HEADING_DEG, 1e-9);
         String start = flat(read("docs/START_HERE.md"));
-        assertTrue(start.contains("right edge 49.0 in from the red wall"));
-        String said = String.format(Locale.US, "the middle of tile C1, %.1f in from the step 38 place", offset);
-        assertTrue("step 43 must say '" + said + "'", start.contains(said));
-        assertTrue(start.contains(String.format(Locale.US, "so dx of about %.0f in (RED; +%.0f in BLUE) is the placement, not a camera error", -offset, offset)));
+        assertTrue(start.contains("front touching the audience wall, centered on tile C1"));
+        assertFalse("no tape-measure start words", start.contains("right edge 49.0 in from the red wall"));
+        assertTrue(start.contains("The stated place is the middle of tile C1, the same as the start place, so dx should be about 0 in."));
     }
 
     /** AUTO is the default when the autonomous left a pose, and D-pad up steps NONE, AUTO, START PLACE. */

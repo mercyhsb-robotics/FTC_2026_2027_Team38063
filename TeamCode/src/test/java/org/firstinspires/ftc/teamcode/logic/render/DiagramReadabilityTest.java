@@ -15,6 +15,7 @@ import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.PartnerTipRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
+import org.firstinspires.ftc.teamcode.logic.routes.RemovedRoutes;
 import org.junit.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -57,7 +58,7 @@ public class DiagramReadabilityTest {
      */
     @Test
     public void theCellThatComesUpWithThePartnersTipSaysSo() throws Exception {
-        AutoRoute partner = RouteCatalog.byId(PartnerTipRoutes.PARTNER_REAR_SHOOT_PARK);
+        AutoRoute partner = RemovedRoutes.byId(PartnerTipRoutes.B6_TURN_SHOT_PARK);
         assertEquals("[RED REAR: UP after the tip]", cues(RouteSvgRenderer.render(partner, Alliance.RED)).toString());
         assertEquals("[BLUE AUDIENCE: UP after the tip]", cues(RouteSvgRenderer.render(partner, Alliance.BLUE)).toString());
     }
@@ -66,8 +67,8 @@ public class DiagramReadabilityTest {
     @Test
     public void aRouteThatShootsAtTheCellThatIsUpFromTheStartHasNoCue() throws Exception {
         for (Alliance a : Alliance.values()) {
-            assertTrue(cues(RouteSvgRenderer.render(RouteCatalog.byId("wall_shoot_park"), a)).isEmpty());
-            assertTrue(cues(RouteSvgRenderer.render(RouteCatalog.byId("garden_cycle"), a)).isEmpty());
+            assertTrue(cues(RouteSvgRenderer.render(RemovedRoutes.byId("wall_shoot_park"), a)).isEmpty());
+            assertTrue(cues(RouteSvgRenderer.render(RemovedRoutes.byId("self_garden3_no_park"), a)).isEmpty());
         }
     }
 
@@ -80,6 +81,6 @@ public class DiagramReadabilityTest {
         String html = RouteGallery.indexHtml(RouteCatalog.all());
         assertTrue(html.contains(".pair { display: grid; grid-template-columns: minmax(0, 1fr);"));
         assertFalse(html.contains("repeat(2, minmax(0, 1fr))"));
-        assertTrue(html.contains("<a href=\"red_b1_red.svg\"><img class=\"diagram\""));
+        assertTrue(html.contains("<a href=\"" + RouteGallery.svgFileName(RouteCatalog.menuNumber("red_leave_park"), RouteCatalog.byId("red_leave_park"), Alliance.RED) + "\"><img class=\"diagram\""));
     }
 }

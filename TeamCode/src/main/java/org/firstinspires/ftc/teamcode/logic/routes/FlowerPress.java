@@ -3,13 +3,15 @@ package org.firstinspires.ftc.teamcode.logic.routes;
 import java.util.Locale;
 
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
+import org.firstinspires.ftc.teamcode.config.FieldGeometry;
 import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.IntakeWheel;
 import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 
 /**
- * A FLOWER pick-up with ONE flat wheel (two cannot pinch a POLLEN): drive in off center, push to the ball and back per POLLEN, back out.
+ * A FLOWER release with ONE flat wheel (two cannot pinch a POLLEN): drive in off center, slide the wheel into the ball and back per POLLEN,
+ * back out. The POLLEN fall out onto the field for TELEOP; the robot takes none.
  * Rules ({@link RouteValidator}): I1 no wall hit; I2 CHASSIS off the plate; I3 only the pressing wheel on it; I4 straight in; I5 reach.
  */
 public final class FlowerPress {
@@ -21,17 +23,17 @@ public final class FlowerPress {
     public final IntakeWheel requested;
     /** The numbers (wheel reach, clearance, offsets) the pick-up was derived from. */
     public final FlowerWiggle.Spec spec;
-    /** The derived wiggle for this wheel (wall frame): standoff, turn, whether the wheel reaches. */
+    /** The derived wiggle for this wheel (wall frame): standoff, slide, whether the wheel reaches. */
     public final FlowerWiggle.Solution solution;
     /** Start pose of the straight final approach. */
     public final Pose2 lineUp;
     /** Pose where the approach ends and the wiggle begins (facing the wall, wheel beside the ball). */
     public final Pose2 start;
-    /** The pose at the end of the push: {@link #start} turned or slid toward the ball. */
+    /** The pose at the end of the push: {@link #start} slid sideways toward the ball (same heading). */
     public final Pose2 pushed;
     /** The pose after backing straight out. The INTAKE step ends here. */
     public final Pose2 retreat;
-    /** How many POLLEN the pick-up is for. */
+    /** How many POLLEN the wiggle is to knock out of the FLOWER. */
     public final int count;
     /** Push-and-release cycles, capped by {@code Auto.FLOWER_WIGGLE_MAX_CYCLES} (see {@link #pollenDelivered}). */
     public final int cycles;
@@ -41,7 +43,7 @@ public final class FlowerPress {
     public final double retreatLengthIn;
     /** The straight, slow final approach {@code lineUp -> start}. */
     public final DrivePath approach;
-    /** The push {@code start -> pushed}, a turn or a slide (the way back sweeps the same poses). */
+    /** The push {@code start -> pushed}, a sideways slide (the way back sweeps the same poses). */
     public final DrivePath swing;
     /** The straight, slow retreat {@code start -> retreat}. */
     public final DrivePath retreatPath;
@@ -79,7 +81,7 @@ public final class FlowerPress {
         double approachLen = BioBuzzConstants.Auto.FLOWER_APPROACH_LENGTH_IN;
         Pose2 lineUp = field.flowerPose(flower, s.standoffIn + approachLen, s.lateralIn, Math.PI);
         Pose2 start = field.flowerPose(flower, s.standoffIn, s.lateralIn, Math.PI);
-        Pose2 pushed = field.flowerPose(flower, s.standoffIn, s.lateralIn + s.slideIn, Math.PI + s.turnRad);
+        Pose2 pushed = field.flowerPose(flower, s.standoffIn, s.lateralIn + s.slideIn, Math.PI);
         Pose2 retreat = field.flowerPose(flower, s.standoffIn + retreatLengthIn, s.lateralIn, Math.PI);
         return new FlowerPress(flower, s.wheel, requested, spec, s, lineUp, start, pushed, retreat, count,
                 FlowerWiggle.cyclesFor(spec, count), approachLen, retreatLengthIn);
@@ -110,29 +112,14 @@ public final class FlowerPress {
         return WheelChoice.choose(field, new TimingModel().withFlowerSpec(spec), step, f, null, WheelChoice.Lookahead.none()).press();
     }
 
-    /** POLLEN this pick-up really delivers: at most {@link #count}, less when {@link #cycles} were capped. */
+    /** POLLEN this wiggle really knocks out of the FLOWER: at most {@link #count}, less when {@link #cycles} were capped. None go into the robot. */
     public int pollenDelivered() {
         return Math.min(count, FlowerWiggle.pollenFor(spec, cycles));
-    }
-
-    /** The turn of the push in radians, positive = counter-clockwise (toward the ball). */
-    public double turnRad() {
-        return solution.turnRad;
-    }
-
-    /** The turn of the push in degrees. */
-    public double turnDeg() {
-        return solution.turnDeg();
     }
 
     /** True if the wheel gets within the press offset of the ball without breaking a rule (see {@link FlowerWiggle.Solution#reaches}). */
     public boolean reaches() {
         return solution.reaches;
-    }
-
-    /** Distance from the pose point to the middle of the wheel, in inches: the lever arm of the turn. */
-    public double leverArmIn() {
-        return solution.leverArmIn;
     }
 
     /** Middle of the pressing wheel at the start of the wiggle (field inches). */
@@ -145,17 +132,24 @@ public final class FlowerPress {
         return Footprint.wheelCenter(pushed, wheel);
     }
 
+    /**
+     * How far (in) short of {@link #pushed}, along the slide, the wheel first touches the ball. Closer than this the wheel is
+     * pressing on the ball. Uses the wheel and POLLEN sizes and the start and press offsets.
+     */
+    public double touchBeforePushedIn() {
+        double touching = (BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN + FieldGeometry.POLLEN_DIAMETER_IN) / 2.0;
+        double pushedAlong = Math.max(0.0, spec.startOffsetIn - Math.abs(solution.slideIn));    // wheel to ball along the wall, pushed
+        double towardWall2 = spec.pressOffsetIn * spec.pressOffsetIn - pushedAlong * pushedAlong;  // the rest of the press offset, squared
+        double touchAlong = Math.sqrt(Math.max(0.0, touching * touching - towardWall2));
+        return Math.max(0.0, touchAlong - pushedAlong);
+    }
+
     /** Middle of the bottom POLLEN of this FLOWER (field inches). */
     public Point2 ball(AllianceField field) {
         return field.flowerCenter(flower);
     }
 
-    /** True if the push is a sideways slide (ball outboard of the wheel), false if it is a turn on the spot. */
-    public boolean slides() {
-        return solution.slides;
-    }
-
-    /** One short line for lists: FLOWER number, wheel, push (turn in degrees or slide in inches) and number of cycles. */
+    /** One short line for lists: FLOWER number, wheel, slide in inches and number of cycles. */
     public String describe() {
         return String.format(Locale.ROOT, "FLOWER %d with the %s wheel: %s wiggle x%d", flower + 1, wheel, solution.pushText(), cycles);
     }

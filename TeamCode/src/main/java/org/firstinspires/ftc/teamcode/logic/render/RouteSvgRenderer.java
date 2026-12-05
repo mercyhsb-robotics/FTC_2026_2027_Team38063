@@ -30,6 +30,8 @@ import org.firstinspires.ftc.teamcode.logic.routes.FlowerPress;
 import org.firstinspires.ftc.teamcode.logic.routes.IntakeSource;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
+import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
+import org.firstinspires.ftc.teamcode.logic.routes.RouteMenuNames;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteShotGeometry;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteValidator;
 import org.firstinspires.ftc.teamcode.logic.routes.StartPoseSearch;
@@ -54,20 +56,20 @@ public final class RouteSvgRenderer {
     /** Renders the route for the alliance (a RED route is turned half a turn for BLUE). */
     public static String render(AutoRoute route, Alliance alliance) {
         AutoRoute own = route.forAlliance(alliance);
-        return new Drawing(own, own.analyze(), new RouteValidator().validate(own), false).draw();
+        return new Drawing(own, own.analyze(), new RouteValidator().validate(own), false, RouteCatalog.menuNumber(route.id())).draw();
     }
 
     /** As {@link #render(AutoRoute, Alliance)}, reusing validator findings the caller already has. */
     public static String render(AutoRoute route, Alliance alliance, List<Issue> issues) {
         AutoRoute own = route.forAlliance(alliance);
-        return new Drawing(own, own.analyze(), issues, false).draw();
+        return new Drawing(own, own.analyze(), issues, false, RouteCatalog.menuNumber(route.id())).draw();
     }
 
     /** As {@link #render(AutoRoute, Alliance)}, with the given {@code timing} for the route, findings and times. */
     public static String render(AutoRoute route, Alliance alliance, TimingModel timing) {
         AutoRoute own = route.forAlliance(alliance);
         RouteAnalysis analysis = RouteAnalysis.of(own, new FieldModel(), timing);
-        return new Drawing(own, analysis, new RouteValidator(new FieldModel(), timing).validate(own), false).draw();
+        return new Drawing(own, analysis, new RouteValidator(new FieldModel(), timing).validate(own), false, RouteCatalog.menuNumber(route.id())).draw();
     }
 
     /**
@@ -75,8 +77,18 @@ public final class RouteSvgRenderer {
      * start stretches (G304) along the own walls ({@link StartPoseSearch#legalIntervals}).
      */
     public static String render(AutoRoute route, Alliance alliance, List<Issue> issues, TimingModel timing, boolean startBands) {
+        return render(route, alliance, issues, timing, startBands, RouteCatalog.menuNumber(route.id()));
+    }
+
+    /** As above, with the route's Driver Station menu number {@code menuNumber} in the heading ("Route 3: ..."; 0 = no number). */
+    public static String render(AutoRoute route, Alliance alliance, List<Issue> issues, TimingModel timing, boolean startBands, int menuNumber) {
         AutoRoute own = route.forAlliance(alliance);
-        return new Drawing(own, RouteAnalysis.of(own, new FieldModel(), timing), issues, startBands).draw();
+        return new Drawing(own, RouteAnalysis.of(own, new FieldModel(), timing), issues, startBands, menuNumber).draw();
+    }
+
+    /** The heading of a route: "Route 3: TIP 1: shoot 4, park | full title", or the full title alone when it has no menu number (0). */
+    public static String heading(AutoRoute route, int menuNumber) {
+        return menuNumber <= 0 ? route.title() : "Route " + menuNumber + ": " + RouteMenuNames.of(route) + " | " + route.title();
     }
 
     // small style details, kept here instead of in config/
@@ -128,7 +140,11 @@ public final class RouteSvgRenderer {
         /** True if the legal start stretches (rule G304) are drawn along the own walls. */
         private final boolean startBands;
 
-        Drawing(AutoRoute route, RouteAnalysis analysis, List<Issue> issues, boolean startBands) {
+        /** The Driver Station menu number shown in the title (0 = none). */
+        private final int menuNumber;
+
+        Drawing(AutoRoute route, RouteAnalysis analysis, List<Issue> issues, boolean startBands, int menuNumber) {
+            this.menuNumber = menuNumber;
             this.startBands = startBands;
             this.route = route;
             this.alliance = route.alliance();
@@ -203,7 +219,7 @@ public final class RouteSvgRenderer {
             w.open("svg", "xmlns", "http://www.w3.org/2000/svg", "viewBox", "0 0 " + n(canvas) + " " + n(canvas),
                     "width", n(canvas), "height", n(canvas), "role", "img", "aria-labelledby", "svg-title svg-desc",
                     "font-family", FONT);
-            w.element("title", route.title() + " - " + alliance + " alliance", "id", "svg-title");
+            w.element("title", heading(route, menuNumber) + " - " + alliance + " alliance", "id", "svg-title");
             StringBuilder d = new StringBuilder();
             d.append("Top view of the ").append(n(f.model().size())).append(" by ").append(n(f.model().size()))
                     .append(" inch BIOBUZZ field, audience at the bottom, red alliance on the left. ");
@@ -256,7 +272,7 @@ public final class RouteSvgRenderer {
         }
 
         private void title() {
-            String text = route.title() + " - " + alliance + " alliance";
+            String text = heading(route, menuNumber) + " - " + alliance + " alliance";
             double size = Math.min(20.0, 852.0 / (text.length() * 0.56));
             w.element("text", text, "id", "title", "x", "24", "y", "27", "font-size", n(size), "font-weight", "bold",
                     "fill", AutoPlanning.Diagram.RENDER_TEXT_COLOR);
@@ -780,21 +796,21 @@ public final class RouteSvgRenderer {
         }
 
         /**
-         * The wiggle of a FLOWER pick-up: adds the PUSHED pose (faint outline), an ARROW for the pressing wheel (curved for a turn,
-         * straight for a slide) and a label {@code wiggle xN} (N cycles).
+         * The wiggle of a FLOWER release: adds the PUSHED pose (faint outline), a straight ARROW for the pressing wheel's sideways slide
+         * and a label {@code wiggle xN} (N cycles).
          */
         private void wiggle(RouteAnalysis.StepInfo info, FlowerPress press) {
             Point2 from = Footprint.wheelCenter(press.lineUp, press.wheel);
             Point2 wheel0 = press.wheelAtStart();
             Point2 wheel1 = press.wheelPushed();
             w.open("g", "class", "wiggle", "data-step", Integer.toString(info.index + 1), "data-wheel", press.wheel.name(), "data-flower",
-                    Integer.toString(press.flower + 1), "data-turn-deg", n(press.turnDeg()), "data-cycles", Integer.toString(press.cycles),
+                    Integer.toString(press.flower + 1), "data-slide-in", n(Math.abs(press.solution.slideIn)), "data-cycles", Integer.toString(press.cycles),
                     "data-reaches", press.reaches() ? "true" : "false");
-            String push = press.slides() ? "slides " + String.format(Locale.ROOT, "%.1f", Math.abs(press.solution.slideIn)) + " in sideways"
-                    : "turns " + String.format(Locale.ROOT, "%.1f", Math.abs(press.turnDeg())) + " deg on the spot";
+            String push = "slides " + String.format(Locale.ROOT, "%.1f", Math.abs(press.solution.slideIn)) + " in sideways";
             w.element("title", "wiggle: the " + press.wheel + " flat wheel waits beside the bottom POLLEN of FLOWER " + (press.flower + 1) + ", the robot "
                     + push + " toward it and back " + press.cycles
-                    + " time" + (press.cycles == 1 ? "" : "s") + ", then backs straight out " + String.format(Locale.ROOT, "%.0f", press.retreatLengthIn) + " in");
+                    + " time" + (press.cycles == 1 ? "" : "s") + " to knock its POLLEN out onto the field, then backs straight out "
+                    + String.format(Locale.ROOT, "%.0f", press.retreatLengthIn) + " in");
             Footprint pushed = Footprint.of(press.pushed);
             w.empty("polygon", "class", "pushed-outline", "points", points(pushed), "fill", ink, "fill-opacity", "0.05", "stroke", ink, "stroke-width", "1.2",
                     "stroke-opacity", "0.55", "stroke-dasharray", "3 3", "stroke-linejoin", "round");
@@ -807,23 +823,7 @@ public final class RouteSvgRenderer {
                         "r", n(len(BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN / 2.0)), "fill", WHEEL_FILL, "fill-opacity", "0.35", "stroke",
                         presses ? AutoPlanning.Diagram.RENDER_FRONT_COLOR : WHEEL_FILL, "stroke-width", presses ? "1.8" : "0.6", "stroke-opacity", "0.8");
             }
-            // curved arrow: the pressing wheel's middle travels on a circle about the pose point, radius = the lever arm
-            double lever = press.leverArmIn();
-            double r = len(lever);
-            boolean counterClockwise = press.turnRad() > 0.0;      // seen from above (the same sense on screen)
-            if (Math.abs(press.turnRad()) > 1e-6 && r > 1.0) {
-                w.empty("path", "class", "wiggle-arc", "d", "M " + n(sx(wheel0.x)) + " " + n(sy(wheel0.y)) + " A " + n(r) + " " + n(r) + " 0 0 "
-                                + (counterClockwise ? "0" : "1") + " " + n(sx(wheel1.x)) + " " + n(sy(wheel1.y)),
-                        "fill", "none", "stroke", ink, "stroke-width", "2.6", "stroke-linecap", "round");
-                Pose2 nearEnd = new Pose2(press.start.x, press.start.y, press.start.heading + press.turnRad() * 0.9);
-                Point2 before = Footprint.wheelCenter(nearEnd, press.wheel);
-                double dx = sx(wheel1.x) - sx(before.x);
-                double dy = sy(wheel1.y) - sy(before.y);
-                double norm = Math.hypot(dx, dy);
-                if (norm > 1e-9) {
-                    arrowhead(sx(wheel1.x), sy(wheel1.y), dx / norm, dy / norm, 8.0);
-                }
-            } else if (press.slides() && wheel0.distanceTo(wheel1) > 1e-6) {
+            if (wheel0.distanceTo(wheel1) > 1e-6) {
                 // a slide: the wheel moves straight along the wall
                 w.empty("path", "class", "wiggle-arc", "d", "M " + n(sx(wheel0.x)) + " " + n(sy(wheel0.y)) + " L " + n(sx(wheel1.x)) + " " + n(sy(wheel1.y)),
                         "fill", "none", "stroke", ink, "stroke-width", "2.6", "stroke-linecap", "round");
@@ -1049,7 +1049,8 @@ public final class RouteSvgRenderer {
                 }
                 case INTAKE: {
                     Step.Intake in = (Step.Intake) step;
-                    label("INTAKE " + in.source() + " +" + in.expectedCount(), sx(in.target().x), sy(in.target().y), false);
+                    String what = in.source() == IntakeSource.FLOWER ? "RELEASE FLOWER x" + in.expectedCount() : "INTAKE " + in.source() + " +" + in.expectedCount();
+                    label(what, sx(in.target().x), sy(in.target().y), false);
                     break;
                 }
                 case SHOOT: {
@@ -1070,6 +1071,7 @@ public final class RouteSvgRenderer {
                 case WAIT_FOR_TIP: {
                     String text = step.kind() == StepKind.WAIT_FOR_TIP
                             ? "WAIT FOR TIP (give up at " + n(((Step.WaitForTip) step).giveUpSec()) + " s)"
+                            : ((Step.Wait) step).isUntil() ? "WAIT until " + n(((Step.Wait) step).untilSec()) + " s"
                             : "WAIT " + n(((Step.Wait) step).seconds()) + " s";
                     double[] pos = placeLabel(text, fontPx, p[0], p[1]);
                     double cx = pos[2] == 2 ? pos[0] - textWidth(text, fontPx) - 9 : pos[2] == 1 ? pos[0] - textWidth(text, fontPx) / 2 - 9 : pos[0] - 9;

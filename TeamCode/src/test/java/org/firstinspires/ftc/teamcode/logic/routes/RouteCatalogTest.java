@@ -31,12 +31,11 @@ import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
 import org.junit.Test;
 
-/** The route catalog: ids, both alliances, the faithful conversions of the old autos and their validator findings. */
+/** The route catalog: ids, the menu order, both alliances, the three routes written in the catalog itself, and the validator findings of two refused routes. */
 public class RouteCatalogTest {
     private static final double SIZE = FieldGeometry.SIZE_IN;
-    /** The routes written in the catalog itself, in catalog order. */
-    private static final String[] OWN_ROUTES = {RouteCatalog.RED_B1, RouteCatalog.RED_C1, RouteCatalog.RED_LEAVE_PARK,
-            RouteCatalog.WALL_SHOOT_PARK, RouteCatalog.GARDEN_CYCLE};
+    /** The routes written in the catalog itself. */
+    private static final String[] OWN_ROUTES = {RouteCatalog.RED_LEAVE_PARK, RouteCatalog.RED_LEAVE_HIDE, RouteCatalog.GARDEN_THREE};
 
     private static List<Issue> issues(String id, Alliance a) {
         return RouteValidator.check(RouteCatalog.byId(id).forAlliance(a));
@@ -59,32 +58,61 @@ public class RouteCatalogTest {
             assertTrue("duplicate id " + r.id(), seen.add(r.id()));
             assertSame(r, RouteCatalog.byId(r.id()));
         }
-        for (String id : new String[] {"red_b1", "red_c1", "red_leave_park", "wall_shoot_park", "garden_cycle"}) {
+        for (String id : new String[] {"red_leave_park", "red_leave_hide", "self_garden3_no_park"}) {
             assertTrue(id, seen.contains(id));
         }
-        assertEquals("the five routes of the catalog itself plus whatever the two family files and the TEST file hold",
-                5 + SelfTipRoutes.routes().size() + PartnerTipRoutes.routes().size() + TestRoutes.routes().size(), RouteCatalog.all().size());
+        for (String removed : new String[] {"red_b1", "red_c1", "wall_shoot_park", "self_garden_topup_park", "self_garden_topup_step_off",
+                "partner_standard_b1_corridor", "garden_cycle", "test_flower_pickup", "test_second_tip", "self_shoot_step_off"}) {
+            assertFalse("removed on 2026-12-04: " + removed, seen.contains(removed));
+        }
+        assertEquals("the three routes of the catalog itself plus whatever the two family files, the FLOWER file and the PARTNER TEAMS file hold",
+                3 + SelfTipRoutes.routes().size() + PartnerTipRoutes.routes().size() + FlowerRoutes.routes().size() + PartnerTeamRoutes.routes().size(),
+                RouteCatalog.all().size());
+        assertEquals("36 routes in the menu (Route 36/36)", 36, RouteCatalog.all().size());
     }
 
+    /** Situation: the menu. Expected: exactly the routes of the five places, each once, in RouteCatalog.MENU_ORDER (Route 1 = shoot only). */
     @Test
-    public void theCatalogIsItsOwnRoutesThenTheSelfFamilyThenThePartnerFamilyThenTheTests() {
-        List<String> expected = new ArrayList<String>(Arrays.asList(OWN_ROUTES));
-        for (AutoRoute r : SelfTipRoutes.routes()) {
-            expected.add(r.id());
-        }
-        for (AutoRoute r : PartnerTipRoutes.routes()) {
-            expected.add(r.id());
-        }
-        for (AutoRoute r : TestRoutes.routes()) {
-            expected.add(r.id());
+    public void theCatalogHoldsEveryRouteOnceInTheMenuOrder() {
+        Set<String> expected = new HashSet<String>(Arrays.asList(OWN_ROUTES));
+        for (List<AutoRoute> family : Arrays.asList(SelfTipRoutes.routes(), PartnerTipRoutes.routes(), FlowerRoutes.routes(), PartnerTeamRoutes.routes())) {
+            for (AutoRoute r : family) {
+                assertTrue("duplicate id " + r.id(), expected.add(r.id()));
+            }
         }
         List<String> actual = new ArrayList<String>();
         for (AutoRoute r : RouteCatalog.all()) {
             actual.add(r.id());
         }
-        assertEquals(expected, actual);
-        // and all of them have different ids, across the three places
-        assertEquals(actual.size(), new HashSet<String>(actual).size());
+        assertEquals(Arrays.asList(RouteCatalog.MENU_ORDER), actual);
+        assertEquals(expected, new HashSet<String>(actual));
+        assertEquals(actual.size(), expected.size());
+        assertEquals(SelfTipRoutes.SHOOT_ONLY, actual.get(0));
+        for (int i = 0; i < actual.size(); i++) {
+            assertEquals(actual.get(i), i + 1, RouteCatalog.menuNumber(actual.get(i)));
+        }
+        assertEquals(0, RouteCatalog.menuNumber("no_such_route"));
+    }
+
+    /** Situation: a route left out of MENU_ORDER, or an id there with no route. Expected: building the catalog fails and names it. */
+    @Test
+    public void aRouteMissingFromTheMenuOrderIsCaught() {
+        List<AutoRoute> all = new ArrayList<AutoRoute>(RouteCatalog.all());
+        all.remove(0);
+        try {
+            RouteCatalog.inMenuOrder(all);
+            fail("a missing route must be caught");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains(SelfTipRoutes.SHOOT_ONLY));
+        }
+        all = new ArrayList<AutoRoute>(RouteCatalog.all());
+        all.add(AutoRoute.builder("extra").start(58, 9.2, -90).build());
+        try {
+            RouteCatalog.inMenuOrder(all);
+            fail("a route outside the menu order must be caught");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("extra"));
+        }
     }
 
     @Test
@@ -101,6 +129,8 @@ public class RouteCatalogTest {
                 RouteCatalog.familyProblems("SelfTipRoutes", SelfTipRoutes.routes(), FirstTip.SELF));
         assertEquals(Collections.<String>emptyList(),
                 RouteCatalog.familyProblems("PartnerTipRoutes", PartnerTipRoutes.routes(), FirstTip.PARTNER));
+        assertEquals(Collections.<String>emptyList(),
+                RouteCatalog.familyProblems("PartnerTeamRoutes", PartnerTeamRoutes.routes(), FirstTip.PARTNER));
     }
 
     @Test
@@ -167,7 +197,7 @@ public class RouteCatalogTest {
             RouteCatalog.byId("nope");
             fail("expected IllegalArgumentException");
         } catch (IllegalArgumentException e) {
-            assertTrue(e.getMessage(), e.getMessage().contains("red_b1"));
+            assertTrue(e.getMessage(), e.getMessage().contains("red_leave_park"));
         }
     }
 
@@ -242,93 +272,38 @@ public class RouteCatalogTest {
         }
     }
 
+    /** Situation: the leave-and-park route. Expected: front on the red wall centered on A4, one drive along the wall into the low park, never shoots. */
     @Test
-    public void redB1MatchesTheOpModeSource() {
-        AutoRoute r = RouteCatalog.byId("red_b1");
-        assertEquals("START, SHOOT, WAIT, DRIVE, DRIVE, PARK", 6, r.size());
-        Pose2 start = r.startPose();
-        assertEquals(35.0, start.x, 1e-9);
-        assertEquals(9.2, start.y, 1e-9);
-        assertEquals(-90.0, start.headingDegrees(), 1e-9);
-        Step.Shoot shoot = (Step.Shoot) r.step(1);
-        assertEquals(-115.0, shoot.poseOrNull().headingDegrees(), 1e-9);
-        assertEquals(35.0, shoot.poseOrNull().x, 1e-9);
-        assertEquals(5.0, shoot.fixedSeconds(), 1e-9);
-        assertEquals(4, shoot.count());
-        assertEquals(4.5, ((Step.Wait) r.step(2)).seconds(), 1e-9);
-        Step.Drive p1 = (Step.Drive) r.step(3);
-        Step.Drive p2 = (Step.Drive) r.step(4);
-        assertEquals(HeadingMode.REVERSE_TANGENT, p1.mode());
-        assertEquals(HeadingMode.REVERSE_TANGENT, p2.mode());
-        assertEquals(35.8, p1.target().x, 1e-9);
-        assertEquals(90.0, p1.target().y, 1e-9);
-        assertEquals(12.0, p2.target().x, 1e-9);
-        assertEquals(90.0, p2.target().y, 1e-9);
-        assertTrue(p1.via().isEmpty() && p2.via().isEmpty());
-        // the launcher stays on for 5.0 + 4.5 s as in the source
-        assertEquals(9.5, shoot.fixedSeconds() + ((Step.Wait) r.step(2)).seconds(), 1e-9);
-    }
-
-    @Test
-    public void redC1MatchesTheOpModeSource() {
-        AutoRoute r = RouteCatalog.byId("red_c1");
-        assertEquals(58.0, r.startPose().x, 1e-9);
-        Step.Shoot shoot = (Step.Shoot) r.step(1);
-        assertEquals(-90.0, shoot.poseOrNull().headingDegrees(), 1e-9);
-        assertEquals(5.0, shoot.fixedSeconds(), 1e-9);
-        double[][] targets = {{62.0, 118.1}, {58.0, 118.1}, {12.0, 118.1}};
-        for (int i = 0; i < 3; i++) {
-            Step.Drive d = (Step.Drive) r.step(3 + i);
-            assertEquals(HeadingMode.REVERSE_TANGENT, d.mode());
-            assertEquals(targets[i][0], d.target().x, 1e-9);
-            assertEquals(targets[i][1], d.target().y, 1e-9);
-            assertEquals("path" + (i + 1), d.label());
-        }
-        // Pedro ignores the -90 deg of the pose for reverseTangent: the robot really ends facing +x
-        assertEquals(0.0, r.analyze().endPose().headingDegrees(), 1e-6);
-    }
-
-    @Test
-    public void redLeaveParkMatchesTheOpModeSource() {
+    public void redLeaveParkSlidesAlongTheRedWallIntoTheLowPark() {
         AutoRoute r = RouteCatalog.byId("red_leave_park");
-        assertEquals(9.2112, r.startPose().x, 1e-9);
-        assertEquals(70.2702, r.startPose().y, 1e-9);
+        assertEquals(BioBuzzConstants.Robot.FRONT_EXTENT_IN, r.startPose().x, 1e-9);
+        assertEquals(TileGrid.centerY(3), r.startPose().y, 1e-9);
         assertEquals(180.0, r.startPose().headingDegrees(), 1e-9);
-        Step.Drive p1 = (Step.Drive) r.step(1);
-        Step.Drive p2 = (Step.Drive) r.step(2);
-        assertEquals(HeadingMode.LINEAR, p1.mode());
-        assertEquals(24.8608, p1.target().x, 1e-9);
-        assertEquals(83.6152, p1.target().y, 1e-9);
-        assertEquals(135.0, p1.target().headingDegrees(), 1e-9);
-        assertEquals(16.0, p2.target().x, 1e-9);
-        assertEquals(91.5, p2.target().y, 1e-9);
+        assertEquals("START, DRIVE, PARK", 3, r.size());
+        Step.Drive d = (Step.Drive) r.step(1);
+        assertEquals(ParkPoses.LOW_FACING_WALL.x, d.target().x, 1e-9);
+        assertEquals(ParkPoses.LOW_FACING_WALL.y, d.target().y, 1e-9);
+        assertEquals("no turn: it faces the red wall all the way", 180.0, d.target().headingDegrees(), 1e-9);
         for (Step s : r.steps()) {
-            assertFalse("the old LeavePark never shoots", s.kind() == StepKind.SHOOT);
+            assertFalse("it never shoots", s.kind() == StepKind.SHOOT);
         }
     }
 
-    /** The converted autos' notes quote how far the final footprint reaches into the LOADING ZONE; the numbers must be right. */
+    /** The park note quotes how far the final footprint reaches into the LOADING ZONE; the number must be right. */
     @Test
-    public void theParkNotesQuoteTheOverlapsTheGeometryGives() {
-        for (String id : new String[] {RouteCatalog.RED_B1, RouteCatalog.RED_C1, RouteCatalog.RED_LEAVE_PARK}) {
-            AutoRoute r = RouteCatalog.byId(id);
-            RouteAnalysis a = r.analyze();
-            Rect c = Footprint.of(a.endPose()).clippedBounds(a.field().ownLoadingZone());
-            String w = String.format(Locale.ROOT, "%.1f", c.maxX - c.minX);
-            String h = String.format(Locale.ROOT, "%.1f", c.maxY - c.minY);
-            String shallow = String.format(Locale.ROOT, "%.1f", Math.min(c.maxX - c.minX, c.maxY - c.minY));
-            String note = r.step(r.size() - 1).note();
-            if (id.equals(RouteCatalog.RED_C1)) {
-                assertTrue(note, note.contains(w + " x " + h + " in"));
-            } else {
-                assertTrue(id + ": " + note, note.contains(shallow + " in"));
-            }
-        }
+    public void theParkNoteQuotesTheOverlapTheGeometryGives() {
+        AutoRoute r = RouteCatalog.byId(RouteCatalog.RED_LEAVE_PARK);
+        RouteAnalysis a = r.analyze();
+        Rect c = Footprint.of(a.endPose()).clippedBounds(a.field().ownLoadingZone());
+        String shallow = String.format(Locale.ROOT, "%.1f", Math.min(c.maxX - c.minX, c.maxY - c.minY));
+        String note = r.step(r.size() - 1).note();
+        assertTrue(note, note.contains(shallow + " in"));
     }
 
+    /** red_c1 left the catalog on 2026-12-04; it is kept in {@link RemovedRoutes} as a refused example for the validator. */
     @Test
     public void redC1DrivesStraightThroughTheHiveFootprintAndTheValidatorSaysSo() {
-        List<Issue> l = issues("red_c1", Alliance.RED);
+        List<Issue> l = RouteValidator.check(RemovedRoutes.redC1());
         assertEquals(1, count(l, Rule.HIVE_KEEPOUT, Severity.ERROR));
         for (Issue i : l) {
             if (i.rule == Rule.HIVE_KEEPOUT) {
@@ -349,28 +324,85 @@ public class RouteCatalogTest {
     }
 
     @Test
-    public void theFaithfulConversionsSayThatTheRealRobotMustBePlacedWithItsFrontOnTheWall() {
-        // each old start (y 9.2, 9.2 and x 9.21) is for a robot centered 9.2 in from its wall; the START notes say where the robot goes
-        for (String id : new String[] {"red_b1", "red_c1", "red_leave_park"}) {
-            String note = RouteCatalog.byId(id).step(0).note();
-            assertTrue(id + ": " + note, note.contains("FRONT ON the wall"));
-            assertTrue(id + ": " + note, note.contains(String.valueOf(BioBuzzConstants.Robot.FRONT_EXTENT_IN)));
-        }
+    public void everyStartOfTheCatalogsOwnRoutesHasItsFrontEdgeOnTheWall() {
+        // the front edge just touches the wall: red_leave_park faces the red wall, garden_cycle the audience wall
+        assertEquals(0.0, Footprint.of(RouteCatalog.byId("red_leave_park").startPose()).bounds().minX, 1e-9);
+        Pose2 start = RouteCatalog.byId("self_garden3_no_park").startPose();
+        assertEquals(BioBuzzConstants.Robot.FRONT_EXTENT_IN, start.y, 1e-9);
+        assertEquals(0.0, Footprint.of(start).bounds().minY, 1e-9);
     }
 
+    /**
+     * Situation: every catalog start, both alliances (plan decision 16).
+     * Expected: the heading is within 0.5 deg of a multiple of 90 (straight, so the drive team can square it on the tiles) and one robot
+     * side lies flat on a wall (gap under 0.05 in); the robot's middle is not on a tile seam (that would make its tile name a tie).
+     */
     @Test
-    public void everyStartOfTheDemonstrationRoutesHasItsFrontEdgeOnTheWall() {
-        // the demonstration routes start one front extent from the audience wall, so the footprint just touches it
-        for (String id : new String[] {"wall_shoot_park", "garden_cycle"}) {
-            Pose2 start = RouteCatalog.byId(id).startPose();
-            assertEquals(id, BioBuzzConstants.Robot.FRONT_EXTENT_IN, start.y, 1e-9);
-            assertEquals(id, 0.0, Footprint.of(start).bounds().minY, 1e-9);
+    public void everyStartIsStraightWithOneSideFlatOnAWall() {
+        double size = FieldGeometry.SIZE_IN;
+        for (AutoRoute red : RouteCatalog.all()) {
+            for (Alliance a : Alliance.values()) {
+                AutoRoute r = red.forAlliance(a);
+                Pose2 s = r.startPose();
+                String what = r.id() + " " + a + " " + s;
+                double deg = s.headingDegrees();
+                double off = Math.abs(deg - 90.0 * Math.rint(deg / 90.0));
+                assertTrue(what + ": " + off + " deg off straight", off <= 0.5);
+                Rect b = Footprint.of(s).bounds();
+                double gap = Math.min(Math.min(b.minX, b.minY), Math.min(size - b.maxX, size - b.maxY));
+                assertTrue(what + ": no side on a wall, nearest gap " + gap, gap >= -1e-6 && gap < 0.05);
+                for (int k = 0; k <= TileGrid.count(); k++) {
+                    assertTrue(what + ": middle on a seam", Math.abs(s.x - TileGrid.seamIn(k)) > 0.01 && Math.abs(s.y - TileGrid.seamIn(k)) > 0.01);
+                }
+            }
         }
     }
 
+    /**
+     * Situation: every catalog start (plan decision 2: tile-aligned starts).
+     * Expected: the start is on a tile mark (centered on a tile, an edge on a seam, or in a corner), so the words need no tape measure.
+     */
+    @Test
+    public void everyStartIsOnATileMark() {
+        for (AutoRoute r : RouteCatalog.all()) {
+            assertTrue(r.id() + ": " + StartPlacement.shortText(r), StartPlacement.onTileMarks(r.startPose()));
+        }
+    }
+
+    /** Free length (in) of the LOADING ZONE that a parked robot leaves at the rear end, for the partner (plan decision 7). */
+    private static final double ZONE_LENGTH_FREE_IN = 16.0;
+
+    /**
+     * Situation: every route that parks (RED frame).
+     * Expected: it parks at the audience end of the LOADING ZONE and leaves at least 16 in of the zone's length free at the rear end.
+     * The one exception is WATER BEARS: the user asked it to park by the corner (the rear end), so it leaves 16 in free at the audience end.
+     */
+    @Test
+    public void everyParkLeavesSixteenInchesOfTheZoneFreeAtTheRearEnd() {
+        int parks = 0;
+        for (AutoRoute r : RouteCatalog.all()) {
+            if (r.id().equals(PartnerTeamRoutes.WATER_BEARS)) {
+                Rect b = Footprint.of(r.endPoses().get(r.size() - 1)).bounds();
+                double free = b.minY - FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN;
+                assertTrue(r.id() + ": " + String.format(Locale.ROOT, "%.1f", free) + " in free at the audience end", free >= ZONE_LENGTH_FREE_IN);
+                continue;
+            }
+            for (Step step : r.steps()) {
+                if (step instanceof Step.Park) {
+                    Rect b = Footprint.of(((Step.Park) step).pose()).bounds();
+                    double free = FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN - b.maxY;
+                    assertTrue(r.id() + ": " + String.format(Locale.ROOT, "%.1f", free) + " in free", free >= ZONE_LENGTH_FREE_IN);
+                    parks++;
+                }
+            }
+        }
+        assertTrue("routes park: " + parks, parks >= 10);
+    }
+
+    /** red_b1 left the catalog on 2026-12-04; it is kept in {@link RemovedRoutes} as a refused example for the validator. */
     @Test
     public void redB1TurnsThroughTheWallAndShootsFromTooFar() {
-        List<Issue> l = issues("red_b1", Alliance.RED);
+        List<Issue> l = RouteValidator.check(RemovedRoutes.redB1());
         // the -115 deg hold swings a corner 2.8 in through the audience wall (9.2 in out, it needs 12.0); so does turning back for path1
         assertEquals(2, count(l, Rule.FIELD_BOUNDS, Severity.ERROR));
         assertEquals(1, count(l, Rule.SHOOT_POSE, Severity.WARN));
@@ -390,26 +422,23 @@ public class RouteCatalogTest {
     }
 
     @Test
-    public void redLeaveParkIsLegalWithTheMeasuredRobotAndClaimsLeaveAndPark() {
-        // the OpMode starts at x = 9.2112 facing the red wall (180 deg); the front edge is 9.139 in out, so it is 0.07 in off the wall: legal
-        List<Issue> l = issues("red_leave_park", Alliance.RED);
-        assertEquals("findings: " + l, 0, l.size());
-        assertTrue(RouteValidator.isRunnable(l));
+    public void redLeaveParkIsLegalAndClaimsLeaveAndPark() {
+        for (Alliance a : Alliance.values()) {
+            List<Issue> l = issues("red_leave_park", a);
+            assertEquals("findings: " + l, 0, l.size());
+            assertTrue(RouteValidator.isRunnable(l));
+        }
         assertEquals(GameRules.LEAVE_POINTS + GameRules.PARK_POINTS,
                 RouteCatalog.byId("red_leave_park").claimablePoints());
-        // the same route placed with the front ON the wall (x = 9.139) is clean too
-        AutoRoute placed = AutoRoute.builder("placed").start(BioBuzzConstants.Robot.FRONT_EXTENT_IN, 70.2702, 180)
-                .driveLinear(24.8608, 83.6152, 135).driveLinear(16.0, 91.5, 135).park(16.0, 91.5, 135).build();
-        assertTrue(RouteValidator.check(placed).toString(), RouteValidator.check(placed).isEmpty());
     }
 
     /**
-     * Situation: the demonstration routes, both alliances.
+     * Situation: the GARDEN cycle route, both alliances.
      * Expected: no ERROR; one WARN: the spare 4th POLLEN is probably launched into the swinging cell (feeder stops about 0.85 s late).
      */
     @Test
-    public void theDemonstrationRoutesHaveNoErrorAndOnlyTheSpareWarningForBothAlliances() {
-        for (String id : new String[] {"wall_shoot_park", "garden_cycle"}) {
+    public void theGardenCycleHasNoErrorAndOnlyTheSpareWarningForBothAlliances() {
+        for (String id : new String[] {"self_garden3_no_park"}) {
             for (Alliance a : Alliance.values()) {
                 List<Issue> l = issues(id, a);
                 assertEquals(id + " " + a + ": " + l, 1, l.size());
@@ -424,9 +453,10 @@ public class RouteCatalogTest {
         }
     }
 
+    /** wall_shoot_park left the catalog on 2026-12-04; {@link RemovedRoutes} keeps it for this check of a solver-picked volley pose. */
     @Test
     public void wallShootParkTipsTheHiveWithThePreloadsThenParksInTheCornerOfTheZone() {
-        AutoRoute r = RouteCatalog.byId("wall_shoot_park");
+        AutoRoute r = RemovedRoutes.wallShootPark();
         assertEquals("C1", r.startTile());
         RouteAnalysis a = r.analyze();
         assertEquals("the volley tips on the 3rd POLLEN and the 4th is launched before the feeder can stop", 4, a.pollenShot());
@@ -452,10 +482,33 @@ public class RouteCatalogTest {
         }
     }
 
+    /**
+     * Situation: the red-wall FLOWER routes (decision 18, 2026-12-04).
+     * Expected: the RIGHT wheel, the robot on the audience side of the FLOWER, the slide toward +y (the LOADING ZONE), so the POLLEN
+     * are knocked toward the zone for TELEOP; the wheel reaches the ball.
+     */
+    @Test
+    public void theRedWallFlowerReleaseSlidesTowardTheLoadingZone() {
+        for (String id : new String[] {FlowerRoutes.FLOWER_RELEASE_PARK, FlowerRoutes.FLOWER_RELEASE_HIDE}) {
+            FlowerPress press = null;
+            for (RouteAnalysis.StepInfo s : RouteCatalog.byId(id).analyze().steps()) {
+                if (s.press != null) {
+                    press = s.press;
+                }
+            }
+            assertNotNull(id, press);
+            assertEquals(id, org.firstinspires.ftc.teamcode.logic.geometry.IntakeWheel.RIGHT, press.wheel);
+            assertTrue(id + " stands on the audience side of the FLOWER: " + press.start, press.start.y < FieldGeometry.FLOWER_CENTERS_IN[0][1]);
+            assertTrue(id + " slides toward the LOADING ZONE: " + press.start + " to " + press.pushed, press.pushed.y > press.start.y + 1.0);
+            assertTrue(id, press.reaches());
+        }
+    }
+
     @Test
     public void gardenCycleTipsWithThePreloadsThenCarriesTheGardenPollenAndStepsOffTheWall() {
-        AutoRoute r = RouteCatalog.byId("garden_cycle");
-        assertEquals("B1", r.startTile());
+        AutoRoute r = RouteCatalog.byId("self_garden3_no_park");
+        assertEquals("the anchor start: the volley needs no drive", "C1", r.startTile());
+        assertEquals(0.0, r.startPose().distanceTo(SelfTipRoutes.ANCHOR_START), 1e-9);
         RouteAnalysis a = r.analyze();
         // one volley only (a second volley of 4 would not tip the empty cell, it needs 8); the spare is probably spent,
         // so the robot carries the 3 GARDEN POLLEN (4 if kept)
@@ -475,7 +528,7 @@ public class RouteCatalogTest {
 
     @Test
     public void gardenCycleTouchesTheWallsButNeverClipsThemAndTheSameSweepADeeperIsStillAnError() {
-        AutoRoute r = RouteCatalog.byId("garden_cycle");
+        AutoRoute r = RouteCatalog.byId("self_garden3_no_park");
         Step.Intake garden = (Step.Intake) r.step(3);
         Rect b = Footprint.of(garden.robotPose()).bounds();
         double tol = AutoPlanning.Checker.FIELD_BOUNDS_TOLERANCE_IN;
@@ -518,7 +571,7 @@ public class RouteCatalogTest {
      */
     @Test
     public void thePartnerRouteWaitsForTheCameraThenShootsParksAndHasRoomToSpare() {
-        AutoRoute r = RouteCatalog.byId(PartnerTipRoutes.PARTNER_REAR_SHOOT_PARK);
+        AutoRoute r = RouteCatalog.byId(PartnerTipRoutes.B6_TURN_SHOT_PARK);
         assertEquals(FirstTip.PARTNER, r.firstTip());
         assertEquals("a short step toward the cell, made while the partner shoots", StepKind.DRIVE, r.step(1).kind());
         assertEquals(StepKind.WAIT_FOR_TIP, r.step(2).kind());
@@ -542,8 +595,8 @@ public class RouteCatalogTest {
     }
 
     /**
-     * Situation: partner tip (assumed at 12 s), we wait, shoot 4, take 4 from the rear FLOWER, shoot 4 again for the SECOND tip.
-     * Expected: the plan ends past the 30 s AUTO limit (G401 ERROR); it fits only for a partner that tips about 6 s earlier.
+     * Situation: partner tip (assumed at 12 s), we wait, shoot 4, release the rear FLOWER, a second volley. A timing test only: the FLOWER gives no POLLEN.
+     * Expected: the plan ends past the 30 s AUTO limit (G401 ERROR); it fits only for a partner that tips about 7 s earlier.
      */
     @Test
     public void theSecondTipOfThePartnerFamilyDoesNotFitWithTheShippedNumbers() {

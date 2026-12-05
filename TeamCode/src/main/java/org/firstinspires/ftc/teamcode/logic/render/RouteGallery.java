@@ -28,7 +28,9 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.FirstTip;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue;
+import org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
+import org.firstinspires.ftc.teamcode.logic.routes.RouteMenuNames;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteValidator;
 import org.firstinspires.ftc.teamcode.logic.routes.StartPlacement;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
@@ -36,7 +38,8 @@ import org.firstinspires.ftc.teamcode.logic.routes.TimingModel;
 import org.firstinspires.ftc.teamcode.logic.routes.TipModel;
 
 /**
- * Builds the route gallery: an {@code index.html} plus {@code <id>_red.svg} and {@code <id>_blue.svg} per route. Self-contained page.
+ * Builds the route gallery: an {@code index.html} plus {@code NN_<id>_red.svg} and {@code NN_<id>_blue.svg} per route (NN = the
+ * Driver Station menu number, 01, 02, ..., so the files sort in menu order). Self-contained page.
  * Output depends only on the routes and {@link BioBuzzConstants} (no dates), so a test can spot an old copy. See {@link RenderRoutesMain}.
  */
 public final class RouteGallery {
@@ -46,9 +49,12 @@ public final class RouteGallery {
     private RouteGallery() {
     }
 
-    /** The SVG file name of a route for an alliance, e.g. {@code red_b1_blue.svg}. */
-    public static String svgFileName(AutoRoute route, Alliance alliance) {
-        return route.id() + "_" + alliance.name().toLowerCase(Locale.ROOT) + ".svg";
+    /**
+     * The SVG file name of a route for an alliance: its menu number (1 = the first route of the list) zero-padded to two digits,
+     * its id and the alliance, e.g. {@code 05_self_garden3_no_park_blue.svg}.
+     */
+    public static String svgFileName(int menuNumber, AutoRoute route, Alliance alliance) {
+        return String.format(Locale.ROOT, "%02d_%s_%s.svg", menuNumber, route.id(), alliance.name().toLowerCase(Locale.ROOT));
     }
 
     /** Every gallery file by file name, {@code index.html} first. Route ids become file names: letters, digits, '_' and '-', unique. */
@@ -67,14 +73,14 @@ public final class RouteGallery {
             if (!seen.add(route.id())) {
                 throw new IllegalArgumentException("two routes share the id '" + route.id() + "'");
             }
-            entries.add(new Entry(route, timing));
+            entries.add(new Entry(route, entries.size() + 1, timing));
         }
         boolean bands = AutoPlanning.Diagram.RENDER_GALLERY_SHOWS_START_BANDS;
         Map<String, String> files = new LinkedHashMap<String, String>();
         files.put(INDEX_FILE, page(entries));
         for (Entry e : entries) {
-            files.put(svgFileName(e.route, Alliance.RED), RouteSvgRenderer.render(e.route, Alliance.RED, e.redIssues, timing, bands));
-            files.put(svgFileName(e.route, Alliance.BLUE), RouteSvgRenderer.render(e.route, Alliance.BLUE, e.blueIssues, timing, bands));
+            files.put(svgFileName(e.number, e.route, Alliance.RED), RouteSvgRenderer.render(e.route, Alliance.RED, e.redIssues, timing, bands, e.number));
+            files.put(svgFileName(e.number, e.route, Alliance.BLUE), RouteSvgRenderer.render(e.route, Alliance.BLUE, e.blueIssues, timing, bands, e.number));
         }
         return files;
     }
@@ -88,7 +94,7 @@ public final class RouteGallery {
     public static String indexHtml(List<AutoRoute> routes, TimingModel timing) {
         List<Entry> entries = new ArrayList<Entry>();
         for (AutoRoute route : routes) {
-            entries.add(new Entry(route, timing));
+            entries.add(new Entry(route, entries.size() + 1, timing));
         }
         return page(entries);
     }
@@ -112,14 +118,17 @@ public final class RouteGallery {
     /** A route with everything the page says about it, worked out once. */
     private static final class Entry {
         final AutoRoute route;
+        /** The menu number: 1 for the first route of the list. */
+        final int number;
         final AutoRoute red;
         final AutoRoute blue;
         final RouteAnalysis analysis;
         final List<Issue> redIssues;
         final List<Issue> blueIssues;
 
-        Entry(AutoRoute route, TimingModel timing) {
+        Entry(AutoRoute route, int number, TimingModel timing) {
             this.route = route;
+            this.number = number;
             this.red = route.forAlliance(Alliance.RED);
             this.blue = route.forAlliance(Alliance.BLUE);
             this.analysis = RouteAnalysis.of(red, new FieldModel(), timing);
@@ -228,16 +237,17 @@ public final class RouteGallery {
                 .append(" behind the front edge and ").append(inches(BioBuzzConstants.Robot.REAR_EXTENT_IN)).append(" in front of the back edge, so it is not in the middle). ");
         h.append("Its FRONT edge (the wheel tips) is green and its BACK edge (the shooter) is orange. A robot with an amber outline breaks a rule at that step. ");
         h.append("The tinted strips along the walls are where a robot that starts facing the way this route starts may be set up (rule G304: touching a wall, on its own half, clear of a FLOWER and the LOADING ZONE); ");
-        h.append("the start footprint lies on top of them. The pose is a point inside the robot that nobody can measure to, so every route also says in words where to put the robot, by its edges and corners, with a tape measure. ");
-        h.append("A FLOWER is emptied by a WIGGLE of ONE flat wheel (the program picks the cheaper wheel, unless the route names one): the robot drives in off center so that the wheel is beside the bottom POLLEN, "
-                + "pushes into it and back once per POLLEN (it slides sideways when the POLLEN is outboard of the wheel, or turns on the spot when it is inboard), and backs out. ");
-        h.append("The diagram draws the robot where the wiggle starts, a faint second outline where it ends the push, an arrow for the wheel's push (straight for a slide, curved for a turn) and a label such as 'wiggle x4'; the short solid arrow is the straight final approach and the dotted arrow the straight retreat. ");
+        h.append("the start footprint lies on top of them. The pose is a point inside the robot that nobody can measure to, so every route also says in words where to put the robot, by its edges and the floor tiles (a tile middle, a seam between two tiles, or a wall). ");
+        h.append("A FLOWER release is a WIGGLE of ONE flat wheel (the program picks the cheaper wheel, unless the route names one): the robot drives in off center so that the wheel is beside the bottom POLLEN, "
+                + "slides sideways into it and back once per POLLEN (it never turns), and backs out. Each slide knocks a POLLEN out onto the field: the robot takes none. ");
+        h.append("The diagram draws the robot where the wiggle starts, a faint second outline where the slide ends, a straight arrow for the wheel's slide and a label such as 'wiggle x4' (the step itself is labeled 'RELEASE FLOWER x4'); the short solid arrow is the straight final approach and the dotted arrow the straight retreat. ");
         h.append("Times use placeholder speeds that nobody has measured yet, so compare routes with them but do not trust them to the second.</p>\n");
         h.append("<p id=\"tip-rule\" class=\"muted\">How a HIVE tips: ").append(esc(TipModel.explainRule())).append(" Every route says who shoots the first tip: ")
                 .append("<code>").append(esc(FirstTip.SELF.summary(0.0))).append("</code> (our pre-loads are the first tip: ")
                 .append(TipModel.firstTipPollen()).append(" of the ").append(GameRules.PRELOAD_POLLEN).append(" tip it) or <code>")
                 .append(esc(FirstTip.PARTNER.summary(BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC)))
-                .append("</code> (the alliance partner's volley is the first tip and our robot goes to the other side; the HIVE belongs to the alliance, so the partner's launches count for it). The partner's ")
+                .append("</code> (the alliance partner's volley is the first tip and our robot goes to the other side; the HIVE belongs to the alliance, so the partner's launches count for it), or <code>")
+                .append(esc(AutoRoute.NO_SHOT_SUMMARY)).append("</code> (a NO SHOT route: the shooter is not used). The partner's ")
                 .append(GameRules.TIP_POINTS).append(" points are shown but never counted in the points of our robot. ")
                 .append("The robot goes on after a partner's tip only when its camera has SEEN the tipped cell steady for ")
                 .append(seconds(AutoAimSettings.Tags.HIVE_STABLE_SEEN_SEC)).append(", never because a time has passed.</p>\n");
@@ -251,8 +261,8 @@ public final class RouteGallery {
         for (Entry e : entries) {
             RouteAnalysis a = e.analysis;
             h.append("<tr class=\"summary-row\" data-route=\"").append(esc(e.route.id())).append("\">");
-            h.append("<td><a href=\"#").append(esc(e.route.id())).append("\">").append(esc(e.route.title())).append("</a><br /><code>")
-                    .append(esc(e.route.id())).append("</code></td>");
+            h.append("<td><a href=\"#").append(esc(e.route.id())).append("\">").append(esc(menuHeading(e))).append("</a><br />")
+                    .append(esc(e.route.title())).append("<br /><code>").append(esc(e.route.id())).append("</code></td>");
             h.append("<td>").append(esc(tileOf(e.red))).append(" / ").append(esc(tileOf(e.blue))).append("</td>");
             h.append("<td>").append(esc(e.route.firstTipSummary()));
             if (a.partnerTipAssumed()) {
@@ -278,11 +288,17 @@ public final class RouteGallery {
         return h.toString();
     }
 
+    /** "Route 3: TIP 1: shoot 4, park": the menu number and the short menu name, as on the Driver Station. */
+    private static String menuHeading(Entry e) {
+        return "Route " + e.number + ": " + RouteMenuNames.of(e.route);
+    }
+
     private static void route(StringBuilder h, Entry e) {
         AutoRoute route = e.route;
         RouteAnalysis a = e.analysis;
         h.append("<section class=\"route\" id=\"").append(esc(route.id())).append("\" data-route=\"").append(esc(route.id())).append("\">\n");
-        h.append("<h2>").append(esc(route.title())).append("</h2>\n");
+        h.append("<h2>").append(esc(menuHeading(e))).append("</h2>\n");
+        h.append("<p class=\"fulltitle\"><strong>").append(esc(route.title())).append("</strong></p>\n");
         h.append("<p class=\"muted\"><code>").append(esc(route.id())).append("</code></p>\n");
         h.append("<p class=\"readingkey muted\">").append(esc(readingKey(e))).append("</p>\n");
         if (!route.description().isEmpty()) {
@@ -293,7 +309,7 @@ public final class RouteGallery {
         row(h, "Start tile", "RED " + esc(tileOf(e.red)) + ", BLUE " + esc(tileOf(e.blue)));
         row(h, "Start pose, RED", esc(pose(e.red.startPose())));
         row(h, "Start pose, BLUE", esc(pose(e.blue.startPose())));
-        // the pose point is inside the robot: these words say where to put the robot by its EDGES, with a tape measure
+        // the pose point is inside the robot: these words say where to put the robot by its EDGES and the floor tiles
         row(h, "Place the robot, RED", esc(StartPlacement.placementText(e.red)));
         row(h, "Place the robot, BLUE", esc(StartPlacement.placementText(e.blue)));
         row(h, "Steps", Integer.toString(route.size()));
@@ -409,7 +425,7 @@ public final class RouteGallery {
 
     private static void figure(StringBuilder h, Entry e, Alliance alliance) {
         String name = alliance.name().toLowerCase(Locale.ROOT);
-        String file = svgFileName(e.route, alliance);
+        String file = svgFileName(e.number, e.route, alliance);
         String alt = e.route.title() + ", " + alliance + " alliance: top view of the field with the route drawn on it";
         h.append("<figure class=\"").append(name).append("\">\n<figcaption>").append(alliance).append(" alliance</figcaption>\n");
         h.append("<a href=\"").append(esc(file)).append("\"><img class=\"diagram\" src=\"").append(esc(file)).append("\" alt=\"").append(esc(alt))
@@ -451,9 +467,8 @@ public final class RouteGallery {
     /** What a step does without repeating its kind (the page shows the kind in its own column). */
     private static String describeRest(RouteAnalysis.StepInfo info) {
         if (info.press != null) {
-            // a FLOWER pick-up: POLLEN count, time, wheel, why that wheel, what the wiggle does
-            String push = info.press.slides() ? "slides " + String.format(Locale.ROOT, "%.1f", Math.abs(info.press.solution.slideIn)) + " in sideways"
-                    : "turns " + String.format(Locale.ROOT, "%.1f", Math.abs(info.press.turnDeg())) + " deg";
+            // a FLOWER release: POLLEN count, time, wheel, why that wheel, what the wiggle does
+            String push = "slides " + String.format(Locale.ROOT, "%.1f", Math.abs(info.press.solution.slideIn)) + " in sideways";
             return info.pickupText() + " (" + info.sourceName + "; " + info.choice.reason() + "; the robot " + push + " toward the POLLEN and back, " + info.press.cycles
                     + " time" + (info.press.cycles == 1 ? "" : "s") + ")" + (info.press.reaches() ? "" : "; THE WHEEL CANNOT REACH: "
                     + info.press.solution.shortfallText());
@@ -510,8 +525,9 @@ public final class RouteGallery {
             return "any time: this route does not depend on when the partner tips (it never shoots at the cell that comes up)";
         }
         double slack = a.partnerTipSlackSec();
-        String text = seconds(latest) + " is the latest partner tip the route can still use, " + seconds(Math.abs(slack))
-                + (slack >= 0 ? " of slack after" : " BEFORE") + " the assumed " + seconds(a.partnerTipSec()) + ".";
+        String text = seconds(latest) + " is the latest partner tip the route can still use (the real limit: tell the partner "
+                + seconds(PartnerTeamRoutes.quotedLatestTip(a)) + " at the latest, a little sooner for the camera's frame timing), "
+                + seconds(Math.abs(slack)) + (slack >= 0 ? " of slack after" : " BEFORE") + " the assumed " + seconds(a.partnerTipSec()) + ".";
         if (slack < 0) {
             return text + " The route does not work with the assumed tip time.";
         }
@@ -528,7 +544,11 @@ public final class RouteGallery {
         double giveUp = ((Step.WaitForTip) info.step).giveUpSec();
         return "The robot shoots after the camera has SEEN the HIVE tipped, never at a time. It stops waiting at " + seconds(giveUp)
                 + " on the route clock; the steps after this one take " + seconds(a.totalSeconds() - info.endSec())
-                + ", so it may wait until " + seconds(a.latestGiveUpSec(info)) + " at the latest.";
+                + ", so it may wait until " + seconds(a.latestGiveUpSec(info)) + " at the latest"
+                + (((Step.WaitForTip) info.step).giveUpByAutoEnd()
+                        ? " (counted to the end of AUTO, not the " + seconds(RouteAnalysis.timeBudgetSec()) + " budget: after a late tip the FLOWER"
+                        + " release after the volley is cut short so the robot still parks)."
+                        : ".");
     }
 
     /** The name of the tile the start pose is in, worked out from the pose (the authored name is only a label). */

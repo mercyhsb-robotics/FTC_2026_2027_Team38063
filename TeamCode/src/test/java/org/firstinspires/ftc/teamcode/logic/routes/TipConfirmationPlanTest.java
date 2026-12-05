@@ -163,14 +163,14 @@ public class TipConfirmationPlanTest {
     }
 
     @Test
-    public void anIntakeAfterALeftOutVolleyOnlyTakesWhatFitsInTheRobot() {
-        // The robot still holds its 4 pre-loads because the volley was skipped: the rear FLOWER intake takes nothing (G407: never 5).
+    public void aFlowerReleaseAfterALeftOutVolleyTakesNothingButStillRunsAndCostsItsTime() {
+        // The FLOWER release knocks the POLLEN onto the field: the robot takes none, with or without the volley.
         double[] flower = FieldGeometry.FLOWER_CENTERS_IN[1];
         RouteAnalysis plan = partnerRear().waitForTip(20).shootUp(REAR_X, REAR_Y, 90, 4)
                 .intakeFlower(flower[0], flower[1], IntakeWheel.LEFT, 4).build().analyze();
-        assertEquals("the normal plan takes 4 after firing 4", 4, plan.pollenGained());
+        assertEquals("the normal plan fires 4 and takes none from the FLOWER", 0, plan.pollenGained());
         RouteAnalysis g = plan.giveUpPlan();
-        assertEquals("the give-up plan holds 4 and takes none", 0, g.pollenGained());
+        assertEquals("the give-up plan still holds its 4 pre-loads and takes none", 0, g.pollenGained());
         assertEquals(GameRules.POLLEN_CAPACITY, g.pollenEnd());
         assertTrue("the intake still costs its time", g.step(3).durationSec > 0.0);
     }

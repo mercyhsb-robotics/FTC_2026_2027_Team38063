@@ -87,4 +87,13 @@ public final class ShotCounter {
     public boolean armed() {
         return armed;
     }
+
+    /**
+     * True if a ball fed now would be counted: armed, or it would arm on this loop (same inputs as {@link #update}).
+     * A flywheel that sits at speed but under the dip line never arms, so a ball fed then would leave uncounted.
+     */
+    public boolean canCount(double nowSec, boolean atSpeed, double targetTps, double measuredTps) {
+        boolean refractoryOver = Double.isNaN(lastShotSec) || nowSec - lastShotSec >= refractorySec;
+        return armed || (atSpeed && refractoryOver && measuredTps >= dipThreshold(targetTps));
+    }
 }

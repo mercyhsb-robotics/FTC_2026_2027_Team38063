@@ -32,6 +32,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.FlowerPress;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
+import org.firstinspires.ftc.teamcode.logic.routes.RemovedRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteValidator;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
 import org.firstinspires.ftc.teamcode.logic.routes.StepKind;
@@ -163,7 +164,7 @@ public class RouteSvgFootprintTest {
 
     @Test
     public void theBodyAndTheWheelsAreToScaleAndInTwoDifferentTones() throws Exception {
-        AutoRoute r = RouteCatalog.byId("red_c1");                       // starts at (58, 9.2) facing -90: the front is toward the bottom
+        AutoRoute r = RemovedRoutes.byId("red_c1");                       // starts at (58, 9.2) facing -90: the front is toward the bottom
         Document d = parse(RouteSvgRenderer.render(r, Alliance.RED));
         Element start = byId(d, "start-footprint");
         Element chassis = withClass(start, "polygon", "chassis").get(0);
@@ -196,7 +197,7 @@ public class RouteSvgFootprintTest {
 
     @Test
     public void theBlueDrawingIsTheSameRobotTurnedHalfAWay() throws Exception {
-        AutoRoute r = RouteCatalog.byId("red_b1");
+        AutoRoute r = RemovedRoutes.byId("red_b1");
         Document d = parse(RouteSvgRenderer.render(r, Alliance.BLUE));
         Pose2 blue = Alliance.BLUE.fromRed(r.startPose(), FieldGeometry.SIZE_IN);
         for (Element wheel : withClass(byId(d, "start-footprint"), "circle", "wheel")) {
@@ -208,7 +209,7 @@ public class RouteSvgFootprintTest {
 
     @Test
     public void theHeadingArrowStillEndsAtTheFrontOfTheRobot() throws Exception {
-        Document d = parse(RouteSvgRenderer.render(RouteCatalog.byId("red_b1"), Alliance.RED));     // faces -90: down the picture
+        Document d = parse(RouteSvgRenderer.render(RemovedRoutes.byId("red_b1"), Alliance.RED));     // faces -90: down the picture
         Element arrow = withClass(byId(d, "start-footprint"), "line", "heading-arrow").get(0);
         double[] outline = polygonBounds(withClass(byId(d, "start-footprint"), "polygon", "outline").get(0));
         double tip = num(arrow, "y2");
@@ -282,9 +283,9 @@ public class RouteSvgFootprintTest {
 
     @Test
     public void theTwoDemonstrationRoutesAreDrawnWithoutAnyAmberRobot() throws Exception {
-        for (String id : new String[] {"wall_shoot_park", "garden_cycle"}) {
+        for (String id : new String[] {"wall_shoot_park", "self_garden3_no_park"}) {
             for (Alliance a : Alliance.values()) {
-                Document d = parse(RouteSvgRenderer.render(RouteCatalog.byId(id), a));
+                Document d = parse(RouteSvgRenderer.render(RemovedRoutes.byId(id), a));
                 assertEquals(id + " " + a, 0, withClass(byId(d, "route"), "polygon", "error").size());
             }
         }

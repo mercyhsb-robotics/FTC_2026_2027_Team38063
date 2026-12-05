@@ -337,7 +337,8 @@ public abstract class Step {
         @Override
         public String describe() {
             if (source == IntakeSource.FLOWER) {
-                return "INTAKE FLOWER +" + expectedCount + " by wiggling " + (wheel == IntakeWheel.AUTO ? "the cheaper flat wheel" : "the " + wheel + " wheel");
+                return "INTAKE FLOWER: release " + expectedCount + " POLLEN onto the field by wiggling "
+                        + (wheel == IntakeWheel.AUTO ? "the cheaper flat wheel" : "the " + wheel + " wheel");
             }
             return "INTAKE " + source + " +" + expectedCount + " from " + fmt(robotPose);
         }
@@ -349,13 +350,23 @@ public abstract class Step {
         private final Pose2 pose;
         private final int count;
         private final double fixedSeconds;
+        /** Route clock time (s) the volley must be over by, whatever is left to fire; NaN = only the usual limits. */
+        private final double endBySec;
 
         /**
          * @param pose         the shooting pose, or null to let the solver choose (AUTO)
          * @param fixedSeconds if not NaN, how long the whole step takes, s (overrides the timing model)
          */
         public Shoot(ShootTarget target, Pose2 pose, int count, double fixedSeconds, String note) {
+            this(target, pose, count, fixedSeconds, Double.NaN, note);
+        }
+
+        private Shoot(ShootTarget target, Pose2 pose, int count, double fixedSeconds, double endBySec, String note) {
             super(StepKind.SHOOT, note);
+            if (!Double.isNaN(endBySec) && !(endBySec > 0.0)) {
+                throw new IllegalArgumentException("the end-by time of a SHOOT is a route-clock time and must be > 0 s, got " + endBySec);
+            }
+            this.endBySec = endBySec;
             if (target == null) {
                 throw new IllegalArgumentException("a SHOOT needs a target");
             }
@@ -400,46 +411,93 @@ public abstract class Step {
         }
 
         public Shoot withFixedSeconds(double seconds) {
-            return new Shoot(target, pose, count, seconds, note());
+            return new Shoot(target, pose, count, seconds, endBySec, note());
+        }
+
+        /** True if the volley has its own end-by time ({@link #endBySec()}). */
+        public boolean hasEndBy() {
+            return !Double.isNaN(endBySec);
+        }
+
+        /** Route clock time (s) the robot stops this volley, even with POLLEN left to fire; NaN = none. */
+        public double endBySec() {
+            return endBySec;
+        }
+
+        /** The same volley, stopped at {@code routeSec} on the route clock at the latest. */
+        public Shoot withEndBy(double routeSec) {
+            return new Shoot(target, pose, count, fixedSeconds, routeSec, note());
         }
 
         @Override
         public Step withNote(String note) {
-            return new Shoot(target, pose, count, fixedSeconds, note);
+            return new Shoot(target, pose, count, fixedSeconds, endBySec, note);
         }
 
         @Override
         Step halfTurn(double fieldSize) {
             // A fixed side flips (red audience cell <-> blue rear cell).
             return new Shoot(target.halfTurn(), pose == null ? null : rotate(pose, fieldSize), count, fixedSeconds,
-                    note());
+                    endBySec, note());
         }
 
         @Override
         public String describe() {
-            return "SHOOT " + count + " at " + target + (pose == null ? " from the solver's pose" : " from " + fmt(pose));
+            return "SHOOT " + count + " at " + target + (pose == null ? " from the solver's pose" : " from " + fmt(pose))
+                    + (hasEndBy() ? ", over by " + fmt(endBySec) + " s on the route clock" : "");
         }
     }
 
     /** Do nothing for a while (e.g. to let the launcher finish). */
     public static final class Wait extends Step {
         private final double seconds;
+        /** Route clock time (s) the wait ends at, or NaN for a plain wait of {@link #seconds}. */
+        private final double untilSec;
 
         public Wait(double seconds, String note) {
+            this(seconds, Double.NaN, note);
+        }
+
+        private Wait(double seconds, double untilSec, String note) {
             super(StepKind.WAIT, note);
             if (!(seconds >= 0.0)) {
                 throw new IllegalArgumentException("wait seconds must be >= 0, got " + seconds);
             }
+            if (!Double.isNaN(untilSec) && !(untilSec >= 0.0)) {
+                throw new IllegalArgumentException("wait-until time must be >= 0 s, got " + untilSec);
+            }
             this.seconds = seconds;
+            this.untilSec = untilSec;
         }
 
+        /** Waits until the route clock reads {@code routeSec} (s); no wait if it is already later. */
+        public static Wait until(double routeSec, String note) {
+            return new Wait(0.0, routeSec, note);
+        }
+
+        /** Seconds of a plain wait (0 for a wait-until). */
         public double seconds() {
             return seconds;
         }
 
+        /** True if the wait ends at a route clock time ({@link #untilSec}), not after a number of seconds. */
+        public boolean isUntil() {
+            return !Double.isNaN(untilSec);
+        }
+
+        /** Route clock time (s) a wait-until ends at; NaN for a plain wait. */
+        public double untilSec() {
+            return untilSec;
+        }
+
+        /** Seconds this wait takes if it starts at route time {@code nowSec} (s). */
+        public double secondsFrom(double nowSec) {
+            return isUntil() ? Math.max(0.0, untilSec - nowSec) : seconds;
+        }
+
         @Override
         public Step withNote(String note) {
-            return new Wait(seconds, note);
+            return new Wait(seconds, untilSec, note);
         }
 
         @Override
@@ -449,7 +507,7 @@ public abstract class Step {
 
         @Override
         public String describe() {
-            return "WAIT " + fmt(seconds) + " s";
+            return isUntil() ? "WAIT until " + fmt(untilSec) + " s" : "WAIT " + fmt(seconds) + " s";
         }
     }
 
@@ -459,9 +517,16 @@ public abstract class Step {
      */
     public static final class WaitForTip extends Step {
         private final double giveUpSec;
+        /** True = the latest give-up counts to the end of AUTO, not to the time budget (see {@link #giveUpByAutoEnd()}). */
+        private final boolean byAutoEnd;
 
         public WaitForTip(double giveUpSec, String note) {
+            this(giveUpSec, false, note);
+        }
+
+        private WaitForTip(double giveUpSec, boolean byAutoEnd, String note) {
             super(StepKind.WAIT_FOR_TIP, note);
+            this.byAutoEnd = byAutoEnd;
             if (!(giveUpSec > 0.0)) {
                 throw new IllegalArgumentException("the give-up time of a WAIT_FOR_TIP is a route-clock time and must be > 0 s, got "
                         + giveUpSec);
@@ -477,9 +542,22 @@ public abstract class Step {
             return giveUpSec;
         }
 
+        /**
+         * True = the latest give-up counts to the end of AUTO (30 s), not to the 28 s budget. A late tip still gets the volley:
+         * the runner then cuts the FLOWER release after it short, so the robot still parks.
+         */
+        public boolean giveUpByAutoEnd() {
+            return byAutoEnd;
+        }
+
+        /** The same wait, with its latest give-up counted to the end of AUTO. */
+        public WaitForTip withGiveUpByAutoEnd() {
+            return new WaitForTip(giveUpSec, true, note());
+        }
+
         @Override
         public Step withNote(String note) {
-            return new WaitForTip(giveUpSec, note);
+            return new WaitForTip(giveUpSec, byAutoEnd, note);
         }
 
         @Override

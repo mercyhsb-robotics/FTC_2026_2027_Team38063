@@ -7,6 +7,7 @@ import java.util.Locale;
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.FieldGeometry;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
+import org.firstinspires.ftc.teamcode.logic.field.TileGrid;
 import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
 import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
@@ -14,12 +15,18 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 
 /**
- * Says where to put the robot before an AUTO, by its EDGES and CORNERS (not the rotation center). Left and right are the robot's own.
- * Straight or turned (degrees, clockwise or counter-clockwise seen from above). A start that touches no wall is illegal (G304.C).
+ * Says where to put the robot before an AUTO, by its EDGES and the FLOOR TILES (not the rotation center). Left and right are the robot's own.
+ * A straight start on a tile mark is said in tile words ("centered on C1", "back edge on A3/A4 seam", "in the A6 corner").
+ * Any other start falls back to tape-measure words. A start that touches no wall is illegal (G304.C).
+ * The words come from the pose in its own alliance frame, so BLUE gets its own tiles and walls.
  */
 public final class StartPlacement {
     /** An angle this close (deg) to a whole number is said as that number (35.02 is "35"). */
     private static final double WHOLE_DEGREE_TOLERANCE = 0.05;
+    /** A robot edge or middle this close (in) to a tile seam or a tile middle counts as on it. */
+    static final double TILE_TOLERANCE_IN = 0.1;
+    /** Added to the tape words of a straight start that is on no tile mark. */
+    static final String NOT_ON_TILES = " (not on a tile mark: measure it)";
 
     /** Robot sides by {@link #sideIndex}: as "the part on the wall" and as "the edge to measure from". */
     private static final String[] SIDE_NAMES = {"Front", "Left side", "Back", "Right side"};
@@ -76,21 +83,28 @@ public final class StartPlacement {
             }
             return sb.toString();
         }
-        boolean facingSaid = false;
-        for (int i = 0; i < touched.size(); i++) {
-            String side = sideOn(start, touched.get(i));
-            facingSaid |= side.equals("Front") || side.equals("Back");
-            sb.append(i == 0 ? side : lower(side)).append(" on ").append(touched.get(i).plainName()).append(i < touched.size() - 1 ? " and " : "");
+        if (touched.size() >= 2) {
+            // In a corner: the two walls say it all.
+            sb.append("In the ").append(cornerTile(touched)).append(" corner: ");
+            for (int i = 0; i < touched.size(); i++) {
+                sb.append(lower(sideOn(start, touched.get(i)))).append(" on ").append(touched.get(i).plainName()).append(i < touched.size() - 1 ? ", " : "");
+            }
+            return sb.toString();
         }
-        if (touched.size() == 1) {
-            Wall reference = touched.get(0).runsAlongX() ? own : Wall.AUDIENCE;
-            sb.append(", ").append(lower(edgeNamed(start, reference))).append(" edge ").append(in(reference.gapIn(b, size))).append(" from ").append(reference.plainName());
-        }
-        if (!facingSaid) {
+        Wall wall = touched.get(0);
+        String side = sideOn(start, wall);
+        sb.append(side).append(" on ").append(wall.plainName());
+        if (!side.equals("Front") && !side.equals("Back")) {
             // "Front/Back on a wall" already says which way it faces; a side on the wall does not.
             sb.append(", facing ").append(faced.plainName());
         }
-        return sb.toString();
+        String tiles = tileWords(start, wall);
+        if (tiles != null) {
+            return sb.append(", ").append(tiles).toString();
+        }
+        Wall reference = wall.runsAlongX() ? own : Wall.AUDIENCE;
+        sb.append(", ").append(lower(edgeNamed(start, reference))).append(" edge ").append(in(reference.gapIn(b, size))).append(" from ").append(reference.plainName());
+        return sb.append(NOT_ON_TILES).toString();
     }
 
     /** The words for a start, in the frame of {@code alliance}. */
@@ -119,11 +133,18 @@ public final class StartPlacement {
         if (straight && touched.size() == 1) {
             Wall wall = touched.get(0);
             sb.append(sideOn(start, wall)).append(" on the ").append(wall.plainName()).append(". ");
-            Wall reference = wall.runsAlongX() ? own : Wall.AUDIENCE;
-            sb.append(edgeNamed(start, reference)).append(" edge ").append(in(reference.gapIn(b, size))).append(" from the ").append(reference.plainName()).append(". ");
+            String tiles = tileWords(start, wall);
+            if (tiles != null) {
+                sb.append(upper(tiles.replace("centered on ", "centered on tile ").replace(" edge on ", " edge on the "))).append(". ");
+            } else {
+                Wall reference = wall.runsAlongX() ? own : Wall.AUDIENCE;
+                sb.append(edgeNamed(start, reference)).append(" edge ").append(in(reference.gapIn(b, size))).append(" from the ").append(reference.plainName())
+                        .append(NOT_ON_TILES).append(". ");
+            }
         } else if (straight) {
+            sb.append("In the ").append(cornerTile(touched)).append(" corner: ");
             for (int i = 0; i < touched.size(); i++) {
-                sb.append(i == 0 ? sideOn(start, touched.get(i)) : lower(sideOn(start, touched.get(i)))).append(" on the ").append(touched.get(i).plainName());
+                sb.append(lower(sideOn(start, touched.get(i)))).append(" on the ").append(touched.get(i).plainName());
                 sb.append(i < touched.size() - 1 ? " and " : ". ");
             }
         } else {
@@ -140,6 +161,69 @@ public final class StartPlacement {
         }
         sb.append("Facing the ").append(faced.plainName()).append(".");
         return sb.toString();
+    }
+
+    // ---- tile words ----
+
+    /**
+     * Tile words for a straight start with one side on {@code wall}: "centered on C1" (the robot's box middle on a tile middle),
+     * "back edge on A3/A4 seam" (an edge on a seam; the tile the robot is in comes last), or null if it is on no tile mark.
+     */
+    public static String tileWords(Pose2 start, Wall wall) {
+        Rect b = Footprint.of(start).bounds();
+        double lo = wall.runsAlongX() ? b.minX : b.minY;
+        double hi = wall.runsAlongX() ? b.maxX : b.maxY;
+        int n = TileGrid.count();
+        int across = besideWall(wall);
+        for (int k = 0; k < n; k++) {
+            double middle = (TileGrid.seamIn(k) + TileGrid.seamIn(k + 1)) / 2.0;
+            if (Math.abs((lo + hi) / 2.0 - middle) <= TILE_TOLERANCE_IN) {
+                return "centered on " + tileName(wall, k, across);
+            }
+        }
+        // The robot's edges that face along the wall: toward the lower seams and toward the higher ones.
+        Wall lowSide = wall.runsAlongX() ? Wall.RED : Wall.AUDIENCE;
+        Wall highSide = wall.runsAlongX() ? Wall.BLUE : Wall.REAR;
+        for (int k = 1; k < n; k++) {
+            double seam = TileGrid.seamIn(k);
+            if (Math.abs(lo - seam) <= TILE_TOLERANCE_IN) {
+                return lower(edgeNamed(start, lowSide)) + " edge on " + tileName(wall, k - 1, across) + "/" + tileName(wall, k, across) + " seam";
+            }
+            if (Math.abs(hi - seam) <= TILE_TOLERANCE_IN) {
+                return lower(edgeNamed(start, highSide)) + " edge on " + tileName(wall, k, across) + "/" + tileName(wall, k - 1, across) + " seam";
+            }
+        }
+        return null;
+    }
+
+    /** True if a straight start is said in tile words (on a tile mark, or in a corner); a turned start never is. */
+    public static boolean onTileMarks(Pose2 start) {
+        String words = shortText(start, Alliance.RED);
+        return !words.contains(NOT_ON_TILES) && !words.contains("turned") && !words.startsWith("NOT LEGAL");
+    }
+
+    /** The row (audience or rear wall) or column (red or blue wall) of tiles along {@code wall}, 0-based. */
+    private static int besideWall(Wall wall) {
+        return wall == Wall.RED || wall == Wall.AUDIENCE ? 0 : TileGrid.count() - 1;
+    }
+
+    /** The tile {@code k} steps along {@code wall}, in the row or column {@code across} beside it. */
+    private static String tileName(Wall wall, int k, int across) {
+        return wall.runsAlongX() ? TileGrid.name(k, across) : TileGrid.name(across, k);
+    }
+
+    /** The corner tile where two touched walls meet, e.g. "A6" for the red and rear walls. */
+    private static String cornerTile(List<Wall> touched) {
+        int col = 0;
+        int row = 0;
+        for (Wall w : touched) {
+            if (w.runsAlongX()) {
+                row = besideWall(w);
+            } else {
+                col = besideWall(w);
+            }
+        }
+        return TileGrid.name(col, row);
     }
 
     // ---- helpers ----
@@ -201,6 +285,10 @@ public final class StartPlacement {
             }
         }
         return best;
+    }
+
+    private static String upper(String text) {
+        return text.substring(0, 1).toUpperCase(Locale.ROOT) + text.substring(1);
     }
 
     private static String lower(String text) {

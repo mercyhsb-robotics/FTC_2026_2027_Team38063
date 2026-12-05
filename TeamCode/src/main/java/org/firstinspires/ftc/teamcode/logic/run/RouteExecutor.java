@@ -21,6 +21,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.FlowerPress;
 import org.firstinspires.ftc.teamcode.logic.routes.FlowerWiggleSequence;
 import org.firstinspires.ftc.teamcode.logic.routes.IntakeSource;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
+import org.firstinspires.ftc.teamcode.logic.routes.RouteShotGeometry;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
 import org.firstinspires.ftc.teamcode.logic.routes.StraightPickup;
 import org.firstinspires.ftc.teamcode.logic.shooting.AutoShootController;
@@ -91,6 +92,8 @@ public final class RouteExecutor {
         public double startPoseConfirmSec;
         /** Loops in a row without a READY Pinpoint that stop the route for good with zero drive power (fewer are ignored). */
         public int odometryFaultLoops;
+        /** True = the flywheel spins up during the drive and wait right before a volley (false only for tests that measure the saving). */
+        public boolean preSpin = true;
 
         /** The values in the config/ settings files. */
         public static Config fromConstants() {
@@ -440,6 +443,7 @@ public final class RouteExecutor {
             if (runner == null) {
                 runner = begin(index);
             }
+            out.flywheelTps = cfg.idleFlywheelTps;   // each step sets its own flywheel speed (a step that ended leaves none behind)
             if (!runner.tick(out)) {
                 break;
             }
@@ -543,6 +547,40 @@ public final class RouteExecutor {
 
     private Pose2 here() {
         return new Pose2(pose.x, pose.y, pose.heading);
+    }
+
+    // ---- PRE-SPIN: the flywheel gets to speed while the robot drives to its shooting pose or waits for the tip ----
+
+    /**
+     * Flywheel speed (ticks/s) while step {@code i} runs, or NaN for idle. A WAIT_FOR_TIP, or the DRIVE leg ending at the shooting
+     * pose, right before a volley spins the flywheel to that volley's speed ({@link RouteAnalysis#preSpinVolleyIndex}). The feeder
+     * stays off, so nothing is launched. Only steps after START run, so never before PLAY.
+     */
+    private double preSpinTps(int i) {
+        int volley = plan.preSpinVolleyIndex(i);
+        return volley < 0 || !cfg.preSpin ? Double.NaN : volleyTps(volley);
+    }
+
+    /**
+     * The shot-table speed (ticks/s) for the planned range of the volley at step {@code v}, or NaN if that volley will be skipped:
+     * nothing left to shoot, its tip was never confirmed, or the robot believes the other cell is up.
+     */
+    private double volleyTps(int v) {
+        RouteAnalysis.StepInfo info = plan.step(v);
+        if (held <= 0 || info.shootPose == null || info.targetSide == null) {
+            return Double.NaN;
+        }
+        if (info.tipDependent ? tipFailed : tracker.upSide() != info.targetSide) {
+            return Double.NaN;
+        }
+        return table.velocityAt(RouteShotGeometry.standoff(info.shootPose, field.cell(alliance, info.targetSide)));
+    }
+
+    /** Sets the pre-spin speed if there is one; otherwise the flywheel stays idle. */
+    private static void spin(Outputs out, double tps) {
+        if (!Double.isNaN(tps)) {
+            out.flywheelTps = tps;
+        }
     }
 
     // ---- the steps ------------------------------------------------------------------------------------------------------
@@ -757,10 +795,12 @@ public final class RouteExecutor {
 
     private final class DriveRunner implements Runner {
         private final Step.Drive step;
+        private final int stepIndex;
         private final LegDrive drive;
 
         DriveRunner(Step.Drive step) {
             this.step = step;
+            this.stepIndex = index;
             this.drive = new LegDrive(step);
             phase = drive.turning() ? Phase.TURNING : Phase.DRIVING;
             doing = describe();
@@ -773,6 +813,7 @@ public final class RouteExecutor {
         @Override
         public boolean tick(Outputs out) {
             boolean done = drive.tick(out);
+            spin(out, preSpinTps(stepIndex));     // the leg to the shooting pose spins the flywheel up (feeder off)
             phase = drive.turning() ? Phase.TURNING : Phase.DRIVING;
             doing = describe();
             if (!done) {
@@ -797,9 +838,11 @@ public final class RouteExecutor {
         private final double untilSec;
 
         WaitRunner(Step.Wait step) {
-            this.untilSec = now + step.seconds();
+            // a wait-until ends at its route clock time, so a robot that is early still waits for it
+            this.untilSec = step.isUntil() ? step.untilSec() : now + step.seconds();
             phase = Phase.WAITING;
-            doing = String.format(Locale.ROOT, "waiting %.1f s", step.seconds());
+            doing = step.isUntil() ? String.format(Locale.ROOT, "waiting until %.1f s", step.untilSec())
+                    : String.format(Locale.ROOT, "waiting %.1f s", step.seconds());
         }
 
         @Override
@@ -812,8 +855,10 @@ public final class RouteExecutor {
     private final class TipWaitRunner implements Runner {
         private final Side target;
         private final TipWait wait;
+        private final int stepIndex;
 
         TipWaitRunner(RouteAnalysis.StepInfo info) {
+            this.stepIndex = info.index;
             Side side = null;
             for (int j = info.index + 1; j < plan.steps().size(); j++) {
                 RouteAnalysis.StepInfo next = plan.step(j);
@@ -847,9 +892,11 @@ public final class RouteExecutor {
             }
             if (outcome == TipWait.Outcome.GAVE_UP) {
                 tipFailed = true;
+                out.flywheelTps = cfg.idleFlywheelTps;   // no volley now: the pre-spin stops at once
                 fail("gave up waiting for the HIVE to tip (" + wait.why(now) + "): every volley that needs the tip is skipped, the route goes on to LEAVE and PARK");
                 return true;
             }
+            spin(out, preSpinTps(stepIndex));     // the flywheel gets to speed while the robot waits (feeder off)
             doing = String.format(Locale.ROOT, "waiting for the %s cell to come up: %s", target, wait.why(now));
             return false;
         }
@@ -1046,7 +1093,7 @@ public final class RouteExecutor {
         }
     }
 
-    // ---- INTAKE: a FLOWER (the wiggle) -------------------------------------------------------------------------------------
+    // ---- INTAKE: a FLOWER (the wiggle RELEASES its POLLEN onto the field; the robot takes none) ------------------------------
 
     private final class FlowerRunner implements Runner {
         private final FlowerPress press;
@@ -1055,18 +1102,28 @@ public final class RouteExecutor {
         private FlowerWiggleSequence seq;
         private LegDrive retreat;
         private int stage;                // 0 line up, 1 approach, 2 wiggle, 3 retreat
+        /** Route time (s) after which the wiggle stops, so the retreat and the planned steps after it (the PARK) still fit. */
+        private double wiggleEndBySec = Double.POSITIVE_INFINITY;
+        private boolean wiggleCut;
 
         FlowerRunner(RouteAnalysis.StepInfo info) {
             FlowerPress p = info.press;
+            // planned time (s) of the steps after this one: the release must leave it, so a late robot still parks
+            double after = Math.max(0.0, plan.totalSeconds() - info.endSec());
             if (p == null) {
-                fail("no FLOWER is near the target point of this INTAKE: nothing is taken");
+                fail("no FLOWER is near the target point of this step: nothing is released");
             } else if (!p.reaches()) {
-                fail("the wheels do not reach the POLLEN (the validator says so): this pick-up is skipped");
+                fail("the wheels do not reach the POLLEN (the validator says so): this FLOWER release is skipped");
                 p = null;
-            } else if (held >= cfg.capacity) {
-                fail("the robot already holds " + held + " POLLEN: the FLOWER pick-up is skipped (G407)");
+            } else if (now + info.durationSec + after > cfg.clockStopSec) {
+                fail(String.format(Locale.ROOT, "only %.1f s left, the FLOWER release (%.1f s) and the rest (%.1f s) do not fit: the release is skipped "
+                        + "so the robot still parks", cfg.clockStopSec - now, info.durationSec, after));
                 p = null;
             }
+            if (p != null) {
+                wiggleEndBySec = cfg.clockStopSec - after - plan.timing().legSeconds(p.retreatPath, cfg.flowerSpeedFraction);
+            }
+            // No G407 skip: the wiggle knocks the POLLEN onto the field and the robot takes none, so a full robot still runs it.
             this.press = p;
             if (press != null) {
                 lineUp = new Mover(press.lineUp, cfg.flowerLineUpTolIn, cfg.turnDoneDeg, cfg.arriveSpeedInS);
@@ -1086,7 +1143,7 @@ public final class RouteExecutor {
                         return false;
                     }
                     if (lineUp.timedOut()) {
-                        fail("could not line up at the FLOWER in time: the pick-up is skipped");
+                        fail("could not line up at the FLOWER in time: the FLOWER release is skipped");
                         holdPose = here();
                         return true;
                     }
@@ -1100,11 +1157,11 @@ public final class RouteExecutor {
                         return false;
                     }
                     if (approach.timedOut()) {
-                        fail("the straight approach to the FLOWER did not arrive in time: backing out, the pick-up is skipped");
+                        fail("the straight approach to the FLOWER did not arrive in time: backing out, the FLOWER release is skipped");
                         startRetreat();
                         return tick(out);
                     }
-                    seq = new FlowerWiggleSequence(press, held, now);
+                    seq = new FlowerWiggleSequence(press, now);
                     stage = 2;
                     phase = Phase.FLOWER_WIGGLE;
                     return tick(out);
@@ -1114,10 +1171,18 @@ public final class RouteExecutor {
                         startRetreat();
                         return tick(out);
                     }
-                    out.drive = DriveCommand.hold(c.hold);
+                    if (now > wiggleEndBySec) {
+                        // running late: stop wiggling and back out, so the PARK still fits before the clock stops
+                        wiggleCut = true;
+                        startRetreat();
+                        return tick(out);
+                    }
+                    // Sideways slide: direct power, because a Pedro hold is too weak to start a 2 in strafe.
+                    double[] p = FlowerSlide.power(pose, c.hold, BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN);
+                    out.drive = DriveCommand.robot(pose, p[0], p[1], p[2]);
                     out.intakeOn = c.intakeOn;
-                    doing = String.format(Locale.ROOT, "wiggling the %s wheel into the POLLEN (%d cycles done, %d POLLEN out)", press.wheel, seq.cyclesDone(),
-                            seq.pollenTaken());
+                    doing = String.format(Locale.ROOT, "wiggling the %s wheel to release the FLOWER POLLEN (%d cycles done, %d POLLEN out)", press.wheel,
+                            seq.cyclesDone(), seq.pollenReleased());
                     return false;
                 }
                 default:
@@ -1131,12 +1196,14 @@ public final class RouteExecutor {
                         holdPose = press.retreat;
                     }
                     if (seq != null) {
-                        if (seq.failed()) {
-                            fail("a push of the wiggle never reached its pose: the rest of this pick-up was skipped after "
+                        if (wiggleCut) {
+                            fail("ran short of time: the wiggle stopped after " + seq.cyclesDone() + " cycles so the robot still has time to park");
+                        } else if (seq.failed()) {
+                            fail("a push of the wiggle never reached its pose: the rest of this FLOWER release was skipped after "
                                     + seq.cyclesDone() + " cycles");
                         }
-                        held = Math.min(cfg.capacity, held + seq.pollenTaken());
-                        event(index + 1, "FLOWER pick-up over: " + seq.pollenTaken() + " POLLEN taken, the robot holds " + held);
+                        // held does not change: the released POLLEN stay on the field for TELEOP
+                        event(index + 1, "FLOWER release over: " + seq.pollenReleased() + " POLLEN knocked out onto the field, the robot still holds " + held);
                     }
                     return true;
             }
@@ -1156,6 +1223,30 @@ public final class RouteExecutor {
 
     /** The camera's range may differ from the route's by this much (in) before the volley logs a check-the-camera line. */
     private static final double CAMERA_RANGE_CHECK_IN = 3.0;
+
+    /**
+     * Planned seconds (s) of the FLOWER releases after this volley that the robot may drop to keep it: only when the WAIT_FOR_TIP
+     * before it gives up by the end of AUTO ({@code giveUpByAutoEnd}). A late volley there runs on, and the FLOWER runner then cuts
+     * or skips the release so the robot still parks. 0 otherwise.
+     */
+    private double releaseSecondsAfterLateVolley(RouteAnalysis.StepInfo shoot) {
+        boolean byAutoEnd = false;
+        for (int j = shoot.index - 1; j >= 0; j--) {
+            Step s = plan.step(j).step;
+            if (s instanceof Step.WaitForTip) {
+                byAutoEnd = ((Step.WaitForTip) s).giveUpByAutoEnd();
+                break;
+            }
+        }
+        double sec = 0.0;
+        for (int j = shoot.index + 1; byAutoEnd && j < plan.steps().size(); j++) {
+            RouteAnalysis.StepInfo next = plan.step(j);
+            if (next.press != null) {
+                sec += next.durationSec;
+            }
+        }
+        return sec;
+    }
 
     private final class ShootRunner implements Runner {
         private final Step.Shoot step;
@@ -1179,6 +1270,8 @@ public final class RouteExecutor {
         private boolean primed;
         /** True once the camera range was compared with the route's range (logged at most once per volley). */
         private boolean rangeChecked;
+        /** The pre-spin speed (ticks/s) kept until the shooting sequence sets its own; NaN if the steps before did not pre-spin. */
+        private double keepTps = Double.NaN;
 
         ShootRunner(Step.Shoot step, RouteAnalysis.StepInfo info) {
             this.step = step;
@@ -1187,7 +1280,12 @@ public final class RouteExecutor {
             this.startSec = now;
             // The latest end that still fits the planned rest of the route before the clock stops (s). The safety margin counts as
             // usable here: the planned times are not measured yet, so a cut by the margin could throw away a tip-capable volley.
-            double latestEndSec = info.endSec() + Math.max(0.0, cfg.clockStopSec - plan.totalSeconds());
+            double latestEndSec = info.endSec() + Math.max(0.0, cfg.clockStopSec - plan.totalSeconds())
+                    + releaseSecondsAfterLateVolley(info);
+            if (step.hasEndBy()) {
+                // the route's own end-by time (s), e.g. so the robot leaves before a partner's shot can tip the cell over it
+                latestEndSec = Math.min(latestEndSec, step.endBySec());
+            }
             this.endBySec = Math.min(startSec + cfg.shootStepTimeoutSec, latestEndSec);
             this.volley = Math.min(step.count(), held);
             phase = Phase.SHOOTING;
@@ -1239,6 +1337,9 @@ public final class RouteExecutor {
                 doing = "aiming";
             }
             confirmNeeded = info.tipDependent && !(waitConfirmedSide == target && tracker.upSide() == target);
+            if (plan.preSpinVolleyIndex(info.index - 1) == info.index) {
+                keepTps = preSpinTps(info.index - 1);   // the flywheel already spins: do not let it slow down before the volley
+            }
         }
 
         @Override
@@ -1260,11 +1361,14 @@ public final class RouteExecutor {
                 if (stepTimedOut) {
                     fail("the shoot step took longer than " + cfg.shootStepTimeoutSec + " s: given up after " + shots + " shot(s)");
                 } else {
-                    fail(String.format(Locale.ROOT, "the volley ran past %.1f s, the latest that still leaves time for LEAVE and PARK: given up after %d shot(s)",
+                    fail(String.format(Locale.ROOT, step.hasEndBy() && endBySec >= step.endBySec() - 1e-9
+                                    ? "the volley ran past %.1f s, the latest this route allows for it: given up after %d shot(s)"
+                                    : "the volley ran past %.1f s, the latest that still leaves time for LEAVE and PARK: given up after %d shot(s)",
                             endBySec, shots));
                 }
                 return endVolley(shots);
             }
+            spin(out, keepTps);
             if (stage == Stage.MOVE) {
                 if (!mover.tick(out)) {
                     return false;
@@ -1350,6 +1454,7 @@ public final class RouteExecutor {
             if (!primed) {
                 primed = true;
                 out.drive = DriveCommand.hold(holdPose);
+                spin(out, keepTps);
                 return false;
             }
             if (info.tipDependent && !frame.usable()) {
@@ -1397,6 +1502,11 @@ public final class RouteExecutor {
                     break;
             }
             out.flywheelTps = co.flywheelTargetTps;
+            boolean aiming = co.state == AutoShootController.State.PLAN || co.state == AutoShootController.State.APPROACH
+                    || co.state == AutoShootController.State.ALIGN;
+            if (aiming && co.flywheelTargetTps <= cfg.idleFlywheelTps) {
+                spin(out, keepTps);       // a pre-spun flywheel keeps its speed while the robot aims; feeding still waits for the measured speed
+            }
             out.feederOn = co.feederOn;
             return false;
         }

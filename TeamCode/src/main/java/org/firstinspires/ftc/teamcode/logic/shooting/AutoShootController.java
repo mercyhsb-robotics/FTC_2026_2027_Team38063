@@ -1378,7 +1378,11 @@ public final class AutoShootController {
         }
 
         boolean atSpeed = ready.update(in.nowSec, true, frozenTps, in.flywheelTps);
-        Refusal refusal = evaluateGate(in, atSpeed);
+        // DIP and HYBRID: feed only a ball the counter can count. A flywheel steady just under the dip line is "at speed" but never
+        // arms the counter: every ball would leave uncounted and the volley could fire more than its count (G407).
+        boolean countable = cfg.countMode == BioBuzzConstants.Shooter.ShotCountMode.TIMED
+                || counter.canCount(in.nowSec, atSpeed, frozenTps, in.flywheelTps);
+        Refusal refusal = evaluateGate(in, atSpeed && countable);
         gateRun = true;
         lastAtSpeed = atSpeed;
         out.refusal = refusal;

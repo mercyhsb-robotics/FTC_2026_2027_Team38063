@@ -26,12 +26,14 @@ public class TimingStartingValuesTest {
         assertEquals(0.4, BioBuzzConstants.Auto.SETTLE_SEC, 0.0);
         assertEquals(3.0, BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC, 0.0);
         assertEquals("the floor dwell does not change", 2.0, BioBuzzConstants.Auto.INTAKE_DWELL_FLOOR_SEC, 0.0);
-        assertEquals(1.5, BioBuzzConstants.Auto.AIM_SPINUP_SEC, 0.0);
+        assertEquals("heavier flywheel (2026-12-04)", 2.0, BioBuzzConstants.Auto.AIM_SPINUP_SEC, 0.0);
+        assertEquals("aim once the flywheel already spins (pre-spin)", 1.0, BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC, 0.0);
         assertEquals(0.6, BioBuzzConstants.Auto.PLAN_SHOT_SUCCESS, 0.0);
         assertEquals(5.5, BioBuzzConstants.Auto.TIP_SETTLE_PLAN_SEC, 0.0);
         List<String> placeholders = Arrays.asList(BioBuzzConstants.PLACEHOLDERS);
         for (String name : new String[] {"Auto.CRUISE_SPEED_IN_PER_SEC", "Auto.ACCEL_IN_PER_SEC2", "Auto.TURN_RATE_DEG_PER_SEC", "Auto.SETTLE_SEC",
-                "Auto.INTAKE_DWELL_FLOOR_SEC", "Auto.INTAKE_DWELL_GARDEN_SEC", "Auto.AIM_SPINUP_SEC", "Auto.TIME_PER_SHOT_SEC"}) {
+                "Auto.INTAKE_DWELL_FLOOR_SEC", "Auto.INTAKE_DWELL_GARDEN_SEC", "Auto.AIM_SPINUP_SEC", "Auto.AIM_AFTER_PRESPIN_SEC",
+                "Auto.TIME_PER_SHOT_SEC"}) {
             assertTrue(name + " is an unmeasured placeholder", placeholders.contains(name));
         }
         for (String name : new String[] {"Auto.PLAN_SHOT_SUCCESS", "Auto.TIP_SETTLE_PLAN_SEC"}) {
@@ -81,12 +83,12 @@ public class TimingStartingValuesTest {
         assertEquals(Double.POSITIVE_INFINITY, BioBuzzConstants.Auto.timePerShotAt(-0.3), 0.0);
     }
 
-    /** Situation: a volley of 4 with the model. Expected: aim and spin-up plus four derived feeds: 1.5 + 4 x 1.0 = 5.5 s. */
+    /** Situation: a volley of 4 with the model. Expected: aim and spin-up plus four derived feeds: 2.0 + 4 x 1.0 = 6.0 s. */
     @Test
     public void aVolleyOfFourCostsTheAimPlusFourDerivedFeeds() {
         Step.Shoot four = (Step.Shoot) AutoRoute.builder("a").start(0, 0, 0).shootUp(4).build().step(1);
         assertEquals(BioBuzzConstants.Auto.AIM_SPINUP_SEC + 4.0 * (BioBuzzConstants.Auto.FEED_SEC_PER_POLLEN_AT_FULL_POWER
                 / BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER), new TimingModel().shootSeconds(four), EPS);
-        assertEquals(5.5, new TimingModel().shootSeconds(four), EPS);
+        assertEquals(6.0, new TimingModel().shootSeconds(four), EPS);
     }
 }

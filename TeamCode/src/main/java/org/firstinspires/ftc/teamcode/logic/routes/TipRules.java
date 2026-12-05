@@ -206,7 +206,7 @@ final class TipRules {
         if (giveUp > latest + EPS) {
             out.add(warn(info.index, Rule.TIP_ASSUMPTION, RouteValidator.describe(info) + ": gives up at "
                     + RouteValidator.sec(giveUp) + ", but the steps after it take " + RouteValidator.sec(a.totalSeconds() - info.endSec())
-                    + " and the route must be over by " + RouteValidator.sec(RouteAnalysis.timeBudgetSec())
+                    + " and the route must be over by " + RouteValidator.sec(a.giveUpLimitSec(info))
                     + ", so waiting any later than " + RouteValidator.sec(latest) + " would run past the AUTO limit. Set the"
                     + " give-up time to " + RouteValidator.sec(latest) + " or less"));
         }
@@ -248,7 +248,7 @@ final class TipRules {
         double giveUp = ((Step.WaitForTip) wait.step).giveUpSec();
         String why = giveUp <= a.latestGiveUpSec(wait) ? "the WAIT_FOR_TIP gives up at " + RouteValidator.sec(giveUp)
                 : "the steps after the wait take " + RouteValidator.sec(a.totalSeconds() - wait.endSec()) + " and the route must be over by "
-                + RouteValidator.sec(RouteAnalysis.timeBudgetSec());
+                + RouteValidator.sec(a.giveUpLimitSec(wait));
         String verdict = slack < 0.0
                 ? "no slack at all: the route does not work even if the partner tips at the assumed time"
                 : String.format(Locale.ROOT, "%.1f", slack) + " s of slack, less than the " + RouteValidator.sec(AutoPlanning.Checker.PARTNER_TIP_MIN_SLACK_SEC)

@@ -184,6 +184,7 @@ public final class ConstantsCheck {
         checkSpillZone(autoOnly, GameRules.TIP_SPILL_REACH_IN, FieldGeometry.DOWN_CELL_PLAN_OUT_FAR_IN,
                 GameRules.TIP_SPILL_MARGIN_IN, GameRules.TIP_SPILL_CLEAR_SEC);
         checkTipStop(autoOnly, BioBuzzConstants.Auto.BALL_FLIGHT_SEC, BioBuzzConstants.Auto.TIP_STOP_LATENCY_SEC, BioBuzzConstants.Auto.TIME_PER_SHOT_SEC);
+        checkAimAfterPreSpin(autoOnly, BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC, BioBuzzConstants.Auto.AIM_SPINUP_SEC);
         // Shared: BioBuzzRobot feeds with FEEDER_FORWARD_POWER too.
         checkPlanningNumbers(r, BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER, BioBuzzConstants.Auto.PLAN_SHOT_SUCCESS, BioBuzzConstants.Auto.TIP_SETTLE_PLAN_SEC);
         checkStartSearch(autoOnly, AutoPlanning.Checker.START_SEARCH_STEP_IN, AutoPlanning.Checker.START_SEARCH_HEADING_STEP_DEG);
@@ -410,6 +411,19 @@ public final class ConstantsCheck {
         }
         if (stopLatencySec < 0.0) {
             r.errors.add("Auto.TIP_STOP_LATENCY_SEC (" + stopLatencySec + ") cannot be negative: it is the time from the tipping POLLEN landing until the feeder has stopped.");
+        }
+    }
+
+    /**
+     * Aim time after a pre-spin (s): not negative. Longer than AIM_SPINUP_SEC only warns: the plan then uses AIM_SPINUP_SEC
+     * (a warning, so a value Kinetic accepts never stops an auto at INIT).
+     */
+    static void checkAimAfterPreSpin(Report r, double aimAfterPreSpinSec, double aimSpinUpSec) {
+        if (!(aimAfterPreSpinSec >= 0.0)) {
+            r.errors.add("Auto.AIM_AFTER_PRESPIN_SEC (" + aimAfterPreSpinSec + ") cannot be negative: it is the time to aim once the flywheel is already at speed.");
+        } else if (aimAfterPreSpinSec > aimSpinUpSec) {
+            r.warnings.add("Auto.AIM_AFTER_PRESPIN_SEC (" + aimAfterPreSpinSec + " s) is longer than Auto.AIM_SPINUP_SEC (" + aimSpinUpSec
+                    + " s): a flywheel that already spins cannot make a volley slower, so the route plan uses " + aimSpinUpSec + " s.");
         }
     }
 
@@ -884,22 +898,25 @@ public final class ConstantsCheck {
     private static void checkFlowerWiggle(Report r) {
         checkFlowerWiggle(r, BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN, FieldGeometry.POLLEN_DIAMETER_IN,
                 BioBuzzConstants.Auto.FLOWER_WHEEL_START_OFFSET_IN, BioBuzzConstants.Auto.FLOWER_WHEEL_PRESS_OFFSET_IN,
-                BioBuzzConstants.Auto.FLOWER_WIGGLE_MAX_TURN_DEG, BioBuzzConstants.Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC,
-                BioBuzzConstants.Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC, BioBuzzConstants.Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN,
+                BioBuzzConstants.Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC, BioBuzzConstants.Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC,
+                BioBuzzConstants.Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN,
                 BioBuzzConstants.Auto.FLOWER_WIGGLE_MAX_CYCLES, BioBuzzConstants.Auto.FLOWER_WIGGLE_TURN_SEC,
                 BioBuzzConstants.Auto.FLOWER_WIGGLE_TURN_TIMEOUT_SEC, BioBuzzConstants.Auto.FLOWER_WIGGLE_HEADING_TOLERANCE_DEG,
                 BioBuzzConstants.Auto.FLOWER_APPROACH_LENGTH_IN, BioBuzzConstants.Auto.FLOWER_APPROACH_SPEED_FRACTION,
                 BioBuzzConstants.Auto.FLOWER_RETREAT_LENGTH_IN, BioBuzzConstants.Auto.FLOWER_CHASSIS_CLEARANCE_IN);
+        double slideTol = BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN;
+        if (!(slideTol > 0.0)) {
+            r.errors.add("Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN (" + slideTol + ") must be more than 0: a slide is done only this close (in) to its pose.");
+        }
     }
 
     /**
      * The FLOWER wiggle numbers must make sense together: the wheel-middle to POLLEN-middle offset is more than the two radii at the start,
      * less at the end, but not on top of the ball.
      */
-    static void checkFlowerWiggle(Report r, double wheelDiameter, double pollenDiameter, double start, double press, double maxTurnDeg,
-                                  double pushHold, double releaseHold, int cyclesPerPollen, int maxCycles, double turnSec,
-                                  double turnTimeout, double headingTolDeg, double approachLen, double approachSpeed,
-                                  double retreatLen, double clearance) {
+    static void checkFlowerWiggle(Report r, double wheelDiameter, double pollenDiameter, double start, double press, double pushHold,
+                                  double releaseHold, int cyclesPerPollen, int maxCycles, double turnSec, double turnTimeout,
+                                  double headingTolDeg, double approachLen, double approachSpeed, double retreatLen, double clearance) {
         double touching = wheelDiameter / 2.0 + pollenDiameter / 2.0;       // centers this far apart: wheel and POLLEN just touch
         if (!(start > 0.0) || !(press > 0.0)) {
             r.errors.add("Auto.FLOWER_WHEEL_START_OFFSET_IN (" + start + ") and FLOWER_WHEEL_PRESS_OFFSET_IN (" + press
@@ -917,18 +934,15 @@ public final class ConstantsCheck {
                         + touching + " in): the wheel would already touch the ball on the way in and could drag it out of its hole.");
             }
         }
-        if (!(maxTurnDeg > 0.0) || maxTurnDeg > 45.0) {
-            r.errors.add("Auto.FLOWER_WIGGLE_MAX_TURN_DEG (" + maxTurnDeg + ") must be more than 0 and at most 45 degrees: a bigger turn"
-                    + " would swing the robot's corners into the FLOWER.");
-        } else if (!(headingTolDeg > 0.0) || headingTolDeg >= maxTurnDeg) {
-            r.errors.add("Auto.FLOWER_WIGGLE_HEADING_TOLERANCE_DEG (" + headingTolDeg + ") must be more than 0 and less than the biggest turn ("
-                    + maxTurnDeg + " degrees).");
+        if (!(headingTolDeg > 0.0)) {
+            r.errors.add("Auto.FLOWER_WIGGLE_HEADING_TOLERANCE_DEG (" + headingTolDeg + ") must be more than 0: a slide checks that the robot"
+                    + " is still square to the wall.");
         }
         if (pushHold < 0.0 || releaseHold < 0.0 || !(turnSec > 0.0)) {
             r.errors.add("Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC and RELEASE_HOLD_SEC cannot be negative and FLOWER_WIGGLE_TURN_SEC must be positive.");
         } else if (turnTimeout <= turnSec) {
             r.warnings.add("Auto.FLOWER_WIGGLE_TURN_TIMEOUT_SEC (" + turnTimeout + " s) is not longer than FLOWER_WIGGLE_TURN_SEC (" + turnSec
-                    + " s): a normal turn would be called stuck.");
+                    + " s): a normal slide would be called stuck.");
         }
         if (cyclesPerPollen < 1 || maxCycles < cyclesPerPollen) {
             r.errors.add("Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN (" + cyclesPerPollen + ") must be at least 1 and no more than FLOWER_WIGGLE_MAX_CYCLES ("

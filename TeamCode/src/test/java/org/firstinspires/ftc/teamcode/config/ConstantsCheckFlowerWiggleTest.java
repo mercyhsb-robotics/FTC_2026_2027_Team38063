@@ -20,7 +20,6 @@ public class ConstantsCheckFlowerWiggleTest {
         double pollenDiameter = FieldGeometry.POLLEN_DIAMETER_IN;
         double start = BioBuzzConstants.Auto.FLOWER_WHEEL_START_OFFSET_IN;
         double press = BioBuzzConstants.Auto.FLOWER_WHEEL_PRESS_OFFSET_IN;
-        double maxTurnDeg = BioBuzzConstants.Auto.FLOWER_WIGGLE_MAX_TURN_DEG;
         double pushHold = BioBuzzConstants.Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC;
         double releaseHold = BioBuzzConstants.Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC;
         int cyclesPerPollen = BioBuzzConstants.Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN;
@@ -35,7 +34,7 @@ public class ConstantsCheckFlowerWiggleTest {
 
         ConstantsCheck.Report check() {
             ConstantsCheck.Report r = new ConstantsCheck.Report();
-            ConstantsCheck.checkFlowerWiggle(r, wheelDiameter, pollenDiameter, start, press, maxTurnDeg, pushHold, releaseHold,
+            ConstantsCheck.checkFlowerWiggle(r, wheelDiameter, pollenDiameter, start, press, pushHold, releaseHold,
                     cyclesPerPollen, maxCycles, turnSec, timeout, tolDeg, approachLen, approachSpeed, retreatLen, clearance);
             return r;
         }
@@ -69,9 +68,9 @@ public class ConstantsCheckFlowerWiggleTest {
         for (String measured : new String[] {"Robot.INTAKE_REACH_IN", "Robot.INTAKE_WHEEL_OFFSET_IN", "Auto.FLOWER_WHEEL_BALL_INBOARD"}) {
             assertFalse(measured + " is measured", listed.contains(measured));
         }
-        // Deleted press-in settings must not be listed.
+        // Deleted press-in and turn settings must not be listed.
         for (String gone : new String[] {"Auto.FLOWER_PRESS_DEPTH_IN", "Auto.INTAKE_DWELL_FLOWER_SEC",
-                "Auto.FLOWER_HEADING_TOLERANCE_DEG", "Auto.FLOWER_ALIGN_TOLERANCE_IN"}) {
+                "Auto.FLOWER_HEADING_TOLERANCE_DEG", "Auto.FLOWER_ALIGN_TOLERANCE_IN", "Auto.FLOWER_WIGGLE_MAX_TURN_DEG"}) {
             assertFalse(gone + " is replaced by the wiggle", listed.contains(gone));
         }
     }
@@ -98,18 +97,40 @@ public class ConstantsCheckFlowerWiggleTest {
         assertTrue(r.warnings.get(0), r.warnings.get(0).contains("already touch the ball on the way in"));
     }
 
+    /** Situation: the slide's heading tolerance is 0 or below. Expected: an ERROR (no heading could ever count as square to the wall). */
     @Test
-    public void theTurnLimitAndTheHeadingToleranceMustMakeSense() {
+    public void theHeadingToleranceMustBeAboveZero() {
         Values v = new Values();
-        v.maxTurnDeg = 0.0;
-        assertOneError("MAX_TURN_DEG", v.check());
-        v.maxTurnDeg = 60.0;
-        assertOneError("at most 45 degrees", v.check());
-        v = new Values();
-        v.tolDeg = v.maxTurnDeg; // Tolerance as big as the whole turn: any heading counts as arrived
-        assertOneError("HEADING_TOLERANCE_DEG", v.check());
         v.tolDeg = 0.0;
         assertOneError("HEADING_TOLERANCE_DEG", v.check());
+        v.tolDeg = -1.0;
+        assertOneError("HEADING_TOLERANCE_DEG", v.check());
+        v.tolDeg = 0.01;
+        assertTrue(v.check().errors.toString(), v.check().errors.isEmpty());
+    }
+
+    /** Situation: a slide tolerance of 0 or less (a slide could never be done). Expected: the Auto Route Picker refuses it. */
+    @Test
+    public void theSlideToleranceMustBeAboveZero() {
+        double saved = BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN;
+        try {
+            BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN = 0.0;
+            assertTrue(ConstantsCheck.run().errors.toString().contains("FLOWER_WIGGLE_POSITION_TOLERANCE_IN (0.0) must be more than 0"));
+            BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN = 0.01;
+            assertFalse(ConstantsCheck.run().errors.toString().contains("FLOWER_WIGGLE_POSITION_TOLERANCE_IN"));
+        } finally {
+            BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN = saved;
+        }
+    }
+
+    /** Situation: the shipped slide numbers (decision 2026-12-04). Expected: the slide starts 4.3 in from the ball and is done within 0.4 in. */
+    @Test
+    public void theSlideStartsFartherOutAndMustGetCloserToCountAsDone() {
+        assertEquals(4.3, BioBuzzConstants.Auto.FLOWER_WHEEL_START_OFFSET_IN, 1e-12);
+        assertEquals(1.8, BioBuzzConstants.Auto.FLOWER_WHEEL_PRESS_OFFSET_IN, 1e-12);
+        assertEquals(0.4, BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN, 1e-12);
+        // the least slide power still closes the last 0.4 in (it is not zero)
+        assertTrue(BioBuzzConstants.Auto.FLOWER_SLIDE_MIN_POWER > 0.0);
     }
 
     @Test
@@ -121,7 +142,7 @@ public class ConstantsCheckFlowerWiggleTest {
         v.turnSec = 0.0;
         assertOneError("TURN_SEC must be positive", v.check());
         v = new Values();
-        v.timeout = v.turnSec; // Timeout no longer than a normal turn: every turn would look stuck
+        v.timeout = v.turnSec; // Timeout no longer than a normal slide: every slide would look stuck
         ConstantsCheck.Report r = v.check();
         assertTrue(r.errors.isEmpty());
         assertEquals(r.warnings.toString(), 1, r.warnings.size());

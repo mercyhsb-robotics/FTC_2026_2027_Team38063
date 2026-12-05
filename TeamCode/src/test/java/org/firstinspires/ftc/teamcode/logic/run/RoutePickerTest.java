@@ -21,6 +21,7 @@ import org.firstinspires.ftc.teamcode.config.Controls;
 import org.firstinspires.ftc.teamcode.config.HardwareNames;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
+import org.firstinspires.ftc.teamcode.logic.routes.RemovedRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteMenuNames;
 import org.firstinspires.ftc.teamcode.logic.routes.SelfTipRoutes;
@@ -125,7 +126,7 @@ public class RoutePickerTest {
     @Test
     public void theScreenIsShortAndShowsTheVerdictAllianceRouteStartTimeAndPoints() {
         RoutePicker p = picker();
-        goTo(p, RouteCatalog.WALL_SHOOT_PARK);
+        goTo(p, SelfTipRoutes.ANCHOR_SHOOT_PARK);
         List<String> lines = p.screen(OK);
         String screen = joined(lines);
         RoutePicker.Choice c = p.choice();
@@ -143,14 +144,17 @@ public class RoutePickerTest {
     }
 
     /**
-     * Situation (bug from the review): the Limelight cable is loose (NOT_CONNECTED) on a start-cell-only route and on a top-up route.
+     * Situation (bug from the review): the Limelight cable is loose (NOT_CONNECTED) on a start-cell-only route and on a top-up route
+     * (no top-up route is in the catalog since 2026-12-04, so the test adds one).
      * Expected: both still show one camera line (the old screen showed none for these READY routes); the top-up route says its
      * top-up volley is skipped. With the camera OK there is no camera line.
      */
     @Test
     public void aDeadCameraShowsACameraLineOnEveryRoute() {
-        RoutePicker p = picker();
-        for (String id : new String[] {SelfTipRoutes.SHOOT_ONLY, SelfTipRoutes.GARDEN_TOPUP_PARK}) {
+        List<AutoRoute> routes = new ArrayList<AutoRoute>(RouteCatalog.all());
+        routes.add(RemovedRoutes.gardenTopUpPark());
+        RoutePicker p = new RoutePicker(routes, Alliance.RED);
+        for (String id : new String[] {SelfTipRoutes.SHOOT_ONLY, RemovedRoutes.GARDEN_TOPUP_PARK}) {
             goTo(p, id);
             List<String> dead = p.screen(VisionFrame.Status.NOT_CONNECTED);
             assertTrue(id + " may still start: " + dead, dead.get(0).startsWith(">>> READY"));
@@ -187,16 +191,22 @@ public class RoutePickerTest {
     @Test
     public void aPartnerRouteSaysWhenTheLatestUsefulPartnerTipIs() {
         RoutePicker p = picker();
-        goTo(p, "partner_rear_shoot_park");
+        goTo(p, "partner_b6_turn_shot_park");
         String screen = joined(p.screen(OK));
-        assertTrue(screen, screen.contains("partner must tip by " + (int) Math.floor(p.choice().analysis.latestPartnerTipSec()) + " s"));
+        // the time to tell the partner: the latest tip less a little for the camera's frame timing, with one decimal
+        assertTrue(screen, screen.contains(String.format(java.util.Locale.ROOT, "partner must tip by %.1f s",
+                org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes.quotedLatestTip(p.choice().analysis))));
+        assertTrue("sooner than the real limit", org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes.quotedLatestTip(p.choice().analysis)
+                < p.choice().analysis.latestPartnerTipSec());
     }
 
     @Test
     public void aRouteWithAnErrorRefusesToStartAndSaysWhy() {
-        RoutePicker p = picker();
+        List<AutoRoute> routes = new ArrayList<AutoRoute>(RouteCatalog.all());
+        routes.add(RemovedRoutes.redB1());
+        RoutePicker p = new RoutePicker(routes, Alliance.RED);
         p.buttons(false, false, false, false);
-        goTo(p, RouteCatalog.RED_B1);
+        goTo(p, RemovedRoutes.RED_B1);
         assertTrue("RED_B1 has ERRORs", p.choice().errors > 0);
         RoutePicker.Readiness r = p.readiness(OK);
         assertFalse(r.canStart());
@@ -225,7 +235,7 @@ public class RoutePickerTest {
     @Test
     public void aRouteThatWaitsForTheTipIsRefusedWhenTheLimelightIsNotWorkingWhateverTheStatus() {
         RoutePicker p = picker();
-        goTo(p, "partner_rear_shoot_park");
+        goTo(p, "partner_b6_turn_shot_park");
         assertEquals("the partner route has no ERROR in the catalog", 0, p.choice().errors);
         assertTrue(p.choice().waitsForTip);
         assertTrue(p.readiness(OK).canStart());
@@ -248,7 +258,7 @@ public class RoutePickerTest {
     @Test
     public void aRouteThatNeedsNoCameraIsNotRefusedWithoutIt() {
         RoutePicker p = picker();
-        goTo(p, RouteCatalog.WALL_SHOOT_PARK);
+        goTo(p, SelfTipRoutes.ANCHOR_SHOOT_PARK);
         assertFalse(p.choice().waitsForTip);
         for (VisionFrame.Status status : VisionFrame.Status.values()) {
             assertTrue(status + ": " + p.readiness(status).refusal, p.readiness(status).canStart());
@@ -278,7 +288,7 @@ public class RoutePickerTest {
         assertEquals(0, p.choice().errors);
         assertTrue("it needs no camera", p.readiness(VisionFrame.Status.NOT_CONNECTED).canStart());
         assertTrue(p.screen(OK).get(0).startsWith(">>> READY"));
-        assertEquals("the first catalog route is still a refused one", RouteCatalog.RED_B1, RouteCatalog.all().get(0).id());
+        assertEquals("it is route 1 of the menu", 0, p.routeIndex());
     }
 
     /** Situation: either alliance at the start. Expected: the same route opens, and it is runnable for both. */
@@ -294,18 +304,20 @@ public class RoutePickerTest {
         assertEquals(0, red.choice().errors);
     }
 
-    /** Situation: the buttons from the opening route. Expected: one lap of next reaches every route, and so does one lap of previous. */
+    /** Situation: the buttons from the opening route, with a refused route added. Expected: one lap of next reaches every route, and so does one lap of previous. */
     @Test
     public void theButtonsStillReachEveryRouteIncludingTheRefusedOnes() {
+        List<AutoRoute> routes = new ArrayList<AutoRoute>(RouteCatalog.all());
+        routes.add(0, RemovedRoutes.redB1());
         for (int dir = 0; dir < 2; dir++) {
-            RoutePicker p = picker();
+            RoutePicker p = new RoutePicker(routes, Alliance.RED);
             Set<String> seen = new HashSet<String>();
             for (int i = 0; i < p.routeCount(); i++) {
                 seen.add(p.choice().route.id());
                 press(p, dir == 0, dir == 1, false, false);
             }
             assertEquals(p.routeCount(), seen.size());
-            assertTrue(seen.contains(RouteCatalog.RED_B1));
+            assertTrue(seen.contains(RemovedRoutes.RED_B1));
         }
     }
 
@@ -320,21 +332,24 @@ public class RoutePickerTest {
             }
         }
         RoutePicker p = new RoutePicker(noFirstRuns, Alliance.RED);
-        // Safe routes with a camera wait are skipped; the Safe route that never shoots (self_leave_park) is the first with no camera
-        // wait and no ERROR.
+        // The first TIP 1 route with no camera wait and no ERROR is taken (the HIDE twin of the basic route, next in the menu).
         assertEquals(0, p.choice().errors);
         assertFalse("no camera wait", p.choice().waitsForTip);
-        assertEquals(SelfTipRoutes.LEAVE_PARK, p.choice().route.id());
-        // Without it too, the first non-Safe route that needs no camera and has no ERROR is taken (red_leave_park: its old start is legal).
-        List<AutoRoute> noSafeNoShoot = new ArrayList<AutoRoute>(noFirstRuns);
-        noSafeNoShoot.remove(all.get(indexOf(SelfTipRoutes.LEAVE_PARK)));
-        assertEquals(RouteCatalog.RED_LEAVE_PARK, new RoutePicker(noSafeNoShoot, Alliance.RED).choice().route.id());
+        assertEquals(SelfTipRoutes.ANCHOR_SHOOT_HIDE, p.choice().route.id());
+        // With no TIP 1 route at all, the first route that needs no camera and has no ERROR is taken (red_leave_park, NO SHOT).
+        List<AutoRoute> noTip1 = new ArrayList<AutoRoute>();
+        for (AutoRoute r : noFirstRuns) {
+            if (!r.title().startsWith("TIP 1")) {
+                noTip1.add(r);
+            }
+        }
+        assertEquals(RouteCatalog.RED_LEAVE_PARK, new RoutePicker(noTip1, Alliance.RED).choice().route.id());
         // Only refused routes: opens on route 1 (everything is refused anyway).
-        RoutePicker bad = new RoutePicker(Arrays.asList(all.get(indexOf(RouteCatalog.RED_B1)), all.get(indexOf(RouteCatalog.RED_C1))), Alliance.RED);
+        RoutePicker bad = new RoutePicker(Arrays.asList(RemovedRoutes.redB1(), RemovedRoutes.redC1()), Alliance.RED);
         assertEquals(0, bad.routeIndex());
         assertFalse(bad.readiness(OK).canStart());
         // A route with no ERROR but a camera wait is the last resort.
-        RoutePicker partnerOnly = new RoutePicker(Arrays.asList(all.get(indexOf(RouteCatalog.RED_B1)), all.get(indexOf("partner_rear_shoot_park"))), Alliance.RED);
+        RoutePicker partnerOnly = new RoutePicker(Arrays.asList(RemovedRoutes.redB1(), all.get(indexOf("partner_b6_turn_shot_park"))), Alliance.RED);
         assertEquals(1, partnerOnly.routeIndex());
     }
 
@@ -386,7 +401,7 @@ public class RoutePickerTest {
     @Test
     public void oneBadCameraFrameAtPlayDoesNotRefuseAPartnerRoute() {
         RoutePicker p = picker();
-        goTo(p, "partner_rear_shoot_park");
+        goTo(p, "partner_b6_turn_shot_park");
         double grace = AutoPlanning.Run.PLAY_GRACE_SEC;
         VisionFrame.Status[] glitches = {VisionFrame.Status.STALLED, VisionFrame.Status.STALE, VisionFrame.Status.NO_RESULT};
         for (VisionFrame.Status glitch : glitches) {

@@ -8,6 +8,7 @@ import java.util.Map;
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
+import org.firstinspires.ftc.teamcode.logic.routes.RemovedRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.logic.routes.StartPlacement;
 import org.junit.Test;
@@ -35,16 +36,16 @@ public class GalleryStartWordsTest {
     }
 
     /**
-     * Situation: the start of {@code garden_cycle}: front on the audience wall for RED, front on the rear wall for BLUE.
-     * Expected: the BLUE words measure from the blue wall and name the rear wall.
+     * Situation: a start centered on tile B1 (route 5 as it was before 2026-12-04): front on the audience wall for RED, front on the rear wall for BLUE.
+     * Expected: the BLUE words name the BLUE tile (E6, the half turn of B1) and the rear wall.
      */
     @Test
     public void theBlueWordsAreWorkedOutInTheBlueFrame() {
-        AutoRoute garden = RouteCatalog.byId("garden_cycle");
+        AutoRoute garden = RemovedRoutes.byId(RemovedRoutes.GARDEN_THREE_B1);
         String red = StartPlacement.placementText(garden);
-        assertTrue(red, red.contains("from the red wall"));
+        assertTrue(red, red.contains("Centered on tile B1"));
         String blue = StartPlacement.placementText(garden.forAlliance(Alliance.BLUE));
-        assertTrue(blue, blue.contains("from the blue wall"));
+        assertTrue(blue, blue.contains("Centered on tile E6"));
         assertTrue(blue, blue.contains("rear wall"));
     }
 

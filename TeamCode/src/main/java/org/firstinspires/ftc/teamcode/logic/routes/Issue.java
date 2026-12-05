@@ -18,9 +18,9 @@ public final class Issue {
         HIVE_KEEPOUT("G417/G409", "keep out of the HIVE frame"),
         /** G409 and G417: no robot under a HIVE that can still tip. */
         UNDER_HIVE("G409/G417", "do not be under a HIVE that can still tip"),
-        /** G304.D and G415/G416: no contact with a FLOWER except to take POLLEN. */
+        /** G304.D and G415/G416: no contact with a FLOWER except to release its POLLEN. */
         FLOWER_KEEPOUT("G304.D/G415", "keep out of FLOWER plates"),
-        /** 9.7 and G415: to take POLLEN from a FLOWER, one intake wheel must wiggle into the bottom POLLEN and reach it. */
+        /** 9.7 and G415: to release the POLLEN of a FLOWER, one intake wheel must wiggle into the bottom POLLEN and reach it. */
         FLOWER_PRESS("9.7/G415", "wiggle a wheel into the FLOWER's POLLEN"),
         /** G402: in AUTO a robot stays on its own side. */
         SIDE_G402("G402", "stay on the own side in AUTO"),

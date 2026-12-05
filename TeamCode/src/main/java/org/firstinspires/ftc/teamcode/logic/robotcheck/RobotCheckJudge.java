@@ -118,7 +118,7 @@ public final class RobotCheckJudge {
                 + " (Or change the name in HardwareNames.)";
         if (missing.contains(RobotCheckDevice.IMU)) {
             advice += " Without '" + RobotCheckDevice.IMU.configName + "', Manual TeleOp drives robot-centric only: add it now"
-                    + " (TEST_DAY box 1.6).";
+                    + " (START_HERE, \"Reference: the robot configuration\").";
         }
         String detail = RobotCheckText.join(lines, "\n");
         return anyRequired ? fail(detail, advice) : warn(detail, advice);

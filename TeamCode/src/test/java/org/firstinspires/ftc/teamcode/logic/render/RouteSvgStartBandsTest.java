@@ -12,6 +12,7 @@ import java.util.List;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 
+import org.firstinspires.ftc.teamcode.logic.routes.RemovedRoutes;
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.FieldGeometry;
@@ -74,7 +75,7 @@ public class RouteSvgStartBandsTest {
     }
 
     private static AutoRoute onTheAudienceWall() {
-        return RouteCatalog.byId(RouteCatalog.WALL_SHOOT_PARK);
+        return RemovedRoutes.wallShootPark();
     }
 
     /** Route that starts on the red wall facing it; the FLOWER and the LOADING ZONE are the gaps between its three stretches. */

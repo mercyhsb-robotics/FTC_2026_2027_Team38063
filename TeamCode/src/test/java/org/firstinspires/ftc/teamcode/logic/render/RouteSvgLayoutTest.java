@@ -20,6 +20,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
+import org.firstinspires.ftc.teamcode.logic.routes.RemovedRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.StepKind;
 import org.junit.Test;
 import org.w3c.dom.Document;
@@ -50,7 +51,7 @@ public class RouteSvgLayoutTest {
     }
 
     private static Document render(String routeId, Alliance alliance) throws Exception {
-        return parse(RouteSvgRenderer.render(RouteCatalog.byId(routeId), alliance));
+        return parse(RouteSvgRenderer.render(RemovedRoutes.byId(routeId), alliance));
     }
 
     private static List<Element> all(Node root, String tag) {
@@ -339,7 +340,7 @@ public class RouteSvgLayoutTest {
         }
         // the long id needed the shrinking (it would run 942 px), and a short line keeps its 12 px
         assertTrue(num(byId(parse(RouteSvgRenderer.render(partner, Alliance.RED)), "subtitle"), "font-size") < 12.0);
-        assertEquals(12.0, num(byId(parse(RouteSvgRenderer.render(RouteCatalog.byId("red_leave_park"), Alliance.RED)), "subtitle"),
+        assertEquals(12.0, num(byId(parse(RouteSvgRenderer.render(RemovedRoutes.byId("red_leave_park"), Alliance.RED)), "subtitle"),
                 "font-size"), 1e-9);
     }
 
@@ -405,14 +406,14 @@ public class RouteSvgLayoutTest {
 
     @Test
     public void intakeLabelsNameTheSourceAndTheCount() throws Exception {
-        List<String> labels = stepLabels(render("garden_cycle", Alliance.BLUE));
+        List<String> labels = stepLabels(render("self_garden3_no_park", Alliance.BLUE));
         assertTrue(labels.toString(), labels.contains("INTAKE GARDEN +3"));
         AutoRoute flower = AutoRoute.builder("f").title("Flower").startTile("A3").start(BioBuzzConstants.Robot.FRONT_EXTENT_IN, 61.5, 180)
                 .shootUp(4)
                 .driveConstant(13.5, 62, 180).driveConstant(13.5, 48, 180)
                 .intakeFlower(2.4, 48, 4).build();
         List<String> flowerLabels = stepLabels(parse(RouteSvgRenderer.render(flower, Alliance.RED)));
-        assertTrue(flowerLabels.toString(), flowerLabels.contains("INTAKE FLOWER +4"));
+        assertTrue(flowerLabels.toString(), flowerLabels.contains("RELEASE FLOWER x4"));
     }
 
     // ---- findings ----------------------------------------------------------------------------------
@@ -421,7 +422,7 @@ public class RouteSvgLayoutTest {
     public void thePrecomputedFindingsOverloadDrawsExactlyTheFindingsItIsGiven() throws Exception {
         List<Issue> given = new ArrayList<Issue>();
         given.add(new Issue(Issue.Severity.WARN, 2, Issue.Rule.SHOOT_POSE, "step 3 made up for the test"));
-        Document d = parse(RouteSvgRenderer.render(RouteCatalog.byId("wall_shoot_park"), Alliance.RED, given));
+        Document d = parse(RouteSvgRenderer.render(RemovedRoutes.byId("wall_shoot_park"), Alliance.RED, given));
         assertEquals(1, withClass(byId(d, "footer"), "g", "issue-line").size());
         List<Element> marks = withClass(byId(d, "route"), "g", "issue-mark");
         assertEquals(1, marks.size());
@@ -432,7 +433,7 @@ public class RouteSvgLayoutTest {
 
     @Test
     public void aBlueAuthoredRouteDrawnForRedIsTheSameDrawingAsTheRedOne() {
-        AutoRoute blueAuthored = RouteCatalog.byId("red_c1").forAlliance(Alliance.BLUE);
-        assertEquals(RouteSvgRenderer.render(RouteCatalog.byId("red_c1"), Alliance.RED), RouteSvgRenderer.render(blueAuthored, Alliance.RED));
+        AutoRoute blueAuthored = RemovedRoutes.byId("red_c1").forAlliance(Alliance.BLUE);
+        assertEquals(RouteSvgRenderer.render(RemovedRoutes.byId("red_c1"), Alliance.RED), RouteSvgRenderer.render(blueAuthored, Alliance.RED));
     }
 }

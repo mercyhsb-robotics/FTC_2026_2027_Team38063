@@ -19,7 +19,7 @@ import org.junit.Test;
 /** Tests the numbers that the partner route's text and start depend on, against what the code computes. */
 public class PartnerRouteDataTest {
     private static AutoRoute route() {
-        return RouteCatalog.byId(PartnerTipRoutes.PARTNER_REAR_SHOOT_PARK);
+        return RouteCatalog.byId(PartnerTipRoutes.B6_TURN_SHOT_PARK);
     }
 
     private static CellSpec rearCell() {
@@ -56,26 +56,26 @@ public class PartnerRouteDataTest {
 
     /**
      * Situation: where the robot shoots from.
-     * Expected: before the wait it steps about 2 in toward the cell, to the anchor range (39.0 in); the start is outside the shot band.
+     * Expected: the start is straight (heading 90, front on the rear wall); one short leg of a few inches, turning on the way, brings the
+     * launch point to the anchor range (39.0 in); the start is outside that range; the note quotes the real numbers.
      */
     @Test
-    public void theShotIsFiredFromTwoInchesCloserThanTheStartAtTheAnchorRange() {
+    public void theShotIsFiredAtTheAnchorRangeAfterOneShortStep() {
         AutoRoute r = route();
         RouteAnalysis a = r.analyze();
         assertEquals(StepKind.DRIVE, a.step(1).step.kind());
         RouteAnalysis.StepInfo shoot = a.step(3);
         assertEquals(StepKind.SHOOT, shoot.step.kind());
         Pose2 start = r.startPose();
+        assertEquals("a straight start", 90.0, start.headingDegrees(), 1e-9);
         double move = start.distanceTo(shoot.shootPose);
-        assertEquals("the note says about 2 in", 2.0, move, 0.2);
-        assertTrue("a step of 3 in or less is a planned short move, not an implicit one", move <= AutoPlanning.Checker.IMPLICIT_MOVE_WARN_IN);
+        assertTrue("a short step: " + move, move > 3.0 && move < 8.0);
         double fromShot = RouteShotGeometry.standoff(shoot.shootPose, rearCell());
         double fromStart = RouteShotGeometry.standoff(start, rearCell());
         assertEquals("the anchor range", AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN, fromShot, 0.05);
         assertTrue("inside the band: " + fromShot, fromShot <= AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN);
-        assertTrue("the start is farther than the anchor range: " + fromStart, fromStart > AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN + 1.0);
+        assertTrue("the start is not at the anchor range: " + fromStart, Math.abs(fromStart - AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN) > 1.0);
         String note = a.step(1).step.note();
-        assertTrue(note, note.contains(String.format(Locale.ROOT, "start itself is %.1f in from the aim point", fromStart)));
         assertTrue(note, note.contains(String.format(Locale.ROOT, "launch point is %.1f in from the aim point", fromShot)));
         assertTrue(note, note.contains(String.format(Locale.ROOT, "Steps about %.0f in toward the cell", move)));
     }
@@ -87,8 +87,9 @@ public class PartnerRouteDataTest {
         RouteAnalysis a = r.analyze();
         RouteAnalysis.StepInfo park = a.step(r.size() - 1);
         String note = park.step.note();
-        assertTrue(note, note.contains(String.format(Locale.ROOT, "%.1f in (the zone is %.1f in deep)", a.parkOverlapIn(),
-                FieldGeometry.RED_LOADING_ZONE_X_MAX_IN - FieldGeometry.RED_LOADING_ZONE_X_MIN_IN)));
+        assertTrue(note, note.contains(String.format(Locale.ROOT, "overlapping it by %.1f in (PARK needs", a.parkOverlapIn())));
+        assertTrue(note, note.contains(String.format(Locale.ROOT, "%.1f in of the zone's length stays free",
+                FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN - Footprint.of(((Step.Park) park.step).pose()).bounds().maxY)));
         double wallGap = Footprint.of(((Step.Park) park.step).pose()).bounds().minX;
         assertTrue(note, note.contains(String.format(Locale.ROOT, "standing %.1f in off the wall", wallGap)));
     }

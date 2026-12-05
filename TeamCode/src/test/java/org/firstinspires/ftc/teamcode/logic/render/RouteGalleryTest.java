@@ -32,11 +32,14 @@ import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.FieldGeometry;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.Side;
+import org.firstinspires.ftc.teamcode.logic.field.TileGrid;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.FirstTip;
 import org.firstinspires.ftc.teamcode.logic.routes.FlowerWiggle;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue;
+import org.firstinspires.ftc.teamcode.logic.routes.RemovedRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
+import org.firstinspires.ftc.teamcode.logic.routes.SelfTipRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteValidator;
 import org.firstinspires.ftc.teamcode.logic.routes.TimingModel;
 import org.firstinspires.ftc.teamcode.logic.routes.WiggleTestRobot;
@@ -122,9 +125,44 @@ public class RouteGalleryTest {
         assertEquals(1 + 2 * RouteCatalog.all().size(), files.size());
         assertEquals("index.html first", "index.html", files.keySet().iterator().next());
         for (AutoRoute r : RouteCatalog.all()) {
-            assertTrue(files.containsKey(r.id() + "_red.svg"));
-            assertTrue(files.containsKey(r.id() + "_blue.svg"));
-            assertEquals(r.id() + "_blue.svg", RouteGallery.svgFileName(r, Alliance.BLUE));
+            int n = RouteCatalog.menuNumber(r.id());
+            String nn = String.format(java.util.Locale.ROOT, "%02d_", n);
+            assertTrue(files.containsKey(nn + r.id() + "_red.svg"));
+            assertTrue(files.containsKey(nn + r.id() + "_blue.svg"));
+            assertEquals(nn + r.id() + "_blue.svg", RouteGallery.svgFileName(n, r, Alliance.BLUE));
+        }
+    }
+
+    /** Situation: the gallery files sorted by name. Expected: the diagrams come in menu order (Route 1 first), RED and BLUE together. */
+    @Test
+    public void theSvgFileNamesSortInMenuOrder() {
+        List<String> sorted = new ArrayList<String>(RouteGallery.build(RouteCatalog.all()).keySet());
+        sorted.remove(RouteGallery.INDEX_FILE);
+        Collections.sort(sorted);
+        assertEquals(2 * RouteCatalog.all().size(), sorted.size());
+        for (int i = 0; i < sorted.size(); i++) {
+            AutoRoute r = RouteCatalog.all().get(i / 2);
+            assertTrue(sorted.get(i), sorted.get(i).startsWith(String.format(Locale.ROOT, "%02d_%s_", i / 2 + 1, r.id())));
+        }
+        assertEquals("01_" + SelfTipRoutes.SHOOT_ONLY + "_blue.svg", sorted.get(0));
+    }
+
+    /** The gallery file name of a catalog route: its menu number, id and alliance. */
+    private static String svg(AutoRoute r, Alliance a) {
+        return RouteGallery.svgFileName(RouteCatalog.menuNumber(r.id()), r, a);
+    }
+
+    /** Situation: each diagram and its section on the page. Expected: the heading says "Route N: <menu name>", the full title is shown too. */
+    @Test
+    public void theHeadingsShowTheMenuNumberAndName() {
+        Map<String, String> files = RouteGallery.build(RouteCatalog.all());
+        String page = files.get(RouteGallery.INDEX_FILE);
+        for (AutoRoute r : RouteCatalog.all()) {
+            int n = RouteCatalog.menuNumber(r.id());
+            String heading = "Route " + n + ": " + org.firstinspires.ftc.teamcode.logic.routes.RouteMenuNames.of(r);
+            assertTrue(r.id(), page.contains("<h2>" + heading + "</h2>"));
+            String svg = files.get(RouteGallery.svgFileName(n, r, Alliance.RED));
+            assertTrue(r.id(), svg.contains(heading + " | " + r.title()));
         }
     }
 
@@ -134,7 +172,7 @@ public class RouteGalleryTest {
         for (AutoRoute r : RouteCatalog.all()) {
             for (Alliance a : Alliance.values()) {
                 assertEquals(r.id() + " " + a, RouteSvgRenderer.render(r, a, new RouteValidator().validate(r.forAlliance(a)), new TimingModel(),
-                        AutoPlanning.Diagram.RENDER_GALLERY_SHOWS_START_BANDS), files.get(RouteGallery.svgFileName(r, a)));
+                        AutoPlanning.Diagram.RENDER_GALLERY_SHOWS_START_BANDS), files.get(RouteGallery.svgFileName(RouteCatalog.menuNumber(r.id()), r, a)));
             }
         }
     }
@@ -194,25 +232,25 @@ public class RouteGalleryTest {
             assertEquals(1, pair.size());
             List<Element> imgs = all(pair.get(0), "img");
             assertEquals(2, imgs.size());
-            assertEquals(r.id() + "_red.svg", imgs.get(0).getAttribute("src"));
-            assertEquals(r.id() + "_blue.svg", imgs.get(1).getAttribute("src"));
+            assertEquals(svg(r, Alliance.RED), imgs.get(0).getAttribute("src"));
+            assertEquals(svg(r, Alliance.BLUE), imgs.get(1).getAttribute("src"));
             assertEquals(SvgWriter.n(AutoPlanning.Diagram.RENDER_CANVAS_PX), imgs.get(0).getAttribute("width"));
             assertEquals(SvgWriter.n(AutoPlanning.Diagram.RENDER_CANVAS_PX), imgs.get(0).getAttribute("height"));
             for (Element img : imgs) {
                 assertTrue("alt text names the route and the alliance: " + img.getAttribute("alt"),
                         img.getAttribute("alt").contains(r.title()) && img.getAttribute("alt").contains("alliance"));
             }
-            assertEquals(r.id() + "_red.svg", all(pair.get(0), "a").get(0).getAttribute("href"));
+            assertEquals(svg(r, Alliance.RED), all(pair.get(0), "a").get(0).getAttribute("href"));
         }
     }
 
     @Test
     public void theMetadataTableStatesTheNumbersOfTheRoute() throws Exception {
-        Document page = parse(RouteGallery.indexHtml(RouteCatalog.all()));
-        Element garden = section(page, "garden_cycle");
-        assertEquals("RED B1, BLUE E6", rowValue(garden, "Start tile"));
-        assertEquals(String.format(Locale.ROOT, "(35.0, %.1f) in, heading -90 deg", BioBuzzConstants.Robot.FRONT_EXTENT_IN), rowValue(garden, "Start pose, RED"));
-        assertEquals(String.format(Locale.ROOT, "(%.1f, %.1f) in, heading 90 deg", FieldGeometry.SIZE_IN - 35.0,
+        Document page = parse(RouteGallery.indexHtml(catalogAndRemoved()));
+        Element garden = section(page, "self_garden3_no_park");
+        assertEquals("RED C1, BLUE D6", rowValue(garden, "Start tile"));
+        assertEquals(String.format(Locale.ROOT, "(%.1f, %.1f) in, heading -90 deg", TileGrid.centerX(2), BioBuzzConstants.Robot.FRONT_EXTENT_IN), rowValue(garden, "Start pose, RED"));
+        assertEquals(String.format(Locale.ROOT, "(%.1f, %.1f) in, heading 90 deg", FieldGeometry.SIZE_IN - TileGrid.centerX(2),
                 FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN), rowValue(garden, "Start pose, BLUE"));
         assertEquals("5", rowValue(garden, "Steps"));
         assertTrue(rowValue(garden, "Estimated time"), rowValue(garden, "Estimated time").contains("placeholder"));
@@ -226,7 +264,7 @@ public class RouteGalleryTest {
         // red_c1 keeps its real findings: 2 ERRORs and 1 WARN
         int c1Errors = 0;
         int c1Warns = 0;
-        for (Issue i : RouteValidator.check(RouteCatalog.byId("red_c1"))) {
+        for (Issue i : RouteValidator.check(RemovedRoutes.redC1())) {
             if (i.isError()) {
                 c1Errors++;
             } else {
@@ -246,6 +284,15 @@ public class RouteGalleryTest {
                 .start(61.5, FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN, 90).partnerTipsFirst().waitForTip(20).shootUp(61.5, 130.0, 90, 4).build();
     }
 
+    /** The catalog plus the routes removed on 2026-12-04 (two refused ones, a solver-posed volley), for tests that need those cases. */
+    private static List<AutoRoute> catalogAndRemoved() {
+        List<AutoRoute> routes = new ArrayList<AutoRoute>(RouteCatalog.all());
+        routes.add(RemovedRoutes.redB1());
+        routes.add(RemovedRoutes.redC1());
+        routes.add(RemovedRoutes.wallShootPark());
+        return routes;
+    }
+
     private static List<AutoRoute> catalogAndPartner() {
         List<AutoRoute> routes = new ArrayList<AutoRoute>(RouteCatalog.all());
         routes.add(partnerRoute());
@@ -263,7 +310,7 @@ public class RouteGalleryTest {
             assertEquals(r.id(), r.firstTipSummary(), rowValue(section(page, r.id()), "First tip"));
             assertTrue(r.id() + " summary row: " + rows.get(i).getTextContent(), rows.get(i).getTextContent().contains(r.firstTipSummary()));
         }
-        assertEquals("we shoot the first tip", rowValue(section(page, "garden_cycle"), "First tip"));
+        assertEquals("we shoot the first tip", rowValue(section(page, "self_garden3_no_park"), "First tip"));
         assertEquals("partner tips first, assumed at 12.0 s", rowValue(section(page, "partner_rear"), "First tip"));
     }
 
@@ -276,7 +323,7 @@ public class RouteGalleryTest {
         assertEquals("+20 for the alliance at 12.0 s: an assumption, shown here and NOT counted in our points",
                 rowValue(partner, "Assumed partner tip"));
         assertEquals("0", rowValue(partner, "Our HIVE TIPs"));
-        assertFalse(section(page, "garden_cycle").getTextContent().contains("Assumed partner tip"));
+        assertFalse(section(page, "self_garden3_no_park").getTextContent().contains("Assumed partner tip"));
         // if our own volley tips first, the row says the partner is not needed
         AutoRoute early = AutoRoute.builder("early").title("Early").description("d").startTile("C1").start(58, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90)
                 .partnerTipsFirst().shootUp(4).build();
@@ -290,7 +337,8 @@ public class RouteGalleryTest {
         Element partner = section(page, "partner_rear");
         String slack = rowValue(partner, "Latest partner tip that works");
         // the wait gives up at 20 s and the camera needs the settle time after the tip: 19.5 s, 7.5 s of slack
-        assertTrue(slack, slack.startsWith("19.5 s is the latest partner tip the route can still use, 7.5 s of slack after the assumed 12.0 s."));
+        assertTrue(slack, slack.startsWith("19.5 s is the latest partner tip the route can still use (the real limit: tell the partner 19.2 s at the"
+                + " latest, a little sooner for the camera's frame timing), 7.5 s of slack after the assumed 12.0 s."));
         assertTrue(slack, slack.contains("skips the volleys that need the tip"));
         boolean inSummary = false;
         for (Element row : withClass(page, "tr", "summary-row")) {
@@ -299,7 +347,7 @@ public class RouteGalleryTest {
             }
         }
         assertTrue("the summary row of the partner route carries the latest tip", inSummary);
-        assertFalse(section(page, "garden_cycle").getTextContent().contains("Latest partner tip"));
+        assertFalse(section(page, "self_garden3_no_park").getTextContent().contains("Latest partner tip"));
         // partner routes: this test's own and the catalog's partnerTipsFirst() routes
         Set<String> partnerIds = new HashSet<String>();
         partnerIds.add("partner_rear");
@@ -352,7 +400,7 @@ public class RouteGalleryTest {
         assertTrue(text, text.contains("after the camera has SEEN the HIVE tipped, never at a time"));
         assertTrue(text, text.contains("stops waiting at 20.0 s on the route clock"));
         assertTrue(text, text.contains("may wait until"));
-        assertEquals(0, withClass(section(page, "garden_cycle"), "div", "waitnote").size());
+        assertEquals(0, withClass(section(page, "self_garden3_no_park"), "div", "waitnote").size());
     }
 
     @Test
@@ -373,7 +421,7 @@ public class RouteGalleryTest {
         assertTrue(rule, rule.contains("SEEN the tipped cell steady for 0.5 s, never because a time has passed"));
         assertFalse("the old team figure is gone", rule.contains("5 NECTAR, or 8 POLLEN"));
         // our pre-loads are the first tip: 3 NECTAR + the 3rd POLLEN, the 4th is the spare
-        List<Element> garden = withClass(section(page, "garden_cycle"), "li", "tipline");
+        List<Element> garden = withClass(section(page, "self_garden3_no_park"), "li", "tipline");
         assertEquals(1, garden.size());
         assertEquals("Step 2: the UP cell holds 3 NECTAR and 0 POLLEN of ours; this volley fires up to 4: 3 NECTAR x 5/3 + 3 POLLEN = 8 POLLEN-equivalents,"
                 + " the 8 that tip a cell, so the HIVE tips on POLLEN 3 of the 4 and the camera stops the volley, but only about 0.85 s after the tip, so the next 1 POLLEN"
@@ -400,7 +448,7 @@ public class RouteGalleryTest {
 
     @Test
     public void theTimedVolleysOfTheOldOpModesAreWorkedOutAsOnesThatCannotStop() throws Exception {
-        Document page = parse(RouteGallery.indexHtml(RouteCatalog.all()));
+        Document page = parse(RouteGallery.indexHtml(catalogAndRemoved()));
         String b1 = withClass(section(page, "red_b1"), "li", "tipline").get(0).getTextContent();
         assertTrue(b1, b1.contains("so the HIVE tips on POLLEN 3 of the 4; this volley is TIMED and cannot stop, so the last 1 goes into a cell that is already tipping down."));
         assertFalse(b1, b1.contains("stays in the robot"));
@@ -424,7 +472,7 @@ public class RouteGalleryTest {
         assertTrue(findings, findings.contains("plan a spare POLLEN for a cell that holds NECTAR"));
         assertTrue(findings, findings.contains("Plan 4 POLLEN"));
         assertEquals("0", rowValue(section(page, "none"), "Our HIVE TIPs"));
-        Document catalog = parse(RouteGallery.indexHtml(RouteCatalog.all()));
+        Document catalog = parse(RouteGallery.indexHtml(catalogAndRemoved()));
         assertTrue(rowValue(section(catalog, "wall_shoot_park"), "Our HIVE TIPs").contains("1 POLLEN to spare"));
     }
 
@@ -457,7 +505,7 @@ public class RouteGalleryTest {
         // the wait gives up at 20 s, the volley is left out, the robot stays put: no LEAVE, no PARK
         assertTrue(text, text.startsWith("the robot waits until 20.0 s, leaves 1 volley out (no camera, no shot) and carries on: it ends at "));
         assertTrue(text, text.contains("after 20.0 s with LEAVE no, PARK no: 0 points"));
-        assertFalse(section(page, "garden_cycle").getTextContent().contains("If the tip is never confirmed"));
+        assertFalse(section(page, "self_garden3_no_park").getTextContent().contains("If the tip is never confirmed"));
         assertFalse(section(page, "red_leave_park").getTextContent().contains("If the tip is never confirmed"));
         // a safe drive off the wall after the volley keeps LEAVE and says so
         AutoRoute safe = AutoRoute.builder("safe").title("Safe").description("d").startTile("C6")
@@ -478,7 +526,7 @@ public class RouteGalleryTest {
         // the tip lands 0.5 s after the 3rd POLLEN leaves and is confirmed 0.5 s later: the robot waits 1.0 s
         assertTrue(notes.get(0).getTextContent(), notes.get(0).getTextContent().contains("stands here for 1.0 s until its camera has seen the cell that came up with its own tip steady"));
         assertTrue(notes.get(0).getTextContent(), notes.get(0).getTextContent().contains("never because a time has passed"));
-        assertEquals(0, withClass(section(parse(RouteGallery.indexHtml(RouteCatalog.all())), "garden_cycle"), "div", "confirmnote").size());
+        assertEquals(0, withClass(section(parse(RouteGallery.indexHtml(RouteCatalog.all())), "self_garden3_no_park"), "div", "confirmnote").size());
     }
 
     @Test
@@ -498,7 +546,7 @@ public class RouteGalleryTest {
 
     @Test
     public void findingsAreListedWithTheirSeverityAndCleanRoutesSayOk() throws Exception {
-        Document page = parse(RouteGallery.indexHtml(RouteCatalog.all()));
+        Document page = parse(RouteGallery.indexHtml(catalogAndRemoved()));
         Element b1 = section(page, "red_b1");
         List<Element> issues = withClass(b1, "li", "issue");
         assertEquals("4 ERRORs and 2 WARNs (one WARN is the timed volley's 4th POLLEN)", 6, issues.size());
@@ -548,7 +596,8 @@ public class RouteGalleryTest {
                 .start(58, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90).waitSeconds(1).note("1 < 2 & 3 > 2").build();
         Document page = parse(RouteGallery.indexHtml(Collections.singletonList(odd)));
         Element s = section(page, "odd");
-        assertEquals("A & B <fast> \"auto\"", all(s, "h2").get(0).getTextContent());
+        assertEquals("Route 1: A & B <fast> \"auto\"", all(s, "h2").get(0).getTextContent());
+        assertEquals("A & B <fast> \"auto\"", withClass(s, "p", "fulltitle").get(0).getTextContent());
         assertTrue(s.getTextContent().contains("<b>x</b> & y"));
         assertTrue(s.getTextContent().contains("1 < 2 & 3 > 2"));
         assertEquals(0, all(s, "b").size());
@@ -600,10 +649,10 @@ public class RouteGalleryTest {
         assertTrue(out, out.contains("Wrote " + (1 + 2 * RouteCatalog.all().size()) + " files"));
         for (AutoRoute r : RouteCatalog.all()) {
             assertTrue(out, out.contains(r.id()));
-            assertTrue(new File(dir, r.id() + "_red.svg").isFile());
-            assertTrue(new File(dir, r.id() + "_blue.svg").isFile());
+            assertTrue(new File(dir, svg(r, Alliance.RED)).isFile());
+            assertTrue(new File(dir, svg(r, Alliance.BLUE)).isFile());
         }
-        assertTrue(out, out.contains("4 ERROR, 2 WARN"));
+        assertFalse("no catalog route is refused: " + out, out.matches("(?s).*[^0-9][1-9][0-9]* ERROR.*"));
         assertTrue(out, out.contains("1 WARN"));
         assertTrue(out, out.contains("1st tip"));
         for (String line : out.split("\\r?\\n")) {
@@ -627,39 +676,39 @@ public class RouteGalleryTest {
         assertTrue("left alone", old.isFile());
     }
 
-    // ---- FLOWER pick-ups ---------------------------------------------------------------------------------
+    // ---- FLOWER releases --------------------------------------------------------------------------------
 
     private static AutoRoute flowerRoute() {
-        return AutoRoute.builder("flower_pickup").title("FLOWER pick-up").startTile("B1").start(35, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90)
+        return AutoRoute.builder("flower_pickup").title("FLOWER release").startTile("B1").start(35, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90)
                 .shootUp(4).intakeFlower(2.634, 47.281, 3).build();
     }
 
     @Test
-    public void aFlowerPickUpIsDescribedWithItsTimeItsWheelAndWhyThatWheel() throws Exception {
+    public void aFlowerReleaseIsDescribedWithItsTimeItsWheelAndWhyThatWheel() throws Exception {
         // a robot whose wheels reach far enough for the wiggle to work
         List<AutoRoute> routes = Collections.singletonList(flowerRoute());
         String html = RouteGallery.indexHtml(routes, WiggleTestRobot.timing());
-        Matcher m = Pattern.compile("FLOWER pick-up: 3 POLLEN in about (\\d+\\.\\d) s with the (LEFT|RIGHT) wheel").matcher(html);
+        Matcher m = Pattern.compile("FLOWER release: 3 POLLEN knocked out onto the field in about (\\d+\\.\\d) s with the (LEFT|RIGHT) wheel").matcher(html);
         assertTrue(html, m.find());
         assertTrue("and why that wheel", html.contains("chosen automatically: "));
-        assertTrue("and what the wiggle does", html.contains("deg toward the POLLEN and back, 3 times"));
-        assertFalse("a pick-up that works has no ERROR", html.contains("THE WHEEL CANNOT REACH"));
+        assertTrue("and what the wiggle does", html.contains("in sideways toward the POLLEN and back, 3 times"));
+        assertFalse("a release that works has no ERROR", html.contains("THE WHEEL CANNOT REACH"));
         assertTrue(html.contains("status-ok"));
         Map<String, String> files = RouteGallery.build(routes, WiggleTestRobot.timing());
-        assertTrue(files.get("flower_pickup_red.svg").contains("wiggle x3"));
-        assertTrue(files.get("flower_pickup_blue.svg").contains("wiggle x3"));
-        assertTrue(files.get("flower_pickup_red.svg").contains("class=\"wiggle\""));
+        assertTrue(files.get("01_flower_pickup_red.svg").contains("wiggle x3"));
+        assertTrue(files.get("01_flower_pickup_blue.svg").contains("wiggle x3"));
+        assertTrue(files.get("01_flower_pickup_red.svg").contains("class=\"wiggle\""));
     }
 
     @Test
-    public void withTheBallInboardThePageSaysTheWheelsFallShortAndByHowMuch() throws Exception {
-        // the shipped wheels with the ball INBOARD (a turn): they fall short once the chassis keeps clear of the plate
-        TimingModel inboard = new TimingModel().withFlowerSpec(FlowerWiggle.Spec.fromConstants().withBallInboard(true));
-        String html = RouteGallery.indexHtml(Collections.singletonList(flowerRoute()), inboard);
+    public void withShortWheelsThePageSaysTheWheelsFallShortAndByHowMuch() throws Exception {
+        // wheels that stick out only 2.0 in: they fall short once the chassis keeps clear of the plate
+        TimingModel shortWheels = new TimingModel().withFlowerSpec(FlowerWiggle.Spec.fromConstants().withIntakeReach(2.0));
+        String html = RouteGallery.indexHtml(Collections.singletonList(flowerRoute()), shortWheels);
         assertTrue(html, html.contains("THE WHEEL CANNOT REACH"));
         assertTrue(html, html.contains("in more than they do"));
         assertTrue(html, html.contains("status-error"));
-        assertTrue("the text of the step is still there, so the page is not empty", html.contains("FLOWER pick-up: 3 POLLEN in about "));
+        assertTrue("the text of the step is still there, so the page is not empty", html.contains("FLOWER release: 3 POLLEN knocked out onto the field in about "));
         // the shipped robot (ball outboard) slides the wheel into the POLLEN and reaches
         String shipped = RouteGallery.indexHtml(Collections.singletonList(flowerRoute()));
         assertFalse(shipped, shipped.contains("THE WHEEL CANNOT REACH"));
@@ -690,7 +739,7 @@ public class RouteGalleryTest {
         File dir = committedGalleryFolder();
         String index = read(new File(dir, "index.html"));
         for (AutoRoute r : RouteCatalog.all()) {
-            for (String name : new String[] {r.id() + "_red.svg", r.id() + "_blue.svg"}) {
+            for (String name : new String[] {svg(r, Alliance.RED), svg(r, Alliance.BLUE)}) {
                 assertTrue("docs/autos/" + name + " is missing: run tools/render-autos.sh (or .bat) and commit the result",
                         new File(dir, name).isFile());
                 assertTrue("docs/autos/index.html does not show " + name + ": run tools/render-autos.sh (or .bat) and commit the result",

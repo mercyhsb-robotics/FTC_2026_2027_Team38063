@@ -7,6 +7,7 @@ import static org.junit.Assert.fail;
 import org.junit.After;
 import org.junit.Test;
 
+import org.firstinspires.ftc.teamcode.logic.routes.RemovedRoutes;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.logic.run.RouteExecutor;
@@ -37,7 +38,7 @@ public class AutoRoutePickerSettingsTest {
     public void aBadShotTableEditedAfterInitIsRefused() {
         BioBuzzConstants.Shooter.SHOT_TABLE = new double[][]{{0.0, 1300.0}, {30.0, 1300.0}, {43.0, 1300.0}};
         try {
-            new RouteExecutor(RouteCatalog.byId(RouteCatalog.WALL_SHOOT_PARK).analyze());
+            new RouteExecutor(RemovedRoutes.wallShootPark().analyze());
             fail("a bad shot table must not build a runner");
         } catch (IllegalArgumentException expected) {
             // start() catches this too and refuses the route

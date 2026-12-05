@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.logic.routes;
 
 import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
+import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
@@ -8,6 +9,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 /**
  * Estimates the time of each route step (a PLAN, never a promise) from the placeholder numbers in {@link BioBuzzConstants.Auto}.
  * A leg speeds up, cruises and brakes; turning happens while driving, so a leg costs the longer of the two, plus a settle time.
+ * A leg that starts with a big turn first turns on the spot (like the robot does), then drives.
  */
 public final class TimingModel {
 
@@ -18,6 +20,8 @@ public final class TimingModel {
         public double turnRateDegPerSec = BioBuzzConstants.Auto.TURN_RATE_DEG_PER_SEC;
         public double settleSec = BioBuzzConstants.Auto.SETTLE_SEC;
         public double aimSpinUpSec = BioBuzzConstants.Auto.AIM_SPINUP_SEC;
+        /** Aim time (s) once the flywheel already spun up during the drive or wait before the volley; never more than aimSpinUpSec. */
+        public double aimAfterPreSpinSec = BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC;
         public double timePerShotSec = BioBuzzConstants.Auto.TIME_PER_SHOT_SEC;
         /** Seconds from a POLLEN leaving the shooter to landing in the HIVE cell (a tip happens when it lands). */
         public double ballFlightSec = BioBuzzConstants.Auto.BALL_FLIGHT_SEC;
@@ -27,11 +31,11 @@ public final class TimingModel {
         public double flowerSpeedFraction = BioBuzzConstants.Auto.FLOWER_APPROACH_SPEED_FRACTION;
         /** Fraction of the cruise speed for the straight drive into a GARDEN or floor pick-up and the back-out. */
         public double intakeSpeedFraction = BioBuzzConstants.Auto.INTAKE_APPROACH_SPEED_FRACTION;
-        /** One half of a wiggle turn, s, at least (the drive's turn rate can make it longer). */
+        /** One half push of the wiggle (one slide in or back), s, at least (a long slide at the FLOWER speed can take longer). */
         public double wiggleTurnSec = BioBuzzConstants.Auto.FLOWER_WIGGLE_TURN_SEC;
-        /** Time the robot stays turned in with the wheel pressed on the ball, s. */
+        /** Time the robot stays slid in with the wheel pressed on the ball, s. */
         public double wigglePushHoldSec = BioBuzzConstants.Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC;
-        /** Time the robot stays turned back so the next POLLEN can drop into the hole, s. */
+        /** Time the robot stays slid back so the next POLLEN can drop into the hole, s. */
         public double wiggleReleaseHoldSec = BioBuzzConstants.Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC;
         /** Geometry of the FLOWER wiggle: the real robot's by default; for what-if questions use {@link TimingModel#withFlowerSpec}. */
         public FlowerWiggle.Spec flowerSpec = FlowerWiggle.Spec.fromConstants();
@@ -39,6 +43,8 @@ public final class TimingModel {
         public double tipSettleSec = AutoAimSettings.Tags.HIVE_STABLE_SEEN_SEC;
         /** Seconds from the tipping POLLEN leaving the shooter until the tip is complete ({@code Auto.TIP_SETTLE_PLAN_SEC}). */
         public double tipCompletePlanSec = BioBuzzConstants.Auto.TIP_SETTLE_PLAN_SEC;
+        /** A leg that starts with a turn bigger than this (deg) turns on the spot first, then drives ({@code Run.PRE_TURN_MIN_DEG}). */
+        public double preTurnMinDeg = AutoPlanning.Run.PRE_TURN_MIN_DEG;
 
         /** A copy of these inputs that can be changed without touching the original. */
         public Params copy() {
@@ -48,6 +54,7 @@ public final class TimingModel {
             c.turnRateDegPerSec = turnRateDegPerSec;
             c.settleSec = settleSec;
             c.aimSpinUpSec = aimSpinUpSec;
+            c.aimAfterPreSpinSec = aimAfterPreSpinSec;
             c.timePerShotSec = timePerShotSec;
             c.ballFlightSec = ballFlightSec;
             c.tipStopLatencySec = tipStopLatencySec;
@@ -59,6 +66,7 @@ public final class TimingModel {
             c.flowerSpec = flowerSpec;
             c.tipSettleSec = tipSettleSec;
             c.tipCompletePlanSec = tipCompletePlanSec;
+            c.preTurnMinDeg = preTurnMinDeg;
             return c;
         }
     }
@@ -106,9 +114,20 @@ public final class TimingModel {
         return Math.abs(radians) / Math.toRadians(p.turnRateDegPerSec);
     }
 
-    /** Time the robot spends moving along a DRIVE leg: the longer of driving and turning (no settle time). */
+    /**
+     * Time the robot spends moving along a DRIVE leg (no settle time): the turn on the spot first if the leg starts with one
+     * ({@link #preTurnSeconds}), then the longer of driving and the turning along the way.
+     */
     public double legTravelSeconds(DrivePath path, double speedFraction) {
-        return Math.max(translationSeconds(path.length(), speedFraction), turnSeconds(path.totalTurnRadians()));
+        double pre = preTurnSeconds(path);
+        double turnAlong = path.totalTurnRadians() - (pre > 0.0 ? path.preTurnRadians() : 0.0);
+        return pre + Math.max(translationSeconds(path.length(), speedFraction), turnSeconds(turnAlong));
+    }
+
+    /** Time of the turn on the spot before a leg, s: the robot turns first when the leg starts more than {@code preTurnMinDeg} off. */
+    public double preTurnSeconds(DrivePath path) {
+        double turn = path.preTurnRadians();
+        return Math.toDegrees(turn) > p.preTurnMinDeg ? turnSeconds(turn) : 0.0;
     }
 
     /** Duration of a DRIVE leg: the longer of driving and turning, plus the settle if the robot moved at all. */
@@ -163,7 +182,7 @@ public final class TimingModel {
         return legSeconds(pickup.approach, p.intakeSpeedFraction) + intakeSeconds(step) + legSeconds(pickup.retreatPath, p.intakeSpeedFraction);
     }
 
-    /** Time of a FLOWER pick-up after the line-up pose: slow approach, the wiggle ({@link #wiggleSeconds}) and slow retreat. */
+    /** Time of a FLOWER release after the line-up pose: slow approach, the wiggle ({@link #wiggleSeconds}) and slow retreat. */
     public double flowerSeconds(FlowerPress press) {
         return legSeconds(press.approach, p.flowerSpeedFraction) + wiggleSeconds(press)
                 + legSeconds(press.retreatPath, p.flowerSpeedFraction);
@@ -171,45 +190,68 @@ public final class TimingModel {
 
     /**
      * Time of the wiggle: {@code press.cycles} cycles of push in, hold, push back, hold.
-     * A half push (turn or slide) takes {@code Auto.FLOWER_WIGGLE_TURN_SEC} or longer if the drive needs it (slide at the FLOWER speed).
+     * A half push (one slide) takes {@code Auto.FLOWER_WIGGLE_TURN_SEC} or longer if the slide needs it (at the FLOWER speed).
      */
     public double wiggleSeconds(FlowerPress press) {
-        double move = Math.max(turnSeconds(press.turnRad()), translationSeconds(press.swing.length(), p.flowerSpeedFraction));
-        double half = Math.max(p.wiggleTurnSec, move);
+        double half = Math.max(p.wiggleTurnSec, translationSeconds(press.swing.length(), p.flowerSpeedFraction));
         return press.cycles * (half + p.wigglePushHoldSec + half + p.wiggleReleaseHoldSec);
     }
 
-    /** One wiggle cycle, s: turn in, push hold, turn back, release hold. */
+    /** One wiggle cycle, s: slide in, push hold, slide back, release hold. */
     public double wiggleCycleSeconds(FlowerPress press) {
         return press.cycles == 0 ? 0.0 : wiggleSeconds(press) / press.cycles;
     }
 
-    /** Aim and spin-up plus one feed time per POLLEN, or the step's fixed duration. */
+    /** Aim and spin-up plus one feed time per POLLEN, or the step's fixed duration (flywheel starts from a stop). */
     public double shootSeconds(Step.Shoot step) {
         return shootSeconds(step, step.count());
     }
 
     /** Volley time for only {@code shots} POLLEN: aim and spin-up plus one feed time per POLLEN (a fixed time is scaled). */
     public double shootSeconds(Step.Shoot step, int shots) {
+        return shootSeconds(step, shots, 0.0);
+    }
+
+    /**
+     * Volley time for {@code shots} POLLEN when the flywheel already spun for {@code preSpunSec} (s) before the volley
+     * (the drive or wait right before it): {@link #aimSeconds} plus one feed time per POLLEN. A fixed time is scaled.
+     */
+    public double shootSeconds(Step.Shoot step, int shots, double preSpunSec) {
         if (step.hasFixedSeconds()) {
             return step.fixedSeconds() * shots / step.count();
         }
-        return p.aimSpinUpSec + shots * p.timePerShotSec;
+        return aimSeconds(preSpunSec) + shots * p.timePerShotSec;
+    }
+
+    /**
+     * Aim and spin-up time of a volley, s. From a stop: aimSpinUpSec. After {@code preSpunSec} s of pre-spin: aimAfterPreSpinSec plus
+     * whatever spin-up is still left, (aimSpinUpSec - aimAfterPreSpinSec) - preSpunSec, at least 0. So the saving is capped.
+     */
+    public double aimSeconds(double preSpunSec) {
+        double aim = Math.max(0.0, Math.min(p.aimAfterPreSpinSec, p.aimSpinUpSec));
+        double spinUp = p.aimSpinUpSec - aim;
+        return aim + Math.max(0.0, spinUp - Math.max(0.0, preSpunSec));
     }
 
     public double waitSeconds(Step.Wait step) {
         return step.seconds();
     }
 
+    /** Duration of a WAIT that starts at route time {@code nowSec}, s: a wait-until ends at its clock time. */
+    public double waitSeconds(Step.Wait step, double nowSec) {
+        return step.secondsFrom(nowSec);
+    }
+
     /**
-     * Duration of a WAIT_FOR_TIP that starts at {@code nowSec}, s (route clock): until {@code tipSec + tipSettleSec} (the camera sees
-     * the cell steady, G417), never past {@code giveUpSec}. NaN {@code tipSec} (no tip): no wait.
+     * Duration of a WAIT_FOR_TIP that starts at {@code nowSec}, s (route clock): the camera must see the cell steady for
+     * {@code tipSettleSec} (G417), counted from the tip or from the start of the wait, whichever is later (the robot starts a new
+     * count at each wait), never past {@code giveUpSec}. NaN {@code tipSec} (no tip): no wait.
      */
     public double waitForTipSeconds(double nowSec, double tipSec, double giveUpSec) {
         if (Double.isNaN(tipSec)) {
             return 0.0;
         }
-        double endSec = Math.min(giveUpSec, Math.max(nowSec, confirmedAtSec(tipSec)));
+        double endSec = Math.min(giveUpSec, confirmedAtSec(Math.max(nowSec, tipSec)));
         return Math.max(0.0, endSec - nowSec);
     }
 

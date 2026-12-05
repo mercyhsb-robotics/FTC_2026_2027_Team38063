@@ -16,6 +16,7 @@ import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.Button;
 import org.firstinspires.ftc.teamcode.config.ConstantsCheck;
 import org.firstinspires.ftc.teamcode.config.Controls;
+import org.firstinspires.ftc.teamcode.config.DiagnosticsSettings;
 import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.firstinspires.ftc.teamcode.config.HardwareNames;
 import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
@@ -50,12 +51,12 @@ import org.firstinspires.ftc.teamcode.subsystems.Launcher;
 import org.firstinspires.ftc.teamcode.subsystems.MecanumDrive;
 
 /**
- * The driver-controlled TeleOp (gamepad 1): sticks drive, hold D-pad up to auto-shoot, hold Menu to park. Logic: {@code logic}.
+ * The COMPETITION TeleOp (gamepad 1): sticks drive, hold D-pad up to auto-shoot, hold D-pad down to park, Menu switches field/robot-centric. Logic: {@code logic}.
  * Buttons: {@code Controls}. Auto-shooting turns off the intake and manual buttons (the robot holds at most 4 POLLEN).
  * Position: {@link FieldPoseEstimator} keeps the robot's FIELD pose from the Pinpoint, both gyros and every HIVE tag the camera sees.
  * Odometry is set once at PLAY and never written again: field targets are turned into odometry targets ({@link OdomTargets}).
  */
-@TeleOp(name = "BioBuzzRobot", group = "AutoShoot")
+@TeleOp(name = "BioBuzzRobot", group = "0 Competition")
 public class BioBuzzRobot extends OpMode {
     // ---- mechanisms
     // Flywheel and the feeder servo that pushes a POLLEN into it.
@@ -242,6 +243,9 @@ public class BioBuzzRobot extends OpMode {
         if (!constantsReport.warnings.isEmpty()) {
             telemetry.addData("Constants WARNINGS", constantsReport.warnings);
         }
+        if (kineticLinkOn()) {
+            telemetry.addLine(DiagnosticsSettings.KINETIC_LINK_ON_LINE);
+        }
         telemetry.addData("Placeholders still to measure", constantsReport.placeholders.size() + ": " + constantsReport.placeholders);
         if (vision != null) {
             vision.maintainPipeline();        // camera may still be booting: ask again for pipeline 0
@@ -300,6 +304,15 @@ public class BioBuzzRobot extends OpMode {
             if (start != null) {
                 estimator.seedStart(start, odomStart);     // a first guess only: the camera replaces it
             }
+        }
+    }
+
+    /** True while Kinetic competition mode is off (the laptop link is on). Never throws. */
+    private static boolean kineticLinkOn() {
+        try {
+            return !Kinetic.isCompetitionMode();
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 

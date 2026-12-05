@@ -171,10 +171,12 @@ public class LeaveRuleTest {
     }
 
     @Test
-    public void theCatalogDescriptionOfTheDemonstrationParkSaysWhyItKeepsLeave() {
-        AutoRoute r = RouteCatalog.byId(RouteCatalog.WALL_SHOOT_PARK);
+    public void theParkNoteOfTheBasicRouteSaysWhyItKeepsLeave() {
+        AutoRoute r = RouteCatalog.byId(SelfTipRoutes.ANCHOR_SHOOT_PARK);
         assertTrue(r.analyze().park() && r.analyze().leave());
-        assertTrue(r.description(), r.description().contains("QA21"));
-        assertTrue("the description's 3.3 in is the real gap: " + r.analyze().endWallGapIn(), Math.abs(r.analyze().endWallGapIn() - 3.3) < 0.1);
+        String note = r.step(r.size() - 1).note();
+        assertTrue(note, note.contains("QA21"));
+        assertTrue("the note's 3.3 in is the real gap: " + r.analyze().endWallGapIn() + " / " + note,
+                Math.abs(r.analyze().endWallGapIn() - 3.3) < 0.1 && note.contains("3.3 in off the red wall"));
     }
 }

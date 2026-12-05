@@ -43,6 +43,16 @@ public class RouteMenuNamesTest {
         }
     }
 
+    /** Situation: BLUE turns tile A1 into F6. Expected: no name holds a tile name; the menu shows the start tile on its own line. */
+    @Test
+    public void noNameUsesATileName() {
+        java.util.regex.Pattern tile = java.util.regex.Pattern.compile("\\b[A-F][1-6]\\b");
+        for (AutoRoute r : RouteCatalog.all()) {
+            String name = RouteMenuNames.of(r);
+            assertFalse(r.id() + ": \"" + name + "\" names a tile", tile.matcher(name).find());
+        }
+    }
+
     @Test
     public void theNameIsTheSameForBothAlliances() {
         for (AutoRoute r : RouteCatalog.all()) {

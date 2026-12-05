@@ -16,6 +16,7 @@ import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.input.ButtonPress;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue;
+import org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteMenuNames;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteValidator;
@@ -108,8 +109,8 @@ public final class RoutePicker {
         }
     }
 
-    /** Routes to open on, best first: the first runs in START_HERE (the robot never moves, then a step off, then a park). */
-    static final String[] FIRST_RUN_IDS = {SelfTipRoutes.SHOOT_ONLY, SelfTipRoutes.SHOOT_STEP_OFF, SelfTipRoutes.ANCHOR_SHOOT_PARK};
+    /** Routes to open on, best first: the first runs in START_HERE (the robot never moves, then a slide off the wall, then a park). */
+    static final String[] FIRST_RUN_IDS = {SelfTipRoutes.SHOOT_ONLY, SelfTipRoutes.SHOOT_SLIDE_OFF, SelfTipRoutes.ANCHOR_SHOOT_PARK};
 
     private final List<AutoRoute> routes;
     private final Map<String, Choice> cache = new HashMap<String, Choice>();
@@ -132,7 +133,7 @@ public final class RoutePicker {
 
     /**
      * The route to open on: never one the picker refuses. Best first: the first runs ({@link #FIRST_RUN_IDS}), then any
-     * Safe route without a camera wait, then any route without a camera wait, then any route without ERRORs, else 0 (all refused).
+     * TIP 1 route without a camera wait, then any route without a camera wait, then any route without ERRORs, else 0 (all refused).
      * A route counts only with no ERROR for RED and BLUE (the pick survives an alliance toggle). The buttons reach every route.
      */
     private int firstRunnableIndex() {
@@ -146,7 +147,7 @@ public final class RoutePicker {
         for (int pass = 0; pass < 3; pass++) {
             for (int i = 0; i < routes.size(); i++) {
                 AutoRoute r = routes.get(i);
-                boolean titleOk = pass > 0 || r.title().startsWith("Safe");
+                boolean titleOk = pass > 0 || r.title().startsWith("TIP 1");
                 if (titleOk && isRunnable(r, pass < 2)) {
                     return i;
                 }
@@ -320,8 +321,9 @@ public final class RoutePicker {
         out.add("Start" + (tile.isEmpty() ? "" : " " + tile) + ": " + c.placementShort);
         RouteAnalysis a = c.analysis;
         String plan = String.format(Locale.ROOT, "About %.0f s, %d points", a.totalSeconds(), a.points());
-        if (a.partnerTipAssumed()) {
-            plan += String.format(Locale.ROOT, ", partner must tip by %.0f s", Math.floor(a.latestPartnerTipSec()));
+        if (a.partnerTipAssumed() && !Double.isInfinite(a.latestPartnerTipSec())) {
+            // the latest tip less a little for the camera's frame timing: the time to tell the partner
+            plan += String.format(Locale.ROOT, ", partner must tip by %.1f s", PartnerTeamRoutes.quotedLatestTip(a));
         }
         out.add(plan);
         String cameraLine = cameraLine(camera, ready.cameraWarning, hasTopUp(a));

@@ -348,7 +348,7 @@ public class StraightPickupSimTest {
      */
     @Test
     public void thePlanEndsTheGardenIntakeBackedOutAtTheLineUpPose() {
-        AutoRoute r = RouteCatalog.byId(RouteCatalog.GARDEN_CYCLE);
+        AutoRoute r = RouteCatalog.byId(RouteCatalog.GARDEN_THREE);
         RouteAnalysis plan = r.analyze();
         for (RouteAnalysis.StepInfo info : plan.steps()) {
             if (!(info.step instanceof Step.Intake)) {

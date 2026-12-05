@@ -12,22 +12,20 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.FieldGeometry;
 import org.firstinspires.ftc.teamcode.config.GameRules;
-import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
 import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
 
 /**
- * Wiggle cycles are capped at {@code Auto.FLOWER_WIGGLE_MAX_CYCLES} ({@link FlowerWiggle#cyclesFor}): a pick-up may deliver FEWER POLLEN.
- * Tests that the plan ({@link RouteAnalysis}), validator and script ({@link FlowerWiggleSequence}) agree. Route: 4 pre-loads, 3 POLLEN.
+ * Wiggle cycles are capped at {@code Auto.FLOWER_WIGGLE_MAX_CYCLES} ({@link FlowerWiggle#cyclesFor}): a FLOWER release may knock out FEWER
+ * POLLEN. Tests that the plan ({@link RouteAnalysis}), validator and script ({@link FlowerWiggleSequence}) agree. Route: 4 pre-loads, 3 POLLEN.
+ * The robot takes none of them (a FLOWER is only released): the plan's held count never changes at a FLOWER.
  */
 public class FlowerCycleCapTest {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double[] FLOWER_1 = {FieldGeometry.FLOWER_CENTERS_IN[0][0], FieldGeometry.FLOWER_CENTERS_IN[0][1]};
     private static final int INTAKE = 3;  // step index of the FLOWER INTAKE
     private static final int ASKED = 3;
-    private static final double DT = 0.01;
-    private static final double WN = 14.0;  // natural frequency of the simulated heading loop, rad/s
 
     private static AutoRoute route() {
         // the 5 s wait lets what the tipped cell drops land before the robot leaves (G409)
@@ -46,21 +44,18 @@ public class FlowerCycleCapTest {
         return new RouteValidator(new FieldModel(), timing(cyclesPerPollen, maxCycles)).validate(route());
     }
 
-    /** Runs the robot-side script of a pick-up in a simulated heading loop and returns the POLLEN it counted. */
-    private static int pollenTakenByTheScript(FlowerPress press, int heldAtStart) {
-        FlowerWiggleSequence seq = new FlowerWiggleSequence(press, heldAtStart, 0.0);
-        double heading = press.start.heading;
-        double velocity = 0.0;
+    /** Runs the robot-side script of a FLOWER release on a simulated drive and returns the POLLEN it counted as knocked out. */
+    private static int pollenReleasedByTheScript(FlowerPress press) {
+        FlowerWiggleSequence seq = new FlowerWiggleSequence(press, 0.0);
+        WiggleSim drive = new WiggleSim(press.start, 1.0, false);
         double t = 0.0;
         while (!seq.finished() && t < 60.0) {
-            FlowerWiggleSequence.Command c = seq.update(t, heading);
-            velocity += (WN * WN * Angles.error(heading, c.hold.heading) - 2.0 * WN * velocity) * DT;
-            heading += velocity * DT;
-            t += DT;
+            drive.step(seq.update(t, drive.pose).hold);
+            t += WiggleSim.DT;
         }
         assertTrue("the script must finish", seq.finished());
-        assertFalse("the heading loop is good, the script must not give up", seq.failed());
-        return seq.pollenTaken();
+        assertFalse("the drive is good, the script must not give up", seq.failed());
+        return seq.pollenReleased();
     }
 
     private static int plannedDelta(RouteAnalysis a) {
@@ -68,26 +63,27 @@ public class FlowerCycleCapTest {
     }
 
     /**
-     * Situation: 2 cycles per POLLEN, cap 4, pick-up of 3 (needs 6).
-     * Expected: 4 cycles and 2 POLLEN in plan and script; with cap 8 nothing is cut (6 cycles, 3 POLLEN).
+     * Situation: 2 cycles per POLLEN, cap 4, release of 3 (needs 6).
+     * Expected: 4 cycles and 2 POLLEN knocked out in plan and script; with cap 8 nothing is cut (6 cycles, 3 POLLEN). The robot's
+     * held count never changes at the FLOWER.
      */
     @Test
-    public void thePlanCountsOnlyThePollenTheCyclesDeliverAndTheScriptAgrees() {
+    public void thePlanCountsOnlyThePollenTheCyclesReleaseAndTheScriptAgrees() {
         RouteAnalysis capped = analyze(2, 4);
         FlowerPress cappedPress = capped.step(INTAKE).press;
         assertNotNull(cappedPress);
         assertEquals(4, cappedPress.cycles);
         assertEquals(2, cappedPress.pollenDelivered());
-        assertEquals("the plan adds what is delivered", 2, plannedDelta(capped));
-        assertEquals("and the sources lose that many", 2, FlowerWiggle.pollenFor(cappedPress.spec, cappedPress.cycles));
-        assertEquals("the script counts the same", plannedDelta(capped), pollenTakenByTheScript(cappedPress, capped.step(INTAKE).pollenBefore));
+        assertEquals("the robot takes none of them", 0, plannedDelta(capped));
+        assertEquals("the FLOWER loses that many", 2, FlowerWiggle.pollenFor(cappedPress.spec, cappedPress.cycles));
+        assertEquals("the script counts the same", cappedPress.pollenDelivered(), pollenReleasedByTheScript(cappedPress));
 
         RouteAnalysis roomy = analyze(2, 8);
         FlowerPress roomyPress = roomy.step(INTAKE).press;
         assertEquals(6, roomyPress.cycles);
         assertEquals(ASKED, roomyPress.pollenDelivered());
-        assertEquals(ASKED, plannedDelta(roomy));
-        assertEquals(plannedDelta(roomy), pollenTakenByTheScript(roomyPress, roomy.step(INTAKE).pollenBefore));
+        assertEquals(0, plannedDelta(roomy));
+        assertEquals(ASKED, pollenReleasedByTheScript(roomyPress));
     }
 
     /**
@@ -103,7 +99,7 @@ public class FlowerCycleCapTest {
                 warns++;
                 assertEquals(INTAKE, i.stepIndex);
                 assertTrue(i.message, i.message.contains("asks for 3 POLLEN"));
-                assertTrue(i.message, i.message.contains("takes out only 2"));
+                assertTrue(i.message, i.message.contains("knocks out only 2"));
                 assertTrue(i.message, i.message.contains("raise the limit to 6"));
                 assertTrue(i.message, i.message.contains("Auto.FLOWER_WIGGLE_MAX_CYCLES"));
             }
@@ -115,7 +111,7 @@ public class FlowerCycleCapTest {
         String cappedText = analyze(2, 4).step(INTAKE).pickupText();
         assertTrue(cappedText, cappedText.contains("3 asked for, the cycle limit allows only 2"));
         String roomyText = analyze(2, 8).step(INTAKE).pickupText();
-        assertTrue(roomyText, roomyText.startsWith("FLOWER pick-up: 3 POLLEN in about"));
+        assertTrue(roomyText, roomyText.startsWith("FLOWER release: 3 POLLEN knocked out onto the field in about"));
     }
 
     /**

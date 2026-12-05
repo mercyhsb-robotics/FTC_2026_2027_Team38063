@@ -40,7 +40,7 @@ public final class AutoRoute {
         this.steps = Collections.unmodifiableList(new ArrayList<Step>(steps));
     }
 
-    /** Stable machine name, e.g. "red_b1". Never changes once a route is in use. */
+    /** Stable machine name, e.g. "self_garden3_no_park". Never changes once a route is in use. */
     public String id() {
         return id;
     }
@@ -79,9 +79,28 @@ public final class AutoRoute {
         return Double.isNaN(partnerTipDoneSec) ? BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC : partnerTipDoneSec;
     }
 
-    /** One line for people: "we shoot the first tip" or "partner tips first, assumed at 12.0 s". */
+    /** Words for a route that never shoots (a NO SHOT route): it makes no tip at all. */
+    public static final String NO_SHOT_SUMMARY = "none: this route never shoots";
+
+    /**
+     * One line for people: "we shoot the first tip", "partner tips first, assumed at 12.0 s", or {@link #NO_SHOT_SUMMARY} for a route
+     * of ours with no SHOOT step.
+     */
     public String firstTipSummary() {
+        if (firstTip == FirstTip.SELF && !shoots()) {
+            return NO_SHOT_SUMMARY;
+        }
         return firstTip.summary(partnerTipSec());
+    }
+
+    /** True if the route has at least one SHOOT step. */
+    public boolean shoots() {
+        for (Step s : steps) {
+            if (s instanceof Step.Shoot) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public List<Step> steps() {
@@ -320,7 +339,8 @@ public final class AutoRoute {
         }
 
         /**
-         * Empties a FLOWER by wiggling an intake wheel into its bottom POLLEN ({@link FlowerPress}). Give the FLOWER center and count.
+         * Empties a FLOWER by wiggling an intake wheel into its bottom POLLEN ({@link FlowerPress}): the POLLEN fall onto the field,
+         * the robot takes none. Give the FLOWER center and how many POLLEN to knock out.
          * The robot reaches the line-up pose by an implicit straight move: put a DRIVE before this step if that line would hit something.
          */
         public Builder intakeFlower(double targetX, double targetY, int count) {
@@ -402,6 +422,12 @@ public final class AutoRoute {
             return this;
         }
 
+        /** Waits until the route clock reads {@code routeSec} (s), wherever the robot is then; no wait if it is already later. */
+        public Builder waitUntil(double routeSec) {
+            steps.add(Step.Wait.until(routeSec, ""));
+            return this;
+        }
+
         /**
          * Wait until the camera sees the HIVE tip, or give up at {@code giveUpSec} (route clock, s; latest that still fits).
          * A SHOOT at the cell that comes up with the partner's tip needs this first, else ERROR (G417). If time runs out: LEAVE and PARK.
@@ -409,6 +435,27 @@ public final class AutoRoute {
         public Builder waitForTip(double giveUpSec) {
             steps.add(new Step.WaitForTip(giveUpSec, ""));
             return this;
+        }
+
+        /**
+         * The WAIT_FOR_TIP added last may give up as late as the end of AUTO allows (30 s), not just the 28 s budget: a late tip
+         * still gets the volley, and the runner cuts the FLOWER release after it short so the robot still parks.
+         */
+        public Builder giveUpByAutoEnd() {
+            Step last = last("giveUpByAutoEnd");
+            if (!(last instanceof Step.WaitForTip)) {
+                throw new IllegalStateException("giveUpByAutoEnd() applies to a WAIT_FOR_TIP, but the last step is " + last.kind());
+            }
+            return replaceLast(((Step.WaitForTip) last).withGiveUpByAutoEnd());
+        }
+
+        /** The SHOOT added last stops at {@code routeSec} on the route clock at the latest, even with POLLEN left to fire. */
+        public Builder endBy(double routeSec) {
+            Step last = last("endBy");
+            if (!(last instanceof Step.Shoot)) {
+                throw new IllegalStateException("endBy() applies to a SHOOT, but the last step is " + last.kind());
+            }
+            return replaceLast(((Step.Shoot) last).withEndBy(routeSec));
         }
 
         /** Finish partly inside the own LOADING ZONE at this pose. */

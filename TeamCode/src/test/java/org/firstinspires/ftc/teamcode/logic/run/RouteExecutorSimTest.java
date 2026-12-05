@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
 import org.junit.After;
 import org.junit.Test;
 
+import org.firstinspires.ftc.teamcode.logic.routes.RemovedRoutes;
 import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
@@ -40,7 +41,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.SelfTipRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
 import org.firstinspires.ftc.teamcode.logic.routes.StepKind;
 import org.firstinspires.ftc.teamcode.logic.routes.WiggleTestRobot;
-import org.firstinspires.ftc.teamcode.logic.routes.TestRoutes;
+import org.firstinspires.ftc.teamcode.logic.routes.FlowerRoutes;
 import org.firstinspires.ftc.teamcode.logic.shooting.ScoringPlanner;
 import org.firstinspires.ftc.teamcode.logic.shooting.ShotGeometry;
 import org.firstinspires.ftc.teamcode.logic.shooting.ShotTable;
@@ -156,7 +157,7 @@ public class RouteExecutorSimTest {
             for (RouteAnalysis.StepInfo info : r.analyze().steps()) {
                 if (info.step instanceof Step.Shoot) {
                     Pose2 p = ((Step.Shoot) info.step).poseOrNull();
-                    // A pose outside the band is left to the planner (see the test_second_tip test below).
+                    // A pose outside the band is left to the planner (see the partner_shoot_flower_park test below).
                     allNamed &= p != null && inPlannerBand(r, p, info.targetSide);
                     poses.add(p);
                 }
@@ -193,13 +194,13 @@ public class RouteExecutorSimTest {
     }
 
     /**
-     * Situation: test_second_tip, both alliances, partner tip on time. Its shooting pose is 30.1 in from the aim point, under the 31.5 in band.
-     * Expected: 8 shots, each from a range inside the band (not 0.1 in above the shot table's end, where a small camera error refuses them).
+     * Situation: partner_shoot_flower_park, both alliances, partner tip on time. Its shooting pose is about 30 in from the aim point, under the 31.5 in band.
+     * Expected: 4 shots, each from a range inside the band (not 0.1 in above the shot table's end, where a small camera error refuses them).
      */
     @Test
     public void theSecondTipTestFiresFromInsideTheRangeBand() {
         for (Alliance a : Alliance.values()) {
-            AutoRoute r = RouteCatalog.byId(TestRoutes.SECOND_TIP).forAlliance(a);
+            AutoRoute r = RouteCatalog.byId(FlowerRoutes.PARTNER_FLOWER_PARK).forAlliance(a);
             RouteWorld w = worldFor(r);
             ScoringPlanner planner = new ScoringPlanner(w.field, ScoringPlanner.Config.fromConstants(ShotTable.fromConstants()));
             w.partnerTipAt = r.partnerTipSec();
@@ -214,7 +215,7 @@ public class RouteExecutorSimTest {
                     assertTrue(name(r) + ": shot " + seen + " from " + range + " in", planner.inBand(range));
                 }
             }
-            assertEquals(name(r) + ": both volleys fired", 8, seen);
+            assertEquals(name(r) + ": the volley fired", 4, seen);
         }
     }
 
@@ -328,20 +329,38 @@ public class RouteExecutorSimTest {
                 for (double shot : w.shotTimes) {
                     assertTrue(what + ": a ball at " + shot, shot >= tipAt + SETTLE);
                 }
-                // whole volleys of 4 only, never more than the plan fires
+                // whole volleys only (the route's own volley size), never more than the plan fires
                 int planned = r.analyze().pollenShot();
-                assertTrue(what + ": " + w.shotTimes.size() + " balls", w.shotTimes.size() % 4 == 0 && w.shotTimes.size() <= planned);
+                int volley = volleySize(r);
+                assertTrue(what + ": " + w.shotTimes.size() + " balls", w.shotTimes.size() % volley == 0 && w.shotTimes.size() <= planned);
                 assertParkedInTheZone(what, w);
             }
         }
     }
 
-    /** The robot ended off every wall and overlapping its own LOADING ZONE: the plan earns LEAVE and PARK. */
+    /** Balls in the route's first volley: 4 for most routes, 3 for WATER BEARS. */
+    private static int volleySize(AutoRoute r) {
+        for (Step s : r.steps()) {
+            if (s instanceof Step.Shoot) {
+                return ((Step.Shoot) s).count();
+            }
+        }
+        return 4;
+    }
+
+    /**
+     * The robot ended off every wall (LEAVE) and where its plan ends: overlapping its own LOADING ZONE for a PARK route,
+     * or (a HIDE twin) fully out of the zone.
+     */
     private static void assertParkedInTheZone(String what, RouteWorld w) {
         Pose2 p = w.pose();
         Footprint f = Footprint.of(p);
         Rect zone = w.plan.field().ownLoadingZone();
-        assertNotNull(what + ": in the LOADING ZONE at " + p, f.clippedBounds(zone));
+        if (w.plan.park()) {
+            assertNotNull(what + ": in the LOADING ZONE at " + p, f.clippedBounds(zone));
+        } else {
+            assertNull(what + ": a HIDE route ends out of the LOADING ZONE, at " + p, f.clippedBounds(zone));
+        }
         Rect b = f.bounds();
         double m = AutoPlanning.Checker.LEAVE_WALL_MARGIN_IN - 0.5;      // half an inch for the simulated follower's stopping error
         double s = w.field.size();
@@ -374,8 +393,13 @@ public class RouteExecutorSimTest {
 
     @Test
     public void aTopUpVolleyFiresOnlyWhenTheFirstVolleyDidNotTipAndTheCameraStillSeesTheCellUp() {
+        // no catalog route has a top-up since 2026-12-04: the removed top-up route is kept as a test route, both alliances
+        List<AutoRoute> routes = new ArrayList<AutoRoute>(runnableRoutes());
+        for (Alliance a : Alliance.values()) {
+            routes.add(RemovedRoutes.gardenTopUpPark().forAlliance(a));
+        }
         int topUps = 0;
-        for (AutoRoute r : runnableRoutes()) {
+        for (AutoRoute r : routes) {
             int wanted = 0;
             for (RouteAnalysis.StepInfo info : r.analyze().steps()) {
                 if (info.step.kind() == StepKind.SHOOT && !info.tipDependent && !info.targetWasUp) {
@@ -407,7 +431,7 @@ public class RouteExecutorSimTest {
             assertSafeRun(name(r) + ", the camera lost at 1 s", blind);
             assertTrue(name(r) + ": no second volley without a camera: " + blind.shotsFired, blind.shotsFired <= 4);
         }
-        assertTrue("the catalog has self routes with a top-up", topUps >= 2);
+        assertTrue("the top-up route ran for both alliances", topUps >= 2);
     }
 
     @Test
@@ -486,7 +510,7 @@ public class RouteExecutorSimTest {
 
     private static final double[] FLOWER = {FieldGeometry.FLOWER_CENTERS_IN[0][0], FieldGeometry.FLOWER_CENTERS_IN[0][1]};
 
-    /** Shoot 4 (tips the HIVE), wait for the spill, take 3 POLLEN from the red-wall FLOWER (wheels reach 4 in, see WiggleTestRobot). */
+    /** Shoot 4 (tips the HIVE), wait for the spill, release 3 POLLEN of the red-wall FLOWER (wheels reach 4 in, see WiggleTestRobot). */
     private static AutoRoute flowerRoute() {
         return AutoRoute.builder("flower_run").start(35, FRONT, -90).shootUp(4).waitSeconds(5).intakeFlower(FLOWER[0], FLOWER[1], 3).build();
     }
@@ -498,7 +522,7 @@ public class RouteExecutorSimTest {
     }
 
     @Test
-    public void theFlowerPickUpIsExecutedAsAWiggleWithTheChosenWheelAndTakesThePollenThePlanSays() {
+    public void theFlowerReleaseIsExecutedAsASlidingWiggleWithTheChosenWheelAndTheRobotTakesNone() {
         for (Alliance a : Alliance.values()) {
             AutoRoute route = flowerRoute().forAlliance(a);
             assertTrue("the route is valid for the robot with the longer wheels", RouteValidator.isRunnable(WiggleTestRobot.check(route)));
@@ -507,8 +531,9 @@ public class RouteExecutorSimTest {
             String what = "flower/" + a;
             assertTrue(what + ": finished", w.executor.finished());
             assertEquals(what + ": no clip: " + w.firstClip, 0, w.clipTicks);
-            assertEquals(what + ": 3 POLLEN came out of the FLOWER", 3, w.takenFromFlowers);
+            assertEquals(what + ": 3 POLLEN came out of the FLOWER", 3, w.releasedFromFlowers);
             assertTrue(what + ": never more than 4: " + w.maxHeld, w.maxHeld <= 4);
+            assertEquals(what + ": the robot took none of them", 4 - w.shotsFired, w.balls);
             assertEquals(what + ": the runner counts what the simulation holds", w.balls, w.executor.pollenHeld());
             List<RouteExecutor.Phase> p = w.phases;
             int lineUp = p.indexOf(RouteExecutor.Phase.FLOWER_LINE_UP);
@@ -516,43 +541,137 @@ public class RouteExecutorSimTest {
             int wiggle = p.indexOf(RouteExecutor.Phase.FLOWER_WIGGLE);
             int retreat = p.indexOf(RouteExecutor.Phase.FLOWER_RETREAT);
             assertTrue(what + ": " + p, lineUp >= 0 && lineUp < approach && approach < wiggle && wiggle < retreat);
-            // The heading target ALTERNATES between straight at the wall and turned toward the ball, once per POLLEN.
+            // The robot ALTERNATES between the start pose and the pushed pose (a sideways slide), once per POLLEN, never turning.
             RouteAnalysis.StepInfo info = w.plan.step(3);
-            double straight = info.press.start.heading;
-            double pushed = info.press.pushed.heading;
-            int runs = 0;
-            Boolean previousWasPushed = null;
-            for (double target : w.wiggleTargets) {
-                boolean isPushed = Math.abs(Angles.error(target, pushed)) < 1e-9;
-                boolean isStraight = Math.abs(Angles.error(target, straight)) < 1e-9;
-                assertTrue(what + ": a target that is neither straight nor pushed: " + target, isPushed || isStraight);
-                if (previousWasPushed == null || previousWasPushed != isPushed) {
-                    runs++;
-                    if (previousWasPushed == null) {
-                        assertTrue(what + ": the first target is the push", isPushed);
-                    }
+            double near = BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN + 0.3;
+            int pushes = 0;
+            Boolean atPushed = null;
+            for (Pose2 at : w.wigglePoses) {
+                assertTrue(what + ": the robot turned during the wiggle: " + at, Math.abs(Angles.error(at.heading, info.press.start.heading)) < Math.toRadians(3.0));
+                boolean pushed = at.distanceTo(info.press.pushed) <= near;
+                boolean start = at.distanceTo(info.press.start) <= near;
+                if (pushed && !Boolean.TRUE.equals(atPushed)) {
+                    pushes++;
+                    atPushed = true;
+                } else if (start) {
+                    atPushed = false;
                 }
-                previousWasPushed = isPushed;
             }
-            assertEquals(what + ": 3 cycles = 3 pushes and 3 releases, alternating", 2 * info.press.cycles, runs);
+            assertEquals(what + ": 3 cycles = 3 slides into the POLLEN, each followed by a slide back", info.press.cycles, pushes);
             assertTrue(what + ": ends at the retreat pose " + info.press.retreat + ", is at " + w.pose(), w.pose().distanceTo(info.press.retreat) < 3.0);
             assertEquals(what + ": the wheel is the one the shared function chose", info.choice.wheel(), info.press.wheel);
         }
     }
 
+    /**
+     * Situation: the real FLOWER test route (our robot: the POLLEN is OUTBOARD of the wheel, so the push is a sideways SLIDE).
+     * Expected: the wiggle drives with robot-centric power (a Pedro hold did not move the robot on 2026-12-04), every slide
+     * reaches its pose (no give-up), and the planned POLLEN come out of the FLOWER.
+     */
     @Test
-    public void aHeadingControllerThatNeverGetsThereMakesTheWiggleGiveUpBackOutAndCarryOn() {
+    public void theFlowerSlideIsDrivenWithSidewaysPowerAndReachesEveryPush() {
+        for (Alliance a : Alliance.values()) {
+            AutoRoute route = RouteCatalog.byId(FlowerRoutes.FLOWER_RELEASE_PARK).forAlliance(a);
+            RouteWorld w = new RouteWorld(route.analyze());
+            RouteAnalysis.StepInfo flower = null;
+            for (int i = 0; i < route.steps().size(); i++) {
+                if (w.plan.step(i).press != null) {
+                    flower = w.plan.step(i);
+                }
+            }
+            assertNotNull("the route has a FLOWER pick-up", flower);
+            assertTrue("our robot slides along the wall", flower.press.start.distanceTo(flower.press.pushed) > 1.0);
+            boolean robotPower = false;
+            boolean strafed = false;
+            while (w.t < LIMIT + 1.0 && !w.executor.finished()) {
+                w.tick();
+                RouteExecutor.Outputs out = w.lastOut;
+                if (w.executor.phase() == RouteExecutor.Phase.FLOWER_WIGGLE && out != null && out.drive != null) {
+                    robotPower |= out.drive.kind == DriveCommand.Kind.ROBOT;
+                    strafed |= Math.abs(out.drive.strafe) >= BioBuzzConstants.Auto.FLOWER_SLIDE_MIN_POWER - 1e-9;
+                }
+            }
+            String what = "flower slide/" + a;
+            assertTrue(what + ": finished", w.executor.finished());
+            assertTrue(what + ": the wiggle used robot-centric power", robotPower);
+            assertTrue(what + ": it strafed with at least the least slide power", strafed);
+            assertFalse(what + ": no push gave up: " + w.executor.failures(), w.executor.failures().toString().contains("never reached its pose"));
+            assertTrue(what + ": POLLEN came out of the FLOWER: " + w.releasedFromFlowers, w.releasedFromFlowers > 0);
+            assertEquals(what + ": no clip: " + w.firstClip, 0, w.clipTicks);
+        }
+    }
+
+    /**
+     * Situation: the FLOWER release route on a drive with stiction: forward or sideways power under 0.1 and slow turns do not move it.
+     * Expected: every slide still reaches its pose (the slide power and the sequence's arrival test agree, and the small errors get enough
+     * power), POLLEN come out, no clip.
+     */
+    @Test
+    public void theFlowerSlideStillReachesEveryPushOnADriveWithStiction() {
+        for (Alliance a : Alliance.values()) {
+            RouteWorld w = new RouteWorld(RouteCatalog.byId(FlowerRoutes.FLOWER_RELEASE_PARK).forAlliance(a).analyze());
+            w.minDrivePower = 0.1;
+            w.minTurnRateRadS = 0.5;
+            w.runUntilFinished(LIMIT + 1.0);
+            String what = "flower slide with stiction/" + a;
+            assertTrue(what + ": finished", w.executor.finished());
+            assertFalse(what + ": no push gave up: " + w.executor.failures(), w.executor.failures().toString().contains("never reached its pose"));
+            assertEquals(what + ": 4 POLLEN came out of the FLOWER", 4, w.releasedFromFlowers);
+            assertEquals(what + ": no clip: " + w.firstClip, 0, w.clipTicks);
+        }
+    }
+
+    /**
+     * Situation: decision 17 (2026-12-04): a FLOWER is only RELEASED. partner_shoot_flower_park, both alliances, and the partner never tips, so the
+     * volley is skipped and the robot still holds its 4 pre-loads at the rear FLOWER.
+     * Expected: the wiggle still runs (no G407 skip: nothing is taken), with the intake on, every POLLEN is knocked out onto the field,
+     * the robot still holds 4, and it parks.
+     */
+    @Test
+    public void aFullRobotStillReleasesTheFlowerPollenAndTakesNone() {
+        for (Alliance a : Alliance.values()) {
+            AutoRoute r = RouteCatalog.byId(FlowerRoutes.PARTNER_FLOWER_PARK).forAlliance(a);
+            RouteWorld w = worldFor(r);
+            w.partnerTipAt = Double.POSITIVE_INFINITY;
+            boolean wiggled = false;
+            boolean intakeOnInWiggle = false;
+            int heldInWiggle = -1;
+            while (w.t < LIMIT + 1.0 && !w.executor.finished()) {
+                w.tick();
+                if (w.executor.phase() == RouteExecutor.Phase.FLOWER_WIGGLE) {
+                    wiggled = true;
+                    intakeOnInWiggle |= w.lastOut.intakeOn;
+                    heldInWiggle = w.executor.pollenHeld();
+                }
+            }
+            String what = name(r) + ", no tip";
+            assertSafeRun(what, w);
+            assertEquals(what + ": the volley was left out", 0, w.shotTimes.size());
+            assertTrue(what + ": the wiggle ran although the robot holds 4", wiggled);
+            assertEquals(what + ": the robot held 4 during the wiggle", 4, heldInWiggle);
+            assertTrue(what + ": the intake ran during the wiggle, as on the robot", intakeOnInWiggle);
+            assertEquals(what + ": all 4 FLOWER POLLEN were knocked out", 4, w.releasedFromFlowers);
+            assertEquals(what + ": the robot still holds its 4", 4, w.balls);
+            assertEquals(4, w.executor.pollenHeld());
+            assertFalse(what + ": no G407 skip: " + w.executor.failures(), w.executor.failures().toString().contains("G407"));
+            assertFalse(what + ": no skipped FLOWER: " + w.executor.failures(), w.executor.failures().toString().contains("FLOWER release is skipped"));
+            assertParkedInTheZone(what, w);
+        }
+    }
+
+    @Test
+    public void aSlideThatNeverGetsThereMakesTheWiggleGiveUpBackOutAndCarryOn() {
         AutoRoute route = flowerRoute();
         RouteWorld w = flowerWorld(route);
-        // Run until the wiggle starts, then kill the heading controller: the turns never reach their heading.
+        // Run until the wiggle starts, then block the robot: the slides never reach their pose.
         while (w.t < LIMIT && w.executor.phase() != RouteExecutor.Phase.FLOWER_WIGGLE) {
             w.tick();
         }
         assertEquals(RouteExecutor.Phase.FLOWER_WIGGLE, w.executor.phase());
-        w.headingFrozen = true;
+        w.frozen = true;
         w.runUntilFinished(LIMIT + 1.0);
         assertTrue("finished", w.executor.finished());
-        assertEquals("no POLLEN were taken: the first turn never got there", 0, w.takenFromFlowers);
+        assertEquals("no POLLEN were released: the first slide never got there", 0, w.releasedFromFlowers);
         assertTrue("the failure is recorded: " + w.executor.failures(), w.executor.failures().toString().contains("never reached its pose"));
         assertTrue("it backed out and the route went on", w.phases.contains(RouteExecutor.Phase.FLOWER_RETREAT));
         assertEquals(4 - w.shotsFired, w.executor.pollenHeld());
@@ -624,7 +743,7 @@ public class RouteExecutorSimTest {
      */
     @Test
     public void inAutonomousTheCameraTurnsARobotThatWasSetDownCrookedOntoTheCell() {
-        AutoRoute r = RouteCatalog.byId(RouteCatalog.WALL_SHOOT_PARK);
+        AutoRoute r = RemovedRoutes.wallShootPark();
         RouteWorld w = worldFor(r);
         w.odoHeadingErrorRad = Math.toRadians(3.0);
         double worstAimWhileFeedingDeg = 0.0;
@@ -646,7 +765,7 @@ public class RouteExecutorSimTest {
 
     @Test
     public void theFirstLoopOnlySetsThePoseAndTheStartStepIsNeverRunTwice() {
-        AutoRoute r = RouteCatalog.byId(RouteCatalog.WALL_SHOOT_PARK);
+        AutoRoute r = RemovedRoutes.wallShootPark();
         RouteAnalysis plan = r.analyze();
         RouteExecutor ex = new RouteExecutor(plan);
         RouteExecutor.Inputs in = new RouteExecutor.Inputs();
@@ -669,7 +788,7 @@ public class RouteExecutorSimTest {
 
     @Test
     public void theStatusSaysWhichStepWhatItDoesHowManyPollenAndHowMuchTimeIsLeft() {
-        AutoRoute r = RouteCatalog.byId(RouteCatalog.WALL_SHOOT_PARK);
+        AutoRoute r = RemovedRoutes.wallShootPark();
         RouteWorld w = worldFor(r);
         w.runFor(3.0);
         RouteExecutor.Status s = w.lastOut.status;
@@ -729,9 +848,9 @@ public class RouteExecutorSimTest {
 
     @Test
     public void aRunnerThatLosesTheOdometryStopsEverythingAndSaysWhy() {
-        RouteExecutor ex = new RouteExecutor(RouteCatalog.byId(RouteCatalog.WALL_SHOOT_PARK).analyze());
+        RouteExecutor ex = new RouteExecutor(RemovedRoutes.wallShootPark().analyze());
         RouteExecutor.Inputs in = new RouteExecutor.Inputs();
-        in.pose = RouteCatalog.byId(RouteCatalog.WALL_SHOOT_PARK).startPose();
+        in.pose = RemovedRoutes.wallShootPark().startPose();
         in.nowSec = 0.02;
         ex.update(in);
         in.nowSec = 0.04;
@@ -850,7 +969,7 @@ public class RouteExecutorSimTest {
      */
     @Test
     public void aFaultOnTheLastLoopBeforeStopSavesNoPose() {
-        AutoRoute r = RouteCatalog.byId(RouteCatalog.WALL_SHOOT_PARK);
+        AutoRoute r = RemovedRoutes.wallShootPark();
         RouteExecutor ex = new RouteExecutor(r.analyze());
         RouteExecutor.Inputs in = new RouteExecutor.Inputs();
         in.pose = r.startPose();
@@ -885,7 +1004,7 @@ public class RouteExecutorSimTest {
      */
     @Test
     public void aFaultJustBeforeTheClockStopSavesNoPoseAndEndsWithZeroPower() {
-        AutoRoute r = RouteCatalog.byId(RouteCatalog.WALL_SHOOT_PARK);
+        AutoRoute r = RemovedRoutes.wallShootPark();
         RouteExecutor.Config cfg = RouteExecutor.Config.fromConstants();
         cfg.clockStopSec = 1.0;
         cfg.odometryFaultLoops = 5;
@@ -918,7 +1037,7 @@ public class RouteExecutorSimTest {
      */
     @Test
     public void aPinpointThatGoesBadAfterTheStopIsNotHeldOn() {
-        AutoRoute r = RouteCatalog.byId(RouteCatalog.WALL_SHOOT_PARK);
+        AutoRoute r = RemovedRoutes.wallShootPark();
         RouteExecutor.Config cfg = RouteExecutor.Config.fromConstants();
         cfg.clockStopSec = 1.0;
         double faultFrom = 1.5;                     // s, after the clock stop
@@ -1178,7 +1297,7 @@ public class RouteExecutorSimTest {
                     }
                 }
                 assertEquals(what + ": first volley; problems " + w.executor.failures(), planned, fired);
-                if (r.id().equals("self_shoot_step_off")) {
+                if (r.id().equals("self_shoot_slide_off")) {
                     // At the anchor (39 in) a 7 in error is plainly visible: the log names it once.
                     int named = 0;
                     for (RouteExecutor.Event e : w.executor.events()) {
@@ -1191,12 +1310,12 @@ public class RouteExecutorSimTest {
             }
         }
         assertTrue("volleys checked: " + volleys, volleys >= 8);
-        assertTrue("the anchor route (self_shoot_step_off) was among them", anchorChecked);
+        assertTrue("the anchor route (self_shoot_slide_off) was among them", anchorChecked);
     }
 
     /** Runs the wall shoot-and-park route with the robot set down 8 deg off; the heading is stuck until {@code unfreezeAfterSec} (s) of SHOOTING. */
     private static RouteWorld crookedAndStuck(double unfreezeAfterSec) {
-        RouteWorld w = worldFor(RouteCatalog.byId(RouteCatalog.WALL_SHOOT_PARK));
+        RouteWorld w = worldFor(RemovedRoutes.wallShootPark());
         w.odoHeadingErrorRad = Math.toRadians(8.0);
         w.headingFrozen = true;
         double shootingSince = Double.NaN;
@@ -1249,7 +1368,7 @@ public class RouteExecutorSimTest {
      */
     @Test
     public void aVolleyThatEndsWithNoShotLeavesAProblemLineAndTheShooterLineShowsTheGate() {
-        RouteWorld w = worldFor(RouteCatalog.byId("self_shoot_step_off"));
+        RouteWorld w = worldFor(RouteCatalog.byId("self_shoot_slide_off"));
         w.balls = 0;
         String shooterSeen = "";
         while (!w.executor.finished() && w.t < LIMIT + 1.0) {

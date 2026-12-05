@@ -16,6 +16,7 @@ import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.TileGrid;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
+import org.firstinspires.ftc.teamcode.logic.routes.RemovedRoutes;
 import org.junit.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -56,7 +57,7 @@ public class BlueAllianceWordsTest {
 
     /**
      * Situation: every route of the catalog, in both frames.
-     * Expected: the tile name of the route is the tile its own start pose is in (RED B1 is BLUE E6, C1 is D6, A3 is F4, B6 is E1).
+     * Expected: the tile name of the route is the tile its own start pose is in (RED B1 is BLUE E6, C1 is D6, A4 is F3, B6 is E1).
      */
     @Test
     public void everyRoutesStartTileIsTheTileOfItsStartPoseInBothFrames() {
@@ -66,10 +67,10 @@ public class BlueAllianceWordsTest {
                 assertEquals(red.id() + " " + a, tileOf(r), r.startTile());
             }
         }
-        assertEquals("E6", RouteCatalog.byId("red_b1").forAlliance(Alliance.BLUE).startTile());
-        assertEquals("D6", RouteCatalog.byId("red_c1").forAlliance(Alliance.BLUE).startTile());
-        assertEquals("F4", RouteCatalog.byId("red_leave_park").forAlliance(Alliance.BLUE).startTile());
-        assertEquals("E1", RouteCatalog.byId("partner_rear_shoot_park").forAlliance(Alliance.BLUE).startTile());
+        assertEquals("E6", RemovedRoutes.byId("red_b1").forAlliance(Alliance.BLUE).startTile());
+        assertEquals("D6", RemovedRoutes.byId("red_c1").forAlliance(Alliance.BLUE).startTile());
+        assertEquals("F3", RouteCatalog.byId("red_leave_park").forAlliance(Alliance.BLUE).startTile());
+        assertEquals("E1", RouteCatalog.byId("partner_b6_turn_shot_park").forAlliance(Alliance.BLUE).startTile());
     }
 
     /**
@@ -78,7 +79,7 @@ public class BlueAllianceWordsTest {
      */
     @Test
     public void theBlueDiagramNamesTheBlueTile() throws Exception {
-        Document d = parse(RouteSvgRenderer.render(RouteCatalog.byId("garden_cycle"), Alliance.BLUE));
+        Document d = parse(RouteSvgRenderer.render(RemovedRoutes.byId(RemovedRoutes.GARDEN_THREE_B1), Alliance.BLUE));
         String subtitle = byId(d, "subtitle").getTextContent();
         assertTrue(subtitle, subtitle.contains("start tile E6"));
         assertFalse(subtitle, subtitle.contains("B1"));
@@ -94,7 +95,7 @@ public class BlueAllianceWordsTest {
         }
         assertTrue("a START label", start);
         // and the RED diagram still says B1
-        String redSubtitle = byId(parse(RouteSvgRenderer.render(RouteCatalog.byId("garden_cycle"), Alliance.RED)), "subtitle").getTextContent();
+        String redSubtitle = byId(parse(RouteSvgRenderer.render(RemovedRoutes.byId(RemovedRoutes.GARDEN_THREE_B1), Alliance.RED)), "subtitle").getTextContent();
         assertTrue(redSubtitle, redSubtitle.contains("start tile B1"));
     }
 
@@ -120,11 +121,11 @@ public class BlueAllianceWordsTest {
      */
     @Test
     public void theBlueTooltipsLeaveOutTheRedWordsOfTheNotes() {
-        AutoRoute route = RouteCatalog.byId("wall_shoot_park");
+        AutoRoute route = RouteCatalog.byId("partner_b6_turn_shot_park");
         String note = route.step(0).note();
         assertFalse(note.isEmpty());
-        assertTrue(RouteSvgRenderer.render(route, Alliance.RED).contains(note));
-        assertFalse(RouteSvgRenderer.render(route, Alliance.BLUE).contains(note));
+        assertTrue(RouteSvgRenderer.render(route, Alliance.RED).contains(SvgWriter.esc(note)));
+        assertFalse(RouteSvgRenderer.render(route, Alliance.BLUE).contains(SvgWriter.esc(note)));
     }
 
     /**

@@ -37,6 +37,7 @@ public final class BioBuzzConstants {
             "Auto.FLOWER_CHASSIS_CLEARANCE_IN",
             "Auto.INTAKE_DWELL_GARDEN_SEC",
             "Auto.AIM_SPINUP_SEC",
+            "Auto.AIM_AFTER_PRESPIN_SEC",
             "Auto.TIME_PER_SHOT_SEC",
             "Auto.TIP_STOP_LATENCY_SEC"};
 
@@ -358,8 +359,16 @@ public final class BioBuzzConstants {
         public static final double INTAKE_LINEUP_STANDOFF_IN = 7.0;
         /** TUNE: share of cruise speed for the straight drive in (intake on) and the straight back-out (0-1). */
         public static final double INTAKE_APPROACH_SPEED_FRACTION = 0.3;
-        /** ADD: time to aim and spin up before a volley (s). Start 1.5 (0.9-2.2); later time 20 spin-ups. */
-        public static double AIM_SPINUP_SEC = 1.5;
+        /** TUNE: gap (in) from the intake wheel tips to the audience wall at the GARDEN pick-up. 0.2 = almost on the wall, so the POLLEN reach the intake; 0 lets the robot's small overshoot touch the wall (2026-12-04). */
+        public static final double GARDEN_FRONT_GAP_IN = 0.2;
+        /** ADD: time to aim and spin up before a volley (s). 2.0 for the heavier flywheel (2026-12-04, was 1.5); later time 20 spin-ups. */
+        public static double AIM_SPINUP_SEC = 2.0;
+        /**
+         * ADD: time to aim and settle when the flywheel already spun up while the robot drove or waited (s). Start 1.0.
+         * The plan never uses more than AIM_SPINUP_SEC. Later: time 10 volleys after a wait.
+         */
+        @KineticTunable(units = "s", min = 0)
+        public static double AIM_AFTER_PRESPIN_SEC = 1.0;
         /** VERIFY (vendor figure): feeder time for ONE POLLEN at full power (s). */
         public static double FEED_SEC_PER_POLLEN_AT_FULL_POWER = 0.30;
         /** TUNE: least time between two POLLEN of a volley (s): the flywheel must recover. */
@@ -389,23 +398,23 @@ public final class BioBuzzConstants {
         /** VERIFY: when the partner's first tip is done (s from AUTO start). A guess: agree it with the partner. */
         public static double PARTNER_FIRST_TIP_DONE_SEC = 12.0;
 
-        // FLOWER pick-up (the WIGGLE): drive at the wall beside the POLLEN, push in (PUSH), back (RELEASE), repeat, back out.
-        // The push is a turn on the spot (ball inboard) or a sideways slide (ball outboard).
-        /** ADD: wheel middle to POLLEN middle along the wall at the wiggle start (in). */
+        // FLOWER release (the WIGGLE): drive at the wall beside the POLLEN, slide in (PUSH), slide back (RELEASE), repeat, back out.
+        // The POLLEN fall out onto the field for TELEOP; the robot takes none. The robot never turns during the wiggle.
+        /**
+         * ADD: wheel middle to POLLEN middle along the wall at the wiggle start (in). 4.3 = a 0.5 in longer slide (2026-12-04, was 3.8).
+         * The extra is before the wheel touches the ball: how deep it presses is set by PRESS_OFFSET and the slide tolerance.
+         */
         @KineticTunable(units = "in", min = 0.01)
-        public static double FLOWER_WHEEL_START_OFFSET_IN = 3.8;
-        /** ADD: wheel middle to POLLEN middle at the end of the push (in); closer jams the ball. */
+        public static double FLOWER_WHEEL_START_OFFSET_IN = 4.3;
+        /** ADD: wheel middle to POLLEN middle at the end of the push (in); smaller = presses deeper, closer jams the ball (at least 1.64 can be reached). */
         @KineticTunable(units = "in", min = 0.01)
         public static double FLOWER_WHEEL_PRESS_OFFSET_IN = 1.8;
         /** MEASURED (2026-12-02): false = the POLLEN starts OUTBOARD of the pressing wheel (easier); true = inboard (toward the center). */
         public static boolean FLOWER_WHEEL_BALL_INBOARD = false;
-        /** TUNE: biggest push turn (deg); needing more is a failed pick-up. */
-        @KineticTunable(units = "deg", min = 0.01, max = 45)
-        public static double FLOWER_WIGGLE_MAX_TURN_DEG = 20.0;
-        /** ADD: time turned in with the wheel pressing the ball (s). */
+        /** ADD: time slid in with the wheel pressing the ball (s). */
         @KineticTunable(units = "s", min = 0)
         public static double FLOWER_WIGGLE_PUSH_HOLD_SEC = 0.25;
-        /** ADD: time turned back so the next POLLEN drops into the ring hole (s). */
+        /** ADD: time slid back so the next POLLEN drops into the ring hole (s). */
         @KineticTunable(units = "s", min = 0)
         public static double FLOWER_WIGGLE_RELEASE_HOLD_SEC = 0.4;
         /** ADD: wiggle cycles per POLLEN (guess 1). */
@@ -414,15 +423,28 @@ public final class BioBuzzConstants {
         /** TUNE: most cycles per pick-up; keep at least GameRules.FLOWER_POLLEN x cycles per POLLEN. */
         @KineticTunable(min = GameRules.FLOWER_POLLEN)  // a whole FLOWER needs at least 1 cycle per POLLEN
         public static int FLOWER_WIGGLE_MAX_CYCLES = 6;
-        /** ADD: least time for one half push of a cycle (turn or slide), in or out (s). */
+        /** ADD: least time for one half push of a cycle (one slide), in or out (s). */
         @KineticTunable(units = "s", min = 0.01)
         public static double FLOWER_WIGGLE_TURN_SEC = 0.35;
-        /** TUNE: a wiggle turn is done within this error (deg), or gives up after this time (s). */
+        /** TUNE: a slide turns back (at least 0.1 power) when the heading is off by more than this (deg); a slide gives up after this time (s). */
         @KineticTunable(units = "deg", min = 0.01)
         public static double FLOWER_WIGGLE_HEADING_TOLERANCE_DEG = 2.0;
         public static double FLOWER_WIGGLE_TURN_TIMEOUT_SEC = 1.5;
-        /** TUNE: a wiggle slide (ball outboard) is done within this distance (in); same give-up time. Pedro holds to about 0.4 in. */
-        public static double FLOWER_WIGGLE_POSITION_TOLERANCE_IN = 0.75;
+        /** TUNE: a wiggle slide is done within this distance (in) sideways. 0.4 so the wheel really reaches the POLLEN (2026-12-04, was 0.75). */
+        @KineticTunable(units = "in", min = 0.01)
+        public static double FLOWER_WIGGLE_POSITION_TOLERANCE_IN = 0.4;
+        /**
+         * TUNE: a wiggle slide is driven with direct sideways power, not a Pedro hold (a hold is too weak under 2.5 in and the
+         * robot did not move, 2026-12-04). Power per inch still to go (0-1 per in), at least SLIDE_MIN, at most SLIDE_MAX.
+         */
+        @KineticTunable(min = 0, max = 1)
+        public static double FLOWER_SLIDE_KP_PER_IN = 0.2;
+        /** TUNE: least sideways power while a slide still has more than the tolerance to go (0-1); too low = it stalls. */
+        @KineticTunable(min = 0, max = 1)
+        public static double FLOWER_SLIDE_MIN_POWER = 0.25;
+        /** TUNE: most sideways power in a slide (0-1); too high = it overshoots the POLLEN. */
+        @KineticTunable(min = 0, max = 1)
+        public static double FLOWER_SLIDE_MAX_POWER = 0.45;
         /** ADD: straight, slow final approach to the wiggle start (in). */
         @KineticTunable(units = "in", min = 0.01)
         public static double FLOWER_APPROACH_LENGTH_IN = 6.0;

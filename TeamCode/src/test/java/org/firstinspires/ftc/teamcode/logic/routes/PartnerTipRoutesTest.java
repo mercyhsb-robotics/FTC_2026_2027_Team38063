@@ -37,14 +37,26 @@ import org.junit.Test;
 public class PartnerTipRoutesTest {
     private static final double EPS = 1e-9;
     private static final double SIZE = FieldGeometry.SIZE_IN;
-    private static final Pattern TITLE = Pattern.compile("^(Safe|Standard|Aggressive|Advanced): \\S.*");
+    private static final Pattern TITLE = Pattern.compile("^TIP 2: \\S.*");
     private static final Pattern ID = Pattern.compile("^[a-z0-9]+(_[a-z0-9]+)*$");
 
-    /** Every partner route except the single corner route {@code PARTNER_REAR_SHOOT_PARK}. */
+    /** Every partner route except the single corner route {@code B6_TURN_SHOT_PARK}. */
+    /** The PARK routes from the other starts (not the turned-shot route, not the HIDE twins). */
     private static List<AutoRoute> newRoutes() {
         List<AutoRoute> out = new ArrayList<AutoRoute>();
+        for (AutoRoute r : parkRoutes()) {
+            if (!r.id().equals(PartnerTipRoutes.B6_TURN_SHOT_PARK)) {
+                out.add(r);
+            }
+        }
+        return out;
+    }
+
+    /** Every route of the family that ends with PARK (each has a HIDE twin, see HideTwinsTest). */
+    private static List<AutoRoute> parkRoutes() {
+        List<AutoRoute> out = new ArrayList<AutoRoute>();
         for (AutoRoute r : PartnerTipRoutes.routes()) {
-            if (!r.id().equals(PartnerTipRoutes.PARTNER_REAR_SHOOT_PARK)) {
+            if (!r.id().endsWith("_hide")) {
                 out.add(r);
             }
         }
@@ -73,11 +85,14 @@ public class PartnerTipRoutesTest {
         throw new AssertionError("no " + kind.getSimpleName());
     }
 
-    /** Situation: the whole family. Expected: 8+ routes besides the corner route, all partnerTipsFirst(), with unique lowercase ids. */
+    /**
+     * Situation: the whole family. Expected: 7+ routes besides the corner route (the B1 corridor route left on 2026-12-04: started back on the wall,
+     * it was the same as the B1 back-first route), all partnerTipsFirst(), with unique lowercase ids.
+     */
     @Test
     public void theFamilyHasEightNewRoutesAllPartnerFirstWithUniqueLowercaseIds() {
         List<AutoRoute> routes = PartnerTipRoutes.routes();
-        assertTrue("at least 8 new routes: " + newRoutes().size(), newRoutes().size() >= 8);
+        assertTrue("at least 7 new routes: " + newRoutes().size(), newRoutes().size() >= 7);
         Set<String> ids = new HashSet<String>();
         for (AutoRoute r : routes) {
             assertEquals(r.id() + " assumes the partner shoots the first tip", FirstTip.PARTNER, r.firstTip());
@@ -91,15 +106,14 @@ public class PartnerTipRoutesTest {
         assertTrue(catalog.containsAll(ids));
     }
 
-    /** Situation: every title. Expected: it starts with exactly one tier word and a colon, and the four tier words are the only ones. */
+    /** Situation: every title. Expected: it starts with the menu group "TIP 2:" once, and says how it ends (park or hide). */
     @Test
-    public void everyTitleStartsWithOneTierWordAndAColon() {
+    public void everyTitleStartsWithTheGroupWordAndSaysHowItEnds() {
         for (AutoRoute r : PartnerTipRoutes.routes()) {
             assertTrue(r.id() + ": '" + r.title() + "'", TITLE.matcher(r.title()).matches());
             String rest = r.title().substring(r.title().indexOf(':') + 1);
-            for (String tier : new String[]{"Safe:", "Standard:", "Aggressive:", "Advanced:"}) {
-                assertFalse(r.id() + " has a second tier word in its title", rest.contains(tier));
-            }
+            assertFalse(r.id() + " has a second group word in its title", rest.contains("TIP "));
+            assertTrue(r.id() + ": '" + r.title() + "'", r.id().endsWith("_hide") ? r.title().contains("hide in the corner") : r.title().endsWith("park"));
         }
     }
 
@@ -220,11 +234,12 @@ public class PartnerTipRoutesTest {
         int park = GameRules.PARK_POINTS;
         assertEquals(8, leave + park);
         for (AutoRoute r : PartnerTipRoutes.routes()) {
+            boolean hide = r.id().endsWith("_hide");
             for (Alliance al : Alliance.values()) {
                 RouteAnalysis a = r.forAlliance(al).analyze();
                 assertTrue(r.id() + " " + al + " keeps its LEAVE", a.leave());
-                assertTrue(r.id() + " " + al + " earns its PARK", a.park());
-                assertEquals(r.id() + " " + al, leave + park, a.points());
+                assertEquals(r.id() + " " + al + " earns its PARK (a HIDE twin does not)", !hide, a.park());
+                assertEquals(r.id() + " " + al, hide ? leave : leave + park, a.points());
                 assertEquals(r.id() + " none of our volleys tips", 0, a.tips());
                 assertEquals(r.id() + " the partner's tip is planned", 1, a.partnerTips());
                 assertEquals(r.id() + " and is never counted as ours", GameRules.TIP_POINTS, a.partnerTipPoints());
@@ -239,15 +254,16 @@ public class PartnerTipRoutesTest {
     /**
      * Situation: the volley clock by hand.
      * Expected: tip at 12 s, confirmed 0.5 s later, the volley starts then and the route ends inside the AUTO budget with minimum slack.
+     * The flywheel spun up during the drive and the wait, so the volley costs only the aim time after a pre-spin plus the shots.
      */
     @Test
     public void theVolleyStartsWhenTheCameraConfirmsAndEveryRouteFinishesWithMargin() {
         double confirmed = BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC + AutoAimSettings.Tags.HIVE_STABLE_SEEN_SEC;
-        double volley = BioBuzzConstants.Auto.AIM_SPINUP_SEC + 4 * BioBuzzConstants.Auto.TIME_PER_SHOT_SEC;
+        double volley = BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC + 4 * BioBuzzConstants.Auto.TIME_PER_SHOT_SEC;
         for (AutoRoute r : PartnerTipRoutes.routes()) {
             RouteAnalysis a = r.analyze();
             RouteAnalysis.StepInfo shoot = firstOf(a, Step.Shoot.class);
-            if (!r.id().equals(PartnerTipRoutes.PARTNER_REAR_SHOOT_PARK)) {
+            if (!r.id().equals(PartnerTipRoutes.B6_TURN_SHOT_PARK)) {
                 // the corner route steps about 2 in toward the cell first, so its volley starts a moment later
                 assertEquals(r.id() + " fires when the tip is confirmed", confirmed, shoot.launchSec, 1e-6);
                 assertEquals(r.id() + " the volley's length", volley, shoot.durationSec, 1e-6);
@@ -273,7 +289,7 @@ public class PartnerTipRoutesTest {
                 fastestId = r.id();
             }
         }
-        assertEquals(PartnerTipRoutes.AGGRESSIVE_REAR_EDGE, fastestId);
+        assertEquals(PartnerTipRoutes.B6_SIDE_SHOT_PARK, fastestId);
     }
 
     /**
@@ -296,7 +312,8 @@ public class PartnerTipRoutesTest {
 
     /**
      * Situation: the three shooting poses and the numbers the route texts quote.
-     * Expected: pose 1: 38.5 in from the aim point, 0.9 in past the FLOWER keep-out; pose 2: 32.2 in out; pose 3: 32.3 in, 10 degrees left.
+     * Expected: pose 1: 38.5 in from the aim point, 0.9 in past the FLOWER keep-out (the A6 corner route shoots from it too);
+     * pose 2 (C1 corridor route): 32.2 in out; pose 3: 32.3 in, 10 degrees left.
      */
     @Test
     public void theQuotedShootingPoseNumbersAreRight() {
@@ -304,7 +321,7 @@ public class PartnerTipRoutesTest {
         Rect plate = new AllianceField(new FieldModel(), Alliance.RED).flowerPlate(1);
         double keepOutRight = plate.maxX + AutoPlanning.Checker.FLOWER_KEEPOUT_MARGIN_IN;
         // pose 1
-        Pose2 one = firstOf(byId(PartnerTipRoutes.SAFE_REAR_WALL_B6).analyze(), Step.Shoot.class).shootPose;
+        Pose2 one = firstOf(byId(PartnerTipRoutes.B6_SHOOT_PARK).analyze(), Step.Shoot.class).shootPose;
         assertEquals(60.5, one.x, 1e-9);
         // facing +y the robot's left is -x, so the launch point is right of the middle, toward +x
         double dx = (one.x - BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN) - cell.originX;
@@ -314,37 +331,41 @@ public class PartnerTipRoutesTest {
         assertTrue("inside the band", RouteShotGeometry.standoff(one, cell) <= AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN);
         assertEquals("0.9 in past the FLOWER keep-out", 0.9, (one.x - BioBuzzConstants.Robot.LEFT_EXTENT_IN) - keepOutRight, 0.05);
         assertEquals("1.3 in short of the center line", 1.3, FieldGeometry.CENTER_IN - (one.x + BioBuzzConstants.Robot.RIGHT_EXTENT_IN), 0.05);
-        String b6 = byId(PartnerTipRoutes.SAFE_REAR_WALL_B6).description();
+        String b6 = byId(PartnerTipRoutes.B6_SHOOT_PARK).description();
         assertTrue(b6, b6.contains(String.format(Locale.ROOT, "ends %.1f in from the FLOWER keep-out and %.1f in from the center line",
                 PartnerTipRoutes.keepOutGap1(), PartnerTipRoutes.centerGap1())));
         assertEquals("0.6 in off the wall", 0.6, SIZE - BioBuzzConstants.Robot.FRONT_EXTENT_IN - one.y, 1e-9);
+        // the A6 corner route shoots from pose 1 (its old closer pose missed, 2026-12-04)
+        assertEquals(one.x, firstOf(byId(PartnerTipRoutes.A6_SHOOT_PARK).analyze(), Step.Shoot.class).shootPose.x, 1e-9);
         // pose 2
-        Pose2 two = firstOf(byId(PartnerTipRoutes.SAFE_RED_CORNER_A6).analyze(), Step.Shoot.class).shootPose;
+        Pose2 two = firstOf(byId(PartnerTipRoutes.C1_SHOOT_PARK).analyze(), Step.Shoot.class).shootPose;
         assertEquals("on the HIVE axis", FieldGeometry.RED_HIVE_AXIS_X_IN, two.x, 1e-9);
         assertEquals("32.2 in", 32.2, RouteShotGeometry.standoff(two, cell), 0.05);
-        assertTrue("the text says so: " + byId(PartnerTipRoutes.SAFE_RED_CORNER_A6).description(),
-                byId(PartnerTipRoutes.SAFE_RED_CORNER_A6).description().contains("the shooting pose is 32.2 in from the aim point"));
+        assertTrue("the text says so: " + byId(PartnerTipRoutes.C1_SHOOT_PARK).description(),
+                byId(PartnerTipRoutes.C1_SHOOT_PARK).description().contains("shooting pose is 32.2 in from the aim point"));
         // pose 3
-        Pose2 three = firstOf(byId(PartnerTipRoutes.AGGRESSIVE_REAR_EDGE).analyze(), Step.Shoot.class).shootPose;
+        Pose2 three = firstOf(byId(PartnerTipRoutes.B6_SIDE_SHOT_PARK).analyze(), Step.Shoot.class).shootPose;
         assertEquals("32.3 in", 32.3, RouteShotGeometry.standoff(three, cell), 0.06);
         Point2 launch = RouteShotGeometry.launchPoint(three);
         assertEquals("about 10 degrees left of the axis", 10.0, Math.toDegrees(Math.atan2(cell.originX - launch.x, launch.y - cell.originY)), 0.5);
         double clear = Footprint.of(three).signedGap(plate);
         assertEquals("2.2 in from the FLOWER plate", 2.2, clear, 0.05);
-        assertTrue(byId(PartnerTipRoutes.AGGRESSIVE_REAR_EDGE).description(), byId(PartnerTipRoutes.AGGRESSIVE_REAR_EDGE).description()
+        assertTrue(byId(PartnerTipRoutes.B6_SIDE_SHOT_PARK).description(), byId(PartnerTipRoutes.B6_SIDE_SHOT_PARK).description()
                 .contains(String.format(Locale.ROOT, "%.1f in from the FLOWER plate", clear)));
     }
 
-    /** Situation: each route's park note. Expected: it quotes the real LOADING ZONE overlap and wall gap; the gap keeps LEAVE. */
+    /** Situation: each route's park note. Expected: it quotes the real LOADING ZONE overlap, wall gap and free zone length; the gap keeps LEAVE. */
     @Test
     public void theParkNotesQuoteTheRealOverlapAndWallGap() {
-        for (AutoRoute r : PartnerTipRoutes.routes()) {
+        for (AutoRoute r : parkRoutes()) {
             RouteAnalysis a = r.analyze();
             RouteAnalysis.StepInfo park = a.step(r.size() - 1);
             String note = park.step.note();
-            assertTrue(r.id() + ": " + note, note.contains(String.format(Locale.ROOT, "%.1f in (the zone is %.1f in deep)", a.parkOverlapIn(),
-                    FieldGeometry.RED_LOADING_ZONE_X_MAX_IN - FieldGeometry.RED_LOADING_ZONE_X_MIN_IN)));
-            double gap = Footprint.of(((Step.Park) park.step).pose()).bounds().minX;
+            assertTrue(r.id() + ": " + note, note.contains(String.format(Locale.ROOT, "overlapping it by %.1f in (PARK needs", a.parkOverlapIn())));
+            Rect parked = Footprint.of(((Step.Park) park.step).pose()).bounds();
+            double gap = parked.minX;
+            assertTrue(r.id() + ": " + note, note.contains(String.format(Locale.ROOT, "%.1f in of the zone's length stays free",
+                    FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN - parked.maxY)));
             assertTrue(r.id() + ": " + note, note.contains(String.format(Locale.ROOT, "standing %.1f in off the wall", gap)));
             assertTrue(r.id() + " keeps LEAVE", gap >= AutoPlanning.Checker.LEAVE_WALL_MARGIN_IN);
         }
@@ -352,16 +373,15 @@ public class PartnerTipRoutesTest {
 
     /**
      * Situation: all routes side by side.
-     * Expected: no shared start or poses; starts cover the audience, red and rear walls; each has a description.
+     * Expected: no two routes drive the same poses (a start may be shared: the fastest legal start wins, plan decision 20); starts cover
+     * the audience, red and rear walls; each has a description.
      */
     @Test
     public void theRoutesAreDifferentFromEachOtherAndEachIsDescribed() {
-        Set<String> starts = new HashSet<String>();
         Set<String> shapes = new HashSet<String>();
         Set<String> walls = new HashSet<String>();
         for (AutoRoute r : PartnerTipRoutes.routes()) {
             Pose2 s = r.startPose();
-            assertTrue(r.id() + " has the same start as another route", starts.add(String.format(Locale.ROOT, "%.1f/%.1f/%.0f", s.x, s.y, s.headingDegrees())));
             StringBuilder shape = new StringBuilder();
             for (RouteAnalysis.StepInfo info : r.analyze().steps()) {
                 shape.append(String.format(Locale.ROOT, "%.1f,%.1f,%.0f;", info.to.x, info.to.y, info.to.headingDegrees()));
@@ -381,8 +401,8 @@ public class PartnerTipRoutesTest {
     }
 
     /**
-     * Situation: a second tip: 4 into the rear cell, fetch 4 from the rear FLOWER, shoot 4 again (8 in the cell), partner tip at 12 s.
-     * Expected: the wheels reach (a slide), but the plan ends after the AUTO budget: only an early partner makes it fit (TestRoutes).
+     * Situation: 4 into the rear cell, the rear FLOWER release, a second volley, partner tip at 12 s. A timing test only: the FLOWER gives no POLLEN.
+     * Expected: the wheels reach (a slide), but the plan ends after the AUTO budget: only an early partner makes it fit (FlowerRoutes).
      */
     @Test
     public void aSecondTipDoesNotFitSoNoRouteTriesIt() {

@@ -141,7 +141,7 @@ public final class RouteValidator {
             checkLeg(a, info, leg, describe(info), null, out);
         }
         if (press != null) {
-            // the pick-up: only here does this FLOWER's plate follow the pick-up rules; the swing is a leg swept at every pose of the turn
+            // the pick-up: only here does this FLOWER's plate follow the pick-up rules; the swing is a leg swept at every pose of the slide
             String pickup = describeStep(info);
             checkLeg(a, info, press.approach, pickup + ", the straight approach to the FLOWER", press, out);
             checkLeg(a, info, press.swing, pickup + ", the wiggle (the push toward the POLLEN)", press, out);
@@ -206,7 +206,7 @@ public final class RouteValidator {
             if (flowers[i].broken()) {
                 out.add(error(info.index, Rule.FLOWER_KEEPOUT, what + ": the robot footprint runs into the plate of FLOWER "
                         + (i + 1) + " (first at " + pose(flowers[i].firstPose) + "); only the wheels of an INTAKE step that"
-                        + " takes POLLEN from this FLOWER may be over its plate, and only during its wiggle"));
+                        + " releases this FLOWER's POLLEN may be over its plate, and only during its wiggle"));
             }
         }
         if (chassis.broken()) {
@@ -243,7 +243,7 @@ public final class RouteValidator {
     }
 
     /**
-     * FLOWER pick-up checks besides geometry: the wheel reaches the ball (ERROR), a legal wheel exists (ERROR),
+     * FLOWER release checks besides geometry: the wheel reaches the ball (ERROR), a legal wheel exists (ERROR),
      * the retreat is at least FLOWER_RETREAT_LENGTH_IN (WARN).
      */
     private void checkPress(RouteAnalysis.StepInfo info, FlowerPress press, List<Issue> out) {
@@ -260,7 +260,7 @@ public final class RouteValidator {
             int needed = asked * press.spec.cyclesPerPollen;
             out.add(warn(info.index, Rule.FLOWER_PRESS, what + ": asks for " + asked + " POLLEN, but " + press.spec.cyclesPerPollen + " wiggle cycle"
                     + (press.spec.cyclesPerPollen == 1 ? "" : "s") + " per POLLEN needs " + needed + " cycles and the limit is " + press.spec.maxCycles
-                    + " (Auto.FLOWER_WIGGLE_MAX_CYCLES), so the pick-up makes " + press.cycles + " cycles and takes out only " + press.pollenDelivered()
+                    + " (Auto.FLOWER_WIGGLE_MAX_CYCLES), so the wiggle makes " + press.cycles + " cycles and knocks out only " + press.pollenDelivered()
                     + ". The plan counts " + press.pollenDelivered() + ". Ask for " + press.pollenDelivered() + ", or raise the limit to " + needed));
         }
         double minRetreat = BioBuzzConstants.Auto.FLOWER_RETREAT_LENGTH_IN;
@@ -295,14 +295,15 @@ public final class RouteValidator {
             } else if (info.sourceName == null) {
                 out.add(warn(info.index, Rule.SOURCE, describe(info) + ": the target point " + intake.target() + " is not within "
                         + in(AutoPlanning.Checker.INTAKE_TARGET_MATCH_RADIUS_IN) + " of any "
-                        + (intake.source() == IntakeSource.FLOWER ? "FLOWER" : "GARDEN") + "; there is nothing to take"));
+                        + (intake.source() == IntakeSource.FLOWER ? "FLOWER; there is nothing to release" : "GARDEN; there is nothing to take")));
             }
             if (info.sourceOffLimits) {
                 out.add(error(info.index, Rule.SOURCE, describe(info) + ": takes POLLEN from " + info.sourceName
                         + ", which lies on the opposing side; controlling elements there in AUTO is a MAJOR FOUL (G402)"));
             } else if (info.sourceName != null && info.sourceRemainingBefore >= 0
                     && info.sourceRemainingBefore < intake.expectedCount()) {
-                out.add(warn(info.index, Rule.SOURCE, describe(info) + ": expects +" + intake.expectedCount() + " from "
+                out.add(warn(info.index, Rule.SOURCE, describe(info) + (intake.source() == IntakeSource.FLOWER ? ": expects to release " : ": expects +")
+                        + intake.expectedCount() + " from "
                         + info.sourceName + " but only " + info.sourceRemainingBefore + " POLLEN are left there"));
             }
         } else if (info.step instanceof Step.Shoot) {

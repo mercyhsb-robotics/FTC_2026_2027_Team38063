@@ -404,6 +404,50 @@ public class RouteAnalysisTest {
         return rearStart("wf").partnerTipsFirst().waitForTip(giveUpSec).shootUp(61.5, 130.0, 90, 4);
     }
 
+    /**
+     * Situation: a WAIT_FOR_TIP marked giveUpByAutoEnd (route 36). Expected: its latest give-up counts to the end of AUTO, 2 s later than
+     * the same wait without the mark; the mark survives the half turn (BLUE) and a note.
+     */
+    @Test
+    public void aWaitThatGivesUpByTheEndOfAutoMayWaitTwoSecondsLonger() {
+        RouteAnalysis plain = waitThenFire(20.0).build().analyze();
+        RouteAnalysis late = rearStart("wf").partnerTipsFirst().waitForTip(20.0).giveUpByAutoEnd().note("n").shootUp(61.5, 130.0, 90, 4)
+                .build().analyze();
+        assertEquals(GameRules.AUTO_DURATION_SEC, late.giveUpLimitSec(late.step(1)), EPS);
+        assertEquals(BUDGET, plain.giveUpLimitSec(plain.step(1)), EPS);
+        assertEquals(plain.latestGiveUpSec(plain.step(1)) + (GameRules.AUTO_DURATION_SEC - BUDGET), late.latestGiveUpSec(late.step(1)), EPS);
+        assertTrue(((Step.WaitForTip) late.route().forAlliance(Alliance.BLUE).step(1)).giveUpByAutoEnd());
+        assertEquals("n", late.route().step(1).note());
+        assertTrue(Double.isNaN(late.giveUpLimitSec(late.step(2))));
+    }
+
+    /**
+     * Situation: a SHOOT with an end-by time (route 35). Expected: the time is kept through a note and the half turn, it shows in the
+     * step's words, a SHOOT without one has none, and only a SHOOT takes it.
+     */
+    @Test
+    public void aShootKeepsItsEndByTime() {
+        AutoRoute r = waitThenFire(20.0).endBy(13.4).note("n").build();
+        Step.Shoot shoot = (Step.Shoot) r.step(2);
+        assertTrue(shoot.hasEndBy());
+        assertEquals(13.4, shoot.endBySec(), EPS);
+        assertEquals(13.4, ((Step.Shoot) r.forAlliance(Alliance.BLUE).step(2)).endBySec(), EPS);
+        assertTrue(shoot.describe(), shoot.describe().endsWith("over by 13.4 s on the route clock"));
+        assertFalse(((Step.Shoot) waitThenFire(20.0).build().step(2)).hasEndBy());
+        try {
+            rearStart("x").waitSeconds(1.0).endBy(5.0);
+            org.junit.Assert.fail("endBy() needs a SHOOT");
+        } catch (IllegalStateException expected) {
+            assertTrue(expected.getMessage().contains("SHOOT"));
+        }
+        try {
+            rearStart("x").waitSeconds(1.0).giveUpByAutoEnd();
+            org.junit.Assert.fail("giveUpByAutoEnd() needs a WAIT_FOR_TIP");
+        } catch (IllegalStateException expected) {
+            assertTrue(expected.getMessage().contains("WAIT_FOR_TIP"));
+        }
+    }
+
     @Test
     public void theBudgetIsTheAutoLimitMinusTheSafetyMargin() {
         assertEquals(28.0, RouteAnalysis.timeBudgetSec(), EPS);
@@ -499,7 +543,7 @@ public class RouteAnalysisTest {
 
     @Test
     public void theLatestTipOfARouteWithALongTailIsBelowTheAssumedTimeAndTheSlackIsNegative() {
-        // 4, fetch 4 from the rear FLOWER, 4 again: about 18 s of work after the wait, the assumed tip at 12 s is too late
+        // 4, the rear FLOWER release, a second volley: a timing test only (the FLOWER gives no POLLEN); the assumed tip at 12 s is too late
         RouteAnalysis a = waitThenFire(20.0).intakeFlower(REAR_FLOWER[0], REAR_FLOWER[1], IntakeWheel.LEFT, 4)
                 .shootUp(61.5, 130.0, 90, 4).build().analyze();
         assertTrue(a.latestPartnerTipSec() < PARTNER_SEC);
@@ -507,12 +551,11 @@ public class RouteAnalysisTest {
     }
 
     @Test
-    public void waitForTipCostsNothingWhenThereIsNoTipToWaitFor() {
-        // already tipped (the clock is at 15 s)
+    public void waitForTipCostsOnlyTheCameraLookAfterATipAndNothingWithoutOne() {
+        // already tipped (the clock is at 15 s): the camera still needs a fresh look, so only that short confirm time
         RouteAnalysis late = partnerClock().waitForTip(20.0).build().analyze();
         RouteAnalysis.StepInfo done = late.step(4);
-        assertEquals(0.0, done.durationSec, EPS);
-        assertTrue(Double.isNaN(done.tipWaitSec));
+        assertEquals(new TimingModel().tipSettleSec(), done.durationSec, EPS);
         RouteAnalysis self = rearStart("self").waitForTip(20.0).build().analyze();
         assertEquals(0.0, self.step(1).durationSec, EPS);
         assertTrue(Double.isNaN(self.step(1).tipWaitSec));

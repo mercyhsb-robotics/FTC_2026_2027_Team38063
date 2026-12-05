@@ -19,89 +19,89 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 
 /**
- * Routes where the alliance PARTNER shoots the first HIVE tip ({@link FirstTip#PARTNER}); we shoot the OTHER cell, then LEAVE and PARK.
+ * Routes where the alliance PARTNER shoots the first HIVE tip ({@link FirstTip#PARTNER}, menu group TIP 2); we shoot the OTHER cell, then
+ * LEAVE and PARK, or HIDE in the corner above the LOADING ZONE (every route comes as a PARK route and its HIDE twin).
  * That cell holds no NECTAR, so our tip needs 8 POLLEN ({@link TipModel}). Agree the tip time with the partner. Route ids must be unique.
  */
 public final class PartnerTipRoutes {
-    /** Id of the route that waits at the rear wall for the partner's tip, shoots 4, then leaves and parks. */
-    public static final String PARTNER_REAR_SHOOT_PARK = "partner_rear_shoot_park";
-    // ids of the routes from other starts
-    public static final String SAFE_REAR_WALL_B6 = "partner_safe_rear_wall_b6";
-    public static final String SAFE_RED_CORNER_A6 = "partner_safe_red_corner_a6";
-    public static final String STANDARD_RED_WALL_A4 = "partner_standard_red_wall_a4";
-    public static final String STANDARD_RED_WALL_A2 = "partner_standard_red_wall_a2";
-    public static final String STANDARD_B1_CORRIDOR = "partner_standard_b1_corridor";
-    public static final String STANDARD_C1_CORRIDOR = "partner_standard_c1_corridor";
-    public static final String STANDARD_B1_BACK_FIRST = "partner_standard_b1_back_first";
-    public static final String AGGRESSIVE_REAR_EDGE = "partner_aggressive_rear_edge";
+    /** Ids of the route that steps from the rear wall and turns toward the cell, waits, shoots 4, then parks (or hides). */
+    public static final String B6_TURN_SHOT_PARK = "partner_b6_turn_shot_park";
+    public static final String B6_TURN_SHOT_HIDE = "partner_b6_turn_shot_hide";
+    // ids of the routes from other starts (start tile in the id, RED frame)
+    public static final String B6_SHOOT_PARK = "partner_b6_shoot_park";
+    public static final String B6_SHOOT_HIDE = "partner_b6_shoot_hide";
+    public static final String A6_SHOOT_PARK = "partner_a6_shoot_park";
+    public static final String A6_SHOOT_HIDE = "partner_a6_shoot_hide";
+    public static final String A4_SHOOT_PARK = "partner_a4_shoot_park";
+    public static final String A4_SHOOT_HIDE = "partner_a4_shoot_hide";
+    public static final String A2_SHOOT_PARK = "partner_a2_shoot_park";
+    public static final String A2_SHOOT_HIDE = "partner_a2_shoot_hide";
+    public static final String C1_SHOOT_PARK = "partner_c1_shoot_park";
+    public static final String C1_SHOOT_HIDE = "partner_c1_shoot_hide";
+    public static final String B1_SHOOT_PARK = "partner_b1_shoot_park";
+    public static final String B1_SHOOT_HIDE = "partner_b1_shoot_hide";
+    public static final String B6_SIDE_SHOT_PARK = "partner_b6_side_shot_park";
+    public static final String B6_SIDE_SHOT_HIDE = "partner_b6_side_shot_hide";
 
+    /** Y (in) of a robot whose front edge is on the rear wall. */
+    static final double REAR_WALL_FRONT_ON_Y = FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     /**
-     * Start pose (x in, y in, heading deg): front-right corner on the rear wall, turned 35 degrees counter-clockwise, tile B6.
-     * A straight start is squeezed between the rear FLOWER and the center line (see {@code StartRobustness}).
+     * The rear-wall start (x in): front on the rear wall, the robot's left edge on the A6/B6 seam, left of the rear FLOWER.
+     * The straight start nearest the FLOWER that a hand 1 in and 3 degrees off still places clear of it.
      */
-    private static final double START_X_IN = 36.25;
-    private static final double START_Y_IN = 128.76;
-    private static final double START_HEADING_DEG = 125.0;
+    static final double REAR_WALL_START_X = TileGrid.seamIn(1) + BioBuzzConstants.Robot.LEFT_EXTENT_IN;
 
     /**
-     * Shooting pose (x in, y in): the start moved about 2 in toward the cell, so the launch point is 39.0 in from the aim point.
-     * From the start it is 41.0 in, farther than the anchor range.
+     * Shooting pose of the turned-shot route (x in, y in, heading deg): turned 35 degrees left of the cell's axis, so the launch
+     * point is 39.0 in from the aim point, the anchor range.
      */
     private static final double SHOOT_X_IN = 37.39;
     private static final double SHOOT_Y_IN = 127.14;
+    private static final double SHOOT_HEADING_DEG = 125.0;
 
     /**
      * Give-up time (s, route clock) of the wait for the partner's tip: the latest the route allows ({@code RouteAnalysis.latestGiveUpSec}).
      * A later tip gets no volley.
      */
-    static final double GIVE_UP_SEC = 20.0;
+    static final double GIVE_UP_SEC = 19.5;
+
+    /** Where every HIDE twin ends: the rear corner above the LOADING ZONE, facing the rear wall like at the shot (little or no turn). */
+    static final Pose2 HIDE = HidePoses.rearCorner(90.0);
+    /** Step 4 of a HIDE twin, in the "WE DO" words. */
+    private static final String HIDE_STEP = "4) drive down off the wall and west, below the FLOWER and above the LOADING ZONE, into the corner above the zone, and stop there, out of the partner's way.";
 
     private PartnerTipRoutes() {
     }
 
     /**
-     * Every route of this family, written for RED (BLUE is the half turn). To add one: start with {@code partnerTipsFirst()}, call
-     * {@code waitForTip(giveUpSec)} before the first shot (the camera must SEE the cell UP, never a timer) and avoid the spill zone (G409).
+     * Every route of this family, written for RED (BLUE is the half turn), each PARK route followed by its HIDE twin. To add one: start with
+     * {@code partnerTipsFirst()}, call {@code waitForTip(giveUpSec)} before the first shot (the camera must SEE the cell UP, never a timer) and avoid the spill zone (G409).
      */
     public static List<AutoRoute> routes() {
         List<AutoRoute> routes = new ArrayList<AutoRoute>();
-        routes.add(AutoRoute.builder(PARTNER_REAR_SHOOT_PARK)
-                .partnerTipsFirst()
-                .title("Standard: start turned in a corner, wait beside the cell that comes up, shoot 4 into it, park")
-                .description("Assumes the alliance PARTNER shoots the first tip (assumed done at 12 s, agree the real time with the partner team). The robot starts "
-                        + "TURNED in a corner of its own half, on the wall behind the cell that comes up with the partner's tip (for RED that is the rear wall, for BLUE "
-                        + "the audience wall), with its back (the shooter) toward that cell, and WAITS: it never shoots because a time has passed, only after its camera "
-                        + "has SEEN that cell come up and stay steady. Then it fires its 4 pre-loads into it (the cell holds no NECTAR, so 4 POLLEN do not tip it: they "
-                        + "are 4 of the 8 the second tip needs, which is for TELEOP), drives off the wall and parks in its own LOADING ZONE. LEAVE 3 + PARK 5 are ours; "
-                        + "the partner's 20 is an assumption, not counted. The second tip does NOT fit in AUTO after a tip at 12 s: it needs a partner "
-                        + "that tips by about 6 s (the TEST route " + TestRoutes.SECOND_TIP + " tries it). If the tip never comes the robot gives up waiting at "
-                        + seconds(GIVE_UP_SEC) + ", leaves the volley out and still leaves and parks.")
-                .startTile("B6")
-                .start(START_X_IN, START_Y_IN, START_HEADING_DEG)
-                    .note("Set down TURNED in the corner left of the wall FLOWER (rule G304 has no required heading): its front-right corner touches the wall, and its "
-                            + "back (the shooter) already points at the cell that comes up, so only a short step toward it comes before the volley. A robot standing straight on that wall "
-                            + "cannot be placed safely here: it is squeezed between the FLOWER and the center line, so a hand that is 1 in and 3 degrees off puts it over "
-                            + "the line or onto the FLOWER. This turned start keeps that 1 in and 3 degree placement margin. The gallery prints the tape-measure "
-                            + "words for each alliance.")
-                .driveLinear(SHOOT_X_IN, SHOOT_Y_IN, START_HEADING_DEG).label("step toward the cell")
-                    .note(String.format(Locale.ROOT, "Steps about %.0f in toward the cell first (the start itself is %s in from the aim point, farther than the anchor range), "
-                            + "so the launch point is %s in from the aim point: the range of the anchor spot, where the team saw a shot work (%.1f in). 4 POLLEN into an empty cell "
-                            + "do not tip it (it needs 8); they are banked for the second tip.",
-                            Math.hypot(SHOOT_X_IN - START_X_IN, SHOOT_Y_IN - START_Y_IN), standoffText(START_X_IN, START_Y_IN, START_HEADING_DEG),
-                            standoffText(SHOOT_X_IN, SHOOT_Y_IN, START_HEADING_DEG), AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN))
-                .waitForTip(GIVE_UP_SEC)
-                    .note("Waits for the CAMERA to see the cell up and steady (0.5 s). " + seconds(GIVE_UP_SEC) + " on the route clock is the give-up time, nearly the latest "
-                            + "the rest of the route allows (the validator and the gallery say the exact latest): a partner that tips later than that gets no volley from "
-                            + "us, the robot skips it and goes on to LEAVE and PARK.")
-                .shootUp(SHOOT_X_IN, SHOOT_Y_IN, START_HEADING_DEG, 4)
-                    .note("4 POLLEN into an empty cell do not tip it (it needs 8); they are banked for the second tip.")
-                .driveConstant(START_X_IN, EXIT_Y, START_HEADING_DEG).label("off the wall")
-                    .note("Straight away from the wall toward the open floor beside the HIVE, keeping the heading and clear of the FLOWER; the whole robot ends more than "
-                            + "1.5 in off every wall (LEAVE).")
-                .driveLinear(PARK_1[0], PARK_1[1], PARK_1[2]).label("to zone")
-                    .note("Across the open floor between the HIVE keep-out and the side wall while turning to face the zone, into the own LOADING ZONE.")
-                .park(PARK_1[0], PARK_1[1], PARK_1[2]).note(parkNote(PARK_1))
-                .build());
+        pair(routes, B6_TURN_SHOT_PARK, B6_TURN_SHOT_HIDE, "TIP 2: start on the wall behind the cell, turn toward it, wait, shoot 4 from the anchor range, ",
+                "WHY THIS START: the straight rear-wall start left of the rear FLOWER (front on the wall, left edge on the A6/B6 seam). The robot only steps a few "
+                        + "inches toward the cell, turning 35 degrees so its back (the shooter) points at it, to a spot exactly at the anchor range, where the team saw a shot work.",
+                "WE DO: 1) a short step toward the cell, turning on the way, while the partner shoots; 2) wait there until the camera has seen the rear cell up and steady; "
+                        + "3) shoot 4; ",
+                "4) one straight drive to the LOADING ZONE and park facing the red wall.",
+                "WHAT COULD GO WRONG: the shot comes from 25 degrees beside the cell's axis (the solver allows 30), so the cell opening looks narrower; "
+                        + "the camera must see the cell tags from there.",
+                new Plan() {
+                    @Override
+                    public AutoRoute.Builder steps(AutoRoute.Builder b, double g, boolean hide) {
+                        double[] shot = {SHOOT_X_IN, SHOOT_Y_IN, SHOOT_HEADING_DEG};
+                        return finish(b.start(REAR_WALL_START_X, REAR_WALL_FRONT_ON_Y, 90.0)
+                                    .note("Front edge ON the rear wall, facing it, the robot's left edge on the A6/B6 seam.")
+                                .driveLinear(SHOOT_X_IN, SHOOT_Y_IN, SHOOT_HEADING_DEG).label("step toward the cell")
+                                    .note(String.format(Locale.ROOT, "Steps about %.0f in toward the cell, turning 35 degrees on the way, so the launch point is %s in "
+                                            + "from the aim point: the range of the anchor spot, where the team saw a shot work (%.1f in).",
+                                            Math.hypot(SHOOT_X_IN - REAR_WALL_START_X, SHOOT_Y_IN - REAR_WALL_FRONT_ON_Y),
+                                            standoffText(SHOOT_X_IN, SHOOT_Y_IN, SHOOT_HEADING_DEG), AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN))
+                                .waitForTip(g).note(waitNote(g))
+                                .shootUp(SHOOT_X_IN, SHOOT_Y_IN, SHOOT_HEADING_DEG, 4).note(shootNote()), shot, false, false, PARK_2, hide);
+                    }
+                });
 
         addRoutesFromEveryStart(routes);
         return routes;
@@ -109,16 +109,14 @@ public final class PartnerTipRoutes {
 
     // ---- routes from other starts: drive to a shooting pose at the rear cell, wait for the camera, shoot 4, leave and park ----
 
-    /** Y (in) of a robot whose front edge is on the rear wall. */
-    static final double REAR_WALL_FRONT_ON_Y = FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double AXIS_X = FieldGeometry.RED_HIVE_AXIS_X_IN;
     private static final double SIDE_ON_WALL_X = BioBuzzConstants.Robot.LEFT_EXTENT_IN;
     /** Y (in) of the long drive east along the rear side: the front edge stays about 4.2 in below the FLOWER plate. */
     static final double ACROSS_Y = 123.0;
     /** X (in) of the drive up the left corridor: the side toward the HIVE 8 in short of its keep-out, the wall side 17 in off the wall. */
     private static final double CORRIDOR_X = 26.0;
-    /** Y (in) where the drive away from the rear wall ends, before the turn toward the zone. */
-    private static final double EXIT_Y = 112.0;
+    /** Y (in) where the drive away from the rear wall ends: low enough that the straight leg to the zone or the corner passes clear of the rear FLOWER. */
+    static final double EXIT_Y = 120.0;
 
     /**
      * Shooting pose 1 (x in, y in, heading deg): rear wall right of the FLOWER, 38.5 in from the aim point (band 30 to 43 in).
@@ -129,231 +127,186 @@ public final class PartnerTipRoutes {
     private static final double[] SHOOT_2 = {AXIS_X, 125.4, 90.0};
     /** Shooting pose 3: 10 degrees left of the cell's axis, 32.3 in out, LOADING ZONE side, inside the 30 degree cone. */
     private static final double[] SHOOT_3 = {51.27, 124.94, 100.0};
-    /** X (in) of the Aggressive start: the nearest straight spot to the rear FLOWER that clears it when placed 1 in and 3 degrees off. */
-    private static final double AGGRESSIVE_START_X = 32.5;
-    /**
-     * Park pose 1: facing +x, 3.3 in off the wall, 8.2 in into the zone.
-     * Park pose 2: facing the red wall, 3.4 in off it, 8.2 in into the zone.
-     */
-    static final double[] PARK_1 = {12.0, 108.0, 0.0};
-    private static final double[] PARK_2 = {12.5, 106.0, 180.0};
+    /** Back edge on a row seam (in): y of a robot facing the rear wall whose back edge is on seam {@code k}. */
+    private static double backOnSeamY(int k) {
+        return TileGrid.seamIn(k) + BioBuzzConstants.Robot.REAR_EXTENT_IN;
+    }
+    /** Park facing +x and park facing the red wall, both at the audience end of the zone ({@link ParkPoses}). */
+    static final Pose2 PARK_1 = ParkPoses.LOW_FACING_FIELD;
+    private static final Pose2 PARK_2 = ParkPoses.LOW_FACING_WALL;
 
-    /** The steps of a route after the start; the give-up time is only known after a first build (see {@link #make}). */
+    /** The steps of a route after the start; the give-up time is only known after a first build (see {@link #make}). {@code hide} picks the ending. */
     private interface Plan {
-        AutoRoute.Builder steps(AutoRoute.Builder shell, double giveUpSec);
+        AutoRoute.Builder steps(AutoRoute.Builder shell, double giveUpSec, boolean hide);
     }
 
     private static void addRoutesFromEveryStart(List<AutoRoute> routes) {
-        // ---- Safe ----
-        routes.add(make(SAFE_REAR_WALL_B6, "Safe: start straight on the wall behind the cell, beside the FLOWER, roll to the cell, wait, shoot 4, park",
+        pair(routes, B6_SHOOT_PARK, B6_SHOOT_HIDE, "TIP 2: start straight on the wall behind the cell, beside the FLOWER, roll to the cell, wait, shoot 4, ",
                 "WHY THIS START: a plain, straight placement. The robot stands on the rear wall in tile B6, left of the rear-wall FLOWER, front edge on the wall and "
-                        + "facing it. Nothing is turned, so it is the easiest start to measure and place, and it keeps the 1 in and 3 degree placement margin.",
+                        + "facing it, its left edge on the A6/B6 seam. Nothing is turned, so it is easy to place by the tiles, and it keeps the 1 in and 3 degree placement margin.",
                 "WE DO: 1) drive off the wall, past the FLOWER and into a straight shooting pose on the rear wall just right of it, while the partner shoots; "
-                        + "2) wait there until the camera has seen the rear cell up and steady; 3) shoot 4; 4) drive off the wall across the open floor and park in the LOADING ZONE.",
+                        + "2) wait there until the camera has seen the rear cell up and steady; 3) shoot 4; ",
+                "4) drive off the wall and straight to the LOADING ZONE, and park.",
                 "WHAT COULD GO WRONG: the roll passes the rear-wall FLOWER about " + oneDecimal(plateGapAcross()) + " in below its plate and ends " + oneDecimal(keepOutGap1())
                         + " in from the FLOWER keep-out and " + oneDecimal(centerGap1()) + " in from the center line, so a robot that slides sideways while it drives can touch the FLOWER (G415) or cross the line (G402): watch the first practice run.",
                 new Plan() {
                     @Override
-                    public AutoRoute.Builder steps(AutoRoute.Builder b, double g) {
-                        return b.start(28.0, REAR_WALL_FRONT_ON_Y, 90.0)
-                                    .note("Front edge ON the rear wall, facing it, in tile B6. Straight, so the 3 degree margin is easy.")
-                                .driveConstant(28.0, ACROSS_Y, 90.0).label("off the wall")
-                                    .note("Straight away from the wall, keeping the heading, so the front leaves the FLOWER's side before the robot goes east.")
-                                .driveConstant(SHOOT_1[0], ACROSS_Y, 90.0).label("past the FLOWER")
-                                    .note("East along the rear side, below the FLOWER plate.")
-                                .driveConstant(SHOOT_1[0], SHOOT_1[1], 90.0).label("to the shooting pose")
-                                    .note("Up beside the FLOWER to the wall: the robot's left edge is " + oneDecimal(keepOutGap1()) + " in clear of the FLOWER keep-out and its right edge "
-                                            + oneDecimal(centerGap1()) + " in short of the center line.")
-                                .waitForTip(g).note(waitNote(g))
-                                .shootUp(SHOOT_1[0], SHOOT_1[1], SHOOT_1[2], 4).note(shootNote())
-                                .driveConstant(SHOOT_1[0], EXIT_Y, 90.0).label("off the wall").note(exitNote())
-                                .driveLinear(PARK_1[0], PARK_1[1], PARK_1[2]).label("to zone").note(zoneNote())
-                                .park(PARK_1[0], PARK_1[1], PARK_1[2]).note(parkNote(PARK_1));
+                    public AutoRoute.Builder steps(AutoRoute.Builder b, double g, boolean hide) {
+                        return toShoot1(b.start(REAR_WALL_START_X, REAR_WALL_FRONT_ON_Y, 90.0)
+                                    .note("Front edge ON the rear wall, facing it, the robot's left edge on the A6/B6 seam. Straight, so the 3 degree margin is easy.")
+                                .driveConstant(REAR_WALL_START_X, ACROSS_Y, 90.0).label("off the wall")
+                                    .note("Straight away from the wall, keeping the heading, so the front leaves the FLOWER's side before the robot goes east."), g, PARK_1, hide);
                     }
-                }));
+                });
 
-        routes.add(make(SAFE_RED_CORNER_A6, "Safe: start in the corner behind the cell, roll to the cell, wait, shoot 4, park",
-                "WHY THIS START: it keeps the robot out of the middle of the rear side. It stands with its LEFT side on the red wall in tile A6, in the corner behind the "
-                        + "LOADING ZONE, facing the rear wall, so a partner or a third robot that sets up near the rear cell is not in its way, and the wall is a long straight "
-                        + "edge to square the robot against.",
-                "WE DO: 1) drive away from the corner and east along the rear side, below the FLOWER, into a shooting pose in line with the rear cell, while the partner shoots; "
-                        + "2) wait there until the camera has seen the cell up and steady; 3) shoot 4 from the close end of the shooting band; 4) drive off the wall and park "
-                        + "facing the red wall (front first).",
-                "WHAT COULD GO WRONG: the shooting pose is " + standoffText(SHOOT_2[0], SHOOT_2[1], SHOOT_2[2]) + " in from the aim point (the band is "
-                        + oneDecimal(AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN) + " to " + oneDecimal(AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN) + " in), the nearest of the three poses to the HIVE, "
-                        + "and the robot parks front first, so its front intake wheels end " + oneDecimal(PARK_2[0] - BioBuzzConstants.Robot.FRONT_EXTENT_IN) + " in from the red wall.",
+        pair(routes, A6_SHOOT_PARK, A6_SHOOT_HIDE, "TIP 2: start in the corner behind the cell, roll to the cell, wait, shoot 4, ",
+                "WHY THIS START: it keeps the robot out of the middle of the rear side. It stands in the A6 corner, behind the LOADING ZONE: its LEFT side on the red wall "
+                        + "and its front on the rear wall, so two walls square it and nothing needs measuring, and a partner that sets up near the rear cell is not in its way.",
+                "WE DO: 1) drive out of the corner and east along the rear side, below the FLOWER, into the shooting pose on the rear wall just right of it, while the partner shoots; "
+                        + "2) wait there until the camera has seen the cell up and steady; 3) shoot 4; ",
+                "4) drive off the wall and straight to the LOADING ZONE, and park facing the red wall (front first).",
+                "WHAT COULD GO WRONG: the shooting pose is " + oneDecimal(keepOutGap1()) + " in from the FLOWER keep-out and " + oneDecimal(centerGap1())
+                        + " in from the center line, and the PARK route parks front first, so its front intake wheels end " + oneDecimal(PARK_2.x - BioBuzzConstants.Robot.FRONT_EXTENT_IN) + " in from the red wall.",
                 new Plan() {
                     @Override
-                    public AutoRoute.Builder steps(AutoRoute.Builder b, double g) {
-                        return b.start(SIDE_ON_WALL_X, 128.0, 90.0)
-                                    .note("Left side ON the red wall, facing the rear wall, in tile A6. It is not in the LOADING ZONE and clear of the rear FLOWER.")
-                                .driveConstant(30.0, ACROSS_Y, 90.0).label("out of the corner")
-                                    .note("Diagonally away from the corner, keeping the heading.")
-                                .driveConstant(SHOOT_2[0], ACROSS_Y, 90.0).label("past the FLOWER")
-                                    .note("East along the rear side, below the FLOWER plate.")
-                                .driveConstant(SHOOT_2[0], SHOOT_2[1], 90.0).label("to the shooting pose")
-                                    .note("Two inches up into the pose in line with the cell.")
-                                .waitForTip(g).note(waitNote(g))
-                                .shootUp(SHOOT_2[0], SHOOT_2[1], SHOOT_2[2], 4).note(shootNote())
-                                .driveConstant(SHOOT_2[0], EXIT_Y, 90.0).label("off the wall").note(exitNote())
-                                .driveLinear(PARK_2[0], PARK_2[1], PARK_2[2]).label("to zone").note(zoneNote())
-                                .park(PARK_2[0], PARK_2[1], PARK_2[2]).note(parkNote(PARK_2));
+                    public AutoRoute.Builder steps(AutoRoute.Builder b, double g, boolean hide) {
+                        return toShoot1(b.start(SIDE_ON_WALL_X, REAR_WALL_FRONT_ON_Y, 90.0)
+                                    .note("In the A6 corner: left side ON the red wall, front ON the rear wall. It is not in the LOADING ZONE and clear of the rear FLOWER.")
+                                .driveConstant(CORRIDOR_X + 4.0, ACROSS_Y, 90.0).label("out of the corner")
+                                    .note("Diagonally away from the corner, keeping the heading."), g, PARK_2, hide);
                     }
-                }));
+                });
 
-        // ---- Standard ----
-        routes.add(make(STANDARD_RED_WALL_A4, "Standard: start on the side wall just below the LOADING ZONE, go up the corridor, wait, shoot 4, park",
-                "WHY THIS START: the robot sets up on the red wall in tile A4, just below the LOADING ZONE, with its left side on the wall and facing the rear wall. It is a short, "
-                        + "straight run up the left corridor to the rear side, and it leaves the audience wall free for the partner's shooting position.",
+        pair(routes, A4_SHOOT_PARK, A4_SHOOT_HIDE, "TIP 2: start on the side wall just below the LOADING ZONE, go up the corridor, wait, shoot 4, ",
+                "WHY THIS START: the robot sets up on the red wall in tile A4, just below the LOADING ZONE, with its left side on the wall, facing the rear wall and its back "
+                        + "edge on the A3/A4 seam. It is a short, straight run up the left corridor to the rear side, and it leaves the audience wall free for the partner's shooting position.",
                 "WE DO: 1) drive straight up the left corridor, then east along the rear side to a shooting pose on the rear wall right of the FLOWER, while the partner shoots; "
-                        + "2) wait there until the camera has seen the rear cell up and steady; 3) shoot 4; 4) drive off the wall and park facing the red wall.",
+                        + "2) wait there until the camera has seen the rear cell up and steady; 3) shoot 4; ",
+                "4) drive off the wall and straight to the LOADING ZONE, and park facing the red wall.",
                 "WHAT COULD GO WRONG: the run up the corridor passes the LOADING ZONE and the HIVE's keep-out on the way; the shooting pose is " + oneDecimal(keepOutGap1()) + " in from the FLOWER keep-out "
                         + "and " + oneDecimal(centerGap1()) + " in from the center line, as in the other routes that shoot from it.",
                 new Plan() {
                     @Override
-                    public AutoRoute.Builder steps(AutoRoute.Builder b, double g) {
-                        return b.start(SIDE_ON_WALL_X, 80.0, 90.0)
-                                    .note("Left side ON the red wall, facing the rear wall, in tile A4, below the LOADING ZONE (a start inside the zone is not allowed, G304.E).")
+                    public AutoRoute.Builder steps(AutoRoute.Builder b, double g, boolean hide) {
+                        return toShoot1(b.start(SIDE_ON_WALL_X, backOnSeamY(3), 90.0)
+                                    .note("Left side ON the red wall, facing the rear wall, the back edge on the A3/A4 seam, below the LOADING ZONE (a start inside the zone is not allowed, G304.E).")
                                 .driveConstant(CORRIDOR_X, ACROSS_Y, 90.0).label("up the corridor")
-                                    .note("Front first up the corridor, keeping the heading, clear of the HIVE keep-out and the red wall.")
-                                .driveConstant(SHOOT_1[0], ACROSS_Y, 90.0).label("past the FLOWER")
-                                    .note("East along the rear side, below the FLOWER plate.")
-                                .driveConstant(SHOOT_1[0], SHOOT_1[1], 90.0).label("to the shooting pose")
-                                .waitForTip(g).note(waitNote(g))
-                                .shootUp(SHOOT_1[0], SHOOT_1[1], SHOOT_1[2], 4).note(shootNote())
-                                .driveConstant(SHOOT_1[0], EXIT_Y, 90.0).label("off the wall").note(exitNote())
-                                .driveLinear(PARK_2[0], PARK_2[1], PARK_2[2]).label("to zone").note(zoneNote())
-                                .park(PARK_2[0], PARK_2[1], PARK_2[2]).note(parkNote(PARK_2));
+                                    .note("Front first up the corridor, keeping the heading, clear of the HIVE keep-out and the red wall."), g, PARK_2, hide);
                     }
-                }));
+                });
 
-        routes.add(make(STANDARD_RED_WALL_A2, "Standard: start on the side wall below its FLOWER, go up the corridor, wait, shoot 4, park",
-                "WHY THIS START: the robot sets up on the red wall in tile A2, below the red-wall FLOWER, with its left side on the wall, so the drive team can square it against the "
-                        + "wall they use for every other start and it is as far as it can be from the rear side where a partner might also be. The drive up the corridor is the longest of "
+        pair(routes, A2_SHOOT_PARK, A2_SHOOT_HIDE, "TIP 2: start on the side wall below its FLOWER, go up the corridor, wait, shoot 4, ",
+                "WHY THIS START: the robot sets up on the red wall in tile A2, below the red-wall FLOWER, with its left side on the wall and its back edge on the A1/A2 seam, "
+                        + "so the drive team squares it against the wall and a tile seam, and it is as far as it can be from the rear side where a partner might also be. The drive up the corridor is the longest of "
                         + "the red-wall starts, and the wait hides all of it.",
-                "WE DO: 1) drive straight up the left corridor, past the HIVE, and east along the rear side to the in-line shooting pose below the rear FLOWER, while the partner shoots; "
-                        + "2) wait there until the camera has seen the rear cell up and steady; 3) shoot 4 from the close end of the band; 4) drive off the wall and park.",
+                "WE DO: 1) drive straight up the left corridor, past the HIVE, and east along the rear side to the shooting pose on the rear wall right of the FLOWER, while the partner shoots; "
+                        + "2) wait there until the camera has seen the rear cell up and steady; 3) shoot 4; ",
+                "4) drive off the wall and straight to the LOADING ZONE, and park.",
                 "WHAT COULD GO WRONG: it is the farthest start from the cell, so a partner that tips much earlier than the robot arrives gets nothing from us until we are there; "
                         + "and the run goes along the HIVE keep-out for 45 in, so a robot that drifts 8 in toward the HIVE is in trouble.",
                 new Plan() {
                     @Override
-                    public AutoRoute.Builder steps(AutoRoute.Builder b, double g) {
-                        return b.start(SIDE_ON_WALL_X, 28.0, 90.0)
-                                    .note("Left side ON the red wall, facing the rear wall, in tile A2, below the red-wall FLOWER.")
-                                .driveConstant(CORRIDOR_X, 36.0, 90.0).label("away from the wall")
-                                    .note("Sideways first, so the robot is well clear of the red-wall FLOWER (its plate is 5 in deep and at y 44 to 50) when it goes up.")
+                    public AutoRoute.Builder steps(AutoRoute.Builder b, double g, boolean hide) {
+                        return toShoot1(b.start(SIDE_ON_WALL_X, backOnSeamY(1), 90.0)
+                                    .note("Left side ON the red wall, facing the rear wall, the back edge on the A1/A2 seam, below the red-wall FLOWER.")
+                                .driveConstant(CORRIDOR_X, backOnSeamY(1), 90.0).label("away from the wall")
+                                    .note("Straight sideways first (its front is only a few inches below the red-wall FLOWER), so the robot is well clear of that FLOWER (its plate is 5 in deep and at y 44 to 50) when it goes up.")
                                 .driveConstant(CORRIDOR_X, ACROSS_Y, 90.0).label("up the corridor")
-                                    .note("Front first up the corridor past the red-wall FLOWER and the HIVE, keeping the heading.")
-                                .driveConstant(SHOOT_2[0], ACROSS_Y, 90.0).label("past the FLOWER")
-                                .driveConstant(SHOOT_2[0], SHOOT_2[1], 90.0).label("to the shooting pose")
-                                .waitForTip(g).note(waitNote(g))
-                                .shootUp(SHOOT_2[0], SHOOT_2[1], SHOOT_2[2], 4).note(shootNote())
-                                .driveConstant(SHOOT_2[0], EXIT_Y, 90.0).label("off the wall").note(exitNote())
-                                .driveLinear(PARK_1[0], PARK_1[1], PARK_1[2]).label("to zone").note(zoneNote())
-                                .park(PARK_1[0], PARK_1[1], PARK_1[2]).note(parkNote(PARK_1));
+                                    .note("Front first up the corridor past the red-wall FLOWER and the HIVE, keeping the heading."), g, PARK_1, hide);
                     }
-                }));
+                });
 
-        routes.add(make(STANDARD_B1_CORRIDOR, "Standard: start at the usual spot on the start wall, go up the side corridor, wait, shoot 4, park",
-                "WHY THIS START: the usual one. The robot stands in tile B1 with its FRONT edge on the audience wall, exactly as in the TeleOp default, so nobody "
-                        + "learns a new placement. It goes the long way round the HIVE (up the left corridor) while the partner shoots.",
-                "WE DO: 1) drive back-first up the left corridor, turn around at the top and go east to the shooting pose on the rear wall, while the partner shoots; "
-                        + "2) wait there until the camera has seen the rear cell up and steady; 3) shoot 4; 4) drive off the wall and park.",
-                "WHAT COULD GO WRONG: the partner's own shooting position is on the audience side of the HIVE, so keep the corridor free of it; the robot must be past the corner of "
-                        + "the HIVE before the tip drops the audience cell (G409: the spill zone starts 41 in from the red wall), which it is long before the assumed tip.",
-                new Plan() {
-                    @Override
-                    public AutoRoute.Builder steps(AutoRoute.Builder b, double g) {
-                        return b.start(35.0, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90.0)
-                                    .note("Front edge ON the audience wall, facing it, in tile B1 (the pose is " + BioBuzzConstants.Robot.FRONT_EXTENT_IN + " in from the wall).")
-                                .driveConstant(CORRIDOR_X + 1.0, 118.0, -90.0).label("up the left corridor")
-                                    .note("Backwards up the corridor (the intake still faces the audience wall), so the robot does not have to turn next to the wall.")
-                                .driveConstant(SHOOT_1[0], ACROSS_Y, 90.0).label("across")
-                                    .note("Turns around at the top of the corridor, where there is room, then east along the rear side below the FLOWER plate.")
-                                .driveConstant(SHOOT_1[0], SHOOT_1[1], 90.0).label("to the shooting pose")
-                                .waitForTip(g).note(waitNote(g))
-                                .shootUp(SHOOT_1[0], SHOOT_1[1], SHOOT_1[2], 4).note(shootNote())
-                                .driveConstant(SHOOT_1[0], EXIT_Y, 90.0).label("off the wall").note(exitNote())
-                                .driveLinear(PARK_1[0], PARK_1[1], PARK_1[2]).label("to zone").note(zoneNote())
-                                .park(PARK_1[0], PARK_1[1], PARK_1[2]).note(parkNote(PARK_1));
-                    }
-                }));
-
-        routes.add(make(STANDARD_C1_CORRIDOR, "Standard: start in line with the HIVE, slide over, go up the side corridor, wait, shoot 4, park",
-                "WHY THIS START: the other usual one. The robot stands in tile C1, in line with the HIVE, with its FRONT edge on the audience wall. "
-                        + "It first slides left, because the straight line up the field is the HIVE, then goes up the left corridor. Use it when B1 is taken by the partner.",
-                "WE DO: 1) slide left to the corridor, drive back-first up it, turn around at the top and go east to the in-line shooting pose, while the partner shoots; "
-                        + "2) wait there until the camera has seen the rear cell up and steady; 3) shoot 4; 4) drive off the wall and park front first.",
-                "WHAT COULD GO WRONG: a partner that shoots from the C1 spot (in line with the HIVE, the usual place) is where this robot starts: set up first, or use B1. The slide "
-                        + "left must clear the partner robot too.",
-                new Plan() {
-                    @Override
-                    public AutoRoute.Builder steps(AutoRoute.Builder b, double g) {
-                        return b.start(58.0, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90.0)
-                                    .note("Front edge ON the audience wall, facing it, in tile C1.")
-                                .driveConstant(CORRIDOR_X + 1.0, 30.0, -90.0).label("slide left")
-                                    .note("Sideways and back away from the wall to the corridor, still facing the audience wall, well below the HIVE keep-out.")
-                                .driveConstant(CORRIDOR_X + 1.0, 118.0, -90.0).label("up the left corridor")
-                                .driveConstant(SHOOT_2[0], ACROSS_Y, 90.0).label("across")
-                                    .note("Turns around at the top of the corridor, then east along the rear side below the FLOWER plate.")
-                                .driveConstant(SHOOT_2[0], SHOOT_2[1], 90.0).label("to the shooting pose")
-                                .waitForTip(g).note(waitNote(g))
-                                .shootUp(SHOOT_2[0], SHOOT_2[1], SHOOT_2[2], 4).note(shootNote())
-                                .driveConstant(SHOOT_2[0], EXIT_Y, 90.0).label("off the wall").note(exitNote())
-                                .driveLinear(PARK_2[0], PARK_2[1], PARK_2[2]).label("to zone").note(zoneNote())
-                                .park(PARK_2[0], PARK_2[1], PARK_2[2]).note(parkNote(PARK_2));
-                    }
-                }));
-
-        routes.add(make(STANDARD_B1_BACK_FIRST, "Standard: start at the usual spot but turned round, drive straight up the side corridor, wait, shoot 4, park",
-                "WHY THIS START: the usual tile B1, but turned the other way round: the robot's back is on the audience wall and it faces the rear wall already, so it "
-                        + "drives forward up the corridor and arrives with the heading it needs. No turn is needed anywhere. Placement is also easy (a straight robot on a wall).",
+        pair(routes, B1_SHOOT_PARK, B1_SHOOT_HIDE, "TIP 2: start in the usual tile but with the BACK on the start wall, drive straight up the side corridor, wait, shoot 4, ",
+                "WHY THIS START: the usual tile B1, with the robot's BACK on the audience wall: it faces the rear wall already, so it "
+                        + "drives forward up the corridor and arrives with the heading it needs. No turn is needed anywhere. Placement is also easy (centered on B1).",
                 "WE DO: 1) drive forward up the left corridor and east along the rear side to the shooting pose, while the partner shoots; 2) wait there until the camera has seen "
-                        + "the rear cell up and steady; 3) shoot 4; 4) drive off the wall and park front first.",
+                        + "the rear cell up and steady; 3) shoot 4; ",
+                "4) drive off the wall and straight to the LOADING ZONE, and park front first.",
                 "WHAT COULD GO WRONG: the robot starts with its shooter end on the audience wall, so the 4 pre-loads must be seated as rule G304 says (the robot touches exactly "
                         + "4 pre-load POLLEN), and the camera must still see the cell tags from the shooting pose (the same pose as the other routes that use it).",
                 new Plan() {
                     @Override
-                    public AutoRoute.Builder steps(AutoRoute.Builder b, double g) {
-                        return b.start(35.0, BioBuzzConstants.Robot.REAR_EXTENT_IN, 90.0)
-                                    .note("BACK edge ON the audience wall, facing up the field, in tile B1 (the pose is " + BioBuzzConstants.Robot.REAR_EXTENT_IN + " in from the wall).")
+                    public AutoRoute.Builder steps(AutoRoute.Builder b, double g, boolean hide) {
+                        return toShoot1(b.start(TileGrid.centerX(1), BioBuzzConstants.Robot.REAR_EXTENT_IN, 90.0)
+                                    .note("BACK edge ON the audience wall, facing up the field, centered on tile B1.")
                                 .driveConstant(CORRIDOR_X + 1.0, 118.0, 90.0).label("up the left corridor")
-                                    .note("Forward and a little left, keeping the heading, clear of the HIVE keep-out.")
-                                .driveConstant(SHOOT_1[0], ACROSS_Y, 90.0).label("across")
-                                    .note("East along the rear side below the FLOWER plate.")
-                                .driveConstant(SHOOT_1[0], SHOOT_1[1], 90.0).label("to the shooting pose")
-                                .waitForTip(g).note(waitNote(g))
-                                .shootUp(SHOOT_1[0], SHOOT_1[1], SHOOT_1[2], 4).note(shootNote())
-                                .driveConstant(SHOOT_1[0], EXIT_Y, 90.0).label("off the wall").note(exitNote())
-                                .driveLinear(PARK_2[0], PARK_2[1], PARK_2[2]).label("to zone").note(zoneNote())
-                                .park(PARK_2[0], PARK_2[1], PARK_2[2]).note(parkNote(PARK_2));
+                                    .note("Forward and a little left, keeping the heading, clear of the HIVE keep-out."), g, PARK_2, hide);
                     }
-                }));
+                });
 
-        // ---- Aggressive ----
-        routes.add(make(AGGRESSIVE_REAR_EDGE, "Aggressive: start as near the cell as the placement margin allows, shoot from beside its axis, park by the shortest way",
-                "WHY THIS START: it is the closest straight start to the cell that still keeps the 1 in and 3 degree placement margin, on the rear wall, as near the rear FLOWER as a robot placed by hand can safely stand. The "
-                        + "robot is therefore ready sooner than from any other straight start in these routes, which matters for a partner that tips EARLY. It then shoots from 10 degrees "
+        pair(routes, C1_SHOOT_PARK, C1_SHOOT_HIDE, "TIP 2: start in line with the HIVE, back on the start wall, slide over, go up the side corridor, wait, shoot 4, ",
+                "WHY THIS START: the usual tile C1, but with the BACK on the audience wall, so the robot already faces the rear wall and never turns round. "
+                        + "It first slides left, because the straight line up the field is the HIVE, then goes up the left corridor. Use it when B1 is taken by the partner.",
+                "WE DO: 1) slide left to the corridor and drive forward up it, then east to the in-line shooting pose, while the partner shoots; "
+                        + "2) wait there until the camera has seen the rear cell up and steady; 3) shoot 4; ",
+                "4) drive off the wall and straight to the LOADING ZONE, and park front first.",
+                "WHAT COULD GO WRONG: a partner that shoots from the C1 spot (in line with the HIVE, the usual place) is where this robot starts: set up first, or use B1. The slide "
+                        + "left must clear the partner robot too. The shooting pose is " + standoffText(SHOOT_2[0], SHOOT_2[1], SHOOT_2[2]) + " in from the aim point, the close end of the band.",
+                new Plan() {
+                    @Override
+                    public AutoRoute.Builder steps(AutoRoute.Builder b, double g, boolean hide) {
+                        return finish(b.start(TileGrid.centerX(2), BioBuzzConstants.Robot.REAR_EXTENT_IN, 90.0)
+                                    .note("BACK edge ON the audience wall, facing up the field, centered on tile C1.")
+                                .driveConstant(CORRIDOR_X, 36.0, 90.0).label("slide left")
+                                    .note("Sideways and away from the wall to the corridor, still facing the rear wall, well below the HIVE keep-out.")
+                                .driveConstant(CORRIDOR_X, ACROSS_Y, 90.0).label("up the left corridor")
+                                .driveConstant(SHOOT_2[0], ACROSS_Y, 90.0).label("across")
+                                    .note("East along the rear side below the FLOWER plate.")
+                                .driveConstant(SHOOT_2[0], SHOOT_2[1], 90.0).label("to the shooting pose")
+                                .waitForTip(g).note(waitNote(g))
+                                .shootUp(SHOOT_2[0], SHOOT_2[1], SHOOT_2[2], 4).note(shootNote()), SHOOT_2, true, true, PARK_2, hide);
+                    }
+                });
+
+        pair(routes, B6_SIDE_SHOT_PARK, B6_SIDE_SHOT_HIDE, "TIP 2: start on the wall behind the cell, shoot from beside its axis, ",
+                "WHY THIS START: the straight rear-wall start nearest the cell that still keeps the 1 in and 3 degree placement margin (front on the rear wall, left edge on the "
+                        + "A6/B6 seam). The robot is ready soon, which matters for a partner that tips EARLY. It then shoots from 10 degrees "
                         + "left of the cell's axis (inside the 30 degree cone), the point of the allowed shots nearest the LOADING ZONE, so the way out is the shortest too.",
                 "WE DO: 1) roll a short way east along the rear side into a shooting pose left of the cell's axis, while the partner shoots; 2) wait there until the camera has "
-                        + "seen the rear cell up and steady; 3) shoot 4; 4) drive off the wall and park front first, with the shortest drive of any route here.",
-                "WHAT COULD GO WRONG: everything is tight. The start is at the edge of what a hand can place; the shooting pose is " + standoffText(SHOOT_3[0], SHOOT_3[1], SHOOT_3[2]) + " in from the aim point (the band is " + oneDecimal(AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN)
+                        + "seen the rear cell up and steady; 3) shoot 4; ",
+                "4) one straight drive to the LOADING ZONE and park front first, the shortest drive of any route here.",
+                "WHAT COULD GO WRONG: everything is tight. The shooting pose is " + standoffText(SHOOT_3[0], SHOOT_3[1], SHOOT_3[2]) + " in from the aim point (the band is " + oneDecimal(AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN)
                         + " to " + oneDecimal(AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN) + " in) and "
                         + oneDecimal(Footprint.of(Pose2.ofDegrees(SHOOT_3[0], SHOOT_3[1], SHOOT_3[2])).signedGap(redField().flowerPlate(1))) + " in from the FLOWER plate, and a shot from the side sees a narrower window in the cell opening (the TeleOp solver allows 30 degrees, this uses 10).",
                 new Plan() {
                     @Override
-                    public AutoRoute.Builder steps(AutoRoute.Builder b, double g) {
-                        return b.start(AGGRESSIVE_START_X, REAR_WALL_FRONT_ON_Y, 90.0)
-                                    .note("Front edge ON the rear wall, facing it, as near the FLOWER as the placement margin allows: a hand that is 1 in and 3 degrees off still clears it on the first drive.")
-                                .driveConstant(AGGRESSIVE_START_X, ACROSS_Y, 90.0).label("off the wall")
+                    public AutoRoute.Builder steps(AutoRoute.Builder b, double g, boolean hide) {
+                        return finish(b.start(REAR_WALL_START_X, REAR_WALL_FRONT_ON_Y, 90.0)
+                                    .note("Front edge ON the rear wall, facing it, the robot's left edge on the A6/B6 seam: a hand that is 1 in and 3 degrees off still clears the FLOWER on the first drive.")
+                                .driveConstant(REAR_WALL_START_X, ACROSS_Y, 90.0).label("off the wall")
                                 .driveConstant(SHOOT_3[0], SHOOT_3[1], SHOOT_3[2]).label("to the shooting pose")
                                     .note("Turns 10 degrees on the way, so the back points at the cell from the left of its axis.")
                                 .waitForTip(g).note(waitNote(g))
-                                .shootUp(SHOOT_3[0], SHOOT_3[1], SHOOT_3[2], 4).note(shootNote())
-                                .driveLinear(PARK_2[0], PARK_2[1], PARK_2[2]).label("to zone").note(zoneNote())
-                                .park(PARK_2[0], PARK_2[1], PARK_2[2]).note(parkNote(PARK_2));
+                                .shootUp(SHOOT_3[0], SHOOT_3[1], SHOOT_3[2], 4).note(shootNote()), SHOOT_3, false, true, PARK_2, hide);
                     }
-                }));
+                });
+    }
+
+    /** From the bottom of the rear side: east below the FLOWER, up to shooting pose 1, wait, shoot 4, then park or hide. */
+    private static AutoRoute.Builder toShoot1(AutoRoute.Builder b, double g, Pose2 park, boolean hide) {
+        return finish(b.driveConstant(SHOOT_1[0], ACROSS_Y, 90.0).label("past the FLOWER")
+                    .note("East along the rear side, below the FLOWER plate.")
+                .driveConstant(SHOOT_1[0], SHOOT_1[1], 90.0).label("to the shooting pose")
+                    .note("Up beside the FLOWER to the wall: the robot's left edge is " + oneDecimal(keepOutGap1()) + " in clear of the FLOWER keep-out and its right edge "
+                            + oneDecimal(centerGap1()) + " in short of the center line. The ball leaves " + standoffText(SHOOT_1[0], SHOOT_1[1], SHOOT_1[2])
+                            + " in from the aim point, close to the anchor range.")
+                .waitForTip(g).note(waitNote(g))
+                .shootUp(SHOOT_1[0], SHOOT_1[1], SHOOT_1[2], 4).note(shootNote()), SHOOT_1, true, true, park, hide);
+    }
+
+    /**
+     * The end of a route after its volley at {@code shot} (x, y, heading): straight off the rear wall first if asked, then park in the
+     * LOADING ZONE, or (the HIDE twin) one straight leg to the corner above the zone.
+     */
+    private static AutoRoute.Builder finish(AutoRoute.Builder b, double[] shot, boolean exitBeforePark, boolean exitBeforeHide, Pose2 park, boolean hide) {
+        if (hide ? exitBeforeHide : exitBeforePark) {
+            b.driveConstant(shot[0], EXIT_Y, shot[2]).label("off the wall").note(exitNote());
+        }
+        if (hide) {
+            return b.driveLinear(HIDE.x, HIDE.y, HIDE.headingDegrees()).label("to the corner").note(cornerLegNote(HIDE));
+        }
+        return b.driveLinear(park.x, park.y, park.headingDegrees()).label("to zone").note(zoneNote())
+                .park(park.x, park.y, park.headingDegrees()).note(parkNote(park));
     }
 
     // ---- machinery: build a route in passes so the numbers in its text are right ----
@@ -362,15 +315,26 @@ public final class PartnerTipRoutes {
         return AutoRoute.builder(id).partnerTipsFirst().title(title);
     }
 
+    /**
+     * Adds a PARK route and right after it its HIDE twin: the same plan, ending in the LOADING ZONE or in the corner above it.
+     * {@code titleStart} ends with ", "; {@code does} holds steps 1-3; {@code parkStep} is step 4 of the PARK route.
+     */
+    private static void pair(List<AutoRoute> routes, String parkId, String hideId, String titleStart, String why, String does, String parkStep, String wrong, Plan plan) {
+        routes.add(make(parkId, titleStart + "park", why, does + parkStep, wrong, plan, false));
+        routes.add(make(hideId, titleStart + "hide in the corner above the LOADING ZONE",
+                "THE HIDE TWIN of " + parkId + ": the same start, drive, wait and volley, but it ends in the corner above the LOADING ZONE instead of parking, so the partner "
+                        + "has the whole zone. " + why, does + HIDE_STEP, wrong, plan, true));
+    }
+
     /** Builds a route in three passes: a draft (finds the latest give-up time), the route with it, then the route with its description. */
-    private static AutoRoute make(String id, String title, String why, String does, String wrong, Plan plan) {
-        AutoRoute draft = plan.steps(shell(id, title), GameRules.AUTO_DURATION_SEC).build();
+    private static AutoRoute make(String id, String title, String why, String does, String wrong, Plan plan, boolean hide) {
+        AutoRoute draft = plan.steps(shell(id, title), GameRules.AUTO_DURATION_SEC, hide).build();
         double giveUp = Math.floor(latestGiveUp(draft.analyze()) * 10.0) / 10.0;
-        AutoRoute timed = plan.steps(shell(id, title), giveUp).build();
+        AutoRoute timed = plan.steps(shell(id, title), giveUp, hide).build();
         RouteAnalysis a = timed.analyze();
-        String text = why + " " + readyText(a) + " " + partnerText(a, giveUp) + " " + does + " " + pointsText(a) + " " + secondTipText() + " " + wrong;
+        String text = why + " " + readyText(a) + " " + partnerText(a, giveUp, hide) + " " + does + " " + pointsText(a, hide) + " " + secondTipText() + " " + wrong;
         String tile = TileGrid.nameAt(timed.startPose().x, timed.startPose().y);
-        return plan.steps(shell(id, title).description(text).startTile(tile), giveUp).build();
+        return plan.steps(shell(id, title).description(text).startTile(tile), giveUp, hide).build();
     }
 
     /** The route's WAIT_FOR_TIP step. */
@@ -398,24 +362,27 @@ public final class PartnerTipRoutes {
                 + "how easy the robot is to place. The route ends at %.1f s.", readySec(a), a.partnerTipSec(), readySec(a), a.totalSeconds());
     }
 
-    private static String partnerText(RouteAnalysis a, double giveUp) {
+    private static String partnerText(RouteAnalysis a, double giveUp, boolean hide) {
         return String.format(Locale.ROOT, "THE PARTNER MUST shoot into the audience cell of our HIVE until it tips (the cell holds our 3 staged NECTAR, so 3 POLLEN can tip it and 4 make it reliable), "
                 + "done by about %.0f s: agree that time with the partner team before the match. A partner that tips as late as %.1f s still works, which is %.1f s of slack "
                 + "over %.0f s. If the tip comes later than that, never comes, or the camera is not working, the robot gives up waiting at %.1f s, skips the volley and still leaves "
-                + "and parks.", a.partnerTipSec(), a.latestPartnerTipSec(), a.partnerTipSlackSec(), a.partnerTipSec(), giveUp);
+                + "and " + (hide ? "hides" : "parks") + ".", a.partnerTipSec(), a.latestPartnerTipSec(), a.partnerTipSlackSec(), a.partnerTipSec(), giveUp);
     }
 
-    private static String pointsText(RouteAnalysis a) {
-        return String.format(Locale.ROOT, "OUR POINTS: LEAVE %d + PARK %d = %d (the partner's tip is 20 points for the alliance, never counted as ours). Our 4 POLLEN are not wasted: "
-                + "the cell that comes up is empty and needs 8, so they are 4 of the 8 and TELEOP starts with the second tip half done.",
-                GameRules.LEAVE_POINTS, GameRules.PARK_POINTS, a.points());
+    private static String pointsText(RouteAnalysis a, boolean hide) {
+        String ours = hide ? String.format(Locale.ROOT, "OUR POINTS: LEAVE %d = %d (no PARK, on purpose: the robot hides out of the partner's way)", GameRules.LEAVE_POINTS, a.points())
+                : String.format(Locale.ROOT, "OUR POINTS: LEAVE %d + PARK %d = %d", GameRules.LEAVE_POINTS, GameRules.PARK_POINTS, a.points());
+        return ours + String.format(Locale.ROOT, " (the partner's tip is 20 points for the alliance, never counted as ours). Our 4 POLLEN are not wasted: "
+                + "the cell that comes up is empty and needs 8, so they are 4 of the 8 and TELEOP starts with the second tip half done.");
     }
 
     private static String secondTipText() {
-        return String.format(Locale.ROOT, "WHY NO SECOND TIP: our own tip needs 8 POLLEN landed in that cell, our 4 and 4 more fetched from the rear FLOWER and shot in a second volley. "
-                + "After a partner that tips at %.0f s that is more than the %.0f s of AUTO in the timing estimate, and real robots land only about 60 percent of their shots, "
+        return String.format(Locale.ROOT, "WHY NO SECOND TIP: our own tip needs 8 POLLEN landed in that cell, our 4 and 4 more. A FLOWER gives none: the wiggle releases "
+                + "its POLLEN onto the field and the robot takes none. So the 4 more would need a GARDEN trip and a second volley after a partner that tips at %.0f s, "
+                + "inside the %.0f s of AUTO; no route plans that. Real robots also land only about 60 percent of their shots, "
                 + "so 8 landed out of 8 shot is unlikely. The safe alternative, which this route takes: bank 4, and take the sure 8 points. "
-                + "The TEST route " + TestRoutes.SECOND_TIP + " tries the second tip with a partner that tips by " + seconds(TestRoutes.SECOND_TIP_PARTNER_SEC) + ".",
+                + "The route " + FlowerRoutes.PARTNER_FLOWER_PARK + " banks 4 with a partner that tips by " + seconds(FlowerRoutes.PARTNER_FLOWER_TIP_SEC)
+                + ", then releases the rear FLOWER POLLEN.",
                 BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC, GameRules.AUTO_DURATION_SEC);
     }
 
@@ -428,20 +395,27 @@ public final class PartnerTipRoutes {
         return "4 POLLEN into the empty cell do not tip it (it needs 8): they are banked for the second tip in TELEOP, so there is no spill here (G409).";
     }
 
-    private static String exitNote() {
+    static String exitNote() {
         return "Straight away from the rear wall toward the open floor, keeping the heading, so the robot does not turn next to the FLOWER.";
     }
 
-    static String zoneNote() {
-        return "Across the open floor above the HIVE keep-out while turning to face the zone, into the own LOADING ZONE.";
+    /** The park note: how far the pose reaches into the zone (the smaller of the two overlaps) and how far off the wall it stands (LEAVE needs 1.5 in, QA21). */
+    static String parkNote(Pose2 park) {
+        Rect bounds = Footprint.of(park).bounds();
+        return String.format(Locale.ROOT, "Parks at the audience end of the LOADING ZONE, overlapping it by %.1f in (PARK needs %.0f), standing %.1f in off the wall "
+                        + "so the LEAVE is kept too (QA21). %.1f in of the zone's length stays free at the rear end for the partner.",
+                RouteCatalog.parkDepth(park.x, park.y, park.headingDegrees()), AutoPlanning.Checker.PARK_MIN_OVERLAP_IN, bounds.minX,
+                FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN - bounds.maxY);
     }
 
-    /** The park note: how far the pose reaches into the zone and how far off the wall it stands (LEAVE needs 1.5 in, QA21). */
-    static String parkNote(double[] park) {
-        Rect bounds = Footprint.of(Pose2.ofDegrees(park[0], park[1], park[2])).bounds();
-        return String.format(Locale.ROOT, "Overlaps the LOADING ZONE by %.1f in (the zone is %.1f in deep), standing %.1f in off the wall so the LEAVE is kept too (QA21).",
-                FieldGeometry.RED_LOADING_ZONE_X_MAX_IN - bounds.minX,
-                FieldGeometry.RED_LOADING_ZONE_X_MAX_IN - FieldGeometry.RED_LOADING_ZONE_X_MIN_IN, bounds.minX);
+    /** The note of the leg into the hide corner. */
+    static String cornerLegNote(Pose2 corner) {
+        return "One straight leg west, below the rear FLOWER plate and above the LOADING ZONE (never in it, so a robot parked there is not touched), facing the rear wall at the end. "
+                + HidePoses.rearCornerNote(corner);
+    }
+
+    static String zoneNote() {
+        return "One straight leg over the open floor above the HIVE keep-out into the own LOADING ZONE, turning to face the park heading while it drives.";
     }
 
     static String seconds(double v) {

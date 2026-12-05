@@ -204,10 +204,14 @@ public class StartRobustnessTest {
     }
 
     /**
-     * Known placement findings (ERRORs caused only by moving the robot); delete a route here when it is fixed. None at the moment.
+     * Known placement findings (ERRORs caused only by moving the robot); delete a route here when it is fixed. One at the moment: M^2 (route 35).
      */
     private static Map<String, Set<Rule>> knownPlacementFindings() {
-        return new HashMap<String, Set<Rule>>();
+        Map<String, Set<Rule>> known = new HashMap<String, Set<Rule>>();
+        // M^2 (user, 2026-12-04): the robot fits between the rear FLOWER's bracket and the center line with only 2.3 in to spare, so the
+        // start has its right edge ON the center seam; set down 1 in or 3 degrees toward the line, a corner is over it (G304.A).
+        known.put(PartnerTeamRoutes.M2, EnumSet.of(Rule.START_G304));
+        return known;
     }
 
     /**

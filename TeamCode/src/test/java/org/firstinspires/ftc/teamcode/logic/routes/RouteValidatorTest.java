@@ -350,7 +350,7 @@ public class RouteValidatorTest {
         List<Issue> l = validate(AutoRoute.builder("x").start(58, FRONT, -90).shootUp(4)
                 .driveConstant(30, 30, 0).intakeFlower(60, 30, 1));
         assertEquals(1, count(l, Rule.SOURCE, Severity.WARN));
-        assertTrue(first(l, Rule.SOURCE).message.contains("nothing to take"));
+        assertTrue(first(l, Rule.SOURCE).message.contains("nothing to release"));
     }
 
     @Test

@@ -237,4 +237,23 @@ public class ShooterLogicTest {
         assertTrue(c.update(1.2, true, true, target, 900));       // next ball: shot 2
         assertEquals(2, c.count());
     }
+    /**
+     * Situation (review): target 1000 tps, dip line 930 tps, the at-speed flag true. Expected: a ball fed now can be counted only when
+     * the counter is armed or would arm on this loop (speed at or above the dip line, quiet time over); at 925 tps (at speed, under the
+     * dip line) it cannot, so the shooting sequence must not feed.
+     */
+    @Test
+    public void aBallCanBeCountedOnlyAtOrAboveTheDipLine() {
+        double target = 1000;
+        ShotCounter c = new ShotCounter(0.05, 20, 0.15);
+        c.start(0);
+        assertFalse("at speed but under the dip line", c.canCount(0.1, true, target, 925));
+        assertFalse("not at speed", c.canCount(0.1, false, target, 1000));
+        assertTrue("would arm now", c.canCount(0.1, true, target, 935));
+        assertFalse(c.update(0.1, true, true, target, 1000));     // arms
+        assertTrue("armed", c.canCount(0.15, true, target, 925));
+        assertTrue(c.update(0.2, true, true, target, 900));       // shot 1, disarmed
+        assertFalse("inside the quiet time", c.canCount(0.3, true, target, 1000));
+        assertTrue("quiet time over, back above the dip line", c.canCount(0.4, true, target, 1000));
+    }
 }

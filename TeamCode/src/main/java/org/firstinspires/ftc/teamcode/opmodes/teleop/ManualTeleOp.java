@@ -24,10 +24,10 @@ import org.firstinspires.ftc.teamcode.subsystems.Launcher;
 import org.firstinspires.ftc.teamcode.subsystems.MecanumDrive;
 
 /**
- * "Manual TeleOp": simple competition OpMode. The driver aims and shoots by hand (no odometry, camera or auto-shoot). Field-centric drive.
+ * "Manual TeleOp": simple BACKUP OpMode (the competition TeleOp is BioBuzzRobot). The driver aims and shoots by hand (no odometry, camera or auto-shoot). Field-centric drive.
  * Left stick drives, right stick turns, right trigger = SHOOT, right bumper = INTAKE. All buttons: {@code Controls}.
  */
-@TeleOp(name = "Manual TeleOp", group = "0 Competition")
+@TeleOp(name = "Manual TeleOp", group = "3 Backup")
 public class ManualTeleOp extends OpMode {
     private MecanumDrive drive;
     private ManualMechanisms mechanisms;

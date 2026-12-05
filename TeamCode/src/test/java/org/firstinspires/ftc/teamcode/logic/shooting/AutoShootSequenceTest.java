@@ -367,6 +367,23 @@ public class AutoShootSequenceTest {
     }
 
     /**
+     * Situation (review): the flywheel sits steady at 93 % of the target: inside the at-speed window (6 % below, less 20 tps) but under
+     * the shot counter's dip line (5 % below, less 20 tps), so the counter never arms. Before, the feeder fed anyway and every ball left
+     * uncounted (a volley of 3 let all 4 out). Expected: the feeder never runs; the sequence stops on SPINUP_TIMEOUT with no ball fired.
+     */
+    @Test
+    public void aFlywheelUnderTheDipLineIsNeverFedSoNoBallLeavesUncounted() {
+        ShootWorld s = redAtC1();
+        s.flyMaxFrac = 0.93;
+        s.held = true;
+        s.run(30, DONE, FAULT);
+        assertEquals(FAULT, s.controller.state());
+        assertEquals(AutoShootController.Fault.SPINUP_TIMEOUT, s.controller.fault());
+        assertTrue(Double.isNaN(s.firstFeedAt));
+        assertEquals(0, s.shotsFired);
+    }
+
+    /**
      * Situation: the shot gate never opens because the heading limit is impossible (negative), the flywheel is fine.
      * Expected: FAULT SPINUP_TIMEOUT, and the final line says the real reason: (gate: HEADING_ERROR), not the flywheel.
      */

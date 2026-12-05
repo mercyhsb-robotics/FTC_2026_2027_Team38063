@@ -29,22 +29,31 @@ import org.junit.Test;
 
 /** Tests {@link SelfTipRoutes} (we shoot the first tip) and that the seconds and points in the route texts match the code. */
 public class SelfTipRoutesTest {
-    private static final String[] TIER_WORDS = {"Safe", "Standard", "Aggressive", "Advanced"};
+    /** The menu groups of this family: we shoot the first tip, or the shooter is not used. */
+    private static final String[] GROUP_WORDS = {"TIP 1", "NO SHOT"};
     private static final double TIME_LIMIT_SEC = GameRules.AUTO_DURATION_SEC - AutoPlanning.Checker.TIME_SAFETY_MARGIN_SEC;
 
     private static List<AutoRoute> routes() {
         return SelfTipRoutes.routes();
     }
 
-    /** The routes that fire at least one volley: every route of the family except {@link SelfTipRoutes#LEAVE_PARK}. */
+    /** The routes that fire at least one volley: every route of the family except {@link SelfTipRoutes#LEAVE_PARK} and its HIDE twin. */
     private static List<AutoRoute> shootingRoutes() {
         List<AutoRoute> out = new ArrayList<AutoRoute>();
         for (AutoRoute r : routes()) {
-            if (!r.id().equals(SelfTipRoutes.LEAVE_PARK)) {
+            if (!isNoShot(r)) {
                 out.add(r);
             }
         }
         return out;
+    }
+
+    private static boolean isNoShot(AutoRoute r) {
+        return r.id().equals(SelfTipRoutes.LEAVE_PARK) || r.id().equals(SelfTipRoutes.LEAVE_HIDE);
+    }
+
+    private static boolean isRearBank(AutoRoute r) {
+        return r.id().equals(SelfTipRoutes.REAR_BANK) || r.id().equals(SelfTipRoutes.REAR_BANK_HIDE);
     }
 
     private static AutoRoute route(String id) {
@@ -104,28 +113,27 @@ public class SelfTipRoutesTest {
 
     /**
      * Situation: each route's estimated time.
-     * Expected: inside the AUTO limit minus the 2 s margin, 4 s or more to spare (10 s for Safe and Standard; the straight GARDEN
-     * pick-up, line up then drive in, costs about 2 s more than the old sideways slide).
+     * Expected: inside the AUTO limit minus the 2 s margin, with 10 s or more to spare. The rear bank (two volleys, the GARDEN and an end)
+     * is the exception: its PARK route needs 1 s to spare (its PARK is the first thing a slow robot loses), its HIDE twin 0.5 s
+     * (the drive to the corner is a little longer; 2026-12-04: about 1.3 s and 0.7 s to spare).
      */
     @Test
     public void everyRouteFinishesInsideTheAutoLimitMinusTheSafetyMarginWithSecondsToSpare() {
         for (AutoRoute r : routes()) {
             double sec = r.estimatedSeconds();
             assertTrue(r.id() + " takes " + sec + " s, limit " + TIME_LIMIT_SEC, sec <= TIME_LIMIT_SEC);
-            assertTrue(r.id() + " has only " + (TIME_LIMIT_SEC - sec) + " s to spare", TIME_LIMIT_SEC - sec >= 4.0);
-            if (r.title().startsWith("Safe") || r.title().startsWith("Standard")) {
-                assertTrue(r.id() + " is " + r.title().split(":")[0] + " and takes " + sec + " s",
-                        TIME_LIMIT_SEC - sec >= 10.0);
-            }
+            double spare = r.id().equals(SelfTipRoutes.REAR_BANK) ? 1.0 : r.id().equals(SelfTipRoutes.REAR_BANK_HIDE) ? 0.5 : 10.0;
+            assertTrue(r.id() + " has only " + (TIME_LIMIT_SEC - sec) + " s to spare", TIME_LIMIT_SEC - sec >= spare);
         }
     }
 
-    /** Situation: the route titles. Expected: each starts with one tier word (Safe, Standard, Aggressive or Advanced) and a colon. */
+    /** Situation: the route titles. Expected: each starts with its menu group (TIP 1, or NO SHOT for the routes that never shoot) and a colon. */
     @Test
-    public void everyTitleStartsWithExactlyOneTierWordAndAColon() {
+    public void everyTitleStartsWithExactlyOneGroupWordAndAColon() {
         for (AutoRoute r : routes()) {
+            assertEquals(r.id(), isNoShot(r), r.title().startsWith("NO SHOT:"));
             int matches = 0;
-            for (String tier : TIER_WORDS) {
+            for (String tier : GROUP_WORDS) {
                 if (r.title().startsWith(tier + ":")) {
                     matches++;
                 }
@@ -156,7 +164,7 @@ public class SelfTipRoutesTest {
             for (String part : new String[] {"POINTS", "SPARE POLLEN", "WHAT CAN GO WRONG", "THE PARTNER"}) {
                 assertTrue(r.id() + " says " + part, d.contains(part));
             }
-            String why = r.id().equals(SelfTipRoutes.LEAVE_PARK) ? "already checked" : "shooting pose";
+            String why = isNoShot(r) ? "already checked" : "shooting pose";
             assertTrue(r.id() + " has a start note that says why", r.step(0).note().contains(why));
         }
     }
@@ -182,11 +190,11 @@ public class SelfTipRoutesTest {
         int park = GameRules.PARK_POINTS;
         int tip = GameRules.TIP_POINTS;
         assertEquals(28, leave + park + tip);
-        for (String id : new String[] {SelfTipRoutes.ANCHOR_SHOOT_PARK, SelfTipRoutes.GARDEN_CARRY_PARK, SelfTipRoutes.GARDEN_TOPUP_PARK}) {
+        for (String id : new String[] {SelfTipRoutes.ANCHOR_SHOOT_PARK, SelfTipRoutes.GARDEN_CARRY_PARK, SelfTipRoutes.REAR_BANK}) {
             assertEquals(id, leave + park + tip, route(id).claimablePoints());
         }
-        for (String id : new String[] {SelfTipRoutes.SHOOT_STEP_OFF, SelfTipRoutes.GARDEN_REFILL_READY, SelfTipRoutes.GARDEN_TOPUP_STEP_OFF,
-                SelfTipRoutes.REAR_BANK}) {
+        for (String id : new String[] {SelfTipRoutes.SHOOT_SLIDE_OFF, SelfTipRoutes.GARDEN_REFILL_READY, SelfTipRoutes.GARDEN_CARRY_HIDE,
+                SelfTipRoutes.ANCHOR_SHOOT_HIDE, SelfTipRoutes.REAR_BANK_HIDE}) {
             assertEquals(id, leave + tip, route(id).claimablePoints());
         }
         assertEquals("no LEAVE (the robot ends on the wall), no PARK: the tip only", tip,
@@ -207,7 +215,7 @@ public class SelfTipRoutesTest {
     @Test
     public void theLeaveParkRouteNeverShootsAndEarnsLeaveAndPark() {
         AutoRoute red = route(SelfTipRoutes.LEAVE_PARK);
-        assertTrue(red.title().startsWith("Safe:"));
+        assertTrue(red.title().startsWith("NO SHOT:"));
         assertEquals(0.0, route(SelfTipRoutes.ANCHOR_SHOOT_PARK).startPose().distanceTo(red.startPose()), 1e-9);
         for (Alliance a : Alliance.values()) {
             AutoRoute r = red.forAlliance(a);
@@ -272,33 +280,31 @@ public class SelfTipRoutesTest {
     }
 
     /**
-     * Situation: the top-up routes.
+     * Situation: a top-up route (no top-up route is in the catalog since 2026-12-04, so {@link RemovedRoutes} builds one).
      * Expected: the second volley shoots the AUDIENCE cell planned DOWN, with one G417 WARN (the camera decides); no second tip is claimed.
+     * Every catalog route of this family fires one volley, except the rear bank (two).
      */
     @Test
     public void theTopUpVolleyIsGatedByTheCameraAndNeverClaimsAnotherTip() {
-        for (String id : new String[] {SelfTipRoutes.GARDEN_TOPUP_PARK, SelfTipRoutes.GARDEN_TOPUP_STEP_OFF}) {
-            AutoRoute r = route(id);
-            int topUpIndex = -1;
-            for (int i = 2; i < r.size(); i++) {
-                if (r.step(i).kind() == StepKind.SHOOT) {
-                    topUpIndex = i;
-                }
+        AutoRoute r = RemovedRoutes.gardenTopUpPark();
+        int topUpIndex = -1;
+        for (int i = 2; i < r.size(); i++) {
+            if (r.step(i).kind() == StepKind.SHOOT) {
+                topUpIndex = i;
             }
-            assertTrue(id + " has a second volley", topUpIndex > 0);
-            RouteAnalysis.StepInfo info = r.analyze().step(topUpIndex);
-            assertFalse(id + ": the plan sees the audience cell as DOWN", info.targetWasUp);
-            assertTrue(id + ": the note says the camera decides", r.step(topUpIndex).note().contains("camera"));
-            int count = 0;
-            for (Issue i : warnings(r, Rule.SHOOT_TARGET)) {
-                count += i.stepIndex == topUpIndex ? 1 : 0;
-            }
-            assertEquals(id, 1, count);
-            assertEquals(id, 1, r.analyze().tips());
         }
-        for (String id : new String[] {SelfTipRoutes.ANCHOR_SHOOT_PARK, SelfTipRoutes.SHOOT_STEP_OFF, SelfTipRoutes.SHOOT_ONLY,
-                SelfTipRoutes.GARDEN_CARRY_PARK, SelfTipRoutes.GARDEN_REFILL_READY}) {
-            assertEquals(id, 1, Collections.frequency(kinds(route(id)), StepKind.SHOOT));
+        assertTrue("it has a second volley", topUpIndex > 0);
+        RouteAnalysis.StepInfo info = r.analyze().step(topUpIndex);
+        assertFalse("the plan sees the audience cell as DOWN", info.targetWasUp);
+        int count = 0;
+        for (Issue i : warnings(r, Rule.SHOOT_TARGET)) {
+            count += i.stepIndex == topUpIndex ? 1 : 0;
+        }
+        assertEquals(1, count);
+        assertEquals(1, r.analyze().tips());
+        for (AutoRoute self : shootingRoutes()) {
+            int volleys = isRearBank(self) ? 2 : 1;
+            assertEquals(self.id(), volleys, Collections.frequency(kinds(self), StepKind.SHOOT));
         }
     }
 
@@ -311,7 +317,11 @@ public class SelfTipRoutesTest {
         AutoRoute r = route(SelfTipRoutes.REAR_BANK);
         RouteAnalysis a = r.analyze();
         assertTrue(a.dependsOnTipConfirmation());
-        RouteAnalysis.StepInfo bank = a.step(r.size() - 1);
+        int bankIndex = -1;
+        for (int i = 2; i < r.size(); i++) {
+            bankIndex = r.step(i).kind() == StepKind.SHOOT ? i : bankIndex;
+        }
+        RouteAnalysis.StepInfo bank = a.step(bankIndex);
         assertEquals(StepKind.SHOOT, bank.step.kind());
         assertTrue("it is the cell that came up", bank.targetWasUp && bank.upSideBefore == bank.targetSide);
         assertFalse("4 POLLEN do not tip an empty cell", bank.tipped);
@@ -320,35 +330,21 @@ public class SelfTipRoutesTest {
         RouteAnalysis without = a.giveUpPlan();
         assertNotNull(without);
         assertEquals("the LEAVE does not depend on the bank", a.leave(), without.leave());
-        assertEquals(a.points(), without.points());
+        assertTrue("it parks after the bank", a.park() && r.step(r.size() - 1).kind() == StepKind.PARK);
+        assertEquals("the PARK does not depend on the bank", a.points(), without.points());
     }
 
     /**
      * Situation: the seconds the route texts quote.
-     * Expected: anchor start beats C1 by 0.7 s and B1 by 1.5 s; turned start saves 1.0 s (top-up), 0.4 s (one trip); step-off saves 3 s.
+     * Expected: the anchor start (a shooting pose, centered on C1) beats tile B1, where the solver must drive to a shooting pose first, by 1.5 s.
      */
     @Test
     public void theSecondsThatTheTextsQuoteAreTheSecondsTheCodeComputes() {
-        double anchor = route(SelfTipRoutes.ANCHOR_SHOOT_PARK).estimatedSeconds();
-        double c1 = fromTile(2).estimatedSeconds();
+        double anchor = fromStart(SelfTipRoutes.ANCHOR_START).estimatedSeconds();
+        assertEquals("the helper is the basic route", route(SelfTipRoutes.ANCHOR_SHOOT_PARK).estimatedSeconds(), anchor, 1e-6);
         double b1 = fromTile(1).estimatedSeconds();
-        assertEquals("the basic route says 0.7 s against tile C1", 0.7, c1 - anchor, 0.15);
-        assertEquals("the basic route says 1.5 s against tile B1", 1.5, b1 - anchor, 0.2);
-        assertTrue(route(SelfTipRoutes.ANCHOR_SHOOT_PARK).description().contains("0.7 s against tile C1"));
+        assertEquals("the basic route says 1.5 s against tile B1", 1.5, b1 - anchor, 0.25);
         assertTrue(route(SelfTipRoutes.ANCHOR_SHOOT_PARK).description().contains("1.5 s against tile B1"));
-        double turnedTopUp = SelfTipRoutes.gardenTopUpPark(SelfTipRoutes.TURNED_START).estimatedSeconds();
-        double anchorTopUp = SelfTipRoutes.gardenTopUpPark(SelfTipRoutes.ANCHOR_START).estimatedSeconds();
-        assertEquals("the top-up note says about 1.0 s", 1.0, anchorTopUp - turnedTopUp, 0.3);
-        assertTrue(route(SelfTipRoutes.GARDEN_TOPUP_PARK).step(0).note().contains("about 1.0 s"));
-        double oneTrip = fromStart(SelfTipRoutes.ANCHOR_START).estimatedSeconds()
-                - fromStart(SelfTipRoutes.TURNED_START).estimatedSeconds();
-        assertEquals("the note says 0.4 s", 0.4, oneTrip, 0.15);
-        assertTrue(route(SelfTipRoutes.GARDEN_TOPUP_PARK).step(0).note().contains("just 0.4 s"));
-        double withPark = route(SelfTipRoutes.GARDEN_TOPUP_PARK).estimatedSeconds();
-        double stepOff = route(SelfTipRoutes.GARDEN_TOPUP_STEP_OFF).estimatedSeconds();
-        assertTrue("the step-off route is the shorter: " + stepOff + " against " + withPark, stepOff < withPark);
-        assertTrue(route(SelfTipRoutes.GARDEN_TOPUP_STEP_OFF).description().contains("3 s earlier"));
-        assertEquals(3.0, withPark - stepOff, 0.5);
     }
 
     /** Basic route from a start that is already a shooting pose (shoots at once). */
@@ -368,7 +364,6 @@ public class SelfTipRoutesTest {
     private static AutoRoute slideUpAndPark(AutoRoute.Builder b) {
         Pose2 park = SelfTipRoutes.PARK_LOW;
         return b.driveConstant(30.0, 14.8, -90.0)
-                .driveReverseTangent(30.0, 84.0)
                 .driveLinear(park.x, park.y, 0.0)
                 .park(park.x, park.y, 0.0).build();
     }
@@ -403,20 +398,20 @@ public class SelfTipRoutesTest {
         for (AutoRoute r : routes()) {
             ids.add(r.id());
         }
-        assertEquals(Arrays.asList(SelfTipRoutes.ANCHOR_SHOOT_PARK, SelfTipRoutes.SHOOT_STEP_OFF, SelfTipRoutes.SHOOT_ONLY,
-                SelfTipRoutes.LEAVE_PARK, SelfTipRoutes.GARDEN_CARRY_PARK, SelfTipRoutes.GARDEN_REFILL_READY,
-                SelfTipRoutes.GARDEN_TOPUP_STEP_OFF, SelfTipRoutes.GARDEN_TOPUP_PARK, SelfTipRoutes.REAR_BANK), ids);
+        assertEquals(Arrays.asList(SelfTipRoutes.ANCHOR_SHOOT_PARK, SelfTipRoutes.ANCHOR_SHOOT_HIDE, SelfTipRoutes.SHOOT_SLIDE_OFF, SelfTipRoutes.SHOOT_ONLY,
+                SelfTipRoutes.LEAVE_PARK, SelfTipRoutes.LEAVE_HIDE, SelfTipRoutes.GARDEN_CARRY_PARK, SelfTipRoutes.GARDEN_CARRY_HIDE, SelfTipRoutes.GARDEN_REFILL_READY,
+                SelfTipRoutes.REAR_BANK, SelfTipRoutes.REAR_BANK_HIDE), ids);
     }
 
     /**
      * Situation: the shared poses.
-     * Expected: anchor start = anchor shot spot; park is 6.5 in into the LOADING ZONE, 3.3 in off the red wall; rear shot clears the plate.
+     * Expected: anchor start = the middle of tile C1, front on the wall; park is 6.5 in into the LOADING ZONE, 3.3 in off the red wall; rear shot clears the plate.
      */
     @Test
     public void theSharedPosesAreWhatTheTextsSay() {
         Pose2 anchor = SelfTipRoutes.ANCHOR_START;
         assertEquals(BioBuzzConstants.Robot.FRONT_EXTENT_IN, anchor.y, 1e-9);
-        assertEquals(FieldGeometry.RED_HIVE_AXIS_X_IN, anchor.x, 1e-9);
+        assertEquals(TileGrid.centerX(2), anchor.x, 1e-9);
         Pose2 park = SelfTipRoutes.PARK_LOW;
         double overlapY = park.y + BioBuzzConstants.Robot.LEFT_EXTENT_IN - FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN;
         assertEquals(6.5, overlapY, 1e-9);

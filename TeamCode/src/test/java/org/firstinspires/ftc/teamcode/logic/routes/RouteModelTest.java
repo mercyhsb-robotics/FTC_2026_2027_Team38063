@@ -244,7 +244,10 @@ public class RouteModelTest {
         AutoRoute plain = AutoRoute.builder("p").start(35, 9.2, -90).waitSeconds(1).build();
         assertEquals(FirstTip.SELF, plain.firstTip());
         assertTrue(Double.isNaN(plain.partnerTipSec()));
-        assertEquals("we shoot the first tip", plain.firstTipSummary());
+        assertEquals("a route of ours that never shoots makes no tip", AutoRoute.NO_SHOT_SUMMARY, plain.firstTipSummary());
+        AutoRoute shooter = AutoRoute.builder("s").start(35, 9.2, -90).shootUp(4).build();
+        assertEquals(FirstTip.SELF, shooter.firstTip());
+        assertEquals("we shoot the first tip", shooter.firstTipSummary());
 
         AutoRoute partner = AutoRoute.builder("q").start(35, 9.2, -90).partnerTipsFirst().waitSeconds(1).build();
         assertEquals(FirstTip.PARTNER, partner.firstTip());

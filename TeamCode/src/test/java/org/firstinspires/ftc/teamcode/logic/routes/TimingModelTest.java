@@ -65,12 +65,19 @@ public class TimingModelTest {
                 (Step.Drive) AutoRoute.builder("a").start(0, 0, 0).driveTangent(100, 0).build().step(1));
         assertEquals(model.translationSeconds(100, 1.0) + settle, model.legSeconds(straight, 1.0), EPS);
 
-        // A 2 in leg with a 91 degree turn: the turn dominates.
+        // A 2 in leg that starts 91 degrees off: the robot turns on the spot first, then drives (the turn is not hidden in the drive).
         DrivePath turning = DrivePath.of(Pose2.ofDegrees(62, 118.1, -91.1),
                 (Step.Drive) AutoRoute.builder("a").start(0, 0, 0).driveReverseTangent(60, 118.1, -90).build().step(1));
         double turn = model.turnSeconds(turning.totalTurnRadians());
-        assertTrue(turn > model.translationSeconds(2.0, 1.0));
-        assertEquals(turn + settle, model.legSeconds(turning, 1.0), EPS);
+        assertEquals(turn, model.preTurnSeconds(turning), EPS);
+        assertEquals(turn + model.translationSeconds(2.0, 1.0) + settle, model.legSeconds(turning, 1.0), EPS);
+
+        // A leg that turns while it drives (no turn on the spot): the longer of the two.
+        DrivePath linear = DrivePath.of(Pose2.ofDegrees(0, 0, 0),
+                (Step.Drive) AutoRoute.builder("a").start(0, 0, 0).driveLinear(100, 0, 90).build().step(1));
+        assertEquals(0.0, model.preTurnSeconds(linear), EPS);
+        assertEquals(Math.max(model.translationSeconds(100, 1.0), model.turnSeconds(Math.toRadians(90))) + settle,
+                model.legSeconds(linear, 1.0), EPS);
     }
 
     @Test
@@ -99,6 +106,39 @@ public class TimingModelTest {
                 model.shootSeconds(eight) - model.shootSeconds(four), EPS);
         Step.Shoot fixed = four.withFixedSeconds(5.0);
         assertEquals(5.0, model.shootSeconds(fixed), EPS);
+    }
+
+    /**
+     * Situation: the same volley after 0, 0.4, 1.0 and 5 s of pre-spin (the flywheel spun up during the drive or wait before it).
+     * Expected: no pre-spin costs the full aim and spin-up; pre-spin takes off the spin-up part only, never the aim part, so the
+     * saving stops at AIM_SPINUP_SEC - AIM_AFTER_PRESPIN_SEC (1.0 s with the shipped numbers).
+     */
+    @Test
+    public void preSpinTakesOffOnlyTheSpinUpPartAndTheSavingIsCapped() {
+        double spinUp = BioBuzzConstants.Auto.AIM_SPINUP_SEC;
+        double aim = BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC;
+        double shot = BioBuzzConstants.Auto.TIME_PER_SHOT_SEC;
+        assertTrue("test premise: the aim after a pre-spin is shorter than a spin-up", aim < spinUp);
+        Step.Shoot four = (Step.Shoot) AutoRoute.builder("a").start(0, 0, 0).shootUp(4).build().step(1);
+        assertEquals("from a stop", spinUp, model.aimSeconds(0.0), EPS);
+        assertEquals("partly spun up", aim + (spinUp - aim - 0.4), model.aimSeconds(0.4), EPS);
+        assertEquals("fully spun up", aim, model.aimSeconds(spinUp - aim), EPS);
+        assertEquals("capped: a long wait saves no more", aim, model.aimSeconds(5.0), EPS);
+        assertEquals(aim + 4 * shot, model.shootSeconds(four, 4, 5.0), EPS);
+        assertEquals("no pre-spin = as before", model.shootSeconds(four), model.shootSeconds(four, 4, 0.0), EPS);
+        assertEquals("a timed volley keeps its time", 5.0, model.shootSeconds(four.withFixedSeconds(5.0), 4, 5.0), EPS);
+    }
+
+    /** Situation: an aim time after a pre-spin longer than the whole spin-up. Expected: the plan uses the spin-up time (never slower). */
+    @Test
+    public void anAimAfterPreSpinLongerThanTheSpinUpIsCappedAtTheSpinUp() {
+        TimingModel.Params p = new TimingModel.Params();
+        p.aimSpinUpSec = 2.0;
+        p.aimAfterPreSpinSec = 3.0;
+        TimingModel m = new TimingModel(p);
+        assertEquals(2.0, m.aimSeconds(0.0), EPS);
+        assertEquals(2.0, m.aimSeconds(10.0), EPS);
+        assertEquals("the copy keeps it", 3.0, p.copy().aimAfterPreSpinSec, EPS);
     }
 
     @Test
@@ -164,11 +204,12 @@ public class TimingModelTest {
         assertEquals(9.0 + settle / 2.0, model.waitForTipSeconds(3.0, 12.0, 12.0 + settle / 2.0), EPS);
         // A give-up time that has passed means no waiting, never a negative time.
         assertEquals(0.0, model.waitForTipSeconds(15.0, 20.0, 10.0), EPS);
-        // A tip confirmed already costs nothing.
-        assertEquals(0.0, model.waitForTipSeconds(15.0, 12.0, 30.0), EPS);
-        assertEquals(0.0, model.waitForTipSeconds(12.0 + settle, 12.0, 30.0), EPS);
-        // One that is over but not yet settled still costs the rest of the settle time.
-        assertEquals(settle / 2.0, model.waitForTipSeconds(12.0 + settle / 2.0, 12.0, 30.0), EPS);
+        // A tip that came before the wait still costs the settle time: the robot starts a new steady count when the wait starts.
+        assertEquals(settle, model.waitForTipSeconds(15.0, 12.0, 30.0), EPS);
+        assertEquals(settle, model.waitForTipSeconds(12.0 + settle, 12.0, 30.0), EPS);
+        assertEquals(settle, model.waitForTipSeconds(12.0 + settle / 2.0, 12.0, 30.0), EPS);
+        // ... but never past the give-up time.
+        assertEquals(settle / 2.0, model.waitForTipSeconds(15.0, 12.0, 15.0 + settle / 2.0), EPS);
         // No tip to wait for (NaN): the cell is UP already, so no waiting.
         assertEquals(0.0, model.waitForTipSeconds(3.0, Double.NaN, 30.0), EPS);
     }
@@ -201,13 +242,18 @@ public class TimingModelTest {
                 BioBuzzConstants.Auto.FLOWER_RETREAT_LENGTH_IN);
     }
 
+    /** Half push = one slide: at least {@code Auto.FLOWER_WIGGLE_TURN_SEC}, longer if the slide at the FLOWER speed needs it. */
+    private static double halfSlide(TimingModel m, FlowerPress p) {
+        return Math.max(BioBuzzConstants.Auto.FLOWER_WIGGLE_TURN_SEC, m.translationSeconds(p.swing.length(), BioBuzzConstants.Auto.FLOWER_APPROACH_SPEED_FRACTION));
+    }
+
     @Test
-    public void theWiggleCostsOneCycleOfTwoTurnsAndTwoHoldsForEveryPollen() {
-        double halfTurn = Math.max(BioBuzzConstants.Auto.FLOWER_WIGGLE_TURN_SEC, model.turnSeconds(pickUp(1).turnRad()));
-        double cycle = 2.0 * halfTurn + BioBuzzConstants.Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC
+    public void theWiggleCostsOneCycleOfTwoSlidesAndTwoHoldsForEveryPollen() {
+        double half = halfSlide(model, pickUp(1));
+        double cycle = 2.0 * half + BioBuzzConstants.Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC
                 + BioBuzzConstants.Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC;
-        assertEquals("a half turn is the 0.35 s the constants say: the drive turns 17 degrees in much less",
-                BioBuzzConstants.Auto.FLOWER_WIGGLE_TURN_SEC, halfTurn, EPS);
+        assertTrue("a half push is never shorter than the constant", half >= BioBuzzConstants.Auto.FLOWER_WIGGLE_TURN_SEC);
+        assertTrue("a slide of about 3 in takes well under a second", half < 1.0);
         for (int pollen = 1; pollen <= 4; pollen++) {
             assertEquals(pollen + " POLLEN", pollen * cycle, model.wiggleSeconds(pickUp(pollen)), EPS);
             assertEquals(cycle, model.wiggleCycleSeconds(pickUp(pollen)), EPS);
@@ -216,20 +262,25 @@ public class TimingModelTest {
         assertEquals(BioBuzzConstants.Auto.FLOWER_WIGGLE_MAX_CYCLES * cycle, model.wiggleSeconds(pickUp(40)), EPS);
     }
 
+    /** Situation: a drive with a cruise speed of only 5 in/s. Expected: each slide takes longer than the constant, and the wiggle with it. */
     @Test
-    public void aSlowTurnRateLengthensTheHalfTurnBeyondTheConstant() {
+    public void aSlowDriveLengthensTheHalfPushBeyondTheConstant() {
         TimingModel.Params slow = new TimingModel.Params();
-        slow.turnRateDegPerSec = 20.0;                         // 17 degrees take 0.84 s, more than the 0.35 s of the constant
+        slow.cruiseInPerSec = 5.0;
         TimingModel slowModel = new TimingModel(slow);
         FlowerPress p = pickUp(1);
-        double half = Math.abs(p.turnDeg()) / 20.0;
+        double half = halfSlide(slowModel, p);
         assertTrue(half > BioBuzzConstants.Auto.FLOWER_WIGGLE_TURN_SEC);
         assertEquals(2.0 * half + BioBuzzConstants.Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC + BioBuzzConstants.Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC,
                 slowModel.wiggleSeconds(p), EPS);
+        // a slow turn rate changes nothing: the robot never turns during the wiggle
+        TimingModel.Params slowTurn = new TimingModel.Params();
+        slowTurn.turnRateDegPerSec = 1.0;
+        assertEquals(model.wiggleSeconds(p), new TimingModel(slowTurn).wiggleSeconds(p), EPS);
     }
 
     @Test
-    public void theHoldsAndTheTurnTimeComeFromTheParameters() {
+    public void theHoldsAndTheHalfPushTimeComeFromTheParameters() {
         TimingModel.Params longer = new TimingModel.Params();
         longer.wigglePushHoldSec = 1.0;
         longer.wiggleReleaseHoldSec = 2.0;
@@ -238,7 +289,7 @@ public class TimingModelTest {
     }
 
     @Test
-    public void aFlowerPickUpIsTheSlowApproachTheWiggleAndTheSlowRetreat() {
+    public void aFlowerReleaseIsTheSlowApproachTheWiggleAndTheSlowRetreat() {
         FlowerPress p = pickUp(3);
         double slow = BioBuzzConstants.Auto.FLOWER_APPROACH_SPEED_FRACTION;
         assertEquals(model.legSeconds(p.approach, slow) + model.wiggleSeconds(p) + model.legSeconds(p.retreatPath, slow),

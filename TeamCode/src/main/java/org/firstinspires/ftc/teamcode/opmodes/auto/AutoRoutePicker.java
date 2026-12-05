@@ -35,7 +35,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Launcher;
  * A route with a checker ERROR, or one that waits for the HIVE tip while the Limelight is down, is REFUSED (the robot stays still).
  * So is every route while the Pinpoint is not READY (a loose cable still builds the drive, but the pose would freeze).
  */
-@Autonomous(name = "Auto Route Picker", group = "2 Autonomous", preselectTeleOp = "Manual TeleOp")
+@Autonomous(name = "Auto Route Picker", group = "2 Autonomous", preselectTeleOp = "BioBuzzRobot")
 public class AutoRoutePicker extends OpMode {
     private PedroDrive drive;
     private String driveNote = "";

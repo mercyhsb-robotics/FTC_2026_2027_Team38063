@@ -164,8 +164,8 @@ public final class StartShortcuts {
             @Override
             public AutoRoute build(Pose2 s) {
                 return shoot4(opening("shoot_garden", "Shoot 4, take 3 GARDEN POLLEN, step off the wall", s, false), s, Side.AUDIENCE)
-                        .driveConstant(9.0, FRONT + 0.8 + BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN, -90).label("line up in front of the GARDEN")
-                        .intakeGarden(5.7, 1.4, 9.0, FRONT + 0.8, -90, 3)
+                        .driveConstant(9.0, FRONT + BioBuzzConstants.Auto.GARDEN_FRONT_GAP_IN + BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN, -90).label("line up in front of the GARDEN")
+                        .intakeGarden(5.7, 1.4, 9.0, FRONT + BioBuzzConstants.Auto.GARDEN_FRONT_GAP_IN, -90, 3)
                         .driveConstant(20.0, 24.0, -90).label("off the wall").build();
             }
         };
@@ -176,7 +176,7 @@ public final class StartShortcuts {
         return new RouteTemplate() {
             @Override
             public AutoRoute build(Pose2 s) {
-                return shoot4(opening("shoot_flower", "Shoot 4, take 3 from the red-wall FLOWER, park", s, false), s, Side.AUDIENCE)
+                return shoot4(opening("shoot_flower", "Shoot 4, release 3 from the red-wall FLOWER, park", s, false), s, Side.AUDIENCE)
                         .driveConstant(30.0, 14.8, -90.0).label("along the wall")
                         .intakeFlower(flower[0], flower[1], 3)
                         .driveConstant(15.0, 80.0, 180.0).label("up the wall")
@@ -211,7 +211,7 @@ public final class StartShortcuts {
         return new RouteTemplate() {
             @Override
             public AutoRoute build(Pose2 s) {
-                return shoot4(opening("partner_flower", "Partner tips: wait, shoot 4, take 3 from the rear FLOWER, leave", s, true).waitForTip(16.0), s, Side.REAR)
+                return shoot4(opening("partner_flower", "Partner tips: wait, shoot 4, release 3 from the rear FLOWER, leave", s, true).waitForTip(16.0), s, Side.REAR)
                         .driveConstant(s.x, 121.0, s.headingDegrees()).label("off the wall")
                         .driveConstant(flower[0], 121.0, 90.0).label("in front of the FLOWER")
                         .intakeFlower(flower[0], flower[1], 3)
@@ -258,12 +258,12 @@ public final class StartShortcuts {
                 "start in a shooting pose: no drive before the first volley", shootThenPark(), audienceNames, audienceStandard(), shipped, audienceNamed));
         out.add(new Shortcut("shoot_garden", "Shoot 4, take 3 GARDEN POLLEN, step off the wall",
                 "a shooting pose that is also near the GARDEN corner", shootThenGarden(), audienceNames, audienceStandard(), shipped, audienceNamed));
-        out.add(new Shortcut("shoot_flower", "Shoot 4, take 3 from the red-wall FLOWER, park (wheels that reach)",
-                "start nearer the first pick-up", shootThenFlowerThenPark(), audienceNames, audienceStandard(), wheelsThatReach(), leftNamed));
+        out.add(new Shortcut("shoot_flower", "Shoot 4, release 3 from the red-wall FLOWER, park (wheels that reach)",
+                "start nearer the FLOWER", shootThenFlowerThenPark(), audienceNames, audienceStandard(), wheelsThatReach(), leftNamed));
         out.add(new Shortcut("partner_park", "Partner tips first: wait, shoot 4 at the rear cell, park",
                 "the rear-wall equivalent of a shooting-pose start, clear of the rear FLOWER", partnerShootThenPark(), partnerNames, partnerStandard, shipped,
                 partnerNamed));
-        out.add(new Shortcut("partner_flower", "Partner tips first: wait, shoot 4, take 3 from the rear FLOWER, leave (wheels that reach)",
+        out.add(new Shortcut("partner_flower", "Partner tips first: wait, shoot 4, release 3 from the rear FLOWER, leave (wheels that reach)",
                 "a shooting pose beside the rear FLOWER", partnerShootThenFlower(), partnerNames, partnerStandard, wheelsThatReach(), partnerNamed));
         out.add(new Shortcut("leave_park", "Leave and park only",
                 "a start close to the LOADING ZONE", leaveAndPark(), audienceNames, audienceStandard(), shipped, parkNamed));

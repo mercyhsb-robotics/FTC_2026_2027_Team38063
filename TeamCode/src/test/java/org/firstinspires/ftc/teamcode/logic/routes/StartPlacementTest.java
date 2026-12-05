@@ -13,6 +13,7 @@ import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.FieldGeometry;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
+import org.firstinspires.ftc.teamcode.logic.field.TileGrid;
 import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
 import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
@@ -32,7 +33,7 @@ public class StartPlacementTest {
     /** Corner names in {@link Footprint#corner} order. */
     private static final String[] CORNER_NAMES = {"Front-left", "Back-left", "Back-right", "Front-right"};
     private static final Pattern STRAIGHT_ONE_WALL = Pattern.compile("^(Front|Back|Left side|Right side) on the (\\w+) wall\\. "
-            + "(Front|Back|Left|Right) edge ([0-9.]+) in from the (\\w+) wall\\. Facing the (\\w+) wall\\.$");
+            + "(Front|Back|Left|Right) edge ([0-9.]+) in from the (\\w+) wall(?: \\(not on a tile mark: measure it\\))?\\. Facing the (\\w+) wall\\.$");
     private static final Pattern TURNED_CORNER =
             Pattern.compile("(Front-left|Back-left|Back-right|Front-right) corner on the (\\w+) wall, ([0-9.]+) in from the (\\w+) wall");
 
@@ -41,34 +42,40 @@ public class StartPlacementTest {
         return String.format(Locale.ROOT, "%.1f", inches);
     }
 
+    /** The tape words end with this note when the start is not on a tile mark. */
+    private static final String TAPE = StartPlacement.NOT_ON_TILES;
+
     private static String red(Pose2 p) {
         return StartPlacement.placementText(p, Alliance.RED);
     }
 
     /**
-     * Situation: front on the audience wall, center of rotation at x = 60.3 in.
-     * Expected: the manual's words: side on the wall, edge distance from the red wall, facing.
+     * Situation: front on the audience wall, centered on tile C1, with an edge on a seam, and off the tile marks (x = 60.3 in).
+     * Expected: tile words on the tile marks; off them the manual's tape words (edge distance from the red wall) and a note to measure.
      */
     @Test
     public void frontOnTheAudienceWall() {
-        assertEquals("Front on the audience wall. Right edge " + one(60.3 - SIDE) + " in from the red wall. Facing the audience wall.",
+        assertEquals("Front on the audience wall. Centered on tile C1. Facing the audience wall.", red(Pose2.ofDegrees(TileGrid.centerX(2), FRONT, -90)));
+        assertEquals("Front on the audience wall. Right edge on the A1/B1 seam. Facing the audience wall.",
+                red(Pose2.ofDegrees(TileGrid.seamIn(1) + SIDE, FRONT, -90)));
+        assertEquals("Front on the audience wall. Right edge " + one(60.3 - SIDE) + " in from the red wall" + TAPE + ". Facing the audience wall.",
                 red(Pose2.ofDegrees(60.3, FRONT, -90)));
-        assertEquals("Front on the audience wall. Right edge " + one(35.0 - SIDE) + " in from the red wall. Facing the audience wall.",
+        assertEquals("Front on the audience wall. Right edge " + one(35.0 - SIDE) + " in from the red wall" + TAPE + ". Facing the audience wall.",
                 red(Pose2.ofDegrees(35.0, 9.2, -90)));
     }
 
     /** Situation: each side of the robot on a wall (audience, red or rear). Expected: the matching words. */
     @Test
     public void everySideCanBeOnTheWall() {
-        assertEquals("Back on the audience wall. Left edge " + one(35.0 - SIDE) + " in from the red wall. Facing the rear wall.",
+        assertEquals("Back on the audience wall. Left edge " + one(35.0 - SIDE) + " in from the red wall" + TAPE + ". Facing the rear wall.",
                 red(Pose2.ofDegrees(35.0, REAR, 90)));
-        assertEquals("Right side on the audience wall. Back edge " + one(35.0 - REAR) + " in from the red wall. Facing the blue wall.",
+        assertEquals("Right side on the audience wall. Back edge " + one(35.0 - REAR) + " in from the red wall" + TAPE + ". Facing the blue wall.",
                 red(Pose2.ofDegrees(35.0, SIDE, 0)));
-        assertEquals("Left side on the audience wall. Front edge " + one(35.0 - FRONT) + " in from the red wall. Facing the red wall.",
+        assertEquals("Left side on the audience wall. Front edge " + one(35.0 - FRONT) + " in from the red wall" + TAPE + ". Facing the red wall.",
                 red(Pose2.ofDegrees(35.0, SIDE, 180)));
-        assertEquals("Front on the red wall. Left edge " + one(70.27 - SIDE) + " in from the audience wall. Facing the red wall.",
+        assertEquals("Front on the red wall. Left edge " + one(70.27 - SIDE) + " in from the audience wall" + TAPE + ". Facing the red wall.",
                 red(Pose2.ofDegrees(FRONT, 70.27, 180)));
-        assertEquals("Front on the rear wall. Left edge " + one(61.5 - SIDE) + " in from the red wall. Facing the rear wall.",
+        assertEquals("Front on the rear wall. Left edge " + one(61.5 - SIDE) + " in from the red wall" + TAPE + ". Facing the rear wall.",
                 red(Pose2.ofDegrees(61.5, SIZE - FRONT, 90)));
     }
 
@@ -79,20 +86,20 @@ public class StartPlacementTest {
     @Test
     public void theBlueWordsAreTheRedWordsTurnedHalfWayRound() {
         Pose2 start = Pose2.ofDegrees(60.3, FRONT, -90);
-        assertEquals("Front on the rear wall. Right edge " + one(60.3 - SIDE) + " in from the blue wall. Facing the rear wall.",
+        assertEquals("Front on the rear wall. Right edge " + one(60.3 - SIDE) + " in from the blue wall" + TAPE + ". Facing the rear wall.",
                 StartPlacement.placementText(Alliance.BLUE.fromRed(start, SIZE), Alliance.BLUE));
         // A start on the side wall is measured from the AUDIENCE wall for both alliances.
         Pose2 onSide = Pose2.ofDegrees(FRONT, 70.27, 180);
-        assertEquals("Front on the blue wall. Right edge " + one(SIZE - 70.27 - SIDE) + " in from the audience wall. Facing the blue wall.",
+        assertEquals("Front on the blue wall. Right edge " + one(SIZE - 70.27 - SIDE) + " in from the audience wall" + TAPE + ". Facing the blue wall.",
                 StartPlacement.placementText(Alliance.BLUE.fromRed(onSide, SIZE), Alliance.BLUE));
     }
 
-    /** Situation: the robot straight in the audience/red corner. Expected: both walls are named, nothing to measure. */
+    /** Situation: the robot straight in the audience/red corner. Expected: the corner tile and both walls are named, nothing to measure. */
     @Test
     public void aStraightRobotInACornerNamesBothWalls() {
-        assertEquals("Front on the red wall and left side on the audience wall. Facing the red wall.",
+        assertEquals("In the A1 corner: front on the red wall and left side on the audience wall. Facing the red wall.",
                 red(Pose2.ofDegrees(FRONT, SIDE, 180)));
-        assertEquals("Back on the red wall and right side on the audience wall. Facing the blue wall.",
+        assertEquals("In the A1 corner: back on the red wall and right side on the audience wall. Facing the blue wall.",
                 red(Pose2.ofDegrees(REAR, SIDE, 0)));
     }
 
@@ -213,6 +220,58 @@ public class StartPlacementTest {
             }
         }
         assertTrue("checked " + checked + " starts", checked > 100);
+    }
+
+    /**
+     * Situation: every catalog start, both alliances.
+     * Expected: tile words only (no tape, no turn); the tile mark they name is where the robot is: "Centered on tile C1" puts the
+     * middle of the robot's outline on the middle of C1 along the wall, "edge on the A6/B6 seam" puts an edge on that seam with the
+     * robot inside the tile named last, and "In the A6 corner" puts the robot inside A6.
+     */
+    @Test
+    public void followingTheTileWordsPutsEveryCatalogStartOnItsTileMark() {
+        Pattern centered = Pattern.compile("Centered on tile ([A-F][1-6])[.]");
+        Pattern seam = Pattern.compile("edge on the ([A-F][1-6])/([A-F][1-6]) seam[.]");
+        Pattern corner = Pattern.compile("^In the ([A-F][1-6]) corner: ");
+        double tol = StartPlacement.TILE_TOLERANCE_IN;
+        for (AutoRoute red : RouteCatalog.all()) {
+            for (Alliance a : Alliance.values()) {
+                AutoRoute r = red.forAlliance(a);
+                String text = StartPlacement.placementText(r);
+                String what = r.id() + " " + a + ": " + text;
+                assertFalse(what, text.contains(TAPE) || text.contains("Turned"));
+                Rect box = Footprint.of(r.startPose()).bounds();
+                Matcher m;
+                if ((m = centered.matcher(text)).find()) {
+                    Rect tile = TileGrid.tile(m.group(1));
+                    boolean alongX = onAudienceOrRearWall(text);
+                    double mid = alongX ? (box.minX + box.maxX) / 2.0 : (box.minY + box.maxY) / 2.0;
+                    double tileMid = alongX ? (tile.minX + tile.maxX) / 2.0 : (tile.minY + tile.maxY) / 2.0;
+                    assertEquals(what, tileMid, mid, tol);
+                } else if ((m = seam.matcher(text)).find()) {
+                    Rect inTile = TileGrid.tile(m.group(2));
+                    Rect other = TileGrid.tile(m.group(1));
+                    boolean alongX = inTile.minY == other.minY;
+                    double seamAt = alongX ? Math.max(inTile.minX, other.minX) : Math.max(inTile.minY, other.minY);
+                    double lo = alongX ? box.minX : box.minY;
+                    double hi = alongX ? box.maxX : box.maxY;
+                    assertTrue(what, Math.abs(lo - seamAt) <= tol || Math.abs(hi - seamAt) <= tol);
+                    assertTrue(what + " inside the tile named last", lo >= (alongX ? inTile.minX : inTile.minY) - tol
+                            && hi <= (alongX ? inTile.maxX : inTile.maxY) + tol);
+                } else {
+                    assertTrue(what, (m = corner.matcher(text)).find());
+                    Rect tile = TileGrid.tile(m.group(1));
+                    assertTrue(what + " inside the corner tile", box.minX >= tile.minX - tol && box.maxX <= tile.maxX + tol
+                            && box.minY >= tile.minY - tol && box.maxY <= tile.maxY + tol);
+                }
+            }
+        }
+    }
+
+    /** True if the first sentence puts the robot on the audience or the rear wall (the tiles then run along x). */
+    private static boolean onAudienceOrRearWall(String text) {
+        String first = text.substring(0, text.indexOf('.'));
+        return first.endsWith("audience wall") || first.endsWith("rear wall");
     }
 
     /** Distance (in) from the pose point to the named edge of the robot. */

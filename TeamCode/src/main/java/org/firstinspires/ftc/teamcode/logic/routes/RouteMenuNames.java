@@ -4,43 +4,61 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Short route names for the Driver Station menu (the full title is in docs/AUTOS.md and on the laptop).
- * SAFE = little can go wrong. PARTNER = the partner tips the HIVE first. TEST = for practice only.
+ * Short route names for the Driver Station menu (the full title is in docs/AUTOS.md and on the laptop). Each name starts with its group,
+ * then says what the route does: "TIP 1:" = we shoot the first tip, "TIP 2:" = the partner tips first, "NO SHOT:" = the shooter is not used.
+ * The PARTNER TEAMS routes (last) start with the route's name instead ("M^2:" for TEAM M, "WATER BEARS:" for COASTSIDE CIRCUITS);
+ * that partner tips first.
+ * "park" ends in the LOADING ZONE, "hide" ends in a free corner (the HIDE twin of the route above it).
  * No tile names and no fixed walls (audience, rear, red, blue) here: BLUE turns the route half a turn, so these change with the
- * alliance. Say "behind the cell" or "by FLOWER" instead; the menu shows the start tile and walls on their own line.
+ * alliance. Say "behind the cell" or "by side FLOWER" instead; the menu shows the start tile and walls on their own line.
  */
 public final class RouteMenuNames {
-    /** The longest name allowed (characters), so it fits on one Driver Station line with "Route 25/25: ". */
-    public static final int MAX_LENGTH = 30;
+    /** The longest name allowed (characters), so it fits on one Driver Station line with "Route 36/36: ". */
+    public static final int MAX_LENGTH = 40;
 
     private static final Map<String, String> NAMES = new HashMap<String, String>();
 
     static {
-        NAMES.put(RouteCatalog.RED_B1, "OLD: shoot 4, park (no run)");
-        NAMES.put(RouteCatalog.RED_C1, "OLD: shoot 4, HIVE (no run)");
-        NAMES.put(RouteCatalog.RED_LEAVE_PARK, "Leave wall, park");
-        NAMES.put(RouteCatalog.WALL_SHOOT_PARK, "Shoot 4, corridor, park");
-        NAMES.put(RouteCatalog.GARDEN_CYCLE, "Shoot 4, GARDEN 3, step off");
-        NAMES.put("self_anchor_shoot_park", "SAFE: shoot 4, park");
-        NAMES.put("self_shoot_step_off", "SAFE: shoot 4, step off");
-        NAMES.put("self_shoot_only", "SAFE: shoot 4, stay");
-        NAMES.put("self_leave_park", "SAFE: no shooting, park");
-        NAMES.put("self_garden_carry_park", "Shoot 4, GARDEN 4, park");
-        NAMES.put("self_garden_refill_ready", "Shoot 4, GARDEN 4, wait");
-        NAMES.put("self_garden_topup_step_off", "Shoot, GARDEN, shoot, step off");
-        NAMES.put("self_garden_topup_park", "Shoot, GARDEN, shoot, park");
-        NAMES.put("self_rear_bank", "Shoot, GARDEN, other cell");
-        NAMES.put("partner_rear_shoot_park", "PARTNER: corner, shoot, park");
-        NAMES.put("partner_safe_rear_wall_b6", "PARTNER SAFE: wall behind cell");
-        NAMES.put("partner_safe_red_corner_a6", "PARTNER SAFE: corner by cell");
-        NAMES.put("partner_standard_red_wall_a4", "PARTNER: side wall, middle");
-        NAMES.put("partner_standard_red_wall_a2", "PARTNER: side wall, by FLOWER");
-        NAMES.put("partner_standard_b1_corridor", "PARTNER: usual spot");
-        NAMES.put("partner_standard_c1_corridor", "PARTNER: in line with HIVE");
-        NAMES.put("partner_standard_b1_back_first", "PARTNER: usual spot, back in");
-        NAMES.put("partner_aggressive_rear_edge", "PARTNER: fast, near cell");
-        NAMES.put("test_flower_pickup", "TEST: shoot 4, FLOWER, park");
-        NAMES.put("test_second_tip", "TEST: second tip");
+        // TIP 1
+        NAMES.put(SelfTipRoutes.SHOOT_ONLY, "TIP 1: shoot 4, do not move");
+        NAMES.put(SelfTipRoutes.SHOOT_SLIDE_OFF, "TIP 1: shoot 4, slide off wall, no park");
+        NAMES.put(SelfTipRoutes.ANCHOR_SHOOT_PARK, "TIP 1: shoot 4, park");
+        NAMES.put(SelfTipRoutes.ANCHOR_SHOOT_HIDE, "TIP 1: shoot 4, hide in corner");
+        NAMES.put(RouteCatalog.GARDEN_THREE, "TIP 1: shoot 4, GARDEN 3, no park");
+        NAMES.put(SelfTipRoutes.GARDEN_CARRY_PARK, "TIP 1: shoot 4, GARDEN 4, park");
+        NAMES.put(SelfTipRoutes.GARDEN_CARRY_HIDE, "TIP 1: shoot 4, GARDEN 4, hide in corner");
+        NAMES.put(SelfTipRoutes.GARDEN_REFILL_READY, "TIP 1: shoot 4, GARDEN 4, wait loaded");
+        NAMES.put(FlowerRoutes.FLOWER_RELEASE_PARK, "TIP 1: shoot 4, release FLOWER, park");
+        NAMES.put(FlowerRoutes.FLOWER_RELEASE_HIDE, "TIP 1: shoot 4, release FLOWER, hide");
+        NAMES.put(SelfTipRoutes.REAR_BANK, "TIP 1: shoot 4, GARDEN 4, shoot 4, park");
+        NAMES.put(SelfTipRoutes.REAR_BANK_HIDE, "TIP 1: shoot 4, GARDEN 4, shoot 4, hide");
+        // TIP 2
+        NAMES.put(PartnerTipRoutes.B6_SHOOT_PARK, "TIP 2: behind cell, shoot 4, park");
+        NAMES.put(PartnerTipRoutes.B6_SHOOT_HIDE, "TIP 2: behind cell, shoot 4, hide");
+        NAMES.put(PartnerTipRoutes.A6_SHOOT_PARK, "TIP 2: corner by cell, shoot 4, park");
+        NAMES.put(PartnerTipRoutes.A6_SHOOT_HIDE, "TIP 2: corner by cell, shoot 4, hide");
+        NAMES.put(PartnerTipRoutes.A4_SHOOT_PARK, "TIP 2: side wall middle, shoot 4, park");
+        NAMES.put(PartnerTipRoutes.A4_SHOOT_HIDE, "TIP 2: side wall middle, shoot 4, hide");
+        NAMES.put(PartnerTipRoutes.A2_SHOOT_PARK, "TIP 2: by side FLOWER, shoot 4, park");
+        NAMES.put(PartnerTipRoutes.A2_SHOOT_HIDE, "TIP 2: by side FLOWER, shoot 4, hide");
+        NAMES.put(PartnerTipRoutes.B1_SHOOT_PARK, "TIP 2: back on wall, shoot 4, park");
+        NAMES.put(PartnerTipRoutes.B1_SHOOT_HIDE, "TIP 2: back on wall, shoot 4, hide");
+        NAMES.put(PartnerTipRoutes.C1_SHOOT_PARK, "TIP 2: in line with HIVE, shoot 4, park");
+        NAMES.put(PartnerTipRoutes.C1_SHOOT_HIDE, "TIP 2: in line with HIVE, shoot 4, hide");
+        NAMES.put(PartnerTipRoutes.B6_TURN_SHOT_PARK, "TIP 2: behind cell, turn, shoot 4, park");
+        NAMES.put(PartnerTipRoutes.B6_TURN_SHOT_HIDE, "TIP 2: behind cell, turn, shoot 4, hide");
+        NAMES.put(PartnerTipRoutes.B6_SIDE_SHOT_PARK, "TIP 2: behind cell, side shot, park");
+        NAMES.put(PartnerTipRoutes.B6_SIDE_SHOT_HIDE, "TIP 2: behind cell, side shot, hide");
+        NAMES.put(FlowerRoutes.PARTNER_FLOWER_PARK, "TIP 2: shoot 4, release FLOWER, park");
+        NAMES.put(FlowerRoutes.PARTNER_FLOWER_HIDE, "TIP 2: shoot 4, release FLOWER, hide");
+        // NO SHOT
+        NAMES.put(RouteCatalog.RED_LEAVE_PARK, "NO SHOT: next to zone, park");
+        NAMES.put(RouteCatalog.RED_LEAVE_HIDE, "NO SHOT: next to zone, hide in corner");
+        NAMES.put(SelfTipRoutes.LEAVE_PARK, "NO SHOT: from shot spot, park");
+        NAMES.put(SelfTipRoutes.LEAVE_HIDE, "NO SHOT: from shot spot, hide in corner");
+        // PARTNER TEAMS
+        NAMES.put(PartnerTeamRoutes.M2, "M^2: wait, shoot, FLOWER, park HIVE end");
+        NAMES.put(PartnerTeamRoutes.WATER_BEARS, "WATER BEARS: FLOWER, shoot, FLOWER, park");
     }
 
     private RouteMenuNames() {

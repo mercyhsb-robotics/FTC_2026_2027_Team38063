@@ -63,6 +63,13 @@ public final class RouteWorld extends ShootWorld {
     private Pose2 lastOdometry = new Pose2(0, 0, 0);
     private int ticks;
 
+    /**
+     * The heavier flywheel's time constant (s): from a stop it reaches the at-speed window in about Auto.AIM_SPINUP_SEC (2.0 s), as the
+     * plan assumes, so a volley that starts from a stop really waits for the spin-up and a pre-spin really saves it.
+     */
+    public static final double HEAVY_FLYWHEEL_TAU_SEC = (BioBuzzConstants.Auto.AIM_SPINUP_SEC - BioBuzzConstants.Shooter.AT_SPEED_RISE_SEC)
+            / Math.log(1.0 / BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC);
+
     /** Route time (s) at which the alliance partner's tip is done and the HIVE flips; infinity = never. */
     public double partnerTipAt = Double.POSITIVE_INFINITY;
     private boolean partnerTipped;
@@ -79,21 +86,23 @@ public final class RouteWorld extends ShootWorld {
     public final List<Side> shotSides = new ArrayList<Side>();
     /** The most POLLEN the robot held at one moment. */
     public int maxHeld = 4;
-    /** POLLEN the robot took from FLOWERs and from the GARDEN. */
-    public int takenFromFlowers;
+    /** POLLEN the wiggle knocked out of FLOWERs onto the field (the robot takes none), and POLLEN the robot took from the GARDEN. */
+    public int releasedFromFlowers;
     public int takenFromGarden;
-    /** Robot center this close (in) to an emptied FLOWER: the intake can take nothing more there. */
-    private static final double EMPTIED_FLOWER_NEAR_IN = 24.0;
+    /** Robot center this close (in) to a FLOWER: the intake there only spins POLLEN out of the FLOWER, it takes none. */
+    private static final double FLOWER_NEAR_IN = 24.0;
     /** Seconds the intake ran while the robot held 4 or more POLLEN where it could take another (must be 0: G407). */
     public double intakeOnWhenFullSec;
+    /** Stiction for robot-centric power (0-1): a forward or sideways power below this does not move the robot (0 = off). */
+    public double minDrivePower = 0.0;
     /** Ticks on which the robot's rectangle broke a field rule (wall, HIVE frame, chassis over a FLOWER plate). */
     public int clipTicks;
     /** The first such moment in words, or null if none. */
     public String firstClip;
     /** Smallest gap (in) between a robot corner and a wall during the run; negative = through the wall. */
     public double worstWallGapIn = Double.POSITIVE_INFINITY;
-    /** Every heading target (rad) the runner gave while the FLOWER wiggle ran. */
-    public final List<Double> wiggleTargets = new ArrayList<Double>();
+    /** Every robot pose while the FLOWER wiggle ran (one per tick). */
+    public final List<Pose2> wigglePoses = new ArrayList<Pose2>();
     /** Every DRIVE leg the runner gave to the drive, each once, in order. */
     public final List<DrivePath> legsFollowed = new ArrayList<DrivePath>();
     /** The last outputs the runner gave. */
@@ -125,11 +134,17 @@ public final class RouteWorld extends ShootWorld {
 
     /** @param plan the route played, in its alliance's frame; the robot starts ON its start pose */
     public RouteWorld(RouteAnalysis plan) {
+        this(plan, RouteExecutor.Config.fromConstants());
+    }
+
+    /** @param cfg the runner's numbers (a test may change one, e.g. switch the pre-spin off) */
+    public RouteWorld(RouteAnalysis plan, RouteExecutor.Config cfg) {
         super(plan.route().alliance(), plan.route().startPose(), false);
         this.plan = plan;
         this.allianceField = plan.field();
-        this.executor = new RouteExecutor(plan);
+        this.executor = new RouteExecutor(plan, cfg);
         setIntakeReach(BioBuzzConstants.Robot.INTAKE_REACH_IN);
+        this.flyTauSec = HEAVY_FLYWHEEL_TAU_SEC;
         for (RouteAnalysis.StepInfo info : plan.steps()) {
             if (info.step instanceof Step.Intake && ((Step.Intake) info.step).source() == IntakeSource.GARDEN) {
                 Step.Intake pickUp = (Step.Intake) info.step;
@@ -199,10 +214,10 @@ public final class RouteWorld extends ShootWorld {
         shooter.flywheelTargetTps = out.flywheelTps;
         shooter.feederOn = out.feederOn;
         applyFlywheelAndFeeder(shooter);
-        intake(out.intakeOn);
+        intake(out.intakeOn, out.status.phase == RouteExecutor.Phase.FLOWER_WIGGLE);
         referee();
         if (out.status.phase == RouteExecutor.Phase.FLOWER_WIGGLE) {
-            wiggleTargets.add(out.drive.pose.heading);
+            wigglePoses.add(pose());
         }
     }
 
@@ -262,8 +277,8 @@ public final class RouteWorld extends ShootWorld {
             case ROBOT:
                 // The camera steers: robot-centric power, turned into the field frame by the heading.
                 activeCommand = null;
-                double vf = cmd.forward * TOP_SPEED;
-                double vl = cmd.strafe * TOP_SPEED;
+                double vf = Math.abs(cmd.forward) < minDrivePower ? 0.0 : cmd.forward * TOP_SPEED;   // stiction: too little power to move
+                double vl = Math.abs(cmd.strafe) < minDrivePower ? 0.0 : cmd.strafe * TOP_SPEED;
                 vx = vf * Math.cos(heading) - vl * Math.sin(heading);
                 vy = vf * Math.sin(heading) + vl * Math.cos(heading);
                 omega = headingFrozen ? 0.0 : cmd.turn * TURN_LIMIT;
@@ -342,7 +357,8 @@ public final class RouteWorld extends ShootWorld {
 
     // ---- taking POLLEN ----
 
-    private void intake(boolean on) {
+    /** @param wiggling true while the FLOWER wiggle runs: then the intake only spins FLOWER POLLEN out, it takes none. */
+    private void intake(boolean on, boolean wiggling) {
         if (!on) {
             for (boolean[] row : pressing) {
                 row[0] = false;
@@ -351,15 +367,15 @@ public final class RouteWorld extends ShootWorld {
             return;
         }
         if (balls >= GameRules.POLLEN_CAPACITY) {
-            // At the emptied GARDEN or an emptied FLOWER, running the intake longer takes nothing more, so it is no G407 risk;
-            // anywhere else it counts (also at a FLOWER that still holds POLLEN).
+            // At the emptied GARDEN running the intake longer takes nothing more, so it is no G407 risk. At a FLOWER, during the
+            // wiggle only, the intake spins the POLLEN outward onto the field (robot test 2026-12-04): it takes none, so no G407 risk either.
             Point2 g = allianceField.ownGardenPollenCenter();
-            boolean emptiedSource = gardenBalls == 0 && Math.hypot(x - g.x, y - g.y) <= gardenReachIn;
+            boolean noRisk = gardenBalls == 0 && Math.hypot(x - g.x, y - g.y) <= gardenReachIn;
             for (int f = 0; f < flowerBalls.length; f++) {
                 Point2 ball = allianceField.flowerCenter(f);
-                emptiedSource |= flowerBalls[f] == 0 && Math.hypot(x - ball.x, y - ball.y) <= EMPTIED_FLOWER_NEAR_IN;
+                noRisk |= wiggling && Math.hypot(x - ball.x, y - ball.y) <= FLOWER_NEAR_IN;
             }
-            if (!emptiedSource) {
+            if (!noRisk) {
                 intakeOnWhenFullSec += DT;
             }
         }
@@ -371,9 +387,8 @@ public final class RouteWorld extends ShootWorld {
                 Point2 c = Footprint.wheelCenter(pose(), wheels[w]);
                 boolean pressed = Math.hypot(c.x - ball.x, c.y - ball.y) < half;
                 if (pressed && !pressing[f][w] && flowerBalls[f] > 0) {
-                    flowerBalls[f]--;
-                    balls++;
-                    takenFromFlowers++;
+                    flowerBalls[f]--;               // knocked out onto the field: the robot does not hold it
+                    releasedFromFlowers++;
                 }
                 pressing[f][w] = pressed;
             }
@@ -393,6 +408,24 @@ public final class RouteWorld extends ShootWorld {
 
     // ---- the referee ----
 
+    /** True while the runner drives a DRIVE step that may go under the HIVE (allowUnderHive): then only its feet and legs are solid. */
+    private boolean underHiveLane() {
+        int i = executor.stepIndex();
+        if (i < 0 || i >= plan.steps().size()) {
+            return false;
+        }
+        Step s = plan.step(i).step;
+        return s instanceof Step.Drive && ((Step.Drive) s).allowsUnderHive();
+    }
+
+    /** True if the robot hits the HIVE: its frame box, or (in the lane under it) a foot bar or leg stub. */
+    private boolean inHive(Pose2 p) {
+        if (underHiveLane()) {
+            return field.hiveSolid().signedGap(Footprint.of(p)) < -AutoPlanning.Checker.FIELD_BOUNDS_TOLERANCE_IN;
+        }
+        return BruteForceFootprint.overlaps(p, perimeter, field.hiveFrame(), AutoPlanning.Checker.FIELD_BOUNDS_TOLERANCE_IN);
+    }
+
     private void referee() {
         Pose2 p = pose();
         Rect fieldRect = field.fieldRect();
@@ -401,8 +434,8 @@ public final class RouteWorld extends ShootWorld {
         String what = null;
         if (poke > AutoPlanning.Checker.FIELD_BOUNDS_TOLERANCE_IN) {
             what = String.format("%.2f in through a wall", poke);
-        } else if (BruteForceFootprint.overlaps(p, perimeter, field.hiveFrame(), AutoPlanning.Checker.FIELD_BOUNDS_TOLERANCE_IN)) {
-            what = "inside the HIVE frame";
+        } else if (inHive(p)) {
+            what = underHiveLane() ? "on a foot bar or leg of the HIVE (in its lane)" : "inside the HIVE frame";
         } else {
             for (int f = 0; f < flowerBalls.length && what == null; f++) {
                 if (BruteForceFootprint.overlaps(p, chassis, allianceField.flowerPlate(f), AutoPlanning.Checker.FIELD_BOUNDS_TOLERANCE_IN)) {

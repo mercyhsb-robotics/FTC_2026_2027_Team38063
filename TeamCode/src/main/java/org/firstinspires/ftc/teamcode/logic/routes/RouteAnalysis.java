@@ -103,6 +103,11 @@ public final class RouteAnalysis {
         public final double pickupSec;
         /** GARDEN or floor INTAKE: the straight pick-up (line-up pose, drive in, back-out); null otherwise. */
         public final StraightPickup straightPickup;
+        /**
+         * SHOOT: seconds the flywheel already spun for this volley before the step started (the DRIVE and WAIT_FOR_TIP right before
+         * it, see {@link RouteAnalysis#preSpinVolleyIndex}); 0 = it spins up from a stop. Else 0.
+         */
+        public final double preSpunSec;
 
         StepInfo(int index, Step step, Pose2 from, Pose2 to, DrivePath path, DrivePath approach, double startSec,
                  double durationSec, int pollenBefore, int pollenAfter, Side upSideBefore, Side upSideAfter,
@@ -110,7 +115,7 @@ public final class RouteAnalysis {
                  int pollenInCellAfter, String sourceName, int sourceRemainingBefore, boolean sourceOffLimits,
                  double launchSec, double tipSec, int firedAfterTip, int nectarInCellBefore, double tipWaitSec,
                  int pollenInCellBefore, int tipNeeded, int tipSpare, double confirmWaitSec, boolean tipDependent, boolean skipped,
-                 FlowerPress press, WheelChoice.Choice choice, double pickupSec, StraightPickup straightPickup) {
+                 FlowerPress press, WheelChoice.Choice choice, double pickupSec, StraightPickup straightPickup, double preSpunSec) {
             this.index = index;
             this.step = step;
             this.from = from;
@@ -147,17 +152,18 @@ public final class RouteAnalysis {
             this.choice = choice;
             this.pickupSec = pickupSec;
             this.straightPickup = straightPickup;
+            this.preSpunSec = preSpunSec;
         }
 
-        /** FLOWER INTAKE in plain words, e.g. "FLOWER pick-up: 4 POLLEN in about 5.2 s with the LEFT wheel". Empty for any other step. */
+        /** FLOWER step in plain words, e.g. "FLOWER release: 4 POLLEN in about 5.2 s with the LEFT wheel". Empty for any other step. */
         public String pickupText() {
             if (press == null) {
                 return "";
             }
             int asked = ((Step.Intake) step).expectedCount();
             int delivered = Math.min(asked, press.pollenDelivered());
-            return "FLOWER pick-up: " + delivered + (delivered < asked ? " POLLEN (" + asked + " asked for, the cycle limit allows only " + delivered + ")" : " POLLEN")
-                    + " in about " + one(pickupSec) + " s with the " + press.wheel + " wheel";
+            return "FLOWER release: " + delivered + (delivered < asked ? " POLLEN (" + asked + " asked for, the cycle limit allows only " + delivered + ")" : " POLLEN")
+                    + " knocked out onto the field in about " + one(pickupSec) + " s with the " + press.wheel + " wheel";
         }
 
         public double endSec() {
@@ -326,7 +332,7 @@ public final class RouteAnalysis {
             if (skip != null && skip[i]) {
                 // a volley whose tip is never confirmed: skipped
                 out.add(new StepInfo(i, step, pose, pose, null, null, t, 0.0, held, held, hive.up, hive.up, null, false, null, false,
-                        false, hive.pollen, null, -1, false, Double.NaN, Double.NaN, 0, 0, Double.NaN, 0, 0, 0, 0.0, true, true, null, null, 0.0, null));
+                        false, hive.pollen, null, -1, false, Double.NaN, Double.NaN, 0, 0, Double.NaN, 0, 0, 0, 0.0, true, true, null, null, 0.0, null, 0.0));
                 continue;
             }
             Pose2 from = pose;
@@ -358,6 +364,7 @@ public final class RouteAnalysis {
             WheelChoice.Choice choice = null;
             double pickupSec = 0.0;
             StraightPickup straight = null;
+            double preSpun = 0.0;
 
             switch (step.kind()) {
                 case START:
@@ -374,7 +381,7 @@ public final class RouteAnalysis {
                     Step.Intake in = (Step.Intake) step;
                     int flowerIndex = in.source() == IntakeSource.FLOWER ? field.nearestFlower(in.target()) : -1;
                     if (flowerIndex >= 0) {
-                        // FLOWER pick-up: line up, choose the wheel, drive in, wiggle, back out (the step ends at the retreat pose)
+                        // FLOWER release: line up, choose the wheel, drive in, wiggle, back out (the step ends at the retreat pose)
                         choice = WheelChoice.choose(field, timing, in, flowerIndex, from, lookahead(route, i, field, hive));
                         press = choice.press();
                         pickupSec = timing.flowerSeconds(press);
@@ -382,7 +389,7 @@ public final class RouteAnalysis {
                         duration = (approach == null ? 0.0 : timing.moveSeconds(from, press.lineUp)) + pickupSec;
                         to = press.retreat;
                     } else if (in.source() == IntakeSource.FLOWER) {
-                        // no FLOWER near the target: nothing to take (the validator warns)
+                        // no FLOWER near the target: nothing to release (the validator warns)
                         to = from;
                     } else {
                         // GARDEN or floor: line up in front, straight in with the intake on, dwell, straight back out to the line-up pose.
@@ -397,10 +404,12 @@ public final class RouteAnalysis {
                         duration = (approach == null ? 0.0 : timing.moveSeconds(from, straight.lineUp)) + pickupSec;
                         to = straight.lineUp;
                     }
-                    // a FLOWER pick-up delivers what its cycles take out (less than asked when the cycles are capped)
+                    // a FLOWER release knocks out what its cycles reach (less than asked when the cycles are capped)
                     int delivers = press != null ? Math.min(in.expectedCount(), press.pollenDelivered()) : in.expectedCount();
-                    // in the give-up plan the robot may hold more than planned: it stops at 4 (G407)
-                    int taken = skip == null ? delivers : Math.min(delivers, Math.max(0, GameRules.POLLEN_CAPACITY - held));
+                    // in the give-up plan the robot may hold more than planned: it stops at 4 (G407).
+                    // A FLOWER is only RELEASED onto the field: the robot takes none of its POLLEN.
+                    int taken = in.source() == IntakeSource.FLOWER ? 0
+                            : skip == null ? delivers : Math.min(delivers, Math.max(0, GameRules.POLLEN_CAPACITY - held));
                     held += taken;
                     gained += taken;
                     switch (in.source()) {
@@ -441,7 +450,9 @@ public final class RouteAnalysis {
                     to = shootPose;
                     approach = approachOrNull(from, to);
                     double approachSec = approach == null ? 0.0 : timing.moveSeconds(from, to);
-                    double shootSec = timing.shootSeconds(sh);
+                    // the flywheel spun up during the drive and wait right before, if the robot is already at the shooting pose
+                    preSpun = approach == null ? preSpunBefore(out) : 0.0;
+                    double shootSec = timing.shootSeconds(sh, sh.count(), preSpun);
                     launchSec = t + approachSec;
                     // the partner's tip may happen while the robot drives; the cell must still be UP to launch (G417)
                     hive.advanceTo(launchSec);
@@ -461,7 +472,7 @@ public final class RouteAnalysis {
                         // POLLEN of this volley the cell needs (see TipModel); at least 1
                         int needed = Math.max(1, TipModel.pollenStillNeeded(hive.nectar, hive.pollen));
                         // the tip happens when the needed POLLEN LANDS (after aim, spin-up, one shot per timePerShot and the ball flight)
-                        double wouldTipAt = launchSec + timing.shootSeconds(sh, needed) + timing.ballFlightSec();
+                        double wouldTipAt = launchSec + timing.shootSeconds(sh, needed, preSpun) + timing.ballFlightSec();
                         boolean partnerFirst = hive.partnerPending && hive.partnerSec <= wouldTipAt;
                         if (sh.count() >= needed && !partnerFirst) {
                             tipped = true;
@@ -478,7 +489,7 @@ public final class RouteAnalysis {
                                 firedAfterTip = TipModel.launchedBeforeTheFeederStops(tipSpare, timing.timePerShotSec(), timing.ballFlightSec(),
                                         timing.tipStopLatencySec());
                                 fired = needed + firedAfterTip;
-                                shootSec = timing.shootSeconds(sh, fired);
+                                shootSec = timing.shootSeconds(sh, fired, preSpun);
                             }
                             hive.events.add(new TipEvent(tipSec, hive.up, hive.up.opposite(), false, i));
                             hive.ownConfirmedSec = tipSec + timing.tipSettleSec();
@@ -498,11 +509,13 @@ public final class RouteAnalysis {
                     break;
                 }
                 case WAIT:
-                    duration = timing.waitSeconds((Step.Wait) step);
+                    duration = timing.waitSeconds((Step.Wait) step, t);
                     break;
                 case WAIT_FOR_TIP: {
-                    // with no partner tip to wait for, the wait takes no time
-                    tipWaitSec = hive.partnerPending ? hive.partnerSec : Double.NaN;
+                    // with no partner tip to wait for, the wait takes no time; a partner tip that came before the wait still costs the
+                    // camera's steady count, which starts when the wait starts
+                    boolean partnerTipCame = !hive.partnerPending && !hive.partnerVoided && !Double.isNaN(hive.partnerSec);
+                    tipWaitSec = hive.partnerPending || partnerTipCame ? hive.partnerSec : Double.NaN;
                     duration = timing.waitForTipSeconds(t, tipWaitSec, ((Step.WaitForTip) step).giveUpSec());
                     if (waitUntil != null && !Double.isNaN(waitUntil[i])) {
                         // the tip never comes: wait until the deadline
@@ -524,13 +537,55 @@ public final class RouteAnalysis {
             out.add(new StepInfo(i, step, from, to, path, approach, t, duration, heldBefore, held, upBefore, hive.up,
                     targetSide, targetWasUp, shootPose, nominal, tipped, hive.pollen, sourceName, sourceLeft, offLimits,
                     launchSec, tipSec, firedAfterTip, nectarBefore, tipWaitSec, pollenBeforeInCell, tipNeeded, tipSpare, confirmWait,
-                    tipDependent, false, press, choice, pickupSec, straight));
+                    tipDependent, false, press, choice, pickupSec, straight, preSpun));
             t += duration;
             pose = to;
         }
         // a partner tip assumed after the route ended still happens
         hive.advanceTo(Double.POSITIVE_INFINITY);
         return new RouteAnalysis(route, field, timing, out, t, gained, shot, tips, hive, partnerTipSec);
+    }
+
+    /**
+     * Seconds of pre-spin before a volley that starts now, s: the WAIT_FOR_TIP steps just played, plus the DRIVE leg right before them.
+     * The runner spins the flywheel during exactly these steps ({@link #preSpinVolleyIndex}).
+     */
+    private static double preSpunBefore(List<StepInfo> played) {
+        double sec = 0.0;
+        int k = played.size() - 1;
+        while (k >= 0 && played.get(k).step instanceof Step.WaitForTip) {
+            sec += played.get(k).durationSec;
+            k--;
+        }
+        if (k >= 0 && played.get(k).step instanceof Step.Drive) {
+            sec += played.get(k).durationSec;
+        }
+        return sec;
+    }
+
+    /**
+     * PRE-SPIN: the SHOOT step (0-based) whose flywheel speed the runner sets while step {@code i} runs, or -1 for none. Only a
+     * WAIT_FOR_TIP, or the DRIVE leg ending at the shooting pose, right before a volley (only WAIT_FOR_TIP steps between). The feeder
+     * stays off, so nothing is launched.
+     */
+    public int preSpinVolleyIndex(int i) {
+        if (i < 0 || i >= infos.size()) {
+            return -1;
+        }
+        Step s = infos.get(i).step;
+        if (!(s instanceof Step.Drive) && !(s instanceof Step.WaitForTip)) {
+            return -1;
+        }
+        int j = i + 1;
+        while (j < infos.size() && infos.get(j).step instanceof Step.WaitForTip) {
+            j++;
+        }
+        if (j >= infos.size()) {
+            return -1;
+        }
+        StepInfo next = infos.get(j);
+        // a volley that starts with its own move is not pre-spun: the robot is not at the shooting pose yet
+        return next.step instanceof Step.Shoot && next.approach == null && !next.skipped ? j : -1;
     }
 
     /**
@@ -604,15 +659,17 @@ public final class RouteAnalysis {
         }
         double speed = info.step instanceof Step.Drive ? ((Step.Drive) info.step).speedFraction() : 1.0;
         double travel = timing.legTravelSeconds(leg, speed);
+        // a turn on the spot first: the robot stays at the start point for that time
+        double pre = timing.preTurnSeconds(leg);
         double tauA = a - info.startSec;
         double tauB = b - info.startSec;
-        if (tauA <= TINY) {
+        if (tauA <= pre + TINY) {
             out.add(info.from);
             out.addAll(leg.turnInPlaceSamples(Math.toRadians(AutoPlanning.Checker.TURN_SAMPLE_STEP_DEG)));
         }
-        if (tauA < travel) {
-            double arcA = arcAfter(leg, speed, travel, tauA);
-            double arcB = arcAfter(leg, speed, travel, Math.min(tauB, travel));
+        if (tauA < travel && tauB > pre - TINY) {
+            double arcA = arcAfter(leg, speed, travel - pre, tauA - pre);
+            double arcB = arcAfter(leg, speed, travel - pre, Math.min(tauB, travel) - pre);
             for (double s = arcA; s < arcB; s += AutoPlanning.Checker.PATH_SAMPLE_STEP_IN) {
                 out.add(leg.poseAt(s));
             }
@@ -659,6 +716,11 @@ public final class RouteAnalysis {
 
     public StepInfo step(int index) {
         return infos.get(index);
+    }
+
+    /** The time model the plan was made with. */
+    public TimingModel timing() {
+        return timing;
     }
 
     /** Estimated duration of the whole route in seconds. */
@@ -815,12 +877,25 @@ public final class RouteAnalysis {
         return giveUp;
     }
 
-    /** WAIT_FOR_TIP: the latest route time in s to stop waiting and still finish inside {@link #timeBudgetSec()}. NaN otherwise. */
+    /**
+     * WAIT_FOR_TIP: the latest route time in s to stop waiting and still finish inside {@link #giveUpLimitSec}. NaN otherwise.
+     */
     public double latestGiveUpSec(StepInfo wait) {
         if (!(wait.step instanceof Step.WaitForTip)) {
             return Double.NaN;
         }
-        return timeBudgetSec() - (totalSeconds - wait.endSec());
+        return giveUpLimitSec(wait) - (totalSeconds - wait.endSec());
+    }
+
+    /**
+     * WAIT_FOR_TIP: the route time (s) the route must be over by after a give-up this late: {@link #timeBudgetSec()}, or the end of
+     * AUTO for a wait marked {@link Step.WaitForTip#giveUpByAutoEnd()} (its late volley cuts the FLOWER release after it). NaN otherwise.
+     */
+    public double giveUpLimitSec(StepInfo wait) {
+        if (!(wait.step instanceof Step.WaitForTip)) {
+            return Double.NaN;
+        }
+        return ((Step.WaitForTip) wait.step).giveUpByAutoEnd() ? GameRules.AUTO_DURATION_SEC : timeBudgetSec();
     }
 
     /**

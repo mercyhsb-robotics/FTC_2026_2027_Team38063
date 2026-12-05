@@ -1,0 +1,24 @@
+package org.firstinspires.ftc.teamcode.logic.routes;
+
+import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
+import org.firstinspires.ftc.teamcode.config.FieldGeometry;
+import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
+
+/**
+ * The two LOADING ZONE parks every auto uses (RED frame). Both sit at the audience end of the zone: 6.5 in overlap (PARK needs 3),
+ * about 3.3 in off the red wall (LEAVE needs 1.5), so 16 in of zone length stays free at the rear end for the partner.
+ */
+public final class ParkPoses {
+    /** How far (in) the parked robot reaches into the zone from its audience end. */
+    static final double ZONE_OVERLAP_IN = 6.5;
+    /** Robot y (in) of both parks: the robot's side edge is {@link #ZONE_OVERLAP_IN} past the zone's audience end. */
+    private static final double LOW_Y = FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN - BioBuzzConstants.Robot.LEFT_EXTENT_IN + ZONE_OVERLAP_IN;
+
+    /** Facing +x (the front toward the field), the back 3.3 in off the red wall. */
+    public static final Pose2 LOW_FACING_FIELD = Pose2.ofDegrees(12.0, LOW_Y, 0.0);
+    /** Facing the red wall (front first), the intake wheel tips 3.4 in off it. */
+    public static final Pose2 LOW_FACING_WALL = Pose2.ofDegrees(12.5, LOW_Y, 180.0);
+
+    private ParkPoses() {
+    }
+}

@@ -9,16 +9,14 @@ import java.util.Objects;
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.FieldGeometry;
-import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
 import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.IntakeWheel;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 
 /**
- * The FLOWER WIGGLE geometry: ONE flat wheel pushes the bottom POLLEN. Ball inboard: the robot turns on the spot. Ball outboard: it slides
- * sideways, facing the wall (a turn would swing the wheel away from the wall). Derives the push, the smallest safe standoff
- * ({@link PressRules}) and whether the wheel reaches ({@link Solution}).
+ * The FLOWER WIGGLE geometry: ONE flat wheel pushes the bottom POLLEN. The robot faces the wall and slides sideways (left or right),
+ * never turning. Derives the slide, the smallest safe standoff ({@link PressRules}) and whether the wheel reaches ({@link Solution}).
  */
 public final class FlowerWiggle {
     /** Step (inches) of the outward search for the standoff; the exact edge is then found by halving. */
@@ -29,7 +27,7 @@ public final class FlowerWiggle {
     private static final int HALVINGS = 50;
     /** Halvings used to find the missing wheel reach. */
     private static final int REACH_HALVINGS = 20;
-    /** Steps of the quick first look at a swing: 2 = start, middle, end. */
+    /** Steps of the quick first look at a slide: 2 = start, middle, end. */
     private static final int QUICK_POSES = 2;
     /** Most solutions kept in the cache. */
     private static final int CACHE_LIMIT = 256;
@@ -42,7 +40,7 @@ public final class FlowerWiggle {
     public static final class Spec {
         /** How far (inches) the flat wheels stick out in front of the chassis frame: {@code Robot.INTAKE_REACH_IN}. */
         public final double intakeReachIn;
-        /** Gap (inches) the chassis keeps from the FLOWER plate during the swing: {@code Auto.FLOWER_CHASSIS_CLEARANCE_IN}. */
+        /** Gap (inches) the chassis keeps from the FLOWER plate during the slide: {@code Auto.FLOWER_CHASSIS_CLEARANCE_IN}. */
         public final double chassisClearanceIn;
         /** Distance (in) from wheel middle to ball middle at the start: {@code Auto.FLOWER_WHEEL_START_OFFSET_IN}. */
         public final double startOffsetIn;
@@ -50,21 +48,18 @@ public final class FlowerWiggle {
         public final double pressOffsetIn;
         /** True if the ball starts between the wheel and the robot's center line: {@code Auto.FLOWER_WHEEL_BALL_INBOARD}. */
         public final boolean ballInboard;
-        /** The biggest turn (degrees) a turning push may use: {@code Auto.FLOWER_WIGGLE_MAX_TURN_DEG}. */
-        public final double maxTurnDeg;
         /** Push-and-release cycles for one POLLEN: {@code Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN}. */
         public final int cyclesPerPollen;
         /** The most cycles one pick-up may plan: {@code Auto.FLOWER_WIGGLE_MAX_CYCLES}. */
         public final int maxCycles;
 
         private Spec(double intakeReachIn, double chassisClearanceIn, double startOffsetIn, double pressOffsetIn, boolean ballInboard,
-                     double maxTurnDeg, int cyclesPerPollen, int maxCycles) {
+                     int cyclesPerPollen, int maxCycles) {
             this.intakeReachIn = intakeReachIn;
             this.chassisClearanceIn = chassisClearanceIn;
             this.startOffsetIn = startOffsetIn;
             this.pressOffsetIn = pressOffsetIn;
             this.ballInboard = ballInboard;
-            this.maxTurnDeg = maxTurnDeg;
             this.cyclesPerPollen = cyclesPerPollen;
             this.maxCycles = maxCycles;
         }
@@ -73,28 +68,23 @@ public final class FlowerWiggle {
         public static Spec fromConstants() {
             return new Spec(BioBuzzConstants.Robot.INTAKE_REACH_IN, BioBuzzConstants.Auto.FLOWER_CHASSIS_CLEARANCE_IN,
                     BioBuzzConstants.Auto.FLOWER_WHEEL_START_OFFSET_IN, BioBuzzConstants.Auto.FLOWER_WHEEL_PRESS_OFFSET_IN,
-                    BioBuzzConstants.Auto.FLOWER_WHEEL_BALL_INBOARD, BioBuzzConstants.Auto.FLOWER_WIGGLE_MAX_TURN_DEG,
-                    BioBuzzConstants.Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN, BioBuzzConstants.Auto.FLOWER_WIGGLE_MAX_CYCLES);
+                    BioBuzzConstants.Auto.FLOWER_WHEEL_BALL_INBOARD, BioBuzzConstants.Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN, BioBuzzConstants.Auto.FLOWER_WIGGLE_MAX_CYCLES);
         }
 
         public Spec withIntakeReach(double inches) {
-            return new Spec(inches, chassisClearanceIn, startOffsetIn, pressOffsetIn, ballInboard, maxTurnDeg, cyclesPerPollen, maxCycles);
+            return new Spec(inches, chassisClearanceIn, startOffsetIn, pressOffsetIn, ballInboard, cyclesPerPollen, maxCycles);
         }
 
         public Spec withChassisClearance(double inches) {
-            return new Spec(intakeReachIn, inches, startOffsetIn, pressOffsetIn, ballInboard, maxTurnDeg, cyclesPerPollen, maxCycles);
+            return new Spec(intakeReachIn, inches, startOffsetIn, pressOffsetIn, ballInboard, cyclesPerPollen, maxCycles);
         }
 
         public Spec withBallInboard(boolean inboard) {
-            return new Spec(intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn, inboard, maxTurnDeg, cyclesPerPollen, maxCycles);
-        }
-
-        public Spec withMaxTurnDeg(double degrees) {
-            return new Spec(intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn, ballInboard, degrees, cyclesPerPollen, maxCycles);
+            return new Spec(intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn, inboard, cyclesPerPollen, maxCycles);
         }
 
         public Spec withCycles(int perPollen, int max) {
-            return new Spec(intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn, ballInboard, maxTurnDeg, perPollen, max);
+            return new Spec(intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn, ballInboard, perPollen, max);
         }
 
         @Override
@@ -104,14 +94,14 @@ public final class FlowerWiggle {
             }
             Spec s = (Spec) o;
             return intakeReachIn == s.intakeReachIn && chassisClearanceIn == s.chassisClearanceIn && startOffsetIn == s.startOffsetIn
-                    && pressOffsetIn == s.pressOffsetIn && ballInboard == s.ballInboard && maxTurnDeg == s.maxTurnDeg
+                    && pressOffsetIn == s.pressOffsetIn && ballInboard == s.ballInboard
                     && cyclesPerPollen == s.cyclesPerPollen && maxCycles == s.maxCycles;
         }
 
         @Override
         public int hashCode() {
             return Arrays.hashCode(new double[] {intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn,
-                    ballInboard ? 1.0 : 0.0, maxTurnDeg, cyclesPerPollen, maxCycles});
+                    ballInboard ? 1.0 : 0.0, cyclesPerPollen, maxCycles});
         }
     }
 
@@ -124,8 +114,8 @@ public final class FlowerWiggle {
     }
 
     /**
-     * POLLEN that {@code cycles} cycles take out of a FLOWER: one per {@code Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN} cycles (whole POLLEN).
-     * The cycles are capped ({@link #cyclesFor}). Used by {@link FlowerPress#pollenDelivered}, {@link FlowerWiggleSequence#pollenTaken}.
+     * POLLEN that {@code cycles} cycles knock out of a FLOWER onto the field: one per {@code Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN} cycles (whole POLLEN).
+     * The cycles are capped ({@link #cyclesFor}). Used by {@link FlowerPress#pollenDelivered}, {@link FlowerWiggleSequence#pollenReleased}.
      */
     public static int pollenFor(Spec spec, int cycles) {
         return cycles / Math.max(1, spec.cyclesPerPollen);
@@ -133,83 +123,60 @@ public final class FlowerWiggle {
 
     /**
      * The wiggle of one wheel in the wall frame (x = distance from the wall, y = along it from the ball's middle line,
-     * heading 180 degrees = facing the wall): where the robot stands, how far it turns or slides, whether the wheel reaches.
+     * heading 180 degrees = facing the wall): where the robot stands, how far it slides, whether the wheel reaches.
      */
     public static final class Solution {
         /** The real wheel (LEFT or RIGHT) this solution is for. */
         public final IntakeWheel wheel;
         /** The numbers it was derived from. */
         public final Spec spec;
-        /** Distance (in) of the pose point from the wall: the standoff, swing included. */
+        /** Distance (in) of the pose point from the wall: the standoff. */
         public final double standoffIn;
         /** Distance (in) of the pose point along the wall from the ball's middle line (positive = toward +y). */
         public final double lateralIn;
-        /**
-         * Turn of the push toward the ball (rad, positive = counter-clockwise from above).
-         * If the wheel cannot reach: the closest turn within {@code Auto.FLOWER_WIGGLE_MAX_TURN_DEG}.
-         */
-        public final double turnRad;
-        /** Sideways slide of the push along the wall (in, positive = toward +y); 0 for a turning push. */
+        /** Sideways slide of the push along the wall (in, positive = toward +y). The heading never changes. */
         public final double slideIn;
-        /** True if the push is a sideways slide (ball outboard), false if it is a turn on the spot (ball inboard). */
-        public final boolean slides;
         /** True if the wheel gets within the press offset of the ball without breaking a rule: the pick-up works. */
         public final boolean reaches;
-        /** Closest the wheel's middle gets to the ball's middle during the swing, in inches (the press offset when it reaches). */
+        /** Closest the wheel's middle gets to the ball's middle during the slide, in inches (the press offset when it reaches). */
         public final double closestIn;
         /** Extra inches the flat wheels must stick out for the pick-up to work (0 if it works); infinity if no length helps. */
         public final double missingReachIn;
-        /** Standoff (in) of a straight press-in with no swing: chassis front on its clearance line, or wheel on the stop line. */
+        /** Standoff (in) of a straight press-in: chassis front on its clearance line, or wheel on the stop line. */
         public final double noSwingStandoffIn;
-        /** Distance (inches) from the pose point to the middle of the wheel: the lever arm of the turn. */
-        public final double leverArmIn;
 
-        /** A turning push given by hand (tests use it for a pick-up that is NOT the derived one). */
-        Solution(IntakeWheel wheel, Spec spec, double standoffIn, double lateralIn, double turnRad, boolean reaches, double closestIn,
-                 double missingReachIn, double noSwingStandoffIn, double leverArmIn) {
-            this(wheel, spec, standoffIn, lateralIn, new Push(turnRad, 0.0, false, reaches, closestIn), reaches, closestIn, missingReachIn,
-                    noSwingStandoffIn, leverArmIn);
-        }
-
-        Solution(IntakeWheel wheel, Spec spec, double standoffIn, double lateralIn, Push push, boolean reaches, double closestIn,
-                 double missingReachIn, double noSwingStandoffIn, double leverArmIn) {
+        /** A slide given by hand (tests use it for a pick-up that is NOT the derived one). */
+        Solution(IntakeWheel wheel, Spec spec, double standoffIn, double lateralIn, double slideIn, boolean reaches, double closestIn,
+                 double missingReachIn, double noSwingStandoffIn) {
             this.wheel = wheel;
             this.spec = spec;
             this.standoffIn = standoffIn;
             this.lateralIn = lateralIn;
-            this.turnRad = push.phi;
-            this.slideIn = push.slide;
-            this.slides = push.isSlide;
+            this.slideIn = slideIn;
             this.reaches = reaches;
             this.closestIn = closestIn;
             this.missingReachIn = missingReachIn;
             this.noSwingStandoffIn = noSwingStandoffIn;
-            this.leverArmIn = leverArmIn;
         }
 
-        /** The turn of the push in degrees (positive = counter-clockwise). */
-        public double turnDeg() {
-            return Math.toDegrees(turnRad);
-        }
-
-        /** How much farther from the wall (inches) the swing makes the robot stand than a straight press would. */
+        /** How much farther from the wall (inches) the robot stands than a straight press would need (0 for the derived slide). */
         public double swingExtraStandoffIn() {
             return standoffIn - noSwingStandoffIn;
         }
 
-        /** The robot pose where the swing starts (the approach ends), in the wall frame. */
+        /** The robot pose where the slide starts (the approach ends), in the wall frame. */
         public Pose2 startPose() {
             return new Pose2(standoffIn, lateralIn, Math.PI);
         }
 
-        /** The robot pose at the end of the push, in the wall frame: the start pose turned by {@link #turnRad}, slid by {@link #slideIn}. */
+        /** The robot pose at the end of the push, in the wall frame: the start pose slid by {@link #slideIn}, same heading. */
         public Pose2 pushedPose() {
-            return new Pose2(standoffIn, lateralIn + slideIn, Math.PI + turnRad);
+            return new Pose2(standoffIn, lateralIn + slideIn, Math.PI);
         }
 
-        /** The push in a few words, e.g. "8.2 deg turn" or "3.1 in slide". */
+        /** The push in a few words, e.g. "3.1 in slide". */
         public String pushText() {
-            return slides ? oneDecimal(Math.abs(slideIn)) + " in slide" : oneDecimal(Math.abs(turnDeg())) + " deg turn";
+            return oneDecimal(Math.abs(slideIn)) + " in slide";
         }
 
         /** Plain words: why the wheel does not reach, with the number the team needs; empty if it does. */
@@ -217,16 +184,14 @@ public final class FlowerWiggle {
             if (reaches) {
                 return "";
             }
-            String blocker = slides ? "the stop line or the chassis clearance" : "the turn limit (" + oneDecimal(spec.maxTurnDeg) + " degrees) or the stop line";
             String longer = Double.isInfinite(missingReachIn)
-                    ? "no length of wheel would help: " + blocker + " is in the way"
+                    ? "no length of wheel would help: the stop line or the chassis clearance is in the way"
                     : "the flat wheels would have to stick out " + oneDecimal(spec.intakeReachIn + missingReachIn) + " in in front of the chassis, "
                     + oneDecimal(missingReachIn) + " in more than they do (Robot.INTAKE_REACH_IN)";
-            String push = slides ? oneDecimal(Math.abs(slideIn)) + " in sideways slide" : oneDecimal(Math.abs(turnDeg())) + " degree swing";
-            return "with the chassis kept " + oneDecimal(spec.chassisClearanceIn) + " in off the plate through the whole " + push
-                    + " (it stands " + oneDecimal(standoffIn) + " in from the wall, " + oneDecimal(swingExtraStandoffIn())
-                    + " in farther than a straight press) the middle of the " + wheel + " wheel gets no closer than " + oneDecimal(closestIn)
-                    + " in to the middle of the POLLEN, but the press needs " + oneDecimal(spec.pressOffsetIn) + " in; " + longer;
+            return "with the chassis kept " + oneDecimal(spec.chassisClearanceIn) + " in off the plate through the whole "
+                    + oneDecimal(Math.abs(slideIn)) + " in sideways slide (it stands " + oneDecimal(standoffIn) + " in from the wall) the middle of the "
+                    + wheel + " wheel gets no closer than " + oneDecimal(closestIn) + " in to the middle of the POLLEN, but the press needs "
+                    + oneDecimal(spec.pressOffsetIn) + " in; " + longer;
         }
     }
 
@@ -278,11 +243,6 @@ public final class FlowerWiggle {
         return Footprint.frontExtentIn() - BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN / 2.0;
     }
 
-    /** The lever arm: how far the middle of a flat wheel is from the pose point, in inches. */
-    public static double leverArmIn() {
-        return Math.hypot(wheelForwardIn(), BioBuzzConstants.Robot.INTAKE_WHEEL_OFFSET_IN);
-    }
-
     /** Derives the wiggle of {@code wheel} (LEFT or RIGHT) for {@code spec}. Cached. */
     public static Solution solve(IntakeWheel wheel, Spec spec) {
         if (wheel == null || wheel.isAuto()) {
@@ -319,28 +279,30 @@ public final class FlowerWiggle {
         Frame frame = new Frame(spec);
         double[] exact = findStandoff(frame, spec, wheel, yPose, true, true);
         double noSwing = noSwingStandoff(spec);
-        double lever = leverArmIn();
         if (exact != null) {
             Push t = pushFor(spec, wheel, exact[0], yPose);
-            return new Solution(wheel, spec, exact[0], yPose, t, true, t.closest, 0.0, noSwing, lever);
+            return new Solution(wheel, spec, exact[0], yPose, t.slide, true, t.closest, 0.0, noSwing);
         }
         // cannot reach: still derive the closest legal pose, and how much longer the wheels would have to be
         double[] closest = findStandoff(frame, spec, wheel, yPose, false, true);
         double depth = closest != null ? closest[0] : scanEnd(spec);
         Push t = pushFor(spec, wheel, depth, yPose);
-        return new Solution(wheel, spec, depth, yPose, t, false, t.closest, missingReach(spec, wheel, yPose), noSwing, lever);
+        return new Solution(wheel, spec, depth, yPose, t.slide, false, t.closest, missingReach(spec, wheel, yPose), noSwing);
     }
 
-    /** Standoff (in) of a straight press with no swing: chassis on its clearance line or wheel on the stop line, whichever is farther. */
+    /** Standoff (in) of a straight press: chassis on its clearance line or wheel on the stop line, whichever is farther. */
     static double noSwingStandoff(Spec spec) {
         double chassis = FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN + spec.chassisClearanceIn + Footprint.frontExtentIn() - spec.intakeReachIn;
         double wheelOnStopLine = ballDepthIn() + BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN / 2.0 + wheelForwardIn();
         return Math.max(chassis, wheelOnStopLine);
     }
 
-    /** The farthest standoff worth looking at: farther out the wheel's circle cannot reach the ball at all. */
+    /**
+     * The farthest standoff worth looking at: past the press reach of the wheel and past a straight press's standoff (so a pick-up that
+     * cannot reach still finds its closest legal pose).
+     */
     private static double scanEnd(Spec spec) {
-        return ballDepthIn() + leverArmIn() + spec.pressOffsetIn + Math.abs(lateralOfPose(IntakeWheel.LEFT, spec)) + 1.0;
+        return Math.max(ballDepthIn() + wheelForwardIn() + spec.pressOffsetIn, noSwingStandoff(spec)) + 1.0;
     }
 
     /**
@@ -377,11 +339,11 @@ public final class FlowerWiggle {
         if (requireReach && !t.reaches) {
             return false;
         }
-        return swingIsLegal(frame, spec, wheel, depth, yPose, t);
+        return slideIsLegal(frame, spec, wheel, depth, yPose, t);
     }
 
     /** Every rule of the push at every pose: a quick check of a few poses, then an exact sweep ({@link Sweep}). */
-    private static boolean swingIsLegal(Frame frame, Spec spec, IntakeWheel wheel, double depth, double yPose, Push push) {
+    private static boolean slideIsLegal(Frame frame, Spec spec, IntakeWheel wheel, double depth, double yPose, Push push) {
         double m = DERIVE_MARGIN_IN;
         Sweep.Depth chassis = PressRules.chassisOffPlate(frame.chassisKeepOut, spec.intakeReachIn, m);
         Sweep.Depth stop = PressRules.wheelShortOfStopLine(wheel, frame.stopZone, m);
@@ -389,16 +351,16 @@ public final class FlowerWiggle {
         Sweep.Depth inside = PressRules.insideField(frame.field, 0.0, m);
         for (int i = 0; i <= QUICK_POSES; i++) {
             double u = (double) i / QUICK_POSES;
-            Pose2 p = new Pose2(depth, yPose + push.slide * u, Math.PI + push.phi * u);
+            Pose2 p = new Pose2(depth, yPose + push.slide * u, Math.PI);
             if (chassis.at(p) > 0.0 || stop.at(p) > 0.0 || other.at(p) > 0.0 || inside.at(p) > 0.0) {
                 return false;
             }
         }
         Pose2 start = new Pose2(depth, yPose, Math.PI);
-        Pose2 pushed = new Pose2(depth, yPose + push.slide, Math.PI + push.phi);
-        DrivePath swing = DrivePath.straight(start, pushed);
-        return !Sweep.run(swing, chassis).broken() && !Sweep.run(swing, stop).broken() && !Sweep.run(swing, other).broken()
-                && !Sweep.run(swing, inside).broken();
+        Pose2 pushed = new Pose2(depth, yPose + push.slide, Math.PI);
+        DrivePath slide = DrivePath.straight(start, pushed);
+        return !Sweep.run(slide, chassis).broken() && !Sweep.run(slide, stop).broken() && !Sweep.run(slide, other).broken()
+                && !Sweep.run(slide, inside).broken();
     }
 
     /** How many more inches of wheel reach make the pick-up work: found by halving, because more reach never makes it harder. */
@@ -424,28 +386,23 @@ public final class FlowerWiggle {
         return findStandoff(new Frame(spec), spec, wheel, yPose, true, false) != null;
     }
 
-    /** The push for one standoff: how far to turn or slide, whether that reaches the ball and how close the wheel gets. */
+    /** The push for one standoff: how far to slide, whether that reaches the ball and how close the wheel gets. */
     static final class Push {
-        /** Signed turn in radians (positive = counter-clockwise); 0 for a slide. */
-        final double phi;
-        /** Signed slide along the wall in inches (wall frame y); 0 for a turn. */
+        /** Signed slide along the wall in inches (wall frame y). */
         final double slide;
-        final boolean isSlide;
         final boolean reaches;
         final double closest;
 
-        Push(double phi, double slide, boolean isSlide, boolean reaches, double closest) {
-            this.phi = phi;
+        Push(double slide, boolean reaches, double closest) {
             this.slide = slide;
-            this.isSlide = isSlide;
             this.reaches = reaches;
             this.closest = closest;
         }
     }
 
-    /** The push for this standoff: a turn on the spot if the ball is inboard, a sideways slide if it is outboard. */
+    /** The push for this standoff: always a sideways slide, with the ball inboard or outboard of the wheel. */
     static Push pushFor(Spec spec, IntakeWheel wheel, double depth, double yPose) {
-        return spec.ballInboard ? turnFor(spec, wheel, depth, yPose) : slideFor(spec, wheel, depth, yPose);
+        return slideFor(spec, wheel, depth, yPose);
     }
 
     /**
@@ -457,44 +414,10 @@ public final class FlowerWiggle {
         double dx = Math.abs(depth - wheelForwardIn() - ballDepthIn());
         double press = spec.pressOffsetIn;
         if (dx > press) {
-            return new Push(0.0, -wheelY, true, false, dx);            // the closest a slide gets: the wheel level with the ball
+            return new Push(-wheelY, false, dx);            // the closest a slide gets: the wheel level with the ball
         }
         double endY = Math.copySign(Math.sqrt(press * press - dx * dx), wheelY);
-        return new Push(0.0, endY - wheelY, true, true, press);
-    }
-
-    /**
-     * The turn of the push for a pose point {@code depth} from the wall and {@code yPose} along it. The wheel's middle moves on a circle
-     * of radius L (the lever arm) around the pose point. Law of cosines: first turn within the press offset; kappa above 1 = never meets.
-     */
-    static Push turnFor(Spec spec, IntakeWheel wheel, double depth, double yPose) {
-        double a = wheelForwardIn();
-        double b = BioBuzzConstants.Robot.INTAKE_WHEEL_OFFSET_IN;
-        double lever = Math.hypot(a, b);
-        double psi = Math.atan2(wheel.sign() * b, a);                 // wheel direction from the pose point (robot frame)
-        double vx = ballDepthIn() - depth;
-        double vy = -yPose;
-        double dv = Math.hypot(vx, vy);
-        double press = spec.pressOffsetIn;
-        // the turn at which the wheel points straight at the ball (facing the wall is 180 degrees)
-        double base = Angles.normalize(Math.atan2(vy, vx) - psi - Math.PI);
-        double dir = Math.sin(base) >= 0.0 ? 1.0 : -1.0;               // the way to turn so that the wheel gets closer to the ball
-        double beta = Angles.normalize(dir * base);                    // how far along that way the closest approach lies (0 to PI)
-        double maxTurn = Math.toRadians(spec.maxTurnDeg);
-        double startDistance = Math.sqrt(Math.max(0.0, lever * lever + dv * dv - 2.0 * lever * dv * Math.cos(base)));
-        if (startDistance <= press) {
-            return new Push(0.0, 0.0, false, true, startDistance);     // the wheel is already within the press offset: no turn needed
-        }
-        double kappa = (lever * lever + dv * dv - press * press) / (2.0 * lever * dv);
-        if (kappa <= 1.0) {
-            double first = beta - Math.acos(kappa);
-            if (first > 0.0 && first <= maxTurn) {
-                return new Push(dir * first, 0.0, false, true, press);
-            }
-        }
-        double u = Math.max(0.0, Math.min(maxTurn, beta));             // the best the turn limit allows
-        double distance = Math.sqrt(Math.max(0.0, lever * lever + dv * dv - 2.0 * lever * dv * Math.cos(u - beta)));
-        return new Push(dir * u, 0.0, false, false, distance);
+        return new Push(endY - wheelY, true, press);
     }
 
     private static String oneDecimal(double v) {
