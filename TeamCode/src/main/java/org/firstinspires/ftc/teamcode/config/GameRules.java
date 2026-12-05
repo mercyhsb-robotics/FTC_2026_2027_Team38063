@@ -33,9 +33,12 @@ public final class GameRules {
     /** VERIFY (FIRST): a cell tips at 8 POLLEN-equivalents (an empty cell tips with the 8th POLLEN). */
     @KineticTunable(min = 1)
     public static int TIP_POLLEN_EQUIVALENT_THRESHOLD = 8;
-    /** VERIFY (G409): stay out of a tipped cell's spill zone this long after the tip (s). A guess. */
+    /**
+     * VERIFY (G409, do not catch): how long POLLEN fall after a tip starts (s). A guess. Only then must the robot be out of the
+     * spill zone; balls already on the floor may be driven through, and the robot may be under the HIVE while it tips.
+     */
     @KineticTunable(units = "s", min = 0)
-    public static double TIP_SPILL_CLEAR_SEC = 3.0;
+    public static double TIP_FALL_WINDOW_SEC = 1.0;
     /** VERIFY (G409): how far out from the HIVE pivot line the spill zone reaches (in). Raise it if balls reach the robot. */
     @KineticTunable(units = "in", min = FieldGeometry.DOWN_CELL_PLAN_OUT_FAR_IN + 0.01)  // past the tipped cell
     public static double TIP_SPILL_REACH_IN = 40.0;

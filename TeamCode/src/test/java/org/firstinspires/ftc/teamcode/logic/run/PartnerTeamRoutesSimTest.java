@@ -24,7 +24,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.Step;
 /**
  * Drives the two PARTNER TEAMS routes (M^2 for TEAM M, WATER BEARS for COASTSIDE CIRCUITS) with the real {@link RouteExecutor} on the
  * simulated robot, both alliances: the partner tipping at the time the route assumes (8 s), at the latest tip the text promises, never,
- * and with a robot slower than the plan. Every tick checks the partner rules: M^2 stays out of Team M's spot and is out from under the
+ * and with a robot slower than the plan. Every tick checks the partner rules: M^2 is out of Team M's spot by 13.5 s and out from under the
  * HIVE and its spill zone by 15.5 s; WATER BEARS stays out of Coastside's crossing from 9 to 11 s.
  */
 public class PartnerTeamRoutesSimTest {
@@ -42,7 +42,7 @@ public class PartnerTeamRoutesSimTest {
         double lastUnderOrInSpill = Double.NaN;
         /** Last time (s) the robot was under the HIVE frame; NaN if never. */
         double lastUnder = Double.NaN;
-        /** First time (s) after 2 s the robot touched Team M's spot in front of the rear FLOWER (M^2); NaN if never. */
+        /** First time (s) the robot touched Team M's spot after it must be clear of it (M^2); NaN if never. */
         double inTeamMSpot = Double.NaN;
         /** First time (s) the robot touched Coastside's crossing between 9 and 11 s (WATER BEARS); NaN if never. */
         double inCoastsideCrossing = Double.NaN;
@@ -63,7 +63,7 @@ public class PartnerTeamRoutesSimTest {
             if (f.overlaps(frame)) {
                 seen.lastUnder = w.t;
             }
-            if (Double.isNaN(seen.inTeamMSpot) && w.t >= 2.0 && f.overlaps(teamM)) {
+            if (Double.isNaN(seen.inTeamMSpot) && w.t >= PartnerTeamRoutes.M2_SPOT_CLEAR_BY_SEC && f.overlaps(teamM)) {
                 seen.inTeamMSpot = w.t;
             }
             if (Double.isNaN(seen.inCoastsideCrossing) && w.t >= PartnerTeamRoutes.COASTSIDE_CROSSING_FROM_SEC

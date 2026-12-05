@@ -19,6 +19,8 @@ final class LegSweeps {
     final Sweep.Result bounds;
     final Sweep.Result hive;
     final Sweep.Result side;
+    /** The whole robot outline stays {@code SIDE_LINE_MARGIN_IN} on our side of the center line (AUTO opponent interference). */
+    final Sweep.Result sideBody;
     /** One result per FLOWER plate; empty for the FLOWER being pressed (the next three rules judge that one). */
     final Sweep.Result[] flowers;
     final Sweep.Result chassis;
@@ -27,11 +29,12 @@ final class LegSweeps {
     /** True if the leg was checked against the exact HIVE solid (lane under the HIVE) instead of the whole keep-out box. */
     final boolean underHive;
 
-    private LegSweeps(Sweep.Result bounds, Sweep.Result hive, Sweep.Result side, Sweep.Result[] flowers, Sweep.Result chassis,
-                      Sweep.Result pressing, Sweep.Result otherWheel, boolean underHive) {
+    private LegSweeps(Sweep.Result bounds, Sweep.Result hive, Sweep.Result side, Sweep.Result sideBody, Sweep.Result[] flowers,
+                      Sweep.Result chassis, Sweep.Result pressing, Sweep.Result otherWheel, boolean underHive) {
         this.bounds = bounds;
         this.hive = hive;
         this.side = side;
+        this.sideBody = sideBody;
         this.flowers = flowers;
         this.chassis = chassis;
         this.pressing = pressing;
@@ -70,6 +73,14 @@ final class LegSweeps {
                 return f.pastCenterLine(p.x) - eps;
             }
         });
+        final double sideMargin = AutoPlanning.Checker.SIDE_LINE_MARGIN_IN;
+        Sweep.Result sideBody = Sweep.run(leg, new Sweep.Depth() {
+            @Override
+            public double at(Pose2 p) {
+                // the corner deepest toward the other half, plus the margin (in)
+                return f.bodyPastCenterLine(Footprint.of(p)) + sideMargin - eps;
+            }
+        });
         Sweep.Result[] flowers = new Sweep.Result[f.flowerPlates().size()];
         for (int i = 0; i < flowers.length; i++) {
             final Rect keepOut = f.flowerKeepOut(i);
@@ -91,12 +102,12 @@ final class LegSweeps {
             // I3: the other wheel never enters the plate
             otherWheel = Sweep.run(leg, PressRules.wheelOffPlate(press.wheel.other(), f.flowerKeepOut(press.flower), 0.0));
         }
-        return new LegSweeps(bounds, hive, side, flowers, chassis, pressing, otherWheel, underHive);
+        return new LegSweeps(bounds, hive, side, sideBody, flowers, chassis, pressing, otherWheel, underHive);
     }
 
     /** Every result: the fixed rules first, then one per FLOWER. */
     private List<Sweep.Result> all() {
-        List<Sweep.Result> all = new ArrayList<Sweep.Result>(Arrays.asList(bounds, hive, side, chassis, pressing, otherWheel));
+        List<Sweep.Result> all = new ArrayList<Sweep.Result>(Arrays.asList(bounds, hive, side, sideBody, chassis, pressing, otherWheel));
         all.addAll(Arrays.asList(flowers));
         return all;
     }
@@ -131,6 +142,9 @@ final class LegSweeps {
         }
         if (side.broken()) {
             return "the robot center would cross the center line into the opponent half (G402)";
+        }
+        if (sideBody.broken()) {
+            return "the robot would reach over the center line into the opponent half (G402)";
         }
         for (int i = 0; i < flowers.length; i++) {
             if (flowers[i].broken()) {

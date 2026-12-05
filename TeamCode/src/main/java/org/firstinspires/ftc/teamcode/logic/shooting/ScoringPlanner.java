@@ -78,6 +78,11 @@ public final class ScoringPlanner {
         public double minLegIn;
         /** A detour looks for its bend at points around a ring, one every this many degrees. */
         public double detourAngleStepDeg;
+        /**
+         * Where the whole robot must stay (field frame, in); null = the whole field (TeleOp). AUTO: our half, short of the center
+         * line by its margin (rule G402), so a volley's step never crosses the line.
+         */
+        public Rect area;
 
         /**
          * The configuration the robot runs with. The range band is the shot table's range shrunk by
@@ -208,6 +213,10 @@ public final class ScoringPlanner {
     public ScoringPlanner(FieldModel field, Config cfg) {
         this.field = field;
         this.cfg = cfg;
+        // The room the robot may use: the field, cut to cfg.area if set (its edge works like a wall).
+        Rect room = cfg.area == null ? field.fieldRect() : new Rect(Math.max(field.fieldRect().minX, cfg.area.minX),
+                Math.min(field.fieldRect().maxX, cfg.area.maxX), Math.max(field.fieldRect().minY, cfg.area.minY),
+                Math.min(field.fieldRect().maxY, cfg.area.maxY));
 
         // The route check comes first because it knows the robot's REACH (radius of the smallest circle around it, in).
         RouteSweep.Settings settings = new RouteSweep.Settings();
@@ -219,9 +228,9 @@ public final class ScoringPlanner {
         // the boxes around the pieces (a bit bigger: safe).
         List<Rect> hardBoxes = field.hardObstacles(cfg.allowUnderHive);
         sweep = cfg.allowUnderHive
-                ? new RouteSweep(field.fieldRect(), cfg.wallClearanceIn, field.flowerKeepOuts(), field.hardPolygons(), cfg.keepOutMarginIn,
+                ? new RouteSweep(room, cfg.wallClearanceIn, field.flowerKeepOuts(), field.hardPolygons(), cfg.keepOutMarginIn,
                         cfg.robot, settings)
-                : new RouteSweep(field.fieldRect(), cfg.wallClearanceIn, field.hardObstacles(), cfg.keepOutMarginIn, cfg.robot, settings);
+                : new RouteSweep(room, cfg.wallClearanceIn, field.hardObstacles(), cfg.keepOutMarginIn, cfg.robot, settings);
         double reach = sweep.reachIn();
         // Smallest distance from the center of rotation to any edge (in).
         double nearestEdge = cfg.robot.smallestExtentIn();
@@ -229,7 +238,7 @@ public final class ScoringPlanner {
         // Driving: the robot is a point. Obstacles grow by its reach (it may turn while driving); the field shrinks by its
         // smallest edge distance so every pose flush against a wall stays reachable. The route check and repairs below
         // catch squeezes; standing poses use the real rectangle.
-        Rect driveBounds = field.fieldRect().inflate(-(nearestEdge + cfg.wallClearanceIn));
+        Rect driveBounds = room.inflate(-(nearestEdge + cfg.wallClearanceIn));
         travel = new PathPlanner(driveBounds, grown(hardBoxes, reach + cfg.keepOutMarginIn));
         travelAround = cfg.allowUnderHive
                 ? new PathPlanner(driveBounds, grown(field.hardObstacles(), reach + cfg.keepOutMarginIn))
@@ -237,10 +246,10 @@ public final class ScoringPlanner {
 
         // Standing: the exact footprint box is tested, so obstacles only grow by the margin.
         standingObstacles = grown(hardBoxes, cfg.keepOutMarginIn);
-        standingBounds = field.fieldRect().inflate(-cfg.wallClearanceIn);
+        standingBounds = room.inflate(-cfg.wallClearanceIn);
 
         // The detour planner only uses places where the robot may face any way.
-        turnSafeBounds = field.fieldRect().inflate(-(reach + cfg.wallClearanceIn));
+        turnSafeBounds = room.inflate(-(reach + cfg.wallClearanceIn));
         safeTravel = new PathPlanner(turnSafeBounds, grown(hardBoxes, reach + cfg.keepOutMarginIn));
     }
 

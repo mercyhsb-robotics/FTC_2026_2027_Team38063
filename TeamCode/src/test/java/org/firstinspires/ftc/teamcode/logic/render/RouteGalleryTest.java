@@ -261,7 +261,7 @@ public class RouteGalleryTest {
                 rowValue(garden, "Our HIVE TIPs"));
         assertEquals("the one WARN: the spare is probably spent", "1 WARN", rowValue(garden, "Validator"));
         Element c1 = section(page, "red_c1");
-        // red_c1 keeps its real findings: 2 ERRORs and 1 WARN
+        // red_c1 keeps its real findings: 4 ERRORs and 1 WARN
         int c1Errors = 0;
         int c1Warns = 0;
         for (Issue i : RouteValidator.check(RemovedRoutes.redC1())) {
@@ -271,8 +271,8 @@ public class RouteGalleryTest {
                 c1Warns++;
             }
         }
-        assertEquals("2 ERROR, 1 WARN", c1Errors + " ERROR, " + c1Warns + " WARN");
-        assertEquals("2 ERROR, 1 WARN", rowValue(c1, "Validator"));
+        assertEquals("4 ERROR, 1 WARN", c1Errors + " ERROR, " + c1Warns + " WARN");
+        assertEquals("4 ERROR, 1 WARN", rowValue(c1, "Validator"));
         assertTrue(rowValue(c1, "Ends"), rowValue(c1, "Ends").startsWith("LEAVE yes, PARK yes"));
     }
 
@@ -281,7 +281,7 @@ public class RouteGalleryTest {
     /** A partner route that waits at the rear wall for the partner's tip and then fires 4 POLLEN at the rear cell. */
     private static AutoRoute partnerRoute() {
         return AutoRoute.builder("partner_rear").title("Partner tips first").description("d").startTile("C6")
-                .start(61.5, FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN, 90).partnerTipsFirst().waitForTip(20).shootUp(61.5, 130.0, 90, 4).build();
+                .start(61.0, FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN, 90).partnerTipsFirst().waitForTip(20).shootUp(61.0, 130.0, 90, 4).build();
     }
 
     /** The catalog plus the routes removed on 2026-12-04 (two refused ones, a solver-posed volley), for tests that need those cases. */
@@ -374,12 +374,12 @@ public class RouteGalleryTest {
 
     @Test
     public void theSlackTextSaysWhenARouteHasLittleOrNoSlackOrDoesNotDependOnThePartner() throws Exception {
-        AutoRoute tight = AutoRoute.builder("tight").title("t").description("d").startTile("C6").start(61.5, FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN, 90)
-                .partnerTipsFirst().waitForTip(13).shootUp(61.5, 130.0, 90, 4).build();
-        AutoRoute broken = AutoRoute.builder("broken").title("t").description("d").startTile("C6").start(61.5, FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN, 90)
-                .partnerTipsFirst().waitForTip(10).shootUp(61.5, 130.0, 90, 4).build();
-        AutoRoute free = AutoRoute.builder("free").title("t").description("d").startTile("C6").start(61.5, FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN, 90)
-                .partnerTipsFirst().driveConstant(61.5, 120, 90).build();
+        AutoRoute tight = AutoRoute.builder("tight").title("t").description("d").startTile("C6").start(61.0, FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN, 90)
+                .partnerTipsFirst().waitForTip(13).shootUp(61.0, 130.0, 90, 4).build();
+        AutoRoute broken = AutoRoute.builder("broken").title("t").description("d").startTile("C6").start(61.0, FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN, 90)
+                .partnerTipsFirst().waitForTip(10).shootUp(61.0, 130.0, 90, 4).build();
+        AutoRoute free = AutoRoute.builder("free").title("t").description("d").startTile("C6").start(61.0, FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN, 90)
+                .partnerTipsFirst().driveConstant(61.0, 120, 90).build();
         Document page = parse(RouteGallery.indexHtml(Arrays.asList(tight, broken, free)));
         String tightText = rowValue(section(page, "tight"), "Latest partner tip that works");
         assertTrue(tightText, tightText.contains("0.5 s of slack"));
@@ -509,8 +509,8 @@ public class RouteGalleryTest {
         assertFalse(section(page, "red_leave_park").getTextContent().contains("If the tip is never confirmed"));
         // a safe drive off the wall after the volley keeps LEAVE and says so
         AutoRoute safe = AutoRoute.builder("safe").title("Safe").description("d").startTile("C6")
-                .start(61.5, FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN, 90).partnerTipsFirst().waitForTip(20)
-                .shootUp(61.5, 130.0, 90, 4).driveConstant(61.5, 112.0, 90).build();
+                .start(61.0, FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN, 90).partnerTipsFirst().waitForTip(20)
+                .shootUp(61.0, 130.0, 90, 4).driveConstant(61.0, 112.0, 90).build();
         String kept = rowValue(section(parse(RouteGallery.indexHtml(Collections.singletonList(safe))), "safe"), "If the tip is never confirmed");
         assertTrue(kept, kept.contains("with LEAVE yes, PARK no: 3 points"));
     }

@@ -48,8 +48,8 @@ public class PartnerTipSimulationTest {
 
     /** The route under test: wait for the tip (up to {@code giveUp}, in s), fire 4 at the cell that comes up, then leave and PARK. */
     private static AutoRoute route(double giveUp) {
-        return AutoRoute.builder("partner_rear").start(61.5, FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN, 90)
-                .partnerTipsFirst().waitForTip(giveUp).shootUp(61.5, 130.0, 90, 4).driveConstant(61.5, 112.0, 90).driveLinear(PARK_X, PARK_Y, 0.0)
+        return AutoRoute.builder("partner_rear").start(61.0, FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN, 90)
+                .partnerTipsFirst().waitForTip(giveUp).shootUp(61.0, 130.0, 90, 4).driveConstant(61.0, 112.0, 90).driveLinear(PARK_X, PARK_Y, 0.0)
                 .park(PARK_X, PARK_Y, 0.0).build();
     }
 

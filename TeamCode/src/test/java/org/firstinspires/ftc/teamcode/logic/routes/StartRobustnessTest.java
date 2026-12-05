@@ -103,12 +103,12 @@ public class StartRobustnessTest {
     }
 
     /**
-     * Situation: the partner start at x = 61.5 in (0.27 in from the center line) and a start with room all round.
+     * Situation: the partner start at x = 61.2 in (0.58 in from the center line, just past the 0.5 in margin) and a start with room all round.
      * Expected: the first is legal but 1 in off puts it in the other half (new START ERROR); the second passes.
      */
     @Test
     public void aStartNextToTheCenterLineIsFlaggedAndOneWithRoomIsNot() {
-        StartRobustness.Report tight = StartRobustness.check(partnerStyle(61.5).build());
+        StartRobustness.Report tight = StartRobustness.check(partnerStyle(61.2).build());
         assertTrue("legal as written", tight.nominalErrors.isEmpty());
         assertFalse("but not when it is an inch off: " + tight.summary(), tight.placementSafe());
         boolean startRule = false;
@@ -152,7 +152,7 @@ public class StartRobustnessTest {
     /** Situation: the same two routes for BLUE. Expected: the same verdicts and number of failed placements. */
     @Test
     public void theBlueAllianceGetsTheSameVerdicts() {
-        for (AutoRoute route : new AutoRoute[] {partnerStyle(61.5).build(), RouteAnalysisTest.corridorPark().build()}) {
+        for (AutoRoute route : new AutoRoute[] {partnerStyle(61.2).build(), RouteAnalysisTest.corridorPark().build()}) {
             StartRobustness.Report red = StartRobustness.check(route);
             StartRobustness.Report blue = StartRobustness.check(route.forAlliance(Alliance.BLUE));
             assertEquals(route.id() + " cases", red.cases.size(), blue.cases.size());
@@ -208,9 +208,10 @@ public class StartRobustnessTest {
      */
     private static Map<String, Set<Rule>> knownPlacementFindings() {
         Map<String, Set<Rule>> known = new HashMap<String, Set<Rule>>();
-        // M^2 (user, 2026-12-04): the robot fits between the rear FLOWER's bracket and the center line with only 2.3 in to spare, so the
-        // start has its right edge ON the center seam; set down 1 in or 3 degrees toward the line, a corner is over it (G304.A).
-        known.put(PartnerTeamRoutes.M2, EnumSet.of(Rule.START_G304));
+        // M^2 (user, 2026-12-04): the robot fits between the rear FLOWER's bracket and the 0.5 in line margin with only 1.8 in to spare,
+        // so the start sits halfway (about 0.9 in each way). Set down 1 in or 3 degrees toward the line, a corner is inside the margin or
+        // over the line (G402); toward the FLOWER, it touches the FLOWER (G304.D) and the first leg runs into its plate.
+        known.put(PartnerTeamRoutes.M2, EnumSet.of(Rule.START_G304, Rule.FLOWER_KEEPOUT, Rule.SIDE_G402));
         return known;
     }
 

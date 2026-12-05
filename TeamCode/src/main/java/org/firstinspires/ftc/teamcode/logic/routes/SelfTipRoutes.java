@@ -7,6 +7,7 @@ import java.util.Locale;
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.FieldGeometry;
+import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.CellSpec;
 import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
@@ -42,10 +43,11 @@ public final class SelfTipRoutes {
     /** Park at the audience end of the LOADING ZONE, facing +x (see {@link ParkPoses}). */
     static final Pose2 PARK_LOW = ParkPoses.LOW_FACING_FIELD;
     /**
-     * Shooting pose at the rear cell: back toward it, 35.0 in from the aim point, 6 degrees off its axis, clear of the rear FLOWER.
+     * Shooting pose at the rear cell: back toward it, 35 in from the aim point, a few degrees off its axis, clear of the rear FLOWER.
+     * x 60.4: the whole robot stays 0.5 in or more left of the center line, also while it turns to aim and drives away (AUTO sides).
      * No route shoots at the rear cell from the LOADING ZONE: its opening is seen edge-on there.
      */
-    static final Pose2 REAR_SHOT = Pose2.ofDegrees(61.5, 128.0, 90.0);
+    static final Pose2 REAR_SHOT = Pose2.ofDegrees(60.4, 128.0, 90.0);
 
     /** Robot x (in) at the GARDEN. Leaves 0.6 in to the red wall for a small overshoot. */
     private static final double GARDEN_ROBOT_X = 9.5;
@@ -287,7 +289,8 @@ public final class SelfTipRoutes {
                         + "after the start, so only the placement matters. It is over in about 6 s. POINTS: the HIVE tip 20 if the 4 shots land (3 can be enough; 0 if not). No LEAVE: the robot ends "
                         + "touching the audience wall (QA21 takes the LEAVE away from a robot that touches any wall at the end), and no PARK. SPARE POLLEN: 1 in the volley (it makes the tip reliable and is probably spent). "
                         + "WHAT CAN GO WRONG: the tip is missed and nothing tries again; it gives up 8 points that a working robot would take (see the basic route). THE PARTNER: it may take "
-                        + "the whole LOADING ZONE; keep clear of the audience cell's spill (it falls in front of the HIVE) for 3.5 s after the tip.",
+                        + "the whole LOADING ZONE; keep clear of the audience cell's spill (it falls in front of the HIVE) while the POLLEN fall, about "
+                        + oneDecimal(GameRules.TIP_FALL_WINDOW_SEC) + " s after the tip.",
                 "Front edge ON the audience wall (the center of rotation is " + FRONT + " in out), facing the wall, centered on tile C1: a shooting pose, so the robot fires "
                         + "where it stands, with nothing to drive."), ANCHOR_START)
                 .build();

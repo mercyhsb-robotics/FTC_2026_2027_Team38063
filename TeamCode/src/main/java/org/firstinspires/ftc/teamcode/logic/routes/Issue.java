@@ -16,13 +16,11 @@ public final class Issue {
         FIELD_BOUNDS("9.2/G412", "stay inside the field"),
         /** G417 and G409: keep clear of the HIVE frame. */
         HIVE_KEEPOUT("G417/G409", "keep out of the HIVE frame"),
-        /** G409 and G417: no robot under a HIVE that can still tip. */
-        UNDER_HIVE("G409/G417", "do not be under a HIVE that can still tip"),
         /** G304.D and G415/G416: no contact with a FLOWER except to release its POLLEN. */
         FLOWER_KEEPOUT("G304.D/G415", "keep out of FLOWER plates"),
         /** 9.7 and G415: to release the POLLEN of a FLOWER, one intake wheel must wiggle into the bottom POLLEN and reach it. */
         FLOWER_PRESS("9.7/G415", "wiggle a wheel into the FLOWER's POLLEN"),
-        /** G402: in AUTO a robot stays on its own side. */
+        /** G402 (AUTO opponent interference): in AUTO the whole robot stays on its own side (columns A-C red, D-F blue). */
         SIDE_G402("G402", "stay on the own side in AUTO"),
         /** G407: at most 4 POLLEN under control. */
         CAPACITY_G407("G407", "at most 4 POLLEN held"),
@@ -40,8 +38,8 @@ public final class Issue {
         PARK_ZONE("10.5.4", "PARK inside the LOADING ZONE"),
         /** 10.5.4 and QA21: LEAVE is judged at the end of AUTO; touching any perimeter wall (also in the LOADING ZONE) loses it. */
         LEAVE_QA21("10.5.4/QA21", "LEAVE needs the robot off every wall at the end"),
-        /** G409: do not catch or deflect what a tipped HIVE releases. */
-        SPILL_G409("G409", "stay clear of the cell that tips"),
+        /** G409: do not catch or deflect what a tipped HIVE releases before it touches the floor. */
+        SPILL_G409("G409", "stay out of where a tipped cell's POLLEN fall"),
         /** Design rule: the route must match who shoots the first tip. */
         TIP_ASSUMPTION("-", "first-tip assumption"),
         /** QA46: a cell with NECTAR may need one more POLLEN, so plan one more than the minimum there (not for an empty cell). */

@@ -238,18 +238,22 @@ public class TipConfirmationPlanTest {
         assertTrue(found.message, found.message.contains("without LEAVE and PARK (8 points)"));
     }
 
+    /**
+     * Situation: our volley tips the cell; the robot stands just short of its spill zone, waits, then steps 1 in into it.
+     * Expected: a step while the POLLEN still fall (TIP_FALL_WINDOW_SEC after the tip) is a G409 ERROR; once they are down it is fine.
+     * The camera's confirm time is NOT added: the rule is about falling POLLEN, not about seeing the tip.
+     */
     @Test
-    public void theSpillZoneStaysForbiddenUntilTheCameraHasConfirmedTheTipPlusTheClearTime() {
-        double clear = GameRules.TIP_SPILL_CLEAR_SEC;
-        // Stand 0.14 in short of the spill zone of the cell our volley tips, wait, then step 1 in into it.
+    public void theSpillZoneIsForbiddenOnlyWhileThePollenFall() {
+        double fall = GameRules.TIP_FALL_WINDOW_SEC;
+        // The volley ends (time per shot - flight time) after the tip lands.
+        double volleyEndAfterTip = BioBuzzConstants.Auto.TIME_PER_SHOT_SEC - BioBuzzConstants.Auto.BALL_FLIGHT_SEC;
         AutoRoute.Builder own = AutoRoute.builder("own").start(58, FRONT, -90).shootUp(58, AT_THE_ZONE_Y, -90, 4);
-        // The volley ends (time per shot - flight time) after the tip lands; waiting 0.3 s less than the rest of the window
-        // (tip + settle + clear time) keeps the step inside it.
-        double stillInside = clear + SETTLE - (BioBuzzConstants.Auto.TIME_PER_SHOT_SEC - BioBuzzConstants.Auto.BALL_FLIGHT_SEC) - 0.3;
-        List<Issue> inside = RouteValidator.check(own.waitSeconds(stillInside).driveConstant(58, AT_THE_ZONE_Y + 1.0, -90).build());
+        List<Issue> inside = RouteValidator.check(own.waitSeconds(Math.max(0.0, fall - volleyEndAfterTip - 0.3))
+                .driveConstant(58, AT_THE_ZONE_Y + 1.0, -90).build());
         assertEquals(inside.toString(), 1, count(inside, Rule.SPILL_G409, Severity.ERROR));
         AutoRoute.Builder own2 = AutoRoute.builder("own2").start(58, FRONT, -90).shootUp(58, AT_THE_ZONE_Y, -90, 4);
-        List<Issue> outside = RouteValidator.check(own2.waitSeconds(clear + SETTLE).driveConstant(58, AT_THE_ZONE_Y + 1.0, -90).build());
+        List<Issue> outside = RouteValidator.check(own2.waitSeconds(fall).driveConstant(58, AT_THE_ZONE_Y + 1.0, -90).build());
         assertEquals(outside.toString(), 0, count(outside, Rule.SPILL_G409, Severity.ERROR));
         Issue issue = null;
         for (Issue i : inside) {
@@ -257,22 +261,25 @@ public class TipConfirmationPlanTest {
                 issue = i;
             }
         }
-        assertTrue(issue.message, issue.message.contains("until its camera has confirmed the tip"));
-        assertTrue(issue.message, issue.message.contains("stay out of the zone until"));
+        assertTrue(issue.message, issue.message.contains("while its POLLEN fall"));
+        assertTrue(issue.message, issue.message.contains("Be out of the zone until"));
     }
 
+    /**
+     * Situation: the partner's tip; the robot waits at the zone's edge, then steps 1 in into it just before and just after the fall ends.
+     * Expected: before = a G409 ERROR naming the partner's tip; after = fine (no camera settle time on top).
+     */
     @Test
-    public void theSettleTimeIsAddedToThePartnersSpillWindowToo() {
-        double clear = GameRules.TIP_SPILL_CLEAR_SEC;
-        // Wait at the edge of the zone, then step 1 in at exactly tip + clear: inside the window that counts from the CONFIRMED tip.
+    public void thePartnersFallWindowStartsAtItsAssumedTip() {
+        double fall = GameRules.TIP_FALL_WINDOW_SEC;
         double t0 = partnerAtZoneEdge().build().analyze().totalSeconds();
         assertTrue("the first drive is over well before the tip", t0 < TIP_SEC);
         List<Issue> inside = RouteValidator.check(partnerAtZoneEdge()
-                .waitSeconds(TIP_SEC + clear - t0).driveConstant(58, AT_THE_ZONE_Y + 1.0, -90).build());
+                .waitSeconds(TIP_SEC + fall - 0.3 - t0).driveConstant(58, AT_THE_ZONE_Y + 1.0, -90).build());
         assertEquals(inside.toString(), 1, count(inside, Rule.SPILL_G409, Severity.ERROR));
         assertTrue(inside.toString(), inside.toString().contains("the partner's assumed tip"));
         List<Issue> outside = RouteValidator.check(partnerAtZoneEdge()
-                .waitSeconds(TIP_SEC + clear + SETTLE - t0).driveConstant(58, AT_THE_ZONE_Y + 1.0, -90).build());
+                .waitSeconds(TIP_SEC + fall + 0.05 - t0).driveConstant(58, AT_THE_ZONE_Y + 1.0, -90).build());
         assertEquals(outside.toString(), 0, count(outside, Rule.SPILL_G409, Severity.ERROR));
     }
 }

@@ -182,7 +182,7 @@ public final class ConstantsCheck {
         }
         checkReapproachHeading(r, AutoAimSettings.AutoShoot.REAPPROACH_HEADING_DEG, AutoAimSettings.AutoShoot.APPROACH_HANDOFF_DEG);
         checkSpillZone(autoOnly, GameRules.TIP_SPILL_REACH_IN, FieldGeometry.DOWN_CELL_PLAN_OUT_FAR_IN,
-                GameRules.TIP_SPILL_MARGIN_IN, GameRules.TIP_SPILL_CLEAR_SEC);
+                GameRules.TIP_SPILL_MARGIN_IN, GameRules.TIP_FALL_WINDOW_SEC);
         checkTipStop(autoOnly, BioBuzzConstants.Auto.BALL_FLIGHT_SEC, BioBuzzConstants.Auto.TIP_STOP_LATENCY_SEC, BioBuzzConstants.Auto.TIME_PER_SHOT_SEC);
         checkAimAfterPreSpin(autoOnly, BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC, BioBuzzConstants.Auto.AIM_SPINUP_SEC);
         // Shared: BioBuzzRobot feeds with FEEDER_FORWARD_POWER too.
@@ -377,14 +377,14 @@ public final class ConstantsCheck {
     private static final int OFFICIAL_STAGED_CELL_NO_TIP_POLLEN = 2;
     private static final int OFFICIAL_STAGED_CELL_TIP_POLLEN = 3;
 
-    /** G409 spill zone: it must reach past the far end of the tipped cell ({@code downCellFarIn}); margin and time cannot be negative. */
-    static void checkSpillZone(Report r, double reachIn, double downCellFarIn, double marginIn, double clearSec) {
+    /** G409 spill zone: it must reach past the far end of the tipped cell ({@code downCellFarIn}); margin and fall time cannot be negative. */
+    static void checkSpillZone(Report r, double reachIn, double downCellFarIn, double marginIn, double fallSec) {
         if (!(reachIn > downCellFarIn)) {
             r.errors.add("GameRules.TIP_SPILL_REACH_IN (" + reachIn + " in) must be more than the far end of the tipped cell (FieldGeometry.DOWN_CELL_PLAN_OUT_FAR_IN, "
                     + downCellFarIn + " in): what falls out of a tipped cell lands beyond its own mouth, so a zone that stops at the cell guards nothing.");
         }
-        if (marginIn < 0.0 || clearSec < 0.0) {
-            r.errors.add("GameRules.TIP_SPILL_MARGIN_IN (" + marginIn + ") and TIP_SPILL_CLEAR_SEC (" + clearSec + ") cannot be negative.");
+        if (marginIn < 0.0 || fallSec < 0.0) {
+            r.errors.add("GameRules.TIP_SPILL_MARGIN_IN (" + marginIn + ") and TIP_FALL_WINDOW_SEC (" + fallSec + ") cannot be negative.");
         }
     }
 

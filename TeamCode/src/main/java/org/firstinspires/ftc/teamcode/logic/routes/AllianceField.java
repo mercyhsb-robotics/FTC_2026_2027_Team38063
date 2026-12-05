@@ -12,6 +12,7 @@ import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.CellSpec;
 import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.field.Side;
+import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
@@ -196,6 +197,11 @@ public final class AllianceField {
         return alliance == Alliance.RED ? new Rect(0, center, 0, size) : new Rect(center, size, 0, size);
     }
 
+    /** This alliance's half, cut back {@code lineMarginIn} inches from the center line (where AUTO keeps the whole robot). */
+    public Rect ownHalf(double lineMarginIn) {
+        return alliance == Alliance.RED ? new Rect(0, center - lineMarginIn, 0, size) : new Rect(center + lineMarginIn, size, 0, size);
+    }
+
     /** True if x is on this alliance's side of the center line (the line itself counts as own). */
     public boolean isOwnSide(double x) {
         return alliance == Alliance.RED ? x <= center + 1e-9 : x >= center - 1e-9;
@@ -204,6 +210,12 @@ public final class AllianceField {
     /** Inches a point is past the center line into the opponent half (zero or negative on the own side). */
     public double pastCenterLine(double x) {
         return alliance == Alliance.RED ? x - center : center - x;
+    }
+
+    /** Inches the robot outline reaches past the center line into the opponent half (zero or negative = whole robot on our side). */
+    public double bodyPastCenterLine(Footprint fp) {
+        Rect b = fp.bounds();
+        return alliance == Alliance.RED ? b.maxX - center : center - b.minX;
     }
 
     /** The LOADING ZONE of the given alliance. */

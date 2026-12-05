@@ -12,7 +12,6 @@ import java.util.List;
 import org.junit.Test;
 
 import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
-import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.CellSpec;
 import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
@@ -329,18 +328,6 @@ public class TipConfirmationTest {
         assertTrue(r.confirmation.confirmed());
         assertEquals(at, r.confirmation.confirmedAtSec(), 0.0);
         assertEquals("", r.confirmation.why(r.t));
-    }
-
-    /**
-     * Situation: before and after the tip is confirmed.
-     * Expected: NaN (stay out) before; confirmation time + TIP_SPILL_CLEAR_SEC after.
-     */
-    @Test
-    public void theSpillZoneIsForbiddenUntilTheConfirmedTimePlusTheClearTime() {
-        Rig r = new Rig();
-        assertTrue("not confirmed: the robot must stay out", Double.isNaN(r.confirmation.spillClearAtSec()));
-        r.run(SETTLE + 3 * FRAME, rearUp());
-        assertEquals(r.confirmation.confirmedAtSec() + GameRules.TIP_SPILL_CLEAR_SEC, r.confirmation.spillClearAtSec(), 1e-9);
     }
 
     // ---- TipWait: a deadline only ENDS the wait, never allows a shot ----

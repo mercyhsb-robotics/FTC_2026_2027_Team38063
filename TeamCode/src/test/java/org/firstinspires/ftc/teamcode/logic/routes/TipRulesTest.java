@@ -36,7 +36,7 @@ public class TipRulesTest {
     /** The camera must see the tipped cell steady this long (s) before the robot calls the HIVE fully tipped. */
     private static final double SETTLE = AutoAimSettings.Tags.HIVE_STABLE_SEEN_SEC;
     private static final String CONFIRMED = String.format(Locale.ROOT, "%.1f s", TIP_SEC + SETTLE);
-    private static final double REAR_X = 61.5;
+    private static final double REAR_X = 61.0;
     private static final double REAR_Y = 130.0;
     /** y (in) the partner routes drive to after their volley: off the rear wall (a safe LEAVE step, done whether or not the tip comes). */
     private static final double OFF_WALL_Y = 112.0;
@@ -81,7 +81,7 @@ public class TipRulesTest {
 
     /** Partner route from the rear wall (tile C6), set up to shoot the REAR cell from a pose clear of the rear-wall FLOWER. */
     private static AutoRoute.Builder partnerRear() {
-        return AutoRoute.builder("partner_rear").start(61.5, FieldGeometry.SIZE_IN - FRONT, 90).partnerTipsFirst();
+        return AutoRoute.builder("partner_rear").start(61.0, FieldGeometry.SIZE_IN - FRONT, 90).partnerTipsFirst();
     }
 
     /** The volley at the rear cell followed by the safe drive off the wall. */
@@ -269,7 +269,7 @@ public class TipRulesTest {
     @Test
     public void aRouteThatShootsTheFirstTipItselfKeepsTheWarnForACellThatIsDown() {
         // SELF: the REAR cell is DOWN at the start and nobody tips it, so the WARN stays a WARN.
-        List<Issue> l = validate(AutoRoute.builder("self").start(61.5, FieldGeometry.SIZE_IN - FRONT, 90).shootSide(Side.REAR, REAR_X, REAR_Y, 90, 4));
+        List<Issue> l = validate(AutoRoute.builder("self").start(61.0, FieldGeometry.SIZE_IN - FRONT, 90).shootSide(Side.REAR, REAR_X, REAR_Y, 90, 4));
         assertEquals(l.toString(), 1, count(l, Rule.SHOOT_TARGET, Severity.WARN));
         assertEquals(0, count(l, Rule.SHOOT_TARGET, Severity.ERROR));
         assertTrue(first(l, Rule.SHOOT_TARGET, Severity.WARN).message.contains("AUDIENCE cell is the UP one"));
@@ -296,7 +296,7 @@ public class TipRulesTest {
         assertEquals(1, issue.stepIndex);
         assertTrue(issue.message, issue.message.contains("WE shoot the first tip"));
         assertEquals("only a warning: the step does nothing", 0, count(self, Rule.TIP_ASSUMPTION, Severity.ERROR));
-        List<Issue> partner = validate(AutoRoute.builder("partner").start(61.5, FieldGeometry.SIZE_IN - FRONT, 90).partnerTipsFirst().waitForTip(20));
+        List<Issue> partner = validate(AutoRoute.builder("partner").start(61.0, FieldGeometry.SIZE_IN - FRONT, 90).partnerTipsFirst().waitForTip(20));
         assertEquals(partner.toString(), 0, count(partner, Rule.TIP_ASSUMPTION, Severity.WARN));
     }
 
@@ -371,7 +371,7 @@ public class TipRulesTest {
     @Test
     public void aPartnerRouteThatDoesNotDependOnTheTipHasNothingToWarnAbout() {
         // It just walks off the rear wall and never shoots at the cell that comes up: any partner time is fine.
-        List<Issue> l = validate(partnerRear().driveConstant(61.5, 120, 90));
+        List<Issue> l = validate(partnerRear().driveConstant(61.0, 120, 90));
         assertEquals(l.toString(), 0, count(l, Rule.TIP_ASSUMPTION, Severity.WARN));
         assertEquals(0, count(l, Rule.SHOOT_TARGET, Severity.ERROR));
     }
@@ -501,15 +501,15 @@ public class TipRulesTest {
     }
 
     @Test
-    public void drivingIntoTheZoneRightAfterOurOwnTipIsAnErrorButWaitingForTheSpillToEndIsFine() {
-        // Our volley tips the HIVE; the next leg drives toward the cell and reaches the zone within the 3 s.
+    public void drivingIntoTheZoneWhileThePollenFallIsAnErrorButOnceTheyAreDownItIsFine() {
+        // Our volley tips the HIVE; the next leg drives toward the cell and reaches the zone while the POLLEN still fall.
         List<Issue> l = validate(AutoRoute.builder("own").start(58, FRONT, -90).shootUp(4).driveConstant(58, 39, -90));
         assertEquals(l.toString(), 1, count(l, Rule.SPILL_G409, Severity.ERROR));
         Issue issue = first(l, Rule.SPILL_G409, Severity.ERROR);
         assertEquals("the drive is step 3", 2, issue.stepIndex);
         assertTrue(issue.message, issue.message.contains("the HIVE tip of step 2"));
         List<Issue> late = validate(AutoRoute.builder("late").start(58, FRONT, -90).shootUp(4)
-                .waitSeconds(GameRules.TIP_SPILL_CLEAR_SEC + 0.5).driveConstant(58, 39, -90));
+                .waitSeconds(GameRules.TIP_FALL_WINDOW_SEC + 0.5).driveConstant(58, 39, -90));
         assertEquals(late.toString(), 0, count(late, Rule.SPILL_G409, Severity.ERROR));
     }
 

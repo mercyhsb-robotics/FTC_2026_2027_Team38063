@@ -318,8 +318,10 @@ public class RouteCatalogTest {
         assertEquals(1, count(l, Rule.FIELD_BOUNDS, Severity.ERROR));
         // the old OpMode feeds for a fixed 5 s: the 4th POLLEN goes into a cell already tipping down (WARN: QA12 allows it, G417 does not)
         assertEquals(1, count(l, Rule.SHOOT_TARGET, Severity.WARN));
-        // 2 ERRORs (the first leg at the wall, the HIVE) and 1 WARN (the timed volley); nothing else
-        assertEquals(3, l.size());
+        // the side of the HIVE it drives past is on the center line: both HIVE legs reach over it (whole robot, G402)
+        assertEquals(2, count(l, Rule.SIDE_G402, Severity.ERROR));
+        // 4 ERRORs (the wall, the HIVE, 2 over the line) and 1 WARN (the timed volley); nothing else
+        assertEquals(5, l.size());
         assertFalse(RouteValidator.isRunnable(l));
     }
 
@@ -359,12 +361,15 @@ public class RouteCatalogTest {
     }
 
     /**
-     * Situation: every catalog start (plan decision 2: tile-aligned starts).
+     * Situation: every catalog start but M^2 (plan decision 2: tile-aligned starts; M^2 has no room for a mark).
      * Expected: the start is on a tile mark (centered on a tile, an edge on a seam, or in a corner), so the words need no tape measure.
      */
     @Test
     public void everyStartIsOnATileMark() {
         for (AutoRoute r : RouteCatalog.all()) {
+            if (r.id().equals(PartnerTeamRoutes.M2)) {
+                continue;       // squeezed between the rear FLOWER bracket and the 0.5 in line margin: measured, not on a mark
+            }
             assertTrue(r.id() + ": " + StartPlacement.shortText(r), StartPlacement.onTileMarks(r.startPose()));
         }
     }
