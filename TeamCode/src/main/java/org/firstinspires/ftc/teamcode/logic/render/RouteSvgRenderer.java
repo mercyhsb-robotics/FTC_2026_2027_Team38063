@@ -1745,7 +1745,7 @@ public final class RouteSvgRenderer {
                             light ? AutoPlanning.Diagram.RENDER_TILE_LIGHT : AutoPlanning.Diagram.RENDER_TILE_DARK);
                 }
             }
-            // the opponent half of the field: off limits to the robot center in AUTO (G402)
+            // the opponent half of the field: the whole robot stays off it in AUTO (G402, SIDE_LINE_MARGIN_IN)
             Rect own = f.ownHalf();
             double ox = own.minX < 1.0 ? f.model().center() : 0.0;
             w.empty("rect", "id", "opponent-side", "x", n(sx(ox)), "y", n(sy(size)), "width", n(len(size / 2.0)), "height",

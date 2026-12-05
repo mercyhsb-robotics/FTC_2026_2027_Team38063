@@ -171,7 +171,8 @@ public final class FlowerRoutes {
                             - (shot.y + FRONT)) + " in below it) to the spot where the LEFT wheel lines up with the FLOWER. The ball leaves "
                             + PartnerTipRoutes.standoffText(shot.x, shot.y, 90.0) + " in from the rear cell's aim point. That is less than "
                             + PartnerTipRoutes.oneDecimal(BioBuzzConstants.Shooter.RANGE_MARGIN_IN) + " in inside the shot table, so the volley first "
-                            + "steps to a spot the planner picks (a small camera range error would refuse every shot here).")
+                            + "steps to a spot the planner picks (a small camera range error would refuse every shot here), always with the "
+                            + "whole robot on our half (AUTO sides).")
                 .waitForTip(giveUpSec).note(PartnerTipRoutes.waitNote(giveUpSec))
                 .shootUp(shot.x, shot.y, 90.0, 4)
                     .note("4 POLLEN into the empty cell that came up: they do not tip it (it needs 8). Half of a second tip, for TELEOP.")

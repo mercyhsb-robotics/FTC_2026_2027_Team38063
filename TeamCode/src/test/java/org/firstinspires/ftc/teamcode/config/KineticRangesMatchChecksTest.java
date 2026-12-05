@@ -144,7 +144,7 @@ public class KineticRangesMatchChecksTest {
             // ---- run(): game rules and the route checker
             new Rule(GameRules.class, "TIP_SPILL_REACH_IN", Check.RUN, "GameRules.TIP_SPILL_REACH_IN ("),
             new Rule(GameRules.class, "TIP_SPILL_MARGIN_IN", Check.RUN, "GameRules.TIP_SPILL_MARGIN_IN ("),
-            new Rule(GameRules.class, "TIP_SPILL_CLEAR_SEC", Check.RUN, "GameRules.TIP_SPILL_MARGIN_IN ("),
+            new Rule(GameRules.class, "TIP_FALL_WINDOW_SEC", Check.RUN, "GameRules.TIP_SPILL_MARGIN_IN ("),
             new Rule(GameRules.class, "NECTAR_POLLEN_EQUIVALENT_NUMERATOR", Check.RUN, "must be positive whole numbers"),
             new Rule(GameRules.class, "NECTAR_POLLEN_EQUIVALENT_DENOMINATOR", Check.RUN, "must be positive whole numbers"),
             new Rule(GameRules.class, "TIP_POLLEN_EQUIVALENT_THRESHOLD", Check.RUN, "must be positive whole numbers"),

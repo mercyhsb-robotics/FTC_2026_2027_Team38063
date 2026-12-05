@@ -148,7 +148,7 @@ public final class PartnerTipRoutes {
                         + "2) wait there until the camera has seen the rear cell up and steady; 3) shoot 4; ",
                 "4) drive off the wall and straight to the LOADING ZONE, and park.",
                 "WHAT COULD GO WRONG: the roll passes the rear-wall FLOWER about " + oneDecimal(plateGapAcross()) + " in below its plate and ends " + oneDecimal(keepOutGap1())
-                        + " in from the FLOWER keep-out and " + oneDecimal(centerGap1()) + " in from the center line, so a robot that slides sideways while it drives can touch the FLOWER (G415) or cross the line (G402): watch the first practice run.",
+                        + " in from the FLOWER keep-out and " + oneDecimal(centerGap1()) + " in from the center line, so a robot that slides sideways while it drives can touch the FLOWER (our keep-out; G418 allows contact, but never knock POLLEN out the side) or cross the line (G402): watch the first practice run.",
                 new Plan() {
                     @Override
                     public AutoRoute.Builder steps(AutoRoute.Builder b, double g, boolean hide) {
@@ -399,7 +399,7 @@ public final class PartnerTipRoutes {
         return "Straight away from the rear wall toward the open floor, keeping the heading, so the robot does not turn next to the FLOWER.";
     }
 
-    /** The park note: how far the pose reaches into the zone (the smaller of the two overlaps) and how far off the wall it stands (LEAVE needs 1.5 in, QA21). */
+    /** The park note: how far the pose reaches into the zone (the smaller of the two overlaps) and how far off the wall it stands (QA21: touching any wall at the end of AUTO loses LEAVE; we keep LEAVE_WALL_MARGIN_IN, 1.5 in, as a safety gap). */
     static String parkNote(Pose2 park) {
         Rect bounds = Footprint.of(park).bounds();
         return String.format(Locale.ROOT, "Parks at the audience end of the LOADING ZONE, overlapping it by %.1f in (PARK needs %.0f), standing %.1f in off the wall "

@@ -82,7 +82,7 @@ Step 1 in the pit, with no POLLEN in the robot. Steps 2 to 8 at the field, about
    - [ ] No `Constants WARNINGS` line (it names a setting: fix it first). A list of numbers still to measure is normal (auto times nobody has measured yet).
    - [ ] No `Kinetic laptop link ON` line on either TeleOp (else run "Kinetic Competition Mode").
    If you see `LEGACY drive`, or the camera does not work: use the backup "Manual TeleOp" (group "3 Backup") for this match. Its INIT must show no `Manual TeleOp WARNINGS` line.
-5. Put at most 4 POLLEN in the robot.
+5. Load exactly 4 POLLEN pre-loads, in the robot or on our tiles touching it (rule G304.G). Not 3, not 5.
 6. Connect gamepad 1: press **Menu and A** together.
    A second person's gamepad 2 (optional): press **Menu and B** together. Never press Menu and A on the second pad: it takes over driving.
    Logitech gamepad: the light next to **MODE** must be off.
@@ -94,7 +94,7 @@ Step 1 in the pit, with no POLLEN in the robot. Steps 2 to 8 at the field, about
 1. **Ask the partner team** what their auto does and when it tips our HIVE. Pick the route with [How to pick a route](docs/AUTOS.md#how-to-pick-a-route).
    Partner is TEAM M: route 35 (M²; the Driver Station writes M^2). Partner is COASTSIDE CIRCUITS: route 36 (WATER BEARS). See [PARTNER TEAMS](docs/AUTOS.md#partner-teams-routes-35-and-36).
    Shooter broken: route 33 `self_leave_park` (no shooting, no camera).
-2. Autonomous, group "2 Autonomous", **"Auto Route Picker"**. INIT. Gamepad 1: **Menu and A** together.
+2. Autonomous, group "2 Autonomous", **"Auto Route Picker"**. Check that the 30 s timer next to the OpMode name is ON (rule G305). INIT. Gamepad 1: **Menu and A** together.
    It opens on route 1 (`Route 1/36: TIP 1: shoot 4, do not move`). D-pad down and D-pad up move through the list.
    **D-pad left** = RED, **D-pad right** = BLUE.
 3. **Place the robot** in the tile the `Start` line names, for example `Start C1: front on audience wall, centered on C1`.

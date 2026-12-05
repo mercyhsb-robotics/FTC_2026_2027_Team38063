@@ -80,6 +80,9 @@ Every non-final value in the 8 `config/` classes can be changed live on the **Tu
 * Only a rule **between two settings** can still refuse at INIT (for example `Tags.TAG_MIN_RANGE_IN` against `TAG_MAX_RANGE_IN`). The INIT message names both settings.
 * A typed value outside the range is refused. A saved value outside it is ignored at start (the code value is used).
 * **Locked while running:** values read only at INIT (the at-speed window `AT_SPEED_BELOW_FRAC`, `AT_SPEED_ABOVE_FRAC`, `AT_SPEED_FLOOR_TPS`, `HardwareNames.POLL_RATE_HZ`, `Tags.FRAME_STALL_MS`, `Tags.TS_DISTRUST_AFTER_REPLIES`, `FLYWHEEL_APPLY_PIDF`). Change them between OpModes.
+* **`GameRules.TIP_FALL_WINDOW_SEC`** (s, at least 0, VERIFY, 1.0 for now): how long a tipped cell's POLLEN and NECTAR fall. The route check keeps the robot out of that cell's spill zone only for this long after the tip (G409); for a partner's tip (its time is when it is done tipping) also this long before it. Being under a tipping HIVE is fine.
+  Film a first tip with the 3 NECTAR staged in the UP cell, time it from the start of the tip until the last ball (POLLEN or NECTAR) is on the tiles, and set it a little longer.
+  Check `TIP_SPILL_REACH_IN` and `TIP_SPILL_MARGIN_IN` on the same video: the NECTAR (3.6 in) may land farther out than the POLLEN (2.8 in). Then redraw the routes (`tools/render-autos.sh`).
 * Hidden: fixed field arrays and lists (`FieldGeometry`, `PLACEHOLDERS`). Read-only: `Shooter.FLYWHEEL_BRAKE_ON_STOP` (the flywheel always brakes).
 * A value read at INIT changes at the next INIT. A value read every loop changes at once.
 

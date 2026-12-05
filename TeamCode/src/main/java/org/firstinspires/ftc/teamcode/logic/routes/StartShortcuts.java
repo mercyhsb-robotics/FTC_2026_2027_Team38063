@@ -241,8 +241,8 @@ public final class StartShortcuts {
         List<String> audienceNames = Arrays.asList("tile B1, front on the audience wall", "tile C1, front on the audience wall");
         List<Named> audienceNamed = Collections.singletonList(
                 new Named("front on the audience wall, in line with the HIVE", Wall.AUDIENCE, -90.0, HIVE_AXIS_X));
-        List<String> partnerNames = Collections.singletonList("a straight start on the rear wall (x = 61.5)");
-        List<Pose2> partnerStandard = Collections.singletonList(Pose2.ofDegrees(61.5, SIZE - FRONT, 90.0));
+        List<String> partnerNames = Collections.singletonList("a straight start on the rear wall (x = 61.2)");
+        List<Pose2> partnerStandard = Collections.singletonList(Pose2.ofDegrees(61.2, SIZE - FRONT, 90.0));
         List<Named> partnerNamed = Collections.singletonList(
                 new Named("front on the rear wall, in line with the rear cell, clear of the rear FLOWER", Wall.REAR, 90.0, HIVE_AXIS_X));
         TimingModel shipped = new TimingModel();

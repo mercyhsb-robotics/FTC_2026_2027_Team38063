@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Locale;
 
 import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
-import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.firstinspires.ftc.teamcode.logic.field.Side;
 
 /**
@@ -69,14 +68,6 @@ public final class TipConfirmation {
     /** Time (s, on the clock the caller passes in) when the tip was confirmed; NaN until then. */
     public double confirmedAtSec() {
         return confirmedAtSec;
-    }
-
-    /**
-     * Time (s) before which the robot must stay out of the tipped cell's spill zone (G409): the confirmation time plus
-     * {@code GameRules.TIP_SPILL_CLEAR_SEC}. NaN until confirmed (then stay out).
-     */
-    public double spillClearAtSec() {
-        return Double.isNaN(confirmedAtSec) ? Double.NaN : confirmedAtSec + GameRules.TIP_SPILL_CLEAR_SEC;
     }
 
     /** Seconds the cluster has been seen UP without a break as of {@code nowSec}; 0 if not seen like that now. */

@@ -38,7 +38,7 @@ public class FlowerPressTest {
     private static final double[] FLOWER_2 = {FieldGeometry.FLOWER_CENTERS_IN[1][0], FieldGeometry.FLOWER_CENTERS_IN[1][1]};
 
     /**
-     * Fires the 4 pre-loads (the robot keeps the 4th), then waits 5 s (G409: no driving through the landing band for 3.5 s after the tip).
+     * Fires the 4 pre-loads (the robot keeps the 4th), then waits 5 s (G409: out of the landing band while the POLLEN fall).
      * INTAKE is step 3.
      */
     private static AutoRoute.Builder base() {

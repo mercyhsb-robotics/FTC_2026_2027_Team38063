@@ -82,7 +82,7 @@ public final class RouteExecutor {
         public double intakeSpeedFraction;
         /** One SHOOT step gives up after this many seconds. */
         public double shootStepTimeoutSec;
-        /** The most POLLEN the robot may hold (G407). */
+        /** The most POLLEN the robot may hold (G407: 4 SCORING ELEMENTS; we only take POLLEN). */
         public int capacity;
         /** The flywheel speed while nothing is being shot, in ticks per second. */
         public double idleFlywheelTps;
@@ -292,7 +292,10 @@ public final class RouteExecutor {
         this.field = plan.field().model();
         this.table = ShotTable.fromConstants();
         this.analyzer = new ClusterAnalyzer(field, ClusterAnalyzer.Config.fromConstants());
-        this.planner = new ScoringPlanner(field, ScoringPlanner.Config.fromConstants(table));
+        ScoringPlanner.Config shootCfg = ScoringPlanner.Config.fromConstants(table);
+        // AUTO: a spot the planner picks keeps the whole robot on our half (the other half is the other alliance's, G402).
+        shootCfg.area = plan.field().ownHalf(AutoPlanning.Checker.SIDE_LINE_MARGIN_IN);
+        this.planner = new ScoringPlanner(field, shootCfg);
         this.tracker = new HiveTracker(field, alliance, HiveTracker.Config.fromConstants());
         this.held = GameRules.PRELOAD_POLLEN;
         this.holdPose = route.startPose();

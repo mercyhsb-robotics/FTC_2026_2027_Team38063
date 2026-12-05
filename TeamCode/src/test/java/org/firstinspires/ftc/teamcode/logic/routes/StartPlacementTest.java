@@ -223,7 +223,7 @@ public class StartPlacementTest {
     }
 
     /**
-     * Situation: every catalog start, both alliances.
+     * Situation: every catalog start but M^2 (no room for a mark), both alliances.
      * Expected: tile words only (no tape, no turn); the tile mark they name is where the robot is: "Centered on tile C1" puts the
      * middle of the robot's outline on the middle of C1 along the wall, "edge on the A6/B6 seam" puts an edge on that seam with the
      * robot inside the tile named last, and "In the A6 corner" puts the robot inside A6.
@@ -235,6 +235,9 @@ public class StartPlacementTest {
         Pattern corner = Pattern.compile("^In the ([A-F][1-6]) corner: ");
         double tol = StartPlacement.TILE_TOLERANCE_IN;
         for (AutoRoute red : RouteCatalog.all()) {
+            if (red.id().equals(PartnerTeamRoutes.M2)) {
+                continue;       // squeezed between the rear FLOWER bracket and the 0.5 in line margin: measured, not on a mark
+            }
             for (Alliance a : Alliance.values()) {
                 AutoRoute r = red.forAlliance(a);
                 String text = StartPlacement.placementText(r);

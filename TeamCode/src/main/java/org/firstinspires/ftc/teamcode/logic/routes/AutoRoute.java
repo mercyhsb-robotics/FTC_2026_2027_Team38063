@@ -325,7 +325,7 @@ public final class AutoRoute {
 
         /**
          * Lets the DRIVE added last go UNDER the HIVE, along the open lane between its foot bars (saves about 20 in).
-         * Safety (G409 / G417): never be under a tipping HIVE. Put a {@link #waitForTip} (or a shot that has not tipped it) before it.
+         * Being under the HIVE while it tips is allowed; the robot only must not be in a spill zone while POLLEN fall (G409, checked).
          */
         public Builder allowUnderHive() {
             return replaceLast(lastDrive("allowUnderHive").withAllowUnderHive(true));

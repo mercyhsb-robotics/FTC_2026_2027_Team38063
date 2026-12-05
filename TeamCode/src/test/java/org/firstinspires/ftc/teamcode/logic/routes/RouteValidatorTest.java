@@ -101,7 +101,8 @@ public class RouteValidatorTest {
         assertClean(validate(AutoRoute.builder("b1").start(35.0, FRONT, -90).waitSeconds(1)));
         assertClean(validate(AutoRoute.builder("c1").start(58.0, FRONT, -90).waitSeconds(1)));
         assertClean(validate(AutoRoute.builder("a3").start(FRONT, 70.2702, 180).waitSeconds(1)));
-        assertClean(validate(AutoRoute.builder("c6").start(61.5, FieldGeometry.SIZE_IN - FRONT, 90).waitSeconds(1)));
+        // the right edge 0.6 in short of the center line (SIDE_LINE_MARGIN_IN is 0.5)
+        assertClean(validate(AutoRoute.builder("c6").start(61.2, FieldGeometry.SIZE_IN - FRONT, 90).waitSeconds(1)));
         // the BACK edge on the wall (the shooter side): 8.661 in; a SIDE on the wall: 8.892 in
         assertClean(validate(AutoRoute.builder("back").start(35.0, REAR, 90).waitSeconds(1)));
         assertClean(validate(AutoRoute.builder("side").start(35.0, SIDE, 0).waitSeconds(1)));
@@ -138,6 +139,19 @@ public class RouteValidatorTest {
         assertEquals(0, count(l, Rule.SIDE_G402, Severity.ERROR));
         assertTrue(first(l, Rule.START_G304).message.contains("opponent half"));
         assertEquals(0, first(l, Rule.START_G304).stepIndex);
+    }
+
+    /**
+     * Situation (review): a route that never drives (start, wait) with the right edge 0.18 in short of the center line.
+     * Expected: one SIDE_G402 ERROR on step 1, the START: the whole robot keeps SIDE_LINE_MARGIN_IN there too, not only on a leg.
+     */
+    @Test
+    public void aStartInsideTheCenterLineMarginIsAnErrorEvenWithNoDrive() {
+        List<Issue> l = validate(AutoRoute.builder("x").start(61.6, FieldGeometry.SIZE_IN - FRONT, 90).waitSeconds(5));
+        assertEquals(1, count(l, Rule.SIDE_G402, Severity.ERROR));
+        assertEquals(0, count(l, Rule.START_G304, Severity.ERROR));
+        assertEquals(0, first(l, Rule.SIDE_G402).stepIndex);
+        assertTrue(first(l, Rule.SIDE_G402).message, first(l, Rule.SIDE_G402).message.contains("START: the robot outline is only 0.2 in from the center line"));
     }
 
     @Test
@@ -274,10 +288,16 @@ public class RouteValidatorTest {
         List<Issue> l = validate(AutoRoute.builder("x").start(58, FRONT, -90).driveConstant(mid + 3.0, FRONT, -90));
         assertOnly(l, Rule.SIDE_G402, Severity.ERROR);
         assertEquals(1, first(l, Rule.SIDE_G402).stepIndex);
-        // the center exactly on the line is allowed by G402; the body overhanging it is only the end-pose warning
+        // the center exactly on the line: the body overhangs it, and in AUTO the WHOLE robot stays on its side (an ERROR too)
         List<Issue> onLine = validate(AutoRoute.builder("x").start(58, FRONT, -90).driveConstant(mid, FRONT, -90));
-        assertEquals(0, count(onLine, Rule.SIDE_G402, Severity.ERROR));
-        assertOnly(onLine, Rule.END_POSE, Severity.WARN);
+        assertOnly(onLine, Rule.SIDE_G402, Severity.ERROR);
+        assertTrue(first(onLine, Rule.SIDE_G402).message.contains("outline"));
+        // the whole robot SIDE_LINE_MARGIN_IN short of the line is fine; 0.1 in less is not
+        double edge = mid - BioBuzzConstants.Robot.RIGHT_EXTENT_IN - AutoPlanning.Checker.SIDE_LINE_MARGIN_IN;
+        assertEquals(0, count(validate(AutoRoute.builder("x").start(58, FRONT, -90).driveConstant(edge - 0.01, FRONT, -90)), Rule.SIDE_G402,
+                Severity.ERROR));
+        assertEquals(1, count(validate(AutoRoute.builder("x").start(58, FRONT, -90).driveConstant(edge + 0.1, FRONT, -90)), Rule.SIDE_G402,
+                Severity.ERROR));
     }
 
     // ---- POLLEN (G407) ----
@@ -387,11 +407,16 @@ public class RouteValidatorTest {
     }
 
     @Test
-    public void endingWithTheBodyOverTheCenterLineIsAWarning() {
+    public void endingWithTheBodyOverTheCenterLineIsAnError() {
         AutoRoute.Builder b = AutoRoute.builder("x").start(58, FRONT, -90).shootUp(4)
                 .driveConstant(30, 14.8, -90).driveReverseTangent(30, 110).driveConstant(66, 110, 0);
         List<Issue> l = validate(b);
-        assertOnly(l, Rule.END_POSE, Severity.WARN);
+        assertEquals(l.toString(), 1, count(l, Rule.SIDE_G402, Severity.ERROR));
+        assertEquals("the last leg", 4, first(l, Rule.SIDE_G402).stepIndex);
+        // the end pose is also inside the opponent HIVE's spill zone: that is the only other finding, a WARN
+        for (Issue i : l) {
+            assertTrue(i.toString(), i.rule == Rule.SIDE_G402 || (i.rule == Rule.SPILL_G409 && i.severity == Severity.WARN));
+        }
     }
 
     @Test
@@ -513,6 +538,6 @@ public class RouteValidatorTest {
         assertTrue(RouteValidator.isRunnable(validate(base())));
         Issue bounds = first(l, Rule.FIELD_BOUNDS);
         assertEquals(2, bounds.stepNumber());
-        assertTrue(bounds.toString(), bounds.toString().startsWith("ERROR step 2 [9.2/G412]"));
+        assertTrue(bounds.toString(), bounds.toString().startsWith("ERROR step 2 [9.2]"));
     }
 }

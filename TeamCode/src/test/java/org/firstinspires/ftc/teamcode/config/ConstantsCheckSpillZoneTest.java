@@ -11,16 +11,16 @@ import org.junit.Test;
  * because what falls out lands beyond the cell's mouth.
  */
 public class ConstantsCheckSpillZoneTest {
-    private static ConstantsCheck.Report check(double reach, double margin, double clear) {
+    private static ConstantsCheck.Report check(double reach, double margin, double fall) {
         ConstantsCheck.Report r = new ConstantsCheck.Report();
-        ConstantsCheck.checkSpillZone(r, reach, FieldGeometry.DOWN_CELL_PLAN_OUT_FAR_IN, margin, clear);
+        ConstantsCheck.checkSpillZone(r, reach, FieldGeometry.DOWN_CELL_PLAN_OUT_FAR_IN, margin, fall);
         return r;
     }
 
-    /** Situation: the shipped numbers (40 in, 6 in, 3 s). Expected: no error, in the single check and in the whole INIT check. */
+    /** Situation: the shipped numbers (40 in, 6 in, 1 s). Expected: no error, in the single check and in the whole INIT check. */
     @Test
     public void theShippedNumbersPass() {
-        ConstantsCheck.Report r = check(GameRules.TIP_SPILL_REACH_IN, GameRules.TIP_SPILL_MARGIN_IN, GameRules.TIP_SPILL_CLEAR_SEC);
+        ConstantsCheck.Report r = check(GameRules.TIP_SPILL_REACH_IN, GameRules.TIP_SPILL_MARGIN_IN, GameRules.TIP_FALL_WINDOW_SEC);
         assertTrue(r.errors.toString(), r.errors.isEmpty());
         for (String e : ConstantsCheck.run().errors) {
             assertFalse(e, e.contains("TIP_SPILL"));
@@ -34,21 +34,21 @@ public class ConstantsCheckSpillZoneTest {
     @Test
     public void aReachThatStopsAtTheCellItselfIsAnError() {
         for (double reach : new double[] {FieldGeometry.DOWN_CELL_PLAN_OUT_FAR_IN, 20.0, 0.0}) {
-            ConstantsCheck.Report r = check(reach, GameRules.TIP_SPILL_MARGIN_IN, GameRules.TIP_SPILL_CLEAR_SEC);
+            ConstantsCheck.Report r = check(reach, GameRules.TIP_SPILL_MARGIN_IN, GameRules.TIP_FALL_WINDOW_SEC);
             assertEquals(r.errors.toString(), 1, r.errors.size());
             assertTrue(r.errors.get(0), r.errors.get(0).contains("TIP_SPILL_REACH_IN"));
             assertTrue(r.errors.get(0), r.errors.get(0).contains("lands beyond"));
         }
     }
 
-    /** Situation: a negative margin or a negative clear time. Expected: an ERROR naming both constants. */
+    /** Situation: a negative margin or a negative fall time. Expected: an ERROR naming both constants. */
     @Test
     public void aNegativeMarginOrTimeIsAnError() {
         for (double[] bad : new double[][] {{-1.0, 3.0}, {6.0, -0.1}}) {
             ConstantsCheck.Report r = check(GameRules.TIP_SPILL_REACH_IN, bad[0], bad[1]);
             assertEquals(r.errors.toString(), 1, r.errors.size());
             assertTrue(r.errors.get(0), r.errors.get(0).contains("TIP_SPILL_MARGIN_IN"));
-            assertTrue(r.errors.get(0), r.errors.get(0).contains("TIP_SPILL_CLEAR_SEC"));
+            assertTrue(r.errors.get(0), r.errors.get(0).contains("TIP_FALL_WINDOW_SEC"));
         }
     }
 }

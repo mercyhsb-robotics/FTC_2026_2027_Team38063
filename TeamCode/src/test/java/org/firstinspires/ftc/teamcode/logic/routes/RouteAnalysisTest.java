@@ -370,7 +370,7 @@ public class RouteAnalysisTest {
 
     @Test
     public void theSettleTimeIsRequiredBeforeTheRobotGoesOn() {
-        // the robot must not go on at the very moment of the tip: the HIVE is still rocking and launching at it can spoil the tip (G417)
+        // the robot must not go on at the very moment of the tip: the HIVE is still rocking and launching at it can stop the TIP (manual 10.5.1)
         assertTrue("the settle time is a real, positive time", SETTLE > 0.0);
         RouteAnalysis a = rearStart("wft").partnerTipsFirst()
                 .waitForTip(30.0).build().analyze();

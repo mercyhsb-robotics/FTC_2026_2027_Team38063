@@ -44,6 +44,11 @@ public final class AutoPlanning {
         public static double HIVE_LANE_MARGIN_IN = 3.0;
         /** TUNE: clearance around a FLOWER plate for all but the pressing wheel (in). */
         public static double FLOWER_KEEPOUT_MARGIN_IN = 0.5;
+        /**
+         * FIXED (AUTO opponent interference): the whole robot stays this far on our side of the center line (in) at every pose
+         * of every move. Columns A-C are red, D-F blue in AUTO. Final, so Kinetic can never make a route fail at INIT.
+         */
+        public static final double SIDE_LINE_MARGIN_IN = 0.5;
 
         // ---- legal starts (rule G304: touch an own wall, clear of the HIVE, FLOWERS and LOADING ZONE) ----
         /** TUNE (G304.C): a start this close to a wall counts as touching it (in). */
@@ -72,7 +77,7 @@ public final class AutoPlanning {
         public static double FIELD_BOUNDS_TOLERANCE_IN = 0.1;
 
         // ---- end of AUTO and shooting ----
-        /** TUNE (QA21): the robot must end AUTO this far off every wall to keep LEAVE (in). */
+        /** TUNE: our safety gap off every wall at the end of AUTO (in). QA21: touching any wall loses LEAVE; 1.5 in is our margin, not a rule value. */
         public static double LEAVE_WALL_MARGIN_IN = 1.5;
         /** TUNE (manual Fig 10-7): a PARK overlapping the zone by less than this is a WARN (in). */
         @KineticTunable(units = "in", min = 0.01)

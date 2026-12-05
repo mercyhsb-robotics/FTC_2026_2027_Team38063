@@ -70,7 +70,10 @@ public class HiveLaneTest {
         return b.driveConstant(58.0, 120.0, -90).label("out");
     }
 
-    /** Situation: lane leg at x = 64 with and without the flag. Expected: no flag = HIVE ERROR on step 3; flag = only UNDER_HIVE WARN. */
+    /**
+     * Situation: lane leg at x = 64 with and without the flag. Expected: no flag = HIVE ERROR on step 3; flag = no HIVE ERROR, and the
+     * only finding is G402: at x = 64 the robot reaches over the center line (on our half the lane is too narrow for the margin).
+     */
     @Test
     public void theLaneIsAnErrorByDefaultAndOnlyAWarningWithTheFlag() {
         List<Issue> off = validate(laneRoute(64.0, false));
@@ -83,11 +86,10 @@ public class HiveLaneTest {
         }
         List<Issue> on = validate(laneRoute(64.0, true));
         assertEquals(on.toString(), 0, count(on, Rule.HIVE_KEEPOUT, Severity.ERROR));
-        assertEquals(on.toString(), 1, count(on, Rule.UNDER_HIVE, Severity.WARN));
-        assertEquals("nothing else is wrong with it", 1, on.size());
-        Issue warn = on.get(0);
-        assertEquals(2, warn.stepIndex);
-        assertTrue(warn.message, warn.message.contains("could still tip") && warn.message.contains("WAIT_FOR_TIP"));
+        for (Issue i : on) {
+            assertEquals("only the center line: " + on, Rule.SIDE_G402, i.rule);
+        }
+        assertTrue(on.toString(), count(on, Rule.SIDE_G402, Severity.ERROR) >= 1);
     }
 
     /**
@@ -141,44 +143,27 @@ public class HiveLaneTest {
     }
 
     /**
-     * Situation: HIVE at rest or not: (a) SHOOT before the lane, (b) WAIT_FOR_TIP before it, (c) like (b) plus a SHOOT, (d) no wait.
-     * Expected: (a) and (d) WARN; (b) does not (tip confirmed); (c) WARNs again (a volley can tip it).
+     * Situation (user, 2026-12-05): a drive under the HIVE (a) long before the partner's tip at 12 s, (b) while its POLLEN fall
+     * (12 to 13 s), (c) just after they are on the floor. Expected: being under the HIVE is no finding by itself; only (b) is a G409
+     * ERROR, because the robot is in the spill zone while the POLLEN fall.
      */
     @Test
-    public void onlyAConfirmedRestingHiveIsSafeToDriveUnder() {
-        // (a) shoot at the cell first: the volley is what tips the HIVE
-        List<Issue> a = validate(AutoRoute.builder("x").start(58.0, FRONT, -90).shootUp(58.0, FRONT, -90, 4)
-                .driveConstant(64.0, 38.0, -90).driveConstant(64.0, 105.0, -90).allowUnderHive().driveConstant(58.0, 120.0, -90));
-        assertEquals(a.toString(), 1, count(a, Rule.UNDER_HIVE, Severity.WARN));
-        // (b) the partner tips it, the camera confirms it, then we drive under it
-        AutoRoute.Builder partner = AutoRoute.builder("x").start(58.0, FRONT, -90).partnerTipsFirst().waitForTip(20.0)
-                .waitSeconds(GameRules.TIP_SPILL_CLEAR_SEC)
-                .driveConstant(64.0, 38.0, -90).driveConstant(64.0, 105.0, -90).allowUnderHive().driveConstant(58.0, 120.0, -90);
-        List<Issue> b = validate(partner);
-        assertEquals(b.toString(), 0, count(b, Rule.UNDER_HIVE, Severity.WARN));
-        // (c) a volley between the wait and the lane makes the HIVE able to tip again
-        AutoRoute.Builder volley = AutoRoute.builder("x").start(58.0, FRONT, -90).partnerTipsFirst().waitForTip(20.0)
-                .shootUp(58.0, FRONT, -90, 4).waitSeconds(GameRules.TIP_SPILL_CLEAR_SEC)
-                .driveConstant(64.0, 38.0, -90).driveConstant(64.0, 105.0, -90).allowUnderHive().driveConstant(58.0, 120.0, -90);
-        List<Issue> c = validate(volley);
-        assertEquals(c.toString(), 1, count(c, Rule.UNDER_HIVE, Severity.WARN));
-        // (d) no wait and a lane leg that does not reach the frame: nothing to warn about
-        List<Issue> d = validate(AutoRoute.builder("x").start(58.0, FRONT, -90).driveConstant(64.0, 38.0, -90).allowUnderHive());
-        assertEquals(d.toString(), 0, count(d, Rule.UNDER_HIVE, Severity.WARN));
+    public void underTheHiveOnlyTheFallingPollenMatter() {
+        assertEquals(0, count(validate(underDuringTip(0.0)), Rule.SPILL_G409, Severity.ERROR));
+        List<Issue> falling = validate(underDuringTip(11.5));
+        assertTrue(falling.toString(), count(falling, Rule.SPILL_G409, Severity.ERROR) >= 1);
+        assertTrue(falling.toString(), falling.toString().contains("while its POLLEN fall"));
+        double tip = BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC;
+        assertEquals(0, count(validate(underDuringTip(tip + GameRules.TIP_FALL_WINDOW_SEC + 0.1)), Rule.SPILL_G409, Severity.ERROR));
     }
 
-    /** Situation: a flagged leg under the HIVE, partner tip assumed at 12 s. Expected: the WARN says the tip is assumed during the move. */
-    @Test
-    public void aTipDuringTheMoveIsNamedInTheWarning() {
-        // the robot waits 6 s, then drives; the lane leg runs from about 7 to 13 s, which includes the assumed partner tip at 12 s
-        AutoRoute.Builder b = AutoRoute.builder("x").start(58.0, FRONT, -90).partnerTipsFirst().waitSeconds(6.0)
-                .driveConstant(64.0, 38.0, -90).driveConstant(64.0, 105.0, -90).allowUnderHive().speed(0.3);
-        List<Issue> l = validate(b);
-        boolean named = false;
-        for (Issue i : l) {
-            named |= i.rule == Rule.UNDER_HIVE && i.message.contains("tip is assumed at 12.0 s, during this move");
+    /** Waits {@code waitSec} at the audience-wall start, then drives up the lane under the HIVE (partner tip at the default time). */
+    private static AutoRoute.Builder underDuringTip(double waitSec) {
+        AutoRoute.Builder b = AutoRoute.builder("x").start(58.0, FRONT, -90).partnerTipsFirst();
+        if (waitSec > 0.0) {
+            b = b.waitSeconds(waitSec);
         }
-        assertTrue(l.toString(), named);
+        return b.driveConstant(64.0, 38.0, -90).driveConstant(64.0, 105.0, -90).allowUnderHive().driveConstant(58.0, 122.0, -90);
     }
 
     /**

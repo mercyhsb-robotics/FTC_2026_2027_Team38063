@@ -171,9 +171,8 @@ public abstract class Step {
         }
 
         /**
-         * True if the leg may drive UNDER the HIVE between its foot bars (default false). Never be under a tipping HIVE (G409, G417).
-         * Checked against the exact solid ({@code Checker.HIVE_LANE_MARGIN_IN} to spare). WARN if the HIVE could still tip
-         * ({@code TipRules}).
+         * True if the leg may drive UNDER the HIVE between its foot bars (default false). Never in a spill zone while POLLEN fall (G409).
+         * Checked against the exact solid ({@code Checker.HIVE_LANE_MARGIN_IN} to spare). Under a tipping HIVE is fine (user, 2026-12-05).
          */
         public boolean allowsUnderHive() {
             return allowUnderHive;
