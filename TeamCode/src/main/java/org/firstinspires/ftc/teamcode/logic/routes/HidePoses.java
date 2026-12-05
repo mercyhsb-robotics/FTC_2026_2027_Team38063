@@ -22,6 +22,15 @@ public final class HidePoses {
     /** Gap (in) kept between the robot and the LOADING ZONE when it drives past the zone to the rear corner (a partner may park there). */
     static final double ZONE_GAP_IN = 2.0;
 
+    /**
+     * Gap (in) from the robot to each wall after the long drive up the whole side of the field (routes 4 and 34: about 115 in of
+     * backing up). Odometry error grows with distance: on the robot route 34 stopped almost on the walls at 2.5 in, so these routes
+     * plan 2 in more, to really stop a couple of inches off like the others.
+     */
+    public static final double LONG_LEG_WALL_GAP_IN = 4.5;
+    /** The last short leg into the corner runs at this fraction of cruise speed, so the robot stops on the spot, not past it. */
+    static final double CORNER_SPEED = 0.5;
+
     /** Heading (deg) of a robot facing the audience wall. */
     private static final double FACING_AUDIENCE_DEG = -90.0;
     /** The audience/red-wall corner (tile A1, the GARDEN corner, free once its POLLEN are taken): facing the audience wall. */
@@ -40,8 +49,18 @@ public final class HidePoses {
      * and the rear wall. Pick the heading the robot already has, so it needs no turn.
      */
     public static Pose2 rearCorner(double headingDeg) {
+        return rearCorner(headingDeg, WALL_GAP_IN);
+    }
+
+    /** The rear/red-wall corner at this heading, the robot this far (in) off the red wall and the rear wall. */
+    public static Pose2 rearCorner(double headingDeg, double wallGapIn) {
         Rect b = boundsAt(headingDeg);
-        return Pose2.ofDegrees(WALL_GAP_IN - b.minX, FieldGeometry.SIZE_IN - WALL_GAP_IN - b.maxY, headingDeg);
+        return Pose2.ofDegrees(wallGapIn - b.minX, FieldGeometry.SIZE_IN - wallGapIn - b.maxY, headingDeg);
+    }
+
+    /** Gap (in) from the robot at this rear-corner pose to the red wall (the rear wall gap is the same). */
+    static double redWallGap(Pose2 hide) {
+        return Footprint.of(hide).bounds().minX;
     }
 
     /** Robot x (in) of a straight drive past the LOADING ZONE at this heading: the robot {@link #ZONE_GAP_IN} clear of the zone's field edge. */
@@ -61,6 +80,6 @@ public final class HidePoses {
     /** The note of the last leg into the rear corner: the gaps, in plain words. */
     static String rearCornerNote(Pose2 hide) {
         return String.format(Locale.ROOT, "Ends in the corner above the LOADING ZONE, %.1f in off the red wall and the rear wall, so the LEAVE is kept (QA21), "
-                + "and %.1f in above the zone, so the whole zone stays free for the partner. No PARK (5 points less), on purpose.", WALL_GAP_IN, zoneGap(hide));
+                + "and %.1f in above the zone, so the whole zone stays free for the partner. No PARK (5 points less), on purpose.", redWallGap(hide), zoneGap(hide));
     }
 }

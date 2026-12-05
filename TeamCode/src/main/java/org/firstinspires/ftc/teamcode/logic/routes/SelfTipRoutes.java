@@ -66,8 +66,8 @@ public final class SelfTipRoutes {
     private static final double REAR_EXIT_Y = 112.0;
     /** Y (in) the robot drops to below the rear shot before it drives to the hide corner: its front edge then passes well below the rear FLOWER plate. */
     private static final double HIDE_EXIT_Y = 120.0;
-    /** Hide pose after the anchor routes: the rear corner, still facing the audience wall, so no turn is needed. */
-    static final Pose2 HIDE_FACING_AUDIENCE = HidePoses.rearCorner(-90.0);
+    /** Hide pose after the anchor routes: the rear corner, still facing the audience wall, so no turn is needed (extra wall gap after the long leg). */
+    static final Pose2 HIDE_FACING_AUDIENCE = HidePoses.rearCorner(-90.0, HidePoses.LONG_LEG_WALL_GAP_IN);
     /** Hide pose after the rear shot: the rear corner, still facing the rear wall, so no turn is needed. */
     private static final Pose2 HIDE_FACING_REAR = HidePoses.rearCorner(90.0);
 
@@ -179,9 +179,10 @@ public final class SelfTipRoutes {
                 .driveConstant(CORRIDOR_X, hide.y, hide.headingDegrees()).label("up the side")
                 .note("Backs straight up the left side of the field, still facing the audience wall (no turn): its HIVE-side edge stays " + oneDecimal(corridorGap())
                         + " in clear of the HIVE keep-out, and its wall-side edge passes " + oneDecimal(CORRIDOR_X - BioBuzzConstants.Robot.RIGHT_EXTENT_IN - FieldGeometry.RED_LOADING_ZONE_X_MAX_IN)
-                        + " in beside the LOADING ZONE, so a robot parked there is not touched.")
-                .driveConstant(hide.x, hide.y, hide.headingDegrees()).label("into the corner")
-                .note(HidePoses.rearCornerNote(hide));
+                        + " in beside the LOADING ZONE, so a robot parked there is not touched. It stops "
+                        + oneDecimal(HidePoses.LONG_LEG_WALL_GAP_IN) + " in off the rear wall (2 in more than the other corners: odometry drifts on this long leg).")
+                .driveConstant(hide.x, hide.y, hide.headingDegrees()).speed(HidePoses.CORNER_SPEED).label("into the corner")
+                .note("A short slow slide (half speed) into the corner, so the robot stops on the spot and not against the wall. " + HidePoses.rearCornerNote(hide));
     }
 
     /** The note of a park at {@link #PARK_LOW}. */
@@ -218,7 +219,7 @@ public final class SelfTipRoutes {
 
     /** The words every HIDE twin of the anchor routes uses for where it ends. */
     private static String rearCornerWords() {
-        return "the corner above the LOADING ZONE (between the zone and the rear wall, against the red wall), " + oneDecimal(HidePoses.WALL_GAP_IN)
+        return "the corner above the LOADING ZONE (between the zone and the rear wall, against the red wall), " + oneDecimal(HidePoses.redWallGap(HIDE_FACING_AUDIENCE))
                 + " in off both walls and " + oneDecimal(HidePoses.zoneGap(HIDE_FACING_AUDIENCE)) + " in above the zone";
     }
 
