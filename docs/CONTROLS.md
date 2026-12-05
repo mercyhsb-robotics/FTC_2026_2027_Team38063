@@ -71,7 +71,8 @@ Gamepad 2 is optional. It can do everything in the "Either" rows, so one person 
 | X (hold) | Either | Both corner servos run **backward**: push a POLLEN out. | `Controls.REVERSE_FEELERS_BUTTON`, `IntakePower.FEELER_REVERSE_POWER` |
 
 - To stop parking, let go of D-pad down.
-- While the robot auto-scores, RT, RB, A and X do nothing and the intake is off (the robot may hold at most 4 POLLEN).
+- While the robot auto-scores, RT, RB, A and X do nothing and the intake is off (rule G407: the robot may control at most 4 SCORING ELEMENTS).
+- A NECTAR counts toward the 4 too: with 4 POLLEN inside, do not pick up or push a NECTAR (for example one spilled from a tipped cell).
 - If you hold several: Y or B (clear a jam) beats shooting, and shooting beats intake. A and X work at any time.
 - A hard push of the left stick (more than 0.6 for 0.15 s) cancels automatic driving. (`AutoAimSettings.AutoShoot.DRIVER_OVERRIDE_STICK`, `DRIVER_OVERRIDE_SEC`)
 - If Pedro failed to start (the screen says "LEGACY drive"): the sticks drive robot-centric only, and LB slow drive still works. No View, no auto-score, no park. RT, RB, Y, B, A and X still work.

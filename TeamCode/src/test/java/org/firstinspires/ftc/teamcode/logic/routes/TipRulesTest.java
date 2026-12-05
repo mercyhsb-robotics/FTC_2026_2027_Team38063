@@ -39,7 +39,7 @@ public class TipRulesTest {
     private static final double REAR_X = 61.0;
     private static final double REAR_Y = 130.0;
     /** y (in) the partner routes drive to after their volley: off the rear wall (a safe LEAVE step, done whether or not the tip comes). */
-    private static final double OFF_WALL_Y = 112.0;
+    private static final double OFF_WALL_Y = 120.0;     // off the rear wall, above the opponent HIVE's spill zone (y up to 110.7)
     /** {x, y} (in) of the FLOWER on the rear wall. */
     private static final double[] REAR_FLOWER = FieldGeometry.FLOWER_CENTERS_IN[1];
 

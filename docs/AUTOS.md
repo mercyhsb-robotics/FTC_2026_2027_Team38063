@@ -128,6 +128,13 @@ PARK = partly in our LOADING ZONE at its audience end, leaving at least 16 in fr
 
 **Points** (our robot only): LEAVE 3, PARK 5, and 20 for a HIVE tip that **our** volley makes. A partner's tip is the alliance's and is never counted in our points.
 A FLOWER release takes no POLLEN into the robot: one flat intake wheel slides into the bottom POLLEN 4 times and knocks them onto the field, for TELEOP.
+POLLEN come out of the bottom only (rule G418.B); never knock them out through the side.
+
+**G407 WARN: FLOWER release while holding 4.** G407 allows at most 4 SCORING ELEMENTS under CONTROL, and pushing an element toward a chosen place counts as CONTROL.
+So a referee may count each released POLLEN as a 5th while the robot still holds 4 (a VERBAL WARNING each time, a MAJOR FOUL if judged STRATEGIC).
+Route 36 does this on plan (its first release, before the volley), and at its second release too when no tip is seen.
+Routes 29, 30 and 35 do it only when no tip is seen (the volley is skipped).
+Routes 9 and 10 shoot first and are fine. Ask the official Q&A before you rely on route 36, or on the no-tip case of 29, 30 and 35.
 
 ## PARTNER TEAMS: routes 35 and 36
 
@@ -164,12 +171,14 @@ It stays on our half the whole AUTO (RED: columns A-C, the whole robot 0.5 in or
 * **Why 3 shots, not 4.** The shooting spot is inside the spot Team M takes at 14 s, so the robot must be out by 13.5 s (0.5 s margin). With 4 the volley ends at 13.5 s and the robot is out only at 14.1 s.
   With 3 it is out at 13.1 s. Our POLLEN and Team M's go into the same empty rear cell, and 8 tip it: with 3, Team M's first volley of 4 makes 7 (no tip).
 * **Why not under the HIVE.** On our half the lane between the HIVE's legs is only 19.0 in wide where the legs lean in (leg to center line). Our 17.8 in robot needs 3.0 in from the leg and 0.5 in from the line: 21.3 in.
-  So it goes round above the HIVE. Under a tipping HIVE would be fine otherwise: only the falling POLLEN matter (rule G409).
+  So it goes round above the HIVE. Under a tipping HIVE would be fine otherwise: only the falling POLLEN and NECTAR matter (rule G409).
 * **Tight timing.** Only 0.4 s of slack after the assumed tip (the route check WARNs below 3 s). Pick this route only if Team M is as fast as agreed.
 * **The start cannot move much:** the robot fits between the FLOWER bracket and the 0.5 in line margin with only 1.8 in to spare, so it starts halfway: 0.9 in to spare each way.
   Measure the right edge 1.4 in short of the seam. Set down 1 in or 3 degrees off, it is too close to the line or touches the FLOWER.
 * **Watch the hold and the crossing.** At (61.0, 106.0) the robot's left edge is at x 52.1, 4.9 in into the column of Team M's spot (x 38 to 57), 5 in below the spot itself.
   From 14.5 s it crosses right below the spot. Team M must be fully in its spot by 14.0 s and come in from the side wall's side.
+* **The hold is in the opponent's spill zone (a WARN).** Its right edge (x 69.9) is 3.0 in inside the spill zone of the OPPONENT's rear cell (their first tip), which starts at x 66.9 (6 in guessed margin).
+  An opponent that tips late in AUTO can drop POLLEN or NECTAR on our robot while it holds. G409 does not mean to penalize an accidental catch. Moving the hold left would crowd Team M's corridor, so it stays: watch it.
 
 ### Route 36 WATER BEARS with COASTSIDE CIRCUITS
 
@@ -184,7 +193,7 @@ It stays on our half the whole AUTO (RED: columns A-C, the whole robot 0.5 in or
 | 2:11.4 to 2:02.1 | 18.6 to 27.9 | parked | releases the rear FLOWER toward the zone (18.6 to 26.1 s), slides into the zone's corner end |
 
 * **Why outside the HIVE.** Both paths were timed with the same releases, volley and park. Under the HIVE on our half (column C) the route would end at 28.67 s, 0.8 s slower than outside (27.86 s).
-  It does not fit either: the lane on our half is 19.0 in wide and the robot needs 21.3 in (3.0 in from the leg, 0.5 in from the center line): an ERROR. A tipping HIVE is no reason any more (only the falling POLLEN matter).
+  It does not fit either: the lane on our half is 19.0 in wide and the robot needs 21.3 in (3.0 in from the leg, 0.5 in from the center line): an ERROR. A tipping HIVE is no reason any more (only the falling POLLEN and NECTAR matter).
 * **Coastside must be parked by 11.0 s.** That is firm: our robot is in Coastside's crossing from 11.3 s. "2:19" was read off a clock with whole seconds, so check Coastside's real park time before the match.
 * **Coastside's park is assumed**: an 18 x 18 in robot against the side wall at the zone's HIVE end, reaching 18.4 in into the zone. PARK needs 3 in of the zone, so our robot parks only 1.2 in above it.
 * **The volley spot** is 30.1 in from the aim point, 1.4 in short of the planner's band, so the volley first steps to a spot the planner picks (not in the time estimate).
@@ -353,7 +362,7 @@ routes.add(AutoRoute.builder("my_route")                   // id: letters, digit
 * Add the id to `RouteCatalog.MENU_ORDER` (its number in the picker) and a menu name to `RouteMenuNames` (at most 40 characters, no tile or wall names).
 
 **The validator** (`RouteValidator`) plays the whole route and lists every finding with its step number. ERROR = the picker refuses the route; WARN = check it on the field.
-It checks the start (rule G304), walls, the HIVE, the spill zone while a tip's POLLEN fall (G409; under a tipping HIVE is fine), FLOWERs, the center line (G402: the whole robot 0.5 in or more on our side, the start included; a volley spot the robot picks itself in AUTO keeps this too), POLLEN held (G407, at most 4), the 30 s limit, PARK and LEAVE at the end,
+It checks the start (rule G304), walls, the HIVE, the spill zone while a tip's POLLEN and NECTAR fall (G409; under a tipping HIVE is fine; a hold or end pose in the OPPONENT HIVE's spill zone is a WARN), FLOWERs, the center line (G402: the whole robot 0.5 in or more on our side, the start included; a volley spot the robot picks itself in AUTO keeps this too), POLLEN held (G407: at most 4 SCORING ELEMENTS, POLLEN and NECTAR together; a FLOWER release while holding 4 is a WARN), the 30 s limit, PARK and LEAVE at the end,
 and that a volley at a cell the partner's tip brings up has a `waitForTip` before it. Every catalog route must pass with 0 ERROR.
 
 **The timing model** (`TimingModel`) uses the placeholder speeds in `BioBuzzConstants.Auto` (marked ADD; both TeleOps list them at INIT): `CRUISE_SPEED_IN_PER_SEC` 48, `ACCEL_IN_PER_SEC2`, `TURN_RATE_DEG_PER_SEC`, `SETTLE_SEC`, the intake dwells, and the shot times.

@@ -10,7 +10,8 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 
 /**
  * Where a HIDE route ends (RED frame): in a free corner of our half, out of everyone's way. The whole robot stays at least
- * {@link #WALL_GAP_IN} off both walls, so the LEAVE is kept (QA21 needs 1.5 in), and it never touches the LOADING ZONE.
+ * {@link #WALL_GAP_IN} off both walls, so the LEAVE is kept (QA21: touching any wall at the end of AUTO loses LEAVE; we keep
+ * LEAVE_WALL_MARGIN_IN, 1.5 in, as a safety gap), and it never touches the LOADING ZONE.
  * Two corners: the rear one above the LOADING ZONE (tile A6), and the GARDEN corner (tile A1), used only once its POLLEN are taken.
  */
 public final class HidePoses {

@@ -411,8 +411,12 @@ public class RouteValidatorTest {
         AutoRoute.Builder b = AutoRoute.builder("x").start(58, FRONT, -90).shootUp(4)
                 .driveConstant(30, 14.8, -90).driveReverseTangent(30, 110).driveConstant(66, 110, 0);
         List<Issue> l = validate(b);
-        assertOnly(l, Rule.SIDE_G402, Severity.ERROR);
+        assertEquals(l.toString(), 1, count(l, Rule.SIDE_G402, Severity.ERROR));
         assertEquals("the last leg", 4, first(l, Rule.SIDE_G402).stepIndex);
+        // the end pose is also inside the opponent HIVE's spill zone: that is the only other finding, a WARN
+        for (Issue i : l) {
+            assertTrue(i.toString(), i.rule == Rule.SIDE_G402 || (i.rule == Rule.SPILL_G409 && i.severity == Severity.WARN));
+        }
     }
 
     @Test
@@ -534,6 +538,6 @@ public class RouteValidatorTest {
         assertTrue(RouteValidator.isRunnable(validate(base())));
         Issue bounds = first(l, Rule.FIELD_BOUNDS);
         assertEquals(2, bounds.stepNumber());
-        assertTrue(bounds.toString(), bounds.toString().startsWith("ERROR step 2 [9.2/G412]"));
+        assertTrue(bounds.toString(), bounds.toString().startsWith("ERROR step 2 [9.2]"));
     }
 }

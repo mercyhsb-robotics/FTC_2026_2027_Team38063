@@ -5,6 +5,7 @@ import java.util.Locale;
 
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.GameRules;
+import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
@@ -33,6 +34,7 @@ final class TipRules {
         checkPartnerAssumption(a, out);
         checkGiveUpPlan(a, out);
         checkSpill(a, out);
+        checkOpponentSpill(a, out);
     }
 
     private static Issue error(int step, Rule rule, String message) {
@@ -69,7 +71,7 @@ final class TipRules {
                 + info.tipNeeded + " of the " + count + " (" + info.nectarInCellBefore + " NECTAR in the cell; "
                 + TipModel.ruleShort() + "), so the last "
                 + info.firedAfterTip + " would be launched into a cell that is already tipping down. FIRST's Q&A QA12 lets you add elements to a HIVE"
-                + " that is moving, but G417 allows launching only into an upward-facing CELL and a launch at a rocking HIVE can spoil the tip."
+                + " that is moving, but G417 allows launching only into an upward-facing CELL, and a launch at a tipping HIVE can stop the TIP (manual 10.5.1)."
                 + " Drop launchSeconds() so the volley is gated by the camera (it stops at the tip and keeps the spare), or fire only "
                 + info.tipNeeded));
     }
@@ -85,7 +87,7 @@ final class TipRules {
                 + " (" + info.nectarInCellBefore + " NECTAR in the cell; " + TipModel.ruleShort() + "), but the camera cannot stop the feeder at once: the POLLEN that tips"
                 + " it is in the air for " + sec2(a.ballFlightSec()) + " and the feeder stops about " + sec2(a.tipStopLatencySec())
                 + " after it lands (Auto.TIP_STOP_LATENCY_SEC), while the next POLLEN leaves " + sec2(a.timePerShotSec()) + " after the last. So the next "
-                + info.firedAfterTip + " POLLEN will probably be launched into the cell while it swings down (G417: a launch at a rocking HIVE can spoil the tip;"
+                + info.firedAfterTip + " POLLEN will probably be launched into the cell while it swings down (G417: launch only into an UP cell; manual 10.5.1: a launch at a tipping HIVE can stop the TIP;"
                 + " QA12 lets you add elements to a HIVE that is moving) and " + (info.firedAfterTip == 1 ? "is" : "are") + " spent: the plan counts "
                 + (info.tipNeeded + info.firedAfterTip) + " fired and " + (info.tipSpare - info.firedAfterTip) + " of the spare kept. The spare makes the tip"
                 + " reliable; it is not a POLLEN to carry on. Fire only " + info.tipNeeded + " to keep it for sure (no spare then), or measure the real stop time on day one:"
@@ -146,8 +148,8 @@ final class TipRules {
             out.add(warn(info.index, Rule.SHOOT_TARGET, RouteValidator.describe(info) + ": the volley at the "
                     + info.targetSide + " cell starts at " + RouteValidator.sec(info.launchSec) + " and is still firing at "
                     + RouteValidator.sec(info.endSec()) + ", but the partner is assumed to tip that cell at "
-                    + RouteValidator.sec(partner.timeSec) + "; launching at a cell that is tipping down may spoil the tip"
-                    + " (G417)"));
+                    + RouteValidator.sec(partner.timeSec) + "; launching at a cell that is tipping down may stop the TIP"
+                    + " (G417: launch only into an UP cell; manual 10.5.1)"));
         }
     }
 
@@ -283,6 +285,14 @@ final class TipRules {
                     + " without " + lost + " (" + points + " points) that the normal plan earns. Put the safe steps (the drive off the wall and the"
                     + " PARK) after the volley, so they are done whether or not the tip comes"));
         }
+        // G407: the skipped volley leaves 4 POLLEN in the robot; a FLOWER release then may count as CONTROL of 5 (herding)
+        for (RouteAnalysis.StepInfo gi : g.steps()) {
+            boolean flower = gi.step instanceof Step.Intake && ((Step.Intake) gi.step).source() == IntakeSource.FLOWER && !gi.skipped;
+            if (flower && gi.pollenBefore >= GameRules.POLLEN_CAPACITY && a.step(gi.index).pollenBefore < GameRules.POLLEN_CAPACITY) {
+                out.add(warn(gi.index, Rule.CAPACITY_G407, "if the tip is never confirmed, "
+                        + RouteValidator.flowerHerdingMessage(RouteValidator.describe(gi), gi.pollenBefore)));
+            }
+        }
     }
 
     /**
@@ -310,6 +320,32 @@ final class TipRules {
             // after the last step the robot stands where the route ended
             if (!lastStepReported && to > a.totalSeconds() + EPS && Footprint.of(a.endPose()).overlaps(zone)) {
                 out.add(error(last, Rule.SPILL_G409, spillMessage(a.step(last), tip, zone, a.endPose())));
+            }
+        }
+    }
+
+    /**
+     * G409 counts ANY tipped HIVE, the opponent's too, and we do not know when they tip. A WAIT, WAIT_FOR_TIP or the end pose inside
+     * one of the opponent HIVE's spill zones is a WARN, not an ERROR: the time is unknown and the G409 box excuses accidental catches.
+     */
+    private static void checkOpponentSpill(RouteAnalysis a, List<Issue> out) {
+        Alliance them = a.field().alliance().opposite();
+        int last = a.steps().size() - 1;
+        for (RouteAnalysis.StepInfo info : a.steps()) {
+            boolean hold = !info.skipped && (info.step instanceof Step.Wait || info.step instanceof Step.WaitForTip);
+            if (hold || info.index == last) {
+                Pose2 at = info.index == last ? a.endPose() : info.to;
+                for (Side side : Side.values()) {
+                    Rect zone = a.field().spillZone(them, side);
+                    if (Footprint.of(at).overlaps(zone)) {
+                        out.add(warn(info.index, Rule.SPILL_G409, RouteValidator.describe(info) + ": the robot "
+                                + (info.index == last ? "ends" : "waits") + " at " + RouteValidator.pose(at) + ", inside the spill zone " + zone
+                                + " of the OPPONENT's " + side + " cell. If they tip it now, its POLLEN and NECTAR may land on our robot (G409"
+                                + " counts any HIVE; an accidental catch is not meant to be penalized). Their tip time is unknown: move the hold"
+                                + " out of the zone, or watch it on the field"));
+                        break;
+                    }
+                }
             }
         }
     }

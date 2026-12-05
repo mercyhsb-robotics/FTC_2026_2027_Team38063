@@ -300,8 +300,9 @@ public class PartnerTeamRoutesTest {
 
     /**
      * Situation: both routes, both alliances. Expected: no ERROR, inside the 28 s budget, LEAVE and PARK. WATER BEARS (outside the HIVE)
-     * has no finding at all. M^2 has exactly one WARN: the small slack (its give-up keeps the robot out of Team M's spot by 13.5 s, so
-     * Team M must tip on time).
+     * has two G407 WARNs (herding): the first FLOWER release holds 4, and so does the second one if the tip is never seen. M^2 has three WARNs: the small slack (its give-up keeps
+     * the robot out of Team M's spot by 13.5 s, so Team M must tip on time), the hold inside the opponent HIVE's spill zone (G409), and
+     * the FLOWER release while holding 4 if the tip is never seen (G407).
      */
     @Test
     public void bothRoutesAreLegalAndFitTheBudget() {
@@ -317,10 +318,13 @@ public class PartnerTeamRoutesTest {
                     assertFalse(r.id() + " " + al + ": " + i, i.isError());
                 }
                 if (red.id().equals(PartnerTeamRoutes.WATER_BEARS)) {
-                    assertTrue(r.id() + " " + al + ": " + issues, issues.isEmpty());
+                    assertEquals(r.id() + " " + al + ": " + issues, 2, issues.size());
+                    assertEquals(2, issuesOf(r, Issue.Rule.CAPACITY_G407).size());
                 } else {
-                    assertEquals(r.id() + " " + al + ": " + issues, 1, issues.size());
+                    assertEquals(r.id() + " " + al + ": " + issues, 3, issues.size());
                     assertEquals(1, issuesOf(r, Issue.Rule.TIP_ASSUMPTION).size());
+                    assertEquals(1, issuesOf(r, Issue.Rule.SPILL_G409).size());
+                    assertEquals(1, issuesOf(r, Issue.Rule.CAPACITY_G407).size());
                 }
             }
         }

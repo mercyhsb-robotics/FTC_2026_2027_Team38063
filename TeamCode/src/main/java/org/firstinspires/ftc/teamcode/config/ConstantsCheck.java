@@ -124,9 +124,9 @@ public final class ConstantsCheck {
                 || BioBuzzConstants.Shooter.SHOT_REFRACTORY_SEC < 0) {
             r.errors.add("Shooter times (AT_SPEED_RISE_SEC, AT_SPEED_FALL_SEC, SHOT_REFRACTORY_SEC) cannot be negative.");
         }
-        // Rule G407: a robot may control at most 4 POLLEN, so a volley of more than 4 shots is never legal.
+        // Rule G407: a robot may control at most 4 SCORING ELEMENTS (POLLEN + NECTAR). We only take POLLEN, so more than 4 shots is never legal.
         if (GameRules.POLLEN_CAPACITY < 1 || GameRules.POLLEN_CAPACITY > 4) {
-            r.errors.add("GameRules.POLLEN_CAPACITY must be 1 to 4 (rule G407: a robot may hold at most 4 POLLEN).");
+            r.errors.add("GameRules.POLLEN_CAPACITY must be 1 to 4 (rule G407: a robot may control at most 4 SCORING ELEMENTS, POLLEN and NECTAR together).");
         }
         if (BioBuzzConstants.Shooter.FEED_SECONDS_PER_SHOT <= 0 || BioBuzzConstants.Shooter.VOLLEY_MAX_SEC <= 0) {
             r.errors.add("Shooter.FEED_SECONDS_PER_SHOT and VOLLEY_MAX_SEC must be positive.");

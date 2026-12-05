@@ -21,7 +21,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
 
 /**
- * Checks a route against the field geometry and the AUTO rules (TU09) and reports every finding as an {@link Issue}. Never throws.
+ * Checks a route against the field geometry and the AUTO rules (TU12, 2026-12-05) and reports every finding as an {@link Issue}. Never throws.
  * One numbered section per check below. Legs are swept by {@link Sweep}; HIVE tips (G417, G409) are checked in {@link TipRules}.
  */
 public final class RouteValidator {
@@ -144,9 +144,9 @@ public final class RouteValidator {
     }
 
     // ---- 2 and 3. every leg: field, HIVE, FLOWERS, sides ----
-    // Footprint stays in the field, out of the HIVE frame and FLOWER plates (9.2, G412, G415, G417, G409). Center AND whole outline stay on
+    // Footprint stays in the field, out of the HIVE frame and FLOWER plates (9.2, G418, G417, G409). Center AND whole outline stay on
     // own side, the outline SIDE_LINE_MARGIN_IN from the line (G402, AUTO opponent interference).
-    // Exceptions: the wheel pressing a FLOWER (9.7, G415; see checkPress) and a DRIVE with allowUnderHive (HIVE_LANE_MARGIN_IN to spare).
+    // Exceptions: the wheel pressing a FLOWER (9.7, G418.B; see checkPress) and a DRIVE with allowUnderHive (HIVE_LANE_MARGIN_IN to spare).
 
     private void checkMotion(RouteAnalysis a, RouteAnalysis.StepInfo info, List<Issue> out) {
         FlowerPress press = info.press;
@@ -297,6 +297,8 @@ public final class RouteValidator {
     // ---- 4. POLLEN (G407, 10.3.1, G402) ----
     // Start with 4; each FLOWER and GARDEN holds 4. Holding more than 4 or firing more than held is an ERROR. An empty source is a WARN;
     // taking from the other alliance's GARDEN or a FLOWER on the other half is an ERROR (G402).
+    // G407 counts SCORING ELEMENTS (POLLEN + NECTAR); our robot only takes POLLEN. Releasing a FLOWER while holding 4 is a WARN:
+    // pushing the released POLLEN along may count as CONTROL of a 5th (herding).
 
     private void checkPollen(RouteAnalysis a, RouteAnalysis.StepInfo info, List<Issue> out) {
         if (info.step instanceof Step.Intake) {
@@ -305,6 +307,9 @@ public final class RouteValidator {
                 out.add(error(info.index, Rule.CAPACITY_G407, describe(info) + ": the robot would hold " + info.pollenAfter
                         + " POLLEN (" + info.pollenBefore + " + " + intake.expectedCount() + "); at most "
                         + GameRules.POLLEN_CAPACITY + " may be controlled at once"));
+            }
+            if (intake.source() == IntakeSource.FLOWER && info.pollenBefore >= GameRules.POLLEN_CAPACITY) {
+                out.add(warn(info.index, Rule.CAPACITY_G407, flowerHerdingMessage(describe(info), info.pollenBefore)));
             }
             if (intake.source() == IntakeSource.FLOOR) {
                 boolean shotBefore = false;
@@ -342,7 +347,14 @@ public final class RouteValidator {
         }
     }
 
-    // ---- 5. time (G401) ----
+    /** G407 WARN text: a FLOWER release while the robot already holds {@code held} POLLEN. */
+    static String flowerHerdingMessage(String what, int held) {
+        return what + ": releases a FLOWER while the robot holds " + held + " POLLEN. The wheel and the intake push each released POLLEN"
+                + " toward a chosen place, which a referee may count as CONTROL of " + (held + 1) + " SCORING ELEMENTS (G407 herding, at most "
+                + GameRules.POLLEN_CAPACITY + "; a VERBAL WARNING each time, a MAJOR FOUL if judged STRATEGIC). Shoot first, or ask the official Q&A";
+    }
+
+    // ---- 5. time (10.1, 10.4) ----
     // The estimate must fit in 30 s minus TIME_SAFETY_MARGIN_SEC: ERROR beyond 30 s, WARN inside the margin.
 
     private void checkTime(RouteAnalysis a, List<Issue> out) {
@@ -351,7 +363,7 @@ public final class RouteValidator {
         double margin = AutoPlanning.Checker.TIME_SAFETY_MARGIN_SEC;
         if (total > limit) {
             out.add(error(-1, Rule.TIME_G401, "the estimated time " + sec(total) + " is longer than the " + sec(limit)
-                    + " AUTO period (G401); the robot would be stopped mid-route"));
+                    + " AUTO period (manual 10.4); the robot would be stopped mid-route"));
         } else if (total > limit - margin) {
             out.add(warn(-1, Rule.TIME_G401, "the estimated time " + sec(total) + " is inside the " + sec(margin)
                     + " safety margin before the " + sec(limit) + " limit; the timing numbers are placeholders"));
@@ -359,7 +371,7 @@ public final class RouteValidator {
     }
 
     // ---- 6. end pose ----
-    // Ending inside the HIVE frame is an ERROR (10.5.4). Reaching over the center line is caught by the leg sweep (G402).
+    // Ending inside the HIVE frame box is an ERROR (team rule, not a manual rule). Reaching over the center line is caught by the leg sweep (G402).
     // In the LOADING ZONE within LEAVE_WALL_MARGIN_IN of a wall: PARK counts but LEAVE is lost (QA21), a WARN.
 
     private void checkEnd(RouteAnalysis a, List<Issue> out) {
@@ -369,7 +381,7 @@ public final class RouteValidator {
         Footprint fp = Footprint.of(end);
         if (fp.overlaps(f.hiveFrame())) {
             out.add(error(last, Rule.END_POSE, "the route ends at " + pose(end) + " inside the HIVE frame footprint "
-                    + f.hiveFrame() + "; TELEOP would start with the robot caught under the HIVE (G409/G417)"));
+                    + f.hiveFrame() + "; team rule: do not end AUTO inside the HIVE frame box, TELEOP would start next to the legs (G417 if it touches them)"));
         }
         if (a.park() && !a.leave()) {
             // QA21: touching any perimeter wall at the end (also in the LOADING ZONE) loses LEAVE

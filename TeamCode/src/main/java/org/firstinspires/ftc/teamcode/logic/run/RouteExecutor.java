@@ -82,7 +82,7 @@ public final class RouteExecutor {
         public double intakeSpeedFraction;
         /** One SHOOT step gives up after this many seconds. */
         public double shootStepTimeoutSec;
-        /** The most POLLEN the robot may hold (G407). */
+        /** The most POLLEN the robot may hold (G407: 4 SCORING ELEMENTS; we only take POLLEN). */
         public int capacity;
         /** The flywheel speed while nothing is being shot, in ticks per second. */
         public double idleFlywheelTps;

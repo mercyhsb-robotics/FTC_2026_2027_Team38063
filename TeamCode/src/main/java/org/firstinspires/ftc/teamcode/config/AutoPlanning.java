@@ -77,7 +77,7 @@ public final class AutoPlanning {
         public static double FIELD_BOUNDS_TOLERANCE_IN = 0.1;
 
         // ---- end of AUTO and shooting ----
-        /** TUNE (QA21): the robot must end AUTO this far off every wall to keep LEAVE (in). */
+        /** TUNE: our safety gap off every wall at the end of AUTO (in). QA21: touching any wall loses LEAVE; 1.5 in is our margin, not a rule value. */
         public static double LEAVE_WALL_MARGIN_IN = 1.5;
         /** TUNE (manual Fig 10-7): a PARK overlapping the zone by less than this is a WARN (in). */
         @KineticTunable(units = "in", min = 0.01)

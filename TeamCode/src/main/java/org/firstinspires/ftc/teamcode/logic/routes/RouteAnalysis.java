@@ -799,7 +799,7 @@ public final class RouteAnalysis {
 
     /**
      * Seconds the camera must see the tipped cell steadily before the HIVE counts as FULLY tipped ({@code Tags.HIVE_STABLE_SEEN_SEC}).
-     * A rocking HIVE can spoil a shot (G417).
+     * Team camera rule built on the TIPPED definition (manual 10.5.1): a launch at a rocking HIVE can stop the TIP.
      */
     public double tipSettleSec() {
         return timing.tipSettleSec();

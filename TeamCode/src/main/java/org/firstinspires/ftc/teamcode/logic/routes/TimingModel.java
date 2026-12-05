@@ -39,7 +39,7 @@ public final class TimingModel {
         public double wiggleReleaseHoldSec = BioBuzzConstants.Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC;
         /** Geometry of the FLOWER wiggle: the real robot's by default; for what-if questions use {@link TimingModel#withFlowerSpec}. */
         public FlowerWiggle.Spec flowerSpec = FlowerWiggle.Spec.fromConstants();
-        /** Seconds the camera must see the tipped cell steady before the HIVE counts as FULLY tipped (G417). */
+        /** Seconds the camera must see the tipped cell steady before the HIVE counts as FULLY tipped (team camera rule, built on the TIPPED definition in manual 10.5.1). */
         public double tipSettleSec = AutoAimSettings.Tags.HIVE_STABLE_SEEN_SEC;
         /** Seconds from the tipping POLLEN leaving the shooter until the tip is complete ({@code Auto.TIP_SETTLE_PLAN_SEC}). */
         public double tipCompletePlanSec = BioBuzzConstants.Auto.TIP_SETTLE_PLAN_SEC;
@@ -244,7 +244,7 @@ public final class TimingModel {
 
     /**
      * Duration of a WAIT_FOR_TIP that starts at {@code nowSec}, s (route clock): the camera must see the cell steady for
-     * {@code tipSettleSec} (G417), counted from the tip or from the start of the wait, whichever is later (the robot starts a new
+     * {@code tipSettleSec} (team camera rule, manual 10.5.1 TIPPED), counted from the tip or from the start of the wait, whichever is later (the robot starts a new
      * count at each wait), never past {@code giveUpSec}. NaN {@code tipSec} (no tip): no wait.
      */
     public double waitForTipSeconds(double nowSec, double tipSec, double giveUpSec) {
