@@ -40,10 +40,10 @@ public final class FlowerRoutes {
      */
     static final Pose2 REAR_FLOWER_LINE_UP = press(REAR_WALL_FLOWER, IntakeWheel.LEFT).lineUp;
     /**
-     * The wheel at the red-wall FLOWER: RIGHT. Facing the red wall, the robot stands on the audience side of the FLOWER, so the wheel
-     * slides toward the LOADING ZONE and knocks the POLLEN that way, ready for TELEOP (user, 2026-12-04).
+     * The wheel at the red-wall FLOWER: LEFT. Facing the red wall, the robot stands on the LOADING ZONE side of the FLOWER, so the wheel
+     * slides toward the GARDEN and knocks the POLLEN that way, ready for TELEOP (user, 2026-12-05; M^2 does the same).
      */
-    static final IntakeWheel RED_FLOWER_WHEEL = IntakeWheel.RIGHT;
+    static final IntakeWheel RED_FLOWER_WHEEL = IntakeWheel.LEFT;
     /** Where the robot is after the red-wall FLOWER release (it backs straight out to here). */
     private static final Pose2 RED_FLOWER_RETREAT = press(RED_WALL_FLOWER, RED_FLOWER_WHEEL).retreat;
     /** Where the robot is after the rear FLOWER release. */
@@ -89,10 +89,10 @@ public final class FlowerRoutes {
                         : "TIP 1: shoot 4 (first tip), release the 4 POLLEN of our side-wall FLOWER, park",
                 (hide ? "THE FLOWER RELEASE THAT KEEPS OUT OF THE WAY (the HIDE twin of the FLOWER-and-park route). " : "THE FLOWER RELEASE. ")
                         + "From the anchor start the robot fires the 4 pre-loads (the first tip; the camera stops the feeder when it sees "
-                        + "the tip), slides along the audience wall and goes up beside the red wall to just below the red-wall FLOWER. It stands facing the wall, on the audience side "
-                        + "of the FLOWER, with one flat wheel (the RIGHT one) beside the bottom POLLEN, the POLLEN OUTBOARD of that wheel, and SLIDES sideways into it "
-                        + "(toward the LOADING ZONE) and back, once per POLLEN, 4 times. "
-                        + "It never turns. Each slide knocks a POLLEN out of the FLOWER onto the field, toward the LOADING ZONE, for TELEOP: the robot takes none. " + ending
+                        + "the tip), slides along the audience wall and goes up beside the red wall, past the red-wall FLOWER, to just above it. It stands facing the wall, on the LOADING ZONE side "
+                        + "of the FLOWER, with one flat wheel (the LEFT one) beside the bottom POLLEN, the POLLEN OUTBOARD of that wheel, and SLIDES sideways into it "
+                        + "(toward the GARDEN) and back, once per POLLEN, 4 times. "
+                        + "It never turns. Each slide knocks a POLLEN out of the FLOWER onto the field, toward the GARDEN, for TELEOP: the robot takes none. " + ending
                         + "the released POLLEN score nothing in AUTO. WHAT TO WATCH: does each slide knock a POLLEN out, does the chassis stay off the "
                         + "FLOWER plate, how long each slide really takes (the wiggle numbers are placeholders).",
                 "Front edge ON the audience wall (the center of rotation is " + FRONT + " in out), facing the wall, centered on tile C1: the same start as "
@@ -101,9 +101,9 @@ public final class FlowerRoutes {
                 .note("Slides sideways along the audience wall with the front still toward it, "
                         + PartnerTipRoutes.oneDecimal(SelfTipRoutes.SLIDE_Y - FRONT) + " in off the wall, until it is beside the left corridor.")
                 .intakeFlower(flower[0], flower[1], RED_FLOWER_WHEEL, GameRules.FLOWER_POLLEN)
-                .note("The red-wall FLOWER: the robot lines up facing the red wall, on the audience side of the FLOWER, drives straight in slowly, slides its "
-                        + "RIGHT wheel into the bottom POLLEN and back 4 times (the POLLEN outboard of the wheel) to release the FLOWER POLLEN onto the field, "
-                        + "then backs straight out. The RIGHT wheel is forced: it slides toward the LOADING ZONE, so the POLLEN roll that way for TELEOP.");
+                .note("The red-wall FLOWER: the robot lines up facing the red wall, on the LOADING ZONE side of the FLOWER, drives straight in slowly, slides its "
+                        + "LEFT wheel into the bottom POLLEN and back 4 times (the POLLEN outboard of the wheel) to release the FLOWER POLLEN onto the field, "
+                        + "then backs straight out. The LEFT wheel is forced: it slides toward the GARDEN, so the POLLEN roll that way for TELEOP.");
         if (!hide) {
             double lane = HidePoses.laneX(PARK_FACING_WALL.headingDegrees());
             return b.driveConstant(lane, PARK_FACING_WALL.y, PARK_FACING_WALL.headingDegrees()).label("up, wide of the POLLEN")
