@@ -252,11 +252,15 @@ public final class PartnerTeamRoutes {
     /**
      * The M^2 give-up time (s, a tenth): the latest tip confirm that still has the robot out from under the HIVE and its spill zone by
      * {@link #M2_SAFE_BY_SEC} (everything after the wait moves later with it), and never later than the time budget allows.
+     * Never before the assumed tip is confirmed plus {@link #TIP_TEXT_MARGIN_SEC} (the camera's frame timing): slow timing values
+     * (Kinetic) would otherwise plan the volley at the cell that is up before Team M's tip, or give up just before an on-time tip is
+     * seen. The volley's end-by time then keeps the robot out from under the HIVE by {@link #M2_SAFE_BY_SEC} (it may fire fewer).
      */
     static double m2GiveUp(RouteAnalysis draft) {
         double confirmed = waitStep(draft).endSec();
         double safe = confirmed + (M2_SAFE_BY_SEC - m2OutBy(draft));
-        return floorTenth(Math.min(safe, PartnerTipRoutes.latestGiveUp(draft)));
+        double giveUp = floorTenth(Math.min(safe, PartnerTipRoutes.latestGiveUp(draft)));
+        return Math.max(giveUp, ceilTenth(draft.partnerTipConfirmedSec() + TIP_TEXT_MARGIN_SEC));
     }
 
     /** Route time (s) when the robot is last under the HIVE frame or in the spill zone of the rear cell (the cell Team M would tip). */

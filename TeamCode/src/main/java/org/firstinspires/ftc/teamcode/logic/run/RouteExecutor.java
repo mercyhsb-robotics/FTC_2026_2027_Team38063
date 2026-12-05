@@ -1095,6 +1095,21 @@ public final class RouteExecutor {
 
     // ---- INTAKE: a FLOWER (the wiggle RELEASES its POLLEN onto the field; the robot takes none) ------------------------------
 
+    /**
+     * Planned seconds (s) of the steps after this one that a late robot still needs. A WAIT that holds until a clock time is left out:
+     * it gets shorter when the robot is late, so it does not need its planned time.
+     */
+    private double plannedSecondsNeededAfter(RouteAnalysis.StepInfo info) {
+        double after = plan.totalSeconds() - info.endSec();
+        for (int j = info.index + 1; j < plan.steps().size(); j++) {
+            RouteAnalysis.StepInfo later = plan.step(j);
+            if (later.step instanceof Step.Wait && ((Step.Wait) later.step).isUntil()) {
+                after -= later.durationSec;
+            }
+        }
+        return Math.max(0.0, after);
+    }
+
     private final class FlowerRunner implements Runner {
         private final FlowerPress press;
         private Mover lineUp;
@@ -1109,16 +1124,19 @@ public final class RouteExecutor {
         FlowerRunner(RouteAnalysis.StepInfo info) {
             FlowerPress p = info.press;
             // planned time (s) of the steps after this one: the release must leave it, so a late robot still parks
-            double after = Math.max(0.0, plan.totalSeconds() - info.endSec());
+            double after = plannedSecondsNeededAfter(info);
             if (p == null) {
                 fail("no FLOWER is near the target point of this step: nothing is released");
             } else if (!p.reaches()) {
                 fail("the wheels do not reach the POLLEN (the validator says so): this FLOWER release is skipped");
                 p = null;
-            } else if (now + info.durationSec + after > cfg.clockStopSec) {
-                fail(String.format(Locale.ROOT, "only %.1f s left, the FLOWER release (%.1f s) and the rest (%.1f s) do not fit: the release is skipped "
-                        + "so the robot still parks", cfg.clockStopSec - now, info.durationSec, after));
+            } else if (now + shortestRelease(info) + after > cfg.clockStopSec) {
+                fail(String.format(Locale.ROOT, "only %.1f s left, the FLOWER release (%.1f s, at least one wiggle cycle) and the rest (%.1f s) "
+                        + "do not fit: the release is skipped so the robot still parks", cfg.clockStopSec - now, shortestRelease(info), after));
                 p = null;
+            } else if (now + info.durationSec + after > cfg.clockStopSec) {
+                event(index + 1, String.format(Locale.ROOT, "running late: only part of the FLOWER wiggle fits (%.1f s left), it is cut short "
+                        + "so the robot still parks", cfg.clockStopSec - now));
             }
             if (p != null) {
                 wiggleEndBySec = cfg.clockStopSec - after - plan.timing().legSeconds(p.retreatPath, cfg.flowerSpeedFraction);
@@ -1130,6 +1148,14 @@ public final class RouteExecutor {
                 phase = Phase.FLOWER_LINE_UP;
                 doing = "lining up at the FLOWER with the " + press.wheel + " wheel";
             }
+        }
+
+        /**
+         * Shortest release worth starting (s): line-up, approach and retreat (these cannot be cut) plus one wiggle cycle. A later
+         * wiggle is cut short at {@link #wiggleEndBySec}.
+         */
+        private double shortestRelease(RouteAnalysis.StepInfo info) {
+            return info.durationSec - plan.timing().wiggleSeconds(info.press) + plan.timing().wiggleCycleSeconds(info.press);
         }
 
         @Override

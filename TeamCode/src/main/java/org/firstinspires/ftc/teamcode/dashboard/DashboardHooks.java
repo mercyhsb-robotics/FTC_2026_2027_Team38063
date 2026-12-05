@@ -365,8 +365,9 @@ public final class DashboardHooks {
             atSpeedWindow = new FlywheelReady(BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC,
                     BioBuzzConstants.Shooter.AT_SPEED_ABOVE_FRAC, BioBuzzConstants.Shooter.AT_SPEED_FLOOR_TPS, 0.0, 0.0);
             // New OpMode: the launch count starts again at 0 (sent on the next shooter() call).
-            ShotCounter c = new ShotCounter(BioBuzzConstants.Shooter.SHOT_DIP_FRAC,
-                    BioBuzzConstants.Shooter.AT_SPEED_FLOOR_TPS, BioBuzzConstants.Shooter.SHOT_REFRACTORY_SEC);
+            // counts the same way auto-shoot does (arms anywhere in the at-speed window)
+            ShotCounter c = new ShotCounter(BioBuzzConstants.Shooter.SHOT_DIP_FRAC, BioBuzzConstants.Shooter.AT_SPEED_FLOOR_TPS,
+                    BioBuzzConstants.Shooter.SHOT_REFRACTORY_SEC, BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC);
             c.start(System.nanoTime() / 1e9);
             lastLaunchSent = -1;
             launchCounter = c;

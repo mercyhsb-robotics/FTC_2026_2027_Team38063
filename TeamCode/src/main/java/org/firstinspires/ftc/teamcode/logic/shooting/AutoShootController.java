@@ -421,7 +421,8 @@ public final class AutoShootController {
         this.tracker = tracker;
         this.cfg = cfg;
         this.ready = new FlywheelReady(cfg.atBelow, cfg.atAbove, cfg.atFloor, cfg.atRise, cfg.atFall);
-        this.counter = new ShotCounter(cfg.dipFrac, cfg.atFloor, cfg.refractory);
+        // arms anywhere in the at-speed window, so an "at speed" flywheel can always feed a ball it counts
+        this.counter = new ShotCounter(cfg.dipFrac, cfg.atFloor, cfg.refractory, cfg.atBelow);
     }
 
     /** The current state (not IDLE = the sequence is running). */
@@ -1378,8 +1379,8 @@ public final class AutoShootController {
         }
 
         boolean atSpeed = ready.update(in.nowSec, true, frozenTps, in.flywheelTps);
-        // DIP and HYBRID: feed only a ball the counter can count. A flywheel steady just under the dip line is "at speed" but never
-        // arms the counter: every ball would leave uncounted and the volley could fire more than its count (G407).
+        // DIP and HYBRID: feed only a ball the counter can count, or a volley could fire more than its count (G407). The counter arms
+        // anywhere in the at-speed window, so this only waits out its quiet time after a ball.
         boolean countable = cfg.countMode == BioBuzzConstants.Shooter.ShotCountMode.TIMED
                 || counter.canCount(in.nowSec, atSpeed, frozenTps, in.flywheelTps);
         Refusal refusal = evaluateGate(in, atSpeed && countable);

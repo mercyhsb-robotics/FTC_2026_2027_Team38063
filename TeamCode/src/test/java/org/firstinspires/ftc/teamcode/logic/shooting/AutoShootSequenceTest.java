@@ -368,19 +368,60 @@ public class AutoShootSequenceTest {
 
     /**
      * Situation (review): the flywheel sits steady at 93 % of the target: inside the at-speed window (6 % below, less 20 tps) but under
-     * the shot counter's dip line (5 % below, less 20 tps), so the counter never arms. Before, the feeder fed anyway and every ball left
-     * uncounted (a volley of 3 let all 4 out). Expected: the feeder never runs; the sequence stops on SPINUP_TIMEOUT with no ball fired.
+     * the shot counter's dip line (5 % below, less 20 tps). Before, the feeder was held off for good and the sequence stopped on
+     * SPINUP_TIMEOUT with all 4 POLLEN still in the robot. Expected: the counter arms in the at-speed window, so all 4 are fed and every
+     * one is counted (none leaves uncounted).
      */
     @Test
-    public void aFlywheelUnderTheDipLineIsNeverFedSoNoBallLeavesUncounted() {
+    public void aFlywheelUnderTheDipLineStillFeedsAndCountsEveryBall() {
         ShootWorld s = redAtC1();
         s.flyMaxFrac = 0.93;
         s.held = true;
         s.run(30, DONE, FAULT);
-        assertEquals(FAULT, s.controller.state());
-        assertEquals(AutoShootController.Fault.SPINUP_TIMEOUT, s.controller.fault());
-        assertTrue(Double.isNaN(s.firstFeedAt));
-        assertEquals(0, s.shotsFired);
+        assertEquals(s.last.message, DONE, s.controller.state());
+        assertEquals(4, s.shotsFired);
+        assertEquals("every ball that left was counted", s.shotsFired, s.controller.shotsFired());
+    }
+
+    /**
+     * Situation (review): a healthy flywheel fires one ball, then (battery sag) only recovers to 92.7 % of the target: at speed, under
+     * the dip line. Before, the feeder was held off and the volley sat until its time limit: "Done: 1 shot(s)" with 3 POLLEN still in.
+     * Expected: all 4 are fed and counted.
+     */
+    @Test
+    public void aFlywheelThatSagsUnderTheDipLineAfterOneBallStillFiresTheRest() {
+        ShootWorld s = redAtC1();
+        s.held = true;
+        while (s.t < 30 && s.shotsFired < 1 && s.controller.state() != FAULT) {
+            s.step();
+        }
+        assertEquals(1, s.shotsFired);
+        s.flyMaxFrac = 0.927;
+        s.run(30, DONE, FAULT);
+        assertEquals(s.last.message, DONE, s.controller.state());
+        assertEquals(4, s.shotsFired);
+        assertEquals(s.shotsFired, s.controller.shotsFired());
+    }
+
+    /**
+     * Situation (review): SHOT_DIP_FRAC tuned down to 0.03 (Kinetic accepts it) and the flywheel steady at 95 % of the target, inside
+     * the 6 % at-speed window. Before, it was never fed (SPINUP_TIMEOUT, 0 fired). Expected: all 4 fed and counted.
+     */
+    @Test
+    public void aSmallDipFractionDoesNotStopAnAtSpeedFlywheelFromFeeding() {
+        double saved = BioBuzzConstants.Shooter.SHOT_DIP_FRAC;
+        try {
+            BioBuzzConstants.Shooter.SHOT_DIP_FRAC = 0.03;
+            ShootWorld s = redAtC1();
+            s.flyMaxFrac = 0.95;
+            s.held = true;
+            s.run(30, DONE, FAULT);
+            assertEquals(s.last.message, DONE, s.controller.state());
+            assertEquals(4, s.shotsFired);
+            assertEquals(s.shotsFired, s.controller.shotsFired());
+        } finally {
+            BioBuzzConstants.Shooter.SHOT_DIP_FRAC = saved;
+        }
     }
 
     /**

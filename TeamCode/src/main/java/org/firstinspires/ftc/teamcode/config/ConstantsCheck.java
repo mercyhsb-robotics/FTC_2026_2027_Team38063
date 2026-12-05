@@ -318,13 +318,17 @@ public final class ConstantsCheck {
                 r.errors.add("A jam-clearing button (" + unjam + ") is also used for shooting, the drive-mode switch or the heading zero.");
             }
         }
-        Button[] buttons = {Controls.SHOOT_BUTTON, Controls.DRIVE_MODE_BUTTON,
-                Controls.HEADING_RESET_BUTTON, Controls.ALLIANCE_RED_BUTTON,
-                Controls.ALLIANCE_BLUE_BUTTON, Controls.INTAKE_BUTTON};
-        for (int i = 0; i < buttons.length; i++) {
-            for (int j = i + 1; j < buttons.length; j++) {
-                if (buttons[i] == buttons[j]) {
-                    r.errors.add("Controls assigns the button " + buttons[i] + " to two functions.");
+        // Two jobs on one button clash only if both are read at the same time: after PLAY, or at INIT (the alliance choice; SHOOT also
+        // steps the start choice at INIT). An INIT-only button may share a PLAY-only one.
+        Button[][] sameTime = {
+                {Controls.SHOOT_BUTTON, Controls.DRIVE_MODE_BUTTON, Controls.HEADING_RESET_BUTTON, Controls.INTAKE_BUTTON},
+                {Controls.SHOOT_BUTTON, Controls.ALLIANCE_RED_BUTTON, Controls.ALLIANCE_BLUE_BUTTON}};
+        for (Button[] buttons : sameTime) {
+            for (int i = 0; i < buttons.length; i++) {
+                for (int j = i + 1; j < buttons.length; j++) {
+                    if (buttons[i] == buttons[j]) {
+                        r.errors.add("Controls assigns the button " + buttons[i] + " to two functions.");
+                    }
                 }
             }
         }
@@ -341,10 +345,10 @@ public final class ConstantsCheck {
         checkParkButton(r, Controls.PARK_BUTTON, new Button[]{Controls.REVERSE_INTAKE_BUTTON,
                 Controls.REVERSE_FEELERS_BUTTON}, new String[]{"Controls.REVERSE_INTAKE_BUTTON", "Controls.REVERSE_FEELERS_BUTTON"});
         for (Button reverse : new Button[]{Controls.REVERSE_INTAKE_BUTTON, Controls.REVERSE_FEELERS_BUTTON}) {
+            // the alliance buttons are read only at INIT, the reverse buttons only after PLAY: no clash
             if (reverse == Controls.SHOOT_BUTTON || reverse == Controls.DRIVE_MODE_BUTTON
-                    || reverse == Controls.HEADING_RESET_BUTTON || reverse == Controls.ALLIANCE_RED_BUTTON
-                    || reverse == Controls.ALLIANCE_BLUE_BUTTON) {
-                r.errors.add("An intake reverse button (" + reverse + ") is also used for auto-shooting, the drive-mode switch, the heading zero or the alliance choice.");
+                    || reverse == Controls.HEADING_RESET_BUTTON) {
+                r.errors.add("An intake reverse button (" + reverse + ") is also used for auto-shooting, the drive-mode switch or the heading zero.");
             }
         }
         checkParkSettings(r, AutoAimSettings.Park.MIN_OVERLAP_IN, AutoPlanning.Checker.PARK_MIN_OVERLAP_IN, AutoAimSettings.Park.ARRIVE_IN,

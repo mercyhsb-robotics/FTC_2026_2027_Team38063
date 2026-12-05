@@ -27,6 +27,9 @@ public class CrossFieldSettingsTest {
     private static final Button PARK = Controls.PARK_BUTTON;
     private static final Button UNJAM_INDEXER = Controls.UNJAM_INDEXER_BUTTON;
     private static final Button REVERSE_INTAKE = Controls.REVERSE_INTAKE_BUTTON;
+    private static final Button DRIVE_MODE = Controls.DRIVE_MODE_BUTTON;
+    private static final Button HEADING_RESET = Controls.HEADING_RESET_BUTTON;
+    private static final Button ALLIANCE_RED = Controls.ALLIANCE_RED_BUTTON;
     private static final double PARK_OVERLAP = AutoAimSettings.Park.MIN_OVERLAP_IN;
     private static final double START_Y = AutoAimSettings.Positioning.DEFAULT_START_Y_IN;
     private static final int CYCLES_PER_POLLEN = BioBuzzConstants.Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN;
@@ -44,6 +47,9 @@ public class CrossFieldSettingsTest {
         Controls.PARK_BUTTON = PARK;
         Controls.UNJAM_INDEXER_BUTTON = UNJAM_INDEXER;
         Controls.REVERSE_INTAKE_BUTTON = REVERSE_INTAKE;
+        Controls.DRIVE_MODE_BUTTON = DRIVE_MODE;
+        Controls.HEADING_RESET_BUTTON = HEADING_RESET;
+        Controls.ALLIANCE_RED_BUTTON = ALLIANCE_RED;
         AutoAimSettings.Park.MIN_OVERLAP_IN = PARK_OVERLAP;
         AutoAimSettings.Positioning.DEFAULT_START_Y_IN = START_Y;
         BioBuzzConstants.Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN = CYCLES_PER_POLLEN;
@@ -136,6 +142,33 @@ public class CrossFieldSettingsTest {
         restore();
         AutoAimSettings.Positioning.DEFAULT_START_Y_IN = 0.0;  // center of rotation on the wall: the robot is through it
         onlyWarnsForAutos("DEFAULT_START_*");
+    }
+
+    /**
+     * Situation (review): the drive-mode switch set back to its old default D-pad right, which is also the BLUE alliance button (and
+     * the same for the heading zero and a reverse button). BioBuzzRobot reads the alliance buttons only at INIT and these only after
+     * PLAY, so they never clash. Expected: BioBuzzRobot starts. Two jobs read at the same time (drive mode and shoot after PLAY;
+     * an alliance and shoot at INIT) still stop it.
+     */
+    @Test
+    public void anInitOnlyButtonMayShareAPlayOnlyButtonInBioBuzzRobot() {
+        Controls.DRIVE_MODE_BUTTON = Controls.ALLIANCE_BLUE_BUTTON;
+        ConstantsCheck.Report bio = ConstantsCheck.runBioBuzz();
+        assertTrue("BioBuzzRobot would not start: " + bio.errors, bio.ok());
+        restore();
+        Controls.HEADING_RESET_BUTTON = Controls.ALLIANCE_BLUE_BUTTON;
+        bio = ConstantsCheck.runBioBuzz();
+        assertTrue("BioBuzzRobot would not start: " + bio.errors, bio.ok());
+        restore();
+        Controls.REVERSE_INTAKE_BUTTON = Controls.ALLIANCE_BLUE_BUTTON;
+        bio = ConstantsCheck.runBioBuzz();
+        assertTrue("BioBuzzRobot would not start: " + bio.errors, bio.ok());
+        restore();
+        Controls.DRIVE_MODE_BUTTON = Controls.SHOOT_BUTTON;
+        assertTrue(mentions(ConstantsCheck.runBioBuzz().errors, "Controls assigns the button"));
+        restore();
+        Controls.ALLIANCE_RED_BUTTON = Controls.SHOOT_BUTTON;
+        assertTrue(mentions(ConstantsCheck.runBioBuzz().errors, "Controls assigns the button"));
     }
 
     /** The BioBuzzRobot case for an auto-only pair: run() (autos) stops on it; runBioBuzz() starts with a warning. */

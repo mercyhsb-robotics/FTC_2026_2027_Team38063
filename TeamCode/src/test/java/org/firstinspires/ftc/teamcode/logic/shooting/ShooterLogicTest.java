@@ -256,4 +256,31 @@ public class ShooterLogicTest {
         assertFalse("inside the quiet time", c.canCount(0.3, true, target, 1000));
         assertTrue("quiet time over, back above the dip line", c.canCount(0.4, true, target, 1000));
     }
+
+    /**
+     * Situation (review): target 1000 tps, dip line 930 tps, at-speed window down to 920 tps (6 %, less 20). The flywheel settles at
+     * 925 tps: at speed, under the dip line. Expected: the counter still arms (the bottom of the window is the arm line), a steady low
+     * speed is never a ball, and a ball's dip counts once it is a full dip (70 tps) below the top speed since arming, even when the
+     * feeder paused because the dip left the at-speed window first.
+     */
+    @Test
+    public void aFlywheelAtSpeedUnderTheDipLineArmsAndCountsAFullDip() {
+        double target = 1000;
+        ShotCounter c = new ShotCounter(0.05, 20, 0.15, 0.06);
+        c.start(0);
+        assertEquals(920, c.armThreshold(target), EPS);
+        assertTrue("at speed, under the dip line: can count", c.canCount(0.1, true, target, 925));
+        assertFalse("under the window: cannot", c.canCount(0.1, true, target, 915));
+        assertFalse(c.update(0.1, true, true, target, 925));      // arms at 925
+        assertTrue(c.armed());
+        assertFalse("steady low speed is not a ball", c.update(0.2, true, true, target, 924));
+        assertFalse("small wiggle is not a ball", c.update(0.3, true, true, target, 900));
+        assertFalse("window left, feeder paused", c.update(0.35, false, true, target, 870));
+        assertTrue("full dip after the feed: shot 1", c.update(0.4, false, true, target, 850));
+        assertEquals(1, c.count());
+        // The old 3-number counter (arm line = dip line) still never arms there.
+        ShotCounter old = new ShotCounter(0.05, 20, 0.15);
+        old.start(0);
+        assertFalse(old.canCount(0.1, true, target, 925));
+    }
 }

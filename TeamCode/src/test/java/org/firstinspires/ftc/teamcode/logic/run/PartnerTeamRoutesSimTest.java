@@ -10,6 +10,7 @@ import org.junit.Test;
 
 import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
+import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
@@ -279,7 +280,7 @@ public class PartnerTeamRoutesSimTest {
     }
 
     /**
-     * Situation (review): M^2 with a weak flywheel that sits just under the shot counter's dip line (the counter never arms). Before,
+     * Situation (review): M^2 with a weak flywheel that sits just under the shot counter's dip line (still inside the at-speed window). Before,
      * the feeder let all 4 POLLEN out (4 + Team M's 4 tip the rear cell) and the volley ran to 16.2 s, under the HIVE when Team M's shot
      * can tip it. Expected, for flywheels from 90 to 100 % of the target and a tip on time or at the promised latest: never more than
      * 3 POLLEN leave the robot, and the volley step is over by its end-by time.
@@ -306,6 +307,101 @@ public class PartnerTeamRoutesSimTest {
                 assertTrue(what + ": volley over at " + volleyOver, volleyOver <= endBy + 2 * RouteWorld.DT);
                 assertTrue(what + ": finished at " + w.t, w.executor.finished());
             }
+        }
+    }
+
+    /**
+     * Situation (review): WATER BEARS, Coastside tips at the latest time the text promises and the flywheel only reaches 95 %, so the
+     * volley ends late (about 21.9 s). Before, the rear-wall FLOWER release was skipped whole (only 4 POLLEN out, about 6 s of AUTO
+     * unused). Expected: the second release is cut short, not skipped: more than 4 FLOWER POLLEN out, parked in the zone by 30 s.
+     */
+    @Test
+    public void waterBearsAfterALateSlowVolleyCutsTheSecondReleaseShortInsteadOfSkippingIt() {
+        for (Alliance a : Alliance.values()) {
+            AutoRoute r = PartnerTeamRoutes.routes().get(1).forAlliance(a);
+            RouteAnalysis plan = r.analyze();
+            RouteWorld w = new RouteWorld(plan);
+            w.flyMaxFrac = 0.95;
+            w.partnerTipAt = PartnerTeamRoutes.quotedLatestTip(plan);
+            w.runUntilFinished(LIMIT + 1.0);
+            String what = r.id() + "/" + a + ", late tip, 95 % flywheel";
+            assertEquals(what + ": the volley was fired; " + w.executor.failures(), PartnerTeamRoutes.WATER_BEARS_VOLLEY, w.shotTimes.size());
+            assertTrue(what + ": part of the second FLOWER released, got " + w.releasedFromFlowers + "; " + w.executor.failures(),
+                    w.releasedFromFlowers > GameRules.FLOWER_POLLEN);
+            assertTrue(what + ": finished at " + w.t, w.executor.finished() && w.t <= LIMIT + 2 * RouteWorld.DT);
+            assertEquals(what + ": it did not run out of time", "", w.executor.stoppedBy());
+            assertNotNull(what + ": parked", Footprint.of(w.pose()).clippedBounds(w.plan.field().ownLoadingZone()));
+        }
+    }
+
+    /**
+     * Situation (review): WATER BEARS' first wiggle (red-wall FLOWER) holds 0.5 s longer at each push and release, so it ends about
+     * 2.6 s after its planned end. The hold until 11.0 s after it absorbs 1.1 s of that, so the rest still ends by 30 s. Before, the
+     * runner counted the hold as needed time and cut the wiggle early ("ran short of time", 3 POLLEN out). Expected: all 4 POLLEN of
+     * the first FLOWER released, then the route parks in time.
+     */
+    @Test
+    public void waterBearsSlowFirstWiggleUsesTheHoldTimeAndReleasesAllFour() {
+        double push = BioBuzzConstants.Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC;
+        double release = BioBuzzConstants.Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC;
+        try {
+            for (Alliance a : Alliance.values()) {
+                AutoRoute r = PartnerTeamRoutes.routes().get(1).forAlliance(a);
+                RouteAnalysis plan = r.analyze();        // planned with the normal holds
+                int firstFlower = -1;
+                for (RouteAnalysis.StepInfo info : plan.steps()) {
+                    if (info.press != null) {
+                        firstFlower = info.index;
+                        break;
+                    }
+                }
+                RouteWorld w = new RouteWorld(plan);
+                w.partnerTipAt = r.partnerTipSec();
+                BioBuzzConstants.Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC = push + 0.5;          // 4 cycles x 1.0 s = 4.0 s slower holds
+                BioBuzzConstants.Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC = release + 0.5;
+                int firstRelease = -1;
+                while (w.t < LIMIT + 1.0 && !w.executor.finished()) {
+                    w.tick();
+                    if (firstRelease < 0 && w.executor.stepIndex() > firstFlower) {
+                        firstRelease = w.releasedFromFlowers;
+                        BioBuzzConstants.Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC = push;
+                        BioBuzzConstants.Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC = release;
+                    }
+                }
+                String what = r.id() + "/" + a + ", first wiggle 2.6 s late";
+                assertEquals(what + ": all 4 out of the first FLOWER; " + w.executor.failures(), GameRules.FLOWER_POLLEN, firstRelease);
+                assertFalse(what + ": " + w.executor.failures(), w.executor.failures().toString().contains("ran short of time"));
+                assertTrue(what + ": finished at " + w.t, w.executor.finished() && w.t <= LIMIT + 2 * RouteWorld.DT);
+                assertEquals(what + ": it did not run out of time", "", w.executor.stoppedBy());
+                assertNotNull(what + ": parked", Footprint.of(w.pose()).clippedBounds(w.plan.field().ownLoadingZone()));
+            }
+        } finally {
+            BioBuzzConstants.Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC = push;
+            BioBuzzConstants.Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC = release;
+        }
+    }
+
+    /**
+     * Situation (review): Auto.AIM_AFTER_PRESPIN_SEC = 2.0 (Kinetic accepts it, no INIT warning). The M^2 give-up was raised only to the
+     * planned tip confirm (8.5 s), so the camera, one frame late, never confirmed an on-time tip in time: the volley was always
+     * skipped. Expected: an on-time tip still gets the volley, and the robot is out from under the HIVE by 15.5 s.
+     */
+    @Test
+    public void m2WithTheLongestAimAfterPreSpinStillShootsAnOnTimeTip() {
+        double aim = BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC;
+        try {
+            BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC = BioBuzzConstants.Auto.AIM_SPINUP_SEC;
+            for (Alliance a : Alliance.values()) {
+                AutoRoute r = PartnerTeamRoutes.routes().get(0).forAlliance(a);
+                String what = r.id() + "/" + a + ", AIM_AFTER_PRESPIN_SEC " + BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC;
+                RouteWorld w = new RouteWorld(r.analyze());
+                run(w, r, r.partnerTipSec(), what);
+                assertTrue(what + ": the volley was fired; " + w.executor.failures(), w.shotTimes.size() >= 1);
+                assertTrue(what + ": never more than 3", w.shotTimes.size() <= PartnerTeamRoutes.M2_VOLLEY);
+                assertTrue(what + ": finished at " + w.t, w.executor.finished() && w.t <= LIMIT + 2 * RouteWorld.DT);
+            }
+        } finally {
+            BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC = aim;
         }
     }
 }

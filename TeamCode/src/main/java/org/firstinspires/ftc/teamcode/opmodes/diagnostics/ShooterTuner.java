@@ -67,7 +67,7 @@ public class ShooterTuner extends OpMode {
                 BioBuzzConstants.Shooter.AT_SPEED_FLOOR_TPS, BioBuzzConstants.Shooter.AT_SPEED_RISE_SEC,
                 BioBuzzConstants.Shooter.AT_SPEED_FALL_SEC);
         counter = new ShotCounter(BioBuzzConstants.Shooter.SHOT_DIP_FRAC, BioBuzzConstants.Shooter.AT_SPEED_FLOOR_TPS,
-                BioBuzzConstants.Shooter.SHOT_REFRACTORY_SEC);
+                BioBuzzConstants.Shooter.SHOT_REFRACTORY_SEC, BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC);
         DashboardHooks.status("ok", "Shooter Tuner ready: A = flywheel on");
     }
 
