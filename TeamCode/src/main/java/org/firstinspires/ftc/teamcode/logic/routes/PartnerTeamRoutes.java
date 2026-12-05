@@ -33,6 +33,16 @@ public final class PartnerTeamRoutes {
 
     /** TEAM M: the HIVE is fully flipped up by 2:22 (8 s). */
     public static final double M2_TIP_SEC = 8.0;
+    /** TEAM M's first-tip volley into the audience cell ends by about 2:25 (5 s). */
+    public static final double TEAM_M_FIRST_VOLLEY_END_SEC = 5.0;
+    /** TEAM M drives up our side corridor (between the HIVE and the red wall) from about 8.5 s ... */
+    public static final double TEAM_M_CORRIDOR_FROM_SEC = 8.5;
+    /** ... to about 12.5 s. */
+    public static final double TEAM_M_CORRIDOR_TO_SEC = 12.5;
+    /** TEAM M's 8th POLLEN tips the rear cell at about 2:10 (20 s), when our robot is far away. */
+    public static final double TEAM_M_REAR_TIP_SEC = 20.0;
+    /** TEAM M is parked at the corner end of the LOADING ZONE by 2:05 (25 s). */
+    public static final double TEAM_M_PARKED_BY_SEC = 25.0;
     /** TEAM M stands in front of the rear-wall FLOWER, ready to shoot, by 2:16 (14 s). */
     public static final double TEAM_M_AT_REAR_FLOWER_SEC = 14.0;
     /** TEAM M's earliest 4th rear shot (s): arrive 14.0, first shot 14.5, one every 0.5 s. With our 4 it would be the 8th POLLEN. */
@@ -60,7 +70,7 @@ public final class PartnerTeamRoutes {
      * The latest partner tip the text promises is this much (s) before the real limit: the camera sees the first UP frame a little
      * after the tip, so a tip right at the limit can miss the give-up time.
      */
-    static final double TIP_TEXT_MARGIN_SEC = 0.3;
+    public static final double TIP_TEXT_MARGIN_SEC = 0.3;
 
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double REAR = BioBuzzConstants.Robot.REAR_EXTENT_IN;
@@ -499,6 +509,67 @@ public final class PartnerTeamRoutes {
         return Math.ceil(sec * 10.0 - 1e-9) / 10.0;
     }
 
+    /**
+     * The numbers a printed partner page quotes (s of AUTO, in), measured on the route as built. NaN where a number does not apply to
+     * that route (M^2 has no partner park, WATER BEARS no under-HIVE window).
+     */
+    public static final class Facts {
+        /** The partner's tip the route assumes (s). */
+        public final double tipSec;
+        /** The latest tip to tell the partner (s), as on the Driver Station. */
+        public final double latestTipToTellSec;
+        /** The robot stops waiting for the tip then (s) and skips its volley. */
+        public final double giveUpSec;
+        /** Our volley: shots, start and end (s). */
+        public final int shots;
+        public final double volleyStartSec;
+        public final double volleyEndSec;
+        /** How deep (in) our robot parks in the LOADING ZONE, and the zone length (in) left free beside it. */
+        public final double parkDepthIn;
+        public final double zoneFreeIn;
+        /** M^2: our robot is out from under the HIVE and its spill zone by then (s). */
+        public final double outFromUnderHiveSec;
+        /** M^2: after a missed tip (no tip by the latest time) the partner must not tip until then (s). */
+        public final double noLateTipUntilSec;
+        /** WATER BEARS: the partner must be parked by then (s), reaching at most this far (in) into the zone. */
+        public final double partnerParkedBySec;
+        public final double partnerZoneDepthIn;
+        /** WATER BEARS: gap (in) between our parked robot and the parked partner. */
+        public final double parkGapIn;
+        /** WATER BEARS: our robot enters the partner's crossing then (s). */
+        public final double inPartnerCrossingSec;
+        /** M^2: our robot enters TEAM M's side corridor then (s). */
+        public final double inTeamMCorridorSec;
+
+        private Facts(RouteAnalysis a, boolean m2) {
+            RouteAnalysis.StepInfo shot = shootStep(a);
+            tipSec = a.partnerTipSec();
+            latestTipToTellSec = quotedLatestTip(a);
+            giveUpSec = ((Step.WaitForTip) waitStep(a).step).giveUpSec();
+            shots = ((Step.Shoot) shot.step).count();
+            volleyStartSec = shot.startSec;
+            volleyEndSec = shot.endSec();
+            Pose2 park = m2 ? M2_PARK : WATER_BEARS_PARK;
+            parkDepthIn = parkOverlap(park);
+            zoneFreeIn = zoneFreeAbove(park);
+            outFromUnderHiveSec = m2 ? m2OutBy(a) : Double.NaN;
+            noLateTipUntilSec = m2 ? ceilTenth(unsafeTipWindow(a.giveUpPlan(), a.field().initialUpSide())[1]) : Double.NaN;
+            partnerParkedBySec = m2 ? Double.NaN : COASTSIDE_PARKED_SEC;
+            partnerZoneDepthIn = m2 ? Double.NaN : coastsideZoneDepth();
+            parkGapIn = m2 ? Double.NaN : parkGapToCoastside();
+            inPartnerCrossingSec = m2 ? Double.NaN : firstTimeIn(a, COASTSIDE_CROSSING);
+            inTeamMCorridorSec = m2 ? firstTimeIn(a, TEAM_M_CORRIDOR) : Double.NaN;
+        }
+    }
+
+    /** The {@link Facts} of route {@link #M2} or {@link #WATER_BEARS} (the catalog route, default timing). */
+    public static Facts facts(String id) {
+        if (!id.equals(M2) && !id.equals(WATER_BEARS)) {
+            throw new IllegalArgumentException("not a partner team route: " + id);
+        }
+        return new Facts(RouteCatalog.byId(id).analyze(), id.equals(M2));
+    }
+
     /** The latest partner tip (s) the text promises: the real limit less {@link #TIP_TEXT_MARGIN_SEC}, rounded down to a tenth. */
     public static double quotedLatestTip(RouteAnalysis a) {
         return floorTenth(a.latestPartnerTipSec() - TIP_TEXT_MARGIN_SEC);
@@ -581,6 +652,13 @@ public final class PartnerTeamRoutes {
     /** First route time (s) the robot touches the RED-frame rectangle; NaN if never. */
     static double firstTimeIn(RouteAnalysis a, Rect red) {
         return timesIn(a, inFrame(a, red))[0];
+    }
+
+    /** First and last route time (s) at which the robot's outline overlaps our own LOADING ZONE; NaN if never (what partners are told about HIDE). */
+    public static double[] timesInOwnLoadingZone(RouteAnalysis a) {
+        Rect red = new Rect(FieldGeometry.RED_LOADING_ZONE_X_MIN_IN, FieldGeometry.RED_LOADING_ZONE_X_MAX_IN,
+                FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN, FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN);
+        return timesIn(a, inFrame(a, red));
     }
 
     /** First and last route time (s) at which the robot's footprint overlaps the rectangle (already in the route's frame); NaN if never. */

@@ -51,7 +51,7 @@ public class RouteSvgLayoutTest {
     }
 
     private static Document render(String routeId, Alliance alliance) throws Exception {
-        return parse(RouteSvgRenderer.render(RemovedRoutes.byId(routeId), alliance));
+        return parse(RouteSvgRenderer.renderDebug(RemovedRoutes.byId(routeId), alliance));
     }
 
     private static List<Element> all(Node root, String tag) {
@@ -249,7 +249,7 @@ public class RouteSvgLayoutTest {
     @Test
     public void everyFootprintMarksItsFrontAndBackInTwoColours() throws Exception {
         for (AutoRoute r : RouteCatalog.all()) {
-            Document d = parse(RouteSvgRenderer.render(r, Alliance.RED));
+            Document d = parse(RouteSvgRenderer.renderDebug(r, Alliance.RED));
             int fronts = 0;
             int backs = 0;
             for (Element e : all(byId(d, "route"), "line")) {
@@ -273,7 +273,7 @@ public class RouteSvgLayoutTest {
     public void aRouteThatEndsOnADriveShowsWhereTheRobotStopsAndOneThatParksDoesNot() throws Exception {
         AutoRoute open = AutoRoute.builder("open").title("Open end").startTile("C1").start(58, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90)
                 .driveConstant(30, 30, -90).build();
-        Document d = parse(RouteSvgRenderer.render(open, Alliance.RED));
+        Document d = parse(RouteSvgRenderer.renderDebug(open, Alliance.RED));
         List<Element> end = withClass(byId(d, "route"), "g", "end-outline");
         assertEquals(1, end.size());
         assertEquals("2", end.get(0).getAttribute("data-step"));
@@ -287,7 +287,7 @@ public class RouteSvgLayoutTest {
         assertTrue(stepLabels(d).contains("END"));
         for (AutoRoute r : RouteCatalog.all()) {
             assertEquals(r.id(), endsOnADrive(r) ? 1 : 0,
-                    withClass(byId(parse(RouteSvgRenderer.render(r, Alliance.RED)), "route"), "g", "end-outline").size());
+                    withClass(byId(parse(RouteSvgRenderer.renderDebug(r, Alliance.RED)), "route"), "g", "end-outline").size());
         }
     }
 
@@ -301,7 +301,7 @@ public class RouteSvgLayoutTest {
     public void everythingIsDrawnInsideTheCanvas() throws Exception {
         for (AutoRoute r : RouteCatalog.all()) {
             for (Alliance a : Alliance.values()) {
-                Document d = parse(RouteSvgRenderer.render(r, a));
+                Document d = parse(RouteSvgRenderer.renderDebug(r, a));
                 String who = r.id() + " " + a;
                 for (Element e : all(d, "text")) {
                     assertTrue(who + " text '" + e.getTextContent() + "' x", num(e, "x") >= 0 && num(e, "x") <= CANVAS);
@@ -327,7 +327,7 @@ public class RouteSvgLayoutTest {
         routes.add(partner);
         for (AutoRoute r : routes) {
             for (Alliance a : Alliance.values()) {
-                Document d = parse(RouteSvgRenderer.render(r, a));
+                Document d = parse(RouteSvgRenderer.renderDebug(r, a));
                 for (String id : new String[] {"subtitle", "footer-metrics", "footer-pollen"}) {
                     Element line = byId(d, id);
                     // these lines are 12 px; a line that would be too long shrinks (an SVG never wraps text)
@@ -339,15 +339,15 @@ public class RouteSvgLayoutTest {
             }
         }
         // the long id needed the shrinking (it would run 942 px), and a short line keeps its 12 px
-        assertTrue(num(byId(parse(RouteSvgRenderer.render(partner, Alliance.RED)), "subtitle"), "font-size") < 12.0);
-        assertEquals(12.0, num(byId(parse(RouteSvgRenderer.render(RemovedRoutes.byId("red_leave_park"), Alliance.RED)), "subtitle"),
+        assertTrue(num(byId(parse(RouteSvgRenderer.renderDebug(partner, Alliance.RED)), "subtitle"), "font-size") < 12.0);
+        assertEquals(12.0, num(byId(parse(RouteSvgRenderer.renderDebug(RemovedRoutes.byId("red_leave_park"), Alliance.RED)), "subtitle"),
                 "font-size"), 1e-9);
     }
 
     @Test
     public void theLegendAndFooterSitBelowTheFieldInsideTheImage() throws Exception {
         for (AutoRoute r : RouteCatalog.all()) {
-            Document d = parse(RouteSvgRenderer.render(r, Alliance.RED));
+            Document d = parse(RouteSvgRenderer.renderDebug(r, Alliance.RED));
             List<Element> items = withClass(byId(d, "legend"), "g", "legend-item");
             assertEquals(13, items.size());
             for (Element item : items) {
@@ -367,7 +367,7 @@ public class RouteSvgLayoutTest {
         double radius = AutoPlanning.Diagram.RENDER_BADGE_RADIUS_PX;
         for (AutoRoute r : RouteCatalog.all()) {
             for (Alliance a : Alliance.values()) {
-                List<Element> badges = withClass(byId(parse(RouteSvgRenderer.render(r, a)), "badges"), "g", "badge");
+                List<Element> badges = withClass(byId(parse(RouteSvgRenderer.renderDebug(r, a)), "badges"), "g", "badge");
                 for (int i = 0; i < badges.size(); i++) {
                     Element ci = all(badges.get(i), "circle").get(0);
                     assertEquals(radius, num(ci, "r"), PX);
@@ -390,7 +390,7 @@ public class RouteSvgLayoutTest {
         // two volleys of 2 into the same UP cell from the same pose
         AutoRoute split = AutoRoute.builder("split").title("Two volleys").startTile("B1").start(35, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90)
                 .shootUp(2).shootUp(2).build();
-        List<String> twice = stepLabels(parse(RouteSvgRenderer.render(split, Alliance.RED)));
+        List<String> twice = stepLabels(parse(RouteSvgRenderer.renderDebug(split, Alliance.RED)));
         assertTrue(twice.toString(), twice.contains("SHOOT 2 (step 2)"));
         assertTrue(twice.toString(), twice.contains("SHOOT 2 (step 3)"));
         assertFalse(twice.toString(), twice.contains("SHOOT 2"));
@@ -412,7 +412,7 @@ public class RouteSvgLayoutTest {
                 .shootUp(4)
                 .driveConstant(13.5, 62, 180).driveConstant(13.5, 48, 180)
                 .intakeFlower(2.4, 48, 4).build();
-        List<String> flowerLabels = stepLabels(parse(RouteSvgRenderer.render(flower, Alliance.RED)));
+        List<String> flowerLabels = stepLabels(parse(RouteSvgRenderer.renderDebug(flower, Alliance.RED)));
         assertTrue(flowerLabels.toString(), flowerLabels.contains("RELEASE FLOWER x4"));
     }
 
@@ -422,7 +422,7 @@ public class RouteSvgLayoutTest {
     public void thePrecomputedFindingsOverloadDrawsExactlyTheFindingsItIsGiven() throws Exception {
         List<Issue> given = new ArrayList<Issue>();
         given.add(new Issue(Issue.Severity.WARN, 2, Issue.Rule.SHOOT_POSE, "step 3 made up for the test"));
-        Document d = parse(RouteSvgRenderer.render(RemovedRoutes.byId("wall_shoot_park"), Alliance.RED, given));
+        Document d = parse(RouteSvgRenderer.renderDebug(RemovedRoutes.byId("wall_shoot_park"), Alliance.RED, given));
         assertEquals(1, withClass(byId(d, "footer"), "g", "issue-line").size());
         List<Element> marks = withClass(byId(d, "route"), "g", "issue-mark");
         assertEquals(1, marks.size());
@@ -434,6 +434,6 @@ public class RouteSvgLayoutTest {
     @Test
     public void aBlueAuthoredRouteDrawnForRedIsTheSameDrawingAsTheRedOne() {
         AutoRoute blueAuthored = RemovedRoutes.byId("red_c1").forAlliance(Alliance.BLUE);
-        assertEquals(RouteSvgRenderer.render(RemovedRoutes.byId("red_c1"), Alliance.RED), RouteSvgRenderer.render(blueAuthored, Alliance.RED));
+        assertEquals(RouteSvgRenderer.renderDebug(RemovedRoutes.byId("red_c1"), Alliance.RED), RouteSvgRenderer.renderDebug(blueAuthored, Alliance.RED));
     }
 }

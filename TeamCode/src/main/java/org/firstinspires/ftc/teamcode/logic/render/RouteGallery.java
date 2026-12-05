@@ -57,13 +57,45 @@ public final class RouteGallery {
         return String.format(Locale.ROOT, "%02d_%s_%s.svg", menuNumber, route.id(), alliance.name().toLowerCase(Locale.ROOT));
     }
 
-    /** Every gallery file by file name, {@code index.html} first. Route ids become file names: letters, digits, '_' and '-', unique. */
+    /** Every gallery file by file name, {@code index.html} first, in the print style. Route ids become file names: letters, digits, '_' and '-', unique. */
     public static Map<String, String> build(List<AutoRoute> routes) {
         return build(routes, new TimingModel());
     }
 
-    /** As {@link #build(List)} for a robot with other timing and wiggle numbers: all times, findings and diagrams use them. */
+    /** As {@link #build(List)} for a robot with other timing and wiggle numbers: all times and diagrams use them. */
     public static Map<String, String> build(List<AutoRoute> routes, TimingModel timing) {
+        List<Entry> entries = entries(routes, timing, false);
+        Map<String, String> files = new LinkedHashMap<String, String>();
+        files.put(INDEX_FILE, contactSheet(entries));
+        for (Entry e : entries) {
+            files.put(svgFileName(e.number, e.route, Alliance.RED), RouteSvgRenderer.render(e.route, Alliance.RED, timing, e.number));
+            files.put(svgFileName(e.number, e.route, Alliance.BLUE), RouteSvgRenderer.render(e.route, Alliance.BLUE, timing, e.number));
+        }
+        return files;
+    }
+
+    /**
+     * The programmer gallery: the long page with every number, the tip arithmetic and the validator findings, and diagrams with findings,
+     * rule codes and legal start strips. Never printed or committed: {@code RenderRoutesMain --debug} writes it under build/.
+     */
+    public static Map<String, String> buildDebug(List<AutoRoute> routes, TimingModel timing) {
+        List<Entry> entries = entries(routes, timing, true);
+        boolean bands = AutoPlanning.Diagram.RENDER_GALLERY_SHOWS_START_BANDS;
+        Map<String, String> files = new LinkedHashMap<String, String>();
+        files.put(INDEX_FILE, page(entries));
+        for (Entry e : entries) {
+            files.put(svgFileName(e.number, e.route, Alliance.RED), RouteSvgRenderer.renderDebug(e.route, Alliance.RED, e.redIssues, timing, bands, e.number));
+            files.put(svgFileName(e.number, e.route, Alliance.BLUE), RouteSvgRenderer.renderDebug(e.route, Alliance.BLUE, e.blueIssues, timing, bands, e.number));
+        }
+        return files;
+    }
+
+    /** As {@link #buildDebug(List, TimingModel)} with the default timing. */
+    public static Map<String, String> buildDebug(List<AutoRoute> routes) {
+        return buildDebug(routes, new TimingModel());
+    }
+
+    private static List<Entry> entries(List<AutoRoute> routes, TimingModel timing, boolean validate) {
         Set<String> seen = new HashSet<String>();
         List<Entry> entries = new ArrayList<Entry>();
         for (AutoRoute route : routes) {
@@ -73,19 +105,12 @@ public final class RouteGallery {
             if (!seen.add(route.id())) {
                 throw new IllegalArgumentException("two routes share the id '" + route.id() + "'");
             }
-            entries.add(new Entry(route, entries.size() + 1, timing));
+            entries.add(new Entry(route, entries.size() + 1, timing, validate));
         }
-        boolean bands = AutoPlanning.Diagram.RENDER_GALLERY_SHOWS_START_BANDS;
-        Map<String, String> files = new LinkedHashMap<String, String>();
-        files.put(INDEX_FILE, page(entries));
-        for (Entry e : entries) {
-            files.put(svgFileName(e.number, e.route, Alliance.RED), RouteSvgRenderer.render(e.route, Alliance.RED, e.redIssues, timing, bands, e.number));
-            files.put(svgFileName(e.number, e.route, Alliance.BLUE), RouteSvgRenderer.render(e.route, Alliance.BLUE, e.blueIssues, timing, bands, e.number));
-        }
-        return files;
+        return entries;
     }
 
-    /** The index page alone, for tests and previews. */
+    /** The printable index page (contact sheet) alone, for tests and previews. */
     public static String indexHtml(List<AutoRoute> routes) {
         return indexHtml(routes, new TimingModel());
     }
@@ -94,14 +119,36 @@ public final class RouteGallery {
     public static String indexHtml(List<AutoRoute> routes, TimingModel timing) {
         List<Entry> entries = new ArrayList<Entry>();
         for (AutoRoute route : routes) {
-            entries.add(new Entry(route, entries.size() + 1, timing));
+            entries.add(new Entry(route, entries.size() + 1, timing, false));
+        }
+        return contactSheet(entries);
+    }
+
+    /** The programmer page alone (every number, tip arithmetic, validator findings). */
+    public static String debugIndexHtml(List<AutoRoute> routes) {
+        return debugIndexHtml(routes, new TimingModel());
+    }
+
+    /** As {@link #debugIndexHtml(List)} for a robot with other timing and wiggle numbers. */
+    public static String debugIndexHtml(List<AutoRoute> routes, TimingModel timing) {
+        List<Entry> entries = new ArrayList<Entry>();
+        for (AutoRoute route : routes) {
+            entries.add(new Entry(route, entries.size() + 1, timing, true));
         }
         return page(entries);
     }
 
-    /** Writes the gallery into {@code dir} (created if needed) and returns the file names written. Old files of removed routes stay. */
+    /** Writes the print gallery into {@code dir} (created if needed) and returns the file names written. Old files of removed routes stay. */
     public static List<String> write(File dir, List<AutoRoute> routes) throws IOException {
-        Map<String, String> files = build(routes);
+        return writeFiles(dir, build(routes));
+    }
+
+    /** Writes the programmer gallery ({@link #buildDebug}) into {@code dir}. */
+    public static List<String> writeDebug(File dir, List<AutoRoute> routes) throws IOException {
+        return writeFiles(dir, buildDebug(routes));
+    }
+
+    private static List<String> writeFiles(File dir, Map<String, String> files) throws IOException {
         if (!dir.isDirectory() && !dir.mkdirs()) {
             throw new IOException("cannot create the output directory " + dir.getAbsolutePath());
         }
@@ -126,15 +173,24 @@ public final class RouteGallery {
         final List<Issue> redIssues;
         final List<Issue> blueIssues;
 
-        Entry(AutoRoute route, int number, TimingModel timing) {
+        /** The words of the print pages. */
+        final RouteStepList steps;
+
+        Entry(AutoRoute route, int number, TimingModel timing, boolean validate) {
             this.route = route;
             this.number = number;
             this.red = route.forAlliance(Alliance.RED);
             this.blue = route.forAlliance(Alliance.BLUE);
             this.analysis = RouteAnalysis.of(red, new FieldModel(), timing);
-            RouteValidator validator = new RouteValidator(new FieldModel(), timing);
-            this.redIssues = validator.validate(red);
-            this.blueIssues = validator.validate(blue);
+            this.steps = RouteStepList.of(analysis, number);
+            if (validate) {
+                RouteValidator validator = new RouteValidator(new FieldModel(), timing);
+                this.redIssues = validator.validate(red);
+                this.blueIssues = validator.validate(blue);
+            } else {
+                this.redIssues = new ArrayList<Issue>();
+                this.blueIssues = new ArrayList<Issue>();
+            }
         }
 
         int count(List<Issue> issues, Issue.Severity severity) {
@@ -213,6 +269,90 @@ public final class RouteGallery {
             + ".status-warn { color: var(--warn); font-weight: 700; }\n"
             + ".status-ok { color: var(--ok); font-weight: 700; }\n"
             + "footer { padding-bottom: 32px; color: var(--muted); font-size: 0.9rem; }\n";
+
+    private static final String PRINT_CSS =
+            "* { box-sizing: border-box; }\n"
+            + "body { margin: 0; background: #ffffff; color: #1d1d1b; font: 15px/1.45 Helvetica, Arial, sans-serif; }\n"
+            + "header, main, footer { max-width: 1400px; margin: 0 auto; padding: 0 16px; }\n"
+            + "header { padding-top: 20px; }\n"
+            + "h1 { margin: 0 0 6px; font-size: 1.6rem; }\n"
+            + "h2 { margin: 0 0 4px; font-size: 1.2rem; }\n"
+            + "p { margin: 4px 0; }\n"
+            + ".muted { color: #5d5d57; }\n"
+            + "a { color: #0b57d0; }\n"
+            + "table.summary { border-collapse: collapse; width: 100%; margin: 14px 0 6px; font-size: 0.9rem; }\n"
+            + "table.summary th, table.summary td { text-align: left; padding: 3px 8px; border-bottom: 1px solid #d6d3c8; }\n"
+            + "table.summary thead th { color: #5d5d57; font-weight: 600; }\n"
+            + "section.route { border-top: 2px solid #1d1d1b; padding: 10px 0 14px; margin-top: 12px; }\n"
+            + ".meta { font-size: 0.95rem; }\n"
+            + ".partner { font-weight: 700; }\n"
+            + ".pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }\n"
+            + "figure { margin: 0; }\n"
+            + "figcaption { font-weight: 700; font-size: 0.9rem; margin-top: 2px; }\n"
+            + "figure.red figcaption { color: " + AutoPlanning.Diagram.RENDER_INK_RED + "; }\n"
+            + "figure.blue figcaption { color: " + AutoPlanning.Diagram.RENDER_INK_BLUE + "; }\n"
+            + "img.diagram { display: block; width: 100%; height: auto; border: 1px solid #d6d3c8; }\n"
+            + "footer { padding: 16px; color: #5d5d57; font-size: 0.85rem; }\n"
+            + "@page { size: letter landscape; margin: 0.4in; }\n"
+            + "@media print { body { font-size: 11pt; } a { color: inherit; text-decoration: none; }"
+            + " section.route { break-inside: avoid; page-break-inside: avoid; } table.summary { break-after: page; } }\n";
+
+    /** The printable index: a table of every route, then each route's RED and BLUE picture side by side. */
+    private static String contactSheet(List<Entry> entries) {
+        StringBuilder h = new StringBuilder(32 * 1024);
+        h.append("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\" />\n");
+        h.append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n");
+        h.append("<title>BIOBUZZ autonomous routes</title>\n<style>\n").append(PRINT_CSS).append("</style>\n</head>\n<body>\n");
+        h.append("<header>\n<h1>BIOBUZZ autonomous routes - Team 38063</h1>\n");
+        h.append("<p>Every AUTO route on the Driver Station menu, drawn for the RED and the BLUE alliance. The field is seen from above with the ")
+                .append("AUDIENCE at the bottom. The numbers on the field match the numbered steps beside it. Click a picture to open it full size.</p>\n");
+        h.append("<p class=\"muted\">Made from the route code by <code>tools/render-autos.sh</code>: do not edit by hand.</p>\n</header>\n<main>\n");
+        h.append("<table class=\"summary\">\n<thead><tr>");
+        for (String col : new String[] {"Route", "Start tile (RED / BLUE)", "Ends", "Time", "AUTO points", "Partner"}) {
+            h.append("<th>").append(esc(col)).append("</th>");
+        }
+        h.append("</tr></thead>\n<tbody>\n");
+        for (Entry e : entries) {
+            h.append("<tr class=\"summary-row\" data-route=\"").append(esc(e.route.id())).append("\"><td><a href=\"#").append(esc(e.route.id()))
+                    .append("\">").append(esc(e.steps.title())).append("</a></td><td>").append(esc(tileOf(e.red))).append(" / ").append(esc(tileOf(e.blue)))
+                    .append("</td><td>").append(esc(e.steps.ending())).append("</td><td>").append(esc(e.steps.timeText())).append("</td><td>")
+                    .append(e.steps.points()).append("</td><td>").append(esc(partnerShort(e.analysis))).append("</td></tr>\n");
+        }
+        h.append("</tbody>\n</table>\n");
+        for (Entry e : entries) {
+            h.append("<section class=\"route\" id=\"").append(esc(e.route.id())).append("\" data-route=\"").append(esc(e.route.id())).append("\">\n");
+            h.append("<h2>").append(esc(e.steps.title())).append("</h2>\n");
+            h.append("<p class=\"meta\">").append(esc(e.steps.summary(null))).append("</p>\n");
+            if (!e.steps.partnerNote().isEmpty()) {
+                h.append("<p class=\"partner\">").append(esc(e.steps.partnerNote())).append("</p>\n");
+            }
+            h.append("<div class=\"pair\">\n");
+            printFigure(h, e, Alliance.RED);
+            printFigure(h, e, Alliance.BLUE);
+            h.append("</div>\n</section>\n");
+        }
+        h.append("</main>\n<footer>\n<p>Generated by <code>logic.render.RenderRoutesMain</code> from <code>logic.routes.RouteCatalog</code>. ")
+                .append("The programmer page with every number and the validator findings: <code>tools/render-autos.sh --debug</code> (written under build/). ")
+                .append("How to add an auto: <code>docs/AUTOS.md</code>.</p>\n</footer>\n</body>\n</html>\n");
+        return h.toString();
+    }
+
+    private static void printFigure(StringBuilder h, Entry e, Alliance alliance) {
+        String file = svgFileName(e.number, e.route, alliance);
+        String alt = e.steps.title() + ", " + alliance + " alliance: the field seen from above with the route and its numbered steps";
+        h.append("<figure class=\"").append(alliance.name().toLowerCase(Locale.ROOT)).append("\">\n<a href=\"").append(esc(file))
+                .append("\"><img class=\"diagram\" src=\"").append(esc(file)).append("\" alt=\"").append(esc(alt)).append("\" loading=\"lazy\" /></a>\n")
+                .append("<figcaption>").append(alliance).append(" alliance</figcaption>\n</figure>\n");
+    }
+
+    /** The partner column: "-", "tips first, any time" or "tip by 19.4 s". */
+    private static String partnerShort(RouteAnalysis a) {
+        if (!a.partnerTipAssumed()) {
+            return "-";
+        }
+        double latest = a.latestPartnerTipSec();
+        return Double.isInfinite(latest) ? "tips first, any time" : "must tip by " + RouteStepList.sec(PartnerTeamRoutes.quotedLatestTip(a)) + " s";
+    }
 
     private static String page(List<Entry> entries) {
         StringBuilder h = new StringBuilder(64 * 1024);

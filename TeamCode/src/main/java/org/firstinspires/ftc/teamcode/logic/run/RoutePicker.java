@@ -320,7 +320,9 @@ public final class RoutePicker {
         String tile = c.route.startTile();
         out.add("Start" + (tile.isEmpty() ? "" : " " + tile) + ": " + c.placementShort);
         RouteAnalysis a = c.analysis;
-        String plan = String.format(Locale.ROOT, "About %.0f s, %d points", a.totalSeconds(), a.points());
+        // the same rounding as the printed route pages
+        String plan = String.format(Locale.ROOT, "About %d s, %d points",
+                org.firstinspires.ftc.teamcode.logic.render.RouteStepList.aboutSeconds(a.totalSeconds()), a.points());
         if (a.partnerTipAssumed() && !Double.isInfinite(a.latestPartnerTipSec())) {
             // the latest tip less a little for the camera's frame timing: the time to tell the partner
             plan += String.format(Locale.ROOT, ", partner must tip by %.1f s", PartnerTeamRoutes.quotedLatestTip(a));

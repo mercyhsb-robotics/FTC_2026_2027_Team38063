@@ -133,7 +133,7 @@ public class RouteSvgFootprintTest {
     }
 
     private static String render(AutoRoute r, Alliance a) {
-        return RouteSvgRenderer.render(r, a, LONG_WHEELS);
+        return RouteSvgRenderer.renderDebug(r, a, LONG_WHEELS);
     }
 
     private static FlowerPress pickUp(AutoRoute authoredForRed, Alliance alliance) {
@@ -146,7 +146,7 @@ public class RouteSvgFootprintTest {
     public void everyFootprintHasABodyAndTwoWheelDiscs() throws Exception {
         for (AutoRoute r : RouteCatalog.all()) {
             for (Alliance a : Alliance.values()) {
-                Document d = parse(RouteSvgRenderer.render(r, a));
+                Document d = parse(RouteSvgRenderer.renderDebug(r, a));
                 Element route = byId(d, "route");
                 int footprints = 0;
                 for (int i = 0; i < r.size(); i++) {
@@ -165,7 +165,7 @@ public class RouteSvgFootprintTest {
     @Test
     public void theBodyAndTheWheelsAreToScaleAndInTwoDifferentTones() throws Exception {
         AutoRoute r = RemovedRoutes.byId("red_c1");                       // starts at (58, 9.2) facing -90: the front is toward the bottom
-        Document d = parse(RouteSvgRenderer.render(r, Alliance.RED));
+        Document d = parse(RouteSvgRenderer.renderDebug(r, Alliance.RED));
         Element start = byId(d, "start-footprint");
         Element chassis = withClass(start, "polygon", "chassis").get(0);
         double[] b = polygonBounds(chassis);
@@ -198,7 +198,7 @@ public class RouteSvgFootprintTest {
     @Test
     public void theBlueDrawingIsTheSameRobotTurnedHalfAWay() throws Exception {
         AutoRoute r = RemovedRoutes.byId("red_b1");
-        Document d = parse(RouteSvgRenderer.render(r, Alliance.BLUE));
+        Document d = parse(RouteSvgRenderer.renderDebug(r, Alliance.BLUE));
         Pose2 blue = Alliance.BLUE.fromRed(r.startPose(), FieldGeometry.SIZE_IN);
         for (Element wheel : withClass(byId(d, "start-footprint"), "circle", "wheel")) {
             Point2 c = Footprint.wheelCenter(blue, IntakeWheel.valueOf(wheel.getAttribute("data-wheel")));
@@ -209,7 +209,7 @@ public class RouteSvgFootprintTest {
 
     @Test
     public void theHeadingArrowStillEndsAtTheFrontOfTheRobot() throws Exception {
-        Document d = parse(RouteSvgRenderer.render(RemovedRoutes.byId("red_b1"), Alliance.RED));     // faces -90: down the picture
+        Document d = parse(RouteSvgRenderer.renderDebug(RemovedRoutes.byId("red_b1"), Alliance.RED));     // faces -90: down the picture
         Element arrow = withClass(byId(d, "start-footprint"), "line", "heading-arrow").get(0);
         double[] outline = polygonBounds(withClass(byId(d, "start-footprint"), "polygon", "outline").get(0));
         double tip = num(arrow, "y2");
@@ -228,7 +228,7 @@ public class RouteSvgFootprintTest {
             errorAtStep3 |= i.isError() && i.stepIndex == 2;
         }
         assertTrue("the test route must have an ERROR at step 3: " + issues, errorAtStep3);
-        Document d = parse(RouteSvgRenderer.render(r, Alliance.RED));
+        Document d = parse(RouteSvgRenderer.renderDebug(r, Alliance.RED));
         List<Element> shoots = withClass(byId(d, "route"), "g", "shoot-pose");
         assertEquals(2, shoots.size());
         Element first = withClass(shoots.get(0), "polygon", "outline").get(0);
@@ -275,7 +275,7 @@ public class RouteSvgFootprintTest {
                     }
                     expected += hasRobot && error ? 1 : 0;
                 }
-                Document d = parse(RouteSvgRenderer.render(r, a));
+                Document d = parse(RouteSvgRenderer.renderDebug(r, a));
                 assertEquals(r.id() + " " + a, expected, withClass(byId(d, "route"), "polygon", "error").size());
             }
         }
@@ -285,7 +285,7 @@ public class RouteSvgFootprintTest {
     public void theTwoDemonstrationRoutesAreDrawnWithoutAnyAmberRobot() throws Exception {
         for (String id : new String[] {"wall_shoot_park", "self_garden3_no_park"}) {
             for (Alliance a : Alliance.values()) {
-                Document d = parse(RouteSvgRenderer.render(RemovedRoutes.byId(id), a));
+                Document d = parse(RouteSvgRenderer.renderDebug(RemovedRoutes.byId(id), a));
                 assertEquals(id + " " + a, 0, withClass(byId(d, "route"), "polygon", "error").size());
             }
         }

@@ -69,6 +69,7 @@ docs/test-results/
 # Game manuals, datasheets and other downloaded documents (the SDK's licence PDF in doc/legal is kept)
 *.pdf
 !doc/legal/*.pdf
+!docs/booklet/*.pdf
 # Folders for downloaded or scratch research
 reference/
 research/

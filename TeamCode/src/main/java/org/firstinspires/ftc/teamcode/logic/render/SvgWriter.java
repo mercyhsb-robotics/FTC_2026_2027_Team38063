@@ -99,6 +99,34 @@ final class SvgWriter {
         return this;
     }
 
+    /** Opens an element whose content follows on the same line (mixed text and {@code tspan}s). */
+    SvgWriter openInline(String tag, String... nameValue) {
+        sb.append('<').append(tag);
+        attrs(nameValue);
+        sb.append('>');
+        return this;
+    }
+
+    /** Escaped text inside an element opened with {@link #openInline}. */
+    SvgWriter text(String content) {
+        sb.append(esc(content));
+        return this;
+    }
+
+    /** An element with escaped text, without a line break after it (for a {@code tspan} inside a text). */
+    SvgWriter inlineElement(String tag, String content, String... nameValue) {
+        sb.append('<').append(tag);
+        attrs(nameValue);
+        sb.append('>').append(esc(content)).append("</").append(tag).append('>');
+        return this;
+    }
+
+    /** Closes an element opened with {@link #openInline}. */
+    SvgWriter closeInline(String tag) {
+        sb.append("</").append(tag).append(">\n");
+        return this;
+    }
+
     @Override
     public String toString() {
         return sb.toString();

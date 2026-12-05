@@ -57,7 +57,7 @@ public final class RouteMenuNames {
         NAMES.put(SelfTipRoutes.LEAVE_PARK, "NO SHOT: from shot spot, park");
         NAMES.put(SelfTipRoutes.LEAVE_HIDE, "NO SHOT: from shot spot, hide in corner");
         // PARTNER TEAMS
-        NAMES.put(PartnerTeamRoutes.M2, "M^2: wait, shoot, FLOWER, park HIVE end");
+        NAMES.put(PartnerTeamRoutes.M2, "M^2: wait, shoot, FLOWER, park");
         NAMES.put(PartnerTeamRoutes.WATER_BEARS, "WATER BEARS: FLOWER, shoot, FLOWER, park");
     }
 

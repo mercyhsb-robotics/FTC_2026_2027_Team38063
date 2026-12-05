@@ -160,7 +160,7 @@ public class ConstantsDisciplineTest {
         return out;
     }
 
-    /** Adds the .java files of a folder (and of its sub-folders if recursive), except render/ and the route data files. */
+    /** Adds the .java files of a folder (and of its sub-folders if recursive), except render/ and booklet/ (drawing and page layout) and the route data files. */
     private static void addJavaFiles(File dir, boolean recursive, List<File> out) {
         File[] files = dir.listFiles();
         if (files == null) {
@@ -169,7 +169,7 @@ public class ConstantsDisciplineTest {
         Arrays.sort(files);
         for (File f : files) {
             if (f.isDirectory()) {
-                if (recursive && !f.getName().equals("render")) {
+                if (recursive && !f.getName().equals("render") && !f.getName().equals("booklet")) {
                     addJavaFiles(f, true, out);
                 }
             } else if (f.getName().endsWith(".java") && !(dir.getName().equals("routes") && ROUTE_DATA_FILES.contains(f.getName()))) {

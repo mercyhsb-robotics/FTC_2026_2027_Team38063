@@ -9,11 +9,13 @@ The other guides:
 * [`docs/CONTROLS.md`](docs/CONTROLS.md): every button of every OpMode.
 * [`docs/AUTOS.md`](docs/AUTOS.md): the 36 autonomous routes, how to pick one, the partner-team routes, and the test checklist for the new autos. Pictures: [`docs/autos/index.html`](docs/autos/index.html).
 * [`docs/KINETIC.md`](docs/KINETIC.md): the Kinetic laptop app (what the robot sends, tuning, competition mode, updates).
+* [`docs/booklet/BIOBUZZ-drive-team-booklet.pdf`](docs/booklet/BIOBUZZ-drive-team-booklet.pdf): the drive team booklet to print ([Print the drive team booklet](#print-the-drive-team-booklet)).
 
 **Contents**
 
 * [OpModes on the Driver Station](#opmodes-on-the-driver-station)
 * [Match day](#match-day)
+* [Print the drive team booklet](#print-the-drive-team-booklet)
 * [Build and deploy](#build-and-deploy)
 * [Troubleshooting](#troubleshooting)
 * [After a change to the robot](#after-a-change-to-the-robot)
@@ -52,60 +54,62 @@ Shoot only into the cell that is UP.
 During matches only the Driver Station may be on the robot's Wi-Fi (rules R704 and R904).
 Values saved on the robot from Kinetic still apply in competition mode, so write them into the code first ([`docs/KINETIC.md`](docs/KINETIC.md#competition-mode)).
 
-- [ ] **E1.** Kinetic **Tunables** page, filter **Saved on robot**. **Write to code…** the values to keep. [Build and deploy](#build-and-deploy) and commit. Then **Revert all**.
+- [ ] **E1.** Programmer: Kinetic **Tunables** page, filter **Saved on robot**. **Write to code…** the values to keep. [Build and deploy](#build-and-deploy) and commit. Then **Revert all**.
   You should see: the **Saved on robot** filter is empty.
-- [ ] **E2.** Print the controller sheet: Kinetic **Controllers** page, **Export PNG** ([`docs/KINETIC.md`](docs/KINETIC.md#printed-controller-sheet)).
+- [ ] **E2.** Print the drive team booklet ([Print the drive team booklet](#print-the-drive-team-booklet)): checklists, controllers, every auto.
 - [ ] **E3.** Driver Station: TeleOp, group "Kinetic", **"Kinetic Competition Mode"**. INIT.
-  You should see: `Tuned values: all match the code.` If not: E1 again.
+  You should see: `Tuned values: all match the code.` If not: a programmer does E1 again.
 - [ ] **E4.** PLAY.
   You should see: `Competition mode flag written: Kinetic is off.` It stays on after a restart. STOP.
 - [ ] **E5.** INIT **"BioBuzzRobot"**, then **"Auto Route Picker"**, then **"Manual TeleOp"**.
   You should see: no `Kinetic laptop link ON` line, no `Manual TeleOp WARNINGS` line and no `Constants WARNINGS` line.
-  `Kinetic laptop link ON`: E3 and E4 again. `Manual TeleOp WARNINGS` or `Constants WARNINGS`: fix the setting it names (E1 for a value saved on the robot).
-- [ ] **E6.** Every team laptop: Kinetic **Settings**, **Network**, **Competition mode** on. Then keep every laptop off the robot's Wi-Fi for the whole event.
-- [ ] **E7.** Pack: charged batteries, gamepads with USB cables (no Bluetooth), this page and the controller sheet printed.
-
-**New venue:** [build and deploy](#build-and-deploy) if the code changed, pair the Driver Station, check the OpMode list (table above), and drive "BioBuzzRobot" once.
-
-**After the event:** run "Kinetic Competition Mode" again and press PLAY (`Competition mode flag removed.`).
+  `Kinetic laptop link ON`: E3 and E4 again. `Manual TeleOp WARNINGS` or `Constants WARNINGS`: a programmer fixes the setting it names (E1 for a value saved on the robot).
+- [ ] **E6.** Programmer: every team laptop: Kinetic **Settings**, **Network**, **Competition mode** on. Then keep every laptop off the robot's Wi-Fi for the whole event.
+- [ ] **E7.** Pack: charged batteries, gamepads with USB cables (no Bluetooth), the drive team booklet printed.
+- [ ] **New venue:** [build and deploy](#build-and-deploy) if the code changed, pair the Driver Station, check the OpMode list (table above), and drive "BioBuzzRobot" once.
+- [ ] **After the event:** run "Kinetic Competition Mode" again and press PLAY (`Competition mode flag removed.`).
 
 ### Before every match
 
-About 60 seconds:
+Step 1 in the pit, with no POLLEN in the robot. Steps 2 to 8 at the field, about 60 seconds:
 
-1. Put in a fresh battery.
-2. Check that the Driver Station shows the configuration name.
-3. TeleOp, group "0 Competition", **"BioBuzzRobot"**. INIT. You should see: no error, `Drive: Pedro + Pinpoint`, and no `Constants WARNINGS` line (it names a setting: fix it first).
-   A "Placeholders still to measure" list is normal (auto timings nobody has measured yet).
-   `LEGACY drive`, or a camera that does not work: use the backup "Manual TeleOp" (group "3 Backup") for this match. Its INIT must show no `Manual TeleOp WARNINGS` line.
-   No `Kinetic laptop link ON` line on either TeleOp (else run "Kinetic Competition Mode").
-4. Put at most 4 POLLEN in the robot.
-5. Connect gamepad 1: press **Menu and A** together.
+1. In the pit, before you queue, POLLEN out: INIT "BioBuzzRobot", connect gamepad 1 (**Menu and A**), PLAY, drive once (stick forward, stick right, turn right), press Y, B, A, X, check that the flywheel stops when you let go of RT, then STOP.
+2. Put in a fresh battery.
+3. Check that the Driver Station shows the configuration name.
+4. TeleOp, group "0 Competition", **"BioBuzzRobot"**. INIT. Check each line:
+   - [ ] No error.
+   - [ ] The Drive line says `Drive: Pedro + Pinpoint`.
+   - [ ] No `Constants WARNINGS` line (it names a setting: fix it first). A list of numbers still to measure is normal (auto times nobody has measured yet).
+   - [ ] No `Kinetic laptop link ON` line on either TeleOp (else run "Kinetic Competition Mode").
+   If you see `LEGACY drive`, or the camera does not work: use the backup "Manual TeleOp" (group "3 Backup") for this match. Its INIT must show no `Manual TeleOp WARNINGS` line.
+5. Put at most 4 POLLEN in the robot.
+6. Connect gamepad 1: press **Menu and A** together.
    A second person's gamepad 2 (optional): press **Menu and B** together. Never press Menu and A on the second pad: it takes over driving.
    Logitech gamepad: the light next to **MODE** must be off.
-6. "BioBuzzRobot": press **D-pad left** (RED) or **D-pad right** (BLUE) during INIT. The gamepad light shows the alliance.
-7. In the pit, before you queue: PLAY, drive once (stick forward, stick right, turn right), press Y, B, A, X, check that the flywheel stops when you let go of RT, then STOP.
+7. "BioBuzzRobot": press **D-pad left** (RED) or **D-pad right** (BLUE) during INIT. The gamepad light shows the alliance.
 8. Press STOP before you choose the auto.
 
 ### Choosing the auto
 
 1. **Ask the partner team** what their auto does and when it tips our HIVE. Pick the route with [How to pick a route](docs/AUTOS.md#how-to-pick-a-route).
-   Partner is TEAM M: route 35 (M^2). Partner is COASTSIDE CIRCUITS: route 36 (WATER BEARS). See [PARTNER TEAMS](docs/AUTOS.md#partner-teams-routes-35-and-36).
+   Partner is TEAM M: route 35 (M²; the Driver Station writes M^2). Partner is COASTSIDE CIRCUITS: route 36 (WATER BEARS). See [PARTNER TEAMS](docs/AUTOS.md#partner-teams-routes-35-and-36).
    Shooter broken: route 33 `self_leave_park` (no shooting, no camera).
 2. Autonomous, group "2 Autonomous", **"Auto Route Picker"**. INIT. Gamepad 1: **Menu and A** together.
    It opens on route 1 (`Route 1/36: TIP 1: shoot 4, do not move`). D-pad down and D-pad up move through the list.
    **D-pad left** = RED, **D-pad right** = BLUE.
-3. **Place the robot** where the `Start <tile>:` line says: that side **on** the wall, square to it, lined up with the floor tiles ([Place the robot](docs/AUTOS.md#place-the-robot)).
+3. **Place the robot** in the tile the `Start` line names, for example `Start C1: front on audience wall, centered on C1`.
+   Put the side it names against that wall, square to the floor tiles ([Place the robot](docs/AUTOS.md#place-the-robot)).
    The robot believes it stands where the screen says.
-4. Wait for `>>> READY` on the first line. No `Camera ...` line may show. Clear the path, stand back, press PLAY.
-   `>>> REFUSED: <short reason>` = the robot will not move: fix it or pick another route ([On the Driver Station](docs/AUTOS.md#on-the-driver-station)).
+4. Wait for `>>> READY` on the first line. There must be no `Camera ...` line: if one shows, fix the camera first. Clear the path, stand back, press PLAY.
+   `>>> REFUSED:` and a reason (for example `camera not working, this route needs it`) = the robot will not move: fix it or pick another route ([On the Driver Station](docs/AUTOS.md#on-the-driver-station)).
    Anything unsafe during the run: press STOP and read the `PROBLEM` line.
 
 ### After the auto
 
 When AUTO ends, the Driver Station has already picked **"BioBuzzRobot"**. Press INIT and check the alliance (D-pad left = RED, D-pad right = BLUE).
 `START POSE` should say AUTO (where the auto ended): if an autonomous ended (or was stopped) less than 30 s ago, AUTO is already chosen.
-D-pad up steps through the choices (the order is NONE, AUTO, START PLACE). If the robot was moved after the auto, choose NONE: the camera finds the position. Then PLAY.
+D-pad up steps through the choices (the order is NONE, AUTO, START PLACE; the `START POSE` line shows the choice).
+`START PLACE` = the robot in the middle of tile C1, front on the audience wall (BLUE: tile D6, front on the rear wall). If the robot was moved after the auto, choose NONE: the camera finds the position. Then PLAY.
 After PLAY, if the `Sticks` line says `heading NOT known yet`, face the robot away from you and hold **View** 0.5 s (two blips).
 
 With the backup "Manual TeleOp": face the robot away from you (toward the other alliance's wall) and hold **View** 0.5 s until `HEADING NOT ZEROED` is gone. Or press Menu for robot-centric drive.
@@ -115,6 +119,29 @@ With the backup "Manual TeleOp": face the robot away from you (toward the other 
 * Hold **D-pad up**: auto-score (drive to the UP cell, aim, shoot every POLLEN). Hold **D-pad down**: park in our LOADING ZONE. Let go to stop either one.
 * **Y** or **B** cancels auto-score. A hard push of the left stick cancels any automatic driving.
 * A jam: hold **Y** (feeder backward) or **B** (flywheel backward). A POLLEN stuck in the front: hold **A** (roller) or **X** (corner servos).
+
+### After the match
+
+1. Robot off. Battery out and on the charger.
+2. Fill in a line of the match log (the last page of the drive team booklet): the auto, the partner's tip time, the result, and every `PROBLEM` line word for word.
+3. Look over the robot: wheels, front roller, flywheel, cables, the camera and its cable.
+4. Shots high or short in "Manual TeleOp"? Write down the speed that scored ([Troubleshooting](#troubleshooting)).
+5. Another match soon: start again at [Before every match](#before-every-match).
+
+## Print the drive team booklet
+
+[`docs/booklet/BIOBUZZ-drive-team-booklet.pdf`](docs/booklet/BIOBUZZ-drive-team-booklet.pdf) is the paper copy for the drive team, our alliance partners and the judges.
+Print it on US Letter, landscape, single-sided (black and white is fine). It has the match checklists of this page, the controller drawings of both TeleOps,
+how to choose the auto, the alliance partner and PARTNER TEAMS pages, one page per auto (RED and BLUE side by side, with the steps), the Driver Station messages,
+troubleshooting, a page for the judges and a match log sheet.
+
+It is made from the code and from this page, so it never needs editing by hand. After a change to the code, the buttons or the match-day text here, make it again:
+
+```bash
+tools/render-booklet.sh     # Git Bash; needs a JDK and Microsoft Edge or Google Chrome
+```
+
+It writes [`docs/booklet/booklet.html`](docs/booklet/booklet.html) and prints it to the PDF. Commit both. The unit tests fail when the committed booklet no longer matches the code.
 
 ## Build and deploy
 
@@ -140,35 +167,35 @@ If not: try another USB cable (some only charge). Ask a mentor. Do not edit code
 
 ## Troubleshooting
 
-Only problems that can happen at a match. An auto that is refused or stops: [On the Driver Station](docs/AUTOS.md#on-the-driver-station).
+Only problems that can happen at a match. If an auto is refused or stops, see [On the Driver Station](docs/AUTOS.md#on-the-driver-station).
 
 | What you see | What to try |
 |---|---|
-| A TeleOp refuses to start at INIT | The message names the setting. Fix that number, or **Revert** the value saved on Kinetic. |
+| A TeleOp refuses to start at INIT | The message names the setting. Fix that number, or press **Revert** for that value on the Kinetic dashboard. |
 | The Driver Station does not list the OpModes | [Build and deploy](#build-and-deploy) again. |
-| "BioBuzzRobot" says `LEGACY drive`, or every auto is refused with `odometry failed` | Pedro or the Pinpoint did not start. Check the name `pinpoint`, its I2C cable (bus 3) and both pod cables (forward pod = X port, sideways pod = Y port). Restart the robot app. Use "Manual TeleOp" meanwhile. |
+| "BioBuzzRobot" says `LEGACY drive`, or every auto is refused with `odometry failed` | The odometry (Pinpoint and the path follower) did not start. Check the name `pinpoint`, its I2C cable (bus 3) and the pod cables (forward = X port, sideways = Y port). Restart the robot app. Use "Manual TeleOp" meanwhile. |
 | "NO Limelight", `NOT_CONNECTED`, `NO_RESULT`, `STALE`, `STALLED` or `WRONG_PIPELINE` | Cable in the Control Hub's **blue** USB 3 port. Wait 20 s after power-on. The name must be exactly `limelight`. Pipeline 0 must be the AprilTag pipeline. |
 | The camera sees no tags | Exposure (redo it under the field's lights), marker size 82.55 mm, ID filter `30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45`, Full 3D on. Then the [camera check](#camera-check). |
 | The robot will not shoot | Read the `Waiting:` or `Stopped:` line ([table below](#waiting-and-stopped)). |
 | The flywheel never gets to speed | Fresh battery. Check the flywheel cable and encoder (Robot Check). |
-| A POLLEN is jammed | Hold **Y** (feeder backward) or **B** (flywheel backward); in "BioBuzzRobot" let go of D-pad up first. Front: **A** (roller) or **X** (corner servos). Still stuck: robot off, free it by hand with a mentor. |
-| Shots high or short ("Manual TeleOp") | D-pad up or down until it scores. After the match set `Shooter.MANUAL_TARGET_TPS` to that speed and `Shooter.MANUAL_MIN_TPS` to about three quarters of it (now 822 of 1125). |
-| **IMU LOST** (long buzz) | ("Manual TeleOp") Robot-centric until the gyro answers again. If the screen says `IMU came back: hold View (Back) to zero, then Menu (Start)`, face the robot away from you, hold View, then press Menu. Tell a mentor. |
+| A POLLEN is jammed | Hold **Y** (feeder backward) or **B** (flywheel backward); in "BioBuzzRobot" let go of D-pad up first. Stuck at the intake: **A** (roller backward) or **X** (corner servos backward). Still stuck: robot off, free it by hand with a mentor. |
+| Shots high or short ("Manual TeleOp") | D-pad up or down until it scores. After the match set the manual flywheel speed on the dashboard to that speed (`Shooter.MANUAL_TARGET_TPS`), and the feed-start speed to about three quarters of it (`Shooter.MANUAL_MIN_TPS`; now 822 of 1125 counts per second). |
+| **IMU LOST** (long buzz) | ("Manual TeleOp") The drive is robot-relative (stick up = robot forward) until the gyro works again. If the screen says `IMU came back`, face the robot away from you, hold View, then press Menu. Tell a mentor. |
 | The `Position` line stays `UNKNOWN` | The camera must see 2 or more tags of one HIVE cell (back of the robot toward the HIVE). |
 | "Park refused" | `Position` must say `KNOWN`: let the camera see HIVE tags, then hold D-pad down again. "no safe route": try from open floor. |
 | It goes to the wrong side after a tip | Let go of D-pad up. The camera alone decides which cell is UP: do the [camera check](#camera-check) after the match. |
 
 ### Waiting and Stopped
 
-`Waiting:` = the feeder is paused until this clears. `Stopped:` = the robot gave up; you drive until you let go of D-pad up.
+`Waiting:` = the feeder is paused until this clears. `Stopped:` = the robot gave up and you drive; let go of D-pad up, then press it once more to retry.
 
 | Word | Meaning | What to do |
 |---|---|---|
 | `POSE_UNTRUSTED`, `NO_POSE` | The robot does not know its field position. | Let the camera see HIVE tags. |
 | `HIVE_UNCONFIRMED`, `TAGS_LOST`, `HIVE_NOT_VISIBLE` | The camera has not confirmed the UP cell, or lost its tags. | Keep the UP cell's tags in view. Wait if the HIVE is tipping. |
-| `OUT_OF_RANGE`, `NO_FEASIBLE_POSE` | The range is outside the shot table, or there is no safe spot to shoot from. | Drive to open floor, nearer the 39 in spot. |
+| `OUT_OF_RANGE`, `NO_FEASIBLE_POSE` | Too far from or too close to the HIVE to shoot, or there is no safe spot to shoot from. | Drive to open floor, about 39 in from the HIVE. |
 | `ROBOT_MOVING`, `HEADING_ERROR` | Not still yet, or not pointed at the cell yet. | Wait. |
-| `FLYWHEEL_NOT_AT_SPEED`, `SPINUP_TIMEOUT (gate: ...)` | The flywheel is not at speed. The word after `gate:` is the `Waiting:` reason. | Fresh battery; look up the gate word. |
+| `FLYWHEEL_NOT_AT_SPEED`, `SPINUP_TIMEOUT (gate: ...)` | The flywheel is not at speed. The word after `gate:` says what it was still waiting for (a word from this table). | Fresh battery; look up that word in this table. |
 | `VOLLEY_COMPLETE` | 4 shots fired (rule G407). | Let go. |
 | `APPROACH_TIMEOUT`, `APPROACH_STALLED`, `ALIGN_TIMEOUT` | Blocked, or could not settle on the aim in time. | Clear the way. Camera check after the match. |
 | `DRIVER_OVERRIDE` | You pushed the left stick hard. | Let go of D-pad up and press it again. |
@@ -182,8 +209,8 @@ Do this when the camera seems wrong, or after a change to the camera mount.
 2. TeleOp, group "AutoShoot", "Limelight Diagnostic". INIT. D-pad left (RED) or D-pad right (BLUE). Wait for `connected=true pipeline=0` and fps above 0. PLAY. The robot does not drive.
 3. The "Frame" line says `OK` and `tags` is above 0. The cluster line says `CLUSTER ... UP  tags=4`.
    Tag numbers: red audience side 34-37, red far side 30-33, blue audience side 38-41, blue far side 42-45.
-4. "IMPLIED robot position ... error vs stated: dx= dy=" is within about 1 in. The stated place is the middle of tile C1, the same as the start place, so dx should be about 0 in.
-5. "range to aim point" matches a tape within about 1 in: tape from the ball exit to the **foot line** of the HIVE frame at the end you shoot into, then **add 3 in**.
+4. "IMPLIED robot position ... error vs stated: dx= dy=" is within about 1 in. dx (across the field) and dy (toward the rear wall) are how far, in inches, the camera's place is from where you put the robot. The stated place is the middle of tile C1, the same as the start place, so dx should be about 0 in. (BLUE: tile D6.)
+5. "range to aim point" matches a tape within about 1 in: tape from the shooter exit (where the POLLEN leaves the shooter) to the **foot line** of the HIVE frame at the end you shoot into, then **add 3 in**.
 
 Still wrong? Tell a mentor (`Vision.CAMERA_*` settings in `BioBuzzConstants`).
 

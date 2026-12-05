@@ -24,7 +24,7 @@ public class GalleryStartWordsTest {
      */
     @Test
     public void everyRouteSaysWhereToPutTheRobotForBothAlliances() {
-        String html = RouteGallery.indexHtml(RouteCatalog.all());
+        String html = RouteGallery.debugIndexHtml(RouteCatalog.all());
         for (AutoRoute red : RouteCatalog.all()) {
             AutoRoute blue = red.forAlliance(Alliance.BLUE);
             String redWords = StartPlacement.placementText(red);
@@ -50,13 +50,14 @@ public class GalleryStartWordsTest {
     }
 
     /**
-     * Situation: the SVG files of the gallery.
+     * Situation: the SVG files of the programmer gallery ({@code --debug}).
      * Expected: every one draws the legal start stretches ({@code g#start-bands}); the constant that asks for it is on.
+     * (The print gallery leaves them out: the step list says where to start.)
      */
     @Test
     public void everyGalleryDiagramDrawsTheLegalStartStretches() {
         assertTrue(AutoPlanning.Diagram.RENDER_GALLERY_SHOWS_START_BANDS);
-        Map<String, String> files = RouteGallery.build(RouteCatalog.all());
+        Map<String, String> files = RouteGallery.buildDebug(RouteCatalog.all());
         int svgs = 0;
         for (Map.Entry<String, String> f : files.entrySet()) {
             if (f.getKey().endsWith(".svg")) {

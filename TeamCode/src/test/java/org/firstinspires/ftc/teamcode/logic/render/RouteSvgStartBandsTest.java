@@ -71,7 +71,7 @@ public class RouteSvgStartBandsTest {
     private static String render(AutoRoute route, Alliance alliance, boolean bands) {
         AutoRoute own = route.forAlliance(alliance);
         List<Issue> issues = new RouteValidator().validate(own);
-        return RouteSvgRenderer.render(route, alliance, issues, new TimingModel(), bands);
+        return RouteSvgRenderer.renderDebug(route, alliance, issues, new TimingModel(), bands);
     }
 
     private static AutoRoute onTheAudienceWall() {
@@ -90,7 +90,7 @@ public class RouteSvgStartBandsTest {
     @Test
     public void theStretchesAreDrawnOnlyWhenAskedFor() throws Exception {
         AutoRoute route = onTheAudienceWall();
-        String plain = RouteSvgRenderer.render(route, Alliance.RED);
+        String plain = RouteSvgRenderer.renderDebug(route, Alliance.RED);
         assertFalse(plain.contains("start-band"));
         assertEquals("false is the default drawing", plain, render(route, Alliance.RED, false));
         String with = render(route, Alliance.RED, true);

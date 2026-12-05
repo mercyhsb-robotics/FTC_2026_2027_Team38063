@@ -198,7 +198,7 @@ public final class AutoPlanning {
         public static double RENDER_START_BAND_THICKNESS_IN = 2.5;
         @KineticTunable(min = 0.01, max = 1)
         public static double RENDER_START_BAND_OPACITY = 0.35;
-        /** TUNE: the gallery (docs/autos) shows the legal-start strips. Then run tools/render-autos.sh. */
+        /** TUNE: the programmer gallery (tools/render-autos.sh --debug) shows the legal-start strips. The print gallery never does. */
         public static boolean RENDER_GALLERY_SHOWS_START_BANDS = true;
     }
 }

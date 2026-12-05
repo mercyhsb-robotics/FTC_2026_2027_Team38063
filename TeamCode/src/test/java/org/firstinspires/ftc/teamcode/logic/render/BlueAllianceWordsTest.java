@@ -79,7 +79,7 @@ public class BlueAllianceWordsTest {
      */
     @Test
     public void theBlueDiagramNamesTheBlueTile() throws Exception {
-        Document d = parse(RouteSvgRenderer.render(RemovedRoutes.byId(RemovedRoutes.GARDEN_THREE_B1), Alliance.BLUE));
+        Document d = parse(RouteSvgRenderer.renderDebug(RemovedRoutes.byId(RemovedRoutes.GARDEN_THREE_B1), Alliance.BLUE));
         String subtitle = byId(d, "subtitle").getTextContent();
         assertTrue(subtitle, subtitle.contains("start tile E6"));
         assertFalse(subtitle, subtitle.contains("B1"));
@@ -95,7 +95,7 @@ public class BlueAllianceWordsTest {
         }
         assertTrue("a START label", start);
         // and the RED diagram still says B1
-        String redSubtitle = byId(parse(RouteSvgRenderer.render(RemovedRoutes.byId(RemovedRoutes.GARDEN_THREE_B1), Alliance.RED)), "subtitle").getTextContent();
+        String redSubtitle = byId(parse(RouteSvgRenderer.renderDebug(RemovedRoutes.byId(RemovedRoutes.GARDEN_THREE_B1), Alliance.RED)), "subtitle").getTextContent();
         assertTrue(redSubtitle, redSubtitle.contains("start tile B1"));
     }
 
@@ -124,8 +124,8 @@ public class BlueAllianceWordsTest {
         AutoRoute route = RouteCatalog.byId("partner_b6_turn_shot_park");
         String note = route.step(0).note();
         assertFalse(note.isEmpty());
-        assertTrue(RouteSvgRenderer.render(route, Alliance.RED).contains(SvgWriter.esc(note)));
-        assertFalse(RouteSvgRenderer.render(route, Alliance.BLUE).contains(SvgWriter.esc(note)));
+        assertTrue(RouteSvgRenderer.renderDebug(route, Alliance.RED).contains(SvgWriter.esc(note)));
+        assertFalse(RouteSvgRenderer.renderDebug(route, Alliance.BLUE).contains(SvgWriter.esc(note)));
     }
 
     /**
@@ -134,7 +134,7 @@ public class BlueAllianceWordsTest {
      */
     @Test
     public void theGalleryNamesBothTilesAndSaysHowToReadTheRedWordsForBlue() {
-        String html = RouteGallery.indexHtml(RouteCatalog.all());
+        String html = RouteGallery.debugIndexHtml(RouteCatalog.all());
         assertFalse("a blue robot does not always start at the top", html.contains("so a blue robot starts at the top"));
         assertTrue(html.contains("a RED start on the audience wall (the bottom of the picture) becomes a BLUE start on the rear wall"));
         for (AutoRoute red : RouteCatalog.all()) {

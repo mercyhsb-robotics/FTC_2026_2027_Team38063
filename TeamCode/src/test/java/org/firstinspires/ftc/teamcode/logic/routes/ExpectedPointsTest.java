@@ -190,7 +190,7 @@ public class ExpectedPointsTest {
      */
     @Test
     public void theGalleryShowsTheEstimateNextToTheCeilingForEveryRoute() {
-        String html = RouteGallery.indexHtml(RouteCatalog.all());
+        String html = RouteGallery.debugIndexHtml(RouteCatalog.all());
         assertTrue(html.contains("<th>Expected points (estimate)</th>"));
         assertTrue(html.contains("<th>Our AUTO points</th>"));
         int lines = 0;

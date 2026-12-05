@@ -31,6 +31,7 @@ import org.junit.Test;
 
 import org.firstinspires.ftc.teamcode.config.Button;
 import org.firstinspires.ftc.teamcode.config.Controls;
+import org.firstinspires.ftc.teamcode.logic.booklet.ControllerBindings;
 
 /**
  * Tests {@link ControlLabels}: one map per OpMode with the Driver Station name, every button from {@code Controls} on the
@@ -204,7 +205,7 @@ public class ControlLabelsTest {
         Map<String, Object> shoot = mustFind(m, 1, Controls.SHOOT_BUTTON);
         String action = String.valueOf(shoot.get("action"));
         assertTrue(action, action.startsWith("Auto-score"));
-        assertTrue(action, action.contains("; INIT: Next start pose"));
+        assertTrue(action, action.contains("; INIT: Next START POSE choice"));
         assertNull("works after PLAY too", shoot.get("initOnly"));
         assertEquals(KineticControls.HOLD, shoot.get("mode"));
         // Auto Route Picker: the whole menu is INIT only.
@@ -263,6 +264,38 @@ public class ControlLabelsTest {
         Controls.INTAKE_BUTTON = Button.GUIDE;
         ControlLabels.publishAll();
         assertEquals(before, json(ControlLabels.MANUAL_TELEOP));
+    }
+
+    /** Situation: the two TeleOp maps and the booklet's controller table. Expected: the same controls, gamepads and actions. */
+    @Test
+    public void teleOpMapsAreTheBookletTable() {
+        for (ControllerBindings.OpMode m : ControllerBindings.OpMode.values()) {
+            ControlLabels.Sheet sheet = null;
+            for (ControlLabels.Sheet s : ControlLabels.all()) {
+                if (s.name.equals(m.driverStationName)) {
+                    sheet = s;
+                }
+            }
+            assertNotNull(m.driverStationName, sheet);
+            Map<String, ControlLabels.Entry> entries = new HashMap<String, ControlLabels.Entry>();
+            for (ControlLabels.Entry e : sheet.entries()) {
+                entries.put(e.pad + ":" + e.control, e);
+            }
+            Set<String> expected = new HashSet<String>();
+            for (int pad = 1; pad <= 2; pad++) {
+                for (ControllerBindings.Binding b : ControllerBindings.forPad(m, pad)) {
+                    String key = pad + ":" + b.control.kineticId();
+                    expected.add(key);
+                    ControlLabels.Entry e = entries.get(key);
+                    assertNotNull(m.driverStationName + " has no label for " + b, e);
+                    assertTrue(b + " vs " + e.action(), e.action().contains(b.action));
+                    if (b.phase == ControllerBindings.Phase.PLAY) {
+                        assertFalse(b + " works after PLAY", e.initOnly());
+                    }
+                }
+            }
+            assertEquals(m.driverStationName + " labels", expected, entries.keySet());
+        }
     }
 
     /** Situation: small numbers in labels. Expected: no useless ".0". Button ids are Kinetic ids. */

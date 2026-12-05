@@ -59,16 +59,16 @@ public class DiagramReadabilityTest {
     @Test
     public void theCellThatComesUpWithThePartnersTipSaysSo() throws Exception {
         AutoRoute partner = RemovedRoutes.byId(PartnerTipRoutes.B6_TURN_SHOT_PARK);
-        assertEquals("[RED REAR: UP after the tip]", cues(RouteSvgRenderer.render(partner, Alliance.RED)).toString());
-        assertEquals("[BLUE AUDIENCE: UP after the tip]", cues(RouteSvgRenderer.render(partner, Alliance.BLUE)).toString());
+        assertEquals("[RED REAR: UP after the tip]", cues(RouteSvgRenderer.renderDebug(partner, Alliance.RED)).toString());
+        assertEquals("[BLUE AUDIENCE: UP after the tip]", cues(RouteSvgRenderer.renderDebug(partner, Alliance.BLUE)).toString());
     }
 
     /** Situation: a route that shoots only at the cell that is UP from the start. Expected: no cue (nothing to explain). */
     @Test
     public void aRouteThatShootsAtTheCellThatIsUpFromTheStartHasNoCue() throws Exception {
         for (Alliance a : Alliance.values()) {
-            assertTrue(cues(RouteSvgRenderer.render(RemovedRoutes.byId("wall_shoot_park"), a)).isEmpty());
-            assertTrue(cues(RouteSvgRenderer.render(RemovedRoutes.byId("self_garden3_no_park"), a)).isEmpty());
+            assertTrue(cues(RouteSvgRenderer.renderDebug(RemovedRoutes.byId("wall_shoot_park"), a)).isEmpty());
+            assertTrue(cues(RouteSvgRenderer.renderDebug(RemovedRoutes.byId("self_garden3_no_park"), a)).isEmpty());
         }
     }
 
@@ -78,7 +78,7 @@ public class DiagramReadabilityTest {
      */
     @Test
     public void thePageShowsOneDiagramPerRow() {
-        String html = RouteGallery.indexHtml(RouteCatalog.all());
+        String html = RouteGallery.debugIndexHtml(RouteCatalog.all());
         assertTrue(html.contains(".pair { display: grid; grid-template-columns: minmax(0, 1fr);"));
         assertFalse(html.contains("repeat(2, minmax(0, 1fr))"));
         assertTrue(html.contains("<a href=\"" + RouteGallery.svgFileName(RouteCatalog.menuNumber("red_leave_park"), RouteCatalog.byId("red_leave_park"), Alliance.RED) + "\"><img class=\"diagram\""));

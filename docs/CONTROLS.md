@@ -5,7 +5,9 @@ Every button of every OpMode, in one place. The buttons are set in
 How the robot drives (slow speed, stick signs) is the `Driving` group of `BioBuzzConstants`; intake and reverse powers are `IntakePower`.
 
 **Printed sheet:** the Kinetic laptop app's **Controllers** page shows the same labels (badge **From robot**) and prints them (**Export PNG**): see [`KINETIC.md`](KINETIC.md#printed-controller-sheet).
-The robot sends them from [`dashboard/ControlLabels.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/ControlLabels.java). Change its words and this file together.
+The robot sends them from [`dashboard/ControlLabels.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/ControlLabels.java).
+The rows of the two TeleOps ("BioBuzzRobot" and "Manual TeleOp") are one table, [`logic/booklet/ControllerBindings.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/logic/booklet/ControllerBindings.java): Kinetic and the controller pages of the [drive team booklet](booklet/BIOBUZZ-drive-team-booklet.pdf) are made from it.
+Change its words and this file together (`ControllerBindingsTest` checks the two TeleOp tables below against it and the OpMode code).
 
 ## The gamepad
 
@@ -56,13 +58,13 @@ Gamepad 2 is optional. It can do everything in the "Either" rows, so one person 
 
 | Control | Gamepad | What it does | Setting |
 |---|---|---|---|
-| Left stick | 1 | Drive. Field-centric by default: stick up drives away from you (away from your alliance wall). While auto-aim or park assist is driving, the sticks are robot-centric. | `Driving.BIOBUZZROBOT_FORWARD_REVERSED`, `BIOBUZZROBOT_STRAFE_REVERSED`, `BIOBUZZROBOT_DRIVE_SCALE`, `BIOBUZZROBOT_STICK_DEADBAND` |
+| Left stick | 1 | Drive. Field-centric by default: stick up drives away from you (away from your alliance wall). While the robot drives itself (auto-score or park assist), a small push does nothing: a hard push takes over, and you then drive robot-centric until you let go of D-pad up or D-pad down. | `Driving.BIOBUZZROBOT_FORWARD_REVERSED`, `BIOBUZZROBOT_STRAFE_REVERSED`, `BIOBUZZROBOT_DRIVE_SCALE`, `BIOBUZZROBOT_STICK_DEADBAND` |
 | Right stick, left / right | 1 | Turn (right = clockwise). | `Driving.BIOBUZZROBOT_TURN_REVERSED`, `BIOBUZZROBOT_TURN_SCALE` |
 | **D-pad up** (hold) | 1 | **Auto-score:** the robot drives to the closest spot in front of the UP cell, aims and shoots every POLLEN. Let go to stop. | `Controls.SHOOT_BUTTON` |
 | **D-pad down** (hold) | 1 | **Park assist:** the robot drives into its own LOADING ZONE and holds there. Let go to stop. | `Controls.PARK_BUTTON` |
 | **RT** (hold) | Either | **SHOOT by hand.** The flywheel spins up to 1125 ticks/s (no speed trim here). The feeder pushes POLLEN in once the flywheel is fast enough (822 ticks/s). Let go: the flywheel brakes to a stop. | `Shooter.MANUAL_TARGET_TPS`, `Shooter.MANUAL_MIN_TPS` |
 | **RB** (hold) | Either | **INTAKE.** The front roller and both corner servos pull POLLEN in. | `Controls.INTAKE_BUTTON` |
-| LB (hold) | 1 | Slow drive (0.35 of full speed), for careful aiming. | `Controls.SLOW_MODE_BUTTON`, `Driving.SLOW_MODE_SCALE` |
+| LB (hold) | 1 | Slow drive (35% speed), for careful aiming. | `Controls.SLOW_MODE_BUTTON`, `Driving.SLOW_MODE_SCALE` |
 | **Menu** (press) | 1 | Switch field-centric / robot-centric (one buzz = field, two blips = robot). Kept away from D-pad up so an auto-score press cannot switch it. Press Menu alone. Menu with A or B re-assigns the gamepad. | `Controls.DRIVE_MODE_BUTTON` |
 | View (hold 0.5 s) | 1 | "The robot's front faces away from me now": sets the field heading only. Works only when no automatic feature is running. | `Controls.HEADING_RESET_BUTTON` |
 | Y (hold) | Either | Indexer (feeder) runs slowly **backward**: clears a jam. Also cancels auto-score. | `Controls.UNJAM_INDEXER_BUTTON`, `Shooter.FEEDER_REVERSE_POWER` |
@@ -70,12 +72,11 @@ Gamepad 2 is optional. It can do everything in the "Either" rows, so one person 
 | A (hold) | Either | Intake roller runs **backward**: pushes a POLLEN out of the front. | `Controls.REVERSE_INTAKE_BUTTON`, `IntakePower.ROLLER_REVERSE_POWER` |
 | X (hold) | Either | Both corner servos run **backward**: push a POLLEN out. | `Controls.REVERSE_FEELERS_BUTTON`, `IntakePower.FEELER_REVERSE_POWER` |
 
-- To stop parking, let go of D-pad down.
 - While the robot auto-scores, RT, RB, A and X do nothing and the intake is off (the robot may hold at most 4 POLLEN).
-- If you hold several: Y or B (clear a jam) beats shooting, and shooting beats intake. A and X work at any time.
-- A hard push of the left stick (more than 0.6 for 0.15 s) cancels automatic driving. (`AutoAimSettings.AutoShoot.DRIVER_OVERRIDE_STICK`, `DRIVER_OVERRIDE_SEC`)
+- If you hold several: Y or B (clear a jam) beats shooting, and shooting beats intake. A and X work at any time when you shoot by hand (not during auto-score).
+- A hard push of the left stick (pushed more than 60% of the way for 0.15 s) cancels automatic driving. (`AutoAimSettings.AutoShoot.DRIVER_OVERRIDE_STICK`, `DRIVER_OVERRIDE_SEC`)
 - If Pedro failed to start (the screen says "LEGACY drive"): the sticks drive robot-centric only, and LB slow drive still works. No View, no auto-score, no park. RT, RB, Y, B, A and X still work.
-- Not used: LT, LS, RS, and D-pad left and right after PLAY. The HIVE cell is chosen by the camera only (there is no flip button).
+- Not used: LT, left stick press, right stick press, and D-pad left and right after PLAY. The HIVE cell is chosen by the camera only (there is no flip button).
 
 **Park assist, in more detail.**
 
@@ -102,8 +103,8 @@ Gamepad 2 is optional. It can do everything in the "Either" rows. RB, LB, Y, B, 
 | RB, LB, Y, B, A, X (hold) | Either | As in "BioBuzzRobot": intake, slow drive, and the four reverse buttons. | as above |
 
 - If you hold several: Y or B (clear a jam) beats shooting, and shooting beats intake. A and X work at any time.
-- Until you hold View, the screen says `HEADING NOT ZEROED`. Hold View with the robot facing away from you, that is away from your alliance wall (red or blue) and toward the other alliance, before you drive. Not away from the audience.
-- Not used: LT, D-pad right, LS, RS.
+- Until you hold View, the screen says `HEADING NOT ZEROED`. Before you drive, hold View with the robot facing away from you: toward the other alliance's wall, away from your own alliance wall (red or blue). Do not face it away from the audience side.
+- Not used: LT, D-pad right, left stick press, right stick press.
 
 ## "00 Robot Check"
 

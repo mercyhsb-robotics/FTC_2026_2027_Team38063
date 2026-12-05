@@ -119,7 +119,7 @@ public class RouteSvgOutlineMatchesFootprintTest {
                 AutoRoute red = AutoRoute.builder("p").startTile("B1").start(place[0], place[1], deg).waitSeconds(1).build();
                 for (Alliance alliance : Alliance.values()) {
                     Pose2 pose = alliance == Alliance.RED ? red.startPose() : Alliance.BLUE.fromRed(red.startPose(), FieldGeometry.SIZE_IN);
-                    Document d = parse(RouteSvgRenderer.render(red, alliance));
+                    Document d = parse(RouteSvgRenderer.renderDebug(red, alliance));
                     Element start = byId(d, "start-footprint");
                     String where = alliance + " " + pose;
                     assertCornersMatch(where + " outline", Footprint.of(pose), withClass(start, "polygon", "outline"));
@@ -168,7 +168,7 @@ public class RouteSvgOutlineMatchesFootprintTest {
     @Test
     public void facingTheAudienceWallTheFrontEdgeIsTheFrontExtentBelowTheDot() throws Exception {
         AutoRoute r = AutoRoute.builder("p").startTile("C1").start(58, 20, -90).waitSeconds(1).build();
-        Element start = byId(parse(RouteSvgRenderer.render(r, Alliance.RED)), "start-footprint");
+        Element start = byId(parse(RouteSvgRenderer.renderDebug(r, Alliance.RED)), "start-footprint");
         double[][] c = corners(withClass(start, "polygon", "outline"));
         double minY = Math.min(Math.min(c[0][1], c[1][1]), Math.min(c[2][1], c[3][1]));
         double maxY = Math.max(Math.max(c[0][1], c[1][1]), Math.max(c[2][1], c[3][1]));

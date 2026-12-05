@@ -12,22 +12,28 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteValidator;
 
 /**
- * Writes the route gallery of {@link RouteCatalog} to the folder in args[0] (default {@link #DEFAULT_DIR}); prints a line per route.
- * Run {@code tools/render-autos.sh} or {@code .bat}. Exits normally even if a route has ERROR findings: they describe the route.
+ * Writes the route gallery of {@link RouteCatalog} in the print style to the folder in args[0] (default {@link #DEFAULT_DIR}); prints a line
+ * per route. {@code --debug [folder]} writes the programmer gallery (findings, rule codes, start strips) to {@link #DEBUG_DIR} instead,
+ * which is under build/ and never committed. Run {@code tools/render-autos.sh} or {@code .bat}. Exits normally even if a route has ERROR
+ * findings: they describe the route.
  */
 public final class RenderRoutesMain {
     /** Default output folder, relative to the repository root. */
     public static final String DEFAULT_DIR = "docs/autos";
+    /** Default folder of the programmer gallery ({@code --debug}): under build/, so git ignores it. */
+    public static final String DEBUG_DIR = "build/autos-debug";
 
     private RenderRoutesMain() {
     }
 
     public static void main(String[] args) throws IOException {
-        File dir = new File(args.length > 0 ? args[0] : DEFAULT_DIR);
+        boolean debug = args.length > 0 && args[0].equals("--debug");
+        int first = debug ? 1 : 0;
+        File dir = new File(args.length > first ? args[first] : debug ? DEBUG_DIR : DEFAULT_DIR);
         List<AutoRoute> routes = RouteCatalog.all();
-        List<String> written = RouteGallery.write(dir, routes);
+        List<String> written = debug ? RouteGallery.writeDebug(dir, routes) : RouteGallery.write(dir, routes);
         System.out.println("Wrote " + written.size() + " files to " + dir.getAbsolutePath() + " (" + RouteGallery.INDEX_FILE + " and "
-                + (written.size() - 1) + " SVG diagrams).");
+                + (written.size() - 1) + (debug ? " programmer SVG diagrams)." : " SVG diagrams in the print style)."));
         System.out.println();
         System.out.println(String.format(Locale.ROOT, "%-28s %7s %7s %7s  %-8s %s", "route", "time", "points", "POLLEN", "1st tip",
                 "validator"));

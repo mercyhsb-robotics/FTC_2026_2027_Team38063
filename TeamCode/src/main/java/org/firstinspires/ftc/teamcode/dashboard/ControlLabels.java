@@ -6,6 +6,7 @@ import com.kinetic.KineticControls;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.Button;
 import org.firstinspires.ftc.teamcode.config.Controls;
+import org.firstinspires.ftc.teamcode.logic.booklet.ControllerBindings;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -16,8 +17,9 @@ import java.util.Locale;
 /**
  * Gamepad labels for the Kinetic app (Controllers page and the printable controller sheet). One map per OpMode, named
  * like the Driver Station shows it. Buttons are read from {@code Controls}, so the labels follow a button change made in
- * code. Same text as docs/CONTROLS.md. Sent at startup, or on the first loop after competition mode turns off; does
- * nothing in competition mode.
+ * code. The two TeleOp maps come from logic/booklet/ControllerBindings, the table the drive team booklet prints too.
+ * Same text as docs/CONTROLS.md. Sent at startup, or on the first loop after competition mode turns off; does nothing in
+ * competition mode.
  */
 public final class ControlLabels {
     /** Driver Station OpMode names (the name in each @TeleOp / @Autonomous line). */
@@ -84,29 +86,37 @@ public final class ControlLabels {
 
     // ------------------------------------------------------------------------------------------------ the maps
 
-    /** "Manual TeleOp": gamepad 1 drives; most buttons work on either gamepad (ManualTeleOp, ManualMechanisms). */
+    /** "Manual TeleOp": gamepad 1 drives; most buttons work on either gamepad. Rows from ControllerBindings (also the booklet's). */
     static Sheet manualTeleOp() {
-        Sheet s = new Sheet(MANUAL_TELEOP);
-        s.driver("left_stick", "Drive (field-centric; robot-centric if the gyro failed)", KineticControls.AXIS, null);
-        s.driver("right_stick_x", "Turn (right = clockwise)", KineticControls.AXIS, null);
-        s.either("right_trigger", "SHOOT: flywheel spins up, feeds when fast enough", KineticControls.HOLD,
-                "Let go: the flywheel brakes. " + jamButtons() + " (clear a jam) beats it.");
-        s.either(id(Controls.INTAKE_BUTTON), "INTAKE: roller and corner servos pull POLLEN in", KineticControls.HOLD, null);
-        s.either(id(Controls.SLOW_MODE_BUTTON), "Slow drive (" + num(BioBuzzConstants.Driving.SLOW_MODE_SCALE)
-                + " of full speed)", KineticControls.HOLD, null);
-        s.either(id(Controls.SPEED_UP_BUTTON), "Shoot speed +" + num(BioBuzzConstants.Shooter.MANUAL_SPEED_STEP_TPS)
-                + " ticks/s", KineticControls.PRESS, null);
-        s.either(id(Controls.SPEED_DOWN_BUTTON), "Shoot speed -" + num(BioBuzzConstants.Shooter.MANUAL_SPEED_STEP_TPS)
-                + " ticks/s", KineticControls.PRESS, null);
-        s.either(id(Controls.SPEED_RESET_BUTTON), "Shoot speed back to " + BioBuzzConstants.Shooter.MANUAL_TARGET_TPS
-                + " ticks/s", KineticControls.PRESS, null);
-        s.driver(id(Controls.DRIVE_MODE_BUTTON), "Switch field-centric / robot-centric", KineticControls.PRESS,
-                "1 buzz = field, 2 blips = robot, long rumble = refused (no gyro).");
-        s.driver(id(Controls.HEADING_RESET_BUTTON), "Zero heading: robot faces away from you (hold "
-                + num(BioBuzzConstants.Driving.HEADING_RESET_HOLD_SEC) + " s)", KineticControls.HOLD,
-                "Works in INIT too. Two blips = done.");
-        jamAndReverse(s, null);
+        return fromTable(MANUAL_TELEOP, ControllerBindings.manualTeleOp());
+    }
+
+    /** A map from the TeleOp table rows: gamepad 1 or both, INIT rows as INIT-only labels. */
+    private static Sheet fromTable(String name, List<ControllerBindings.Binding> rows) {
+        Sheet s = new Sheet(name);
+        for (ControllerBindings.Binding b : rows) {
+            String note = b.note.isEmpty() ? null : b.note;
+            if (b.phase == ControllerBindings.Phase.INIT) {
+                s.init(b.control.kineticId(), b.action, note);
+            } else if (b.pad == ControllerBindings.Pad.EITHER) {
+                s.either(b.control.kineticId(), b.action, mode(b.mode), note);
+            } else {
+                s.driver(b.control.kineticId(), b.action, mode(b.mode), note);
+            }
+        }
         return s;
+    }
+
+    /** The Kinetic mode of a table mode. */
+    private static String mode(ControllerBindings.Mode m) {
+        switch (m) {
+            case HOLD:
+                return KineticControls.HOLD;
+            case AXIS:
+                return KineticControls.AXIS;
+            default:
+                return KineticControls.PRESS;
+        }
     }
 
     /** "Auto Route Picker": gamepad 1, INIT only; after PLAY the robot drives itself. */
@@ -119,30 +129,9 @@ public final class ControlLabels {
         return s;
     }
 
-    /** "BioBuzzRobot": gamepad 1 drives and auto-scores; shoot, intake and jam buttons work on either gamepad. */
+    /** "BioBuzzRobot": gamepad 1 drives and auto-scores; shoot, intake and jam buttons work on either gamepad. Rows from ControllerBindings. */
     static Sheet bioBuzzRobot() {
-        Sheet s = new Sheet(BIOBUZZ_ROBOT);
-        s.driver("left_stick", "Drive (field-centric by default)", KineticControls.AXIS,
-                "Robot-centric while auto-score or park assist drives.");
-        s.driver("right_stick_x", "Turn (right = clockwise)", KineticControls.AXIS, null);
-        s.driver(id(Controls.SHOOT_BUTTON), "Auto-score: drive, aim, shoot every POLLEN", KineticControls.HOLD,
-                "Let go to stop. " + jamButtons() + " cancels it.");
-        s.driver(id(Controls.PARK_BUTTON), "Park assist: drive into own LOADING ZONE", KineticControls.HOLD,
-                "Needs Position: KNOWN. Let go to stop.");
-        s.driver(id(Controls.DRIVE_MODE_BUTTON), "Switch field-centric / robot-centric", KineticControls.PRESS, null);
-        s.driver(id(Controls.HEADING_RESET_BUTTON), "Set field heading: front faces away (hold "
-                + num(BioBuzzConstants.Driving.HEADING_RESET_HOLD_SEC) + " s)", KineticControls.HOLD,
-                "Only when no automatic feature runs.");
-        s.driver(id(Controls.SLOW_MODE_BUTTON), "Slow drive", KineticControls.HOLD, null);
-        s.either("right_trigger", "SHOOT at " + BioBuzzConstants.Shooter.MANUAL_TARGET_TPS + " ticks/s",
-                KineticControls.HOLD, null);
-        s.either(id(Controls.INTAKE_BUTTON), "INTAKE: roller and corner servos pull POLLEN in", KineticControls.HOLD, null);
-        jamAndReverse(s, "Also cancels auto-score and park assist.");
-        // INIT (gamepad 1).
-        s.init(id(Controls.ALLIANCE_RED_BUTTON), "Alliance RED", null);
-        s.init(id(Controls.ALLIANCE_BLUE_BUTTON), "Alliance BLUE", null);
-        s.init(id(Controls.SHOOT_BUTTON), "Next start pose", "INIT start poses: NONE, AUTO, START PLACE.");
-        return s;
+        return fromTable(BIOBUZZ_ROBOT, ControllerBindings.bioBuzzRobot());
     }
 
     /** "Shooter Tuner": gamepad 1; its buttons are fixed in ShooterTuner.java. */
@@ -189,25 +178,9 @@ public final class ControlLabels {
         return s;
     }
 
-    /** The jam and reverse buttons of ManualMechanisms (both TeleOps, either gamepad). */
-    private static void jamAndReverse(Sheet s, String jamNote) {
-        s.either(id(Controls.UNJAM_INDEXER_BUTTON), "Indexer backward slowly (clear a jam)", KineticControls.HOLD, jamNote);
-        s.either(id(Controls.UNJAM_SHOOTER_BUTTON), "Flywheel backward slowly (clear a jam)", KineticControls.HOLD,
-                jamNote == null ? "Brakes when you let go." : "Brakes when you let go. " + jamNote);
-        s.either(id(Controls.REVERSE_INTAKE_BUTTON), "Intake roller backward (push POLLEN out)", KineticControls.HOLD, null);
-        s.either(id(Controls.REVERSE_FEELERS_BUTTON), "Corner servos backward (push POLLEN out)", KineticControls.HOLD, null);
-    }
-
     /** Kinetic control id of a button: DPAD_UP -> "dpad_up", BACK -> "back". Null for null. */
     static String id(Button b) {
         return b == null ? null : b.name().toLowerCase(Locale.ROOT);
-    }
-
-    /** The two jam buttons as text, for example "Y or B". */
-    static String jamButtons() {
-        Button a = Controls.UNJAM_INDEXER_BUTTON;
-        Button b = Controls.UNJAM_SHOOTER_BUTTON;
-        return (a == null ? "?" : a.label()) + " or " + (b == null ? "?" : b.label());
     }
 
     /** A number without a useless ".0": 25.0 -> "25", 0.5 -> "0.5". */

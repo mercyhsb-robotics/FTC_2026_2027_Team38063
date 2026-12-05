@@ -7,6 +7,7 @@ gradlew text eol=lf
 *.jar binary
 *.keystore binary
 *.wav binary
+*.pdf binary
 
 # The saved robot configuration: keep its bytes exactly as the Robot Controller wrote them
 robot-config/*.xml -text
