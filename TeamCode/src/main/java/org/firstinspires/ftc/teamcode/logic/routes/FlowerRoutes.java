@@ -48,10 +48,10 @@ public final class FlowerRoutes {
     private static final Pose2 RED_FLOWER_RETREAT = press(RED_WALL_FLOWER, RED_FLOWER_WHEEL).retreat;
     /** Where the robot is after the rear FLOWER release. */
     private static final Pose2 REAR_FLOWER_RETREAT = press(REAR_WALL_FLOWER, IntakeWheel.LEFT).retreat;
-    /** Hide pose after the red-wall FLOWER: the rear corner, still facing the red wall (no turn). */
-    private static final Pose2 HIDE_FACING_WALL = HidePoses.rearCorner(180.0);
-    /** Hide pose after the rear FLOWER: the rear corner, still facing the rear wall (no turn). */
-    private static final Pose2 HIDE_FACING_REAR = HidePoses.rearCorner(90.0);
+    /** Hide pose after the red-wall FLOWER: the rear corner, still facing the red wall (no turn; extra wall gap after the long route). */
+    private static final Pose2 HIDE_FACING_WALL = HidePoses.rearCorner(180.0, HidePoses.LONG_LEG_WALL_GAP_IN);
+    /** Hide pose after the rear FLOWER: the rear corner, still facing the rear wall (no turn; extra wall gap after the long route). */
+    private static final Pose2 HIDE_FACING_REAR = HidePoses.rearCorner(90.0, HidePoses.LONG_LEG_WALL_GAP_IN);
 
     private FlowerRoutes() {
     }
@@ -79,7 +79,7 @@ public final class FlowerRoutes {
         String ending = hide
                 ? "Then it backs straight out, drives off the red wall, up wide of the FLOWER, the released POLLEN and the LOADING ZONE and into "
                         + "the corner above the zone, still facing the red wall, and stops there "
-                        + PartnerTipRoutes.oneDecimal(HidePoses.WALL_GAP_IN) + " in off both walls, out of the partner's way. POINTS: LEAVE 3 + the tip 20 if the volley tips the "
+                        + PartnerTipRoutes.oneDecimal(HidePoses.redWallGap(HIDE_FACING_WALL)) + " in off both walls, out of the partner's way. POINTS: LEAVE 3 + the tip 20 if the volley tips the "
                         + "HIVE = 23 (no PARK, on purpose); "
                 : "Then it backs straight out, drives up wide of the released POLLEN and parks in the lower half of the LOADING ZONE, front toward "
                         + "the red wall. POINTS: LEAVE 3 + PARK 5 + the tip 20 if the volley tips the "
@@ -124,8 +124,8 @@ public final class FlowerRoutes {
                 .driveConstant(lane, corner.y, corner.headingDegrees()).label("up past the zone")
                 .note("Straight up the field, wide of the FLOWER and the POLLEN it knocked out, and beside the LOADING ZONE (never in it, so a robot "
                         + "parked there is not touched), still facing the red wall.")
-                .driveConstant(corner.x, corner.y, corner.headingDegrees()).label("into the corner")
-                .note("Toward the red wall into the corner, above the zone. " + HidePoses.rearCornerNote(corner))
+                .driveConstant(corner.x, corner.y, corner.headingDegrees()).gentleStop().label("into the corner")
+                .note("Toward the red wall into the corner, above the zone, braking gently at the end. " + HidePoses.rearCornerNote(corner))
                 .build();
     }
 
@@ -189,7 +189,7 @@ public final class FlowerRoutes {
         Pose2 corner = HIDE_FACING_REAR;
         return b.driveConstant(REAR_FLOWER_RETREAT.x, PartnerTipRoutes.EXIT_Y, 90.0).label("off the wall")
                     .note(PartnerTipRoutes.exitNote())
-                .driveConstant(corner.x, corner.y, corner.headingDegrees()).label("to the corner")
+                .driveConstant(corner.x, corner.y, corner.headingDegrees()).gentleStop().label("to the corner")
                     .note(PartnerTipRoutes.cornerLegNote(corner))
                 .build();
     }

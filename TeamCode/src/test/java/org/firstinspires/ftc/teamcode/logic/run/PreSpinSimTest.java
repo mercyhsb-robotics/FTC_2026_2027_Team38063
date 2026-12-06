@@ -108,11 +108,12 @@ public class PreSpinSimTest {
 
     /**
      * Situation: the TIP 2 route, partner tips on time, both alliances.
-     * Expected: the START loop and every step not right before the volley leave the flywheel idle; the drive to the shooting pose and
-     * the wait spin it to exactly the speed the volley then feeds at; nothing is fed during the pre-spin.
+     * Expected: the START loop and every step not right before the volley leave the flywheel idle; the wait spins it to exactly the
+     * speed the volley then feeds at; the back-in to the shooting pose does NOT (the wait is long enough, and spinning up while the
+     * robot backs in threw POLLEN into the flywheel, user 2026-12-05); nothing is fed during the pre-spin.
      */
     @Test
-    public void thePreSpinRunsOnlyAfterPlayAndOnlyOnTheDriveAndWaitRightBeforeTheVolley() {
+    public void thePreSpinRunsOnlyAfterPlayAndOnlyOnTheWaitRightBeforeTheVolley() {
         for (Alliance al : Alliance.values()) {
             AutoRoute r = tip2(al);
             RouteWorld w = world(r, true, r.partnerTipSec());
@@ -152,7 +153,7 @@ public class PreSpinSimTest {
                             IDLE, l.cmdTps, 0.0);
                 }
             }
-            assertTrue(what + ": it pre-spun on the drive to the shooting pose", driveLoops > 0);
+            assertEquals(what + ": it did not pre-spin while it backed in", 0, driveLoops);
             assertTrue(what + ": and while it waited for the tip", waitLoops > 0);
             assertEquals(what + ": 4 fired", 4, w.shotsFired);
         }

@@ -65,8 +65,11 @@ public final class PartnerTipRoutes {
      */
     static final double GIVE_UP_SEC = 19.5;
 
-    /** Where every HIDE twin ends: the rear corner above the LOADING ZONE, facing the rear wall like at the shot (little or no turn). */
-    static final Pose2 HIDE = HidePoses.rearCorner(90.0);
+    /**
+     * Where every HIDE twin ends: the rear corner above the LOADING ZONE, facing the rear wall like at the shot (little or no turn).
+     * Extra wall gap: odometry drifts over the drive and the volley before it.
+     */
+    static final Pose2 HIDE = HidePoses.rearCorner(90.0, HidePoses.LONG_LEG_WALL_GAP_IN);
     /** Step 4 of a HIDE twin, in the "WE DO" words. */
     private static final String HIDE_STEP = "4) drive down off the wall and west, below the FLOWER and above the LOADING ZONE, into the corner above the zone, and stop there, out of the partner's way.";
 
@@ -303,7 +306,7 @@ public final class PartnerTipRoutes {
             b.driveConstant(shot[0], EXIT_Y, shot[2]).label("off the wall").note(exitNote());
         }
         if (hide) {
-            return b.driveLinear(HIDE.x, HIDE.y, HIDE.headingDegrees()).label("to the corner").note(cornerLegNote(HIDE));
+            return b.driveLinear(HIDE.x, HIDE.y, HIDE.headingDegrees()).gentleStop().label("to the corner").note(cornerLegNote(HIDE));
         }
         return b.driveLinear(park.x, park.y, park.headingDegrees()).label("to zone").note(zoneNote())
                 .park(park.x, park.y, park.headingDegrees()).note(parkNote(park));
@@ -411,7 +414,7 @@ public final class PartnerTipRoutes {
     /** The note of the leg into the hide corner. */
     static String cornerLegNote(Pose2 corner) {
         return "One straight leg west, below the rear FLOWER plate and above the LOADING ZONE (never in it, so a robot parked there is not touched), facing the rear wall at the end. "
-                + HidePoses.rearCornerNote(corner);
+                + "It brakes gently at the end, so it stops on the spot and not against the wall. " + HidePoses.rearCornerNote(corner);
     }
 
     static String zoneNote() {

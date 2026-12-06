@@ -457,9 +457,10 @@ public final class PartnerTeamRoutes {
         if (!Double.isNaN(endBy)) {
             b.endBy(endBy);
         }
-        return b.driveLinear(hold.x, hold.y, hold.headingDegrees()).label("above the HIVE")
+        return b.driveLinear(hold.x, hold.y, hold.headingDegrees()).quickStop().label("above the HIVE")
                     .note("Straight down toward the HIVE, square to the rear wall again, to a hold between the HIVE and Team M's spot "
-                            + "(1 in above the HIVE keep-out, 6 in below Team M's robot in its spot).")
+                            + "(1 in above the HIVE keep-out, 6 in below Team M's robot in its spot). It brakes at the normal rate even with "
+                            + "its last POLLEN (kept for TELEOP, the volley is over): it must be out of Team M's spot in time.")
                 .waitUntil(M2_HOLD_UNTIL_SEC)
                     .note("Holds until " + PartnerTipRoutes.seconds(M2_HOLD_UNTIL_SEC) + " on the route clock (a clock time: an early robot "
                             + "still waits): Team M stands in its spot in front of the rear FLOWER by " + PartnerTipRoutes.seconds(TEAM_M_AT_REAR_FLOWER_SEC)

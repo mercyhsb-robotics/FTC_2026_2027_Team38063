@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -42 1320 893" width="1320" height="893" role="img" aria-labelledby="svg-title svg-desc" font-family="Roboto, Helvetica, Arial, sans-serif" data-style="print">
 <title id="svg-title">Route 10: TIP 1: SHOOT 4, RELEASE FLOWER, HIDE | TIP 1: shoot 4 (first tip), release the 4 POLLEN of our side-wall FLOWER, hide in the corner above the LOADING ZONE - RED alliance</title>
-<desc id="svg-desc">Top view of the BIOBUZZ field, audience at the bottom, red alliance on the left. Route 10 - TIP 1: SHOOT 4, RELEASE FLOWER, HIDE for the RED alliance: Start tile C1  |  Ends: HIDE  |  about 21 s of 30 s  |  23 AUTO points for tip and LEAVE, plus POLLEN scored. Steps: 1 Start C1, front on wall (at 0 s); 2 Shoot 4, tips the HIVE (+20 points) (0-6 s); 3 Slide to B1, off wall (6-7.5 s); 4 Release FLOWER (wiggle left wheel) (7.5-16.7 s); 5 Drive off wall (16.7-17.5 s); 6 Drive past LOADING ZONE (17.5-19.9 s); 7 Into corner A6, stop (19.9-20.9 s).</desc>
+<desc id="svg-desc">Top view of the BIOBUZZ field, audience at the bottom, red alliance on the left. Route 10 - TIP 1: SHOOT 4, RELEASE FLOWER, HIDE for the RED alliance: Start tile C1  |  Ends: HIDE  |  about 21 s of 30 s  |  23 AUTO points for tip and LEAVE, plus POLLEN scored. Steps: 1 Start C1, front on wall (at 0 s); 2 Shoot 4, tips the HIVE (+20 points) (0-6 s); 3 Slide to B1, off wall (6-7.5 s); 4 Release FLOWER (wiggle left wheel) (7.5-16.7 s); 5 Drive off wall (16.7-17.5 s); 6 Drive past LOADING ZONE (17.5-19.9 s); 7 Into corner A6, stop (19.9-21.1 s).</desc>
 <rect id="background" x="0" y="-42" width="1320" height="893" fill="#ffffff"/>
 <text class="title" id="title" x="24" y="-12" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="25" font-weight="bold" fill="#00205F">Route 10 - TIP 1: SHOOT 4, RELEASE FLOWER, HIDE</text>
 <text id="info" class="info" x="24" y="14" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#000000"><tspan font-weight="bold" fill="#c62828">RED alliance</tspan>   |   Start tile C1   |   Ends: HIDE   |   about 21 s of 30 s   |   23 AUTO points for tip and LEAVE, plus POLLEN scored</text>
@@ -158,14 +158,14 @@
 </g>
 <g class="drive-leg" data-step="6" data-mode="CONSTANT">
 <title>step 6: Drive past LOADING ZONE (17.5-19.9 s)</title>
-<path class="leg" d="M 229.37 448.68 L 229.37 116.4" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<polygon class="arrowhead" points="229.37,282.54 234.37,292.54 224.37,292.54" fill="#c62828"/>
-<polygon class="arrowhead" points="229.37,116.4 234.37,126.4 224.37,126.4" fill="#c62828"/>
+<path class="leg" d="M 229.37 448.68 L 229.37 124.22" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon class="arrowhead" points="229.37,286.45 234.37,296.45 224.37,296.45" fill="#c62828"/>
+<polygon class="arrowhead" points="229.37,124.22 234.37,134.22 224.37,134.22" fill="#c62828"/>
 </g>
 <g class="drive-leg" data-step="7" data-mode="CONSTANT">
-<title>step 7: Into corner A6, stop (19.9-20.9 s)</title>
-<path class="leg" d="M 229.37 116.4 L 178.44 116.4" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<polygon class="arrowhead" points="178.44,116.4 188.44,111.4 188.44,121.4" fill="#c62828"/>
+<title>step 7: Into corner A6, stop (19.9-21.1 s)</title>
+<path class="leg" d="M 229.37 124.22 L 186.26 124.22" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon class="arrowhead" points="186.26,124.22 196.26,119.22 196.26,129.22" fill="#c62828"/>
 </g>
 <g id="start-footprint" class="footprint start" data-step="1">
 <title>step 1: Start C1, front on wall (at 0 s)</title>
@@ -198,10 +198,10 @@
 </g>
 </g>
 <g class="end-outline" data-step="7">
-<title>step 7: Into corner A6, stop (19.9-20.9 s)</title>
-<polygon class="outline" points="136.4,157.31 218.28,157.31 218.28,75.5 136.4,75.5" fill="#c62828" fill-opacity="0.10" stroke="#c62828" stroke-width="3" stroke-dasharray="9 4" stroke-linejoin="round"/>
-<line class="front-edge" x1="136.4" y1="157.31" x2="136.4" y2="75.5" stroke="#2e7d32" stroke-width="3.6"/>
-<line class="back-edge" x1="218.28" y1="157.31" x2="218.28" y2="75.5" stroke="#ef6c00" stroke-width="5.04" stroke-dasharray="7 4"/>
+<title>step 7: Into corner A6, stop (19.9-21.1 s)</title>
+<polygon class="outline" points="144.22,165.13 226.1,165.13 226.1,83.32 144.22,83.32" fill="#c62828" fill-opacity="0.10" stroke="#c62828" stroke-width="3" stroke-dasharray="9 4" stroke-linejoin="round"/>
+<line class="front-edge" x1="144.22" y1="165.13" x2="144.22" y2="83.32" stroke="#2e7d32" stroke-width="3.6"/>
+<line class="back-edge" x1="226.1" y1="165.13" x2="226.1" y2="83.32" stroke="#ef6c00" stroke-width="5.04" stroke-dasharray="7 4"/>
 </g>
 <g class="pieces-on-top">
 <rect x="124.9" y="483.02" width="23.15" height="27.37" fill="#f3b562" fill-opacity="0.55" stroke="#b26a00" stroke-width="1.5"/>
@@ -284,15 +284,15 @@
 </g>
 <g class="badge" data-step="6" data-kind="DRIVE">
 <title>6: Drive past LOADING ZONE (17.5-19.9 s)</title>
-<circle cx="229.37" cy="282.54" r="14" fill="#ffffff" stroke="#c62828" stroke-width="2.6"/>
-<text x="229.37" y="289.02" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#222222">6</text>
+<circle cx="229.37" cy="286.45" r="14" fill="#ffffff" stroke="#c62828" stroke-width="2.6"/>
+<text x="229.37" y="292.93" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#222222">6</text>
 </g>
 <g class="badge" data-step="7" data-kind="DRIVE">
-<title>7: Into corner A6, stop (19.9-20.9 s)</title>
-<line class="leader" x1="236.25" y1="126.87" x2="203.91" y2="116.4" stroke="#c62828" stroke-width="1.6"/>
-<circle cx="249.57" cy="131.18" r="14" fill="#ffffff" stroke="#c62828" stroke-width="2.6"/>
-<text x="249.57" y="137.66" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#222222">7</text>
-<circle class="leader-dot" cx="203.91" cy="116.4" r="2.8" fill="#c62828"/>
+<title>7: Into corner A6, stop (19.9-21.1 s)</title>
+<line class="leader" x1="240.23" y1="134.48" x2="207.82" y2="124.22" stroke="#c62828" stroke-width="1.6"/>
+<circle cx="253.58" cy="138.71" r="14" fill="#ffffff" stroke="#c62828" stroke-width="2.6"/>
+<text x="253.58" y="145.19" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#222222">7</text>
+<circle class="leader-dot" cx="207.82" cy="124.22" r="2.8" fill="#c62828"/>
 </g>
 </g>
 </g>
@@ -395,7 +395,7 @@
 <g class="step-item" data-step="7" data-kind="DRIVE">
 <circle cx="885" cy="268.5" r="12" fill="#ffffff" stroke="#c62828" stroke-width="2.4"/>
 <text class="step-number" x="885" y="273.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#222222">7</text>
-<text class="step-text" x="905" y="274" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Into corner A6, stop <tspan class="step-time" fill="#00205F" font-style="italic">(19.9-20.9 s)</tspan></text>
+<text class="step-text" x="905" y="274" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Into corner A6, stop <tspan class="step-time" fill="#00205F" font-style="italic">(19.9-21.1 s)</tspan></text>
 </g>
 </g>
 </svg>

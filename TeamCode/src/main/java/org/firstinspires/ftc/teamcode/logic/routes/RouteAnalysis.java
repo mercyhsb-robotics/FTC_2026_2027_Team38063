@@ -373,7 +373,7 @@ public final class RouteAnalysis {
                 case DRIVE: {
                     Step.Drive d = (Step.Drive) step;
                     path = DrivePath.of(from, d);
-                    duration = timing.legSeconds(path, d.speedFraction());
+                    duration = timing.legSeconds(path, d.speedFraction(), held > 0);
                     to = path.end();
                     break;
                 }
@@ -384,9 +384,9 @@ public final class RouteAnalysis {
                         // FLOWER release: line up, choose the wheel, drive in, wiggle, back out (the step ends at the retreat pose)
                         choice = WheelChoice.choose(field, timing, in, flowerIndex, from, lookahead(route, i, field, hive));
                         press = choice.press();
-                        pickupSec = timing.flowerSeconds(press);
+                        pickupSec = timing.flowerSeconds(press, held > 0);
                         approach = approachOrNull(from, press.lineUp);
-                        duration = (approach == null ? 0.0 : timing.moveSeconds(from, press.lineUp)) + pickupSec;
+                        duration = (approach == null ? 0.0 : timing.moveSeconds(from, press.lineUp, held > 0)) + pickupSec;
                         to = press.retreat;
                     } else if (in.source() == IntakeSource.FLOWER) {
                         // no FLOWER near the target: nothing to release (the validator warns)
@@ -400,9 +400,7 @@ public final class RouteAnalysis {
                         } else {
                             approach = approachOrNull(from, straight.lineUp);
                         }
-                        pickupSec = timing.straightPickupSeconds(straight, in);
-                        duration = (approach == null ? 0.0 : timing.moveSeconds(from, straight.lineUp)) + pickupSec;
-                        to = straight.lineUp;
+                        to = straight.lineUp;       // its time follows below, once the POLLEN taken are known
                     }
                     // a FLOWER release knocks out what its cycles reach (less than asked when the cycles are capped)
                     int delivers = press != null ? Math.min(in.expectedCount(), press.pollenDelivered()) : in.expectedCount();
@@ -412,6 +410,11 @@ public final class RouteAnalysis {
                             : skip == null ? delivers : Math.min(delivers, Math.max(0, GameRules.POLLEN_CAPACITY - held));
                     held += taken;
                     gained += taken;
+                    if (straight != null) {
+                        // the drive in with the POLLEN held before, the back-out with those held after (gentle push toward the front)
+                        pickupSec = timing.straightPickupSeconds(straight, in, heldBefore > 0, held > 0);
+                        duration = (approach == null ? 0.0 : timing.moveSeconds(from, straight.lineUp, heldBefore > 0)) + pickupSec;
+                    }
                     switch (in.source()) {
                         case FLOWER:
                             if (flowerIndex >= 0) {
@@ -449,9 +452,9 @@ public final class RouteAnalysis {
                     }
                     to = shootPose;
                     approach = approachOrNull(from, to);
-                    double approachSec = approach == null ? 0.0 : timing.moveSeconds(from, to);
+                    double approachSec = approach == null ? 0.0 : timing.moveSeconds(from, to, held > 0);
                     // the flywheel spun up during the drive and wait right before, if the robot is already at the shooting pose
-                    preSpun = approach == null ? preSpunBefore(out) : 0.0;
+                    preSpun = approach == null ? preSpunBefore(out, timing) : 0.0;
                     double shootSec = timing.shootSeconds(sh, sh.count(), preSpun);
                     launchSec = t + approachSec;
                     // the partner's tip may happen while the robot drives; the cell must still be UP to launch (G417)
@@ -526,7 +529,7 @@ public final class RouteAnalysis {
                 case PARK: {
                     to = ((Step.Park) step).pose();
                     approach = approachOrNull(from, to);
-                    duration = approach == null ? 0.0 : timing.moveSeconds(from, to);
+                    duration = approach == null ? 0.0 : timing.moveSeconds(from, to, held > 0);
                     break;
                 }
                 default:
@@ -547,26 +550,37 @@ public final class RouteAnalysis {
     }
 
     /**
-     * Seconds of pre-spin before a volley that starts now, s: the WAIT_FOR_TIP steps just played, plus the DRIVE leg right before them.
-     * The runner spins the flywheel during exactly these steps ({@link #preSpinVolleyIndex}).
+     * Seconds of pre-spin before a volley that starts now, s: the WAIT_FOR_TIP steps just played, plus the DRIVE leg before them
+     * when it is pre-spun too. The runner spins the flywheel during exactly these steps ({@link #preSpinVolleyIndex}).
      */
-    private static double preSpunBefore(List<StepInfo> played) {
-        double sec = 0.0;
+    private static double preSpunBefore(List<StepInfo> played, TimingModel timing) {
+        double waits = 0.0;
         int k = played.size() - 1;
         while (k >= 0 && played.get(k).step instanceof Step.WaitForTip) {
-            sec += played.get(k).durationSec;
+            waits += played.get(k).durationSec;
             k--;
         }
-        if (k >= 0 && played.get(k).step instanceof Step.Drive) {
+        double sec = waits;
+        if (k >= 0 && played.get(k).step instanceof Step.Drive && drivePreSpun(k == played.size() - 1, waits, timing)) {
             sec += played.get(k).durationSec;
         }
         return sec;
     }
 
     /**
+     * True if the DRIVE right before the volley (only WAIT_FOR_TIP steps between) spins the flywheel up. With no wait it does. Before
+     * waits that are long enough to spin up (s) it does not: the flywheel then starts only once the robot stands still, so POLLEN that
+     * roll back while it drives are not launched.
+     */
+    private static boolean drivePreSpun(boolean noWait, double waitsSec, TimingModel timing) {
+        return noWait || waitsSec < timing.preSpinSavingSec();
+    }
+
+    /**
      * PRE-SPIN: the SHOOT step (0-based) whose flywheel speed the runner sets while step {@code i} runs, or -1 for none. Only a
-     * WAIT_FOR_TIP, or the DRIVE leg ending at the shooting pose, right before a volley (only WAIT_FOR_TIP steps between). The feeder
-     * stays off, so nothing is launched.
+     * WAIT_FOR_TIP right before a volley (only WAIT_FOR_TIP steps between), or the DRIVE leg ending at the shooting pose right before
+     * them. A DRIVE before waits long enough to spin up is not pre-spun (see {@link #drivePreSpun}). The feeder stays off, so nothing
+     * is launched.
      */
     public int preSpinVolleyIndex(int i) {
         if (i < 0 || i >= infos.size()) {
@@ -577,8 +591,13 @@ public final class RouteAnalysis {
             return -1;
         }
         int j = i + 1;
+        double waits = 0.0;
         while (j < infos.size() && infos.get(j).step instanceof Step.WaitForTip) {
+            waits += infos.get(j).durationSec;
             j++;
+        }
+        if (s instanceof Step.Drive && !drivePreSpun(j == i + 1, waits, timing)) {
+            return -1;
         }
         if (j >= infos.size()) {
             return -1;
@@ -658,7 +677,8 @@ public final class RouteAnalysis {
             return out;
         }
         double speed = info.step instanceof Step.Drive ? ((Step.Drive) info.step).speedFraction() : 1.0;
-        double travel = timing.legTravelSeconds(leg, speed);
+        boolean heldOn = info.pollenBefore > 0;
+        double travel = timing.legTravelSeconds(leg, speed, heldOn);
         // a turn on the spot first: the robot stays at the start point for that time
         double pre = timing.preTurnSeconds(leg);
         double tauA = a - info.startSec;
@@ -668,8 +688,8 @@ public final class RouteAnalysis {
             out.addAll(leg.turnInPlaceSamples(Math.toRadians(AutoPlanning.Checker.TURN_SAMPLE_STEP_DEG)));
         }
         if (tauA < travel && tauB > pre - TINY) {
-            double arcA = arcAfter(leg, speed, travel - pre, tauA - pre);
-            double arcB = arcAfter(leg, speed, travel - pre, Math.min(tauB, travel) - pre);
+            double arcA = arcAfter(leg, speed, heldOn, travel - pre, tauA - pre);
+            double arcB = arcAfter(leg, speed, heldOn, travel - pre, Math.min(tauB, travel) - pre);
             for (double s = arcA; s < arcB; s += AutoPlanning.Checker.PATH_SAMPLE_STEP_IN) {
                 out.add(leg.poseAt(s));
             }
@@ -691,13 +711,14 @@ public final class RouteAnalysis {
     }
 
     /** Arc length in inches reached {@code tau} s into a leg whose movement takes {@code travelSec}, turning included. */
-    private double arcAfter(DrivePath leg, double speed, double travelSec, double tau) {
-        double driveSec = timing.translationSeconds(leg.length(), speed);
+    private double arcAfter(DrivePath leg, double speed, boolean pollenHeld, double travelSec, double tau) {
+        LegMotion motion = timing.motion(leg, speed, pollenHeld);
+        double driveSec = motion.seconds(leg.length());
         if (travelSec <= TINY || driveSec <= TINY) {
             return tau <= TINY ? 0.0 : leg.length();
         }
         // when turning takes longer than driving, the driving is spread over the whole travel time
-        return timing.distanceAfter(leg.length(), speed, tau * driveSec / travelSec);
+        return motion.distanceAfter(leg.length(), tau * driveSec / travelSec);
     }
 
     // ---- results ----

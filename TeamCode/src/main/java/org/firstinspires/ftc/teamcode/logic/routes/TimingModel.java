@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
  * Estimates the time of each route step (a PLAN, never a promise) from the placeholder numbers in {@link BioBuzzConstants.Auto}.
  * A leg speeds up, cruises and brakes; turning happens while driving, so a leg costs the longer of the two, plus a settle time.
  * A leg that starts with a big turn first turns on the spot (like the robot does), then drives.
+ * While POLLEN are held, a push toward the front is gentle ({@link LegMotion}): the robot drives with the same limits.
  */
 public final class TimingModel {
 
@@ -17,6 +18,9 @@ public final class TimingModel {
     public static final class Params {
         public double cruiseInPerSec = BioBuzzConstants.Auto.CRUISE_SPEED_IN_PER_SEC;
         public double accelInPerSec2 = BioBuzzConstants.Auto.ACCEL_IN_PER_SEC2;
+        /** Gentle stop and gentle start, in/s^2 ({@link LegMotion}). */
+        public double gentleStopInPerSec2 = BioBuzzConstants.Auto.GENTLE_STOP_IN_PER_SEC2;
+        public double gentleStartInPerSec2 = BioBuzzConstants.Auto.GENTLE_START_IN_PER_SEC2;
         public double turnRateDegPerSec = BioBuzzConstants.Auto.TURN_RATE_DEG_PER_SEC;
         public double settleSec = BioBuzzConstants.Auto.SETTLE_SEC;
         public double aimSpinUpSec = BioBuzzConstants.Auto.AIM_SPINUP_SEC;
@@ -51,6 +55,8 @@ public final class TimingModel {
             Params c = new Params();
             c.cruiseInPerSec = cruiseInPerSec;
             c.accelInPerSec2 = accelInPerSec2;
+            c.gentleStopInPerSec2 = gentleStopInPerSec2;
+            c.gentleStartInPerSec2 = gentleStartInPerSec2;
             c.turnRateDegPerSec = turnRateDegPerSec;
             c.settleSec = settleSec;
             c.aimSpinUpSec = aimSpinUpSec;
@@ -109,6 +115,17 @@ public final class TimingModel {
         return 2.0 * Math.sqrt(distanceIn / a);   // never reaches cruise speed
     }
 
+    /**
+     * The speed limits of a leg ({@link LegMotion}): its share of the cruise speed, lower if it turns a lot on the way, and a gentle
+     * push toward the front while {@code pollenHeld}. The runner gives the robot exactly these.
+     */
+    public LegMotion motion(DrivePath path, double speedFraction, boolean pollenHeld) {
+        double pre = preTurnSeconds(path);
+        double turnAlong = path.totalTurnRadians() - (pre > 0.0 ? path.preTurnRadians() : 0.0);
+        return LegMotion.of(path, pollenHeld, p.cruiseInPerSec * speedFraction, p.accelInPerSec2, p.gentleStartInPerSec2, p.gentleStopInPerSec2,
+                p.turnRateDegPerSec, turnAlong);
+    }
+
     /** Time to turn through {@code radians}. */
     public double turnSeconds(double radians) {
         return Math.abs(radians) / Math.toRadians(p.turnRateDegPerSec);
@@ -116,12 +133,13 @@ public final class TimingModel {
 
     /**
      * Time the robot spends moving along a DRIVE leg (no settle time): the turn on the spot first if the leg starts with one
-     * ({@link #preTurnSeconds}), then the longer of driving and the turning along the way.
+     * ({@link #preTurnSeconds}), then the longer of driving and the turning along the way. {@code pollenHeld} makes a push toward
+     * the front gentle ({@link #motion}).
      */
-    public double legTravelSeconds(DrivePath path, double speedFraction) {
+    public double legTravelSeconds(DrivePath path, double speedFraction, boolean pollenHeld) {
         double pre = preTurnSeconds(path);
         double turnAlong = path.totalTurnRadians() - (pre > 0.0 ? path.preTurnRadians() : 0.0);
-        return pre + Math.max(translationSeconds(path.length(), speedFraction), turnSeconds(turnAlong));
+        return pre + Math.max(motion(path, speedFraction, pollenHeld).seconds(path.length()), turnSeconds(turnAlong));
     }
 
     /** Time of the turn on the spot before a leg, s: the robot turns first when the leg starts more than {@code preTurnMinDeg} off. */
@@ -132,14 +150,22 @@ public final class TimingModel {
 
     /** Duration of a DRIVE leg: the longer of driving and turning, plus the settle if the robot moved at all. */
     public double legSeconds(DrivePath path, double speedFraction) {
-        double travel = legTravelSeconds(path, speedFraction);
+        return legSeconds(path, speedFraction, false);
+    }
+
+    /** As {@link #legSeconds(DrivePath, double)}; {@code pollenHeld} makes a push toward the front gentle. */
+    public double legSeconds(DrivePath path, double speedFraction, boolean pollenHeld) {
+        double travel = legTravelSeconds(path, speedFraction, pollenHeld);
         if (travel <= TINY) {
             return 0.0;
         }
         return travel + p.settleSec;
     }
 
-    /** Distance covered, in, {@code seconds} after a path of {@code distanceIn} in starts (profile of {@link #translationSeconds}). */
+    /**
+     * Distance covered, in, {@code seconds} after a path of {@code distanceIn} in starts (profile of {@link #translationSeconds}).
+     * Kept for its tests; the plan's leg sampling uses {@link LegMotion#distanceAfter}.
+     */
     public double distanceAfter(double distanceIn, double speedFraction, double seconds) {
         if (seconds <= 0.0 || distanceIn <= TINY) {
             return 0.0;
@@ -164,7 +190,12 @@ public final class TimingModel {
 
     /** Duration of the implicit straight move to an INTAKE, SHOOT or PARK pose (0 if the robot is already there). */
     public double moveSeconds(Pose2 from, Pose2 to) {
-        double drive = translationSeconds(from.distanceTo(to), 1.0);
+        return moveSeconds(from, to, false);
+    }
+
+    /** As {@link #moveSeconds(Pose2, Pose2)}; {@code pollenHeld} makes a push toward the front gentle. */
+    public double moveSeconds(Pose2 from, Pose2 to, boolean pollenHeld) {
+        double drive = from.distanceTo(to) <= TINY ? 0.0 : motion(DrivePath.straight(from, to), 1.0, pollenHeld).seconds(from.distanceTo(to));
         double turn = turnSeconds(Angles.error(from.heading, to.heading));
         if (drive <= TINY && turn <= TINY) {
             return 0.0;
@@ -179,13 +210,24 @@ public final class TimingModel {
 
     /** Time of a GARDEN or floor pick-up after the line-up pose: slow straight drive in, the dwell, slow straight back-out (s). */
     public double straightPickupSeconds(StraightPickup pickup, Step.Intake step) {
-        return legSeconds(pickup.approach, p.intakeSpeedFraction) + intakeSeconds(step) + legSeconds(pickup.retreatPath, p.intakeSpeedFraction);
+        return straightPickupSeconds(pickup, step, false, false);
+    }
+
+    /** As above; {@code heldIn} / {@code heldOut}: POLLEN held on the drive in / on the back-out (gentle push toward the front). */
+    public double straightPickupSeconds(StraightPickup pickup, Step.Intake step, boolean heldIn, boolean heldOut) {
+        return legSeconds(pickup.approach, p.intakeSpeedFraction, heldIn) + intakeSeconds(step)
+                + legSeconds(pickup.retreatPath, p.intakeSpeedFraction, heldOut);
     }
 
     /** Time of a FLOWER release after the line-up pose: slow approach, the wiggle ({@link #wiggleSeconds}) and slow retreat. */
     public double flowerSeconds(FlowerPress press) {
-        return legSeconds(press.approach, p.flowerSpeedFraction) + wiggleSeconds(press)
-                + legSeconds(press.retreatPath, p.flowerSpeedFraction);
+        return flowerSeconds(press, false);
+    }
+
+    /** As above; {@code pollenHeld}: the robot holds POLLEN (the wiggle releases the FLOWER's, the robot keeps its own). */
+    public double flowerSeconds(FlowerPress press, boolean pollenHeld) {
+        return legSeconds(press.approach, p.flowerSpeedFraction, pollenHeld) + wiggleSeconds(press)
+                + legSeconds(press.retreatPath, p.flowerSpeedFraction, pollenHeld);
     }
 
     /**
@@ -231,6 +273,11 @@ public final class TimingModel {
         double aim = Math.max(0.0, Math.min(p.aimAfterPreSpinSec, p.aimSpinUpSec));
         double spinUp = p.aimSpinUpSec - aim;
         return aim + Math.max(0.0, spinUp - Math.max(0.0, preSpunSec));
+    }
+
+    /** Spin-up time (s) a pre-spin can still save: aimSpinUpSec minus the aim time after a pre-spin. */
+    public double preSpinSavingSec() {
+        return p.aimSpinUpSec - Math.max(0.0, Math.min(p.aimAfterPreSpinSec, p.aimSpinUpSec));
     }
 
     public double waitSeconds(Step.Wait step) {

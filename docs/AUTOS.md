@@ -93,39 +93,39 @@ PARK = partly in our LOADING ZONE at its audience end, leaving at least 16 in fr
 | 1 | TIP 1: SHOOT 4, DO NOT MOVE | C1, front on the audience wall, centered | Shoots 4 from where it stands. Never drives. | no LEAVE (still on the wall) | 6.0 s | [red](autos/01_self_shoot_only_red.svg), [blue](autos/01_self_shoot_only_blue.svg) |
 | 2 | TIP 1: SHOOT 4, SLIDE OFF WALL, NO PARK | C1, front on the audience wall, centered | Shoots 4, slides along the audience wall off the wall. | LEAVE only | 7.5 s | [red](autos/02_self_shoot_slide_off_red.svg), [blue](autos/02_self_shoot_slide_off_blue.svg) |
 | 3 | TIP 1: SHOOT 4, PARK | C1, front on the audience wall, centered | Shoots 4, slides to the side corridor, drives up it into the zone. | PARK | 9.9 s | [red](autos/03_self_anchor_shoot_park_red.svg), [blue](autos/03_self_anchor_shoot_park_blue.svg) |
-| 4 | TIP 1: SHOOT 4, HIDE IN CORNER | C1, front on the audience wall, centered | Shoots 4, backs up the side corridor. | HIDE: corner above the zone | 11.9 s | [red](autos/04_self_anchor_shoot_hide_red.svg), [blue](autos/04_self_anchor_shoot_hide_blue.svg) |
-| 5 | TIP 1: SHOOT 4, GARDEN 3, NO PARK | C1, front on the audience wall, centered | Shoots 4, takes 3 GARDEN POLLEN, steps off the wall. | LEAVE only, holding 3 | 14.0 s | [red](autos/05_self_garden3_no_park_red.svg), [blue](autos/05_self_garden3_no_park_blue.svg) |
-| 6 | TIP 1: SHOOT 4, GARDEN 4, PARK | C1, front on the audience wall, centered | Shoots 4, takes the 4 GARDEN POLLEN, parks with them. | PARK, holding 4 | 16.7 s | [red](autos/06_self_garden_carry_park_red.svg), [blue](autos/06_self_garden_carry_park_blue.svg) |
-| 7 | TIP 1: SHOOT 4, GARDEN 4, HIDE IN CORNER | C1, front on the audience wall, centered | Shoots 4, takes the 4 GARDEN POLLEN, hides in the empty GARDEN corner. | HIDE: GARDEN corner, holding 4 | 13.6 s | [red](autos/07_self_garden_carry_hide_red.svg), [blue](autos/07_self_garden_carry_hide_blue.svg) |
-| 8 | TIP 1: SHOOT 4, GARDEN 4, WAIT LOADED | C1, front on the audience wall, centered | Shoots 4, takes the 4 GARDEN POLLEN, waits loaded at the shooting spot. | LEAVE only, holding 4 | 14.8 s | [red](autos/08_self_garden_refill_ready_red.svg), [blue](autos/08_self_garden_refill_ready_blue.svg) |
+| 4 | TIP 1: SHOOT 4, HIDE IN CORNER | C1, front on the audience wall, centered | Shoots 4, backs up the side corridor. | HIDE: corner above the zone | 12.2 s | [red](autos/04_self_anchor_shoot_hide_red.svg), [blue](autos/04_self_anchor_shoot_hide_blue.svg) |
+| 5 | TIP 1: SHOOT 4, GARDEN 3, NO PARK | C1, front on the audience wall, centered | Shoots 4, takes 3 GARDEN POLLEN, steps off the wall. | LEAVE only, holding 3 | 14.2 s | [red](autos/05_self_garden3_no_park_red.svg), [blue](autos/05_self_garden3_no_park_blue.svg) |
+| 6 | TIP 1: SHOOT 4, GARDEN 4, PARK | C1, front on the audience wall, centered | Shoots 4, takes the 4 GARDEN POLLEN, parks with them. | PARK, holding 4 | 17.0 s | [red](autos/06_self_garden_carry_park_red.svg), [blue](autos/06_self_garden_carry_park_blue.svg) |
+| 7 | TIP 1: SHOOT 4, GARDEN 4, HIDE IN CORNER | C1, front on the audience wall, centered | Shoots 4, takes the 4 GARDEN POLLEN, hides in the empty GARDEN corner. | HIDE: GARDEN corner, holding 4 | 13.9 s | [red](autos/07_self_garden_carry_hide_red.svg), [blue](autos/07_self_garden_carry_hide_blue.svg) |
+| 8 | TIP 1: SHOOT 4, GARDEN 4, WAIT LOADED | C1, front on the audience wall, centered | Shoots 4, takes the 4 GARDEN POLLEN, waits loaded at the shooting spot. | LEAVE only, holding 4 | 14.9 s | [red](autos/08_self_garden_refill_ready_red.svg), [blue](autos/08_self_garden_refill_ready_blue.svg) |
 | 9 | TIP 1: SHOOT 4, RELEASE FLOWER, PARK | C1, front on the audience wall, centered | Shoots 4, knocks the 4 POLLEN of the red-wall FLOWER onto the field. | PARK | 19.3 s | [red](autos/09_self_flower_release_park_red.svg), [blue](autos/09_self_flower_release_park_blue.svg) |
 | 10 | TIP 1: SHOOT 4, RELEASE FLOWER, HIDE | C1, front on the audience wall, centered | The same as 9. | HIDE: corner above the zone | 21.0 s | [red](autos/10_self_flower_release_hide_red.svg), [blue](autos/10_self_flower_release_hide_blue.svg) |
-| 11 | TIP 1: SHOOT 4, GARDEN 4, SHOOT 4, PARK | C1, front on the audience wall, centered | Shoots 4, takes the GARDEN, drives round the HIVE, shoots 4 into the cell that came up (needs the camera). | PARK | 25.6 s | [red](autos/11_self_rear_bank_park_red.svg), [blue](autos/11_self_rear_bank_park_blue.svg) |
-| 12 | TIP 1: SHOOT 4, GARDEN 4, SHOOT 4, HIDE | C1, front on the audience wall, centered | The same as 11. | HIDE: corner above the zone | 26.3 s | [red](autos/12_self_rear_bank_hide_red.svg), [blue](autos/12_self_rear_bank_hide_blue.svg) |
+| 11 | TIP 1: SHOOT 4, GARDEN 4, SHOOT 4, PARK | C1, front on the audience wall, centered | Shoots 4, takes the GARDEN, drives round the HIVE, shoots 4 into the cell that came up (needs the camera). | PARK | 26.4 s | [red](autos/11_self_rear_bank_park_red.svg), [blue](autos/11_self_rear_bank_park_blue.svg) |
+| 12 | TIP 1: SHOOT 4, GARDEN 4, SHOOT 4, HIDE | C1, front on the audience wall, centered | The same as 11. | HIDE: corner above the zone | 27.4 s | [red](autos/12_self_rear_bank_hide_red.svg), [blue](autos/12_self_rear_bank_hide_blue.svg) |
 | 13 | TIP 2: BEHIND CELL, SHOOT 4, PARK | B6, front on the rear wall, left edge on the A6/B6 seam | Rolls past the rear FLOWER to the cell, waits for the tip, shoots 4. Tip by 19.1 s. | PARK | 20.6 s | [red](autos/13_partner_b6_shoot_park_red.svg), [blue](autos/13_partner_b6_shoot_park_blue.svg) |
-| 14 | TIP 2: BEHIND CELL, SHOOT 4, HIDE | as 13 | The same as 13. Tip by 19.2 s. | HIDE: corner above the zone | 20.4 s | [red](autos/14_partner_b6_shoot_hide_red.svg), [blue](autos/14_partner_b6_shoot_hide_blue.svg) |
+| 14 | TIP 2: BEHIND CELL, SHOOT 4, HIDE | as 13 | The same as 13. Tip by 18.9 s. | HIDE: corner above the zone | 20.8 s | [red](autos/14_partner_b6_shoot_hide_red.svg), [blue](autos/14_partner_b6_shoot_hide_blue.svg) |
 | 15 | TIP 2: CORNER BY CELL, SHOOT 4, PARK | A6 corner: left side on the red wall, front on the rear wall | Rolls to the shooting spot of 13, waits, shoots 4. Tip by 19.1 s. | PARK | 20.5 s | [red](autos/15_partner_a6_shoot_park_red.svg), [blue](autos/15_partner_a6_shoot_park_blue.svg) |
-| 16 | TIP 2: CORNER BY CELL, SHOOT 4, HIDE | as 15 | The same as 15. Tip by 19.2 s. | HIDE: corner above the zone | 20.4 s | [red](autos/16_partner_a6_shoot_hide_red.svg), [blue](autos/16_partner_a6_shoot_hide_blue.svg) |
+| 16 | TIP 2: CORNER BY CELL, SHOOT 4, HIDE | as 15 | The same as 15. Tip by 18.9 s. | HIDE: corner above the zone | 20.8 s | [red](autos/16_partner_a6_shoot_hide_red.svg), [blue](autos/16_partner_a6_shoot_hide_blue.svg) |
 | 17 | TIP 2: SIDE WALL MIDDLE, SHOOT 4, PARK | A4, left side on the red wall, back edge on the A3/A4 seam | Up the side corridor to the spot of 13, waits, shoots 4. Tip by 19.1 s. | PARK | 20.5 s | [red](autos/17_partner_a4_shoot_park_red.svg), [blue](autos/17_partner_a4_shoot_park_blue.svg) |
-| 18 | TIP 2: SIDE WALL MIDDLE, SHOOT 4, HIDE | as 17 | The same as 17. Tip by 19.2 s. | HIDE: corner above the zone | 20.4 s | [red](autos/18_partner_a4_shoot_hide_red.svg), [blue](autos/18_partner_a4_shoot_hide_blue.svg) |
+| 18 | TIP 2: SIDE WALL MIDDLE, SHOOT 4, HIDE | as 17 | The same as 17. Tip by 18.9 s. | HIDE: corner above the zone | 20.8 s | [red](autos/18_partner_a4_shoot_hide_red.svg), [blue](autos/18_partner_a4_shoot_hide_blue.svg) |
 | 19 | TIP 2: BY SIDE FLOWER, SHOOT 4, PARK | A2, left side on the red wall, back edge on the A1/A2 seam | Off the wall, up the corridor to the spot of 13, waits, shoots 4. Tip by 19.1 s. | PARK | 20.6 s | [red](autos/19_partner_a2_shoot_park_red.svg), [blue](autos/19_partner_a2_shoot_park_blue.svg) |
-| 20 | TIP 2: BY SIDE FLOWER, SHOOT 4, HIDE | as 19 | The same as 19. Tip by 19.2 s. | HIDE: corner above the zone | 20.4 s | [red](autos/20_partner_a2_shoot_hide_red.svg), [blue](autos/20_partner_a2_shoot_hide_blue.svg) |
+| 20 | TIP 2: BY SIDE FLOWER, SHOOT 4, HIDE | as 19 | The same as 19. Tip by 18.9 s. | HIDE: corner above the zone | 20.8 s | [red](autos/20_partner_a2_shoot_hide_red.svg), [blue](autos/20_partner_a2_shoot_hide_blue.svg) |
 | 21 | TIP 2: BACK ON WALL, SHOOT 4, PARK | B1, back on the audience wall, centered | Straight up the side corridor (no turn) to the spot of 13, waits, shoots 4. Tip by 19.1 s. | PARK | 20.5 s | [red](autos/21_partner_b1_shoot_park_red.svg), [blue](autos/21_partner_b1_shoot_park_blue.svg) |
-| 22 | TIP 2: BACK ON WALL, SHOOT 4, HIDE | as 21 | The same as 21. Tip by 19.2 s. | HIDE: corner above the zone | 20.4 s | [red](autos/22_partner_b1_shoot_hide_red.svg), [blue](autos/22_partner_b1_shoot_hide_blue.svg) |
+| 22 | TIP 2: BACK ON WALL, SHOOT 4, HIDE | as 21 | The same as 21. Tip by 18.9 s. | HIDE: corner above the zone | 20.8 s | [red](autos/22_partner_b1_shoot_hide_red.svg), [blue](autos/22_partner_b1_shoot_hide_blue.svg) |
 | 23 | TIP 2: IN LINE WITH HIVE, SHOOT 4, PARK | C1, back on the audience wall, centered | Slides over, up the side corridor to a spot in line with the cell, waits, shoots 4. Tip by 19.4 s. | PARK | 20.3 s | [red](autos/23_partner_c1_shoot_park_red.svg), [blue](autos/23_partner_c1_shoot_park_blue.svg) |
-| 24 | TIP 2: IN LINE WITH HIVE, SHOOT 4, HIDE | as 23 | The same as 23. Tip by 19.5 s. | HIDE: corner above the zone | 20.2 s | [red](autos/24_partner_c1_shoot_hide_red.svg), [blue](autos/24_partner_c1_shoot_hide_blue.svg) |
+| 24 | TIP 2: IN LINE WITH HIVE, SHOOT 4, HIDE | as 23 | The same as 23. Tip by 19.1 s. | HIDE: corner above the zone | 20.5 s | [red](autos/24_partner_c1_shoot_hide_red.svg), [blue](autos/24_partner_c1_shoot_hide_blue.svg) |
 | 25 | TIP 2: BEHIND CELL, TURN, SHOOT 4, PARK | as 13 | Steps toward the cell turning 35 degrees, waits, shoots 4 from 39 in. Tip by 20.4 s. | PARK | 19.2 s | [red](autos/25_partner_b6_turn_shot_park_red.svg), [blue](autos/25_partner_b6_turn_shot_park_blue.svg) |
-| 26 | TIP 2: BEHIND CELL, TURN, SHOOT 4, HIDE | as 13 | The same as 25. Tip by 20.8 s. | HIDE: corner above the zone | 18.9 s | [red](autos/26_partner_b6_turn_shot_hide_red.svg), [blue](autos/26_partner_b6_turn_shot_hide_blue.svg) |
+| 26 | TIP 2: BEHIND CELL, TURN, SHOOT 4, HIDE | as 13 | The same as 25. Tip by 20.5 s. | HIDE: corner above the zone | 19.2 s | [red](autos/26_partner_b6_turn_shot_hide_red.svg), [blue](autos/26_partner_b6_turn_shot_hide_blue.svg) |
 | 27 | TIP 2: BEHIND CELL, SIDE SHOT, PARK | as 13 | Shoots 4 from 10 degrees beside the cell's line, after the tip. Tip by 20.3 s. | PARK | 19.4 s | [red](autos/27_partner_b6_side_shot_park_red.svg), [blue](autos/27_partner_b6_side_shot_park_blue.svg) |
-| 28 | TIP 2: BEHIND CELL, SIDE SHOT, HIDE | as 13 | The same as 27. Tip by 19.6 s. | HIDE: corner above the zone | 20.0 s | [red](autos/28_partner_b6_side_shot_hide_red.svg), [blue](autos/28_partner_b6_side_shot_hide_blue.svg) |
+| 28 | TIP 2: BEHIND CELL, SIDE SHOT, HIDE | as 13 | The same as 27. Tip by 19.3 s. | HIDE: corner above the zone | 20.3 s | [red](autos/28_partner_b6_side_shot_hide_red.svg), [blue](autos/28_partner_b6_side_shot_hide_blue.svg) |
 | 29 | TIP 2: SHOOT 4, RELEASE FLOWER, PARK | as 13 | Partner usually tips at 5.0 s. Shoots 4 into the rear cell, knocks the rear FLOWER's 4 POLLEN onto the field. Tip by 12.6 s. | PARK | 20.0 s | [red](autos/29_partner_shoot_flower_park_red.svg), [blue](autos/29_partner_shoot_flower_park_blue.svg) |
-| 30 | TIP 2: SHOOT 4, RELEASE FLOWER, HIDE | as 13 | The same as 29. Tip by 12.1 s. | HIDE: corner above the zone | 20.6 s | [red](autos/30_partner_shoot_flower_hide_red.svg), [blue](autos/30_partner_shoot_flower_hide_blue.svg) |
+| 30 | TIP 2: SHOOT 4, RELEASE FLOWER, HIDE | as 13 | The same as 29. Tip by 11.7 s. | HIDE: corner above the zone | 20.9 s | [red](autos/30_partner_shoot_flower_hide_red.svg), [blue](autos/30_partner_shoot_flower_hide_blue.svg) |
 | 31 | NO SHOT: NEXT TO ZONE, PARK | A4, front on the red wall, centered | Slides along the red wall into the zone (the shortest drive). | PARK | 1.0 s | [red](autos/31_red_leave_park_red.svg), [blue](autos/31_red_leave_park_blue.svg) |
-| 32 | NO SHOT: NEXT TO ZONE, HIDE IN CORNER | as 31 | Drives round the zone into the corner. | HIDE: corner above the zone | 4.0 s | [red](autos/32_red_leave_hide_red.svg), [blue](autos/32_red_leave_hide_blue.svg) |
-| 33 | NO SHOT: FROM SHOT SPOT, PARK | C1, front on the audience wall, centered | Drives up the side corridor into the zone. | PARK | 3.9 s | [red](autos/33_self_leave_park_red.svg), [blue](autos/33_self_leave_park_blue.svg) |
-| 34 | NO SHOT: FROM SHOT SPOT, HIDE IN CORNER | as 33 | Backs up the side corridor into the corner. | HIDE: corner above the zone | 5.9 s | [red](autos/34_self_leave_hide_red.svg), [blue](autos/34_self_leave_hide_blue.svg) |
-| 35 | M^2: WAIT, SHOOT, FLOWER, PARK | C6, front on the rear wall, right edge ON the D6/C6 seam (the center line), never over it | Only with TEAM M. Moves off the line, shoots 3 by the rear wall, holds above the HIVE until Team M is in its spot, passes Team M with 3 in or more to spare, rounds the HIVE on our half, knocks out the red-wall FLOWER. Tip by 8.0 s. | PARK: HIVE end of the zone, 3.5 in in, holding 1 | 26.8 s | [red](autos/35_team_m2_red.svg), [blue](autos/35_team_m2_blue.svg) |
-| 36 | WATER BEARS: FLOWER, SHOOT, FLOWER, PARK | A3, front on the red wall, right edge on the A4/A3 seam | Only with COASTSIDE CIRCUITS. Knocks out the red-wall FLOWER, goes up outside the HIVE, shoots 4, knocks out the rear FLOWER. Tip by 14.9 s. | PARK: corner end of the zone, 3.1 in in | 27.9 s | [red](autos/36_team_water_bears_red.svg), [blue](autos/36_team_water_bears_blue.svg) |
+| 32 | NO SHOT: NEXT TO ZONE, HIDE IN CORNER | as 31 | Drives round the zone into the corner. | HIDE: corner above the zone | 4.5 s | [red](autos/32_red_leave_hide_red.svg), [blue](autos/32_red_leave_hide_blue.svg) |
+| 33 | NO SHOT: FROM SHOT SPOT, PARK | C1, front on the audience wall, centered | Drives up the side corridor into the zone. | PARK | 4.2 s | [red](autos/33_self_leave_park_red.svg), [blue](autos/33_self_leave_park_blue.svg) |
+| 34 | NO SHOT: FROM SHOT SPOT, HIDE IN CORNER | as 33 | Backs up the side corridor into the corner. | HIDE: corner above the zone | 6.5 s | [red](autos/34_self_leave_hide_red.svg), [blue](autos/34_self_leave_hide_blue.svg) |
+| 35 | M^2: WAIT, SHOOT, FLOWER, PARK | C6, front on the rear wall, right edge ON the D6/C6 seam (the center line), never over it | Only with TEAM M. Moves off the line, shoots 3 by the rear wall, holds above the HIVE until Team M is in its spot, passes Team M with 3 in or more to spare, rounds the HIVE on our half, knocks out the red-wall FLOWER. Tip by 8.0 s. | PARK: HIVE end of the zone, 3.5 in in, holding 1 | 27.2 s | [red](autos/35_team_m2_red.svg), [blue](autos/35_team_m2_blue.svg) |
+| 36 | WATER BEARS: FLOWER, SHOOT, FLOWER, PARK | A3, front on the red wall, right edge on the A4/A3 seam | Only with COASTSIDE CIRCUITS. Knocks out the red-wall FLOWER, goes up outside the HIVE, shoots 4, knocks out the rear FLOWER. Tip by 14.9 s. | PARK: corner end of the zone, 3.1 in in | 28.0 s | [red](autos/36_team_water_bears_red.svg), [blue](autos/36_team_water_bears_blue.svg) |
 
 **Points** (our robot only): LEAVE 3, PARK 5, and 20 for a HIVE tip that **our** volley makes. A partner's tip is the alliance's and is never counted in our points.
 A FLOWER release takes no POLLEN into the robot: one flat intake wheel slides into the bottom POLLEN 4 times and knocks them onto the field, for TELEOP.
@@ -191,11 +191,11 @@ Our robot keeps 3 in or more from it on every plan and on every tick of the simu
 | 2:29 to 2:21.5 | 1.0 to 8.5 | HIVE tipped by 8 s; drives up the HIVE lane (about 5 to 9 s) | releases the red-wall FLOWER toward the GARDEN |
 | 2:21.5 to 2:20.1 | 8.5 to 9.9 | turns at the lane top, crosses into the zone (about 9 to 11 s) | up the side corridor **outside the HIVE**, front 3 in below the HIVE frame (Coastside crosses above it) |
 | 2:20.1 to 2:19 | 9.9 to 11.0 | **parked by 11 s** | holds until 11.0 s on the route clock |
-| 2:19 to 2:16.9 | 11.0 to 13.1 | parked | drives past the parked Coastside (4.2 in clear) to the rear FLOWER, flywheel spinning |
-| 2:16.9 to 2:11.4 | 13.1 to 18.6 | parked | camera confirm 0.5 s, then shoots all 4 (13.6 to 18.6 s) |
-| 2:11.4 to 2:02.1 | 18.6 to 27.9 | parked | releases the rear FLOWER toward the zone (18.6 to 26.1 s), slides into the zone's corner end |
+| 2:19 to 2:16.8 | 11.0 to 13.2 | parked | drives past the parked Coastside (4.2 in clear) to the rear FLOWER, flywheel spinning |
+| 2:16.8 to 2:11.3 | 13.2 to 18.7 | parked | camera confirm 0.5 s, then shoots all 4 (13.7 to 18.7 s) |
+| 2:11.3 to 2:02.0 | 18.7 to 28.0 | parked | releases the rear FLOWER toward the zone (18.7 to 26.2 s), slides into the zone's corner end |
 
-* **Why outside the HIVE.** Both paths were timed with the same releases, volley and park. Under the HIVE on our half (column C) the route would end at 28.67 s, 0.8 s slower than outside (27.86 s).
+* **Why outside the HIVE.** Both paths were timed with the same releases, volley and park. Under the HIVE on our half (column C) the route would end at 28.67 s, 0.8 s slower than outside (27.86 s; both timed before the gentle moves, now 27.96 s outside).
   It does not fit either: the lane on our half is 19.0 in wide and the robot needs 21.3 in (3.0 in from the leg, 0.5 in from the center line): an ERROR. A tipping HIVE is no reason any more (only the falling POLLEN and NECTAR matter).
 * **Coastside must be parked by 11.0 s.** That is firm: our robot is in Coastside's crossing from 11.3 s. "2:19" was read off a clock with whole seconds, so check Coastside's real park time before the match.
 * **Coastside's park is assumed**: an 18 x 18 in robot against the side wall at the zone's HIVE end, reaching 18.4 in into the zone. PARK needs 3 in of the zone, so our robot parks only 1.2 in above it.
@@ -209,7 +209,8 @@ Every TIP 1, TIP 2 and NO SHOT route that parks has a **HIDE twin** right after 
 Pick the HIDE twin when the partner needs the whole LOADING ZONE.
 
 * A HIDE route keeps LEAVE (3) but gets no PARK (5 less). It never drives into the LOADING ZONE.
-* **Corner above the zone** (RED: tile A6): 2.5 in off the red wall and the rear wall, 3.8 in above the zone. Routes 4, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32 and 34.
+* **Corner above the zone** (RED: tile A6): 4.5 in off the red wall and the rear wall, 1.8 in above the zone, after a long drive in (routes 4, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30 and 34). Route 32 (a short drive) stops 2.5 in off both walls, 3.8 in above the zone.
+  The last leg into the corner brakes gently (`Auto.GENTLE_STOP_IN_PER_SEC2`), so the robot stops on the spot and not against a wall.
 * **Empty GARDEN corner** (RED: tile A1): only after the robot has taken the GARDEN POLLEN. Route 7 (twin of 6).
 * No twin: routes 1, 2, 5 and 8 (they do not park), and the PARTNER TEAMS routes 35 and 36.
 
@@ -239,7 +240,7 @@ The Kinetic **Test Day** page can open this file as a checklist ([`KINETIC.md`](
 ### NO SHOT
 
 - [ ] **A1** Route **33** `self_leave_park`. Place: front on the audience wall, centered on C1.
-  Watch: each leg ends where the picture shows; the robot keeps clear of the HIVE in the side corridor. About 3.9 s.
+  Watch: each leg ends where the picture shows; the robot keeps clear of the HIVE in the side corridor. About 4.2 s.
   You should see: `the route is over: holding the last pose`, no `PROBLEM` line, the robot within about 2 in of the end spot (PARK), off every wall. Time: ____ s.
 - [ ] **A2** Route **31** `red_leave_park`. Place: front on the red wall, centered on A4.
   Watch: it really ends inside the LOADING ZONE (6.5 in in), not touching the wall. About 1.0 s. Time: ____ s.
@@ -259,16 +260,16 @@ The Kinetic **Test Day** page can open this file as a checklist ([`KINETIC.md`](
 ### TIP 1: GARDEN
 
 - [ ] **A6** Route **6** `self_garden_carry_park`. Place: as A3.
-  Watch: the robot stops IN FRONT of the GARDEN and only then drives straight in (never sideways into the POLLEN); how many go in and how long it takes; the intake stops at 4 held. About 16.7 s.
+  Watch: the robot stops IN FRONT of the GARDEN and only then drives straight in (never sideways into the POLLEN); how many go in and how long it takes; the intake stops at 4 held. About 17.0 s.
   You should see: 4 POLLEN in the robot at the end, parked. Count: ____ . Time: ____ s.
 - [ ] **A7** Route **7** `self_garden_carry_hide`. Place: as A3.
-  Watch: the slide into the GARDEN corner stays above the POLLEN row. About 13.6 s. Time: ____ s.
+  Watch: the slide into the GARDEN corner stays above the POLLEN row. About 13.9 s. Time: ____ s.
 - [ ] **A8** Route **8** `self_garden_refill_ready`. Place: as A3.
-  Watch: 4 POLLEN in, then back at the shooting spot, front edge 5.7 in off the wall. About 14.8 s. Time: ____ s.
+  Watch: 4 POLLEN in, then back at the shooting spot, front edge 5.7 in off the wall. About 14.9 s. Time: ____ s.
 - [ ] **A9** Route **5** `self_garden3_no_park`. Place: as A3.
-  Watch: in front of and in the GARDEN the robot's side is only 0.1 in from the red wall: does a corner scrape? 3 POLLEN in at the end. About 14.0 s. Time: ____ s.
+  Watch: in front of and in the GARDEN the robot's side is only 0.1 in from the red wall: does a corner scrape? 3 POLLEN in at the end. About 14.2 s. Time: ____ s.
 - [ ] **A10** Route **11** `self_rear_bank_park`. Place: as A3. Needs the camera.
-  Watch: the second volley only after `HIVE up side` shows the rear cell `(seen)`; the park before 30 s. If the first volley did not tip, the robot skips the second and still parks holding 4 (correct). About 25.6 s. Time: ____ s.
+  Watch: the second volley only after `HIVE up side` shows the rear cell `(seen)`; the park before 30 s. If the first volley did not tip, the robot skips the second and still parks holding 4 (correct). About 26.4 s. Time: ____ s.
   > **STOP: a GARDEN route scrapes a wall or loses its way.** Fix it before the longer routes.
 
 ### TIP 2: the partner tips first
@@ -301,22 +302,22 @@ Play the partner: drop POLLEN into the UP cell about **10 s** after PLAY, so the
 
 ### HIDE twins (each after its PARK twin passed)
 
-Place the robot as for the PARK twin. End spot: the corner above the zone (RED: A6), 2.5 in off both walls. Watch: the robot never drives into the LOADING ZONE and stops off both walls.
+Place the robot as for the PARK twin. End spot: the corner above the zone (RED: A6), 4.5 in off both walls (route 32: 2.5 in). Watch: the robot never drives into the LOADING ZONE, slows down gently at the end and stops off both walls.
 
-- [ ] **A22** Route **34** `self_leave_hide` (twin of 33). About 5.9 s. Time: ____ s.
-- [ ] **A23** Route **32** `red_leave_hide` (twin of 31). About 4.0 s. Time: ____ s.
-- [ ] **A24** Route **4** `self_anchor_shoot_hide` (twin of 3). About 11.9 s. Time: ____ s.
+- [ ] **A22** Route **34** `self_leave_hide` (twin of 33). About 6.5 s. Time: ____ s.
+- [ ] **A23** Route **32** `red_leave_hide` (twin of 31). About 4.5 s. Time: ____ s.
+- [ ] **A24** Route **4** `self_anchor_shoot_hide` (twin of 3). About 12.2 s. Time: ____ s.
 - [ ] **A25** Route **10** `self_flower_release_hide` (twin of 9). About 21.0 s. Time: ____ s.
-- [ ] **A26** Route **12** `self_rear_bank_hide` (twin of 11). Needs the camera. About 26.3 s, the longest TIP 1 route. Time: ____ s.
-- [ ] **A27** Route **14** `partner_b6_shoot_hide` (twin of 13). Gives up at 20.0 s. About 20.4 s. Time: ____ s.
-- [ ] **A28** Route **16** `partner_a6_shoot_hide` (twin of 15). About 20.4 s. Time: ____ s.
-- [ ] **A29** Route **18** `partner_a4_shoot_hide` (twin of 17). About 20.4 s. Time: ____ s.
-- [ ] **A30** Route **20** `partner_a2_shoot_hide` (twin of 19). About 20.4 s. Time: ____ s.
-- [ ] **A31** Route **22** `partner_b1_shoot_hide` (twin of 21). About 20.4 s. Time: ____ s.
-- [ ] **A32** Route **24** `partner_c1_shoot_hide` (twin of 23). Gives up at 20.3 s. About 20.2 s. Time: ____ s.
-- [ ] **A33** Route **26** `partner_b6_turn_shot_hide` (twin of 25). Gives up at 21.6 s. About 18.9 s. Time: ____ s.
-- [ ] **A34** Route **28** `partner_b6_side_shot_hide` (twin of 27). Gives up at 20.4 s. About 20.0 s. Time: ____ s.
-- [ ] **A35** Route **30** `partner_shoot_flower_hide` (twin of 29). Tip by **12.1 s** (gives up at 12.9 s). About 20.6 s. Time: ____ s.
+- [ ] **A26** Route **12** `self_rear_bank_hide` (twin of 11). Needs the camera. About 27.4 s, the longest TIP 1 route. Time: ____ s.
+- [ ] **A27** Route **14** `partner_b6_shoot_hide` (twin of 13). Gives up at 19.7 s. About 20.8 s. Time: ____ s.
+- [ ] **A28** Route **16** `partner_a6_shoot_hide` (twin of 15). Gives up at 19.7 s. About 20.8 s. Time: ____ s.
+- [ ] **A29** Route **18** `partner_a4_shoot_hide` (twin of 17). Gives up at 19.7 s. About 20.8 s. Time: ____ s.
+- [ ] **A30** Route **20** `partner_a2_shoot_hide` (twin of 19). Gives up at 19.7 s. About 20.8 s. Time: ____ s.
+- [ ] **A31** Route **22** `partner_b1_shoot_hide` (twin of 21). Gives up at 19.7 s. About 20.8 s. Time: ____ s.
+- [ ] **A32** Route **24** `partner_c1_shoot_hide` (twin of 23). Gives up at 19.9 s. About 20.5 s. Time: ____ s.
+- [ ] **A33** Route **26** `partner_b6_turn_shot_hide` (twin of 25). Gives up at 21.3 s. About 19.2 s. Time: ____ s.
+- [ ] **A34** Route **28** `partner_b6_side_shot_hide` (twin of 27). Gives up at 20.1 s. About 20.3 s. Time: ____ s.
+- [ ] **A35** Route **30** `partner_shoot_flower_hide` (twin of 29). Tip by **11.7 s** (gives up at 12.5 s). About 20.9 s. Time: ____ s.
 
 ### PARTNER TEAMS
 
@@ -325,12 +326,12 @@ Play the partner's tip: the tip is done at **8.0 s**.
 - [ ] **A36** Route **35** `team_m2`. Place: front on the rear wall, right edge ON the D6/C6 seam (the center line), never over it; the left edge is then 2.3 in right of the rear FLOWER's bracket.
   The person playing Team M: tip by 8.0 s. Fully in the spot in front of the rear FLOWER by 14 s (from the side wall's side). Then 4 POLLEN into the rear cell, but no 8th before about 15.3 s.
   Watch: never more than 3 POLLEN fired; the volley over by 12.8 s at the latest; 3 in clear of Team M's spot by 13.5 s; the hold above the HIVE until 14.5 s; never under the HIVE or over the center line; the 4 FLOWER POLLEN out toward the GARDEN; the park before 30 s.
-  Volley end ____ s. At the hold ____ s. Gap from the hold to the center line ____ in. Time: ____ s (plan 26.8 s).
+  Volley end ____ s. At the hold ____ s. Gap from the hold to the center line ____ in. Time: ____ s (plan 27.2 s).
   Run it once with no tip too: `gave up waiting` at 8.9 s, no volley, the robot holds above the HIVE until 14.5 s, then the FLOWER and the park.
 - [ ] **A37** Route **36** `team_water_bears`. Place: front on the red wall, right edge on the A4/A3 seam.
   A second robot playing Coastside (if you have one): up the HIVE lane about 5 to 9 s, across into the LOADING ZONE, **parked by 11.0 s** at the audience end, against the red wall, reaching no more than 18.4 in into the zone.
   Watch: the robot never under the HIVE; it leaves the hold at 11.0 s and not sooner; about 5 in to spare past the parked Coastside; one volley of 4 (it first steps out from 30.1 in); both FLOWERs emptied; the park before 30 s.
-  Write down: gap to the parked Coastside at the end ____ in, how far the volley stepped ____ in, any second release cut short ____ . Time: ____ s (plan 27.9 s).
+  Write down: gap to the parked Coastside at the end ____ in, how far the volley stepped ____ in, any second release cut short ____ . Time: ____ s (plan 28.0 s).
 
 **At the end:** write down (paper, with the date) every box's pass or fail, the times, the end-spot errors, battery volts at the end, every `PROBLEM` and `CHECK` line word for word, and for each FLOWER release how many POLLEN came out.
 
@@ -369,7 +370,9 @@ It checks the start (rule G304), walls, the HIVE, the spill zone while a tip's P
 and that a volley at a cell the partner's tip brings up has a `waitForTip` before it. Every catalog route must pass with 0 ERROR.
 
 **The timing model** (`TimingModel`) uses the placeholder speeds in `BioBuzzConstants.Auto` (marked ADD; both TeleOps list them at INIT): `CRUISE_SPEED_IN_PER_SEC` 48, `ACCEL_IN_PER_SEC2`, `TURN_RATE_DEG_PER_SEC`, `SETTLE_SEC`, the intake dwells, and the shot times.
-**Pre-spin:** the drive to a volley's shooting pose, and a `waitForTip` right before a volley, spin the flywheel up with the feeder off. A pre-spun volley costs `Auto.AIM_AFTER_PRESPIN_SEC` (1.0 s) plus any spin-up still left, plus the shots.
+**Gentle moves** (`LegMotion`): loose POLLEN roll opposite to the robot's push, and the flywheel is at the BACK. While the robot holds POLLEN, a move that starts front first speeds up at most `Auto.GENTLE_START_IN_PER_SEC2` (75), and a move that backs brakes at most `Auto.GENTLE_STOP_IN_PER_SEC2` (40); pushes toward the back stay at `ACCEL_IN_PER_SEC2`.
+A leg into a HIDE corner (`.gentleStop()`) always brakes gently; `.quickStop()` keeps the normal braking (route 35 must clear Team M's spot). A leg that turns a lot drives slower so the heading keeps up (`TURN_RATE_DEG_PER_SEC`). The plan and the robot use the same limits; TELEOP is unchanged.
+**Pre-spin:** the drive to a volley's shooting pose, and a `waitForTip` right before a volley, spin the flywheel up with the feeder off. A drive before a `waitForTip` pre-spins only when the planned wait is shorter than the spin-up it saves (`Auto.AIM_SPINUP_SEC` less `Auto.AIM_AFTER_PRESPIN_SEC`): a long wait spins up in time anyway, and a spinning flywheel can grab POLLEN shaken loose by the drive. A pre-spun volley costs `Auto.AIM_AFTER_PRESPIN_SEC` (1.0 s) plus any spin-up still left, plus the shots.
 A volley with no time before it (the first one, from the start) costs the full `Auto.AIM_SPINUP_SEC` (2.0 s). The feeder still waits until the measured speed is in the at-speed window.
 The latest partner tip = the give-up time less the 0.5 s the camera needs to see the cell steady, and the whole route over by 28 s (or the end of AUTO with `giveUpByAutoEnd()`).
 

@@ -313,6 +313,16 @@ public final class AutoRoute {
             return replaceLast(lastDrive("speed").withSpeed(fraction));
         }
 
+        /** Makes the DRIVE added last brake gently at its end (into a HIDE corner), so it stops on the spot and not against a wall. */
+        public Builder gentleStop() {
+            return replaceLast(lastDrive("gentleStop").withStop(LegStop.GENTLE));
+        }
+
+        /** Makes the DRIVE added last brake at the normal rate even with POLLEN held: it must get out of a partner's way in time. */
+        public Builder quickStop() {
+            return replaceLast(lastDrive("quickStop").withStop(LegStop.QUICK));
+        }
+
         /** Names the DRIVE added last. */
         public Builder label(String label) {
             return replaceLast(lastDrive("label").withLabel(label));

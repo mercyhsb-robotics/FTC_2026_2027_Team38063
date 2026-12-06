@@ -6,6 +6,8 @@ import static org.junit.Assert.fail;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.kinetic.KineticTunable;
+
 import org.junit.After;
 import org.junit.Test;
 
@@ -22,6 +24,8 @@ public class TimingTunablesBuildTest {
     private static final double AIM_AFTER_PRESPIN = BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC;
     private static final int CYCLES_PER_POLLEN = BioBuzzConstants.Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN;
     private static final int MAX_CYCLES = BioBuzzConstants.Auto.FLOWER_WIGGLE_MAX_CYCLES;
+    private static final double GENTLE_STOP = BioBuzzConstants.Auto.GENTLE_STOP_IN_PER_SEC2;
+    private static final double GENTLE_START = BioBuzzConstants.Auto.GENTLE_START_IN_PER_SEC2;
 
     @After
     public void restore() {
@@ -29,6 +33,8 @@ public class TimingTunablesBuildTest {
         BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC = AIM_AFTER_PRESPIN;
         BioBuzzConstants.Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN = CYCLES_PER_POLLEN;
         BioBuzzConstants.Auto.FLOWER_WIGGLE_MAX_CYCLES = MAX_CYCLES;
+        BioBuzzConstants.Auto.GENTLE_STOP_IN_PER_SEC2 = GENTLE_STOP;
+        BioBuzzConstants.Auto.GENTLE_START_IN_PER_SEC2 = GENTLE_START;
     }
 
     /** Builds every route family now (as RouteCatalog does at INIT); fails the test with the value if one throws. */
@@ -105,6 +111,36 @@ public class TimingTunablesBuildTest {
                     List<Issue> issues = RouteValidator.check(r);
                     assertTrue(what + ": M^2 refused: " + issues, RouteValidator.isRunnable(issues));
                 }
+            }
+        }
+    }
+
+    /** Kinetic's range of an Auto setting. */
+    private static KineticTunable range(String field) throws Exception {
+        return BioBuzzConstants.Auto.class.getField(field).getAnnotation(KineticTunable.class);
+    }
+
+    /**
+     * Situation (review): Auto.GENTLE_STOP_IN_PER_SEC2 and Auto.GENTLE_START_IN_PER_SEC2 over the values Kinetic accepts, both at
+     * the slow end too (before, 0.2 in/s^2 threw at INIT and 10 made route 12 take 32 s, refused). Expected: the routes build, every
+     * route can still run (none longer than the 30 s AUTO), and M^2's volley still waits for the tip.
+     */
+    @Test
+    public void everyGentleLimitKineticAcceptsKeepsEveryRouteRunnable() throws Exception {
+        KineticTunable stop = range("GENTLE_STOP_IN_PER_SEC2");
+        KineticTunable start = range("GENTLE_START_IN_PER_SEC2");
+        double[][] pairs = {
+                {stop.min(), start.min()}, {stop.min(), GENTLE_START}, {GENTLE_STOP, start.min()},
+                {stop.max(), start.min()}, {stop.max(), 300.0}, {20.0, 110.0}};
+        for (double[] pair : pairs) {
+            BioBuzzConstants.Auto.GENTLE_STOP_IN_PER_SEC2 = pair[0];
+            BioBuzzConstants.Auto.GENTLE_START_IN_PER_SEC2 = pair[1];
+            String what = "GENTLE_STOP " + pair[0] + ", GENTLE_START " + pair[1];
+            List<AutoRoute> all = buildAll(what);
+            assertM2WaitsForTheTip(what, all);
+            for (AutoRoute r : all) {
+                List<Issue> issues = RouteValidator.check(r);
+                assertTrue(what + ": " + r.id() + " refused: " + issues, RouteValidator.isRunnable(issues));
             }
         }
     }

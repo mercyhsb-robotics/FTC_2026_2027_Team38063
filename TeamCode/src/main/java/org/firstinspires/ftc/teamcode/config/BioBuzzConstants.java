@@ -349,6 +349,19 @@ public final class BioBuzzConstants {
         public static double TURN_RATE_DEG_PER_SEC = 150.0;
         /** ADD: settle time after every stop (s). Start 0.4 (0.2-0.6). */
         public static double SETTLE_SEC = 0.4;
+        /**
+         * TUNE: gentle stop (in/s^2): most braking at the end of a move that BACKS while the robot holds POLLEN, or that ends in a HIDE
+         * corner. More throws the POLLEN into the flywheel. Start 25 (15-30). At most 30: the robot cannot brake harder than about
+         * 31 in/s^2 by itself (Pedro's naturalForwardDeceleration), so more would only make it late. Less than 15 makes routes too long.
+         */
+        @KineticTunable(units = "in/s^2", min = 15.0, max = 30.0)
+        public static double GENTLE_STOP_IN_PER_SEC2 = 25.0;
+        /**
+         * TUNE: gentle start (in/s^2): most speeding up when a move starts FRONT first while the robot holds POLLEN. More rolls the
+         * POLLEN back toward the flywheel. Start 75 (40-110). Used if lower than ACCEL_IN_PER_SEC2. Less than 40 makes routes too long.
+         */
+        @KineticTunable(units = "in/s^2", min = 40.0)
+        public static double GENTLE_START_IN_PER_SEC2 = 75.0;
         /** ADD: time to scoop POLLEN off the floor (s); a step may override it. Start 2.0 (1.5-3.0). */
         public static double INTAKE_DWELL_FLOOR_SEC = 2.0;
         /** ADD: time to sweep up the GARDEN line (s). Start 3.0 (2.0-5.0). */

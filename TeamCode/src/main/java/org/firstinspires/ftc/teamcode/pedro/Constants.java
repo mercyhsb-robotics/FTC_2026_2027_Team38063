@@ -16,6 +16,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.config.HardwareNames;
+import org.firstinspires.ftc.teamcode.hardware.PedroDrive;
 
 /**
  * Pedro Pathing settings, and {@link #create}, which builds Pedro's {@code Follower} (reads the odometry, powers the wheels) from them.
@@ -88,6 +89,7 @@ public class Constants {
      * Throws if a device is missing from the robot configuration; {@code BioBuzzRobot} catches that and falls back to MecanumDrive.
      */
     public static Follower create(HardwareMap hardwareMap) {
+        PedroDrive.releaseAutoLimits();      // an AUTO stopped mid-move must not leave its speed limit for this OpMode (tuners too)
         return new Follower(
             new PinpointLocalizer(hardwareMap, localizerConfig),
             new Mecanum(hardwareMap, drivetrainConfig),

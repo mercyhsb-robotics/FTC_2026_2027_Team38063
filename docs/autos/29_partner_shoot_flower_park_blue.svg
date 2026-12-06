@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -42 1320 893" width="1320" height="893" role="img" aria-labelledby="svg-title svg-desc" font-family="Roboto, Helvetica, Arial, sans-serif" data-style="print">
 <title id="svg-title">Route 29: TIP 2: SHOOT 4, RELEASE FLOWER, PARK | TIP 2: partner tips by 5.0 s, shoot 4, release the FLOWER behind the cell, park - BLUE alliance</title>
-<desc id="svg-desc">Top view of the BIOBUZZ field, audience at the bottom, red alliance on the left. Route 29 - TIP 2: SHOOT 4, RELEASE FLOWER, PARK for the BLUE alliance: Start tile E1  |  Ends: PARK  |  about 20 s of 30 s  |  8 AUTO points for LEAVE and PARK, plus POLLEN scored after the partner&apos;s tip. Steps: 1 Start E1, front on wall (at 0 s); 2 Drive off wall (0-1 s); 3 Drive past FLOWER (HIVE side) (1-2.3 s); 4 Wait for partner&apos;s tip (until 13.4 s) (planned 2.3-5.5 s); 5 Step 14 in. toward our wall, shoot 4 (5.5-10.5 s); 6 Release FLOWER (wiggle left; 4 if no shot) (10.5-18 s); 7 Drive to LOADING ZONE (18-20 s); 8 Park (at 20 s). Partner must tip our HIVE by 12.6 s (usually at 5.0 s). Our robot waits until 13.4 s (its camera needs a moment to be sure of the tip); with no tip seen, it skips its shot and still parks.</desc>
+<desc id="svg-desc">Top view of the BIOBUZZ field, audience at the bottom, red alliance on the left. Route 29 - TIP 2: SHOOT 4, RELEASE FLOWER, PARK for the BLUE alliance: Start tile E1  |  Ends: PARK  |  about 20 s of 30 s  |  8 AUTO points for LEAVE and PARK, plus POLLEN scored after the partner&apos;s tip. Steps: 1 Start E1, front on wall (at 0 s); 2 Drive off wall (0-1.2 s); 3 Drive past FLOWER (HIVE side) (1.2-2.6 s); 4 Wait for partner&apos;s tip (until 13.4 s) (planned 2.6-5.5 s); 5 Step 14 in. toward our wall, shoot 4 (5.5-10.5 s); 6 Release FLOWER (wiggle left; 4 if no shot) (10.5-18 s); 7 Drive to LOADING ZONE (18-20 s); 8 Park (at 20 s). Partner must tip our HIVE by 12.6 s (usually at 5.0 s). Our robot waits until 13.4 s (its camera needs a moment to be sure of the tip); with no tip seen, it skips its shot and still parks.</desc>
 <rect id="background" x="0" y="-42" width="1320" height="893" fill="#ffffff"/>
 <text class="title" id="title" x="24" y="-12" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="25" font-weight="bold" fill="#00205F">Route 29 - TIP 2: SHOOT 4, RELEASE FLOWER, PARK</text>
 <text id="info" class="info" x="24" y="14" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#000000"><tspan font-weight="bold" fill="#1565c0">BLUE alliance</tspan>   |   Start tile E1   |   Ends: PARK   |   about 20 s of 30 s   |   8 AUTO points for LEAVE and PARK, plus POLLEN scored after the partner&apos;s tip</text>
@@ -141,12 +141,12 @@
 </clipPath>
 <g id="route" data-ink="#1565c0" data-alliance="BLUE" data-route="partner_shoot_flower_park" clip-path="url(#field-clip)">
 <g class="drive-leg" data-step="2" data-mode="CONSTANT">
-<title>step 2: Drive off wall (0-1 s)</title>
+<title>step 2: Drive off wall (0-1.2 s)</title>
 <path class="leg" d="M 625.3 672.16 L 625.3 631.33" fill="none" stroke="#1565c0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <polygon class="arrowhead" points="625.3,631.33 630.3,641.33 620.3,641.33" fill="#1565c0"/>
 </g>
 <g class="drive-leg" data-step="3" data-mode="CONSTANT">
-<title>step 3: Drive past FLOWER (HIVE side) (1-2.3 s)</title>
+<title>step 3: Drive past FLOWER (HIVE side) (1.2-2.6 s)</title>
 <path class="leg" d="M 625.3 631.33 L 509.57 631.33" fill="none" stroke="#1565c0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <polygon class="arrowhead" points="567.44,631.33 577.44,626.33 577.44,636.33" fill="#1565c0"/>
 <polygon class="arrowhead" points="509.57,631.33 519.57,626.33 519.57,636.33" fill="#1565c0"/>
@@ -258,21 +258,21 @@
 <circle class="leader-dot" cx="625.3" cy="672.16" r="2.8" fill="#1565c0"/>
 </g>
 <g class="badge" data-step="2" data-kind="DRIVE">
-<title>2: Drive off wall (0-1 s)</title>
+<title>2: Drive off wall (0-1.2 s)</title>
 <line class="leader" x1="655.64" y1="617.18" x2="625.3" y2="651.75" stroke="#1565c0" stroke-width="1.6"/>
 <circle cx="664.88" cy="606.66" r="14" fill="#ffffff" stroke="#1565c0" stroke-width="2.6"/>
 <text x="664.88" y="613.14" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#222222">2</text>
 <circle class="leader-dot" cx="625.3" cy="651.75" r="2.8" fill="#1565c0"/>
 </g>
 <g class="badge" data-step="3" data-kind="DRIVE">
-<title>3: Drive past FLOWER (HIVE side) (1-2.3 s)</title>
+<title>3: Drive past FLOWER (HIVE side) (1.2-2.6 s)</title>
 <line class="leader" x1="525.56" y1="582.93" x2="567.44" y2="631.33" stroke="#1565c0" stroke-width="1.6"/>
 <circle cx="516.4" cy="572.34" r="14" fill="#ffffff" stroke="#1565c0" stroke-width="2.6"/>
 <text x="516.4" y="578.82" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#222222">3</text>
 <circle class="leader-dot" cx="567.44" cy="631.33" r="2.8" fill="#1565c0"/>
 </g>
 <g class="badge" data-step="4" data-kind="WAIT_FOR_TIP">
-<title>4: Wait for partner&apos;s tip (until 13.4 s) (planned 2.3-5.5 s)</title>
+<title>4: Wait for partner&apos;s tip (until 13.4 s) (planned 2.6-5.5 s)</title>
 <line class="leader" x1="481.88" y1="602.47" x2="509.57" y2="631.33" stroke="#1565c0" stroke-width="1.6"/>
 <circle cx="472.19" cy="592.37" r="14" fill="#ffffff" stroke="#1565c0" stroke-width="2.6"/>
 <text x="472.19" y="598.85" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#222222">4</text>
@@ -380,17 +380,17 @@
 <g class="step-item" data-step="2" data-kind="DRIVE">
 <circle cx="885" cy="128.5" r="12" fill="#ffffff" stroke="#1565c0" stroke-width="2.4"/>
 <text class="step-number" x="885" y="133.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#222222">2</text>
-<text class="step-text" x="905" y="134" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Drive off wall <tspan class="step-time" fill="#00205F" font-style="italic">(0-1 s)</tspan></text>
+<text class="step-text" x="905" y="134" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Drive off wall <tspan class="step-time" fill="#00205F" font-style="italic">(0-1.2 s)</tspan></text>
 </g>
 <g class="step-item" data-step="3" data-kind="DRIVE">
 <circle cx="885" cy="156.5" r="12" fill="#ffffff" stroke="#1565c0" stroke-width="2.4"/>
 <text class="step-number" x="885" y="161.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#222222">3</text>
-<text class="step-text" x="905" y="162" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Drive past FLOWER (HIVE side) <tspan class="step-time" fill="#00205F" font-style="italic">(1-2.3 s)</tspan></text>
+<text class="step-text" x="905" y="162" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Drive past FLOWER (HIVE side) <tspan class="step-time" fill="#00205F" font-style="italic">(1.2-2.6 s)</tspan></text>
 </g>
 <g class="step-item" data-step="4" data-kind="WAIT_FOR_TIP">
 <circle cx="885" cy="184.5" r="12" fill="#ffffff" stroke="#1565c0" stroke-width="2.4"/>
 <text class="step-number" x="885" y="189.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#222222">4</text>
-<text class="step-text" x="905" y="190" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Wait for partner&apos;s tip (until 13.4 s) <tspan class="step-time" fill="#00205F" font-style="italic">(planned 2.3-5.5 s)</tspan></text>
+<text class="step-text" x="905" y="190" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Wait for partner&apos;s tip (until 13.4 s) <tspan class="step-time" fill="#00205F" font-style="italic">(planned 2.6-5.5 s)</tspan></text>
 </g>
 <g class="step-item" data-step="5" data-kind="SHOOT">
 <circle cx="885" cy="212.5" r="12" fill="#ffffff" stroke="#1565c0" stroke-width="2.4"/>

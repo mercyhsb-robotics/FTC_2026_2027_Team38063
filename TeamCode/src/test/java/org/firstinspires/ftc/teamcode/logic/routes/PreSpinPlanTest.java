@@ -41,25 +41,42 @@ public class PreSpinPlanTest {
     }
 
     /**
-     * Situation: a TIP 2 route: drive off the wall, past the FLOWER, to the shooting pose, wait for the tip, shoot 4, drive, park.
-     * Expected: only the last drive (ending at the shooting pose) and the wait pre-spin, both for that volley; the earlier drives and
-     * everything after the volley do not; the volley gets the drive and wait as pre-spin and costs only the aim time plus the shots.
+     * Situation: a TIP 2 route: drive off the wall, past the FLOWER, back in to the shooting pose, wait for the tip, shoot 4, drive, park.
+     * Expected: only the wait pre-spins (user, 2026-12-05: spinning up while the robot backs in threw POLLEN into the flywheel); the
+     * wait is long enough to spin up, so the drive before it does not; the volley costs only the aim time plus the shots.
      */
     @Test
-    public void onATip2RouteOnlyTheDriveToTheShootingPoseAndTheWaitPreSpin() {
+    public void onATip2RouteOnlyTheWaitPreSpins() {
         RouteAnalysis a = plan("partner_b6_shoot_park");
         int wait = first(a, Step.WaitForTip.class, 0);
         int shoot = first(a, Step.Shoot.class, 0);
         assertEquals("the wait is right before the volley", wait + 1, shoot);
         assertTrue("a drive ends at the shooting pose", a.step(wait - 1).step instanceof Step.Drive);
         for (int i = 0; i < a.steps().size(); i++) {
-            int expected = i == wait || i == wait - 1 ? shoot : -1;
+            int expected = i == wait ? shoot : -1;
             assertEquals("step " + (i + 1) + " " + a.step(i).step.kind(), expected, a.preSpinVolleyIndex(i));
         }
         RouteAnalysis.StepInfo v = a.step(shoot);
-        assertEquals("pre-spun for the drive and the wait", a.step(wait - 1).durationSec + a.step(wait).durationSec, v.preSpunSec, EPS);
+        assertEquals("pre-spun for the wait only", a.step(wait).durationSec, v.preSpunSec, EPS);
         assertTrue("long enough to be at speed", v.preSpunSec >= SPIN_UP - AIM_AFTER);
         assertEquals("aim after the pre-spin plus 4 shots", AIM_AFTER + 4 * PER_SHOT, v.durationSec, EPS);
+    }
+
+    /**
+     * Situation: WATER BEARS: the drive to the shot is followed by only the camera's short confirm wait (shorter than the spin-up).
+     * Expected: that drive pre-spins too, so the volley still costs only the aim time plus the shots.
+     */
+    @Test
+    public void aDriveBeforeAShortWaitStillPreSpins() {
+        RouteAnalysis a = plan(PartnerTeamRoutes.WATER_BEARS);
+        int wait = first(a, Step.WaitForTip.class, 0);
+        int shoot = first(a, Step.Shoot.class, 0);
+        assertTrue("the wait is shorter than the spin-up", a.step(wait).durationSec < SPIN_UP - AIM_AFTER);
+        assertEquals(shoot, a.preSpinVolleyIndex(wait - 1));
+        assertEquals(shoot, a.preSpinVolleyIndex(wait));
+        RouteAnalysis.StepInfo v = a.step(shoot);
+        assertEquals(a.step(wait - 1).durationSec + a.step(wait).durationSec, v.preSpunSec, EPS);
+        assertEquals(AIM_AFTER + ((Step.Shoot) v.step).count() * PER_SHOT, v.durationSec, EPS);
     }
 
     /** Situation: the same route when the tip never comes. Expected: its volley is skipped, so the wait spins nothing. */

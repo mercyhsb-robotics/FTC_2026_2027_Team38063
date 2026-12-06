@@ -30,6 +30,10 @@ public final class DrivePath {
     private final Pose2 target;
     private final Point2 facePoint;
     private final boolean faceWithBack;
+    /** LINEAR only: the whole turn along the leg (rad, + = counter-clockwise); normally the short way. */
+    private final double linearTurn;
+    /** How the leg brakes at its end. */
+    private final LegStop stop;
     // curve table: parameter t and arc length s (inches) at each node
     private final double[] tTable;
     private final double[] sTable;
@@ -39,8 +43,10 @@ public final class DrivePath {
     private double jumpArc = Double.NaN;
 
     private DrivePath(Pose2 from, List<Point2> control, HeadingMode mode, Pose2 target, Point2 facePoint,
-                      boolean faceWithBack) {
+                      boolean faceWithBack, double linearTurn, LegStop stop) {
         this.from = from;
+        this.linearTurn = linearTurn;
+        this.stop = stop;
         this.control = Collections.unmodifiableList(new ArrayList<Point2>(control));
         this.mode = mode;
         this.target = target;
@@ -65,13 +71,33 @@ public final class DrivePath {
         length = sTable[n];
     }
 
-    /** The path of a DRIVE step, beginning at {@code from}. */
+    /** The path of a DRIVE step, beginning at {@code from}. A LINEAR leg turns the short way. */
     public static DrivePath of(Pose2 from, Step.Drive step) {
+        return of(from, step, Double.NaN);
+    }
+
+    /**
+     * As {@link #of(Pose2, Step.Drive)}, but a LINEAR leg turns the way closest to {@code plannedTurnRad} (rad, + = counter-clockwise;
+     * NaN = the short way). A turn near 180 deg then goes the planned way even if the measured start heading is a little off.
+     */
+    public static DrivePath of(Pose2 from, Step.Drive step, double plannedTurnRad) {
         List<Point2> pts = new ArrayList<Point2>();
         pts.add(new Point2(from.x, from.y));
         pts.addAll(step.via());
         pts.add(new Point2(step.target().x, step.target().y));
-        return new DrivePath(from, pts, step.mode(), step.target(), step.facePoint(), step.faceWithBack());
+        double turn = Angles.error(from.heading, step.target().heading);
+        if (!Double.isNaN(plannedTurnRad)) {
+            // the same end heading, a full turn more or less, whichever is closest to the plan
+            double best = turn;
+            for (double k = -1.0; k <= 1.0; k += 1.0) {
+                double t = turn + k * 2.0 * Math.PI;
+                if (Math.abs(t - plannedTurnRad) < Math.abs(best - plannedTurnRad)) {
+                    best = t;
+                }
+            }
+            turn = best;
+        }
+        return new DrivePath(from, pts, step.mode(), step.target(), step.facePoint(), step.faceWithBack(), turn, step.stop());
     }
 
     /** A straight move with the heading turning evenly: the implicit move to reach an INTAKE, SHOOT or PARK pose. */
@@ -79,7 +105,7 @@ public final class DrivePath {
         List<Point2> pts = new ArrayList<Point2>();
         pts.add(new Point2(from.x, from.y));
         pts.add(new Point2(to.x, to.y));
-        return new DrivePath(from, pts, HeadingMode.LINEAR, to, null, false);
+        return new DrivePath(from, pts, HeadingMode.LINEAR, to, null, false, Angles.error(from.heading, to.heading), LegStop.AUTO);
     }
 
     /** Arc length of the whole path in inches. */
@@ -99,6 +125,16 @@ public final class DrivePath {
 
     public HeadingMode mode() {
         return mode;
+    }
+
+    /** LINEAR only: the whole turn along the leg (rad, + = counter-clockwise). */
+    public double linearTurnRadians() {
+        return linearTurn;
+    }
+
+    /** How the leg brakes at its end (see {@link Step.Drive#stop()}). */
+    public LegStop stop() {
+        return stop;
     }
 
     /** The control polygon: the start point, the via points, the end point. */
@@ -196,6 +232,11 @@ public final class DrivePath {
         return Math.atan2(d.y, d.x);
     }
 
+    /** Direction the robot moves at arc length s (radians, field frame); the previous heading if the path has no length. */
+    public double directionAt(double s) {
+        return travelDirection(s);
+    }
+
     /** The robot heading (radians) at arc length s. */
     public double headingAt(double s) {
         double frac = length < TINY ? 1.0 : Math.max(0.0, Math.min(1.0, s / length));
@@ -205,7 +246,7 @@ public final class DrivePath {
             case REVERSE_TANGENT:
                 return Angles.normalize(travelDirection(s) + Math.PI);
             case LINEAR:
-                return Angles.normalize(from.heading + Angles.error(from.heading, target.heading) * frac);
+                return Angles.normalize(from.heading + linearTurn * frac);
             case CONSTANT:
                 return target.heading;
             case FACE_POINT: {

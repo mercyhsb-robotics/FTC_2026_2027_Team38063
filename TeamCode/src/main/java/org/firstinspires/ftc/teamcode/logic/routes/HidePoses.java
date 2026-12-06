@@ -23,11 +23,12 @@ public final class HidePoses {
     static final double ZONE_GAP_IN = 2.0;
 
     /**
-     * Gap (in) from the robot to each wall after the long drive up the whole side of the field (routes 4 and 34: about 115 in of
-     * backing up). Odometry error grows with distance: on the robot route 34 stopped almost on the walls at 2.5 in, so these routes
-     * plan 2 in more, to really stop a couple of inches off like the others.
+     * Gap (in) from the robot to each wall after a long route: the drive up the whole side of the field (routes 4 and 34: about 115 in
+     * of backing up) or the long bank route (12: about 270 in and a half turn). Odometry error grows with distance: on the robot
+     * routes 34 and 12 stopped almost on the walls at 2.5 in, so these routes plan 1.7 in more. Not more: the robot must still stay
+     * {@link #ZONE_GAP_IN} above the LOADING ZONE (at 4.2 in it is about 2.1 in above it).
      */
-    public static final double LONG_LEG_WALL_GAP_IN = 4.5;
+    public static final double LONG_LEG_WALL_GAP_IN = 4.2;
     /** The last short leg into the corner runs at this fraction of cruise speed, so the robot stops on the spot, not past it. */
     static final double CORNER_SPEED = 0.5;
 
