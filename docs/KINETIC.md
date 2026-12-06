@@ -4,8 +4,8 @@ Kinetic is a laptop app that shows what the robot is doing, live, over the robot
 **Never during a match** (rules R704 and R904): see [Competition mode](#competition-mode).
 The robot behaves the same with or without the laptop. The Driver Station is always the emergency stop.
 
-Our code is checked against Kinetic **1.7.0** (`DashboardSetup.CHECKED_KINETIC_VERSION`). The Kinetic guides are in its **Help** menu.
-Nothing on this page has been checked on our robot with 1.7.0 yet: see [Kinetic checks to do later](#kinetic-checks-to-do-later). Treat every hub warning as advice until then.
+Our code is checked against Kinetic **1.8.0** (`DashboardSetup.CHECKED_KINETIC_VERSION`). The Kinetic guides are in its **Help** menu.
+Nothing on this page has been checked on our robot with 1.8.0 yet: see [Kinetic checks to do later](#kinetic-checks-to-do-later). Treat every hub warning as advice until then.
 
 **Contents**
 
@@ -15,6 +15,7 @@ Nothing on this page has been checked on our robot with 1.7.0 yet: see [Kinetic 
 * [Flywheel PIDF](#flywheel-pidf)
 * [Shot table with the Shooter Tuner](#shot-table-with-the-shooter-tuner)
 * [Mechanism Tuning](#mechanism-tuning)
+* [New in Kinetic 1.8.0](#new-in-kinetic-180)
 * [Kinetic Drive Tuning](#kinetic-drive-tuning)
 * [Hubs card](#hubs-card)
 * [Printed controller sheet](#printed-controller-sheet)
@@ -63,6 +64,7 @@ The robot keeps the last value of every topic until the robot app restarts, so a
 | `Limelight/valid`, `tagCount`, `tags`, `tagId`, `tx`, `ty`, `ta`, `rangeIn`, `ageMs`, `fps`, `status` | vision roles (deg, %, in, ms, Hz) | every OpMode that reads the camera | **Target in view**, **Tags seen**, **Limelight**, camera marker |
 | `Limelight/newFrame`, `forwardIn`, `leftIn`, `heightIn` | plain readouts (no role; in) | every OpMode that reads the camera | the topic list |
 | `Kinetic/Controls/<OpMode>` | control map | robot app start | **Controllers** page |
+| marks `Auto step 3`, `Auto done`, `Auto stopped`, `Shot 2` | Kinetic marks (log source `mark`), one per change | "Auto Route Picker" (steps, counted from 1); every OpMode with the flywheel (each counted shot) | labeled ticks on **Logs & Recordings** graphs and the live tuning graphs |
 
 * `Shooter/Shots` is an estimate: a dip in flywheel speed while the feeder runs, the same way auto-shoot counts a volley. There is no ball sensor, so a dip without a ball can count.
   We send no held count and no score count (no POLLEN or tip sensor), so **Practice Match** shows no held count. Its tip assist uses `Shooter/Shots` or the shot log's **Into CELL** rows, whichever is larger.
@@ -118,6 +120,20 @@ Only when you redo the shot table (`BioBuzzConstants.Shooter.SHOT_TABLE`, rows `
 
 **Never press Save to make a Kinetic flywheel class.** Our `Launcher` uses the hub's own speed control (`setVelocity` with the 4 `FLYWHEEL_PIDF` gains). The two must never run on one motor.
 Keep tuning with the **Flywheel tuner** ([Flywheel PIDF](#flywheel-pidf)).
+
+## New in Kinetic 1.8.0
+
+What 1.8.0 adds and how our robot uses it. Practice and pit only, like all of Kinetic.
+
+* **Marks:** route steps and counted shots show as labeled ticks on the graphs ([What the robot sends](#what-the-robot-sends)). Use them to line up a flywheel dip with its shot, or a slow step with the route.
+* **Vision page** (Tune section): the **Limelight** card shows temperature, CPU, fps and pipeline. **Never press Switch.** Our code uses pipeline 0 (`HardwareNames.PIPELINE_INDEX`): on any other pipeline the camera status reads `WRONG_PIPELINE` and the camera gives no aim until the next INIT selects pipeline 0 again.
+  The **MegaTag** card stays empty: our robot steers by the camera and sends no camera pose.
+* **Mechanisms, Flywheel tools:** burst results (time to speed, the dip and recovery per POLLEN, shots per second), **Counted versus fed** and a hub PIDF starting point. Measure only, and compare with our 4 `FLYWHEEL_PIDF` gains. **Never Save** a Kinetic flywheel class ([Mechanism Tuning](#mechanism-tuning)).
+* **Logs & Recordings:** **Export WPILOG** for a recording; **Model check** and **Compare runs** for flywheel step tests.
+* **Drive Station** page: "Auto Route Picker" shows "then TeleOp: BioBuzzRobot" (its `preselectTeleOp`).
+* **Tunables:** Kinetic now also lists plain objects inside a config class. Ours has none (only numbers, text, arrays and enums), so the list did not change.
+* **Not used:** the adapters for FTC Dashboard, Road Runner, Pedro Pathing, Panels, FTCLib, SolversLib and NextFTC. `PedroDrive` already sends our pose, path and hold target; the Pedro adapter would send `Field/Robot` a second time.
+  The **Field** card draws our `Field/Target` as a pose, not as the new dashed "Target" outline. **Wheel vectors** stays empty: we send wheel power, not wheel speed.
 
 ## Kinetic Drive Tuning
 
@@ -201,7 +217,7 @@ The steps before and after an event are in [`README.md`](../README.md#before-an-
 Robot on blocks, no POLLEN unless a box says so. One person at the Driver Station **STOP**. Write down the numbers the boxes ask for.
 
 - [ ] **K1** Laptop on the robot's Wi-Fi. Open Kinetic and the default tabs (Setup, Autonomous, TeleOp, Testing, Tuning).
-  You should see: the robot connected (`192.168.43.1:5810`, or `:5812`), live telemetry, and **Settings**, **About** shows Kinetic 1.7.0 or newer. Old tabs: **File**, **Open the default tabs as a new layout**.
+  You should see: the robot connected (`192.168.43.1:5810`, or `:5812`), live telemetry, and **Settings**, **About** shows Kinetic 1.8.0 or newer. Old tabs: **File**, **Open the default tabs as a new layout**.
 - [ ] **K2** **Code & Deploy**: the **Project** card shows the tabs Overview, History, Folder, GitHub, Robot, and the **Build & Deploy** card. **Build & Deploy** once.
   You should see: every step ✓ and "the robot runs your current commit".
 - [ ] **K3** **"Manual TeleOp"**: INIT, PLAY, move the left stick. Click the **Setup** tab.
@@ -220,3 +236,9 @@ Robot on blocks, no POLLEN unless a box says so. One person at the Driver Statio
   You should see: both hubs, each **Input** within about 0.5 V of the battery, **Firmware** with no **!** mark, no **Hub warnings**. Then leave the **Hardware** page.
 - [ ] **K10** **Code Editor**: open `docs/AUTOS.md` with the preview, then **Check** (Ctrl+F9).
   You should see: the doc side by side with its preview, and no errors in **Problems**.
+- [ ] **K11** **"Auto Route Picker"**: pick a short route, PLAY, let it finish (robot on blocks is fine). **Logs & Recordings**, the newest recording.
+  You should see: marks `Auto step 1`, `Auto step 2` ... and `Auto done` on the graph, in step order. Write down any step that took much longer than planned ____ .
+- [ ] **K12** **"Shooter Tuner"**, flywheel at speed: feed 2 POLLEN. **Tuning** tab, flywheel graph.
+  You should see: a `Shot 1` and a `Shot 2` mark on each speed dip.
+- [ ] **K13** **Vision** page (Limelight on): look only, do not press **Switch**.
+  You should see: the **Limelight** card with temperature ____ °C, fps ____ and pipeline 0.

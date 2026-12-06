@@ -424,4 +424,63 @@ public class DashboardHooksTest {
         assertFalse(DashboardHooks.syncToggle("Test/Toggle", false));
         assertFalse(DashboardHooks.button("Test/Button"));
     }
+
+    // ------------------------------------------------------------------------------------------------ marks (Kinetic 1.8)
+
+    /** Mark labels Kinetic logs while {@code r} runs (source "mark"). */
+    private static java.util.List<String> marks(Runnable r) {
+        final java.util.List<String> out = new java.util.ArrayList<String>();
+        KineticCore.get().setLogSink(new com.kinetic.core.LogSink() {
+            @Override
+            public void log(String level, String src, String msg) {
+                if ("mark".equals(src)) {
+                    out.add(msg);
+                }
+            }
+        });
+        try {
+            r.run();
+        } finally {
+            KineticCore.get().setLogSink(null);
+        }
+        return out;
+    }
+
+    /**
+     * Situation: the route goes to step 1 (twice), step 2, finishes (twice); then step 3 in competition mode.
+     * Expected: one mark per change ("Auto step 1", "Auto step 2", "Auto done"), none in competition mode.
+     */
+    @Test
+    public void routeStepsAreMarkedOncePerChange() {
+        DashboardHooks.markRouteStep(5, org.firstinspires.ftc.teamcode.logic.run.RouteExecutor.Phase.MOVING);
+        java.util.List<String> got = marks(new Runnable() {
+            @Override
+            public void run() {
+                org.firstinspires.ftc.teamcode.logic.run.RouteExecutor.Phase moving = org.firstinspires.ftc.teamcode.logic.run.RouteExecutor.Phase.MOVING;
+                org.firstinspires.ftc.teamcode.logic.run.RouteExecutor.Phase done = org.firstinspires.ftc.teamcode.logic.run.RouteExecutor.Phase.FINISHED;
+                DashboardHooks.markRouteStep(0, moving);
+                DashboardHooks.markRouteStep(0, org.firstinspires.ftc.teamcode.logic.run.RouteExecutor.Phase.SHOOTING);
+                DashboardHooks.markRouteStep(1, moving);
+                DashboardHooks.markRouteStep(1, done);
+                DashboardHooks.markRouteStep(1, done);
+                Kinetic.competitionMode(true);
+                DashboardHooks.markRouteStep(2, moving);
+            }
+        });
+        assertEquals(Arrays.asList("Auto step 1", "Auto step 2", "Auto done"), got);
+    }
+
+    /** Situation: at speed, then a dip while feeding. Expected: the mark "Shot 1". */
+    @Test
+    public void eachCountedShotIsMarked() {
+        DashboardHooks.resetAtSpeedWindow();
+        DashboardHooks.shooter(1300.0, 1300.0, false);
+        java.util.List<String> got = marks(new Runnable() {
+            @Override
+            public void run() {
+                DashboardHooks.shooter(1300.0, 1000.0, true);
+            }
+        });
+        assertEquals(Collections.singletonList("Shot 1"), got);
+    }
 }

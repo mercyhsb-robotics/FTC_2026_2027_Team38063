@@ -46,6 +46,8 @@ public final class DashboardHooks {
     // The route plan last sent and the progress number last sent.
     private static volatile AutoPlan autoPlan;
     private static volatile int lastRouteStep = Integer.MIN_VALUE;
+    // Route step last marked on the Kinetic graphs (MAX_VALUE = done or stopped, MIN_VALUE = none yet).
+    private static volatile int lastMarkedStep = Integer.MIN_VALUE;
     // Last value sent per two-way topic (see syncNumber).
     private static final Map<String, Double> lastNumbers = new HashMap<String, Double>();
     private static final Map<String, Boolean> lastToggles = new HashMap<String, Boolean>();
@@ -271,6 +273,7 @@ public final class DashboardHooks {
             p.plan.send();
             autoPlan = p;
             lastRouteStep = Integer.MIN_VALUE;   // next progress call always sends
+            lastMarkedStep = Integer.MIN_VALUE;  // and marks the first step again
         } catch (Throwable t) {
             try {
                 Kinetic.log("warn", "dashboard", "Route plan failed: " + t);
@@ -294,9 +297,27 @@ public final class DashboardHooks {
             // FINISHED gives the end step, STOPPED the step it stopped in
             int index = p.planIndex(executor.stepIndex(), executor.phase());
             routeStep(index);
+            markRouteStep(executor.stepIndex(), executor.phase());
         } catch (Throwable ignored) {
             // the dashboard is optional
         }
+    }
+
+    /**
+     * A Kinetic mark (a labeled tick on the graphs and recordings) when the route starts a new step, finishes or stops.
+     * "Auto step 3" = route step 3 (counted from 1). Nothing in competition mode.
+     */
+    static void markRouteStep(int stepIndex, RouteExecutor.Phase phase) {
+        if (Kinetic.isCompetitionMode()) {
+            return;
+        }
+        boolean done = phase == RouteExecutor.Phase.FINISHED || phase == RouteExecutor.Phase.STOPPED;
+        int key = done ? Integer.MAX_VALUE : stepIndex;
+        if (stepIndex < 0 || key == lastMarkedStep) {
+            return;
+        }
+        lastMarkedStep = key;
+        Kinetic.mark(done ? (phase == RouteExecutor.Phase.FINISHED ? "Auto done" : "Auto stopped") : "Auto step " + (stepIndex + 1));
     }
 
     /** Sends "Field/AutoStep" = {@code planIndex} if it changed; -1 = the route is not running. */
@@ -352,6 +373,9 @@ public final class DashboardHooks {
         int total = c.count();
         if (total != lastLaunchSent) {
             Topics.SHOTS.put(total);
+            if (total > 0 && total > lastLaunchSent) {
+                Kinetic.mark("Shot " + total);   // a tick on the Kinetic graphs and recordings
+            }
             lastLaunchSent = total;
         }
     }
