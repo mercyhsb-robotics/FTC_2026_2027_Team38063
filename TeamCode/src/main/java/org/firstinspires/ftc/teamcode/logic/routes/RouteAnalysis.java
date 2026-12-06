@@ -384,8 +384,13 @@ public final class RouteAnalysis {
                         // FLOWER release: line up, choose the wheel, drive in, wiggle, back out (the step ends at the retreat pose)
                         choice = WheelChoice.choose(field, timing, in, flowerIndex, from, lookahead(route, i, field, hive));
                         press = choice.press();
+                        // a robot already on the straight line in drives in from where it stands, never back to the line-up (the runner does the same)
+                        boolean onLine = press.onLine(from, ON_LINE_TOL_IN, ON_LINE_TOL_RAD);
+                        if (onLine) {
+                            press = press.startingAt(from);
+                        }
                         pickupSec = timing.flowerSeconds(press);
-                        approach = approachOrNull(from, press.lineUp);
+                        approach = onLine ? null : approachOrNull(from, press.lineUp);
                         duration = (approach == null ? 0.0 : timing.moveSeconds(from, press.lineUp)) + pickupSec;
                         to = press.retreat;
                     } else if (in.source() == IntakeSource.FLOWER) {

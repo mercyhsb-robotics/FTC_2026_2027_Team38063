@@ -40,8 +40,8 @@ public final class DriveTeamBooklet {
     public static final String TEAM = "Mercy Bears 38063";
     /** The game line: the locked game name. */
     public static final String GAME = "BIOBUZZ presented by RTX";
-    /** The branded footer on every page but the cover; the page number is printed at its right. */
-    public static final String FOOTER = TEAM + "  |  Drive Team Booklet  |  " + GAME;
+    /** The footer on every page but the cover; the page number is printed at its right. */
+    public static final String FOOTER = TEAM + "  ·  Drive Team Booklet";
 
     /** Printable page (in): US Letter landscape less the {@link #MARGIN_IN} print margin on every side. */
     static final double MARGIN_IN = 0.3;
@@ -57,17 +57,18 @@ public final class DriveTeamBooklet {
      */
     static final double MIN_FIELD_WIDTH_IN = 4.65;
 
-    /** Width (px) of the legend drawing on a route page (printed the page width: its 14.5 px text is about 8.1 pt). */
-    static final double LEGEND_WIDTH_PX = 1340.0;
+    /** Columns of the symbol key on the "Reading a Route Page" page. */
+    static final int KEY_COLUMNS = 2;
 
-    /** The Mercy palette (Mercy Presentation Standard, section 3). */
-    static final String DARK_BLUE = "#00205F";
-    static final String LIGHT_BLUE = "#ACC9EA";
-    static final String MEDIUM_BLUE = "#2388DB";
-    static final String DARK_GRAY = "#474747";
-    static final String CARD_BLUE = "#E6EFF9";
-    static final String RULE_BLUE = "#DEE9F7";
-    static final String STATUS = "#7A3B3B";
+    /** Booklet colors: near-black ink, gray words and lines, one blue accent, red for "never". */
+    static final String INK = "#15181D";
+    static final String MUTED = "#6B7280";
+    static final String LINE = "#E5E7EB";
+    static final String SURFACE = "#F4F5F7";
+    static final String ACCENT = "#1D6FE0";
+    static final String ACCENT_TINT = "#E8F0FD";
+    static final String ACCENT_DEEP = "#1452A8";
+    static final String NEVER = "#C62828";
 
     private DriveTeamBooklet() {
     }
@@ -124,19 +125,19 @@ public final class DriveTeamBooklet {
         List<Page> pages = new ArrayList<Page>();
         pages.add(null);  // the cover, written last (it lists the page numbers)
         pages.add(matchChecklist(src));
-        pages.add(eventChecklist(src));
         pages.add(controllerPage(src, OpMode.BIOBUZZ_ROBOT, 1));
         pages.add(controllerPage(src, OpMode.BIOBUZZ_ROBOT, 2));
         pages.add(controllerPage(src, OpMode.MANUAL_TELEOP, 1));
         int guideAt = pages.size();
         pages.add(null);    // names the PARTNER TEAMS pages: written once they have numbers
-        Page index = new Page("route-index", "All 36 Autos at a Glance", "Choosing the auto", "");
+        Page index = new Page("route-index", "All " + RouteCatalog.all().size() + " Autos at a Glance", "Choosing the auto", "");
         pages.add(index);
         int partnerAt = pages.size();
         pages.add(null);
         int m2At = pages.size();
         pages.add(null);    // the PARTNER TEAMS pages name their route page: written once the route pages have numbers
         pages.add(null);
+        pages.add(routeKey(routes, timing));
         int firstRoute = pages.size() + 1;
         for (AutoRoute r : routes) {
             pages.add(routePage(r, timing, m2At + 1, m2At + 2));
@@ -181,7 +182,8 @@ public final class DriveTeamBooklet {
             Page p = pages.get(i);
             String body = p.body.replace("the Driver Station messages page", "the Driver Station messages page (page " + messages + ")")
                     .replace("the last page of the drive team booklet", "page " + log)
-                    .replace("their PARTNER TEAMS page", "their page (" + teamPages + ")");
+                    .replace("their PARTNER TEAMS page", "their page (" + teamPages + ")")
+                    .replace("the Choosing the Auto page", "page " + (guideAt + 1));
             // README links between its sections ("table below", "Camera check") name the booklet page they are on
             if (p.id.equals("troubleshooting")) {
                 body = body.replace("<span class=\"ds\">Stopped:</span> line.", "<span class=\"ds\">Stopped:</span> line (page " + messages + ").");
@@ -213,16 +215,16 @@ public final class DriveTeamBooklet {
                 h.append("<div class=\"content\">\n").append(p.body).append("</div>\n</section>\n");
                 continue;
             }
-            h.append("<div class=\"band\"></div>\n<header>");
+            h.append("<header>");
             if (!p.kicker.isEmpty()) {
-                h.append("<span class=\"chip\">").append(esc(p.kicker.toUpperCase(Locale.ROOT))).append("</span>");
+                h.append("<span class=\"kicker\">").append(esc(p.kicker.toUpperCase(Locale.ROOT))).append("</span>");
             }
             if (!p.facts.isEmpty()) {
                 h.append("<span class=\"facts\">").append(p.facts).append("</span>");
             }
-            h.append("<h1>").append(esc(p.title)).append("</h1></header>\n<div class=\"title-rule\"></div>\n");
+            h.append("<h1>").append(esc(p.title)).append("</h1></header>\n");
             h.append("<div class=\"content\">\n").append(p.body).append("</div>\n");
-            h.append("<footer><span class=\"ft\">").append(esc(FOOTER).replace("  |  ", "&nbsp;&nbsp;|&nbsp;&nbsp;")).append("</span><span class=\"pg\">")
+            h.append("<footer><span class=\"ft\">").append(esc(FOOTER)).append("</span><span class=\"pg\">")
                     .append(p.number).append("</span></footer>\n</section>\n");
         }
         h.append("<script>\n").append(OVERFLOW_CHECK).append("</script>\n</body>\n</html>\n");
@@ -238,21 +240,20 @@ public final class DriveTeamBooklet {
 
     private static Page cover(List<Page> pages, int firstRoute, List<AutoRoute> routes) {
         StringBuilder b = new StringBuilder();
-        b.append(hexagons());
-        b.append("<div class=\"cover-block\">\n<span class=\"chip\">DRIVE TEAM</span>\n<p class=\"cover-title\">Drive Team Booklet</p>\n");
-        b.append("<p class=\"cover-sub\">").append(esc(GAME)).append("&nbsp;&nbsp;|&nbsp;&nbsp;2026–27</p>\n");
-        b.append("<p class=\"cover-program\"><i>FIRST</i> Tech Challenge</p>\n<p class=\"cover-team\">").append(esc(TEAM)).append("</p>\n");
-        b.append("<p class=\"cover-note\">Made from the robot code: routes, points, and buttons match it. Times are <i>estimates</i> until ")
-                .append("measured on the robot. Print again after a code change.</p>\n</div>\n");
-        b.append("<div class=\"contents\">\n<p class=\"cover-label\">CONTENTS</p>\n<table class=\"toc\">\n");
+        b.append("<div class=\"cover-bar\"></div>\n");
+        b.append("<div class=\"cover-block\">\n<p class=\"cover-team\">").append(esc(TEAM.toUpperCase(Locale.ROOT))).append("</p>\n");
+        b.append("<p class=\"cover-title\">Drive Team Booklet</p>\n");
+        b.append("<p class=\"cover-sub\">").append(esc(GAME)).append("<br/><i>FIRST</i> Tech Challenge 2026\u201327</p>\n");
+        b.append("<p class=\"cover-note\">Made from the robot code. Times are estimates.</p>\n</div>\n");
+        b.append("<div class=\"contents\">\n<table class=\"toc\">\n");
         int lastRoute = firstRoute + routes.size() - 1;
         for (Page p : pages) {
-            if (p == null || p.id.startsWith("route-") && !p.id.equals("route-index")) {
+            if (p == null || p.id.startsWith("route-") && !p.id.equals("route-index") && !p.id.equals("route-key")) {
                 if (p != null && p.number == firstRoute) {
-                    tocRow(b, firstRoute + "–" + lastRoute, "Route pages: one per auto, RED and BLUE");
+                    tocRow(b, firstRoute + "\u2013" + lastRoute, "Route pages");
                     for (String[] g : groups(routes)) {
-                        tocRow(b, (firstRoute + Integer.parseInt(g[1]) - 1) + "–" + (firstRoute + Integer.parseInt(g[2]) - 1),
-                                "<span class=\"sub\">" + esc(g[0]) + " (" + range(g) + ")</span>", true);
+                        tocRow(b, (firstRoute + Integer.parseInt(g[1]) - 1) + "\u2013" + (firstRoute + Integer.parseInt(g[2]) - 1),
+                                "<span class=\"sub\">" + esc(g[0]) + "</span>", true);
                     }
                 }
                 continue;
@@ -261,46 +262,6 @@ public final class DriveTeamBooklet {
         }
         b.append("</table>\n</div>\n");
         return new Page("cover", TEAM + " - Drive Team Booklet", "", b.toString());
-    }
-
-    /**
-     * The Mercy hexagon cluster (decorative): 7 flat-top hexagons with 1/16 in gaps, the ring alternating Light Blue fills and Medium
-     * Blue outlines around a Medium Blue center (as tools/mps_deck.py _hexes of the presentation standard). Sizes in 1/100 in.
-     */
-    static String hexagons() {
-        double w = 140.0;
-        double h = w * Math.sqrt(3) / 2.0;
-        double wc = w + 2 * 6.25 / Math.sqrt(3);
-        double hc = wc * Math.sqrt(3) / 2.0;
-        double bw = 1.5 * wc + w;
-        double bh = 2 * hc + h;
-        double cx = bw / 2.0 + 4.0;
-        double cy = bh / 2.0 + 4.0;
-        double[][] ring = {{0, -hc}, {0.75 * wc, -hc / 2}, {0.75 * wc, hc / 2}, {0, hc}, {-0.75 * wc, hc / 2}, {-0.75 * wc, -hc / 2}};
-        StringBuilder outlines = new StringBuilder();
-        StringBuilder fills = new StringBuilder();
-        for (int i = 0; i < ring.length; i++) {
-            String hex = hexPath(cx + ring[i][0], cy + ring[i][1], w);
-            if (i % 2 == 0) {
-                fills.append("<path d=\"").append(hex).append("\" fill=\"").append(LIGHT_BLUE).append("\"/>");
-            } else {
-                outlines.append("<path d=\"").append(hex).append("\" fill=\"none\" stroke=\"").append(MEDIUM_BLUE).append("\" stroke-width=\"3.1\"/>");
-            }
-        }
-        fills.append("<path d=\"").append(hexPath(cx, cy, w)).append("\" fill=\"").append(MEDIUM_BLUE).append("\"/>");
-        return "<svg class=\"hexes\" viewBox=\"0 0 " + ControllerSvg.n(bw + 8.0) + " " + ControllerSvg.n(bh + 8.0) + "\" aria-hidden=\"true\">"
-                + outlines + fills + "</svg>\n";
-    }
-
-    /** A flat-top regular hexagon {@code w} wide around (cx, cy). */
-    private static String hexPath(double cx, double cy, double w) {
-        double h = w * Math.sqrt(3) / 2.0;
-        double[][] p = {{-w / 2, 0}, {-w / 4, -h / 2}, {w / 4, -h / 2}, {w / 2, 0}, {w / 4, h / 2}, {-w / 4, h / 2}};
-        StringBuilder d = new StringBuilder();
-        for (int i = 0; i < p.length; i++) {
-            d.append(i == 0 ? "M" : " L").append(ControllerSvg.n(cx + p[i][0])).append(' ').append(ControllerSvg.n(cy + p[i][1]));
-        }
-        return d.append(" Z").toString();
     }
 
     private static void tocRow(StringBuilder b, String number, String title) {
@@ -312,30 +273,66 @@ public final class DriveTeamBooklet {
     }
 
     private static Page matchChecklist(Sources src) {
-        StringBuilder b = new StringBuilder("<div class=\"cols2\">\n<div>\n");
-        b.append("<h2>Before Every Match</h2>\n");
-        b.append(md(MarkdownText.section(src.readme, "Before every match"), Numbers.TICK));
-        b.append("</div>\n<div>\n<h2>After the Auto (BioBuzzRobot)</h2>\n");
-        b.append(md(MarkdownText.section(src.readme, "After the auto"), Numbers.TICK));
-        b.append("<h2>During TeleOp</h2>\n").append(md(MarkdownText.section(src.readme, "During TeleOp"), Numbers.TICK));
-        b.append("<h2>After the Match</h2>\n").append(md(MarkdownText.section(src.readme, "After the match"), Numbers.TICK));
-        b.append("</div>\n</div>\n");
+        String shoot = buttonName(Controls.SHOOT_BUTTON);
+        String park = buttonName(Controls.PARK_BUTTON);
+        String red = buttonName(Controls.ALLIANCE_RED_BUTTON);
+        String blue = buttonName(Controls.ALLIANCE_BLUE_BUTTON);
+        String jam = ControllerBindings.jamButtons();
+        StringBuilder b = new StringBuilder("<div class=\"cols3\">\n");
+        b.append(card("Before the Match", true,
+                "Pit test, POLLEN out: drive, **Y B A X**, flywheel stops when you let go of **RT**",
+                "Fresh battery",
+                "INIT **\"BioBuzzRobot\"**: no error, no `WARNINGS` line",
+                "`Drive: Pedro + Pinpoint` is shown",
+                "Exactly **" + GameRules.PRELOAD_POLLEN + " POLLEN** loaded",
+                "Gamepad 1: **Menu + A**. Gamepad 2: **Menu + B**",
+                "Alliance: **" + red + "** RED, **" + blue + "** BLUE",
+                "STOP, then pick the auto (the Choosing the Auto page)"));
+        b.append("<div class=\"card\"><h2>Auto</h2>\n<ul class=\"ticks\">\n");
+        tick(b, "Pick the route on **\"Auto Route Picker\"**");
+        tick(b, "Place the robot as the `Start` line says");
+        tick(b, "Wait for `>>> READY`, stand back, PLAY");
+        b.append("</ul>\n<h2>After the Auto</h2>\n<ul class=\"ticks\">\n");
+        tick(b, "INIT **\"BioBuzzRobot\"** (already picked)");
+        tick(b, "Check the alliance light");
+        tick(b, "`START POSE` says AUTO, then PLAY");
+        tick(b, "`heading NOT known yet`: face the robot away, hold **View** 0.5 s");
+        b.append("</ul>\n</div>\n");
+        b.append("<div class=\"card\"><h2>TeleOp</h2>\n<ul class=\"keys\">\n");
+        key(b, shoot, "hold: auto-score");
+        key(b, park, "hold: park");
+        key(b, jam.replace(" or ", " / "), "cancel auto-score, clear a jam");
+        key(b, "A / X", "push a stuck POLLEN out the front");
+        b.append("</ul>\n<h2>After the Match</h2>\n<ul class=\"ticks\">\n");
+        tick(b, "Robot off, battery on the charger");
+        tick(b, "Fill in the match log (the last page of the drive team booklet)");
+        tick(b, "Look over wheels, roller, flywheel, camera cable");
+        b.append("</ul>\n</div>\n</div>\n");
+        b.append("<p class=\"if\"><b>Backup:</b> <span class=\"ds\">LEGACY drive</span> or no camera? Use <b>\"Manual TeleOp\"</b> for this match.</p>\n");
         return new Page("checklist-match", "Match Checklist", "Checklist", b.toString());
     }
 
-    private static Page eventChecklist(Sources src) {
-        String matchDay = MarkdownText.intro(MarkdownText.section(src.readme, "Match day"));
-        StringBuilder b = new StringBuilder("<div class=\"safety\">").append(md(matchDay, Numbers.PLAIN)).append("</div>\n");
-        b.append("<h2>Before an Event</h2>\n<div class=\"cols2 flow\">\n");
-        b.append(md(MarkdownText.section(src.readme, "Before an event"), Numbers.TICK));
-        b.append("</div>\n");
-        // the rest of the page: lines to write on (what went wrong at this event, what to bring next time)
-        b.append("<h2>Notes for This Event</h2>\n<div class=\"write-lines\">");
-        for (int i = 0; i < 6; i++) {
-            b.append("<div></div>");
+    /** A card: a heading and short lines (Markdown: **bold**, `screen words`), with tick boxes if {@code ticks}. */
+    private static String card(String title, boolean ticks, String... lines) {
+        StringBuilder b = new StringBuilder("<div class=\"card\"><h2>").append(esc(title)).append("</h2>\n<ul class=\"")
+                .append(ticks ? "ticks" : "plain").append("\">\n");
+        for (String l : lines) {
+            if (ticks) {
+                tick(b, l);
+            } else {
+                b.append("<li>").append(MarkdownText.inline(l)).append("</li>\n");
+            }
         }
-        b.append("</div>\n");
-        return new Page("checklist-event", "Before an Event and Safety", "Checklist", b.toString());
+        return b.append("</ul>\n</div>\n").toString();
+    }
+
+    private static void tick(StringBuilder b, String md) {
+        b.append("<li><span class=\"box\"></span>").append(MarkdownText.inline(md)).append("</li>\n");
+    }
+
+    /** A button and what it does, the button in a key cap. */
+    private static void key(StringBuilder b, String button, String what) {
+        b.append("<li><span class=\"cap\">").append(esc(button)).append("</span>").append(esc(what)).append("</li>\n");
     }
 
     private static String md(String markdown, Numbers numbers) {
@@ -349,25 +346,9 @@ public final class DriveTeamBooklet {
         StringBuilder b = new StringBuilder();
         b.append("<div class=\"controller\">").append(inlineSvg(ControllerSvg.draw(rows, null), "pad-" + opMode.name().toLowerCase(Locale.ROOT)
                 + "-" + pad)).append("</div>\n");
-        b.append("<ul class=\"notes\">\n");
-        b.append("<li><b>Hold</b> = keep it pressed. <b>Press</b> = one quick press. <b>INIT</b> = after you press INIT, before PLAY.</li>\n");
-        if (pad == 1) {
-            b.append("<li>Connect gamepad 1: press <b>Menu and A</b> together.</li>\n");
-            List<String> pad2 = new ArrayList<String>();
-            for (Binding r : ControllerBindings.forPad(opMode, 2)) {
-                if (!pad2.contains(r.control.shortName)) {
-                    pad2.add(r.control.shortName);
-                }
-            }
-            if (!pad2.isEmpty()) {
-                b.append("<li>Gamepad 2 (optional) can also use: ").append(esc(join(pad2, ", "))).append(". Connect it: press <b>Menu and B</b> ")
-                        .append("together (never Menu and A: it takes over driving).</li>\n");
-            }
-        } else {
-            b.append("<li>Connect gamepad 2: press <b>Menu and B</b> together. Never press Menu and A on the second pad: it takes over driving.</li>\n");
-            b.append("<li>Gamepad 1 still drives. Once connected, gamepad 2 has only the labelled controls; the gray ones do nothing (Menu "
-                    + "only connects it, with B). The labelled ones work the same on both gamepads.</li>\n");
-        }
+        b.append("<div class=\"keyline\"><span><b>Hold</b> keep it pressed</span><span><b>Press</b> one quick press</span>")
+                .append("<span><b>INIT</b> after INIT, before PLAY</span><span><b>Connect</b> ")
+                .append(pad == 1 ? "Menu + A" : "Menu + B (never Menu + A: it takes over driving)").append("</span></div>\n");
         List<String> notes = new ArrayList<String>();
         List<String> names = new ArrayList<String>();
         for (Binding r : rows) {
@@ -391,41 +372,22 @@ public final class DriveTeamBooklet {
                 names.add(name);
             }
         }
-        for (int i = 0; i < notes.size(); i++) {
-            // a note may name screen words in `backticks`: printed in the same box as the other pages
-            b.append("<li><b>").append(esc(names.get(i))).append(":</b> ").append(MarkdownText.inline(notes.get(i))).append("</li>\n");
-        }
-        String heading = opMode == OpMode.BIOBUZZ_ROBOT ? "\"BioBuzzRobot\" (the competition TeleOp)" : "\"Manual TeleOp\" (the backup TeleOp)";
-        String section = MarkdownText.section(src.controls, heading);
-        for (String line : section.split("\n")) {
-            boolean padOneOnly = line.contains("Not used") || line.contains("View") || line.contains("D-pad") || line.contains("stick");
-            if (line.startsWith("- ") && !line.contains("LEGACY drive") && (pad == 1 || !padOneOnly)) {
-                b.append("<li>").append(MarkdownText.inline(withoutSettings(line.substring(2)))).append("</li>\n");
+        if (!notes.isEmpty()) {
+            b.append("<ul class=\"notes\">\n");
+            for (int i = 0; i < notes.size(); i++) {
+                // a note may name screen words in `backticks`
+                b.append("<li><b>").append(esc(names.get(i))).append("</b> ").append(MarkdownText.inline(notes.get(i))).append("</li>\n");
             }
+            b.append("</ul>\n");
         }
-        List<String> unused = new ArrayList<String>();
-        for (Control c : ControllerBindings.unused(opMode)) {
-            if (c != Control.GUIDE) {
-                unused.add(c == Control.LEFT_STICK_BUTTON ? "left stick press" : c == Control.RIGHT_STICK_BUTTON ? "right stick press" : c.shortName);
-            }
-        }
-        if (pad == 1 && !unused.isEmpty() && !section.contains("- Not used:")) {
-            b.append("<li>Not used: ").append(esc(join(unused, ", "))).append(".</li>\n");
-        }
-        b.append("</ul>\n");
         String who = pad == 1 ? "Gamepad 1 (Driver)" : "Gamepad 2 (Optional)";
         return new Page("controller-" + (opMode == OpMode.BIOBUZZ_ROBOT ? "biobuzz" : "manual") + "-" + pad,
                 opMode.driverStationName + ": " + who, "Controllers: " + opMode.role, b.toString());
     }
 
-    /** Leaves out "(`Setting.NAME`, `OTHER`)" brackets: the page is for drivers, the settings are in docs/CONTROLS.md. */
-    private static String withoutSettings(String md) {
-        return md.replaceAll("\\s*\\(`[A-Za-z_.*]+`(?:, `[A-Za-z_.*]+`)*\\)", "");
-    }
-
     // ------------------------------------------------------------------------------------------------ choosing the auto
 
-    /** {name, first, last} of each menu group (TIP 1, TIP 2, NO SHOT, PARTNER TEAMS), from the menu names. */
+    /** {name, first, last} of each picker set (SELF TIP, PARTNER TIP, NO TIP, TEAM ROUTES), in menu order. */
     static List<String[]> groups(List<AutoRoute> routes) {
         List<String[]> out = new ArrayList<String[]>();
         for (int i = 0; i < routes.size(); i++) {
@@ -439,7 +401,7 @@ public final class DriveTeamBooklet {
         return out;
     }
 
-    /** "TIP 1", "TIP 2", "NO SHOT" (the menu name's first word), or "PARTNER TEAMS" ({@link RouteSet}). */
+    /** The picker set title of a route: "SELF TIP", "PARTNER TIP", "NO TIP" or "TEAM ROUTES" ({@link RouteSet}). */
     static String groupOf(AutoRoute r) {
         return RouteSet.groupOf(r);
     }
@@ -450,7 +412,7 @@ public final class DriveTeamBooklet {
                 return g;
             }
         }
-        throw new IllegalStateException("no route group " + name);
+        throw new IllegalStateException("no route set " + name);
     }
 
     private static String range(String[] g) {
@@ -458,47 +420,46 @@ public final class DriveTeamBooklet {
     }
 
     private static Page chooseGuide(Sources src, List<AutoRoute> routes, TimingModel timing, String teamPages) {
-        String[] tip1 = group(routes, "TIP 1");
-        String[] tip2 = group(routes, "TIP 2");
-        String[] noShot = group(routes, "NO SHOT");
+        String[] tip1 = group(routes, RouteSet.SELF_TIP.title);
+        String[] tip2 = group(routes, RouteSet.PARTNER_TIP.title);
+        String[] noShot = group(routes, RouteSet.NO_TIP.title);
         int m2 = RouteCatalog.menuNumber(PartnerTeamRoutes.M2);
         int wb = RouteCatalog.menuNumber(PartnerTeamRoutes.WATER_BEARS);
         int basic = RouteCatalog.menuNumber(SelfTipRoutes.ANCHOR_SHOOT_PARK);
-        int leave = RouteCatalog.menuNumber(SelfTipRoutes.LEAVE_PARK);
         double[] tipBy = tipByRange(routes, timing, tip2);
-        StringBuilder b = new StringBuilder("<div class=\"cols2\">\n<div>\n<h2>Ask These Questions in Order</h2>\n<ol class=\"flow-q\">\n");
-        question(b, "Is the partner TEAM M or COASTSIDE CIRCUITS?",
-                "TEAM M: <b>route " + m2 + "</b>. COASTSIDE CIRCUITS: <b>route " + wb + "</b>. Both are in set "
-                        + esc(RouteSet.TEAM_ROUTES.title) + ". Read their page together (" + esc(teamPages) + ").");
-        question(b, "Is our shooter broken?",
-                "<b>NO SHOT, " + range(noShot) + "</b>" + inSet(RouteSet.NO_TIP) + ": the robot only leaves the wall and parks or hides. Route " + leave
-                        + " starts at tile " + startTile(RouteCatalog.byId(SelfTipRoutes.LEAVE_PARK)) + ", the same start as the basic TIP 1 auto (route "
-                        + basic + ").");
-        question(b, "Does the partner shoot into our HIVE first and tip it?",
-                "No, or not sure: <b>TIP 1, " + range(tip1) + "</b>" + inSet(RouteSet.SELF_TIP) + ". Our 4 pre-loads tip it; we wait for nobody. Route " + basic
-                        + " (SHOOT 4, PARK) is the basic one.<br/>Yes: <b>TIP 2, " + range(tip2) + "</b>" + inSet(RouteSet.PARTNER_TIP) + ". Ask when their tip is done. It must be "
-                        + "before the route's <b>tip by</b> time (" + sec(tipBy[0]) + "\u2013" + sec(tipBy[1]) + " s, see the list on the next page).");
-        question(b, "Does our Limelight camera work?",
-                "If not, only TIP 1 and NO SHOT routes: the Auto Route Picker refuses the routes that wait for the tip, and a second volley "
-                        + "needs the camera too.");
-        question(b, "Does the partner need the whole LOADING ZONE?",
-                "Pick the <b>HIDE</b> twin: the route right after the PARK route in the list, the same steps, but it hides at the end "
-                        + "(no PARK points)" + hideCrossings(routes, timing) + ".");
-        question(b, "Look at both pictures on the route page.",
-                "The BLUE route is the RED one turned half a turn, not a mirror image. Agree on where both robots drive.");
-        b.append("</ol>\n</div>\n<div>\n<h2>At the Field</h2>\n");
-        b.append(md(MarkdownText.section(src.readme, "Choosing the auto"), Numbers.TICK));
+        StringBuilder b = new StringBuilder("<div class=\"cols2 wide-left\">\n<div>\n<h2>Pick the First Row That Is True</h2>\n<ol class=\"pick\">\n");
+        pick(b, "Partner is <b>TEAM M</b>", "Route " + m2, "");
+        pick(b, "Partner is <b>COASTSIDE CIRCUITS</b>", "Route " + wb, "");
+        pick(b, "Our shooter is broken", esc(RouteSet.NO_TIP.title), shortRange(noShot));
+        pick(b, "Partner tips our HIVE first, by " + sec(tipBy[0]) + "\u2013" + sec(tipBy[1]) + " s", esc(RouteSet.PARTNER_TIP.title), shortRange(tip2));
+        pick(b, "Anything else", esc(RouteSet.SELF_TIP.title), shortRange(tip1) + " \u00b7 basic: " + basic);
+        b.append("</ol>\n<ul class=\"tips\">\n");
+        b.append("<li><b>No camera?</b> Only ").append(esc(RouteSet.SELF_TIP.title)).append(" and ").append(esc(RouteSet.NO_TIP.title)).append(".</li>\n");
+        b.append("<li><b>Partner needs the whole LOADING ZONE?</b> Take the <b>HIDE</b> twin: the route right after the PARK one.</li>\n");
+        b.append("<li><b>TEAM M or COASTSIDE CIRCUITS?</b> Read their page together (").append(esc(teamPages)).append(").</li>\n");
+        b.append("</ul>\n</div>\n<div>\n<h2>On the Auto Route Picker</h2>\n<ol class=\"flow\">\n");
+        flow(b, "Autonomous: <b>\"Auto Route Picker\"</b>. 30 s timer ON. INIT.");
+        flow(b, "<span class=\"cap\">LB</span><span class=\"cap\">RB</span> set &nbsp; <span class=\"cap\">D-pad \u2195</span> route");
+        flow(b, "<span class=\"cap\">D-pad \u2190</span> RED &nbsp; <span class=\"cap\">D-pad \u2192</span> BLUE");
+        flow(b, "Place the robot as the <span class=\"ds\">Start</span> line says.");
+        flow(b, "<span class=\"ds\">&gt;&gt;&gt; READY</span>: stand back, PLAY.");
+        b.append("</ol>\n<p class=\"if\"><span class=\"ds\">&gt;&gt;&gt; REFUSED</span>: the robot will not move. Fix the reason or pick another route.</p>\n");
         b.append("</div>\n</div>\n");
         return new Page("choose-guide", "Choosing the Auto", "Choosing the auto", b.toString());
     }
 
-    /** " (set NO TIP)": the picker set that holds a group, for the answers. */
-    private static String inSet(RouteSet set) {
-        return " (set " + esc(set.title) + ")";
+    /** "12–25" or "7". */
+    private static String shortRange(String[] g) {
+        return g[1].equals(g[2]) ? g[1] : g[1] + "\u2013" + g[2];
     }
 
-    private static void question(StringBuilder b, String q, String answerHtml) {
-        b.append("<li><p class=\"q\">").append(esc(q)).append("</p><p class=\"a\">").append(answerHtml).append("</p></li>\n");
+    private static void pick(StringBuilder b, String whenHtml, String whatHtml, String detail) {
+        b.append("<li><span class=\"when\">").append(whenHtml).append("</span><span class=\"arrow\">\u2192</span><span class=\"what\">")
+                .append(whatHtml).append(detail.isEmpty() ? "" : " <span class=\"det\">" + esc(detail) + "</span>").append("</span></li>\n");
+    }
+
+    private static void flow(StringBuilder b, String html) {
+        b.append("<li>").append(html).append("</li>\n");
     }
 
     /** Earliest and latest "tip by" time (s) of a group of routes. */
@@ -517,8 +478,8 @@ public final class DriveTeamBooklet {
     }
 
     private static Page routeIndex(List<AutoRoute> routes, TimingModel timing, int firstRoutePage, int m2Page, int wbPage) {
-        StringBuilder b = new StringBuilder("<table class=\"index\">\n<thead><tr><th class=\"n\">#</th><th>Menu Name on the Driver Station</th>")
-                .append("<th>Start Tile (RED / BLUE)</th><th>Ends</th><th>Time</th><th class=\"n\">AUTO Points</th><th>Partner Tips By</th>")
+        StringBuilder b = new StringBuilder("<table class=\"index\">\n<thead><tr><th class=\"n\">#</th><th>Route</th>")
+                .append("<th>Start (RED / BLUE)</th><th>Ends</th><th>Time</th><th class=\"n\">Points</th><th>Partner Tips By</th>")
                 .append("<th class=\"n\">Page</th></tr></thead>\n<tbody>\n");
         String lastGroup = "";
         for (int i = 0; i < routes.size(); i++) {
@@ -534,11 +495,9 @@ public final class DriveTeamBooklet {
             lastGroup = g;
         }
         b.append("</tbody>\n</table>\n");
-        b.append("<p class=\"caption\">Times are <i>estimates</i> from speeds not yet measured on the robot: compare routes with them, but do not ")
-                .append("trust them to the second. Points are our robot's only (LEAVE ").append(GameRules.LEAVE_POINTS).append(", PARK ")
-                .append(GameRules.PARK_POINTS).append(", ").append(GameRules.TIP_POINTS)
-                .append(" for a HIVE tip our volley makes); POLLEN in the HIVE and a partner's tip are not counted. Tip-by times already keep ")
-                .append(sec(PartnerTeamRoutes.TIP_TEXT_MARGIN_SEC)).append(" s to spare. Route 35 is M\u00b2 (the Driver Station writes M^2).</p>\n");
+        b.append("<p class=\"caption\">Times are estimates. Points are ours only: LEAVE ").append(GameRules.LEAVE_POINTS).append(", PARK ")
+                .append(GameRules.PARK_POINTS).append(", our tip ").append(GameRules.TIP_POINTS).append(". Tip-by times keep ")
+                .append(sec(PartnerTeamRoutes.TIP_TEXT_MARGIN_SEC)).append(" s to spare. The Driver Station writes M² as M^2.</p>\n");
         return new Page("route-index", "All " + routes.size() + " Autos at a Glance", "Choosing the auto", b.toString());
     }
 
@@ -586,60 +545,55 @@ public final class DriveTeamBooklet {
     // ------------------------------------------------------------------------------------------------ partners
 
     private static Page partnerPage(List<AutoRoute> routes, TimingModel timing, String teamPages) {
-        String[] tip1 = group(routes, "TIP 1");
-        String[] tip2 = group(routes, "TIP 2");
-        String[] noShot = group(routes, "NO SHOT");
-        String[] teams = group(routes, "PARTNER TEAMS");
+        String[] tip1 = group(routes, RouteSet.SELF_TIP.title);
+        String[] tip2 = group(routes, RouteSet.PARTNER_TIP.title);
+        String[] noShot = group(routes, RouteSet.NO_TIP.title);
+        String[] teams = group(routes, RouteSet.TEAM_ROUTES.title);
         double zoneFree = FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN - Footprint.of(ParkPoses.LOW_FACING_FIELD).bounds().maxY;
         double parkDepth = Footprint.of(ParkPoses.LOW_FACING_FIELD).bounds().maxY - FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN;
         StringBuilder b = new StringBuilder("<div class=\"cols2\">\n<div>\n");
-        b.append("<h2>Our Robot</h2>\n<ul>\n");
-        b.append("<li>A mecanum robot, ").append(oneDecimal(BioBuzzConstants.Robot.LENGTH_IN)).append(" \u00d7 ")
-                .append(oneDecimal(BioBuzzConstants.Robot.WIDTH_IN)).append(" in. Intake at the front, shooter and camera at the back.</li>\n");
-        b.append("<li>Starts with ").append(GameRules.PRELOAD_POLLEN).append(" POLLEN and holds at most ").append(GameRules.POLLEN_CAPACITY)
-                .append(" balls (POLLEN and NECTAR together). It shoots into the UP cell of our HIVE from about ").append(Math.round(BioBuzzConstants.Shooter.TUNER_START_RANGE_IN))
-                .append(" in away.</li>\n");
-        b.append("<li>Its camera (Limelight) sees the HIVE tags: it knows where it is and which cell is UP, and it sees the HIVE tip.</li>\n");
-        b.append("<li>").append(routes.size()).append(" autos. We pick one with you before the match.</li>\n</ul>\n");
-        b.append("<h2>What We Can Do in AUTO</h2>\n<table class=\"md autos\">\n<tr><th>Autos</th><th>What Our Robot Does</th><th>What We Need From You</th></tr>\n");
+        b.append("<div class=\"stats\">\n");
+        stat(b, oneDecimal(BioBuzzConstants.Robot.LENGTH_IN) + " \u00d7 " + oneDecimal(BioBuzzConstants.Robot.WIDTH_IN) + " in", "mecanum, intake at the front");
+        stat(b, GameRules.PRELOAD_POLLEN + " POLLEN", "pre-loads, " + GameRules.POLLEN_CAPACITY + " balls at most");
+        stat(b, Math.round(BioBuzzConstants.Shooter.TUNER_START_RANGE_IN) + " in", "shoots our UP cell from here");
+        stat(b, "Camera", "sees the HIVE tags and your tip");
+        b.append("</div>\n");
+        b.append("<h2>What We Can Do in AUTO</h2>\n<table class=\"md autos\">\n<tr><th>Set</th><th>Our Robot</th><th>From You</th></tr>\n");
         AutoRoute basic = RouteCatalog.byId(SelfTipRoutes.ANCHOR_SHOOT_PARK);
-        b.append("<tr><td><b>TIP 1</b><br/>").append(range(tip1)).append("</td><td>Shoots its ").append(GameRules.PRELOAD_POLLEN)
-                .append(" pre-loads from tile ").append(startTile(basic)).append(" (BLUE: ")
-                .append(RouteStepList.of(basic, Alliance.BLUE).startTile(Alliance.BLUE)).append(")")
-                .append(" and tips our HIVE. Then parks, hides, or picks up POLLEN.</td><td>Do not shoot into our HIVE before we do.</td></tr>\n");
-        b.append("<tr><td><b>TIP 2</b><br/>").append(range(tip2)).append("</td><td>Waits until our camera sees YOUR tip, then shoots ")
-                .append(GameRules.PRELOAD_POLLEN).append(" into the cell that came up.</td><td>Tip our HIVE first, by the time in the table, ")
-                .append("and tell us when.</td></tr>\n");
-        b.append("<tr><td><b>NO SHOT</b><br/>").append(range(noShot)).append("</td><td>Only leaves the wall and parks or hides.</td>")
-                .append("<td>Nothing.</td></tr>\n");
-        b.append("<tr><td><b>PARTNER TEAMS</b><br/>").append(range(teams)).append("</td><td>Made for TEAM M and COASTSIDE CIRCUITS.</td>")
-                .append("<td>See their pages (").append(esc(teamPages)).append(").</td></tr>\n</table>\n");
-        b.append("<h2>Where We Park</h2>\n<ul>\n");
-        b.append("<li><b>PARK</b>: at the end of our LOADING ZONE nearer the HIVE, about ").append(oneDecimal(parkDepth))
-                .append(" in into it. About ").append(oneDecimal(zoneFree)).append(" in of the zone stay free for you at the other end (").append(range(teams))
-                .append(" park differently: see their page).</li>\n");
-        b.append("<li><b>HIDE</b>: if you need the whole LOADING ZONE, we pick the HIDE twin: it ends out of the zone")
-                .append(hideCrossings(routes, timing)).append(".</li>\n</ul>\n");
-        b.append("</div>\n<div>\n<h2>TIP 2: When You Tip Our HIVE</h2>\n");
-        b.append("<table class=\"md tight\">\n<tr><th class=\"n\">#</th><th>Auto</th><th>We Start</th><th class=\"n\">We Are Ready At</th><th class=\"n\">You Tip By</th></tr>\n");
+        b.append("<tr><td><b>").append(esc(RouteSet.SELF_TIP.title)).append("</b> ").append(shortRange(tip1)).append("</td><td>Tips our HIVE with its ")
+                .append(GameRules.PRELOAD_POLLEN).append(" pre-loads from tile ").append(startTile(basic)).append(" (BLUE: ")
+                .append(RouteStepList.of(basic, Alliance.BLUE).startTile(Alliance.BLUE)).append(")</td><td>Do not shoot our HIVE first</td></tr>\n");
+        b.append("<tr><td><b>").append(esc(RouteSet.PARTNER_TIP.title)).append("</b> ").append(shortRange(tip2))
+                .append("</td><td>Waits for its camera to see YOUR tip, then shoots</td><td>Tip by the time on the right</td></tr>\n");
+        b.append("<tr><td><b>").append(esc(RouteSet.NO_TIP.title)).append("</b> ").append(shortRange(noShot))
+                .append("</td><td>Leaves the wall, parks or hides</td><td>Nothing</td></tr>\n");
+        b.append("<tr><td><b>").append(esc(RouteSet.TEAM_ROUTES.title)).append("</b> ").append(shortRange(teams))
+                .append("</td><td>For TEAM M and COASTSIDE CIRCUITS</td><td>See their page</td></tr>\n</table>\n");
+        b.append("<h2>Where We End</h2>\n<ul class=\"plain\">\n");
+        b.append("<li><b>PARK</b>: HIVE end of our LOADING ZONE, ").append(oneDecimal(parkDepth)).append(" in deep. ")
+                .append(oneDecimal(zoneFree)).append(" in stay free for you.</li>\n");
+        b.append("<li><b>HIDE</b>: out of the zone at the end").append(hideCrossings(routes, timing)).append(".</li>\n</ul>\n");
+        b.append("</div>\n<div>\n<h2>PARTNER TIP: You Tip Our HIVE By</h2>\n");
+        b.append("<table class=\"md tight\">\n<tr><th class=\"n\">#</th><th>Auto</th><th>Start</th><th class=\"n\">We Wait From</th><th class=\"n\">Tip By</th></tr>\n");
         for (int i = Integer.parseInt(tip2[1]); i <= Integer.parseInt(tip2[2]); i++) {
             AutoRoute r = routes.get(i - 1);
             RouteAnalysis a = analysis(r, timing);
-            b.append("<tr><td class=\"n\">").append(i).append("</td><td>").append(esc(RouteMenuNames.of(r).replace("TIP 2: ", "")))
+            b.append("<tr><td class=\"n\">").append(i).append("</td><td>").append(esc(RouteMenuNames.of(r)))
                     .append("</td><td>").append(esc(startTile(r))).append("</td><td class=\"n\">").append(sec(PartnerTeamRoutes.waitStart(a)))
                     .append(" s</td><td class=\"n\"><b>").append(esc(tipBy(a))).append("</b></td></tr>\n");
         }
-        b.append("</table>\n<p class=\"caption\">Tiles for RED (BLUE is turned half a turn: B6 becomes E1). Seconds from the start of AUTO. ")
-                .append("Tip-by times already keep ").append(sec(PartnerTeamRoutes.TIP_TEXT_MARGIN_SEC)).append(" s to spare. ")
-                .append("If our camera does not see the tip in time, our robot skips its shot and still parks (PARK routes) or hides (HIDE routes).</p>\n");
+        b.append("</table>\n<p class=\"caption\">RED tiles (BLUE: turned half a turn). Seconds of AUTO, ")
+                .append(sec(PartnerTeamRoutes.TIP_TEXT_MARGIN_SEC)).append(" s to spare. No tip seen: we skip the shot and still end.</p>\n");
         b.append("<h2>Tell Us Before the Match</h2>\n<ul class=\"ticks\">\n");
-        for (String q : new String[] {"Does your auto shoot into our HIVE? When is your tip done (seconds of AUTO)?",
-                "Where do you start, and where do you drive?", "Where do you park? Do you need the whole LOADING ZONE?",
-                "Does your robot need any area at a certain time?"}) {
-            b.append("<li><span class=\"box\"></span>").append(esc(q)).append("</li>\n");
+        for (String q : new String[] {"Do you tip our HIVE? When?", "Where do you start and drive?", "Where do you park? Whole LOADING ZONE?"}) {
+            tick(b, q);
         }
         b.append("</ul>\n</div>\n</div>\n");
         return new Page("partner", "For Our Alliance Partner", "Alliance partner", b.toString());
+    }
+
+    private static void stat(StringBuilder b, String big, String small) {
+        b.append("<div class=\"stat\"><b>").append(esc(big)).append("</b><span>").append(esc(small)).append("</span></div>\n");
     }
 
     /** A partner timeline with more rows than this gets the smaller words (class "dense"). */
@@ -652,52 +606,38 @@ public final class DriveTeamBooklet {
         RouteStepList steps = RouteStepList.forBoth(route, timing);
         boolean m2 = id.equals(PartnerTeamRoutes.M2);
         StringBuilder b = new StringBuilder();
-        b.append("<p class=\"meta\">").append(esc(steps.title())).append(". Start: RED tile ").append(esc(steps.startTile(Alliance.RED)))
-                .append(", BLUE tile ").append(esc(steps.startTile(Alliance.BLUE))).append(". Ends: ").append(esc(steps.ending())).append(", ")
-                .append(esc(steps.timeText())).append(". Pictures: page ").append(firstRoutePage + n - 1).append(".<br/><b>Cells, FLOWERs and ")
-                .append("walls are named for RED. For BLUE, swap rear and audience</b> (the BLUE route is the RED one turned half a turn).</p>\n");
+        b.append("<p class=\"meta\">Start RED <b>").append(esc(steps.startTile(Alliance.RED))).append("</b> / BLUE <b>")
+                .append(esc(steps.startTile(Alliance.BLUE))).append("</b>&nbsp;&nbsp;\u00b7&nbsp;&nbsp;Ends ").append(esc(steps.ending())).append(", ")
+                .append(esc(steps.timeText())).append("&nbsp;&nbsp;\u00b7&nbsp;&nbsp;Pictures: page ").append(firstRoutePage + n - 1)
+                .append("&nbsp;&nbsp;\u00b7&nbsp;&nbsp;Named for RED: for BLUE swap rear and audience.</p>\n");
         List<String> must = new ArrayList<String>();
         List<String> mustNot = new ArrayList<String>();
-        double sure = Math.max(0.0, f.giveUpSec - f.latestTipToTellSec - PartnerTeamRoutes.TIP_TEXT_MARGIN_SEC);
         boolean lateTipSafe = m2 && Double.isNaN(f.noLateTipUntilSec);
-        must.add("Tip our HIVE by <b>" + sec(f.latestTipToTellSec) + " s</b> at the latest (planned: " + sec(f.tipSec) + " s, " + clock(f.tipSec)
-                + "). Our robot waits until " + sec(f.giveUpSec) + " s: its camera needs about " + sec(sure)
-                + " s to be sure of a tip, and the tip-by time keeps " + sec(PartnerTeamRoutes.TIP_TEXT_MARGIN_SEC) + " s to spare."
-                + (lateTipSafe ? " A later tip is safe for our robot: it only skips its shot." : ""));
+        must.add("Tip our HIVE by <b>" + sec(f.latestTipToTellSec) + " s</b> (plan " + sec(f.tipSec) + " s). We wait until " + sec(f.giveUpSec) + " s."
+                + (lateTipSafe ? " A later tip is safe for our robot: we only skip the shot." : ""));
         if (m2) {
-            must.add("Be <b>fully in your spot</b> in front of the rear FLOWER by <b>" + sec(f.partnerInSpotBySec) + " s</b> ("
-                    + clock(f.partnerInSpotBySec) + "). Come into it from the side wall's side (RED: red wall, BLUE: blue wall), not straight up "
-                    + "past the HIVE's corner.");
-            must.add("After the tip, shoot your next 4 into the rear cell (BLUE: audience cell) as usual: we shoot only " + f.shots + " of our "
-                    + GameRules.PRELOAD_POLLEN + " POLLEN there, so it holds " + (f.shots + 4) + " and does not tip.");
-            must.add("Park at the corner end of the LOADING ZONE (by about " + sec(PartnerTeamRoutes.TEAM_M_PARKED_BY_SEC) + " s): ours parks only "
-                    + oneDecimal(f.parkDepthIn) + " in into the HIVE end, so " + oneDecimal(f.zoneFreeIn) + " in stay free for you.");
-            mustNot.add("Put an 8th POLLEN into the rear cell (BLUE: audience cell) before <b>" + sec(f.outOfRearSpillSec) + " s</b>: until "
-                    + "then our robot is where that cell's POLLEN would land.");
-            mustNot.add("Come into your spot before <b>" + sec(f.spotClearBySec) + " s</b>: our robot starts and shoots from its right edge "
-                    + "(the edge nearer the center line) and is out of it by " + sec(f.spotClearSec) + " s.");
-            mustNot.add("Come into your spot straight up past the HIVE's corner: from <b>" + sec(f.approachFromSec) + " s</b> ("
-                    + sec(f.approachFromAfterGiveUpSec) + " s if our robot gave up waiting for the tip) to <b>" + sec(f.approachUntilSec)
-                    + " s</b> our robot is right beside your way in. It holds between the HIVE and your spot until <b>" + sec(f.holdUntilSec)
-                    + " s</b>, then crosses right below your spot toward our alliance wall and goes down the side corridor (between the HIVE "
-                    + "and our alliance wall).");
+            must.add("Be <b>fully in your spot</b> at the rear FLOWER by <b>" + sec(f.partnerInSpotBySec) + " s</b>, coming from the side wall's side.");
+            must.add("Shoot your next 4 into the rear cell: it then holds " + (f.shots + 4) + ", no tip.");
+            must.add("Park at the corner end of the LOADING ZONE by " + sec(PartnerTeamRoutes.TEAM_M_PARKED_BY_SEC) + " s ("
+                    + oneDecimal(f.zoneFreeIn) + " in free).");
+            mustNot.add("8th POLLEN into the rear cell before <b>" + sec(f.outOfRearSpillSec) + " s</b>.");
+            mustNot.add("Enter your spot before <b>" + sec(f.spotClearBySec) + " s</b>.");
+            mustNot.add("Come straight up past the HIVE's corner from <b>" + sec(f.approachFromSec) + " s</b> (" + sec(f.approachFromAfterGiveUpSec)
+                    + " s after a give-up) to <b>" + sec(f.approachUntilSec) + " s</b>. We hold beside your spot until <b>" + sec(f.holdUntilSec) + " s</b>.");
             if (!lateTipSafe) {
-                mustNot.add("Tip late: if you have not tipped by " + sec(f.latestTipToTellSec) + " s, do not tip until <b>" + sec(f.noLateTipUntilSec)
-                        + " s</b> (our robot has given up and is where that cell's POLLEN would land).");
+                mustNot.add("Tip late: after " + sec(f.latestTipToTellSec) + " s, wait until <b>" + sec(f.noLateTipUntilSec) + " s</b>.");
             }
         } else {
-            must.add("Be <b>parked by " + sec(f.partnerParkedBySec) + " s</b> (" + clock(f.partnerParkedBySec) + "): at the zone's HIVE end, "
-                    + "against our alliance wall (RED: red wall, BLUE: blue wall), reaching no more than <b>" + oneDecimal(f.partnerZoneDepthIn) + " in</b> into the zone.");
-            mustNot.add("Still be crossing to the zone at " + sec(f.partnerParkedBySec) + " s: our robot drives through your crossing from "
-                    + sec(f.inPartnerCrossingSec) + " s.");
-            mustNot.add("Reach more than " + oneDecimal(f.partnerZoneDepthIn) + " in into the zone: our robot parks " + oneDecimal(f.parkGapIn)
-                    + " in from you, on the rear-wall side (BLUE: the audience-wall side).");
+            must.add("Be <b>parked by " + sec(f.partnerParkedBySec) + " s</b>: HIVE end of the zone, on our alliance wall, at most <b>"
+                    + oneDecimal(f.partnerZoneDepthIn) + " in</b> deep.");
+            mustNot.add("Still be crossing at " + sec(f.partnerParkedBySec) + " s: we drive through from " + sec(f.inPartnerCrossingSec) + " s.");
+            mustNot.add("Reach more than " + oneDecimal(f.partnerZoneDepthIn) + " in into the zone: we park " + oneDecimal(f.parkGapIn) + " in from you.");
         }
         b.append("<div class=\"cols2 boxes\">\n<div class=\"box-must\"><h3>").append(esc(partner)).append(" Must</h3>\n<ul>\n");
         for (String s : must) {
             b.append("<li>").append(s).append("</li>\n");
         }
-        b.append("</ul>\n</div>\n<div class=\"box-must\"><h3>").append(esc(partner)).append(" Must Not</h3>\n<ul>\n");
+        b.append("</ul>\n</div>\n<div class=\"box-must never\"><h3>").append(esc(partner)).append(" Must Not</h3>\n<ul>\n");
         for (String s : mustNot) {
             b.append("<li>").append(s).append("</li>\n");
         }
@@ -709,7 +649,7 @@ public final class DriveTeamBooklet {
             if (l.number == 1) {
                 text = "Start in tile " + steps.startTile(Alliance.RED) + " (BLUE: " + steps.startTile(Alliance.BLUE) + ")";
             }
-            rows.add(new Object[] {l.startSec, l.endSec, "", step(l.number, text)});
+            rows.add(new Object[] {l.startSec, l.endSec, "", step(l, text)});
         }
         if (m2) {
             rows.add(new Object[] {0.0, PartnerTeamRoutes.TEAM_M_FIRST_VOLLEY_END_SEC, "First volley into the audience cell", ""});
@@ -763,7 +703,7 @@ public final class DriveTeamBooklet {
         // a long timeline: a little smaller words, so the page still fits
         b.append("<h2>Timeline</h2>\n<table class=\"md timeline").append(rows.size() > DENSE_TIMELINE_ROWS ? " dense" : "")
                 .append("\">\n<tr><th>Match Clock</th><th>AUTO (s)</th><th>").append(esc(partner))
-                .append(" (From Their Match Video)</th><th>Our Robot (Plan)</th></tr>\n");
+                .append("</th><th>Our Robot</th></tr>\n");
         for (Object[] r : rows) {
             double t0 = (Double) r[0];
             double t1 = (Double) r[1];
@@ -773,20 +713,24 @@ public final class DriveTeamBooklet {
                     .append("</td></tr>\n");
         }
         b.append("</table>\n");
-        b.append("<p class=\"caption\">Match clock: AUTO starts at 2:30 and ends at 2:00, so AUTO second = 150 - the clock in seconds. ")
-                .append("Our robot shoots only after its camera has seen the tip (gives up at ").append(sec(f.giveUpSec)).append(" s).</p>\n");
+        b.append("<p class=\"caption\">AUTO runs 2:30 to 2:00 on the match clock. Partner rows come from their match video.</p>\n");
         String title = "Route " + n + " " + RouteStepList.printName(RouteMenuNames.of(route).split(":")[0]) + " with " + partner;
         return new Page("partner-" + (m2 ? "m2" : "water-bears"), title, "Alliance partner", b.toString());
     }
 
     /** A numbered step: its number badge and its words, the words lined up after the badge when they wrap. */
-    private static String step(int number, String text) {
-        return "<div class=\"st\">" + badge(number) + "<span class=\"stx\">" + stepHtml(text) + "</span></div>";
+    private static String step(RouteStepList.Line line, String text) {
+        return "<div class=\"st\">" + badge(line) + "<span class=\"stx\">" + stepHtml(text) + "</span></div>";
     }
 
-    /** A step number in a column of fixed width, so the words of every step start at the same place. */
-    static String badge(int number) {
-        return "<span class=\"bcol\"><span class=\"badge" + (number >= 10 ? " two" : "") + "\">" + number + "</span></span>";
+    /**
+     * A step number in a column of fixed width, so the words of every step start at the same place; filled in its step's color (the
+     * same as on the route picture), white digits.
+     */
+    static String badge(RouteStepList.Line line) {
+        String c = RouteSvgRenderer.kindColor(line.kind, line.text.startsWith("Release FLOWER"));
+        return "<span class=\"bcol\"><span class=\"badge" + (line.number >= 10 ? " two" : "") + "\" style=\"background: " + c + "; border-color: " + c
+                + "; color: #FFFFFF\">" + line.number + "</span></span>";
     }
 
     /** Step words as HTML: a tile name never breaks from the word "tile" or "BLUE:" in front of it. */
@@ -800,6 +744,19 @@ public final class DriveTeamBooklet {
     }
 
     // ------------------------------------------------------------------------------------------------ route pages
+
+    /** The key of every symbol on the route pictures, once, before the route pages. */
+    private static Page routeKey(List<AutoRoute> routes, TimingModel timing) {
+        StringBuilder b = new StringBuilder("<div class=\"cols2 wide-left\">\n<div>\n<h2>Symbols</h2>\n<div class=\"legend key\">");
+        b.append(inlineSvg(RouteSvgRenderer.renderKey(routes, Alliance.RED, timing, KEY_COLUMNS), "key")).append("</div>\n</div>\n<div>\n");
+        b.append("<h2>How to Read It</h2>\n<ul class=\"plain big\">\n");
+        b.append("<li>Each route page shows the route twice: <b>RED</b> left, <b>BLUE</b> right (turned half a turn).</li>\n");
+        b.append("<li>The <b>numbers</b> on the field are the steps in the list below the pictures.</li>\n");
+        b.append("<li>Times are <b>seconds of AUTO</b>, and estimates.</li>\n");
+        b.append("<li>A red line at the steps: holding 4 at a FLOWER. Do not push or pick up the released POLLEN.</li>\n");
+        b.append("</ul>\n</div>\n</div>\n");
+        return new Page("route-key", "Reading a Route Page", "Route pages", b.toString());
+    }
 
     private static Page routePage(AutoRoute route, TimingModel timing, int m2Page, int wbPage) {
         int n = RouteCatalog.menuNumber(route.id());
@@ -826,16 +783,15 @@ public final class DriveTeamBooklet {
         for (RouteStepList.Line l : steps.lines()) {
             full |= RouteStepList.holdsFourAtFlower(l.text);
         }
-        b.append("<p class=\"steps-head\"><b>Steps</b> <i>(the same for RED and BLUE; times in seconds from the start of AUTO)</i>")
+        b.append("<p class=\"steps-head\"><b>Steps</b> <i>RED and BLUE \u00b7 seconds of AUTO</i>")
                 .append(full ? "<span class=\"full\">" + esc(RouteStepList.FULL_NOTE) + "</span>" : "").append("</p>\n");
         b.append("<ol class=\"steps\" style=\"--rows: ").append((steps.lines().size() + 2) / 3).append("\">\n");
         for (RouteStepList.Line l : steps.lines()) {
-            b.append("<li>").append(badge(l.number)).append("<span class=\"stx\">").append(stepHtml(l.text)).append("</span><span class=\"t\">")
+            b.append("<li>").append(badge(l)).append("<span class=\"stx\">").append(stepHtml(l.text)).append("</span><span class=\"t\">")
                     .append(esc(l.timeText().replace("-", "\u2013"))).append("</span></li>\n");
         }
         b.append("</ol>\n");
-        b.append("<div class=\"legend\">").append(inlineSvg(RouteSvgRenderer.renderLegend(route, Alliance.RED, timing, LEGEND_WIDTH_PX), "lg" + n))
-                .append("</div>\n");
+        // the symbols are explained once, on the key page before the route pages
         return new Page("route-" + n, steps.title(), "Route " + n, "<div class=\"route-layout\">\n" + b + "</div>\n", facts);
     }
 
@@ -858,37 +814,58 @@ public final class DriveTeamBooklet {
     // ------------------------------------------------------------------------------------------------ messages, judges, log
 
     private static Page driverStationPage(Sources src) {
-        StringBuilder b = new StringBuilder("<div class=\"cols2\">\n<div>\n<h2>Auto Route Picker (AUTO)</h2>\n");
-        String ds = MarkdownText.section(src.autos, "On the Driver Station");
-        StringBuilder kept = new StringBuilder();
-        for (String line : ds.split("\n")) {
-            if (!line.startsWith("The buttons are in")) {
-                kept.append(line).append('\n');
+        StringBuilder b = new StringBuilder("<div class=\"cols2\">\n<div>\n<h2>Auto Route Picker</h2>\n<table class=\"md msg\">\n");
+        msg(b, "`>>> READY`", "Place the robot, stand back, PLAY.");
+        msg(b, "`>>> REFUSED:` and a reason", "It will not move. Fix the reason or pick another route.");
+        msg(b, "`Camera ...` line", "Fix the camera before PLAY.");
+        msg(b, "`Set 1/4: ...`", "**LB / RB** change the set, **D-pad up / down** the route.");
+        msg(b, "`PROBLEM` during the run", "Press STOP. Write it in the match log, word for word.");
+        b.append("</table>\n</div>\n<div>\n<h2>BioBuzzRobot: Waiting and Stopped</h2>\n");
+        b.append("<p class=\"lead\"><span class=\"ds\">Waiting:</span> the feeder pauses until it clears. <span class=\"ds\">Stopped:</span> ")
+                .append("you drive; press <b>").append(esc(buttonName(Controls.SHOOT_BUTTON))).append("</b> again to retry.</p>\n");
+        b.append("<table class=\"md msg\">\n");
+        // the README table, its first (words) and last (what to do) columns
+        for (String line : MarkdownText.section(src.readme, "Waiting and Stopped").split("\n")) {
+            String[] c = line.split("\\|");
+            if (line.startsWith("|") && c.length >= 4 && !c[1].trim().equals("Word") && !c[1].trim().startsWith("---")) {
+                msg(b, c[1].trim(), c[c.length - 1].trim().isEmpty() ? c[c.length - 2].trim() : c[c.length - 1].trim());
             }
         }
-        b.append(md(kept.toString(), Numbers.PLAIN));
-        b.append("</div>\n<div>\n<h2>BioBuzzRobot: Waiting and Stopped</h2>\n");
-        b.append(md(MarkdownText.section(src.readme, "Waiting and Stopped"), Numbers.PLAIN));
-        b.append("</div>\n</div>\n");
+        b.append("</table>\n</div>\n</div>\n");
         return new Page("driver-station", "Driver Station Messages", "At the field", b.toString());
     }
 
+    /** A table row: what the screen says, what to do (both Markdown). */
+    private static void msg(StringBuilder b, String seenMd, String doMd) {
+        b.append("<tr><td>").append(MarkdownText.inline(seenMd)).append("</td><td>").append(MarkdownText.inline(doMd)).append("</td></tr>\n");
+    }
+
     private static Page troubleshootingPage(Sources src) {
-        String trouble = MarkdownText.intro(MarkdownText.section(src.readme, "Troubleshooting"));
-        StringBuilder b = new StringBuilder(md(trouble, Numbers.PLAIN));
-        b.append("<h2>Camera Check</h2>\n").append(md(MarkdownText.section(src.readme, "Camera check"), Numbers.PLAIN));
-        return new Page("troubleshooting", "Quick Troubleshooting", "At the field", "<div class=\"trouble\">" + b + "</div>\n");
+        StringBuilder b = new StringBuilder("<div class=\"cols2 wide-left\">\n<div>\n<h2>If You See This</h2>\n<table class=\"md msg\">\n");
+        String jam = ControllerBindings.jamButtons();
+        msg(b, "A TeleOp refuses INIT", "Fix the setting it names, or **Revert** it on Kinetic.");
+        msg(b, "No OpModes listed", "Build and deploy again.");
+        msg(b, "`LEGACY drive`, `odometry failed`", "Check the Pinpoint cable (I2C bus 3). Use \"Manual TeleOp\".");
+        msg(b, "`NO Limelight`, `NOT_CONNECTED`", "Blue USB 3 port. Wait 20 s after power-on.");
+        msg(b, "Camera sees no tags", "Redo the exposure under the field lights, then the camera check.");
+        msg(b, "Will not shoot", "Read the `Waiting:` or `Stopped:` line.");
+        msg(b, "Flywheel slow", "Fresh battery. Check the flywheel encoder cable.");
+        msg(b, "POLLEN jammed", "Hold **" + jam.replace(" or ", "** or **") + "**. At the intake: **A** or **X**.");
+        msg(b, "Shots high or short (Manual)", "**D-pad up / down** until it scores. Write the speed down.");
+        msg(b, "`IMU LOST` (long buzz)", "Robot-relative drive until the gyro is back. Tell a mentor.");
+        msg(b, "`Position` stays `UNKNOWN`", "Back of the robot toward the HIVE (2+ tags).");
+        msg(b, "\"Park refused\"", "Let the camera see tags. Try again from open floor.");
+        msg(b, "Wrong side after a tip", "Let go of **" + buttonName(Controls.SHOOT_BUTTON) + "**. Camera check after the match.");
+        b.append("</table>\n</div>\n<div>\n<h2>Camera Check</h2>\n<ol class=\"flow\">\n");
+        flow(b, "Robot at the start: RED tile C1, front on the audience wall (BLUE: D6, rear wall).");
+        flow(b, "TeleOp <b>\"Limelight Diagnostic\"</b>. INIT, alliance, PLAY. It does not drive.");
+        flow(b, "<span class=\"ds\">Frame OK</span> and <span class=\"ds\">CLUSTER ... UP tags=4</span>.");
+        flow(b, "Position error within about 1 in. Range = tape to the HIVE foot line + 3 in.");
+        b.append("</ol>\n<p class=\"if\">Still wrong? Tell a mentor.</p>\n</div>\n</div>\n");
+        return new Page("troubleshooting", "Quick Troubleshooting", "At the field", b.toString());
     }
 
     private static Page judgesPage(Sources src, List<AutoRoute> routes, TimingModel timing) {
-        String intro = MarkdownText.section(src.readme, "Team 38063 BIOBUZZ robot code (FTC 2026-27)");
-        StringBuilder robot = new StringBuilder();
-        for (String line : intro.split("\n")) {
-            if (line.trim().isEmpty() && robot.length() > 0) {
-                break;
-            }
-            robot.append(line).append('\n');
-        }
         int errors = 0;
         for (AutoRoute r : routes) {
             for (Issue i : RouteValidator.check(r)) {
@@ -897,53 +874,32 @@ public final class DriveTeamBooklet {
                 }
             }
         }
-        StringBuilder b = new StringBuilder("<div class=\"cols2 judges\">\n<div>\n<h2>The Robot</h2>\n");
-        b.append(md(robot.toString(), Numbers.PLAIN));
-        b.append("<ul>\n<li>Size: ").append(oneDecimal(BioBuzzConstants.Robot.LENGTH_IN)).append(" \u00d7 ").append(oneDecimal(BioBuzzConstants.Robot.WIDTH_IN))
-                .append(" in. It may control at most ").append(GameRules.POLLEN_CAPACITY).append(" balls, POLLEN and NECTAR together.</li>\n");
-        b.append("<li>Shooter: a flywheel and a feeder. The feeder pushes a POLLEN in only when the flywheel is fast enough: by hand it aims for ")
-                .append(BioBuzzConstants.Shooter.MANUAL_TARGET_TPS).append(" speed-sensor counts per second and only feeds once the flywheel is ")
-                .append("above ").append(BioBuzzConstants.Shooter.MANUAL_MIN_TPS).append(" counts per second.</li>\n</ul>\n");
-        b.append("<h2>Sensors</h2>\n<ul>\n");
-        b.append("<li><b>Limelight 3A camera</b> (back): reads the AprilTags on the HIVE. It tells the robot where it is on the field, which ")
-                .append("cell is UP, and when the HIVE tips.</li>\n");
-        b.append("<li><b>goBILDA Pinpoint</b> odometry (two free-spinning tracking wheels) and <b>Pedro Pathing</b>: the robot knows how far it drove and ")
-                .append("follows planned paths.</li>\n");
-        b.append("<li><b>Gyro</b> (IMU) for field-centric driving, and the <b>flywheel speed sensor</b>.</li>\n</ul>\n");
-        b.append("</div>\n<div>\n<h2>AUTO (First 30 s)</h2>\n<ul>\n");
-        b.append("<li>").append(routes.size()).append(" autos on the Driver Station menu, in groups: ");
-        List<String> gs = new ArrayList<String>();
-        for (String[] g : groups(routes)) {
-            gs.add(g[0] + " (" + (Integer.parseInt(g[2]) - Integer.parseInt(g[1]) + 1) + ")");
-        }
-        b.append(esc(join(gs, ", "))).append(". We pick one with our alliance partner before each match.</li>\n");
-        b.append("<li>Each auto is one entry in the code. From it a laptop program simulates the drive, estimates the time and points, ")
-                .append("draws the pictures in this booklet, and checks the route against the game rules: walls, the HIVE, the FLOWERs, the ")
-                .append("center line, POLLEN held and the 30 s. ").append(errors == 0 ? "All " + routes.size() + " pass with no error." : errors
-                        + " errors are still open.").append("</li>\n");
-        b.append("<li>When the partner tips our HIVE first, the robot waits until its camera <b>sees</b> the tip, never just for a time.</li>\n");
-        b.append("</ul>\n<h2>TELEOP</h2>\n<ul>\n");
-        b.append("<li><b>Auto-score:</b> the driver holds <b>").append(esc(buttonName(Controls.SHOOT_BUTTON)))
-                .append("</b>; the robot drives to a safe spot in front of the UP cell, aims with the camera and shoots every POLLEN it holds.</li>\n");
-        b.append("<li><b>Park assist:</b> the driver holds <b>").append(esc(buttonName(Controls.PARK_BUTTON)))
-                .append("</b>; the robot drives into our LOADING ZONE at the end.</li>\n");
-        b.append("<li>Field-centric driving (stick up = away from the driver). A backup TeleOp drives and shoots by hand if a sensor fails.</li>\n");
-        b.append("</ul>\n");
-        // how we test: in the right column, which has the room
-        b.append("<h2>How We Test</h2>\n<ul>\n");
-        b.append("<li>Unit tests on a laptop (no robot needed) check the route plans, the shot planner, the safety limits and that the ")
-                .append("team docs match the code.</li>\n");
-        b.append("<li>\"00 Robot Check\" tests every motor, servo and sensor, robot on blocks, after a change to a part or a cable.</li>\n");
-        b.append("<li>The drawings, buttons and points in this booklet are made from the code. The times are estimates from speeds we have ")
-                .append("not measured on the robot yet.</li>\n</ul>\n");
-        b.append("</div>\n</div>\n");
+        StringBuilder b = new StringBuilder("<div class=\"stats wide\">\n");
+        stat(b, String.valueOf(routes.size()), "autos, in " + groups(routes).size() + " sets");
+        stat(b, errors == 0 ? "0" : String.valueOf(errors), "rule errors in the route checker");
+        stat(b, oneDecimal(BioBuzzConstants.Robot.LENGTH_IN) + " in", "square mecanum robot");
+        stat(b, BioBuzzConstants.Shooter.MANUAL_TARGET_TPS + "", "flywheel ticks/s by hand");
+        b.append("</div>\n<div class=\"cols3\">\n");
+        b.append(card("Sensors", false,
+                "**Limelight 3A** reads the HIVE AprilTags: where we are, which cell is UP, when it tips",
+                "**goBILDA Pinpoint** odometry and **Pedro Pathing** follow the planned paths",
+                "**Gyro** for field-centric driving, **flywheel encoder** for the shot"));
+        b.append(card("AUTO", false,
+                "We pick the auto with our partner before each match",
+                "Each auto is one entry in the code: simulated, timed, drawn and checked against the rules",
+                "A PARTNER TIP auto waits until the camera **sees** the tip"));
+        b.append(card("TeleOp", false,
+                "Hold **" + buttonName(Controls.SHOOT_BUTTON) + "**: drive to a safe spot, aim with the camera, shoot",
+                "Hold **" + buttonName(Controls.PARK_BUTTON) + "**: park in our LOADING ZONE",
+                "Backup TeleOp drives and shoots by hand",
+                "Laptop unit tests and a robot check after every change"));
+        b.append("</div>\n");
         return new Page("judges", "Robot at a Glance for Judges", "Judges", b.toString());
     }
 
     private static Page matchLogPage() {
         StringBuilder b = new StringBuilder("<table class=\"log\">\n<thead><tr>");
-        String[] cols = {"Match", "Alliance<br/>(RED / BLUE)", "Partner Team", "Auto Picked<br/>(Route #)", "Partner Tip<br/>Time Seen",
-                "AUTO Result<br/>(Tip, LEAVE, PARK, HIDE)", "Final Score", "Problems, Driver Station Lines, and Notes"};
+        String[] cols = {"Match", "Alliance", "Partner", "Route #", "Partner Tip At", "AUTO Result", "Score", "Problems and Notes"};
         for (String c : cols) {
             b.append("<th>").append(c).append("</th>");
         }
@@ -955,8 +911,7 @@ public final class DriveTeamBooklet {
             }
             b.append("</tr>\n");
         }
-        b.append("</tbody>\n</table>\n<p class=\"caption\">Write every PROBLEM line word for word. After the event, give this page to the ")
-                .append("programmers.</p>\n");
+        b.append("</tbody>\n</table>\n<p class=\"caption\">Write every PROBLEM line word for word. Give this page to the programmers.</p>\n");
         return new Page("match-log", "Match Log", "Notes", b.toString());
     }
 
@@ -1063,140 +1018,164 @@ public final class DriveTeamBooklet {
             + "@page :first { margin: 0; }\n"
             + "* { box-sizing: border-box; }\n"
             + "html, body { margin: 0; padding: 0; }\n"
-            + "body { font-family: Roboto, Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.22; color: #000000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }\n"
+            + "body { font-family: Roboto, Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.3; color: " + INK + "; -webkit-print-color-adjust: exact; print-color-adjust: exact; }\n"
             + ".page { position: relative; width: 10.4in; height: 7.86in; overflow: hidden; page-break-after: always; break-after: page; }\n"
             + ".page:last-of-type { page-break-after: auto; break-after: auto; }\n"
-            + ".band { position: absolute; top: 0; left: 0; right: 0; height: 0.125in; background: " + DARK_BLUE + "; }\n"
-            + ".page > header { position: absolute; top: 0.21in; left: 0; right: 0; }\n"
-            + ".chip { display: inline-block; background: " + LIGHT_BLUE + "; color: " + DARK_BLUE + "; font-weight: bold; font-size: 8pt; letter-spacing: 0.05em; height: 0.21in; line-height: 0.21in; padding: 0 0.125in; border-radius: 0.105in; white-space: nowrap; }\n"
-            + ".page > header h1 { font-size: 24pt; font-weight: bold; color: " + DARK_BLUE + "; margin: 0.03in 0 0; line-height: 1.15; white-space: nowrap; }\n"
-            + ".title-rule { position: absolute; top: 0.86in; left: 0; right: 0; height: 0.0625in; background: " + LIGHT_BLUE + "; border-radius: 0.03125in; }\n"
-            + ".content { position: absolute; top: 1.02in; bottom: 0.34in; left: 0; right: 0; overflow: hidden; }\n"
+            + ".page > header { position: absolute; top: 0.04in; left: 0; right: 0; height: 0.72in; border-bottom: 0.75pt solid " + LINE + "; }\n"
+            + ".kicker { display: block; font-size: 9pt; font-weight: bold; letter-spacing: 0.14em; color: " + MUTED + "; }\n"
+            + ".kicker::before { content: ''; display: inline-block; width: 7pt; height: 7pt; border-radius: 1.5pt; background: " + ACCENT + "; margin-right: 5pt; vertical-align: -0.5pt; }\n"
+            + ".page > header h1 { font-size: 24pt; font-weight: bold; color: " + INK + "; margin: 0.04in 0 0; line-height: 1.15; white-space: nowrap; letter-spacing: -0.01em; }\n"
+            + ".page > header .facts { position: absolute; top: 0; right: 0; font-size: 10pt; color: " + MUTED + "; white-space: nowrap; }\n"
+            + ".page > header .facts b { color: " + INK + "; }\n"
+            + ".content { position: absolute; top: 0.9in; bottom: 0.32in; left: 0; right: 0; overflow: hidden; }\n"
             + ".content > :last-child { margin-bottom: 0; }\n"
-            + ".page > footer { position: absolute; bottom: 0; left: 0; right: 0; height: 0.25in; border-top: 0.75pt solid " + RULE_BLUE + "; font-size: 8pt; font-weight: bold; display: flex; justify-content: space-between; align-items: flex-end; }\n"
-            + "h2 { font-size: 12pt; font-weight: bold; color: " + DARK_BLUE + "; margin: 7pt 0 3pt; line-height: 1.15; }\n"
+            + ".page > footer { position: absolute; bottom: 0; left: 0; right: 0; height: 0.22in; font-size: 9pt; color: " + MUTED + "; display: flex; justify-content: space-between; align-items: flex-end; }\n"
+            + ".page > footer .pg { font-weight: bold; color: " + INK + "; font-size: 10pt; }\n"
+            + "h2 { font-size: 9pt; font-weight: bold; letter-spacing: 0.12em; text-transform: uppercase; color: " + MUTED + "; margin: 12pt 0 5pt; line-height: 1.2; }\n"
             + "h2:first-child { margin-top: 0; }\n"
-            + "h3 { font-size: 11pt; font-weight: bold; color: " + DARK_BLUE + "; margin: 0 0 3pt; }\n"
+            + "h3 { font-size: 11pt; font-weight: bold; color: " + INK + "; margin: 0 0 4pt; }\n"
             + "p { margin: 0 0 4pt; }\n"
-            + "b, strong { color: " + DARK_BLUE + "; }\n"
-            + "ul, ol { margin: 0 0 4pt; padding-left: 16pt; }\n"
-            + "li { margin: 0 0 2.5pt; }\n"
-            + "li::marker { color: " + MEDIUM_BLUE + "; }\n"
-            + "i, em { font-style: italic; }\n"
-            + ".caption { font-size: 8pt; font-style: italic; margin-top: 3pt; }\n"
-            + ".small { font-size: 8.5pt; }\n"
-            + ".lbl { font-weight: bold; color: " + DARK_BLUE + "; }\n"
-            + ".ds { font-family: Roboto, Helvetica, Arial, sans-serif; font-style: italic; background: " + CARD_BLUE + "; padding: 0 3pt; border-radius: 3pt; white-space: nowrap; margin: 0 1pt; }\n"
-            + ".write-lines div { height: 0.3in; border-bottom: 0.75pt solid " + DARK_GRAY + "; }\n"
+            + "b, strong { color: " + INK + "; }\n"
+            + "ul, ol { margin: 0 0 4pt; padding-left: 15pt; }\n"
+            + "li { margin: 0 0 3pt; }\n"
+            + "li::marker { color: " + MUTED + "; }\n"
+            + ".caption { font-size: 9pt; color: " + MUTED + "; margin-top: 4pt; }\n"
+            + ".lbl { font-weight: bold; color: " + INK + "; }\n"
+            + ".ds { font-style: normal; font-size: 0.92em; background: " + SURFACE + "; border: 0.75pt solid " + LINE + "; padding: 0 3pt; border-radius: 3pt; white-space: nowrap; margin: 0 1pt; }\n"
+            + ".cap { display: inline-block; min-width: 18pt; text-align: center; font-weight: bold; font-size: 9.5pt; background: " + INK + "; color: #FFFFFF; border-radius: 3pt; padding: 0.5pt 4pt; margin-right: 6pt; white-space: nowrap; }\n"
+            + "ul.plain { list-style: none; padding-left: 0; }\n"
+            + "ul.plain > li { padding-left: 10pt; position: relative; margin-bottom: 5pt; }\n"
+            + "ul.plain > li::before { content: ''; position: absolute; left: 0; top: 5pt; width: 4pt; height: 4pt; border-radius: 2pt; background: " + ACCENT + "; }\n"
             + "ul.ticks, ol.ticks { list-style: none; padding-left: 0; }\n"
-            + ".ticks > li { position: relative; padding-left: 19pt; margin-bottom: 4pt; }\n"
-            + ".box { position: absolute; left: 0; top: 0.5pt; width: 11pt; height: 11pt; border: 1.3pt solid " + DARK_BLUE + "; border-radius: 2.5pt; background: #FFFFFF; }\n"
-            + ".num { font-weight: bold; color: " + DARK_BLUE + "; }\n"
-            + "ul.ticks.sub { margin: 2pt 0 1pt; padding-left: 0; }\n"
-            + ".ticks.sub > li { padding-left: 15pt; margin-bottom: 1.5pt; }\n"
-            + ".ticks.sub .box { width: 9pt; height: 9pt; top: 1pt; }\n"
-            + ".cols2 { display: flex; gap: 0.3in; }\n"
+            + ".ticks > li { position: relative; padding-left: 18pt; margin-bottom: 6pt; }\n"
+            + ".box { position: absolute; left: 0; top: 0.5pt; width: 10pt; height: 10pt; border: 1.2pt solid " + INK + "; border-radius: 2.5pt; background: #FFFFFF; }\n"
+            + "ul.keys { list-style: none; padding-left: 0; }\n"
+            + "ul.keys > li { margin-bottom: 6pt; }\n"
+            + ".cols2 { display: flex; gap: 0.4in; }\n"
             + ".cols2 > div { flex: 1 1 0; min-width: 0; }\n"
-            + ".cols2.flow { display: block; columns: 2; column-gap: 0.3in; }\n"
-            + ".cols2.flow li { break-inside: avoid; }\n"
+            + ".cols2.wide-left > div:first-child { flex: 1.25 1 0; }\n"
+            + ".cols3 { display: flex; gap: 0.3in; }\n"
+            + ".cols3 > .card { flex: 1 1 0; min-width: 0; }\n"
+            + ".card { border-top: 2.5pt solid " + INK + "; padding-top: 8pt; }\n"
+            + ".card h2 { margin-top: 0; }\n"
+            + ".card h2 ~ h2 { margin-top: 14pt; }\n"
+            + ".if { margin-top: 14pt; font-size: 10.5pt; padding: 6pt 10pt; background: " + SURFACE + "; border-radius: 4pt; display: inline-block; }\n"
+            + ".lead { font-size: 10pt; color: " + MUTED + "; }\n"
             + "table { border-collapse: collapse; }\n"
             + "table.md, table.index, table.log { width: 100%; }\n"
-            + "table.md { font-size: 9pt; margin-bottom: 5pt; }\n"
-            + "th { background: " + DARK_BLUE + "; color: #FFFFFF; font-weight: bold; text-align: left; vertical-align: middle; }\n"
-            + "th b { color: #FFFFFF; }\n"
-            + "table.md th, table.md td { padding: 2pt 0.08in; vertical-align: top; text-align: left; border-bottom: 0.75pt solid " + RULE_BLUE + "; }\n"
-            + "table.md th { vertical-align: middle; }\n"
-            + "table tbody tr:nth-child(even) td, table.md tr:nth-child(odd) td { background: " + CARD_BLUE + "; }\n"
-            + "table.md tr:nth-child(even) td { background: #FFFFFF; }\n"
-            + ".pair figcaption { white-space: nowrap; }\n"
-            + "table th:first-child { border-top-left-radius: 3pt; }\n"
-            + "table th:last-child { border-top-right-radius: 3pt; }\n"
-            + "table.tight td, table.tight th { padding: 1.2pt 0.08in; }\n"
+            + "table.md { font-size: 10pt; margin-bottom: 4pt; }\n"
+            + "th { color: " + MUTED + "; font-weight: bold; font-size: 9pt; letter-spacing: 0.08em; text-transform: uppercase; text-align: left; vertical-align: bottom; border-bottom: 1.2pt solid " + INK + "; }\n"
+            + "table.md th, table.md td { padding: 2.5pt 0.08in 2.5pt 0; vertical-align: top; text-align: left; border-bottom: 0.75pt solid " + LINE + "; }\n"
+            + "table.tight td, table.tight th { padding: 1.5pt 0.08in 1.5pt 0; }\n"
             + "td.n, th.n { text-align: right; }\n"
             + "table.autos td:first-child { white-space: nowrap; }\n"
-            + "#cover { width: 11in; height: 8.5in; background: " + DARK_BLUE + "; color: #FFFFFF; }\n"
+            + "table.msg td:first-child { width: 42%; padding-right: 10pt; }\n"
+            + "#cover { width: 11in; height: 8.5in; background: #FFFFFF; }\n"
             + "#cover .content { top: 0; bottom: 0; }\n"
-            + "#cover b { color: #FFFFFF; }\n"
-            + ".hexes { position: absolute; right: 0.6in; top: 1.1in; width: 3.7in; }\n"
-            + ".cover-block { position: absolute; left: 0.6in; top: 0.75in; width: 6.3in; }\n"
-            + ".cover-title { font-size: 44pt; font-weight: bold; margin: 0.14in 0 0; line-height: 1.05; }\n"
-            + ".cover-sub { font-size: 16pt; margin: 0.06in 0 0.16in; }\n"
-            + ".cover-program { font-size: 13pt; font-weight: bold; margin: 0; }\n"
-            + ".cover-team { font-size: 13pt; margin: 0.03in 0 0; }\n"
-            + ".cover-note { font-size: 9pt; font-style: italic; margin: 0.16in 0 0; max-width: 5.6in; }\n"
-            + ".cover-label { font-size: 8pt; font-weight: bold; letter-spacing: 0.05em; margin: 0 0 3pt; }\n"
-            + ".contents { position: absolute; left: 0.6in; top: 3.85in; width: 6.3in; }\n"
-            + "table.toc { width: 100%; font-size: 9.5pt; }\n"
-            + "table.toc td { padding: 1.3pt 4pt; border-bottom: 0.75pt solid rgba(255,255,255,0.18); background: none !important; color: #FFFFFF; }\n"
-            + "table.toc td.pg { width: 0.75in; text-align: right; font-weight: bold; padding-right: 12pt; }\n"
-            + "table.toc .sub { padding-left: 12pt; }\n"
-            + ".safety { background: " + CARD_BLUE + "; border-radius: 0.08in; padding: 0.1in 0.18in; margin-bottom: 7pt; }\n"
-            + ".safety p { margin: 0; }\n"
-            + ".controller { margin-bottom: 2pt; }\n"
-            + ".controller svg { display: block; margin: 0 auto; width: 100%; height: 3.75in; }\n"
-            + "ul.notes { columns: 2; column-gap: 0.3in; font-size: 9pt; padding-left: 13pt; margin-top: 4pt; }\n"
-            + "ul.notes li { break-inside: avoid; }\n"
-            + "ol.flow-q { padding-left: 18pt; }\n"
-            + "ol.flow-q > li { margin-bottom: 6pt; font-weight: bold; color: " + DARK_BLUE + "; }\n"
-            + ".q { margin: 0 0 1pt; font-weight: bold; color: " + DARK_BLUE + "; }\n"
-            + ".a { margin: 0; font-weight: normal; color: #000000; border-left: 2pt solid " + MEDIUM_BLUE + "; padding-left: 6pt; }\n"
-            + "table.index { font-size: 8.5pt; line-height: 1.1; }\n"
-            + "table.index th { font-size: 8.5pt; padding: 2pt 0.08in; line-height: 1.1; }\n"
-            + "table.index td { padding: 0.6pt 0.08in; border-bottom: 0.75pt solid " + RULE_BLUE + "; }\n"
-            + "table.index tr.first td { border-top: 1.5pt solid " + DARK_BLUE + "; }\n"
-            + ".boxes .box-must { background: " + CARD_BLUE + "; border-radius: 0.08in; padding: 0.07in 0.16in; }\n"
-            + ".boxes ul { padding-left: 13pt; margin: 0; }\n"
-            + ".boxes { font-size: 9pt; line-height: 1.18; }\n"
-            + "table.timeline td:first-child, table.timeline td:nth-child(2) { white-space: nowrap; }\n"
+            + ".cover-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0.32in; background: " + ACCENT + "; }\n"
+            + ".cover-block { position: absolute; left: 0.9in; top: 2.0in; width: 4.6in; }\n"
+            + ".cover-team { font-size: 11pt; font-weight: bold; letter-spacing: 0.18em; color: " + MUTED + "; margin: 0; }\n"
+            + ".cover-title { font-size: 54pt; font-weight: bold; line-height: 1.0; margin: 0.12in 0 0.2in; letter-spacing: -0.02em; }\n"
+            + ".cover-sub { font-size: 15pt; line-height: 1.45; margin: 0; }\n"
+            + ".cover-note { font-size: 11pt; color: " + MUTED + "; margin: 0.35in 0 0; }\n"
+            + ".contents { position: absolute; left: 5.4in; top: 0.85in; width: 5.1in; }\n"
+            + "table.toc { width: 100%; font-size: 13pt; }\n"
+            + "table.toc td { white-space: nowrap; padding: 4pt 0; border-bottom: 0.75pt solid " + LINE + "; }\n"
+            + "table.toc tr:last-child td { border-bottom: none; }\n"
+            + "table.toc td.pg { width: 0.8in; font-weight: bold; color: " + ACCENT_DEEP + "; }\n"
+            + "table.toc .sub { padding-left: 14pt; color: " + MUTED + "; font-size: 12pt; }\n"
+            + ".controller svg { display: block; margin: 0 auto; width: 100%; height: 4.55in; }\n"
+            + ".keyline { display: flex; gap: 0.35in; justify-content: center; font-size: 9.5pt; color: " + MUTED + "; margin: 4pt 0 10pt; }\n"
+            + ".keyline b { color: " + INK + "; margin-right: 3pt; }\n"
+            + "ul.notes { list-style: none; columns: 2; column-gap: 0.4in; font-size: 9.5pt; padding-left: 0; margin: 0; }\n"
+            + "ul.notes li { break-inside: avoid; margin-bottom: 4pt; }\n"
+            + "ul.notes li b { margin-right: 4pt; }\n"
+            + "ol.pick { list-style: none; padding: 0; margin: 0 0 10pt; }\n"
+            + "ol.pick > li { display: flex; align-items: center; border-bottom: 0.75pt solid " + LINE + "; padding: 7pt 0; font-size: 10.5pt; }\n"
+            + "ol.pick .when { flex: 1 1 auto; }\n"
+            + "ol.pick .arrow { flex: none; color: " + ACCENT_DEEP + "; font-weight: bold; margin: 0 10pt; }\n"
+            + "ol.pick .what { flex: none; width: 2.3in; font-weight: bold; }\n"
+            + "ol.pick .det { font-weight: normal; color: " + MUTED + "; margin-left: 4pt; }\n"
+            + "ul.tips { list-style: none; padding-left: 0; font-size: 10pt; }\n"
+            + "ul.tips li { margin-bottom: 5pt; }\n"
+            + "ol.flow { list-style: none; padding-left: 0; counter-reset: f; }\n"
+            + "ol.flow > li { counter-increment: f; position: relative; padding-left: 24pt; margin-bottom: 9pt; min-height: 15pt; }\n"
+            + "ol.flow > li::before { content: counter(f); position: absolute; left: 0; top: -1pt; width: 15pt; height: 15pt; border-radius: 7.5pt; background: " + ACCENT + "; color: #FFFFFF; font-weight: bold; font-size: 9.5pt; text-align: center; line-height: 15pt; }\n"
+            + "table.index { font-size: 9.5pt; line-height: 1.15; }\n"
+            + "table.index th { padding: 2pt 0.08in 3pt 0; }\n"
+            + "table.index td { padding: 0.9pt 0.08in 0.9pt 0; border-bottom: 0.75pt solid " + LINE + "; }\n"
+            + "table.index tr.first td { border-top: 1.2pt solid " + INK + "; }\n"
+            + ".stats { display: flex; gap: 0.2in; margin-bottom: 12pt; }\n"
+            + ".stats .stat { flex: 1 1 0; background: " + SURFACE + "; border-radius: 5pt; padding: 7pt 9pt; }\n"
+            + ".stats .stat b { display: block; font-size: 14pt; line-height: 1.1; }\n"
+            + ".stats .stat span { display: block; font-size: 9pt; color: " + MUTED + "; margin-top: 2pt; }\n"
+            + ".stats.wide .stat b { font-size: 22pt; }\n"
+            + ".stats.wide { margin-bottom: 18pt; }\n"
+            + ".meta { font-size: 10pt; color: " + MUTED + "; margin-bottom: 8pt; }\n"
+            + ".meta b { color: " + INK + "; }\n"
+            + ".boxes { font-size: 10pt; line-height: 1.25; margin-bottom: 6pt; }\n"
+            + ".boxes .box-must { border-top: 2.5pt solid " + INK + "; padding-top: 6pt; }\n"
+            + ".boxes .box-must.never { border-top-color: " + NEVER + "; }\n"
+            + ".boxes .box-must.never h3 { color: " + NEVER + "; }\n"
+            + ".boxes ul { padding-left: 12pt; margin: 0; }\n"
+            + "table.timeline td:first-child, table.timeline td:nth-child(2) { white-space: nowrap; color: " + MUTED + "; }\n"
             + "table.timeline td:nth-child(3) { width: 34%; }\n"
             + "table.timeline td:nth-child(4) { width: 50%; }\n"
-            + "table.timeline { font-size: 8.5pt; line-height: 1.15; }\n"
-            + "table.timeline td { padding: 0.8pt 0.08in; vertical-align: middle; }\n"
+            + "table.timeline { font-size: 9.5pt; line-height: 1.15; }\n"
+            + "table.timeline td { padding: 0.8pt 0.08in 0.8pt 0; vertical-align: middle; }\n"
             + "table.timeline .stx { line-height: 11pt; }\n"
             + "table.timeline .bcol { width: 15pt; }\n"
             + "table.timeline .badge { min-width: 11pt; height: 11pt; border-radius: 5.5pt; line-height: 9pt; }\n"
-            + "table.timeline.dense td { padding: 0.3pt 0.08in; }\n"
-            + "table.timeline.dense { font-size: 8pt; line-height: 1.1; }\n"
+            + "table.timeline.dense td { padding: 0.3pt 0.08in 0.3pt 0; }\n"
+            + "table.timeline.dense { font-size: 9pt; line-height: 1.1; }\n"
             + "table.timeline.dense .badge { min-width: 10pt; height: 10pt; border-radius: 5pt; line-height: 8pt; }\n"
             + "table.timeline.dense .stx { line-height: 10pt; }\n"
             + ".st { display: flex; align-items: flex-start; }\n"
-            + ".ev { font-weight: bold; color: " + DARK_BLUE + "; }\n"
-            + "#driver-station .content { font-size: 9.5pt; }\n"
+            + ".ev { font-weight: bold; }\n"
             + ".route-layout { height: 100%; display: flex; flex-direction: column; }\n"
             + ".route-layout > * { flex: none; }\n"
-            + ".page > header .facts { position: absolute; top: 0; right: 0; height: 0.21in; line-height: 0.21in; font-size: 9pt; white-space: nowrap; }\n"
-            + ".place { font-size: 9pt; margin: 0 0 1pt; white-space: nowrap; overflow: hidden; }\n"
+            + ".place { font-size: 10pt; margin: 0 0 1pt; white-space: nowrap; overflow: hidden; color: " + MUTED + "; }\n"
+            + ".place .lbl { color: " + INK + "; }\n"
             + ".route-layout > .pair { flex: 1 1 auto; min-height: " + String.format(Locale.ROOT, "%.2f", minFieldHeightIn()) + "in; display: flex; justify-content: space-between; gap: 0.1in; margin-top: 2pt; }\n"
             + ".pair figure { position: relative; margin: 0; flex: 1 1 0; min-width: 0; display: flex; }\n"
-            + ".pair figcaption { position: absolute; top: 0; left: 0; font-weight: bold; font-size: 9pt; line-height: 1.15; }\n"
-            + ".pair figcaption span { font-weight: normal; font-style: italic; }\n"
+            + ".pair figcaption { position: absolute; top: 0; left: 0; font-weight: bold; font-size: 10pt; line-height: 1.15; white-space: nowrap; }\n"
+            + ".pair figcaption span { font-weight: normal; color: " + MUTED + "; }\n"
             + ".pair figure.red figcaption { color: " + org.firstinspires.ftc.teamcode.config.AutoPlanning.Diagram.RENDER_INK_RED + "; }\n"
             + ".pair figure.blue figcaption { color: " + org.firstinspires.ftc.teamcode.config.AutoPlanning.Diagram.RENDER_INK_BLUE + "; }\n"
             + ".pair svg { display: block; flex: 1 1 0; min-width: 0; width: 100%; height: 100%; }\n"
-            + ".partner-note { font-size: 8.5pt; line-height: 1.2; background: " + CARD_BLUE + "; border-radius: 0.06in; padding: 2pt 0.125in; margin: 3pt 0 2pt; }\n"
-            + ".steps-head { font-size: 9pt; color: " + DARK_BLUE + "; margin: 3pt 0 1pt; }\n"
-            + ".steps-head i { color: #000000; font-size: 8pt; }\n"
-            + ".steps-head .full { float: right; font-size: 8pt; font-style: italic; color: " + STATUS + "; }\n"
-            + "ol.steps { list-style: none; padding: 0; margin: 0 0 1pt; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), auto); grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 0.22in; row-gap: 1pt; font-size: 8.5pt; }\n"
+            + ".partner-note { font-size: 9.5pt; line-height: 1.2; background: " + ACCENT_TINT + "; border-radius: 4pt; padding: 3pt 0.12in; margin: 3pt 0 2pt; }\n"
+            + ".steps-head { font-size: 10pt; margin: 4pt 0 2pt; }\n"
+            + ".steps-head i { color: " + MUTED + "; font-size: 9pt; font-style: normal; margin-left: 4pt; }\n"
+            + ".steps-head .full { float: right; font-size: 9pt; color: " + NEVER + "; }\n"
+            + "ol.steps { list-style: none; padding: 4pt 0 0; border-top: 0.75pt solid " + LINE + "; margin: 0 0 1pt; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), auto); grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 0.25in; row-gap: 1.5pt; font-size: 9.5pt; }\n"
             + "ol.steps li { display: flex; align-items: flex-start; margin: 0; }\n"
             + ".bcol { flex: none; width: 17pt; }\n"
-            + ".badge { display: inline-block; box-sizing: border-box; min-width: 12pt; height: 12pt; padding: 0 1pt; vertical-align: top; border: 1pt solid " + DARK_BLUE + "; border-radius: 6pt; text-align: center; font-size: 8pt; line-height: 10pt; font-weight: bold; color: " + DARK_BLUE + "; background: #FFFFFF; }\n"
+            + ".badge { display: inline-block; box-sizing: border-box; min-width: 12pt; height: 12pt; padding: 0 1pt; vertical-align: top; border: 1pt solid " + INK + "; border-radius: 6pt; text-align: center; font-size: 9pt; line-height: 10pt; font-weight: bold; color: " + INK + "; background: #FFFFFF; }\n"
             + ".badge.two { padding: 0 2.5pt; }\n"
             + ".stx { flex: 1 1 auto; line-height: 12pt; min-width: 0; }\n"
-            + ".t { flex: none; margin-left: 5pt; white-space: nowrap; font-style: italic; color: " + DARK_BLUE + "; line-height: 12pt; }\n"
-            + ".legend { margin-top: 2pt; }\n"
-            + ".legend svg { display: block; width: 100%; height: auto; }\n"
-            + ".trouble { font-size: 9.5pt; }\n"
-            + ".trouble table.md { font-size: 9pt; }\n"
-            + ".trouble table.md td, .trouble table.md th { padding: 1.4pt 0.08in; }\n"
-            + ".trouble li { margin-bottom: 1pt; }\n"
-            + ".trouble table.md td:first-child { width: 34%; }\n"
-            + ".judges { font-size: 10.5pt; line-height: 1.28; }\n"
-            + ".judges h2 { margin-top: 9pt; }\n"
-            + ".judges li { margin-bottom: 4pt; }\n"
-            + "table.log { font-size: 9pt; }\n"
-            + "table.log th { padding: 3pt 0.08in; line-height: 1.1; }\n"
-            + "table.log td { height: 0.38in; border-bottom: 0.75pt solid " + RULE_BLUE + "; }\n"
+            + ".t { flex: none; margin-left: 5pt; white-space: nowrap; color: " + MUTED + "; line-height: 12pt; }\n"
+            + ".legend.key svg { display: block; width: 100%; height: auto; }\n"
+            + "ul.plain.big { font-size: 12pt; }\n"
+            + "ul.plain.big > li { margin-bottom: 12pt; padding-left: 13pt; }\n"
+            + "ul.plain.big > li::before { top: 6pt; width: 5pt; height: 5pt; }\n"
+            + "table.log { font-size: 10pt; }\n"
+            + "table.log th { padding: 3pt 0.08in 4pt 0; line-height: 1.1; }\n"
+            + "table.log td { height: 0.38in; border-bottom: 0.75pt solid " + LINE + "; }\n"
             + "table.log + p { margin-top: 6pt; }\n"
+            + "#checklist-match .content { font-size: 12pt; }\n"
+            + "#checklist-match .ticks > li { padding-left: 21pt; margin-bottom: 10pt; }\n"
+            + "#checklist-match .box { width: 12pt; height: 12pt; top: 1pt; }\n"
+            + "#checklist-match ul.keys > li { margin-bottom: 10pt; }\n"
+            + "#checklist-match .cap { font-size: 11pt; }\n"
+            + "#checklist-match .card h2 ~ h2 { margin-top: 20pt; }\n"
+            + "#checklist-match h2, #choose-guide h2 { font-size: 10pt; margin-bottom: 9pt; }\n"
+            + "#choose-guide ol.pick > li { font-size: 13pt; padding: 11pt 0; }\n"
+            + "#choose-guide ol.flow > li { font-size: 12pt; margin-bottom: 15pt; padding-left: 28pt; }\n"
+            + "#choose-guide ol.flow > li::before { width: 18pt; height: 18pt; border-radius: 9pt; line-height: 18pt; font-size: 11pt; }\n"
+            + "#choose-guide ul.tips { font-size: 10.5pt; margin-top: 14pt; }\n"
+            + "#choose-guide .cap { font-size: 11pt; }\n"
+            + "#judges .card { font-size: 11pt; }\n"
+            + "#judges .card li { margin-bottom: 8pt; }\n"
+            + "table.timeline .bcol { width: 19pt; }\n"
             + "@media screen { body { background: #8a8a8a; } .page { background: #FFFFFF; margin: 0.4in auto; outline: 0.3in solid #FFFFFF; } #cover { outline: none; } .page[data-overflow] { box-shadow: 0 0 0 0.35in #d00; } }\n";
 }

@@ -86,13 +86,13 @@ public class PartnerTipRoutesTest {
     }
 
     /**
-     * Situation: the whole family. Expected: 7+ routes besides the corner route (the B1 corridor route left on 2026-12-04: started back on the wall,
-     * it was the same as the B1 back-first route), all partnerTipsFirst(), with unique lowercase ids.
+     * Situation: the whole family. Expected: 5 routes besides the turned B6 route (the straight B6 and the B6 side-shot routes left on
+     * 2026-12-05: too close to the turned B6 route), all partnerTipsFirst(), with unique lowercase ids.
      */
     @Test
-    public void theFamilyHasEightNewRoutesAllPartnerFirstWithUniqueLowercaseIds() {
+    public void theFamilyHasFiveNewRoutesAllPartnerFirstWithUniqueLowercaseIds() {
         List<AutoRoute> routes = PartnerTipRoutes.routes();
-        assertTrue("at least 7 new routes: " + newRoutes().size(), newRoutes().size() >= 7);
+        assertEquals("5 routes besides the turned one", 5, newRoutes().size());
         Set<String> ids = new HashSet<String>();
         for (AutoRoute r : routes) {
             assertEquals(r.id() + " assumes the partner shoots the first tip", FirstTip.PARTNER, r.firstTip());
@@ -274,10 +274,10 @@ public class PartnerTipRoutesTest {
 
     /**
      * Situation: the robot while the partner shoots.
-     * Expected: at its shooting pose before the assumed tip (the 12 s wait hides the drive); the nearest start is ready first.
+     * Expected: at its shooting pose before the assumed tip (the 12 s wait hides the drive); the nearest start (the A6 corner) is ready first.
      */
     @Test
-    public void everyNewRouteIsReadyBeforeThePartnerTipsAndTheAggressiveOneIsReadyFirst() {
+    public void everyNewRouteIsReadyBeforeThePartnerTipsAndTheNearestOneIsReadyFirst() {
         double fastest = Double.POSITIVE_INFINITY;
         String fastestId = "";
         for (AutoRoute r : newRoutes()) {
@@ -289,7 +289,7 @@ public class PartnerTipRoutesTest {
                 fastestId = r.id();
             }
         }
-        assertEquals(PartnerTipRoutes.B6_SIDE_SHOT_PARK, fastestId);
+        assertEquals(PartnerTipRoutes.A6_SHOOT_PARK, fastestId);
     }
 
     /**
@@ -311,9 +311,8 @@ public class PartnerTipRoutesTest {
     }
 
     /**
-     * Situation: the three shooting poses and the numbers the route texts quote.
-     * Expected: pose 1: 38.5 in from the aim point, 0.9 in past the FLOWER keep-out (the A6 corner route shoots from it too);
-     * pose 2 (C1 corridor route): 32.2 in out; pose 3: 32.3 in, 10 degrees left.
+     * Situation: the two shooting poses and the numbers the route texts quote.
+     * Expected: pose 1 (A6, A4, A2, B1 routes): 38.5 in from the aim point, 0.9 in past the FLOWER keep-out; pose 2 (C1 corridor route): 32.2 in out.
      */
     @Test
     public void theQuotedShootingPoseNumbersAreRight() {
@@ -321,7 +320,7 @@ public class PartnerTipRoutesTest {
         Rect plate = new AllianceField(new FieldModel(), Alliance.RED).flowerPlate(1);
         double keepOutRight = plate.maxX + AutoPlanning.Checker.FLOWER_KEEPOUT_MARGIN_IN;
         // pose 1
-        Pose2 one = firstOf(byId(PartnerTipRoutes.B6_SHOOT_PARK).analyze(), Step.Shoot.class).shootPose;
+        Pose2 one = firstOf(byId(PartnerTipRoutes.A6_SHOOT_PARK).analyze(), Step.Shoot.class).shootPose;
         assertEquals(60.5, one.x, 1e-9);
         // facing +y the robot's left is -x, so the launch point is right of the middle, toward +x
         double dx = (one.x - BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN) - cell.originX;
@@ -331,27 +330,16 @@ public class PartnerTipRoutesTest {
         assertTrue("inside the band", RouteShotGeometry.standoff(one, cell) <= AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN);
         assertEquals("0.9 in past the FLOWER keep-out", 0.9, (one.x - BioBuzzConstants.Robot.LEFT_EXTENT_IN) - keepOutRight, 0.05);
         assertEquals("1.3 in short of the center line", 1.3, FieldGeometry.CENTER_IN - (one.x + BioBuzzConstants.Robot.RIGHT_EXTENT_IN), 0.05);
-        String b6 = byId(PartnerTipRoutes.B6_SHOOT_PARK).description();
-        assertTrue(b6, b6.contains(String.format(Locale.ROOT, "ends %.1f in from the FLOWER keep-out and %.1f in from the center line",
+        String a6 = byId(PartnerTipRoutes.A6_SHOOT_PARK).description();
+        assertTrue(a6, a6.contains(String.format(Locale.ROOT, "the shooting pose is %.1f in from the FLOWER keep-out and %.1f in from the center line",
                 PartnerTipRoutes.keepOutGap1(), PartnerTipRoutes.centerGap1())));
         assertEquals("0.6 in off the wall", 0.6, SIZE - BioBuzzConstants.Robot.FRONT_EXTENT_IN - one.y, 1e-9);
-        // the A6 corner route shoots from pose 1 (its old closer pose missed, 2026-12-04)
-        assertEquals(one.x, firstOf(byId(PartnerTipRoutes.A6_SHOOT_PARK).analyze(), Step.Shoot.class).shootPose.x, 1e-9);
         // pose 2
         Pose2 two = firstOf(byId(PartnerTipRoutes.C1_SHOOT_PARK).analyze(), Step.Shoot.class).shootPose;
         assertEquals("on the HIVE axis", FieldGeometry.RED_HIVE_AXIS_X_IN, two.x, 1e-9);
         assertEquals("32.2 in", 32.2, RouteShotGeometry.standoff(two, cell), 0.05);
         assertTrue("the text says so: " + byId(PartnerTipRoutes.C1_SHOOT_PARK).description(),
                 byId(PartnerTipRoutes.C1_SHOOT_PARK).description().contains("shooting pose is 32.2 in from the aim point"));
-        // pose 3
-        Pose2 three = firstOf(byId(PartnerTipRoutes.B6_SIDE_SHOT_PARK).analyze(), Step.Shoot.class).shootPose;
-        assertEquals("32.3 in", 32.3, RouteShotGeometry.standoff(three, cell), 0.06);
-        Point2 launch = RouteShotGeometry.launchPoint(three);
-        assertEquals("about 10 degrees left of the axis", 10.0, Math.toDegrees(Math.atan2(cell.originX - launch.x, launch.y - cell.originY)), 0.5);
-        double clear = Footprint.of(three).signedGap(plate);
-        assertEquals("2.2 in from the FLOWER plate", 2.2, clear, 0.05);
-        assertTrue(byId(PartnerTipRoutes.B6_SIDE_SHOT_PARK).description(), byId(PartnerTipRoutes.B6_SIDE_SHOT_PARK).description()
-                .contains(String.format(Locale.ROOT, "%.1f in from the FLOWER plate", clear)));
     }
 
     /** Situation: each route's park note. Expected: it quotes the real LOADING ZONE overlap, wall gap and free zone length; the gap keeps LEAVE. */
@@ -430,5 +418,44 @@ public class PartnerTipRoutesTest {
         assertTrue("with wheels that reach it ends at " + a.totalSeconds() + " s, over the " + RouteAnalysis.timeBudgetSec() + " s budget",
                 a.totalSeconds() > RouteAnalysis.timeBudgetSec());
         assertTrue("and tolerates no partner at 12 s: latest tip " + a.latestPartnerTipSec(), a.partnerTipSlackSec() < 0.0);
+    }
+
+    /**
+     * Situation: the two PARK routes with the longest drive from the audience wall (B1 and C1, back on that wall).
+     * Expected: they park 2 in farther off the red wall than the other parks facing it (odometry drifts more on a long drive), and still
+     * overlap the LOADING ZONE by 3 in or more.
+     */
+    @Test
+    public void theLongDrivesFromTheAudienceWallParkFartherOffTheWall() {
+        for (String id : new String[]{PartnerTipRoutes.B1_SHOOT_PARK, PartnerTipRoutes.C1_SHOOT_PARK}) {
+            AutoRoute r = RouteCatalog.byId(id);
+            Step last = r.steps().get(r.steps().size() - 1);
+            Pose2 park = ((Step.Park) last).pose();
+            assertEquals(id, ParkPoses.LOW_FACING_WALL.x + ParkPoses.LONG_DRIVE_EXTRA_GAP_IN, park.x, EPS);
+            assertTrue(id, RouteCatalog.parkDepth(park.x, park.y, park.headingDegrees()) >= AutoPlanning.Checker.PARK_MIN_OVERLAP_IN);
+        }
+    }
+
+    /**
+     * Situation: routes from A2 (the longest run to the rear shooting pose). Expected: the corner before the leg up to the shooting pose is
+     * past the shooting pose (east) and 6 in lower than the other routes' corner, and the robot there stays 0.5 in or more off the center line.
+     */
+    @Test
+    public void theA2RoutesTurnUpFromPastTheShootingPoseAndLower() {
+        for (String id : new String[]{PartnerTipRoutes.A2_SHOOT_PARK, PartnerTipRoutes.A2_SHOOT_HIDE}) {
+            AutoRoute r = RouteCatalog.byId(id);
+            Step.Drive past = null;
+            for (Step s : r.steps()) {
+                if (s instanceof Step.Drive && "past the FLOWER".equals(((Step.Drive) s).label())) {
+                    past = (Step.Drive) s;
+                }
+            }
+            assertNotNull(id, past);
+            Pose2 corner = past.target();
+            assertEquals(PartnerTipRoutes.A2_CORNER_X, corner.x, EPS);
+            assertEquals(PartnerTipRoutes.ACROSS_Y - 6.0, corner.y, EPS);
+            double centerGap = FieldGeometry.CENTER_IN - Footprint.of(corner).bounds().maxX;
+            assertTrue(id + " center-line gap " + centerGap, centerGap >= AutoPlanning.Checker.SIDE_LINE_MARGIN_IN);
+        }
     }
 }

@@ -137,6 +137,7 @@ public class KineticRangesMatchChecksTest {
             new Rule(AUTO, "FLOWER_WIGGLE_TURN_SEC", Check.RUN, "RELEASE_HOLD_SEC cannot be negative"),
             new Rule(AUTO, "FLOWER_WIGGLE_CYCLES_PER_POLLEN", Check.RUN, "Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN ("),
             new Rule(AUTO, "FLOWER_WIGGLE_MAX_CYCLES", Check.RUN, "Auto.FLOWER_WIGGLE_MAX_CYCLES ("),
+            new Rule(AUTO, "FLOWER_WIGGLE_SPARE_CYCLES", Check.RUN, "Auto.FLOWER_WIGGLE_SPARE_CYCLES ("),
             new Rule(AUTO, "FLOWER_APPROACH_LENGTH_IN", Check.RUN, "FLOWER_RETREAT_LENGTH_IN must be positive"),
             new Rule(AUTO, "FLOWER_APPROACH_SPEED_FRACTION", Check.RUN, "FLOWER_RETREAT_LENGTH_IN must be positive"),
             new Rule(AUTO, "FLOWER_RETREAT_LENGTH_IN", Check.RUN, "FLOWER_RETREAT_LENGTH_IN must be positive"),

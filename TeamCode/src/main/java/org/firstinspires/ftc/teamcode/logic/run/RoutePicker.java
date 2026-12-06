@@ -31,7 +31,7 @@ import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 /**
  * INIT screen logic of the Route Picker: which route and alliance are chosen, and may the robot start. Routes are for RED; BLUE flips them.
  * The routes come in sets ({@link RouteSet}): LB / RB pick the set, the D-pad steps through the routes of that set only.
- * A route keeps its menu number (Route 17/36) in every set.
+ * A route keeps its menu number (Route 17/31) in every set.
  * SAFETY: the robot REFUSES to start ({@link Readiness#refusal}) on a route ERROR, or if it waits for a tip and the Limelight is down.
  */
 public final class RoutePicker {
@@ -460,7 +460,7 @@ public final class RoutePicker {
         return false;
     }
 
-    /** "Set 2/4: PARTNER TIP (routes 13-30); LB/RB: set": the set shown, its route numbers and the set buttons. */
+    /** "Set 2/4: PARTNER TIP (routes 12-25); LB/RB: set": the set shown, its route numbers and the set buttons. */
     public String setLine() {
         List<Integer> numbers = routeNumbersInSet();
         int first = numbers.get(0);

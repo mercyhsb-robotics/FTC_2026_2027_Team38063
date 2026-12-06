@@ -24,6 +24,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.IntakeSource;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
+import org.firstinspires.ftc.teamcode.logic.routes.SelfTipRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteValidator;
 import org.firstinspires.ftc.teamcode.logic.routes.StartShortcuts;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
@@ -348,7 +349,7 @@ public class StraightPickupSimTest {
      */
     @Test
     public void thePlanEndsTheGardenIntakeBackedOutAtTheLineUpPose() {
-        AutoRoute r = RouteCatalog.byId(RouteCatalog.GARDEN_THREE);
+        AutoRoute r = RouteCatalog.byId(SelfTipRoutes.GARDEN_CARRY_PARK);
         RouteAnalysis plan = r.analyze();
         for (RouteAnalysis.StepInfo info : plan.steps()) {
             if (!(info.step instanceof Step.Intake)) {

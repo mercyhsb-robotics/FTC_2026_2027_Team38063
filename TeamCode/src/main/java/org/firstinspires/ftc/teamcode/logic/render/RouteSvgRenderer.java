@@ -14,6 +14,7 @@ import org.firstinspires.ftc.teamcode.config.FieldGeometry;
 import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.CellSpec;
+import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
 import org.firstinspires.ftc.teamcode.logic.geometry.ConvexPolygon;
 import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
@@ -109,6 +110,45 @@ public final class RouteSvgRenderer {
         return d.legendOnly(widthPx);
     }
 
+    /** The order of the legend items on the key page (icon names of the legend). */
+    private static final String[] KEY_ORDER = {"badge", "robot", "park", "end", "ghost", "front", "drive", "gentle", "handle", "heading",
+            "approach", "shoot", "intake", "flower", "up", "down"};
+
+    /**
+     * One legend for many routes (every symbol any of their pictures uses), in {@code columns} columns, for a key page.
+     * Its words are 14.5 px, like the legend under a route picture.
+     */
+    public static String renderKey(List<AutoRoute> routes, Alliance alliance, TimingModel timing, int columns) {
+        List<String[]> all = new ArrayList<String[]>();
+        Drawing first = null;
+        for (AutoRoute route : routes) {
+            AutoRoute own = route.forAlliance(alliance);
+            Drawing d = new Drawing(own, RouteAnalysis.of(own, new FieldModel(), timing), new ArrayList<Issue>(), false,
+                    RouteCatalog.menuNumber(route.id()), Mode.FIELD);
+            first = first == null ? d : first;
+            for (String[] item : d.usedLegend()) {
+                int seen = -1;
+                for (int i = 0; i < all.size(); i++) {
+                    seen = all.get(i)[0].equals(item[0]) ? i : seen;
+                }
+                if (seen < 0) {
+                    all.add(item);
+                } else if (item[1].length() > all.get(seen)[1].length()) {
+                    all.set(seen, item);     // "Drive (color = speed)" over "Drive"
+                }
+            }
+        }
+        List<String[]> ordered = new ArrayList<String[]>();
+        for (String icon : KEY_ORDER) {
+            for (String[] item : all) {
+                if (item[0].equals(icon)) {
+                    ordered.add(item);
+                }
+            }
+        }
+        return first.keyOnly(ordered, columns);
+    }
+
     /** Width and height (px) of the {@link #renderField} viewBox. */
     public static final double FIELD_VIEW_WIDTH_PX;
     public static final double FIELD_VIEW_HEIGHT_PX;
@@ -163,8 +203,8 @@ public final class RouteSvgRenderer {
 
     // small style details, kept here instead of in config/
     private static final String FONT = "Roboto, Helvetica, Arial, sans-serif";
-    /** Chrome (title, step times) in the Mercy palette: Dark Blue headings, Black body text. */
-    private static final String CHROME_HEADING = "#00205F";
+    /** Chrome (title, step times): near-black headings, black body text. */
+    private static final String CHROME_HEADING = "#15181D";
     private static final String CHROME_TEXT = "#000000";
     private static final String BORDER_COLOR = "#333333";
     private static final String MUTED_TEXT = "#555555";
@@ -182,6 +222,47 @@ public final class RouteSvgRenderer {
     /** The flat intake wheels: dark discs, the second tone of the robot next to the body in ink. */
     private static final String WHEEL_FILL = "#37474f";
     private static final String CHASSIS_OPACITY = "0.2";
+
+    // print: the clean palette (light field like PathPlanner's, one color per kind of step)
+    private static final String P_FLOOR = "#eef0f3";
+    private static final String P_SEAM = "#ffffff";
+    private static final String P_BORDER = "#474747";
+    private static final String P_MUTED = "#6b7280";
+    private static final String P_HIVE = "#9aa0a6";
+    private static final String P_FLOWER_RING = "#ef6c00";
+    /** Start robot and START step. */
+    static final String P_START = "#2e7d32";
+    /** End robot (PARK or the last drive) and PARK step. */
+    static final String P_END = "#c62828";
+    /** Robots on the way (see-through). */
+    static final String P_STOP = "#5f6670";
+    /** Robot shown where it is half way through a turn on a drive. */
+    static final String P_TURN = "#6c5ce7";
+    static final String P_DRIVE = "#37474f";
+    static final String P_SHOT = "#1565c0";
+    static final String P_PICKUP = "#00695c";
+    static final String P_FLOWER = "#bf360c";
+    static final String P_WAIT = "#5d4037";
+    /** The partner note under the step list (dark red for warnings). */
+    private static final String P_NOTE = "#7a3b3b";
+
+    /** Print: the color of a step's number (on the field and in the list); white text reads on each (contrast 4.5:1 or more). */
+    public static String kindColor(StepKind kind, boolean flower) {
+        switch (kind) {
+            case START:
+                return P_START;
+            case SHOOT:
+                return P_SHOT;
+            case INTAKE:
+                return flower ? P_FLOWER : P_PICKUP;
+            case PARK:
+                return P_END;
+            case DRIVE:
+                return P_DRIVE;
+            default:
+                return P_WAIT;
+        }
+    }
     private static final double BROKEN_FILL_OPACITY = 0.3;
     /** Space kept free (px) at the left and right edge of the image for the title, subtitle and footer. */
     private static final double LEFT_MARGIN_PX = 24.0;
@@ -201,24 +282,24 @@ public final class RouteSvgRenderer {
     private static final double PRINT_MARGIN_PX = 24.0;
     private static final double PRINT_TITLE_PX = 25.0;
     private static final double PRINT_INFO_PX = 16.0;
-    // field texts: the field picture prints about 4.85 in wide in the booklet (0.456 pt per px), so 18 px is about 8.2 pt
+    // field texts: the field picture prints about 4.85 in wide in the booklet (0.456 pt per px), so 20 px is about 9.1 pt
     private static final double PRINT_FIELD_LABEL_PX = 19.0;
-    private static final double PRINT_CELL_LABEL_PX = 19.0;
-    private static final double PRINT_CUE_PX = 18.0;
-    private static final double PRINT_TILE_LABEL_PX = 19.0;
-    private static final double PRINT_WALL_LABEL_PX = 18.0;
-    private static final double PRINT_AREA_LABEL_PX = 18.0;
+    private static final double PRINT_CELL_LABEL_PX = 21.0;
+    private static final double PRINT_CUE_PX = 20.0;
+    private static final double PRINT_TILE_LABEL_PX = 21.0;
+    private static final double PRINT_WALL_LABEL_PX = 20.0;
+    private static final double PRINT_AREA_LABEL_PX = 20.0;
     private static final double PRINT_ZONE_LABEL_PX = 18.0;
     private static final double PRINT_LEGEND_PX = 14.5;
     private static final double PRINT_STEP_PX = 15.5;
     private static final double PRINT_STEP_LINE_PX = 20.0;
-    private static final double PRINT_BADGE_R_PX = 14.0;
+    private static final double PRINT_BADGE_R_PX = 13.0;
     /** Print: the back (shooter) edge is this much thicker than the front edge, and dashed: they differ in black and white too. */
     private static final double BACK_EDGE_PRINT_WIDTH = 1.4;
     private static final String BACK_EDGE_PRINT_DASH = "7 4";
     /** Print: the light gray hatch on the other alliance's HIVE cells, so a black and white print still shows which cells are ours. */
     private static final String OTHER_HIVE_HATCH = "#9a9a9a";
-    private static final double PRINT_BADGE_FONT_PX = 18.0;
+    private static final double PRINT_BADGE_FONT_PX = 16.0;
     /** Space kept free (px) around a step number circle (5 px is about 2 pt). */
     private static final double PRINT_BADGE_GAP_PX = 9.0;
     /** Longest leader line (px, about 0.4 in printed) from a step number to its point. */
@@ -826,32 +907,33 @@ public final class RouteSvgRenderer {
             double size = f.model().size();
             String red = AutoPlanning.Diagram.RENDER_INK_RED;
             String blue = AutoPlanning.Diagram.RENDER_INK_BLUE;
+            // the alliance areas: a faint band along each side wall, named in small letters
             w.empty("rect", "class", "alliance-area", "data-alliance", "RED", "x", n(sx(-shown)), "y", n(sy(yMax)), "width", n(len(shown)),
-                    "height", n(len(yMax - yMin)), "fill", red, "fill-opacity", "0.12", "stroke", red, "stroke-width", "1");
+                    "height", n(len(yMax - yMin)), "fill", red, "fill-opacity", "0.07");
             w.empty("rect", "class", "alliance-area", "data-alliance", "BLUE", "x", n(sx(size)), "y", n(sy(yMax)), "width", n(len(shown)),
-                    "height", n(len(yMax - yMin)), "fill", blue, "fill-opacity", "0.12", "stroke", blue, "stroke-width", "1");
+                    "height", n(len(yMax - yMin)), "fill", blue, "fill-opacity", "0.07");
             double cy = sy((yMin + yMax) / 2.0);
-            fixedText("area-label", null, "RED ALLIANCE AREA", sx(-shown) - 13.0, cy, PRINT_AREA_LABEL_PX, true, "middle", red, 0.0, true);
-            fixedText("area-label", null, "BLUE ALLIANCE AREA", sx(size + shown) + 13.0, cy, PRINT_AREA_LABEL_PX, true, "middle", blue, 0.0, true);
+            fixedText("area-label", null, "RED ALLIANCE AREA", sx(-shown) - 11.0, cy, PRINT_AREA_LABEL_PX, false, "middle", red, 1.0, true);
+            fixedText("area-label", null, "BLUE ALLIANCE AREA", sx(size + shown) + 11.0, cy, PRINT_AREA_LABEL_PX, false, "middle", blue, 1.0, true);
+            // one light floor with thin white tile seams (no checkerboard)
             for (int col = 0; col < TileGrid.count(); col++) {
                 for (int row = 0; row < TileGrid.count(); row++) {
-                    boolean light = (col + row) % 2 == 0;
                     Rect tile = TileGrid.tile(col, row);
                     w.empty("rect", "class", "tile", "data-tile", TileGrid.name(col, row), "x", n(sx(tile.minX)),
                             "y", n(sy(tile.maxY)), "width", n(len(tile.maxX - tile.minX)), "height", n(len(tile.maxY - tile.minY)), "fill",
-                            light ? AutoPlanning.Diagram.RENDER_TILE_LIGHT : AutoPlanning.Diagram.RENDER_TILE_DARK);
+                            P_FLOOR, "stroke", P_SEAM, "stroke-width", "1.5");
                 }
             }
             for (int col = 0; col < TileGrid.count(); col++) {
-                fixedText("tile-label", null, String.valueOf((char) ('A' + col)), sx(TileGrid.centerX(col)), yBottom + 22.0, PRINT_TILE_LABEL_PX, true,
-                        "middle", MUTED_TEXT, 0.0, false);
+                fixedText("tile-label", null, String.valueOf((char) ('A' + col)), sx(TileGrid.centerX(col)), yBottom + 22.0, PRINT_TILE_LABEL_PX,
+                        false, "middle", P_MUTED, 0.0, false);
             }
             for (int row = 0; row < TileGrid.count(); row++) {
-                fixedText("tile-label", null, String.valueOf(row + 1), x0 - 9.0, sy(TileGrid.centerY(row)) + 6.5, PRINT_TILE_LABEL_PX, true,
-                        "end", MUTED_TEXT, 0.0, false);
+                fixedText("tile-label", null, String.valueOf(row + 1), x0 - 9.0, sy(TileGrid.centerY(row)) + 5.5, PRINT_TILE_LABEL_PX, false,
+                        "end", P_MUTED, 0.0, false);
             }
             w.empty("rect", "id", "field-border", "x", n(x0), "y", n(yTop), "width", n(fieldPx), "height", n(fieldPx), "fill",
-                    "none", "stroke", BORDER_COLOR, "stroke-width", "3");
+                    "none", "stroke", P_BORDER, "stroke-width", "2", "rx", "3");
             w.close("g");
         }
 
@@ -859,27 +941,21 @@ public final class RouteSvgRenderer {
             w.open("g", "id", "structures");
             Rect frame = f.hiveFrame();
             w.empty("rect", "id", "hive-frame", "x", n(sx(frame.minX)), "y", n(sy(frame.maxY)), "width", n(len(frame.maxX - frame.minX)),
-                    "height", n(len(frame.maxY - frame.minY)), "fill", FRAME_FILL, "fill-opacity", "0.30", "stroke", FRAME_STROKE,
-                    "stroke-width", "2");
+                    "height", n(len(frame.maxY - frame.minY)), "fill", P_HIVE, "fill-opacity", "0.16", "stroke", P_HIVE,
+                    "stroke-width", "1.2", "rx", "2");
             w.open("g", "id", "hive-solid");
             for (ConvexPolygon piece : f.model().hiveSolid().pieces()) {
                 StringBuilder pts = new StringBuilder();
                 for (int i = 0; i < piece.size(); i++) {
                     pts.append(i == 0 ? "" : " ").append(pt(piece.corner(i).x, piece.corner(i).y));
                 }
-                w.empty("polygon", "class", "hive-foot", "points", pts.toString(), "fill", FRAME_STROKE, "fill-opacity", "0.55", "stroke",
-                        FRAME_STROKE, "stroke-width", "1");
+                w.empty("polygon", "class", "hive-foot", "points", pts.toString(), "fill", P_HIVE, "fill-opacity", "0.5", "stroke",
+                        "none");
             }
             w.close("g");
             for (Alliance h : Alliance.values()) {
                 hive(h);
             }
-            double hx = sx(f.model().center());
-            List<TextLine> hiveLabel = placeLabel("hive", true,
-                    lines(turned("HIVE", hx, sy(f.model().center()), PRINT_FIELD_LABEL_PX)),
-                    lines(line("HIVE", hx, sy(frame.minY) + 20.0, "middle", PRINT_FIELD_LABEL_PX)),
-                    lines(line("HIVE", hx, sy(frame.maxY) - 7.0, "middle", PRINT_FIELD_LABEL_PX)));
-            emit("hive-label", hiveLabel, MUTED_TEXT);
             for (int i = 0; i < f.flowerPlates().size(); i++) {
                 flower(i);
             }
@@ -889,15 +965,15 @@ public final class RouteSvgRenderer {
             }
             double ax = x0 + fieldPx / 2.0;
             String audience = "AUDIENCE";
-            fixedText("wall-label", "audience-label", audience, ax, yBottom + 47.0, PRINT_WALL_LABEL_PX, true, "middle",
-                    AutoPlanning.Diagram.RENDER_TEXT_COLOR, 4.0, false);
-            double half = TextMetrics.width(audience, PRINT_WALL_LABEL_PX, true, 4.0) / 2.0 + 22.0;
+            fixedText("wall-label", "audience-label", audience, ax, yBottom + 45.0, PRINT_WALL_LABEL_PX, false, "middle",
+                    P_MUTED, 3.0, false);
+            double half = TextMetrics.width(audience, PRINT_WALL_LABEL_PX, false, 3.0) / 2.0 + 16.0;
             for (int side = -1; side <= 1; side += 2) {
                 double cx = ax + side * half;
-                w.empty("polygon", "class", "compass-arrow", "points", n(cx - 7) + "," + n(yBottom + 35) + " " + n(cx + 7) + "," + n(yBottom + 35)
-                        + " " + n(cx) + "," + n(yBottom + 48), "fill", AutoPlanning.Diagram.RENDER_TEXT_COLOR);
+                w.empty("polygon", "class", "compass-arrow", "points", n(cx - 5) + "," + n(yBottom + 36) + " " + n(cx + 5) + "," + n(yBottom + 36)
+                        + " " + n(cx) + "," + n(yBottom + 45), "fill", P_MUTED);
             }
-            fixedText("wall-label", "rear-label", "REAR WALL", ax, yTop - 10.0, PRINT_WALL_LABEL_PX, true, "middle", MUTED_TEXT, 3.0, false);
+            fixedText("wall-label", "rear-label", "REAR WALL", ax, yTop - 10.0, PRINT_WALL_LABEL_PX, false, "middle", P_MUTED, 3.0, false);
             w.close("g");
         }
 
@@ -920,15 +996,18 @@ public final class RouteSvgRenderer {
             double middleTop = (top + bottom) / 2.0 - block / 2.0;
             double innerTop = innerOnTop ? top + 6.0 : bottom - 6.0 - block;
             double outerTop = innerOnTop ? bottom - 6.0 - block : top + 6.0;
-            String word = isUp ? "UP" : "DOWN";
+            if (!cue) {
+                return;      // print: the fill says UP or DOWN (legend); only a cell that comes up for the route is named
+            }
+            block = 2.0 * cueSize + gap + 2.0;
+            middleTop = (top + bottom) / 2.0 - block / 2.0;
+            innerTop = innerOnTop ? top + 6.0 : bottom - 6.0 - block;
+            outerTop = innerOnTop ? bottom - 6.0 - block : top + 6.0;
             List<List<TextLine>> candidates = new ArrayList<List<TextLine>>();
             for (double t : new double[] {middleTop, innerTop, outerTop}) {
-                double base = t + TextMetrics.ascent(main);
-                List<TextLine> c = lines(line(word, cx, base, "middle", main));
-                if (cue) {
-                    c.add(line("UP after", cx, base + gap + cueSize, "middle", cueSize));
-                    c.add(line("the tip", cx, base + 2.0 * (gap + cueSize), "middle", cueSize));
-                }
+                double base = t + TextMetrics.ascent(cueSize);
+                List<TextLine> c = lines(line("UP after", cx, base, "middle", cueSize));
+                c.add(line("the tip", cx, base + gap + cueSize, "middle", cueSize));
                 candidates.add(c);
             }
             @SuppressWarnings("unchecked")
@@ -1408,23 +1487,30 @@ public final class RouteSvgRenderer {
                 RouteStepList.Line line = steps.lines().get(info.index);
                 w.open("g", "class", "badge", "data-step", Integer.toString(info.index + 1), "data-kind", info.step.kind().name());
                 w.element("title", line.number + ": " + line.fullText());
+                // the number is in the step's color (the same chip as in the step list), white digits
+                String kc = kindColor(info.step.kind(), isFlower(info));
                 boolean leader = needsLeader(p);
                 if (leader) {
                     double dx = p[2] - p[0];
                     double dy = p[3] - p[1];
                     double d = Math.hypot(dx, dy);
                     w.empty("line", "class", "leader", "x1", n(p[0] + dx / d * r), "y1", n(p[1] + dy / d * r), "x2", n(p[2]), "y2", n(p[3]),
-                            "stroke", ink, "stroke-width", "1.6");
+                            "stroke", kc, "stroke-width", "1.4");
                 }
-                w.empty("circle", "cx", n(p[0]), "cy", n(p[1]), "r", n(r), "fill", HIGHLIGHT, "stroke", ink, "stroke-width", "2.6");
+                w.empty("circle", "cx", n(p[0]), "cy", n(p[1]), "r", n(r), "fill", kc, "stroke", "#ffffff", "stroke-width", "1.8");
                 w.element("text", Integer.toString(info.index + 1), "x", n(p[0]), "y", n(p[1] + 0.36 * PRINT_BADGE_FONT_PX), "font-family", FONT,
-                        "font-size", n(PRINT_BADGE_FONT_PX), "font-weight", "bold", "text-anchor", "middle", "fill", AutoPlanning.Diagram.RENDER_TEXT_COLOR);
+                        "font-size", n(PRINT_BADGE_FONT_PX), "font-weight", "bold", "text-anchor", "middle", "fill", "#ffffff");
                 if (leader) {
-                    w.empty("circle", "class", "leader-dot", "cx", n(p[2]), "cy", n(p[3]), "r", "2.8", "fill", ink);
+                    w.empty("circle", "class", "leader-dot", "cx", n(p[2]), "cy", n(p[3]), "r", "2.6", "fill", kc);
                 }
                 w.close("g");
             }
             w.close("g");
+        }
+
+        /** True for a FLOWER release step. */
+        private boolean isFlower(RouteAnalysis.StepInfo info) {
+            return info.step.kind() == StepKind.INTAKE && ((Step.Intake) info.step).source() == IntakeSource.FLOWER;
         }
 
         // ---- print: step list and legend ----
@@ -1483,16 +1569,18 @@ public final class RouteSvgRenderer {
             w.openInline("text", "id", "steps-heading", "x", n(x), "y", n(y), "font-family", FONT, "font-size", "18", "font-weight", "bold",
                     "fill", CHROME_HEADING);
             w.text(heading);
-            w.inlineElement("tspan", note, "font-size", "14.5", "font-weight", "normal", "font-style", "italic", "fill", CHROME_TEXT);
+            w.inlineElement("tspan", note, "font-size", "14.5", "font-weight", "normal", "fill", P_MUTED);
             w.closeInline("text");
             y += 34.0;
             for (RouteStepList.Line item : steps.lines()) {
                 w.open("g", "class", "step-item", "data-step", Integer.toString(item.number), "data-kind", item.kind.name());
                 double cy = y - 5.5;
-                w.empty("circle", "cx", n(x + 13.0), "cy", n(cy), "r", "12", "fill", HIGHLIGHT, "stroke", ink, "stroke-width", "2.4");
+                // a chip in the step's color with white digits, like the number on the field
+                String kc = kindColor(item.kind, item.text.startsWith("Release FLOWER"));
+                w.empty("circle", "cx", n(x + 13.0), "cy", n(cy), "r", "11", "fill", kc);
                 textBoxes.add(new double[] {x + 1.0, cy - 12.0, x + 25.0, cy + 12.0});
                 w.element("text", Integer.toString(item.number), "class", "step-number", "x", n(x + 13.0), "y", n(cy + 5.0), "font-family", FONT,
-                        "font-size", "14", "font-weight", "bold", "text-anchor", "middle", "fill", AutoPlanning.Diagram.RENDER_TEXT_COLOR);
+                        "font-size", "14", "font-weight", "bold", "text-anchor", "middle", "fill", "#ffffff");
                 String time = "(" + item.timeText() + ")";
                 List<String> tokens = words(item.text);
                 tokens.add(time.replace(' ', '\u0000'));
@@ -1508,7 +1596,7 @@ public final class RouteSvgRenderer {
                         if (!front.isEmpty()) {
                             w.text(join(front) + " ");
                         }
-                        w.inlineElement("tspan", last.replace('\u0000', ' '), "class", "step-time", "fill", CHROME_HEADING, "font-style", "italic");
+                        w.inlineElement("tspan", last.replace('\u0000', ' '), "class", "step-time", "fill", P_MUTED);
                     } else {
                         w.text(all);
                     }
@@ -1525,7 +1613,7 @@ public final class RouteSvgRenderer {
                 List<List<String>> rows = wrap(words(partner), size, true, PRINT_WIDTH_PX - PRINT_MARGIN_PX - x);
                 for (List<String> row : rows) {
                     String all = join(row);
-                    fixedText("partner-text", null, all, x, y, size, true, "start", ink, 0.0, false);
+                    fixedText("partner-text", null, all, x, y, size, true, "start", P_NOTE, 0.0, false);
                     y += PRINT_STEP_LINE_PX;
                 }
                 w.close("g");
@@ -1542,9 +1630,17 @@ public final class RouteSvgRenderer {
             boolean intake = false;
             boolean flower = false;
             boolean park = false;
+            boolean speed = false;
+            boolean gentleUsed = false;
+            boolean handles = false;
+            boolean preview = false;
             for (RouteAnalysis.StepInfo info : a.steps()) {
                 if (info.path != null) {
                     drive = true;
+                    speed |= info.path.length() >= 0.5;
+                    gentleUsed |= gentleLeg(info);
+                    handles |= info.path.degree() >= 2;
+                    preview |= !Double.isNaN(previewArc(info.path));
                 } else if (info.approach != null && info.from.distanceTo(info.to) >= 0.5) {
                     approach = true;
                 }
@@ -1573,13 +1669,29 @@ public final class RouteSvgRenderer {
             List<String[]> items = new ArrayList<String[]>();
             items.add(new String[] {"badge", "Step"});
             items.add(new String[] {"robot", "Start"});
+            if (park) {
+                items.add(new String[] {"park", "Parked"});
+            }
+            if (end) {
+                items.add(new String[] {"end", "End"});
+            }
             if (onTheWay) {
                 items.add(new String[] {"ghost", "On the way"});
             }
             items.add(new String[] {"front", "Front (intake)"});
-            items.add(new String[] {"back", "Back (shooter)"});
-            if (drive) {
+            if (drive && speed) {
+                items.add(new String[] {"drive", "Drive (color = speed)"});
+            } else if (drive) {
                 items.add(new String[] {"drive", "Drive"});
+            }
+            if (gentleUsed) {
+                items.add(new String[] {"gentle", "Gentle"});
+            }
+            if (handles) {
+                items.add(new String[] {"handle", "Curve handle"});
+            }
+            if (preview) {
+                items.add(new String[] {"heading", "Turning"});
             }
             if (approach) {
                 items.add(new String[] {"approach", "Short move"});
@@ -1593,27 +1705,23 @@ public final class RouteSvgRenderer {
             if (flower) {
                 items.add(new String[] {"flower", "Release FLOWER"});
             }
-            if (park) {
-                items.add(new String[] {"park", "Parked"});
-            }
-            if (end) {
-                items.add(new String[] {"end", "End"});
-            }
             items.add(new String[] {"up", "UP cell"});
-            items.add(new String[] {"down", "DOWN cell (tilted)"});
+            items.add(new String[] {"down", "DOWN cell"});
             return items;
         }
 
         /**
-         * Where each legend item goes {x, y}: one row from (left, top) if it fits in {@code maxWidth}, else two rows of about the same
-         * width (never one word alone on the second row).
+         * Where each legend item goes {x, y}: one row from (left, top) if it fits in {@code maxWidth}, else as few rows as fit, of about
+         * the same width.
          */
         private List<double[]> legendLayout(List<String[]> items, double left, double top, double maxWidth) {
             double total = 0.0;
             for (String[] item : items) {
                 total += legendItemWidth(item) + LEGEND_GAP_PX;
             }
-            double rowWidth = total - LEGEND_GAP_PX <= maxWidth ? maxWidth : Math.min(maxWidth, total / 2.0 + 40.0);
+            // as few rows as fit, all about the same width (so no row has one item alone)
+            double rows = Math.max(1.0, Math.ceil((total - LEGEND_GAP_PX) / maxWidth));
+            double rowWidth = rows <= 1.0 ? maxWidth : Math.min(maxWidth, total / rows + 40.0);
             List<double[]> out = new ArrayList<double[]>();
             double x = left;
             double y = top;
@@ -1638,7 +1746,7 @@ public final class RouteSvgRenderer {
 
         /** Room (px) for a legend icon and the gap before its words. */
         private double iconWidth(String icon) {
-            return icon.equals("robot") || icon.equals("ghost") ? 30.0 : 31.0;
+            return icon.equals("robot") || icon.equals("ghost") || icon.equals("heading") ? 30.0 : 31.0;
         }
 
         /** The legend in rows from (left, top); returns its bottom (px). */
@@ -1666,6 +1774,27 @@ public final class RouteSvgRenderer {
             w.open("g", "id", "legend");
             for (int i = 0; i < items.size(); i++) {
                 legendInk(at.get(i)[0], at.get(i)[1], items.get(i)[0], items.get(i)[1]);
+            }
+            w.close("g");
+            w.close("svg");
+            return w.toString();
+        }
+
+        /** {@code items} as a key: {@code columns} columns, filled top to bottom, one item per row. */
+        String keyOnly(List<String[]> items, int columns) {
+            double col = 0.0;
+            for (String[] item : items) {
+                col = Math.max(col, legendItemWidth(item) + 40.0);
+            }
+            int rows = (items.size() + columns - 1) / columns;
+            double rowH = 34.0;
+            double widthPx = columns * col;
+            double height = rows * rowH + 10.0;
+            w.open("svg", "xmlns", "http://www.w3.org/2000/svg", "viewBox", "0 0 " + n(widthPx) + " " + n(height), "width", n(widthPx), "height",
+                    n(height), "font-family", FONT, "data-style", "legend");
+            w.open("g", "id", "legend");
+            for (int i = 0; i < items.size(); i++) {
+                legendInk(4.0 + (i / rows) * col, 22.0 + (i % rows) * rowH, items.get(i)[0], items.get(i)[1]);
             }
             w.close("g");
             w.close("svg");
@@ -1846,7 +1975,7 @@ public final class RouteSvgRenderer {
             Side up = f.model().initialUpSide(h);
             String color = inkFor(h);
             w.open("g", "class", "hive", "data-alliance", h.name());
-            boolean hatch = print && h != alliance;
+            boolean hatch = false;     // print: the other HIVE is drawn fainter instead of hatched
             if (hatch) {
                 w.open("pattern", "id", "other-hive-hatch", "patternUnits", "userSpaceOnUse", "width", "7", "height", "7", "patternTransform",
                         "rotate(45)");
@@ -1860,7 +1989,22 @@ public final class RouteSvgRenderer {
                 CellSpec cell = f.model().cell(h, side);
                 String tags = cell.baseTagId + "-" + (cell.baseTagId + cell.tagCount() - 1);
                 w.open("g", "class", isUp ? "cell cell-up" : "cell cell-down", "data-alliance", h.name(), "data-side", side.name());
-                if (isUp) {
+                if (isUp && print) {
+                    // print: the UP cell is a soft filled box with its opening drawn thicker; the other alliance's HIVE is fainter
+                    String op = h == alliance ? "0.22" : "0.10";
+                    w.empty("rect", "x", n(sx(plan.minX)), "y", n(sy(plan.maxY)), "width", n(len(plan.maxX - plan.minX)), "height",
+                            n(len(plan.maxY - plan.minY)), "fill", color, "fill-opacity", op, "stroke", color, "stroke-width", "1.5",
+                            "stroke-opacity", h == alliance ? "1" : "0.5", "rx", "2");
+                    double lipY = side == Side.AUDIENCE ? plan.minY : plan.maxY;
+                    w.empty("line", "class", "cell-opening", "x1", n(sx(plan.minX)), "y1", n(sy(lipY)), "x2", n(sx(plan.maxX)), "y2",
+                            n(sy(lipY)), "stroke", color, "stroke-width", "3", "stroke-opacity", h == alliance ? "1" : "0.5");
+                    w.empty("circle", "class", "aim-point", "cx", n(sx(cell.originX)), "cy", n(sy(cell.originY)), "r", "3", "fill",
+                            "#ffffff", "stroke", color, "stroke-width", "1.5");
+                } else if (!isUp && print) {
+                    w.empty("rect", "x", n(sx(plan.minX)), "y", n(sy(plan.maxY)), "width", n(len(plan.maxX - plan.minX)), "height",
+                            n(len(plan.maxY - plan.minY)), "fill", "#ffffff", "fill-opacity", "0.5", "stroke", color, "stroke-width", "1.2",
+                            "stroke-dasharray", "4 3", "stroke-opacity", h == alliance ? "1" : "0.5", "rx", "2");
+                } else if (isUp) {
                     w.empty("rect", "x", n(sx(plan.minX)), "y", n(sy(plan.maxY)), "width", n(len(plan.maxX - plan.minX)), "height",
                             n(len(plan.maxY - plan.minY)), "fill", color, "fill-opacity", "0.28", "stroke", color, "stroke-width", "2");
                     double lipY = side == Side.AUDIENCE ? plan.minY : plan.maxY;
@@ -1913,6 +2057,15 @@ public final class RouteSvgRenderer {
             Rect plate = f.flowerPlates().get(i);
             Point2 c = f.flowerCenter(i);
             w.open("g", "class", "flower", "data-flower", Integer.toString(i + 1));
+            if (print) {
+                // print: an orange ring with its POLLEN in the middle (no words; the legend and step list name it)
+                double r = len(Math.max(plate.maxX - plate.minX, plate.maxY - plate.minY) / 2.0);
+                w.empty("circle", "class", "flower-ring", "cx", n(sx(c.x)), "cy", n(sy(c.y)), "r", n(r), "fill", "#ffffff", "stroke", P_FLOWER_RING,
+                        "stroke-width", "2");
+                w.empty("circle", "cx", n(sx(c.x)), "cy", n(sy(c.y)), "r", n(len(1.4)), "fill", POLLEN_FILL, "stroke", POLLEN_STROKE, "stroke-width", "1");
+                w.close("g");
+                return;
+            }
             w.empty("rect", "x", n(sx(plate.minX)), "y", n(sy(plate.maxY)), "width", n(len(plate.maxX - plate.minX)), "height",
                     n(len(plate.maxY - plate.minY)), "fill", FLOWER_FILL, "stroke", FLOWER_STROKE, "stroke-width", "1.5");
             w.empty("circle", "cx", n(sx(c.x)), "cy", n(sy(c.y)), "r", n(len(1.4)), "fill", POLLEN_FILL, "stroke", POLLEN_STROKE,
@@ -1952,14 +2105,14 @@ public final class RouteSvgRenderer {
             String color = inkFor(g);
             w.open("g", "class", "garden", "data-alliance", g.name());
             w.empty("rect", "x", n(sx(z.minX)), "y", n(sy(z.maxY)), "width", n(len(z.maxX - z.minX)), "height", n(len(z.maxY - z.minY)),
-                    "fill", color, "fill-opacity", "0.10", "stroke", color, "stroke-width", "1", "stroke-dasharray", "3 2");
+                    "fill", color, "fill-opacity", print ? "0.06" : "0.10", "stroke", print ? "none" : color, "stroke-width", "1", "stroke-dasharray",
+                    print ? null : "3 2");
             for (Point2 p0 : f.gardenPollen(g)) {
                 Point2 p = print ? insideBorder(p0) : p0;
                 w.empty("circle", "class", "pollen", "cx", n(sx(p.x)), "cy", n(sy(p.y)), "r", n(len(FieldGeometry.POLLEN_DIAMETER_IN / 2.0)),
                         "fill", POLLEN_FILL, "stroke", POLLEN_STROKE, "stroke-width", "1");
             }
             if (print) {
-                printGardenLabel(g, z, color);
                 w.close("g");
                 return;
             }
@@ -1973,13 +2126,14 @@ public final class RouteSvgRenderer {
             Rect z = f.loadingZone(g);
             String color = inkFor(g);
             w.open("g", "class", "loading-zone", "data-alliance", g.name());
-            w.empty("rect", "x", n(sx(z.minX)), "y", n(sy(z.maxY)), "width", n(len(z.maxX - z.minX)), "height", n(len(z.maxY - z.minY)),
-                    "fill", color, "fill-opacity", "0.16", "stroke", color, "stroke-width", "2");
             if (print) {
-                printZoneLabel(g, z, color);
+                w.empty("rect", "x", n(sx(z.minX)), "y", n(sy(z.maxY)), "width", n(len(z.maxX - z.minX)), "height", n(len(z.maxY - z.minY)),
+                        "fill", color, "fill-opacity", "0.08", "stroke", color, "stroke-width", "1.5", "rx", "2");
                 w.close("g");
                 return;
             }
+            w.empty("rect", "x", n(sx(z.minX)), "y", n(sy(z.maxY)), "width", n(len(z.maxX - z.minX)), "height", n(len(z.maxY - z.minY)),
+                    "fill", color, "fill-opacity", "0.16", "stroke", color, "stroke-width", "2");
             double cx = sx((z.minX + z.maxX) / 2.0);
             double cy = sy((z.minY + z.maxY) / 2.0);
             w.element("text", "LOADING ZONE", "x", n(cx), "y", n(cy + 3.5), "font-size", "9.5", "font-weight", "bold", "fill", color,
@@ -2093,8 +2247,8 @@ public final class RouteSvgRenderer {
             }
             Rect r = PartnerTeamRoutes.inFrame(a, red);
             double[] b = pxBox(r);
-            w.empty("rect", "class", "partner-spot", "x", n(b[0]), "y", n(b[1]), "width", n(b[2] - b[0]), "height", n(b[3] - b[1]), "fill", MUTED_TEXT,
-                    "fill-opacity", "0.12", "stroke", MUTED_TEXT, "stroke-width", "2.6", "stroke-dasharray", "1 5", "stroke-linecap", "round");
+            w.empty("rect", "class", "partner-spot", "x", n(b[0]), "y", n(b[1]), "width", n(b[2] - b[0]), "height", n(b[3] - b[1]), "fill", P_MUTED,
+                    "fill-opacity", "0.08", "stroke", P_MUTED, "stroke-width", "2", "stroke-dasharray", "1 4", "stroke-linecap", "round", "rx", "2");
         }
 
         /** Print: the FLOWERs and the GARDEN POLLEN again, as outlines over the robots, so a robot beside them never hides them. */
@@ -2103,8 +2257,8 @@ public final class RouteSvgRenderer {
             for (int i = 0; i < f.flowerPlates().size(); i++) {
                 Rect plate = f.flowerPlates().get(i);
                 Point2 c = f.flowerCenter(i);
-                w.empty("rect", "x", n(sx(plate.minX)), "y", n(sy(plate.maxY)), "width", n(len(plate.maxX - plate.minX)), "height",
-                        n(len(plate.maxY - plate.minY)), "fill", FLOWER_FILL, "fill-opacity", "0.55", "stroke", FLOWER_STROKE, "stroke-width", "1.5");
+                double r = len(Math.max(plate.maxX - plate.minX, plate.maxY - plate.minY) / 2.0);
+                w.empty("circle", "cx", n(sx(c.x)), "cy", n(sy(c.y)), "r", n(r), "fill", "none", "stroke", P_FLOWER_RING, "stroke-width", "2");
                 w.empty("circle", "cx", n(sx(c.x)), "cy", n(sy(c.y)), "r", n(len(1.4)), "fill", POLLEN_FILL, "stroke", POLLEN_STROKE, "stroke-width", "1");
             }
             for (Alliance g : Alliance.values()) {
@@ -2144,8 +2298,16 @@ public final class RouteSvgRenderer {
             w.open("g", "class", "drive-leg", "data-step", Integer.toString(info.index + 1), "data-mode", ((Step.Drive) info.step).mode().name(),
                     "transform", off == null ? null : "translate(" + n(off[0]) + " " + n(off[1]) + ")");
             w.element("title", stepTitle(info));
-            w.empty("path", "class", "leg", "d", pathData(path), "fill", "none", "stroke", ink, "stroke-width", "3", "stroke-linecap", "round",
-                    "stroke-linejoin", "round");
+            if (print) {
+                controlHandles(path);
+                // a white edge keeps the line clear of the floor; the speed color runs inside it
+                w.empty("path", "class", "leg", "d", pathData(path), "fill", "none", "stroke", "#ffffff", "stroke-width", "6.4", "stroke-linecap", "round",
+                        "stroke-linejoin", "round");
+                speedLine(info);
+            } else {
+                w.empty("path", "class", "leg", "d", pathData(path), "fill", "none", "stroke", ink, "stroke-width", "3", "stroke-linecap", "round",
+                        "stroke-linejoin", "round");
+            }
             double length = path.length();
             if (length > 1.0) {
                 if (length > 24.0) {
@@ -2153,6 +2315,181 @@ public final class RouteSvgRenderer {
                 }
                 arrowAt(path, length);
             }
+            if (print) {
+                headingPreview(info);
+            }
+            w.close("g");
+        }
+
+        /** Print: speed colors, slow to fast (the line's color comes from the planned speed / full speed). */
+        private static final String SPEED_SLOW = "#6a1b9a";
+        private static final String SPEED_MID = "#f2a900";
+        private static final String SPEED_FAST = "#2e7d32";
+        /** Print: how many speed shades a line uses (each shade is one SVG path, so the file stays small). */
+        private static final int SPEED_SHADES = 8;
+        /** Print: a leg that turns more than this (deg) while it drives shows the robot where it has turned half way. */
+        private static final double HEADING_PREVIEW_MIN_DEG = 30.0;
+
+        /** Print: the color for a share of full speed (0 = stopped: purple, 0.5: gold, 1 = full speed: green). */
+        static String speedColor(double share) {
+            double t = Math.max(0.0, Math.min(1.0, share));
+            return t < 0.5 ? mix(SPEED_SLOW, SPEED_MID, t / 0.5) : mix(SPEED_MID, SPEED_FAST, (t - 0.5) / 0.5);
+        }
+
+        private static String mix(String a, String b, double t) {
+            StringBuilder out = new StringBuilder("#");
+            for (int i = 1; i < 7; i += 2) {
+                int ca = Integer.parseInt(a.substring(i, i + 2), 16);
+                int cb = Integer.parseInt(b.substring(i, i + 2), 16);
+                out.append(String.format(Locale.ROOT, "%02x", (int) Math.round(ca + (cb - ca) * t)));
+            }
+            return out.toString();
+        }
+
+        /**
+         * Print: the inside of a leg's line in the speed color: green at full speed, gold while it speeds up or brakes, purple near a stop.
+         * A gentle stretch (POLLEN held, so it speeds up and brakes softly) is dashed.
+         */
+        private void speedLine(RouteAnalysis.StepInfo info) {
+            DrivePath path = info.path;
+            double length = path.length();
+            if (length < 0.5) {
+                return;
+            }
+            double fraction = ((Step.Drive) info.step).speedFraction();
+            TimingModel timing = a.timing();
+            double full = timing.fullSpeedInPerSec();
+            int pieces = Math.max(2, (int) Math.ceil(length));
+            StringBuilder d = null;
+            int shade = -1;
+            boolean gentle = false;
+            for (int i = 0; i < pieces; i++) {
+                double s0 = length * i / pieces;
+                double s1 = length * (i + 1) / pieces;
+                double mid = 0.5 * (s0 + s1);
+                int k = (int) Math.round(Math.max(0.0, Math.min(1.0, timing.speedAt(path, fraction, mid) / full)) * SPEED_SHADES);
+                boolean g = gentleAt(info, mid);
+                if (d == null || k != shade || g != gentle) {
+                    speedPiece(d, shade, gentle);
+                    Point2 p0 = path.pointAt(s0);
+                    d = new StringBuilder("M ").append(n(sx(p0.x))).append(' ').append(n(sy(p0.y)));
+                    shade = k;
+                    gentle = g;
+                }
+                Point2 p1 = path.pointAt(s1);
+                d.append(" L ").append(n(sx(p1.x))).append(' ').append(n(sy(p1.y)));
+            }
+            speedPiece(d, shade, gentle);
+        }
+
+        private void speedPiece(StringBuilder d, int shade, boolean gentle) {
+            if (d == null) {
+                return;
+            }
+            w.empty("path", "class", gentle ? "speed gentle" : "speed", "data-speed", n((double) shade / SPEED_SHADES), "d", d.toString(), "fill", "none",
+                    "stroke", speedColor((double) shade / SPEED_SHADES), "stroke-width", "3.2", "stroke-linecap", gentle ? "butt" : "round",
+                    "stroke-linejoin", "round", "stroke-dasharray", gentle ? "5 3" : null);
+        }
+
+        /** Print: true where a leg drives gently (POLLEN held: soft start and soft stop). */
+        private boolean gentleAt(RouteAnalysis.StepInfo info, double s) {
+            return false;
+        }
+
+        /** Print: a curve's handles: thin dashed lines to its control points, each a small open square (no robot goes there). */
+        private void controlHandles(DrivePath path) {
+            if (path.degree() < 2) {
+                return;
+            }
+            List<Point2> c = path.controlPoints();
+            StringBuilder pts = new StringBuilder();
+            for (Point2 p : c) {
+                pts.append(pts.length() == 0 ? "" : " ").append(pt(p.x, p.y));
+            }
+            w.open("g", "class", "handles");
+            w.empty("polyline", "class", "control-handle", "points", pts.toString(), "fill", "none", "stroke", HANDLE_INK, "stroke-width", "1",
+                    "stroke-dasharray", "3 3", "stroke-opacity", "0.8");
+            for (int i = 1; i < c.size() - 1; i++) {
+                w.empty("rect", "class", "control-point", "x", n(sx(c.get(i).x) - 3.0), "y", n(sy(c.get(i).y) - 3.0), "width", "6", "height", "6",
+                        "fill", "#ffffff", "stroke", HANDLE_INK, "stroke-width", "1.2");
+            }
+            w.close("g");
+        }
+
+        /** Print: fill of the start robot (the most solid robot of the picture). */
+        private static final double START_FILL_PRINT = 0.18;
+
+        /**
+         * Print: a robot drawn like PathPlanner does: an outline in one color, its FRONT (intake) edge twice as thick, and a small ring
+         * at the middle of the front.
+         */
+        private void printRobot(String cls, Pose2 pose, String color, double fill, double width) {
+            Footprint fp = Footprint.of(pose);
+            w.empty("polygon", "class", cls, "points", points(fp), "fill", color, "fill-opacity", n(fill), "stroke", color, "stroke-width", n(width),
+                    "stroke-linejoin", "round");
+            Point2 c0 = fp.corner(0);
+            Point2 c3 = fp.corner(3);
+            w.empty("line", "class", "front-edge", "x1", n(sx(c0.x)), "y1", n(sy(c0.y)), "x2", n(sx(c3.x)), "y2", n(sy(c3.y)), "stroke", color,
+                    "stroke-width", n(width * 2.0), "stroke-linecap", "round");
+            w.empty("circle", "class", "front-dot", "cx", n(sx((c0.x + c3.x) / 2.0)), "cy", n(sy((c0.y + c3.y) / 2.0)), "r", "3", "fill", "#ffffff",
+                    "stroke", color, "stroke-width", "1.5");
+        }
+
+        /** Print: the gray of curve handles and of heading previews. */
+        private static final String HANDLE_INK = "#474747";
+
+        /**
+         * Print: where a leg turns a lot while it drives, the robot half way through the turn, drawn see-through: only its corners
+         * and a dashed front edge, so it never looks like a stop.
+         */
+        private void headingPreview(RouteAnalysis.StepInfo info) {
+            double at = previewArc(info.path);
+            if (!Double.isNaN(at)) {
+                corners("heading-preview", info.path.poseAt(at));
+            }
+        }
+
+        /** Print: where (in along the leg) the robot has turned half way, for a leg that turns a lot while it drives; NaN for other legs. */
+        private double previewArc(DrivePath path) {
+            double turnAlong = path.totalTurnRadians() - path.preTurnRadians();
+            if (Math.toDegrees(Math.abs(turnAlong)) < HEADING_PREVIEW_MIN_DEG || path.length() < 12.0) {
+                return Double.NaN;
+            }
+            double start = path.headingAt(0.0);
+            double half = Math.abs(Angles.error(start, path.headingAt(path.length()))) / 2.0;
+            for (double s = 0.0; s <= path.length(); s += 0.5) {
+                if (Math.abs(Angles.error(start, path.headingAt(s))) >= half) {
+                    return s;
+                }
+            }
+            return path.length() / 2.0;
+        }
+
+        /** Print: true if some of a leg is driven gently. */
+        private boolean gentleLeg(RouteAnalysis.StepInfo info) {
+            for (double s = 0.5; s < info.path.length(); s += 1.0) {
+                if (gentleAt(info, s)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** Print: a see-through robot: corner marks of the outline and a dashed front edge. */
+        private void corners(String cls, Pose2 pose) {
+            Footprint fp = Footprint.of(pose);
+            w.open("g", "class", cls);
+            for (int i = 0; i < 4; i++) {
+                Point2 c = fp.corner(i);
+                for (int j : new int[] {(i + 1) % 4, (i + 3) % 4}) {
+                    Point2 o = fp.corner(j);
+                    double k = 0.28;
+                    w.empty("line", "x1", n(sx(c.x)), "y1", n(sy(c.y)), "x2", n(sx(c.x + (o.x - c.x) * k)), "y2", n(sy(c.y + (o.y - c.y) * k)),
+                            "stroke", P_TURN, "stroke-width", "2", "stroke-linecap", "round");
+                }
+            }
+            w.empty("line", "class", "front-edge", "x1", n(sx(fp.corner(0).x)), "y1", n(sy(fp.corner(0).y)), "x2", n(sx(fp.corner(3).x)), "y2",
+                    n(sy(fp.corner(3).y)), "stroke", P_TURN, "stroke-width", "3", "stroke-dasharray", "4 3");
             w.close("g");
         }
 
@@ -2256,27 +2593,37 @@ public final class RouteSvgRenderer {
             if (norm < 1e-9) {
                 return;
             }
-            arrowhead(sx(p.x), sy(p.y), dx / norm, dy / norm, 10.0);
+            arrowhead(sx(p.x), sy(p.y), dx / norm, dy / norm, print ? 9.0 : 10.0, print ? P_DRIVE : ink);
         }
 
         /** An open (white) triangle with an ink edge, tip at (px, py): the head of a shot line in print. */
         private void hollowArrowhead(double px, double py, double ux, double uy, double size) {
+            hollowArrowhead(px, py, ux, uy, size, ink);
+        }
+
+        /** As above, edged in {@code color}. */
+        private void hollowArrowhead(double px, double py, double ux, double uy, double size, String color) {
             double bx = px - ux * size;
             double by = py - uy * size;
             double nx = -uy * size * 0.5;
             double ny = ux * size * 0.5;
             w.empty("polygon", "class", "arrowhead open", "points", n(px) + "," + n(py) + " " + n(bx + nx) + "," + n(by + ny) + " " + n(bx - nx) + ","
-                    + n(by - ny), "fill", HIGHLIGHT, "stroke", ink, "stroke-width", "2", "stroke-linejoin", "round");
+                    + n(by - ny), "fill", HIGHLIGHT, "stroke", color, "stroke-width", "2", "stroke-linejoin", "round");
         }
 
         /** A filled ink triangle with its tip at (px, py), pointing along the pixel direction (ux, uy); {@code size} in px. */
         private void arrowhead(double px, double py, double ux, double uy, double size) {
+            arrowhead(px, py, ux, uy, size, ink);
+        }
+
+        /** As above, in {@code color}. */
+        private void arrowhead(double px, double py, double ux, double uy, double size, String color) {
             double bx = px - ux * size;
             double by = py - uy * size;
             double nx = -uy * size * 0.5;
             double ny = ux * size * 0.5;
             w.empty("polygon", "class", "arrowhead", "points", n(px) + "," + n(py) + " " + n(bx + nx) + "," + n(by + ny) + " " + n(bx - nx) + ","
-                    + n(by - ny), "fill", ink);
+                    + n(by - ny), "fill", color);
         }
 
         private void approach(RouteAnalysis.StepInfo info) {
@@ -2286,12 +2633,13 @@ public final class RouteSvgRenderer {
             }
             w.open("g", "class", "approach", "data-step", Integer.toString(info.index + 1));
             w.element("title", print ? stepTitle(info) : "step " + (info.index + 1) + ": move to the pose of " + info.step.kind());
-            w.empty("line", "x1", n(sx(info.from.x)), "y1", n(sy(info.from.y)), "x2", n(sx(info.to.x)), "y2", n(sy(info.to.y)), "stroke", ink,
+            String c = print ? P_MUTED : ink;
+            w.empty("line", "x1", n(sx(info.from.x)), "y1", n(sy(info.from.y)), "x2", n(sx(info.to.x)), "y2", n(sy(info.to.y)), "stroke", c,
                     "stroke-width", "2", "stroke-dasharray", "2 5", "stroke-linecap", "round", "opacity", "0.85");
             double dx = sx(info.to.x) - sx(info.from.x);
             double dy = sy(info.to.y) - sy(info.from.y);
             double norm = Math.hypot(dx, dy);
-            arrowhead(sx(info.to.x), sy(info.to.y), dx / norm, dy / norm, 8.0);
+            arrowhead(sx(info.to.x), sy(info.to.y), dx / norm, dy / norm, 8.0, c);
             w.close("g");
         }
 
@@ -2358,15 +2706,11 @@ public final class RouteSvgRenderer {
          * position mark, so it never looks like a second start. {@code pressing} (or null): the FLOWER wheel, drawn as a ring.
          */
         private void ghost(Pose2 pose, IntakeWheel pressing) {
-            Footprint fp = Footprint.of(pose);
-            w.empty("polygon", "class", "outline ghost", "points", points(fp), "fill", ink, "fill-opacity", "0.05", "stroke", ink, "stroke-width",
-                    "1.6", "stroke-linejoin", "round");
-            frontAndBackEdges(fp, "3.2");
+            printRobot("outline ghost", pose, P_STOP, 0.05, 1.4);
             if (pressing != null) {
                 Point2 c = Footprint.wheelCenter(pose, pressing);
                 w.empty("circle", "class", "wheel pressing", "data-wheel", pressing.name(), "cx", n(sx(c.x)), "cy", n(sy(c.y)), "r",
-                        n(len(BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN / 2.0)), "fill", "none", "stroke", AutoPlanning.Diagram.RENDER_FRONT_COLOR,
-                        "stroke-width", "2.2");
+                        n(len(BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN / 2.0)), "fill", "none", "stroke", P_FLOWER, "stroke-width", "2.2");
             }
         }
 
@@ -2396,7 +2740,12 @@ public final class RouteSvgRenderer {
             Pose2 p = info.to;
             w.open("g", "id", "start-footprint", "class", "footprint start", "data-step", "1");
             w.element("title", stepTitle(info));
-            footprint(p, 0.14, false, broken(info), null);
+            if (print) {
+                // print: the start robot is green and the most solid; robots on the way are gray and see-through
+                printRobot("outline", p, P_START, START_FILL_PRINT, 2.2);
+            } else {
+                footprint(p, 0.14, false, broken(info), null);
+            }
             double dirX = Math.cos(p.heading);
             double dirY = -Math.sin(p.heading);
             double cx = sx(p.x);
@@ -2458,7 +2807,8 @@ public final class RouteSvgRenderer {
             double baseX = cx + dirX * (reach - 17.0);
             double baseY = cy + dirY * (reach - 17.0);
             w.empty("polyline", "class", "heading-arrow", "points", n(baseX - dirY * 10.0) + "," + n(baseY + dirX * 10.0) + " " + n(tipX) + ","
-                    + n(tipY) + " " + n(baseX + dirY * 10.0) + "," + n(baseY - dirX * 10.0), "fill", "none", "stroke", ink, "stroke-width", "3",
+                    + n(tipY) + " " + n(baseX + dirY * 10.0) + "," + n(baseY - dirX * 10.0), "fill", "none", "stroke", print ? P_START : ink,
+                    "stroke-width", print ? "2.4" : "3",
                     "stroke-linecap", "round", "stroke-linejoin", "round");
         }
 
@@ -2466,8 +2816,7 @@ public final class RouteSvgRenderer {
         private void startFrontMarks(Pose2 p) {
             Footprint fp = Footprint.of(p);
             w.empty("line", "class", "front-edge", "x1", n(sx(fp.corner(0).x)), "y1", n(sy(fp.corner(0).y)), "x2", n(sx(fp.corner(3).x)),
-                    "y2", n(sy(fp.corner(3).y)), "stroke", AutoPlanning.Diagram.RENDER_FRONT_COLOR, "stroke-width", "4.5");
-            flatWheels(p, null);
+                    "y2", n(sy(fp.corner(3).y)), "stroke", P_START, "stroke-width", "4.4", "stroke-linecap", "round");
             chevron(p);
         }
 
@@ -2497,13 +2846,15 @@ public final class RouteSvgRenderer {
             if (ringPath != null) {
                 // print: the part of the ring past a wall is left out (it would cross the tile letters)
                 w.empty("path", "class", "intake-ring", "data-cx", n(sx(in.target().x)), "data-cy", n(sy(in.target().y)), "data-r", n(len(radius)),
-                        "d", ringPath, "fill", "none", "stroke", ink, "stroke-width", "2.5", "stroke-dasharray", "7 4");
+                        "d", ringPath, "fill", "none", "stroke", in.source() == IntakeSource.FLOWER ? P_FLOWER : P_PICKUP, "stroke-width", "2.2",
+                        "stroke-dasharray", in.source() == IntakeSource.FLOWER ? null : "6 4");
             } else {
                 // print: a FLOWER release is a solid ring, a pick-up a dashed one; the ring stays inside the field
                 Point2 rc = print ? ringCenter(in) : in.target();
                 boolean solid = print && in.source() == IntakeSource.FLOWER;
+                String ringInk = !print ? ink : solid ? P_FLOWER : P_PICKUP;
                 w.empty("circle", "class", "intake-ring", "cx", n(sx(rc.x)), "cy", n(sy(rc.y)), "r", n(len(radius)), "fill",
-                        "none", "stroke", ink, "stroke-width", solid ? "2.2" : "2.5", "stroke-dasharray", solid ? null : "7 4");
+                        "none", "stroke", ringInk, "stroke-width", print ? "2.2" : "2.5", "stroke-dasharray", solid ? null : print ? "6 4" : "7 4");
             }
             if (press != null) {
                 wiggle(info, press);
@@ -2534,9 +2885,9 @@ public final class RouteSvgRenderer {
                     ux /= norm;
                     uy /= norm;
                     w.empty("line", "class", "straight-in-arrow", "x1", n(sx(out.x) + ux * 6.0), "y1", n(sy(out.y) + uy * 6.0), "x2", n(sx(a1.x) - ux * 6.0),
-                            "y2", n(sy(a1.y) - uy * 6.0), "stroke", ink, "stroke-width", "3", "stroke-linecap", "round");
-                    arrowhead(sx(a1.x), sy(a1.y), ux, uy, 9.0);
-                    arrowhead(sx(out.x), sy(out.y), -ux, -uy, 9.0);
+                            "y2", n(sy(a1.y) - uy * 6.0), "stroke", P_PICKUP, "stroke-width", "2.6", "stroke-linecap", "round");
+                    arrowhead(sx(a1.x), sy(a1.y), ux, uy, 8.0, P_PICKUP);
+                    arrowhead(sx(out.x), sy(out.y), -ux, -uy, 8.0, P_PICKUP);
                 }
                 w.close("g");
                 return;
@@ -2654,9 +3005,10 @@ public final class RouteSvgRenderer {
                 double ux = dx / norm;
                 double uy = dy / norm;
                 w.empty("line", "class", "shot", "x1", n(lx), "y1", n(ly), "x2", n(ax - ux * (print ? 11 : 9)), "y2", n(ay - uy * (print ? 11 : 9)),
-                        "stroke", ink, "stroke-width", "2.5", "stroke-dasharray", "8 5", "stroke-linecap", "round");
+                        "stroke", print ? P_SHOT : ink, "stroke-width", print ? "2.2" : "2.5", "stroke-dasharray", print ? "6 4" : "8 5",
+                        "stroke-linecap", "round");
                 if (print) {
-                    hollowArrowhead(ax, ay, ux, uy, 12.0);
+                    hollowArrowhead(ax, ay, ux, uy, 11.0, P_SHOT);
                 } else {
                     arrowhead(ax, ay, ux, uy, 10.0);
                 }
@@ -2686,9 +3038,10 @@ public final class RouteSvgRenderer {
             if (norm < 1.0) {
                 return;
             }
-            w.empty("line", "class", "step-to-shot", "x1", n(sx(from.x)), "y1", n(sy(from.y)), "x2", n(sx(to.x)), "y2", n(sy(to.y)), "stroke", ink,
+            String c = print ? P_MUTED : ink;
+            w.empty("line", "class", "step-to-shot", "x1", n(sx(from.x)), "y1", n(sy(from.y)), "x2", n(sx(to.x)), "y2", n(sy(to.y)), "stroke", c,
                     "stroke-width", "2", "stroke-dasharray", "2 5", "stroke-linecap", "round", "opacity", "0.85");
-            arrowhead(sx(to.x), sy(to.y), dx / norm, dy / norm, 8.0);
+            arrowhead(sx(to.x), sy(to.y), dx / norm, dy / norm, 8.0, c);
         }
 
         /**
@@ -2741,11 +3094,11 @@ public final class RouteSvgRenderer {
             if (print) {
                 // one dashed outline; on top of the start robot only the outline, so front and back stay clear
                 boolean onStart = p.distanceTo(route.startPose()) < 8.0;
-                w.empty("polygon", "class", "outline", "points", points(fp), "fill", onStart ? "none" : ink, "fill-opacity", onStart ? null : "0.10",
-                        "stroke", ink, "stroke-width", "3", "stroke-dasharray", "9 4", "stroke-linejoin", "round");
                 if (!onStart) {
-                    frontAndBackEdges(fp, "3.6");
+                    printRobot("outline", p, P_END, 0.12, 2.2);     // the end robot: red, like PathPlanner's goal state
                 } else {
+                    w.empty("polygon", "class", "outline", "points", points(fp), "fill", "none", "stroke", P_END, "stroke-width", "2.2",
+                            "stroke-dasharray", "6 4", "stroke-linejoin", "round");
                     startFrontMarks(route.startPose());     // the start robot's front stays readable over the end outline
                 }
                 w.close("g");
@@ -3019,10 +3372,43 @@ public final class RouteSvgRenderer {
         private double legendItem(double x, double y, String icon, String text) {
             String col = print ? CHROME_TEXT : AutoPlanning.Diagram.RENDER_TEXT_COLOR;
             w.open("g", "class", "legend-item", "data-icon", icon);
+            if (print && printIcon(x, y, icon)) {
+                double tx = x + iconWidth(icon);
+                w.element("text", text, "x", n(tx), "y", n(y + 5), "font-family", FONT, "font-size", n(PRINT_LEGEND_PX), "fill", col);
+                textBoxes.add(new double[] {tx, y + 5 - TextMetrics.ascent(PRINT_LEGEND_PX), tx + TextMetrics.width(text, PRINT_LEGEND_PX, false),
+                        y + 5 + TextMetrics.descent(PRINT_LEGEND_PX)});
+                w.close("g");
+                return tx + TextMetrics.width(text, PRINT_LEGEND_PX, false) + 16;
+            }
             switch (icon) {
                 case "drive":
                     w.empty("line", "x1", n(x), "y1", n(y), "x2", n(x + 16), "y2", n(y), "stroke", ink, "stroke-width", "3", "stroke-linecap", "round");
                     arrowhead(x + 24, y, 1, 0, 9);
+                    break;
+                case "speed":
+                    // the speed colors from slow to full, inside the ink edge of a drive line
+                    w.empty("line", "x1", n(x), "y1", n(y), "x2", n(x + 24), "y2", n(y), "stroke", ink, "stroke-width", "5.4", "stroke-linecap", "round");
+                    for (int i = 0; i < 4; i++) {
+                        w.empty("line", "x1", n(x + i * 6), "y1", n(y), "x2", n(x + i * 6 + 6), "y2", n(y), "stroke", speedColor(i / 3.0), "stroke-width",
+                                "2.6");
+                    }
+                    break;
+                case "gentle":
+                    w.empty("line", "x1", n(x), "y1", n(y), "x2", n(x + 24), "y2", n(y), "stroke", speedColor(0.5), "stroke-width", "3.2",
+                            "stroke-dasharray", "5 3");
+                    break;
+                case "handle":
+                    w.empty("line", "x1", n(x), "y1", n(y), "x2", n(x + 20), "y2", n(y), "stroke", HANDLE_INK, "stroke-width", "1", "stroke-dasharray", "3 3");
+                    w.empty("rect", "x", n(x + 18), "y", n(y - 3), "width", "6", "height", "6", "fill", "#ffffff", "stroke", HANDLE_INK, "stroke-width", "1.2");
+                    break;
+                case "heading":
+                    // a see-through robot: corners and a dashed front edge (facing up)
+                    for (double[] c : new double[][] {{x + 3, y - 10, 1, 1}, {x + 21, y - 10, -1, 1}, {x + 3, y + 10, 1, -1}, {x + 21, y + 10, -1, -1}}) {
+                        w.empty("polyline", "points", n(c[0] + 6 * c[2]) + "," + n(c[1]) + " " + n(c[0]) + "," + n(c[1]) + " " + n(c[0]) + "," + n(c[1] + 6 * c[3]),
+                                "fill", "none", "stroke", P_TURN, "stroke-width", "2", "stroke-linecap", "round");
+                    }
+                    w.empty("line", "x1", n(x + 3), "y1", n(y - 10), "x2", n(x + 21), "y2", n(y - 10), "stroke", P_TURN, "stroke-width", "3",
+                            "stroke-dasharray", "4 3");
                     break;
                 case "approach":
                     w.empty("line", "x1", n(x), "y1", n(y), "x2", n(x + 16), "y2", n(y), "stroke", ink, "stroke-width", "2", "stroke-dasharray", "2 5",
@@ -3134,6 +3520,75 @@ public final class RouteSvgRenderer {
             w.element("text", text, "x", n(x + 31), "y", n(y + 4), "font-size", "10.5", "fill", col);
             w.close("g");
             return x + 31 + textWidth(text, 10.5) + 18;
+        }
+
+        /** Print: a robot icon facing up: outline, thick front edge, front ring. */
+        private void iconRobot(double x, double y, String color, double fill, boolean dashed) {
+            w.empty("rect", "x", n(x + 3), "y", n(y - 10), "width", "18", "height", "20", "rx", "1", "fill", color, "fill-opacity", n(fill), "stroke",
+                    color, "stroke-width", "1.6", "stroke-dasharray", dashed ? "4 3" : null);
+            w.empty("line", "x1", n(x + 3), "y1", n(y - 10), "x2", n(x + 21), "y2", n(y - 10), "stroke", color, "stroke-width", "3.2", "stroke-linecap",
+                    "round");
+            w.empty("circle", "cx", n(x + 12), "cy", n(y - 10), "r", "2.4", "fill", "#ffffff", "stroke", color, "stroke-width", "1.2");
+        }
+
+        /** Print: draws the clean legend icon; false if the icon has no print look (the debug one is used). */
+        private boolean printIcon(double x, double y, String icon) {
+            switch (icon) {
+                case "badge":
+                    w.empty("circle", "cx", n(x + 12), "cy", n(y), "r", "10", "fill", P_DRIVE);
+                    w.element("text", "1", "x", n(x + 12), "y", n(y + 4.8), "font-family", FONT, "font-size", "13", "font-weight", "bold",
+                            "text-anchor", "middle", "fill", "#ffffff");
+                    return true;
+                case "robot":
+                    iconRobot(x, y, P_START, START_FILL_PRINT, false);
+                    return true;
+                case "ghost":
+                    iconRobot(x, y, P_STOP, 0.05, false);
+                    return true;
+                case "park":
+                case "end":
+                    iconRobot(x, y, P_END, 0.12, false);
+                    return true;
+                case "front":
+                    w.empty("line", "x1", n(x + 2), "y1", n(y), "x2", n(x + 22), "y2", n(y), "stroke", P_DRIVE, "stroke-width", "3.2", "stroke-linecap",
+                            "round");
+                    w.empty("circle", "cx", n(x + 12), "cy", n(y), "r", "2.4", "fill", "#ffffff", "stroke", P_DRIVE, "stroke-width", "1.2");
+                    return true;
+                case "drive":
+                    w.empty("line", "x1", n(x), "y1", n(y), "x2", n(x + 18), "y2", n(y), "stroke", "#ffffff", "stroke-width", "6.4", "stroke-linecap", "round");
+                    for (int i = 0; i < 3; i++) {
+                        w.empty("line", "x1", n(x + i * 6), "y1", n(y), "x2", n(x + i * 6 + 6), "y2", n(y), "stroke", speedColor(i / 2.0), "stroke-width",
+                                "3.2");
+                    }
+                    arrowhead(x + 26, y, 1, 0, 8, P_DRIVE);
+                    return true;
+                case "approach":
+                    w.empty("line", "x1", n(x), "y1", n(y), "x2", n(x + 16), "y2", n(y), "stroke", P_MUTED, "stroke-width", "2", "stroke-dasharray", "2 5",
+                            "stroke-linecap", "round");
+                    arrowhead(x + 24, y, 1, 0, 8, P_MUTED);
+                    return true;
+                case "shoot":
+                    w.empty("line", "x1", n(x), "y1", n(y), "x2", n(x + 14), "y2", n(y), "stroke", P_SHOT, "stroke-width", "2.2", "stroke-dasharray", "6 4");
+                    hollowArrowhead(x + 25, y, 1, 0, 10, P_SHOT);
+                    return true;
+                case "intake":
+                    w.empty("circle", "cx", n(x + 12), "cy", n(y), "r", "7", "fill", "none", "stroke", P_PICKUP, "stroke-width", "2", "stroke-dasharray", "4 3");
+                    return true;
+                case "flower":
+                    w.empty("circle", "cx", n(x + 12), "cy", n(y), "r", "7", "fill", "none", "stroke", P_FLOWER, "stroke-width", "2");
+                    w.empty("circle", "cx", n(x + 12), "cy", n(y), "r", "2.4", "fill", POLLEN_FILL, "stroke", POLLEN_STROKE, "stroke-width", "0.8");
+                    return true;
+                case "up":
+                    w.empty("rect", "x", n(x), "y", n(y - 7), "width", "24", "height", "14", "rx", "2", "fill", P_DRIVE, "fill-opacity", "0.22", "stroke",
+                            P_DRIVE, "stroke-width", "1.5");
+                    return true;
+                case "down":
+                    w.empty("rect", "x", n(x), "y", n(y - 7), "width", "24", "height", "14", "rx", "2", "fill", "#ffffff", "stroke", P_DRIVE,
+                            "stroke-width", "1.2", "stroke-dasharray", "4 3");
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         private void footer() {

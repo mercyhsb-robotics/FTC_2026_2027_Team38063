@@ -31,14 +31,14 @@ import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
 import org.junit.Test;
 
-/** The route catalog: ids, the menu order, both alliances, the three routes written in the catalog itself, and the validator findings of two refused routes. */
+/** The route catalog: ids, the menu order, both alliances, the two routes written in the catalog itself, and the validator findings of two refused routes. */
 public class RouteCatalogTest {
     private static final double SIZE = FieldGeometry.SIZE_IN;
     /** The routes written in the catalog itself. */
-    private static final String[] OWN_ROUTES = {RouteCatalog.RED_LEAVE_PARK, RouteCatalog.RED_LEAVE_HIDE, RouteCatalog.GARDEN_THREE};
+    private static final String[] OWN_ROUTES = {RouteCatalog.RED_LEAVE_PARK, RouteCatalog.RED_LEAVE_HIDE};
 
     private static List<Issue> issues(String id, Alliance a) {
-        return RouteValidator.check(RouteCatalog.byId(id).forAlliance(a));
+        return RouteValidator.check(RemovedRoutes.byId(id).forAlliance(a));
     }
 
     private static int count(List<Issue> issues, Rule rule, Severity severity) {
@@ -58,15 +58,15 @@ public class RouteCatalogTest {
             assertTrue("duplicate id " + r.id(), seen.add(r.id()));
             assertSame(r, RouteCatalog.byId(r.id()));
         }
-        for (String id : new String[] {"red_leave_park", "red_leave_hide", "self_garden3_no_park"}) {
+        for (String id : new String[] {"red_leave_park", "red_leave_hide"}) {
             assertTrue(id, seen.contains(id));
         }
         for (String removed : new String[] {"red_b1", "red_c1", "wall_shoot_park", "self_garden_topup_park", "self_garden_topup_step_off",
                 "partner_standard_b1_corridor", "garden_cycle", "test_flower_pickup", "test_second_tip", "self_shoot_step_off"}) {
             assertFalse("removed on 2026-12-04: " + removed, seen.contains(removed));
         }
-        assertEquals("the three routes of the catalog itself plus whatever the two family files, the FLOWER file and the PARTNER TEAMS file hold",
-                3 + SelfTipRoutes.routes().size() + PartnerTipRoutes.routes().size() + FlowerRoutes.routes().size() + PartnerTeamRoutes.routes().size(),
+        assertEquals("the two routes of the catalog itself plus whatever the two family files, the FLOWER file and the PARTNER TEAMS file hold",
+                2 + SelfTipRoutes.routes().size() + PartnerTipRoutes.routes().size() + FlowerRoutes.routes().size() + PartnerTeamRoutes.routes().size(),
                 RouteCatalog.all().size());
         assertEquals("36 routes in the menu (Route 36/36)", 36, RouteCatalog.all().size());
     }
@@ -329,7 +329,7 @@ public class RouteCatalogTest {
     public void everyStartOfTheCatalogsOwnRoutesHasItsFrontEdgeOnTheWall() {
         // the front edge just touches the wall: red_leave_park faces the red wall, garden_cycle the audience wall
         assertEquals(0.0, Footprint.of(RouteCatalog.byId("red_leave_park").startPose()).bounds().minX, 1e-9);
-        Pose2 start = RouteCatalog.byId("self_garden3_no_park").startPose();
+        Pose2 start = RemovedRoutes.byId("self_garden3_no_park").startPose();
         assertEquals(BioBuzzConstants.Robot.FRONT_EXTENT_IN, start.y, 1e-9);
         assertEquals(0.0, Footprint.of(start).bounds().minY, 1e-9);
     }
@@ -453,7 +453,7 @@ public class RouteCatalogTest {
                 assertTrue(l.get(0).message, l.get(0).message.contains("the camera cannot stop the feeder at once"));
                 assertTrue(l.get(0).message, l.get(0).message.contains("Auto.TIP_STOP_LATENCY_SEC"));
                 // the same route for a robot whose feeder stops in time is clean
-                assertTrue(id + " " + a, FastFeederRobot.check(RouteCatalog.byId(id).forAlliance(a)).isEmpty());
+                assertTrue(id + " " + a, FastFeederRobot.check(RemovedRoutes.byId(id).forAlliance(a)).isEmpty());
             }
         }
     }
@@ -511,7 +511,7 @@ public class RouteCatalogTest {
 
     @Test
     public void gardenCycleTipsWithThePreloadsThenCarriesTheGardenPollenAndStepsOffTheWall() {
-        AutoRoute r = RouteCatalog.byId("self_garden3_no_park");
+        AutoRoute r = RemovedRoutes.byId("self_garden3_no_park");
         assertEquals("the anchor start: the volley needs no drive", "C1", r.startTile());
         assertEquals(0.0, r.startPose().distanceTo(SelfTipRoutes.ANCHOR_START), 1e-9);
         RouteAnalysis a = r.analyze();
@@ -533,7 +533,7 @@ public class RouteCatalogTest {
 
     @Test
     public void gardenCycleTouchesTheWallsButNeverClipsThemAndTheSameSweepADeeperIsStillAnError() {
-        AutoRoute r = RouteCatalog.byId("self_garden3_no_park");
+        AutoRoute r = RemovedRoutes.byId("self_garden3_no_park");
         Step.Intake garden = (Step.Intake) r.step(3);
         Rect b = Footprint.of(garden.robotPose()).bounds();
         double tol = AutoPlanning.Checker.FIELD_BOUNDS_TOLERANCE_IN;

@@ -27,7 +27,7 @@ public class PreSpinSimTest {
     private static final double LIMIT = GameRules.AUTO_DURATION_SEC;
     private static final double IDLE = BioBuzzConstants.Shooter.FLYWHEEL_IDLE_TPS;
     /** A TIP 2 route: drive to the shooting pose, wait for the partner's tip, shoot 4, park. */
-    private static final String TIP2 = "partner_b6_shoot_park";
+    private static final String TIP2 = "partner_a6_shoot_park";
 
     @After
     public void clearTheStore() {

@@ -4,6 +4,7 @@ import java.util.Locale;
 
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.FieldGeometry;
+import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
 import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.IntakeWheel;
 import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
@@ -110,6 +111,29 @@ public final class FlowerPress {
             return null;
         }
         return WheelChoice.choose(field, new TimingModel().withFlowerSpec(spec), step, f, null, WheelChoice.Lookahead.none()).press();
+    }
+
+    /** How far (in) {@code p} is past the line-up toward {@link #start}: 0 at the line-up, {@link #approachLengthIn} at the start. */
+    public double alongIn(Pose2 p) {
+        return lineUp.forwardOf(p.x, p.y);
+    }
+
+    /**
+     * True when {@code p} already stands on the straight line in (line-up to start), within {@code tolIn} (in) and
+     * {@code headingTolRad}: the robot can drive straight in from there, with no step back to the line-up.
+     */
+    public boolean onLine(Pose2 p, double tolIn, double headingTolRad) {
+        double along = alongIn(p);
+        return along >= -tolIn && along <= approachLengthIn + tolIn && Math.abs(lineUp.leftOf(p.x, p.y)) <= tolIn
+                && Angles.distance(p.heading, start.heading) <= headingTolRad;
+    }
+
+    /** The same release, but the straight approach starts at the point of the line nearest to {@code p} (shorter, never backward). */
+    public FlowerPress startingAt(Pose2 p) {
+        double along = Math.max(0.0, Math.min(approachLengthIn, alongIn(p)));
+        Pose2 from = new Pose2(lineUp.x + along * Math.cos(start.heading), lineUp.y + along * Math.sin(start.heading), start.heading);
+        return new FlowerPress(flower, wheel, requested, spec, solution, from, start, pushed, retreat, count, cycles,
+                approachLengthIn - along, retreatLengthIn);
     }
 
     /** POLLEN this wiggle really knocks out of the FLOWER: at most {@link #count}, less when {@link #cycles} were capped. None go into the robot. */

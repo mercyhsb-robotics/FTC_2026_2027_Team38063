@@ -12,11 +12,11 @@ import org.junit.Test;
 /** Tests {@link RouteSet}: the 4 picker sets, taken from the menu groups. */
 public class RouteSetTest {
 
-    /** Situation: the catalog. Expected: the sets in menu order, each one block of routes: 1-12, 13-30, 31-34, 35-36. */
+    /** Situation: the catalog. Expected: the sets in menu order, each one block of routes: 1-11, 12-25, 26-29, 30-31. */
     @Test
     public void theSetsAreBlocksOfTheMenuInOrder() {
         List<AutoRoute> all = RouteCatalog.all();
-        int[][] expected = {{1, 12}, {13, 30}, {31, 34}, {35, 36}};
+        int[][] expected = {{1, 11}, {12, 25}, {26, 29}, {30, 31}};
         for (RouteSet s : RouteSet.values()) {
             List<Integer> numbers = new ArrayList<Integer>();
             for (int i = 0; i < all.size(); i++) {
@@ -32,18 +32,19 @@ public class RouteSetTest {
         }
     }
 
-    /** Situation: every route. Expected: its set matches its menu group (the first word of its menu name). */
+    /** Situation: every route. Expected: its set follows what it does (team route, shoots or not, who tips first), and groupOf gives the set title. */
     @Test
-    public void everyRouteIsInTheSetOfItsMenuGroup() {
+    public void everyRouteIsInTheSetOfWhatItDoes() {
         for (AutoRoute r : RouteCatalog.all()) {
             RouteSet s = RouteSet.of(r);
-            String name = RouteMenuNames.of(r);
             if (s == RouteSet.TEAM_ROUTES) {
                 assertTrue(r.id(), Arrays.asList(PartnerTeamRoutes.M2, PartnerTeamRoutes.WATER_BEARS).contains(r.id()));
+            } else if (s == RouteSet.NO_TIP) {
+                assertTrue(r.id() + " never shoots", !r.shoots());
             } else {
-                assertTrue(r.id() + ": " + name, name.startsWith(s.group + ":"));
+                assertEquals(r.id(), s == RouteSet.PARTNER_TIP ? FirstTip.PARTNER : FirstTip.SELF, r.firstTip());
             }
-            assertEquals(s.group, RouteSet.groupOf(r));
+            assertEquals(s.title, RouteSet.groupOf(r));
         }
     }
 
@@ -57,7 +58,7 @@ public class RouteSetTest {
         assertEquals(4, RouteSet.values().length);
     }
 
-    /** Situation: a new route with a TIP 2 title and no menu name yet. Expected: it lands in PARTNER TIP by itself. */
+    /** Situation: a new partner-tips-first route with no menu name yet. Expected: it lands in PARTNER TIP by itself. */
     @Test
     public void aNewRouteLandsInItsSetByItself() {
         AutoRoute r = AutoRoute.builder("new_partner_route").title("TIP 2: a new route").partnerTipsFirst()

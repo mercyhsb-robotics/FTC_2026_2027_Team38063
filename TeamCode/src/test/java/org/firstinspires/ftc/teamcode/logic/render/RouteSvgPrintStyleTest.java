@@ -593,9 +593,17 @@ public class RouteSvgPrintStyleTest {
         out.add("badge");
         out.add("robot");
         out.add("front");
-        out.add("back");
         if (!withClass(route, "g", "drive-leg").isEmpty()) {
             out.add("drive");
+        }
+        if (!withClass(route, "path", "gentle").isEmpty()) {
+            out.add("gentle");
+        }
+        if (!withClass(route, "polyline", "control-handle").isEmpty()) {
+            out.add("handle");
+        }
+        if (!withClass(route, "g", "heading-preview").isEmpty()) {
+            out.add("heading");
         }
         // a short move: an approach leg, or the step to the spot the shot planner picks
         if (!withClass(route, "g", "approach").isEmpty() || !withClass(route, "line", "step-to-shot").isEmpty()) {

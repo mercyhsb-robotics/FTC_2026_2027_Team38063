@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.logic.routes;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -172,10 +173,12 @@ public class PartnerTeamRoutesTest {
         assertEquals(PartnerTeamRoutes.M2_HOLD_UNTIL_SEC, m2Hold.untilSec(), EPS);
         assertEquals("ALL 4 pre-loads (decision 27)", 4, ((Step.Shoot) waterBears().step(7)).count());
         assertEquals(4, PartnerTeamRoutes.WATER_BEARS_VOLLEY);
-        // WATER BEARS shoots where its LEFT wheel lines up with the rear FLOWER, so the release needs no turn
+        // WATER BEARS shoots on the straight line in of its LEFT wheel at the rear FLOWER, inside the range band, so the volley needs no
+        // step and the release then drives straight in (no turn, no step back)
         RouteAnalysis w = waterBears().analyze();
-        assertTrue(w.step(7).shootPose.distanceTo(PartnerTeamRoutes.REAR_PRESS.lineUp) < EPS);
-        assertEquals(w.step(7).shootPose.heading, PartnerTeamRoutes.REAR_PRESS.lineUp.heading, EPS);
+        assertTrue(w.step(7).shootPose.distanceTo(FlowerRoutes.REAR_FLOWER_SHOT) < EPS);
+        assertTrue(PartnerTeamRoutes.REAR_PRESS.onLine(w.step(7).shootPose, 1e-6, 1e-9));
+        assertNull("no line-up move before the release", w.step(8).approach);
         // the hold is a wait until a route clock time, so an early robot still waits
         Step.Wait hold = (Step.Wait) waterBears().step(4);
         assertTrue(hold.isUntil());

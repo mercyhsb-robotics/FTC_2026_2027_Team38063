@@ -47,7 +47,7 @@ public class PreSpinPlanTest {
      */
     @Test
     public void onATip2RouteOnlyTheDriveToTheShootingPoseAndTheWaitPreSpin() {
-        RouteAnalysis a = plan("partner_b6_shoot_park");
+        RouteAnalysis a = plan("partner_a6_shoot_park");
         int wait = first(a, Step.WaitForTip.class, 0);
         int shoot = first(a, Step.Shoot.class, 0);
         assertEquals("the wait is right before the volley", wait + 1, shoot);
@@ -65,7 +65,7 @@ public class PreSpinPlanTest {
     /** Situation: the same route when the tip never comes. Expected: its volley is skipped, so the wait spins nothing. */
     @Test
     public void aVolleyThatIsSkippedIsNotPreSpun() {
-        RouteAnalysis a = plan("partner_b6_shoot_park").giveUpPlan();
+        RouteAnalysis a = plan("partner_a6_shoot_park").giveUpPlan();
         int wait = first(a, Step.WaitForTip.class, 0);
         assertTrue("the volley is skipped", a.step(wait + 1).skipped);
         assertEquals(-1, a.preSpinVolleyIndex(wait));

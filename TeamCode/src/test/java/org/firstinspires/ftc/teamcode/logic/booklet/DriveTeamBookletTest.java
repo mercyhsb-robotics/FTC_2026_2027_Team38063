@@ -26,6 +26,7 @@ import org.firstinspires.ftc.teamcode.logic.booklet.ControllerBindings.OpMode;
 import org.firstinspires.ftc.teamcode.logic.booklet.ControllerBindings.Phase;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.render.RouteStepList;
+import org.firstinspires.ftc.teamcode.logic.render.RouteSvgRenderer;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
@@ -34,7 +35,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteValidator;
 import org.firstinspires.ftc.teamcode.logic.routes.TimingModel;
 
 /**
- * The printed drive team booklet ({@link DriveTeamBooklet}): every page in the planned order with its title and number, all 36
+ * The printed drive team booklet ({@link DriveTeamBooklet}): every page in the planned order with its title and number, all 31
  * routes in menu order, no rule codes or validator words, controller callouts equal to the controller table, working doc links,
  * and the committed docs/booklet copy equal to what the code makes now.
  */
@@ -67,8 +68,8 @@ public class DriveTeamBookletTest {
     /** Situation: the whole booklet. Expected: the pages of the plan, in its order (cover ... match log), numbered 1, 2, 3, ... */
     @Test
     public void thePagesComeInThePlannedOrder() {
-        List<String> expected = new ArrayList<String>(Arrays.asList("cover", "checklist-match", "checklist-event", "controller-biobuzz-1",
-                "controller-biobuzz-2", "controller-manual-1", "choose-guide", "route-index", "partner", "partner-m2", "partner-water-bears"));
+        List<String> expected = new ArrayList<String>(Arrays.asList("cover", "checklist-match", "controller-biobuzz-1",
+                "controller-biobuzz-2", "controller-manual-1", "choose-guide", "route-index", "partner", "partner-m2", "partner-water-bears", "route-key"));
         for (int n = 1; n <= RouteCatalog.all().size(); n++) {
             expected.add("route-" + n);
         }
@@ -96,14 +97,13 @@ public class DriveTeamBookletTest {
             assertTrue(p.id + " is in the HTML after the page before it", at > last);
             int end = html.indexOf("</section>", at);
             String section = html.substring(at, end);
-            // the cover prints "Drive Team Booklet" big on the dark page; every other page has its title at the top
+            // the cover prints "Drive Team Booklet" big; every other page has its title at the top
             assertTrue(p.id + " prints its title", p.id.equals("cover") ? section.contains("<p class=\"cover-title\">Drive Team Booklet</p>")
                     : Pattern.compile("<h1[^>]*>" + Pattern.quote(DriveTeamBooklet.esc(p.title)) + "</h1>").matcher(section).find());
             if (!p.id.equals("cover")) {
-                assertTrue(p.id + " prints the branded footer and its page number", section.contains(
-                        DriveTeamBooklet.esc(DriveTeamBooklet.FOOTER).replace("  |  ", "&nbsp;&nbsp;|&nbsp;&nbsp;") + "</span><span class=\"pg\">"
-                                + p.number + "</span>"));
-                assertTrue(p.id + " has a kicker chip", !p.kicker.isEmpty() && section.contains("<span class=\"chip\">"));
+                assertTrue(p.id + " prints the footer and its page number", section.contains(
+                        DriveTeamBooklet.esc(DriveTeamBooklet.FOOTER) + "</span><span class=\"pg\">" + p.number + "</span>"));
+                assertTrue(p.id + " has a kicker", !p.kicker.isEmpty() && section.contains("<span class=\"kicker\">"));
                 assertTrue(p.id + ": \"" + p.title + "\" fits on one line at the title size", DriveTeamBooklet.titleFits(p));
             }
             last = at;
@@ -113,16 +113,18 @@ public class DriveTeamBookletTest {
     }
 
     /**
-     * Situation: the booklet HTML (Mercy Presentation Standard). Expected: only Roboto; outside the field drawings only the palette's
-     * colors; the team is "Mercy Bears 38063" (BIOBUZZ is the game), never "Team 38063 BIOBUZZ"; the game line and the footer.
+     * Situation: the booklet HTML (its own look: Roboto, ink, gray, one blue accent). Expected: only Roboto; outside the field
+     * drawings only the booklet colors and the step colors of the route pictures; the team is "Mercy Bears 38063" (BIOBUZZ is the
+     * game), never "Team 38063 BIOBUZZ"; the game line; nothing left of the old presentation template.
      */
     @Test
-    public void theBookletFollowsTheMercyStyle() {
+    public void theBookletFollowsItsStyle() {
         assertFalse(html.contains("Team 38063 BIOBUZZ"));
         assertFalse(visibleText(html).contains("Team 38063 BIOBUZZ"));
         assertTrue(html.contains("Mercy Bears 38063"));
         assertTrue(html.contains("BIOBUZZ presented by RTX"));
         assertTrue(html.contains("<i>FIRST</i> Tech Challenge"));
+        assertFalse("no hexagons of the old template", html.contains("class=\"hexes\""));
         for (String f : new String[] {"Regular", "Bold", "Italic", "BoldItalic"}) {
             assertTrue("loads Roboto " + f, html.contains("url('fonts/Roboto-" + f + ".ttf')"));
             assertTrue("the font file is in the repository", exists("docs/booklet/fonts/Roboto-" + f + ".ttf"));
@@ -141,12 +143,18 @@ public class DriveTeamBookletTest {
         }
         // colors outside the route field drawings and their legends (those keep the game's RED, BLUE, FLOWER and POLLEN colors)
         String chrome = html.replaceAll("(?s)<div class=\"pair\">.*?</div>\n<(p|ol) class", "<$1 class")
-                .replaceAll("(?s)<div class=\"legend\">.*?</div>", "")
+                .replaceAll("(?s)<div class=\"legend[^\"]*\">.*?</div>", "")
                 .replace(org.firstinspires.ftc.teamcode.config.AutoPlanning.Diagram.RENDER_INK_RED, "")
                 .replace(org.firstinspires.ftc.teamcode.config.AutoPlanning.Diagram.RENDER_INK_BLUE, "")
                 .replace("#8a8a8a", "").replace("#d00", "");     // screen-only page background and overflow mark, never printed
-        Set<String> palette = new HashSet<String>(java.util.Arrays.asList("#00205F", "#ACC9EA", "#2388DB", "#474747", "#FFFFFF", "#000000",
-                "#E6EFF9", "#DEE9F7", "#7A3B3B"));
+        Set<String> palette = new HashSet<String>(java.util.Arrays.asList(DriveTeamBooklet.INK, DriveTeamBooklet.MUTED, DriveTeamBooklet.LINE,
+                DriveTeamBooklet.SURFACE, DriveTeamBooklet.ACCENT, DriveTeamBooklet.ACCENT_TINT, DriveTeamBooklet.ACCENT_DEEP, DriveTeamBooklet.NEVER,
+                "#D1D5DB", "#FFFFFF", "#000000"));
+        // the step numbers are filled in their step's color, the same as on the route picture
+        for (org.firstinspires.ftc.teamcode.logic.routes.StepKind k : org.firstinspires.ftc.teamcode.logic.routes.StepKind.values()) {
+            palette.add(RouteSvgRenderer.kindColor(k, false).toUpperCase(Locale.ROOT));
+            palette.add(RouteSvgRenderer.kindColor(k, true).toUpperCase(Locale.ROOT));
+        }
         Matcher c = Pattern.compile("#[0-9a-fA-F]{6}\\b|#[0-9a-fA-F]{3}\\b").matcher(chrome);
         Set<String> bad = new HashSet<String>();
         while (c.find()) {
@@ -161,11 +169,23 @@ public class DriveTeamBookletTest {
         assertTrue("colors outside the palette: " + bad, bad.isEmpty());
     }
 
-    /** Situation: the route pages. Expected: all 36, in menu order, each titled with its menu number and Driver Station name. */
+    /** Situation: every text size in the booklet's CSS. Expected: nothing prints smaller than 9 pt (easy to read at the field). */
+    @Test
+    public void noPrintedTextIsSmallerThan9pt() {
+        Matcher m = Pattern.compile("font-size:\\s*([0-9.]+)pt").matcher(html);
+        int sizes = 0;
+        while (m.find()) {
+            sizes++;
+            assertTrue("text at " + m.group(1) + " pt is too small to read", Double.parseDouble(m.group(1)) >= 9.0);
+        }
+        assertTrue(sizes > 0);
+    }
+
+    /** Situation: the route pages. Expected: all 31, in menu order, each titled with its menu number and Driver Station name. */
     @Test
     public void allRoutesArePrintedInMenuOrder() {
         List<AutoRoute> routes = RouteCatalog.all();
-        assertEquals(36, routes.size());
+        assertEquals(31, routes.size());
         int first = -1;
         for (int i = 0; i < pages.size(); i++) {
             if (pages.get(i).id.equals("route-1")) {

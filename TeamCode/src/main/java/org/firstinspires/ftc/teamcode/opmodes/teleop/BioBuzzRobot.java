@@ -362,7 +362,7 @@ public class BioBuzzRobot extends OpMode {
         // Auto-aim and park assist get the FIELD pose when it is known, else the plain odometry pose (auto-aim then steers by the
         // camera alone; park assist refuses).
         Pose2 pose = fieldKnown ? fieldPose : odom;
-        // The heading the camera math and field-centric drive use: the field heading when known, else the odometry heading.
+        // The heading the camera math uses: the field heading when known, else the odometry heading.
         double heading = odom == null ? Double.NaN : estimator.headingKnown() ? estimator.fieldHeading() : odom.heading;
         if (!fieldKnown) {
             shootTargets.reset();          // targets are already in the odometry frame
@@ -384,7 +384,7 @@ public class BioBuzzRobot extends OpMode {
 
         // 2. Driver inputs.
         double[] sticks = readSticks();
-        applyFieldCentric(sticks, odom, heading, now);
+        applyFieldCentric(sticks, odom, driveHeadingRad(odom, estimator), now);
         // A jam button (either gamepad) cancels auto-shoot, as if shoot was released, so the driver can clear a jam.
         boolean unjamRequested = ManualMechanisms.jamButtonHeld(gamepad1, gamepad2);
         boolean shootHeld = GamepadButtons.pressed(gamepad1, Controls.SHOOT_BUTTON) && !unjamRequested;
@@ -522,6 +522,17 @@ public class BioBuzzRobot extends OpMode {
     }
 
     /**
+     * The heading for field-centric drive (rad): the drive heading set by AUTO or the View hold, else the odometry heading (it
+     * starts facing away from the driver). The camera never changes it, so an auto-shoot cannot turn the driver's "up".
+     */
+    static double driveHeadingRad(Pose2 odom, FieldPoseEstimator est) {
+        if (odom == null) {
+            return Double.NaN;
+        }
+        return est.driveHeadingKnown() ? est.driveHeading() : odom.heading;
+    }
+
+    /**
      * The "Sticks" line. {@code legacy} = the backup drive (no odometry): always robot-centric, so the field-centric and
      * heading hints would be wrong there.
      */
@@ -574,7 +585,7 @@ public class BioBuzzRobot extends OpMode {
 
     /**
      * Field-centric drive: Menu (Controls.DRIVE_MODE_BUTTON) switches it on or off (one buzz = field-centric, two blips = robot-centric). When on, the stick
-     * push is turned by {@code headingRad} (the field heading when known, else odometry) so "up" always means the same field
+     * push is turned by {@code headingRad} (the drive heading when known, else odometry) so "up" always means the same field
      * direction. Changes sticks[0] (forward) and sticks[1] (strafe, + = left) in place. Also handles the View hold.
      */
     private void applyFieldCentric(double[] sticks, Pose2 odom, double headingRad, double now) {
@@ -589,7 +600,7 @@ public class BioBuzzRobot extends OpMode {
         }
         // Hold View with the robot's front facing away from you (away from your alliance wall): the robot then knows its field heading
         // (only when not auto-shooting).
-        // Odometry is not touched: the estimator turns its correction about the robot. The camera's heading still wins if it disagrees.
+        // Odometry is not touched: the estimator turns its correction about the robot. The camera never changes this drive heading.
         if (odom != null && !auto && GamepadButtons.pressed(gamepad1, Controls.HEADING_RESET_BUTTON)) {
             if (Double.isNaN(zeroHeldSinceSec)) {
                 zeroHeldSinceSec = now;
@@ -693,7 +704,7 @@ public class BioBuzzRobot extends OpMode {
     private void report(AutoShootController.Outputs out, double now) {
         telemetry.addData("Alliance", alliance + "   Drive: " + driveNote);
         reportPosition(now);
-        telemetry.addData("Sticks", sticksLine(drive == null, fieldCentric, autoActive(), estimator.headingKnown(),
+        telemetry.addData("Sticks", sticksLine(drive == null, fieldCentric, autoActive(), estimator.driveHeadingKnown(),
                 Controls.DRIVE_MODE_BUTTON, Controls.HEADING_RESET_BUTTON, Controls.SLOW_MODE_BUTTON));
         if (drive != null) {
             telemetry.addLine("Heading wrong? Face the robot's FRONT away from you and hold "
@@ -761,6 +772,10 @@ public class BioBuzzRobot extends OpMode {
         }
         telemetry.addData("Position", where);
         telemetry.addData("  set by", sourceText(estimator.source()));
+        telemetry.addData("  drive heading", estimator.driveHeadingKnown()
+                ? String.format(Locale.US, "%.0f deg (set by AUTO or View; the camera never changes it)",
+                        Math.toDegrees(estimator.driveHeading()))
+                : "from odometry: hold " + Controls.HEADING_RESET_BUTTON.label() + " to set it");
         double age = estimator.secondsSinceCamera(now);
         telemetry.addData("  last camera fix", Double.isInfinite(age) ? "never"
                 : String.format(Locale.US, "%.1f s ago, %d tag(s) used", age, estimator.lastTagCount()));

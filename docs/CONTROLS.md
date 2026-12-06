@@ -66,7 +66,7 @@ Gamepad 2 is optional. It can do everything in the "Either" rows, so one person 
 | **RB** (hold) | Either | **INTAKE.** The front roller and both corner servos pull POLLEN in. | `Controls.INTAKE_BUTTON` |
 | LB (hold) | 1 | Slow drive (35% speed), for careful aiming. | `Controls.SLOW_MODE_BUTTON`, `Driving.SLOW_MODE_SCALE` |
 | **Menu** (press) | 1 | Switch field-centric / robot-centric (one buzz = field, two blips = robot). Kept away from D-pad up so an auto-score press cannot switch it. Press Menu alone. Menu with A or B re-assigns the gamepad. | `Controls.DRIVE_MODE_BUTTON` |
-| View (hold 0.5 s) | 1 | "The robot's front faces away from me now": sets the field heading only. Works only when no automatic feature is running. | `Controls.HEADING_RESET_BUTTON` |
+| View (hold 0.5 s) | 1 | "The robot's front faces away from me now": sets the field-centric heading. After AUTO it starts at the heading AUTO ended with. The camera never changes it, so auto-shoot cannot turn your "up". Works only when no automatic feature is running. | `Controls.HEADING_RESET_BUTTON` |
 | Y (hold) | Either | Indexer (feeder) runs slowly **backward**: clears a jam. Also cancels auto-score. | `Controls.UNJAM_INDEXER_BUTTON`, `Shooter.FEEDER_REVERSE_POWER` |
 | B (hold) | Either | Flywheel runs slowly **backward**: clears a jam. Brakes when you let go. Also cancels auto-score. | `Controls.UNJAM_SHOOTER_BUTTON`, `Shooter.FLYWHEEL_UNJAM_POWER` |
 | A (hold) | Either | Intake roller runs **backward**: pushes a POLLEN out of the front. | `Controls.REVERSE_INTAKE_BUTTON`, `IntakePower.ROLLER_REVERSE_POWER` |

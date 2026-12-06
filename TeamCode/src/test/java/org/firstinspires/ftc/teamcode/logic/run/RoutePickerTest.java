@@ -148,7 +148,7 @@ public class RoutePickerTest {
         assertTrue("the verdict is the first line", lines.get(0).startsWith(">>> READY"));
         assertEquals("RED alliance", lines.get(1));
         assertEquals(p.setLine(), lines.get(2));
-        assertTrue(screen, lines.get(2).startsWith("Set 1/4: SELF TIP (routes 1-12)"));
+        assertTrue(screen, lines.get(2).startsWith("Set 1/4: SELF TIP (routes 1-11)"));
         assertTrue(screen, lines.get(3).startsWith("Route ") && lines.get(3).endsWith(": " + RouteMenuNames.of(c.route)));
         assertTrue(screen, lines.get(4).startsWith("Start " + c.route.startTile() + ": ") && lines.get(4).contains(c.placementShort));
         assertTrue(screen, c.placementShort.toLowerCase().contains("front") && c.placementShort.contains("wall"));

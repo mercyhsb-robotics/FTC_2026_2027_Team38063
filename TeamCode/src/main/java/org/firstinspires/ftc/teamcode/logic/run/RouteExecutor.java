@@ -1144,9 +1144,19 @@ public final class RouteExecutor {
             if (p != null) {
                 wiggleEndBySec = cfg.clockStopSec - after - plan.timing().legSeconds(p.retreatPath, cfg.flowerSpeedFraction);
             }
+            // Already on the straight line in (for example at a shooting spot on it): drive in from here, never back to the line-up.
+            boolean onLine = p != null && p.onLine(pose, cfg.flowerLineUpTolIn, Math.toRadians(cfg.turnDoneDeg));
+            if (onLine) {
+                p = p.startingAt(pose);
+            }
             // No G407 skip: the wiggle knocks the POLLEN onto the field and the robot takes none, so a full robot still runs it.
             this.press = p;
-            if (press != null) {
+            if (press != null && onLine) {
+                approach = new LegDrive(press.approach, cfg.flowerSpeedFraction, cfg.flowerStartTolIn);
+                stage = 1;
+                phase = Phase.FLOWER_APPROACH;
+                doing = "driving straight in, slowly (already on the line in)";
+            } else if (press != null) {
                 lineUp = new Mover(press.lineUp, cfg.flowerLineUpTolIn, cfg.turnDoneDeg, cfg.arriveSpeedInS);
                 phase = Phase.FLOWER_LINE_UP;
                 doing = "lining up at the FLOWER with the " + press.wheel + " wheel";

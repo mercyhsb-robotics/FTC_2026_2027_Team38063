@@ -908,6 +908,15 @@ public final class ConstantsCheck {
                 BioBuzzConstants.Auto.FLOWER_WIGGLE_TURN_TIMEOUT_SEC, BioBuzzConstants.Auto.FLOWER_WIGGLE_HEADING_TOLERANCE_DEG,
                 BioBuzzConstants.Auto.FLOWER_APPROACH_LENGTH_IN, BioBuzzConstants.Auto.FLOWER_APPROACH_SPEED_FRACTION,
                 BioBuzzConstants.Auto.FLOWER_RETREAT_LENGTH_IN, BioBuzzConstants.Auto.FLOWER_CHASSIS_CLEARANCE_IN);
+        int spare = BioBuzzConstants.Auto.FLOWER_WIGGLE_SPARE_CYCLES;
+        if (spare < 0 || spare > 2) {
+            r.errors.add("Auto.FLOWER_WIGGLE_SPARE_CYCLES (" + spare + ") must be 0 to 2: extra wiggles after one per POLLEN (1 = 5 for 4 POLLEN).");
+        } else if (BioBuzzConstants.Auto.FLOWER_WIGGLE_MAX_CYCLES
+                < GameRules.FLOWER_POLLEN * BioBuzzConstants.Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN + spare) {
+            r.warnings.add("Auto.FLOWER_WIGGLE_MAX_CYCLES (" + BioBuzzConstants.Auto.FLOWER_WIGGLE_MAX_CYCLES + ") cuts off the "
+                    + spare + " spare wiggle(s) of FLOWER_WIGGLE_SPARE_CYCLES: raise it to "
+                    + (GameRules.FLOWER_POLLEN * BioBuzzConstants.Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN + spare) + ".");
+        }
         double slideTol = BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN;
         if (!(slideTol > 0.0)) {
             r.errors.add("Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN (" + slideTol + ") must be more than 0: a slide is done only this close (in) to its pose.");

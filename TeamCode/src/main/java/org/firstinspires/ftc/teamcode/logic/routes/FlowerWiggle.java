@@ -9,6 +9,7 @@ import java.util.Objects;
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.FieldGeometry;
+import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.IntakeWheel;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
@@ -52,9 +53,16 @@ public final class FlowerWiggle {
         public final int cyclesPerPollen;
         /** The most cycles one pick-up may plan: {@code Auto.FLOWER_WIGGLE_MAX_CYCLES}. */
         public final int maxCycles;
+        /** Extra cycles after one per POLLEN, so the last POLLEN surely comes out: {@code Auto.FLOWER_WIGGLE_SPARE_CYCLES}. */
+        public final int spareCycles;
 
         private Spec(double intakeReachIn, double chassisClearanceIn, double startOffsetIn, double pressOffsetIn, boolean ballInboard,
                      int cyclesPerPollen, int maxCycles) {
+            this(intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn, ballInboard, cyclesPerPollen, maxCycles, 0);
+        }
+
+        private Spec(double intakeReachIn, double chassisClearanceIn, double startOffsetIn, double pressOffsetIn, boolean ballInboard,
+                     int cyclesPerPollen, int maxCycles, int spareCycles) {
             this.intakeReachIn = intakeReachIn;
             this.chassisClearanceIn = chassisClearanceIn;
             this.startOffsetIn = startOffsetIn;
@@ -62,29 +70,36 @@ public final class FlowerWiggle {
             this.ballInboard = ballInboard;
             this.cyclesPerPollen = cyclesPerPollen;
             this.maxCycles = maxCycles;
+            this.spareCycles = Math.max(0, spareCycles);
         }
 
         /** The real robot's numbers from {@link BioBuzzConstants}. */
         public static Spec fromConstants() {
             return new Spec(BioBuzzConstants.Robot.INTAKE_REACH_IN, BioBuzzConstants.Auto.FLOWER_CHASSIS_CLEARANCE_IN,
                     BioBuzzConstants.Auto.FLOWER_WHEEL_START_OFFSET_IN, BioBuzzConstants.Auto.FLOWER_WHEEL_PRESS_OFFSET_IN,
-                    BioBuzzConstants.Auto.FLOWER_WHEEL_BALL_INBOARD, BioBuzzConstants.Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN, BioBuzzConstants.Auto.FLOWER_WIGGLE_MAX_CYCLES);
+                    BioBuzzConstants.Auto.FLOWER_WHEEL_BALL_INBOARD, BioBuzzConstants.Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN, BioBuzzConstants.Auto.FLOWER_WIGGLE_MAX_CYCLES,
+                    BioBuzzConstants.Auto.FLOWER_WIGGLE_SPARE_CYCLES);
         }
 
         public Spec withIntakeReach(double inches) {
-            return new Spec(inches, chassisClearanceIn, startOffsetIn, pressOffsetIn, ballInboard, cyclesPerPollen, maxCycles);
+            return new Spec(inches, chassisClearanceIn, startOffsetIn, pressOffsetIn, ballInboard, cyclesPerPollen, maxCycles, spareCycles);
         }
 
         public Spec withChassisClearance(double inches) {
-            return new Spec(intakeReachIn, inches, startOffsetIn, pressOffsetIn, ballInboard, cyclesPerPollen, maxCycles);
+            return new Spec(intakeReachIn, inches, startOffsetIn, pressOffsetIn, ballInboard, cyclesPerPollen, maxCycles, spareCycles);
         }
 
         public Spec withBallInboard(boolean inboard) {
-            return new Spec(intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn, inboard, cyclesPerPollen, maxCycles);
+            return new Spec(intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn, inboard, cyclesPerPollen, maxCycles, spareCycles);
         }
 
         public Spec withCycles(int perPollen, int max) {
-            return new Spec(intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn, ballInboard, perPollen, max);
+            return new Spec(intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn, ballInboard, perPollen, max, spareCycles);
+        }
+
+        /** The same numbers with {@code n} spare cycles per release (0 = one cycle per POLLEN only). */
+        public Spec withSpareCycles(int n) {
+            return new Spec(intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn, ballInboard, cyclesPerPollen, maxCycles, n);
         }
 
         @Override
@@ -95,22 +110,24 @@ public final class FlowerWiggle {
             Spec s = (Spec) o;
             return intakeReachIn == s.intakeReachIn && chassisClearanceIn == s.chassisClearanceIn && startOffsetIn == s.startOffsetIn
                     && pressOffsetIn == s.pressOffsetIn && ballInboard == s.ballInboard
-                    && cyclesPerPollen == s.cyclesPerPollen && maxCycles == s.maxCycles;
+                    && cyclesPerPollen == s.cyclesPerPollen && maxCycles == s.maxCycles && spareCycles == s.spareCycles;
         }
 
         @Override
         public int hashCode() {
             return Arrays.hashCode(new double[] {intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn,
-                    ballInboard ? 1.0 : 0.0, cyclesPerPollen, maxCycles});
+                    ballInboard ? 1.0 : 0.0, cyclesPerPollen, maxCycles, spareCycles});
         }
     }
 
     /**
-     * Push-and-release cycles for {@code pollen} POLLEN ({@code Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN} each):
+     * Push-and-release cycles for {@code pollen} POLLEN ({@code Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN} each), plus the spare cycles
+     * for a whole FLOWER (all 4: 5 wiggles, in case one POLLEN sticks; a part release gets none, so it never knocks out an extra one):
      * at least one, at most {@code Auto.FLOWER_WIGGLE_MAX_CYCLES}.
      */
     public static int cyclesFor(Spec spec, int pollen) {
-        return Math.min(spec.maxCycles, Math.max(1, pollen * spec.cyclesPerPollen));
+        int spare = pollen >= GameRules.FLOWER_POLLEN ? spec.spareCycles : 0;
+        return Math.min(spec.maxCycles, Math.max(1, pollen * spec.cyclesPerPollen + spare));
     }
 
     /**

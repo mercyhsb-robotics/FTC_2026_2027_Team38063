@@ -14,6 +14,7 @@ import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.FieldGeometry;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.Side;
+import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
 import org.junit.Test;
@@ -473,6 +474,30 @@ public class RouteValidatorTest {
                 .shootUp(axis, 30, -90, 4));
         assertEquals(1, count(near, Rule.SHOOT_POSE, Severity.WARN));
         assertEquals(0, count(near, Rule.SHOOT_POSE, Severity.ERROR));
+    }
+
+    /**
+     * Situation: a shooting pose inside the 30-43 in standoff band but outside the range band the robot itself shoots from (the old
+     * partner FLOWER spot, about 30 in from the rear cell). Expected: one SHOOT_POSE WARN saying the volley first steps to a spot of its own.
+     * The new spot on the same line, 2.7 in closer to the FLOWER, has no such WARN.
+     */
+    @Test
+    public void aShootInsideTheStandoffBandButOutsideTheRobotsRangeBandIsAWarning() {
+        Pose2 old = FlowerRoutes.REAR_FLOWER_LINE_UP;
+        double startX = PartnerTipRoutes.REAR_WALL_START_X;
+        double startY = PartnerTipRoutes.REAR_WALL_FRONT_ON_Y;
+        List<Issue> l = validate(AutoRoute.builder("x").partnerTipsFirst().start(startX, startY, 90).driveConstant(startX, old.y, 90)
+                .driveConstant(old.x, old.y, 90).waitForTip(19.0).shootUp(old.x, old.y, 90, 4));
+        int band = 0;
+        for (Issue i : l) {
+            band += i.rule == Rule.SHOOT_POSE && i.message.contains("steps to a spot of its own") ? 1 : 0;
+        }
+        assertEquals(l.toString(), 1, band);
+        Pose2 now = FlowerRoutes.REAR_FLOWER_SHOT;
+        for (Issue i : validate(AutoRoute.builder("x").partnerTipsFirst().start(startX, startY, 90).driveConstant(startX, old.y, 90)
+                .driveConstant(now.x, now.y, 90).waitForTip(19.0).shootUp(now.x, now.y, 90, 4))) {
+            assertFalse(i.toString(), i.rule == Rule.SHOOT_POSE && i.message.contains("steps to a spot of its own"));
+        }
     }
 
     @Test

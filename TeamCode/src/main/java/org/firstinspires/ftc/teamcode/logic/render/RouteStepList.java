@@ -400,6 +400,7 @@ public final class RouteStepList {
             {"line up in front of the GARDEN", "Line up at GARDEN"},
             {"up the side", "Drive up our side of HIVE"},
             {"down the side", "Down the side"},
+            {"across and down the side", "Cross past TEAM M, down the side"},
             {"above the HIVE", "Drive above HIVE"},
             {"out of the corner", "Out of the corner"},
     };

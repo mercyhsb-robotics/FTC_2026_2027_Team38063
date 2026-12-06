@@ -309,7 +309,9 @@ public class FlowerWiggleTest {
     @Test
     public void theCyclesComeFromTheCountAndAreCapped() {
         assertEquals(1, FlowerWiggle.cyclesFor(REAL, 1));
-        assertEquals(4, FlowerWiggle.cyclesFor(REAL, 4));
+        assertEquals("a whole FLOWER gets the spare wiggle", 4 + REAL.spareCycles, FlowerWiggle.cyclesFor(REAL, 4));
+        assertEquals("none spare", 4, FlowerWiggle.cyclesFor(REAL.withSpareCycles(0), 4));
+        assertEquals("a part release gets none", 3, FlowerWiggle.cyclesFor(REAL, 3));
         assertEquals("a bad count cannot swallow the match", BioBuzzConstants.Auto.FLOWER_WIGGLE_MAX_CYCLES, FlowerWiggle.cyclesFor(REAL, 40));
         FlowerWiggle.Spec twoEach = REAL.withCycles(2, 6);
         assertEquals(2, FlowerWiggle.cyclesFor(twoEach, 1));

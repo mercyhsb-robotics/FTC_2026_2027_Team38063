@@ -428,6 +428,42 @@ public class FieldPoseEstimatorTest {
         assertTrue("error " + sim.posErr(), sim.posErr() < 0.5);
     }
 
+    /**
+     * Situation: the AUTO hand-off says the robot faces 10 deg off its true heading; the camera then sees the HIVE for 2 s.
+     * Expected: auto-aim's heading follows the camera (within 1 deg of the truth), but the drive heading for field-centric drive keeps
+     * the hand-off heading exactly: an auto-shoot never turns the driver's "up".
+     */
+    @Test
+    public void theCameraNeverChangesTheDriveHeading() {
+        Sim sim = new Sim(P0, ODOM0, 21);
+        Pose2 handOff = new Pose2(P0.x, P0.y, P0.heading + Math.toRadians(10.0));
+        sim.est.seedStart(handOff, sim.odom);
+        assertTrue(sim.est.driveHeadingKnown());
+        sim.holdUntilImages(cfg.firstLockFrames);
+        sim.hold(2.0);
+        assertTrue("camera heading error " + sim.headErrDeg(), sim.headErrDeg() < 1.0);
+        assertEquals(0.0, Angles.distance(sim.est.driveHeading(), handOff.heading), 1e-9);
+    }
+
+    /**
+     * Situation: no start pose; the driver holds View 180 deg wrong; the camera then wins auto-aim's heading.
+     * Expected: the drive heading stays what the driver set (the driver must hold View again); before any View hold it is unknown.
+     */
+    @Test
+    public void theDriveHeadingIsWhatTheDriverSetEvenWhenTheCameraDisagrees() {
+        Sim sim = new Sim(P0, ODOM0, 22);
+        assertFalse(sim.est.driveHeadingKnown());
+        assertTrue(Double.isNaN(sim.est.driveHeading()));
+        sim.cameraOn = false;
+        sim.hold(0.2);
+        double set = P0.heading + Math.PI;
+        sim.est.setHeading(set, sim.odom);
+        sim.cameraOn = true;
+        sim.holdUntilImages(cfg.headingOutlierFrames + cfg.firstLockFrames);
+        assertTrue("camera heading error " + sim.headErrDeg(), sim.headErrDeg() < 1.5);
+        assertEquals(0.0, Angles.distance(sim.est.driveHeading(), set), 1e-9);
+    }
+
     // =========================================================================================
     // (d) wild images and outlier persistence
     // =========================================================================================
@@ -633,6 +669,8 @@ public class FieldPoseEstimatorTest {
         assertTrue(s[0].est.gyrosDisagree());
         assertEquals("hub IMU", s[0].est.usingGyro());
         assertTrue(s[0].est.status(), s[0].est.status().contains("hub IMU"));
+        // The drive heading gets the same IMU corrections (no camera here, so it matches the field heading).
+        assertEquals(0.0, Angles.distance(s[0].est.driveHeading(), s[0].est.fieldHeading()), 1e-9);
         assertTrue("heading after drift " + r[0], r[0] < 0.5);
         assertTrue("moved " + r[1], r[1] < 0.01);
         assertTrue("final heading " + r[2], r[2] < 0.5);

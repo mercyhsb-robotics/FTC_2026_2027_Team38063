@@ -169,7 +169,7 @@ public class FlowerWiggleSequenceTest {
     public void theWiggleRunsEveryCycleWithTheIntakeOnAndStopsItForTheRetreat() {
         FlowerPress p = press(IntakeWheel.LEFT, 4);
         Run r = run(p, new WiggleSim(p.start, 1.0, false));
-        assertEquals("all 4 cycles, no early stop", 4, r.sequence.cyclesDone());
+        assertEquals("all 5 cycles (4 + the spare), no early stop", 4 + BioBuzzConstants.Auto.FLOWER_WIGGLE_SPARE_CYCLES, r.sequence.cyclesDone());
         assertEquals(4, r.sequence.pollenReleased());
         assertFalse("the intake is on for the whole wiggle", r.intakeOffDuringAPush);
         assertFalse("the intake is off for the retreat", r.sequence.command().intakeOn);

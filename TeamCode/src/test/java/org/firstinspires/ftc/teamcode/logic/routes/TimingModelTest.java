@@ -255,7 +255,8 @@ public class TimingModelTest {
         assertTrue("a half push is never shorter than the constant", half >= BioBuzzConstants.Auto.FLOWER_WIGGLE_TURN_SEC);
         assertTrue("a slide of about 3 in takes well under a second", half < 1.0);
         for (int pollen = 1; pollen <= 4; pollen++) {
-            assertEquals(pollen + " POLLEN", pollen * cycle, model.wiggleSeconds(pickUp(pollen)), EPS);
+            int cycles = pollen + (pollen == 4 ? BioBuzzConstants.Auto.FLOWER_WIGGLE_SPARE_CYCLES : 0);   // a whole FLOWER: + the spare
+            assertEquals(pollen + " POLLEN", cycles * cycle, model.wiggleSeconds(pickUp(pollen)), EPS);
             assertEquals(cycle, model.wiggleCycleSeconds(pickUp(pollen)), EPS);
         }
         // Never more cycles than the cap, however many POLLEN are asked for.

@@ -38,7 +38,7 @@ public class RouteSetDocsTest {
         }
     }
 
-    /** AUTOS.md's how-to-pick table: "**TIP 1** (set SELF TIP, routes 1 to 12)" ... "(set TEAM ROUTES, routes 35 and 36)". */
+    /** AUTOS.md's how-to-pick table: "**SELF TIP** (routes 1 to 11)" ... "**TEAM ROUTES** (routes 30 and 31)". */
     @Test
     public void autosTableNamesEachGroupsSetAndRoutes() throws IOException {
         String autos = flat(read("docs/AUTOS.md"));
@@ -46,7 +46,7 @@ public class RouteSetDocsTest {
         for (int s = 0; s < p.setCount(); s++) {
             List<Integer> n = p.routeNumbersInSet();
             String join = n.size() == 2 ? " and " : " to ";
-            String row = "**" + p.routeSet().group + "** (set " + p.routeSet().title + ", routes " + n.get(0) + join + n.get(n.size() - 1) + ")";
+            String row = "**" + p.routeSet().title + "** (routes " + n.get(0) + join + n.get(n.size() - 1) + ")";
             assertTrue("AUTOS.md must say '" + row + "'", autos.contains(row));
             pressNextSet(p);
         }

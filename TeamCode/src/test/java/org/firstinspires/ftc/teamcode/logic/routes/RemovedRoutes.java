@@ -2,12 +2,14 @@ package org.firstinspires.ftc.teamcode.logic.routes;
 
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.logic.field.Side;
+import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.field.TileGrid;
 
 /**
  * Routes that left the catalog on 2026-12-04, kept here so the tests that need them still run: two refused routes (a timed volley
  * that turns through the wall, and one that drives through the HIVE), two routes whose volley pose the solver picks, and a camera-gated
- * top-up. Not in the menu.
+ * top-up. Not in the menu. Route 5 (GARDEN 3, no park) left the menu on 2026-12-05 (the GARDEN 4 routes do the same with one more POLLEN);
+ * it is kept as the plain example route of the drawing tests.
  */
 public final class RemovedRoutes {
     public static final String RED_B1 = "red_b1";
@@ -16,6 +18,8 @@ public final class RemovedRoutes {
     public static final String GARDEN_TOPUP_PARK = "self_garden_topup_park";
     /** Route 5 as it was before 2026-12-04: from tile B1, the solver picks the volley pose (a nominal pose in the plan). */
     public static final String GARDEN_THREE_B1 = "self_garden3_b1";
+    /** Route 5 until 2026-12-05: anchor start, shoot 4, take 3 GARDEN POLLEN, stop off the wall (no park). */
+    public static final String GARDEN_THREE = "self_garden3_no_park";
 
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
 
@@ -38,6 +42,9 @@ public final class RemovedRoutes {
         }
         if (GARDEN_THREE_B1.equals(id)) {
             return gardenThreeFromB1();
+        }
+        if (GARDEN_THREE.equals(id)) {
+            return gardenThree();
         }
         return RouteCatalog.byId(id);
     }
@@ -124,6 +131,24 @@ public final class RemovedRoutes {
                 .driveConstant(9.0, gardenY + BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN, -90).label("line up in front of the GARDEN")
                 .intakeGarden(5.7, 1.4, 9.0, gardenY, -90, 3)
                 .driveConstant(20.0, 24.0, -90).label("off the wall")
+                .build();
+    }
+
+    /** Route 5 as it was until 2026-12-05 (built exactly as the catalog built it, shorter notes). */
+    public static AutoRoute gardenThree() {
+        double gardenRobotY = FRONT + BioBuzzConstants.Auto.GARDEN_FRONT_GAP_IN;
+        double gardenLineUpY = gardenRobotY + BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN;
+        Pose2 anchor = SelfTipRoutes.ANCHOR_START;
+        return SelfTipRoutes.firstVolley(SelfTipRoutes.opening(GARDEN_THREE, anchor,
+                "TIP 1: shoot 4 (tips the HIVE), take 3 GARDEN POLLEN, stop off the wall (no park)",
+                "Fires the 4 pre-loads at the UP cell from the anchor start, takes 3 of the 4 GARDEN POLLEN and stops off the wall. LEAVE 3 + our TIP 20.",
+                "Front edge ON the audience wall, facing the wall, centered on tile C1."), anchor)
+                .driveConstant(9.0, gardenLineUpY, -90).label("line up in front of the GARDEN")
+                    .note("Drives to the spot in front of the GARDEN with the intake facing the wall.")
+                .intakeGarden(5.7, 1.4, 9.0, gardenRobotY, -90, 3)
+                    .note("Drives straight in with the intake on, takes 3, backs straight out.")
+                .driveConstant(20.0, 24.0, -90).label("off the wall")
+                    .note("Ends with the whole footprint more than 1.5 in off every wall: LEAVE.")
                 .build();
     }
 }

@@ -23,7 +23,7 @@ public final class HidePoses {
     static final double ZONE_GAP_IN = 2.0;
 
     /**
-     * Gap (in) from the robot to each wall after the long drive up the whole side of the field (routes 4 and 34: about 115 in of
+     * Gap (in) from the robot to each wall after the long drive up the whole side of the field (SHOOT 4, HIDE and FROM SHOT SPOT: HIDE: about 115 in of
      * backing up). Odometry error grows with distance: on the robot route 34 stopped almost on the walls at 2.5 in, so these routes
      * plan 2 in more, to really stop a couple of inches off like the others.
      */

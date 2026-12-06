@@ -34,11 +34,14 @@ public final class FlowerRoutes {
     private static final Pose2 PARK_FACING_WALL = ParkPoses.LOW_FACING_WALL;
     /** Start of the partner FLOWER routes: front edge on the rear wall, left edge on the A6/B6 seam: the straight start nearest the rear FLOWER. */
     private static final Pose2 B6_START = Pose2.ofDegrees(PartnerTipRoutes.REAR_WALL_START_X, PartnerTipRoutes.REAR_WALL_FRONT_ON_Y, 90.0);
-    /**
-     * Where the LEFT wheel's release at the rear FLOWER starts its straight approach. Also the SHOOT step's pose: about 30 in from the aim
-     * point, under the shooting sequence's band (31.5 to 41.5 in), so the volley first steps to a spot the planner picks.
-     */
+    /** Where the LEFT wheel's release at the rear FLOWER starts its straight approach (about 30 in from the aim point: too close to shoot). */
     static final Pose2 REAR_FLOWER_LINE_UP = press(REAR_WALL_FLOWER, IntakeWheel.LEFT).lineUp;
+    /**
+     * Shooting pose before the rear FLOWER release (routes that shoot, then release it): ON the straight line in, 2.7 in past the line-up,
+     * so the volley needs no step and the release then drives straight in from here (no step back). About 32.8 in from the aim point
+     * (inside the 31.5 to 41.5 in band), front edge 1.2 in below the FLOWER plate.
+     */
+    static final Pose2 REAR_FLOWER_SHOT = Pose2.ofDegrees(REAR_FLOWER_LINE_UP.x, 126.0, 90.0);
     /**
      * The wheel at the red-wall FLOWER: LEFT. Facing the red wall, the robot stands on the LOADING ZONE side of the FLOWER, so the wheel
      * slides toward the GARDEN and knocks the POLLEN that way, ready for TELEOP (user, 2026-12-05; M^2 does the same).
@@ -91,7 +94,7 @@ public final class FlowerRoutes {
                         + "From the anchor start the robot fires the 4 pre-loads (the first tip; the camera stops the feeder when it sees "
                         + "the tip), slides along the audience wall and goes up beside the red wall, past the red-wall FLOWER, to just above it. It stands facing the wall, on the LOADING ZONE side "
                         + "of the FLOWER, with one flat wheel (the LEFT one) beside the bottom POLLEN, the POLLEN OUTBOARD of that wheel, and SLIDES sideways into it "
-                        + "(toward the GARDEN) and back, once per POLLEN, 4 times. "
+                        + "(toward the GARDEN) and back " + wiggleTimes() + ". "
                         + "It never turns. Each slide knocks a POLLEN out of the FLOWER onto the field, toward the GARDEN, for TELEOP: the robot takes none. " + ending
                         + "the released POLLEN score nothing in AUTO. WHAT TO WATCH: does each slide knock a POLLEN out, does the chassis stay off the "
                         + "FLOWER plate, how long each slide really takes (the wiggle numbers are placeholders).",
@@ -102,7 +105,7 @@ public final class FlowerRoutes {
                         + PartnerTipRoutes.oneDecimal(SelfTipRoutes.SLIDE_Y - FRONT) + " in off the wall, until it is beside the left corridor.")
                 .intakeFlower(flower[0], flower[1], RED_FLOWER_WHEEL, GameRules.FLOWER_POLLEN)
                 .note("The red-wall FLOWER: the robot lines up facing the red wall, on the LOADING ZONE side of the FLOWER, drives straight in slowly, slides its "
-                        + "LEFT wheel into the bottom POLLEN and back 4 times (the POLLEN outboard of the wheel) to release the FLOWER POLLEN onto the field, "
+                        + "LEFT wheel into the bottom POLLEN and back " + wiggleTimes() + " (the POLLEN outboard of the wheel) to release the FLOWER POLLEN onto the field, "
                         + "then backs straight out. The LEFT wheel is forced: it slides toward the GARDEN, so the POLLEN roll that way for TELEOP.");
         if (!hide) {
             double lane = HidePoses.laneX(PARK_FACING_WALL.headingDegrees());
@@ -139,10 +142,10 @@ public final class FlowerRoutes {
         String text = String.format(Locale.ROOT, (hide ? "THE SECOND TIP START THAT KEEPS OUT OF THE WAY (the HIDE twin of the partner FLOWER-and-park route). " : "HALF OF THE SECOND TIP, AND A FLOWER. ")
                         + "It needs a partner (or a person) that tips our HIVE EARLY: the plan assumes the "
                         + "audience cell is tipped by %.1f s (the other partner routes assume %.0f s), and a tip as late as %.1f s still works. The robot starts on the rear "
-                        + "wall left of the rear-wall FLOWER, drives below the FLOWER to the spot where its LEFT wheel lines up with that FLOWER and waits until the "
-                        + "camera has SEEN the rear cell come up and stay steady. Then it fires its 4 pre-loads into it (the cell holds no NECTAR, so 4 do not tip it: "
-                        + "half of a second tip for TELEOP). Then it releases the 4 POLLEN of the FLOWER (straight in, the wheel slides into the bottom POLLEN and back "
-                        + "4 times, the POLLEN outboard of the wheel, straight back out): they fall onto the field for TELEOP, the robot takes none. "
+                        + "wall left of the rear-wall FLOWER, drives below the FLOWER onto the straight line in to it, where its LEFT wheel lines up with that FLOWER, and waits until the "
+                        + "camera has SEEN the rear cell come up and stay steady. Then it fires its 4 pre-loads into it from there, without moving (the cell holds no NECTAR, so 4 do not tip it: "
+                        + "half of a second tip for TELEOP). Then it releases the 4 POLLEN of the FLOWER (straight on in, the wheel slides into the bottom POLLEN and back "
+                        + wiggleTimes() + ", the POLLEN outboard of the wheel, straight back out): they fall onto the field for TELEOP, the robot takes none. "
                         + (hide ? "Then it drives down off the rear wall and west to the corner above the LOADING ZONE, still facing the rear wall, and stops there, out of the partner's way. "
                                 + "The route ends at %.1f s. POINTS: LEAVE 3 = %d (no PARK, on purpose; the partner's first tip is 20 more for the alliance, not counted). "
                                 : "Then it parks in the LOADING ZONE. The route ends at %.1f s. POINTS: LEAVE 3 + PARK 5 = %d (the partner's first tip is 20 more for the alliance, not "
@@ -155,7 +158,7 @@ public final class FlowerRoutes {
 
     private static AutoRoute partnerFlower(double giveUpSec, String description, boolean hide) {
         double[] flower = FieldGeometry.FLOWER_CENTERS_IN[REAR_WALL_FLOWER];
-        Pose2 shot = REAR_FLOWER_LINE_UP;
+        Pose2 shot = REAR_FLOWER_SHOT;
         AutoRoute.Builder b = AutoRoute.builder(hide ? PARTNER_FLOWER_HIDE : PARTNER_FLOWER_PARK)
                 .partnerTipsFirst(PARTNER_FLOWER_TIP_SEC)
                 .title("TIP 2: partner tips by " + PartnerTipRoutes.seconds(PARTNER_FLOWER_TIP_SEC)
@@ -164,22 +167,21 @@ public final class FlowerRoutes {
                 .startTile(TileGrid.nameAt(B6_START.x, B6_START.y))
                 .start(B6_START.x, B6_START.y, B6_START.headingDegrees())
                     .note("Front edge ON the rear wall, facing it, the robot's left edge on the A6/B6 seam, left of the rear-wall FLOWER: the same start as the B6 partner route.")
-                .driveConstant(B6_START.x, shot.y, 90.0).label("off the wall")
+                .driveConstant(B6_START.x, REAR_FLOWER_LINE_UP.y, 90.0).label("off the wall")
                     .note("Straight away from the wall, keeping the heading, so the front leaves the FLOWER's side before the robot goes east.")
                 .driveConstant(shot.x, shot.y, 90.0).label("below the FLOWER")
-                    .note("East below the FLOWER plate (the front edge " + PartnerTipRoutes.oneDecimal(FieldGeometry.SIZE_IN - FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN
-                            - (shot.y + FRONT)) + " in below it) to the spot where the LEFT wheel lines up with the FLOWER. The ball leaves "
-                            + PartnerTipRoutes.standoffText(shot.x, shot.y, 90.0) + " in from the rear cell's aim point. That is less than "
-                            + PartnerTipRoutes.oneDecimal(BioBuzzConstants.Shooter.RANGE_MARGIN_IN) + " in inside the shot table, so the volley first "
-                            + "steps to a spot the planner picks (a small camera range error would refuse every shot here), always with the "
-                            + "whole robot on our half (AUTO sides).")
+                    .note("East below the FLOWER plate, rising a little, onto the straight line in to the FLOWER (the front edge ends "
+                            + PartnerTipRoutes.oneDecimal(FieldGeometry.SIZE_IN - FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN - (shot.y + FRONT))
+                            + " in below the plate). The ball leaves " + PartnerTipRoutes.standoffText(shot.x, shot.y, 90.0)
+                            + " in from the rear cell's aim point, inside the range band, so the volley shoots from here without moving.")
                 .waitForTip(giveUpSec).note(PartnerTipRoutes.waitNote(giveUpSec))
                 .shootUp(shot.x, shot.y, 90.0, 4)
                     .note("4 POLLEN into the empty cell that came up: they do not tip it (it needs 8). Half of a second tip, for TELEOP.")
                 .intakeFlower(flower[0], flower[1], IntakeWheel.LEFT, GameRules.FLOWER_POLLEN)
                     .note("The rear-wall FLOWER, straight ahead: the robot drives straight in slowly, slides its LEFT wheel into the bottom POLLEN and back "
-                            + "4 times (the POLLEN outboard of the wheel) to release the FLOWER POLLEN onto the field, and backs straight out. The robot "
-                            + "takes none. The LEFT wheel is forced: its line-up spot is the shooting spot.");
+                            + wiggleTimes() + " (the POLLEN outboard of the wheel) to release the FLOWER POLLEN onto the field, and backs straight out. The robot "
+                            + "takes none. It starts from the shooting spot, which is already on the straight line in, so it never backs up first. The LEFT wheel "
+                            + "is forced: that line is the LEFT wheel's.");
         if (!hide) {
             Pose2 park = PartnerTipRoutes.PARK_1;
             return b.driveLinear(park.x, park.y, park.headingDegrees()).label("to zone").note(PartnerTipRoutes.zoneNote())
@@ -192,5 +194,17 @@ public final class FlowerRoutes {
                 .driveConstant(corner.x, corner.y, corner.headingDegrees()).label("to the corner")
                     .note(PartnerTipRoutes.cornerLegNote(corner))
                 .build();
+    }
+
+    /**
+     * How many times a whole-FLOWER release slides into the POLLEN, in words: "5 times (once per POLLEN, plus 1 spare)".
+     * From Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN and FLOWER_WIGGLE_SPARE_CYCLES, so the text follows Kinetic.
+     */
+    static String wiggleTimes() {
+        FlowerWiggle.Spec spec = FlowerWiggle.Spec.fromConstants();
+        int cycles = FlowerWiggle.cyclesFor(spec, GameRules.FLOWER_POLLEN);
+        int spare = cycles - GameRules.FLOWER_POLLEN * spec.cyclesPerPollen;
+        return cycles + " times (" + (spec.cyclesPerPollen == 1 ? "once" : spec.cyclesPerPollen + " times") + " per POLLEN"
+                + (spare > 0 ? ", plus " + spare + " spare" : "") + ")";
     }
 }

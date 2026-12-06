@@ -116,13 +116,16 @@ public class FlowerCycleCapTest {
 
     /**
      * Situation: the shipped numbers (1 cycle per POLLEN, a cap of 6).
-     * Expected: a pick-up of 1 to 4 POLLEN delivers every one asked for.
+     * Expected: a pick-up of 1 to 4 POLLEN delivers every one asked for; a whole FLOWER gets the spare wiggle too (5 for 4).
      */
     @Test
     public void theShippedNumbersNeverCutAPickUpShort() {
         FlowerWiggle.Spec shipped = WiggleTestRobot.spec();
         for (int pollen = 1; pollen <= GameRules.FLOWER_POLLEN; pollen++) {
-            assertEquals(pollen, FlowerWiggle.pollenFor(shipped, FlowerWiggle.cyclesFor(shipped, pollen)));
+            assertTrue(pollen + " POLLEN", FlowerWiggle.pollenFor(shipped, FlowerWiggle.cyclesFor(shipped, pollen)) >= pollen);
         }
+        assertEquals("a whole FLOWER: one wiggle per POLLEN plus the spare", GameRules.FLOWER_POLLEN + shipped.spareCycles,
+                FlowerWiggle.cyclesFor(shipped, GameRules.FLOWER_POLLEN));
+        assertEquals("a part release gets no spare", GameRules.FLOWER_POLLEN - 1, FlowerWiggle.cyclesFor(shipped, GameRules.FLOWER_POLLEN - 1));
     }
 }

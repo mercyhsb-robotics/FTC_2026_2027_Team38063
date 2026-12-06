@@ -93,7 +93,7 @@ public class HideTwinsTest {
             assertEquals(hide.id(), scoringKinds(park), scoringKinds(hide));
             pairs++;
         }
-        assertEquals("15 PARK routes, each with its HIDE twin (the PARTNER TEAMS routes have none)", 15, pairs);
+        assertEquals("13 PARK routes, each with its HIDE twin (the TEAM ROUTES have none)", 13, pairs);
     }
 
     private static String scoringKinds(AutoRoute r) {
@@ -174,14 +174,17 @@ public class HideTwinsTest {
                 continue;
             }
             String prefix = g == 1 ? "TIP 1:" : g == 2 ? "TIP 2:" : "NO SHOT:";
-            assertTrue(r.id() + ": menu name '" + RouteMenuNames.of(r) + "' starts with " + prefix, RouteMenuNames.of(r).startsWith(prefix));
+            String name = RouteMenuNames.of(r);
+            // the set line says who tips, so the menu name does not: SELF TIP is just the plan, the others start with where the robot starts
+            assertFalse(r.id() + ": menu name '" + name + "' does not repeat the set", name.startsWith("TIP") || name.startsWith("NO SHOT"));
+            assertEquals(r.id() + ": menu name '" + name + "': a start-place word only outside SELF TIP", g != 1, name.contains(":"));
             assertTrue(r.id() + ": title '" + r.title() + "' starts with " + prefix, r.title().startsWith(prefix));
         }
         assertNotNull(RouteCatalog.byId(SelfTipRoutes.SHOOT_ONLY));
         assertEquals(1, RouteCatalog.menuNumber(SelfTipRoutes.SHOOT_ONLY));
     }
 
-    /** Situation: the menu name of a HIDE twin. Expected: the PARK twin's name with "PARK" changed to "HIDE" (or "HIDE IN CORNER"). */
+    /** Situation: the menu name of a HIDE twin. Expected: the PARK twin's name with "PARK" changed to "HIDE". */
     @Test
     public void aHideTwinIsNamedLikeItsParkTwin() {
         List<AutoRoute> all = RouteCatalog.all();
@@ -191,9 +194,9 @@ public class HideTwinsTest {
             }
             String park = RouteMenuNames.of(all.get(i));
             String hide = RouteMenuNames.of(all.get(i + 1));
-            assertTrue(park, park.endsWith(", PARK"));
+            assertTrue(park, park.endsWith(" PARK"));
             String stem = park.substring(0, park.length() - "PARK".length());
-            assertTrue(hide + " vs " + park, hide.equals(stem + "HIDE") || hide.equals(stem + "HIDE IN CORNER"));
+            assertEquals(hide + " vs " + park, stem + "HIDE", hide);
         }
     }
 }

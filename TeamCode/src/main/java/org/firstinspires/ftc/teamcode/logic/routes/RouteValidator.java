@@ -11,6 +11,8 @@ import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.FieldGeometry;
 import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.firstinspires.ftc.teamcode.logic.field.CellSpec;
+import org.firstinspires.ftc.teamcode.logic.shooting.ScoringPlanner;
+import org.firstinspires.ftc.teamcode.logic.shooting.ShotTable;
 import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.field.HiveSolid;
@@ -466,10 +468,20 @@ public final class RouteValidator {
                     + cell + " opens toward " + (cell.side == Side.AUDIENCE ? "the audience wall" : "the rear wall")));
         }
         double d = RouteShotGeometry.standoff(p, cell);
-        if (d < AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN || d > AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN) {
+        boolean outsideStandoff = d < AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN || d > AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN;
+        if (outsideStandoff) {
             out.add(warn(info.index, Rule.SHOOT_POSE, what + ": the launch point is " + in(d) + " from the aim point of the "
                     + cell + "; the standoff band is " + in(AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN) + " to "
                     + in(AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN) + " for the fixed-angle shooter"));
+        }
+        // Inside the standoff band but outside the robot's own range band (the same test it makes before a volley): it then steps to a spot
+        // of its own first, a move the plan leaves out.
+        ScoringPlanner planner = new ScoringPlanner(a.field().model(), ScoringPlanner.Config.fromConstants(ShotTable.fromConstants()));
+        double range = planner.standAt(p, cell, p).rangeIn;
+        if (!outsideStandoff && !planner.inBand(range)) {
+            out.add(warn(info.index, Rule.SHOOT_POSE, what + ": the ball leaves " + in(range) + " from the " + cell + ", outside the band the"
+                    + " robot shoots from (the shot table less " + in(BioBuzzConstants.Shooter.RANGE_MARGIN_IN) + " at each end), so the volley"
+                    + " first steps to a spot of its own: a move the plan leaves out. Move the shooting pose into the band"));
         }
         double aim = Math.toDegrees(RouteShotGeometry.aimError(p, cell));
         if (aim > AutoPlanning.Checker.SHOOT_AIM_TOLERANCE_DEG) {

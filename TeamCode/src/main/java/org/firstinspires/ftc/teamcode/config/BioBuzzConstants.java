@@ -420,6 +420,9 @@ public final class BioBuzzConstants {
         /** ADD: wiggle cycles per POLLEN (guess 1). */
         @KineticTunable(min = 1)
         public static int FLOWER_WIGGLE_CYCLES_PER_POLLEN = 1;
+        /** TUNE: spare wiggle cycles per FLOWER release, after one per POLLEN (1 = 5 pushes for 4 POLLEN), when the route has the time. */
+        @KineticTunable(min = 0, max = 2)
+        public static int FLOWER_WIGGLE_SPARE_CYCLES = 1;
         /** TUNE: most cycles per pick-up; keep at least GameRules.FLOWER_POLLEN x cycles per POLLEN. */
         @KineticTunable(min = GameRules.FLOWER_POLLEN)  // a whole FLOWER needs at least 1 cycle per POLLEN
         public static int FLOWER_WIGGLE_MAX_CYCLES = 6;

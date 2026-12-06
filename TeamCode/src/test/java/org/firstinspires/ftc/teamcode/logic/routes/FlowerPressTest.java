@@ -134,6 +134,29 @@ public class FlowerPressTest {
         }
     }
 
+    /**
+     * Situation: a robot already on the straight line in, 2.7 in past the line-up (a shooting spot on the line), facing the FLOWER.
+     * Expected: it counts as on the line; the release then starts there: the approach is 2.7 in shorter, it ends at the same start pose,
+     * and never goes back to the line-up. A robot 3 in beside the line, or turned 20 deg, is not on the line.
+     */
+    @Test
+    public void aRobotOnTheLineInStartsTheReleaseWhereItStands() {
+        FlowerPress p = FlowerPress.plan(RED, 1, IntakeWheel.LEFT, 4);
+        double h = p.start.heading;
+        org.firstinspires.ftc.teamcode.logic.geometry.Pose2 on = new org.firstinspires.ftc.teamcode.logic.geometry.Pose2(
+                p.lineUp.x + 2.7 * Math.cos(h), p.lineUp.y + 2.7 * Math.sin(h), h);
+        assertTrue(p.onLine(on, 0.1, 0.01));
+        FlowerPress q = p.startingAt(on);
+        assertEquals(p.approachLengthIn - 2.7, q.approachLengthIn, 1e-9);
+        assertEquals(p.approach.length() - 2.7, q.approach.length(), 1e-9);
+        assertEquals(0.0, q.approach.end().distanceTo(p.start), 1e-9);
+        assertEquals(0.0, q.lineUp.distanceTo(on), 1e-9);
+        org.firstinspires.ftc.teamcode.logic.geometry.Pose2 beside = new org.firstinspires.ftc.teamcode.logic.geometry.Pose2(
+                on.x + 3.0 * Math.sin(h), on.y - 3.0 * Math.cos(h), h);
+        assertFalse(p.onLine(beside, 1.5, 0.05));
+        assertFalse(p.onLine(new org.firstinspires.ftc.teamcode.logic.geometry.Pose2(on.x, on.y, h + Math.toRadians(20.0)), 1.5, 0.05));
+    }
+
     @Test
     public void theTwoWheelsStandOnOppositeSidesOfTheFlowerAndSlideOppositeWays() {
         FlowerPress left = FlowerPress.plan(RED, LONG, 0, IntakeWheel.LEFT, IntakeWheel.LEFT, 3, RETREAT);

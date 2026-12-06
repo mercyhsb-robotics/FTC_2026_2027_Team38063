@@ -17,6 +17,8 @@ import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
  * It keeps a correction T from the odometry frame to the field: field x, y = turn(theta) of odom x, y + (tx, ty);
  * field heading = odom heading + theta. The camera only changes T (smoothed, with outlier checks); it NEVER writes the odometry.
  * A start pose is optional and trusted less than the camera. Inches, radians, seconds. Pure Java (no FTC SDK).
+ * Field-centric drive uses its own heading ({@link #driveHeading()}): only the AUTO hand-off, the driver's View hold and the
+ * gyros change it, never the camera, so an auto-shoot can never turn the driver's "up".
  */
 public final class FieldPoseEstimator {
 
@@ -93,6 +95,10 @@ public final class FieldPoseEstimator {
     private double tx;
     private double ty;
     private double theta;
+    // The drive heading turn (odom -> field, rad) for field-centric drive. Set only by the AUTO hand-off and the View hold, then
+    // moved by the gyro checks. The camera never changes it.
+    private double driveTheta;
+    private boolean driveHeadingKnown;
 
     private boolean headingKnown;
     private boolean positionKnown;
@@ -157,6 +163,7 @@ public final class FieldPoseEstimator {
         }
         lastOdom = odomNow;
         setPose(fieldStart, odomNow);
+        setDriveHeading(fieldStart.heading, odomNow);
         headingKnown = true;
         positionKnown = true;
         headingLocked = false;
@@ -170,7 +177,8 @@ public final class FieldPoseEstimator {
 
     /**
      * The driver says the robot faces {@code fieldHeadingRad} now (View hold). T turns about the robot, so its field position
-     * stays where it was. The camera still wins if HEADING_OUTLIER_FRAMES images in a row disagree by more than HEADING_OUTLIER_DEG.
+     * stays where it was. For auto-aim the camera still wins if HEADING_OUTLIER_FRAMES images in a row disagree by more than
+     * HEADING_OUTLIER_DEG; the drive heading keeps what the driver set.
      */
     public void setHeading(double fieldHeadingRad, Pose2 odomNow) {
         if (!isFinite(fieldHeadingRad) || !isValid(odomNow)) {
@@ -178,6 +186,7 @@ public final class FieldPoseEstimator {
         }
         lastOdom = odomNow;
         setTheta(fieldHeadingRad - odomNow.heading);
+        setDriveHeading(fieldHeadingRad, odomNow);
         headingKnown = true;
         headingLocked = true;
         headingFromCamera = false;
@@ -235,6 +244,19 @@ public final class FieldPoseEstimator {
             return Double.NaN;
         }
         return Angles.normalize(lastOdom.heading + theta);
+    }
+
+    /** True once the AUTO hand-off or the driver's View hold set the drive heading. */
+    public boolean driveHeadingKnown() {
+        return driveHeadingKnown;
+    }
+
+    /** The heading for field-centric drive (rad); NaN until {@link #driveHeadingKnown()}. The camera never changes it. */
+    public double driveHeading() {
+        if (!driveHeadingKnown || lastOdom == null) {
+            return Double.NaN;
+        }
+        return Angles.normalize(lastOdom.heading + driveTheta);
     }
 
     /** An odometry pose turned into a field pose (T); null if the heading is not known yet. */
@@ -378,9 +400,11 @@ public final class FieldPoseEstimator {
         if (wasFollowing && followsImu()) {
             // Turn T by what the IMU turned minus what the Pinpoint turned this loop.
             turnBy(dImu - dOdom);
+            driveTheta = Angles.normalize(driveTheta + dImu - dOdom);
         } else if (!wasFollowing && followsImu()) {
             // AUTO just switched to the IMU: also take back what the Pinpoint got wrong within the window.
             turnBy(gyroDiffRad);
+            driveTheta = Angles.normalize(driveTheta + gyroDiffRad);
         }
     }
 
@@ -588,6 +612,12 @@ public final class FieldPoseEstimator {
 
     private double fieldY(double ox, double oy) {
         return Math.sin(theta) * ox + Math.cos(theta) * oy + ty;
+    }
+
+    /** Sets the drive heading: the robot faces {@code fieldHeadingRad} (rad) now. */
+    private void setDriveHeading(double fieldHeadingRad, Pose2 odom) {
+        driveTheta = Angles.normalize(fieldHeadingRad - odom.heading);
+        driveHeadingKnown = true;
     }
 
     /** Sets T so that the odometry pose {@code odom} maps exactly onto the field pose {@code field}. */

@@ -217,7 +217,7 @@ final class MarkdownText {
     /** Links to these README / AUTOS sections point to a booklet page instead: {anchor, words}. */
     private static final String[][] LINKS_TO_PAGES = {
             {"#how-to-pick-a-route", "the questions on the left"},
-            {"#partner-teams-routes-35-and-36", "their PARTNER TEAMS page"},
+            {"#partner-teams-routes-", "their PARTNER TEAMS page"},     // whatever the route numbers
             {"#on-the-driver-station", "the Driver Station messages page"},
             {"#waiting-and-stopped", "the Waiting and Stopped table"},
     };
@@ -230,7 +230,7 @@ final class MarkdownText {
     static String inline(String md) {
         String t = ONLY_LINK_IN_BRACKETS.matcher(md).replaceAll("");
         for (String[] l : LINKS_TO_PAGES) {
-            t = t.replaceAll("\\[[^\\]]*\\]\\([^)]*" + Pattern.quote(l[0]) + "\\)", Matcher.quoteReplacement(l[1]));
+            t = t.replaceAll("\\[[^\\]]*\\]\\([^)]*" + Pattern.quote(l[0]) + "[^)]*\\)", Matcher.quoteReplacement(l[1]));
         }
         t = LINK.matcher(t).replaceAll("$1");
         t = RULES.matcher(t).replaceAll("");

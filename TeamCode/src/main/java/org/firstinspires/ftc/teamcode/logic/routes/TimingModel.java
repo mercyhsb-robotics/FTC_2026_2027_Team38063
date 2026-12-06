@@ -294,4 +294,21 @@ public final class TimingModel {
         c.tipStopLatencySec = seconds;
         return new TimingModel(c);
     }
+
+    /** Full drive speed, in/s (the cruise speed at speed fraction 1). */
+    public double fullSpeedInPerSec() {
+        return p.cruiseInPerSec;
+    }
+
+    /**
+     * Planned speed (in/s) {@code s} inches along a leg: it speeds up, cruises and brakes, like {@link #translationSeconds}.
+     * The diagrams color the line by it.
+     */
+    public double speedAt(DrivePath path, double speedFraction, double s) {
+        double d = path.length();
+        double a = p.accelInPerSec2;
+        double up = Math.sqrt(2.0 * a * Math.max(0.0, s));
+        double down = Math.sqrt(2.0 * a * Math.max(0.0, d - s));
+        return Math.min(p.cruiseInPerSec * speedFraction, Math.min(up, down));
+    }
 }
