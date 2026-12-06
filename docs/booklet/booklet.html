@@ -629,9 +629,9 @@ table.log + p { margin-top: 6pt; }
 <div>
 <h2>Ask These Questions in Order</h2>
 <ol class="flow-q">
-<li><p class="q">Is the partner TEAM M or COASTSIDE CIRCUITS?</p><p class="a">TEAM M: <b>route 35</b>. COASTSIDE CIRCUITS: <b>route 36</b>. Read their page together (TEAM M: page 10, COASTSIDE CIRCUITS: page 11).</p></li>
-<li><p class="q">Is our shooter broken?</p><p class="a"><b>NO SHOT, routes 31–34</b>: the robot only leaves the wall and parks or hides. Route 33 starts at tile C1, the same start as the basic TIP 1 auto (route 3).</p></li>
-<li><p class="q">Does the partner shoot into our HIVE first and tip it?</p><p class="a">No, or not sure: <b>TIP 1, routes 1–12</b>. Our 4 pre-loads tip it; we wait for nobody. Route 3 (SHOOT 4, PARK) is the basic one.<br/>Yes: <b>TIP 2, routes 13–30</b>. Ask when their tip is done. It must be before the route's <b>tip by</b> time (12.1–20.8 s, see the list on the next page).</p></li>
+<li><p class="q">Is the partner TEAM M or COASTSIDE CIRCUITS?</p><p class="a">TEAM M: <b>route 35</b>. COASTSIDE CIRCUITS: <b>route 36</b>. Both are in set TEAM ROUTES. Read their page together (TEAM M: page 10, COASTSIDE CIRCUITS: page 11).</p></li>
+<li><p class="q">Is our shooter broken?</p><p class="a"><b>NO SHOT, routes 31–34</b> (set NO TIP): the robot only leaves the wall and parks or hides. Route 33 starts at tile C1, the same start as the basic TIP 1 auto (route 3).</p></li>
+<li><p class="q">Does the partner shoot into our HIVE first and tip it?</p><p class="a">No, or not sure: <b>TIP 1, routes 1–12</b> (set SELF TIP). Our 4 pre-loads tip it; we wait for nobody. Route 3 (SHOOT 4, PARK) is the basic one.<br/>Yes: <b>TIP 2, routes 13–30</b> (set PARTNER TIP). Ask when their tip is done. It must be before the route's <b>tip by</b> time (12.1–20.8 s, see the list on the next page).</p></li>
 <li><p class="q">Does our Limelight camera work?</p><p class="a">If not, only TIP 1 and NO SHOT routes: the Auto Route Picker refuses the routes that wait for the tip, and a second volley needs the camera too.</p></li>
 <li><p class="q">Does the partner need the whole LOADING ZONE?</p><p class="a">Pick the <b>HIDE</b> twin: the route right after the PARK route in the list, the same steps, but it hides at the end (no PARK points) (route 18 at 0.4–0.9 s crosses the zone on the way; the others never enter it).</p></li>
 <li><p class="q">Look at both pictures on the route page.</p><p class="a">The BLUE route is the RED one turned half a turn, not a mirror image. Agree on where both robots drive.</p></li>
@@ -641,7 +641,7 @@ table.log + p { margin-top: 6pt; }
 <h2>At the Field</h2>
 <ol class="ticks">
 <li><span class="box"></span><span class="num">1.</span> <b>Ask the partner team</b> what their auto does and when it tips our HIVE. Pick the route with the questions on the left.<br/>Partner is TEAM M: route 35 (M²; the Driver Station writes M^2). Partner is COASTSIDE CIRCUITS: route 36 (WATER BEARS). See their page (TEAM M: page 10, COASTSIDE CIRCUITS: page 11).<br/>Shooter broken: route 33 (no shooting, no camera).</li>
-<li><span class="box"></span><span class="num">2.</span> Autonomous, group &quot;2 Autonomous&quot;, <b>&quot;Auto Route Picker&quot;</b>. Check that the 30 s timer next to the OpMode name is ON. INIT. Gamepad 1: <b>Menu and A</b> together.<br/>It opens on route 1 (<span class="ds">Route 1/36: TIP 1: SHOOT 4, DO NOT MOVE</span>). D-pad down and D-pad up move through the list.<br/><b>D-pad left</b> = RED, <b>D-pad right</b> = BLUE.</li>
+<li><span class="box"></span><span class="num">2.</span> Autonomous, group &quot;2 Autonomous&quot;, <b>&quot;Auto Route Picker&quot;</b>. Check that the 30 s timer next to the OpMode name is ON. INIT. Gamepad 1: <b>Menu and A</b> together.<br/>The routes come in 4 sets: SELF TIP (routes 1–12), PARTNER TIP (13–30), NO TIP (31–34), TEAM ROUTES (35–36).<br/><b>LB / RB</b> = previous / next set. <b>D-pad down / up</b> = next / previous route in that set (it wraps inside the set).<br/>It opens on <span class="ds">Set 1/4: SELF TIP</span> and route 1 (<span class="ds">Route 1/36: TIP 1: SHOOT 4, DO NOT MOVE</span>). <b>D-pad left</b> = RED, <b>D-pad right</b> = BLUE.</li>
 <li><span class="box"></span><span class="num">3.</span> <b>Place the robot</b> in the tile the <span class="ds">Start</span> line names, for example <span class="ds">Start C1: front on audience wall, centered on C1</span>.<br/>Put the side it names against that wall, square to the floor tiles.<br/>The robot believes it stands where the screen says.</li>
 <li><span class="box"></span><span class="num">4.</span> Wait for <span class="ds">&gt;&gt;&gt; READY</span> on the first line. There must be no <span class="ds">Camera ...</span> line: if one shows, fix the camera first. Clear the path, stand back, press PLAY.<br/><span class="ds">&gt;&gt;&gt; REFUSED:</span> and a reason (for example <span class="ds">camera not working, this route needs it</span>) = the robot will not move: fix it or pick another route.<br/>Anything unsafe during the run: press STOP and read the <span class="ds">PROBLEM</span> line.</li>
 </ol>
@@ -23530,16 +23530,18 @@ table.log + p { margin-top: 6pt; }
 <div class="cols2">
 <div>
 <h2>Auto Route Picker (AUTO)</h2>
+<p><b>LB / RB</b> = previous / next set, <b>D-pad up / down</b> = previous / next route in that set, <b>D-pad left / right</b> = RED / BLUE. Each set keeps the route last chosen in it.</p>
 <p>The INIT screen shows, one line each:</p>
 <ul>
 <li><span class="ds">&gt;&gt;&gt; READY: place the robot, press PLAY</span>, or <span class="ds">&gt;&gt;&gt; REFUSED:</span> and the reason (for example <span class="ds">camera not working, this route needs it</span>);</li>
 <li><span class="ds">RED alliance</span> or <span class="ds">BLUE alliance</span>;</li>
-<li>the route, for example <span class="ds">Route 3/36: TIP 1: SHOOT 4, PARK</span>;</li>
+<li>the set, for example <span class="ds">Set 1/4: SELF TIP (routes 1-12); LB/RB: set</span>;</li>
+<li>the route, for example <span class="ds">Route 3/36: TIP 1: SHOOT 4, PARK</span> (the number is the same in every set);</li>
 <li>where to put the robot, for example <span class="ds">Start C1: front on audience wall, centered on C1</span>;</li>
 <li>the time and points, for example <span class="ds">About 10 s, 28 points</span>, plus <span class="ds">partner must tip by 19.1 s</span> on a route that waits for the partner (tell them this time; the robot waits 0.8 s longer: its camera needs 0.5 s to be sure, plus 0.3 s to spare);</li>
 <li>only when the Limelight is not OK: a camera line, for example <span class="ds">Camera NOT_CONNECTED: check cable, power, name</span>, and what the route loses.</li>
 </ul>
-<p>It opens on route 1. If route 1 cannot run, it opens on route 2 or 3.</p>
+<p>It opens on set 1 (SELF TIP), route 1. If route 1 cannot run, it opens on route 2 or 3.</p>
 <p><b>Why a route is REFUSED</b> (after PLAY the robot then stays still):</p>
 <ul>
 <li>the route check found an <b>ERROR</b> in the route (for example <span class="ds">&gt;&gt;&gt; REFUSED: 1 route ERROR: pick another route</span>);</li>

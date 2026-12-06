@@ -51,8 +51,8 @@ The robot keeps the last value of every topic until the robot app restarts, so a
 | `Field/Robot`, `Robot/Velocity` | robot pose (in, Pedro frame) and speed (in/s, rad/s) | "BioBuzzRobot", "Auto Route Picker" after PLAY | **Field**, **Position**, **Speed** |
 | `Field/Start`, `Field/Target`, `Field/Path` | poses and paths (in) | "Auto Route Picker" INIT; Pedro moves; auto-score | **Field** |
 | `Field/Auto`, `Field/AutoStep` | route plan, step running now | "Auto Route Picker" | **Field** |
-| `Auto/Route`, `Auto/Alliance` | dropdowns (the laptop can pick too; the last change wins) | "Auto Route Picker" INIT | **Auto choices** |
-| `Auto/Title`, `Auto/Placement`, `Auto/Errors`, `Auto/Warnings` | plain readouts (no role) | "Auto Route Picker" INIT | the topic list |
+| `Auto/Route`, `Auto/Alliance` | dropdowns (the laptop can pick too; the last change wins). The routes are in menu order, set by set; a route picked here picks its set too | "Auto Route Picker" INIT | **Auto choices** |
+| `Auto/Set`, `Auto/Title`, `Auto/Placement`, `Auto/Errors`, `Auto/Warnings` | plain readouts (no role); `Auto/Set` is the picker set, for example `PARTNER TIP` | "Auto Route Picker" INIT | the topic list |
 | `Drive/frontLeft/power` and 3 more | wheel power (-1 to 1) | "Manual TeleOp"; "BioBuzzRobot" only in LEGACY drive | **Drive** |
 | `Shooter/TargetTps`, `Shooter/VelocityTps`, `Shooter/AtSpeed` | mechanism "Shooter": target, measured (ticks/s), at speed | every OpMode with the flywheel, after PLAY | **Mechanisms**, **Target vs. actual**, **At speed**, **Flywheel tuner**, **Shot table** |
 | `Shooter/Shots` | launch count (POLLEN, element `pollen`): POLLEN launched since INIT, never goes down | every OpMode with the flywheel | **Practice Match** (tip assist), shot log **Add a row per launch** |
@@ -212,8 +212,8 @@ Robot on blocks, no POLLEN unless a box says so. One person at the Driver Statio
   You should see: "Added row {39.0, 1125}" (or "Replaced row ...") on the laptop, and `{39.0, 1125},` under "Recorded rows" on the Driver Station. Then **Revert** in the card (do not **Send live**).
 - [ ] **K6** Still in "Shooter Tuner", flywheel at speed: feed 3 POLLEN, one at a time (nobody in front).
   You should see: `Shooter/Shots` (not `Shooter/ShotsCounted`) goes 1, 2, 3, the same as "Shots counted by dip" on the Driver Station. A new INIT starts it at 0. STOP.
-- [ ] **K7** **"Auto Route Picker"**: INIT (do not PLAY). Pick a route on the laptop's **Auto choices**, then one with the D-pad.
-  You should see: both ways change the route; the **Field** card draws it; **Robot status** shows READY or REFUSED. **Setup**, **Robot status**: dashboard data ____ of ____ found; **What's missing?** lists only **Game piece**. STOP.
+- [ ] **K7** **"Auto Route Picker"**: INIT (do not PLAY). Pick a route on the laptop's **Auto choices**, then one with LB / RB and the D-pad.
+  You should see: both ways change the route (and `Auto/Set`); the **Field** card draws it; **Robot status** shows READY or REFUSED. **Setup**, **Robot status**: dashboard data ____ of ____ found; **What's missing?** lists only **Game piece**. STOP.
 - [ ] **K8** INIT **"BioBuzzRobot"**. **Controllers** page, **Source**: **Robot**, **Labels**: **The running OpMode**.
   You should see: the labels with the badge **From robot**, the same as [`CONTROLS.md`](CONTROLS.md). STOP.
 - [ ] **K9** No OpMode running. **Hardware** page, **Hubs** card, **Live hub readings** on. Driver Station battery ____ V.

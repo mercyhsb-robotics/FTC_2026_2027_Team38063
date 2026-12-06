@@ -45,12 +45,24 @@ public class RoutePickerTest {
         throw new AssertionError(id);
     }
 
-    /** Presses next until the picker shows the route {@code id} (at most one lap). */
+    /** With the buttons only: each route of the set shown (next route), then the next set, until route {@code id} shows (one lap). */
     private static void goTo(RoutePicker p, String id) {
-        for (int i = 0; i < p.routeCount() && !p.choice().route.id().equals(id); i++) {
-            press(p, false, true, false, false);
+        for (int s = 0; s < p.setCount() && !p.choice().route.id().equals(id); s++) {
+            int inSet = p.routeNumbersInSet().size();
+            for (int i = 0; i < inSet && !p.choice().route.id().equals(id); i++) {
+                press(p, false, true, false, false);
+            }
+            if (!p.choice().route.id().equals(id)) {
+                pressSet(p, false, true);
+            }
         }
         assertEquals(id, p.choice().route.id());
+    }
+
+    /** Presses a set button once: down, then up. */
+    private static void pressSet(RoutePicker p, boolean previous, boolean next) {
+        p.buttons(previous, next, false, false, false, false);
+        p.buttons(false, false, false, false, false, false);
     }
 
     /** Presses a button once: down, then up. */
@@ -68,7 +80,7 @@ public class RoutePickerTest {
     }
 
     @Test
-    public void theButtonsGoThroughTheListOfRoutesAndWrapRoundAndChooseTheAlliance() {
+    public void theButtonsGoThroughTheRoutesOfTheSetAndWrapRoundAndChooseTheAlliance() {
         RoutePicker p = picker();
         int start = p.routeIndex();
         assertEquals(Alliance.RED, p.alliance());
@@ -76,14 +88,17 @@ public class RoutePickerTest {
         assertEquals(start + 1, p.routeIndex());
         press(p, true, false, false, false);
         assertEquals(start, p.routeIndex());
-        // Up from the first route wraps to the last; down from the last wraps to the first.
-        while (p.routeIndex() != 0) {
+        // Up from the first route of the set wraps to its last; down from its last wraps to its first.
+        List<Integer> set = p.routeNumbersInSet();
+        int first = set.get(0) - 1;
+        int last = set.get(set.size() - 1) - 1;
+        while (p.routeIndex() != first) {
             press(p, true, false, false, false);
         }
         press(p, true, false, false, false);
-        assertEquals("up from the first route wraps to the last", p.routeCount() - 1, p.routeIndex());
+        assertEquals("up from the first route of the set wraps to its last", last, p.routeIndex());
         press(p, false, true, false, false);
-        assertEquals("down from the last wraps to the first", 0, p.routeIndex());
+        assertEquals("down from the last wraps to the first of the set", first, p.routeIndex());
         press(p, false, false, false, true);
         assertEquals(Alliance.BLUE, p.alliance());
         press(p, false, false, true, false);
@@ -132,12 +147,15 @@ public class RoutePickerTest {
         RoutePicker.Choice c = p.choice();
         assertTrue("the verdict is the first line", lines.get(0).startsWith(">>> READY"));
         assertEquals("RED alliance", lines.get(1));
-        assertTrue(screen, lines.get(2).startsWith("Route ") && lines.get(2).endsWith(": " + RouteMenuNames.of(c.route)));
-        assertTrue(screen, lines.get(3).startsWith("Start " + c.route.startTile() + ": ") && lines.get(3).contains(c.placementShort));
+        assertEquals(p.setLine(), lines.get(2));
+        assertTrue(screen, lines.get(2).startsWith("Set 1/4: SELF TIP (routes 1-12)"));
+        assertTrue(screen, lines.get(3).startsWith("Route ") && lines.get(3).endsWith(": " + RouteMenuNames.of(c.route)));
+        assertTrue(screen, lines.get(4).startsWith("Start " + c.route.startTile() + ": ") && lines.get(4).contains(c.placementShort));
         assertTrue(screen, c.placementShort.toLowerCase().contains("front") && c.placementShort.contains("wall"));
         assertTrue(screen, screen.contains(c.analysis.points() + " points"));
         assertEquals(RoutePicker.buttonsLine(), lines.get(lines.size() - 1));
         assertTrue(screen, screen.contains(Controls.MENU_PREVIOUS_ROUTE_BUTTON.label()));
+        assertTrue(screen, screen.contains(Controls.MENU_PREVIOUS_SET_BUTTON.shortLabel() + "/" + Controls.MENU_NEXT_SET_BUTTON.shortLabel() + ": set"));
         assertTrue(screen, screen.contains("RED") && screen.contains("BLUE"));
         assertFalse("no checker details on the menu", screen.contains("WARN"));
         assertTrue("at most 7 lines for a route that may start: " + screen, lines.size() <= 7);
@@ -223,12 +241,12 @@ public class RoutePickerTest {
     public void everyRouteWithoutAnErrorMayStartWithAWorkingCamera() {
         RoutePicker p = picker();
         for (int i = 0; i < p.routeCount(); i++) {
+            p.select(i);
             for (Alliance a : Alliance.values()) {
                 press(p, false, false, a == Alliance.RED, a == Alliance.BLUE);
                 RoutePicker.Readiness r = p.readiness(OK);
                 assertEquals(p.choice().route.id() + "/" + a + ": " + r.refusal, p.choice().errors == 0, r.canStart());
             }
-            press(p, false, true, false, false);
         }
     }
 
@@ -304,7 +322,10 @@ public class RoutePickerTest {
         assertEquals(0, red.choice().errors);
     }
 
-    /** Situation: the buttons from the opening route, with a refused route added. Expected: one lap of next reaches every route, and so does one lap of previous. */
+    /**
+     * Situation: the buttons from the opening route, with a refused route added. Expected: one lap of the sets, with one lap of
+     * the routes in each, reaches every route, going forward and going back.
+     */
     @Test
     public void theButtonsStillReachEveryRouteIncludingTheRefusedOnes() {
         List<AutoRoute> routes = new ArrayList<AutoRoute>(RouteCatalog.all());
@@ -312,9 +333,13 @@ public class RoutePickerTest {
         for (int dir = 0; dir < 2; dir++) {
             RoutePicker p = new RoutePicker(routes, Alliance.RED);
             Set<String> seen = new HashSet<String>();
-            for (int i = 0; i < p.routeCount(); i++) {
-                seen.add(p.choice().route.id());
-                press(p, dir == 0, dir == 1, false, false);
+            for (int s = 0; s < p.setCount(); s++) {
+                int inSet = p.routeNumbersInSet().size();
+                for (int i = 0; i < inSet; i++) {
+                    seen.add(p.choice().route.id());
+                    press(p, dir == 0, dir == 1, false, false);
+                }
+                pressSet(p, dir == 0, dir == 1);
             }
             assertEquals(p.routeCount(), seen.size());
             assertTrue(seen.contains(RemovedRoutes.RED_B1));

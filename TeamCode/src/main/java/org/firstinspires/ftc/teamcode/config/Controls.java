@@ -47,9 +47,12 @@ public final class Controls {
     /** TUNE: press during INIT to choose RED; BLUE on the next button. */
     public static Button ALLIANCE_RED_BUTTON = Button.DPAD_LEFT;
     public static Button ALLIANCE_BLUE_BUTTON = Button.DPAD_RIGHT;
-    /** TUNE: Auto Route Picker: previous and next route in the list (the list wraps). */
+    /** TUNE: Auto Route Picker: previous and next route in the chosen set (wraps inside the set). */
     public static Button MENU_PREVIOUS_ROUTE_BUTTON = Button.DPAD_UP;
     public static Button MENU_NEXT_ROUTE_BUTTON = Button.DPAD_DOWN;
+    /** TUNE: Auto Route Picker: previous and next set (SELF TIP, PARTNER TIP, NO TIP, TEAM ROUTES; wraps). Not A, Menu or the Xbox button: Menu + A picks gamepad 1 (RunSettingsCheck warns). */
+    public static Button MENU_PREVIOUS_SET_BUTTON = Button.LEFT_BUMPER;
+    public static Button MENU_NEXT_SET_BUTTON = Button.RIGHT_BUMPER;
 
     // ---- 00 Robot Check (gamepad 1) ----
     /** TUNE: yes / continue: answers a question, starts a step or goes to the next one. */

@@ -25,17 +25,56 @@ public class RunSettingsCheckTest {
         assertEquals(Button.DPAD_DOWN, Controls.MENU_NEXT_ROUTE_BUTTON);
         assertEquals(Button.DPAD_LEFT, Controls.ALLIANCE_RED_BUTTON);
         assertEquals(Button.DPAD_RIGHT, Controls.ALLIANCE_BLUE_BUTTON);
+        assertEquals(Button.LEFT_BUMPER, Controls.MENU_PREVIOUS_SET_BUTTON);
+        assertEquals(Button.RIGHT_BUMPER, Controls.MENU_NEXT_SET_BUTTON);
     }
 
     @Test
     public void twoMenuFunctionsOnOneButtonIsAnError() {
         ConstantsCheck.Report r = new ConstantsCheck.Report();
-        RunSettingsCheck.checkMenuButtons(r, Button.DPAD_UP, Button.DPAD_UP, Button.DPAD_LEFT, Button.DPAD_RIGHT);
+        RunSettingsCheck.checkMenuButtons(r, Button.DPAD_UP, Button.DPAD_UP, Button.DPAD_LEFT, Button.DPAD_RIGHT,
+                Button.LEFT_BUMPER, Button.RIGHT_BUMPER);
         assertEquals(r.errors.toString(), 1, r.errors.size());
         assertTrue(r.errors.get(0), r.errors.get(0).contains("MENU_PREVIOUS_ROUTE_BUTTON") && r.errors.get(0).contains("MENU_NEXT_ROUTE_BUTTON"));
         ConstantsCheck.Report ok = new ConstantsCheck.Report();
-        RunSettingsCheck.checkMenuButtons(ok, Button.DPAD_UP, Button.DPAD_DOWN, Button.DPAD_LEFT, Button.DPAD_RIGHT);
+        RunSettingsCheck.checkMenuButtons(ok, Button.DPAD_UP, Button.DPAD_DOWN, Button.DPAD_LEFT, Button.DPAD_RIGHT,
+                Button.LEFT_BUMPER, Button.RIGHT_BUMPER);
         assertTrue(ok.errors.isEmpty());
+    }
+
+    /** Situation: a set button on Menu, the Menu + A pairing button. Expected: LB/RB pass quietly; Menu is one warning, never an error. */
+    @Test
+    public void aMenuButtonOnMenuOrAIsOnlyAWarning() {
+        ConstantsCheck.Report ok = new ConstantsCheck.Report();
+        RunSettingsCheck.checkMenuButtons(ok, Button.DPAD_UP, Button.DPAD_DOWN, Button.DPAD_LEFT, Button.DPAD_RIGHT,
+                Button.LEFT_BUMPER, Button.RIGHT_BUMPER);
+        assertTrue(ok.errors.isEmpty() && ok.warnings.isEmpty());
+        ConstantsCheck.Report r = new ConstantsCheck.Report();
+        RunSettingsCheck.checkMenuButtons(r, Button.DPAD_UP, Button.DPAD_DOWN, Button.DPAD_LEFT, Button.DPAD_RIGHT,
+                Button.LEFT_BUMPER, Button.START);
+        assertTrue(r.errors.toString(), r.errors.isEmpty());
+        assertEquals(r.warnings.toString(), 1, r.warnings.size());
+        assertEquals("Controls.MENU_NEXT_SET_BUTTON is Menu (Start): Menu + A assigns gamepad 1 and would also press it.", r.warnings.get(0));
+    }
+
+    /** Situation: a set button is also a route, alliance or the other set button. Expected: one error naming both settings. */
+    @Test
+    public void aSetButtonOnAnotherMenuButtonIsAnError() {
+        Button[][] clashes = {
+                {Button.DPAD_UP, Button.RIGHT_BUMPER},       // previous set = previous route
+                {Button.LEFT_BUMPER, Button.DPAD_RIGHT},     // next set = BLUE
+                {Button.LEFT_BUMPER, Button.LEFT_BUMPER}};   // both set buttons the same
+        String[][] named = {
+                {"MENU_PREVIOUS_ROUTE_BUTTON", "MENU_PREVIOUS_SET_BUTTON"},
+                {"ALLIANCE_BLUE_BUTTON", "MENU_NEXT_SET_BUTTON"},
+                {"MENU_PREVIOUS_SET_BUTTON", "MENU_NEXT_SET_BUTTON"}};
+        for (int k = 0; k < clashes.length; k++) {
+            ConstantsCheck.Report r = new ConstantsCheck.Report();
+            RunSettingsCheck.checkMenuButtons(r, Button.DPAD_UP, Button.DPAD_DOWN, Button.DPAD_LEFT, Button.DPAD_RIGHT,
+                    clashes[k][0], clashes[k][1]);
+            assertEquals(r.errors.toString(), 1, r.errors.size());
+            assertTrue(r.errors.get(0), r.errors.get(0).contains(named[k][0]) && r.errors.get(0).contains(named[k][1]));
+        }
     }
 
     @Test

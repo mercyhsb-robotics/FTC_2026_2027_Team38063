@@ -63,4 +63,24 @@ public enum Button {
                 return name();
         }
     }
+
+    /** The short Xbox name for a Driver Station line: "LB", "RB", "LS", "RS", "View", "Menu"; the others as {@link #label()}. */
+    public String shortLabel() {
+        switch (this) {
+            case LEFT_BUMPER:
+                return "LB";
+            case RIGHT_BUMPER:
+                return "RB";
+            case LEFT_STICK_BUTTON:
+                return "LS";
+            case RIGHT_STICK_BUTTON:
+                return "RS";
+            case BACK:
+                return "View";
+            case START:
+                return "Menu";
+            default:
+                return label();
+        }
+    }
 }

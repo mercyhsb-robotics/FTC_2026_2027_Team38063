@@ -21,7 +21,8 @@ public final class RunSettingsCheck {
     public static ConstantsCheck.Report run() {
         ConstantsCheck.Report r = new ConstantsCheck.Report();
         checkMenuButtons(r, Controls.MENU_PREVIOUS_ROUTE_BUTTON, Controls.MENU_NEXT_ROUTE_BUTTON,
-                Controls.ALLIANCE_RED_BUTTON, Controls.ALLIANCE_BLUE_BUTTON);
+                Controls.ALLIANCE_RED_BUTTON, Controls.ALLIANCE_BLUE_BUTTON,
+                Controls.MENU_PREVIOUS_SET_BUTTON, Controls.MENU_NEXT_SET_BUTTON);
         checkMoves(r, AutoPlanning.Run.ARRIVE_POS_TOL_IN, AutoPlanning.Run.ARRIVE_LOOSE_IN, AutoPlanning.Run.ARRIVE_SPEED_IN_S,
                 AutoPlanning.Run.ARRIVE_LOOSE_STILL_SEC, AutoPlanning.Run.TURN_DONE_DEG, AutoPlanning.Run.PRE_TURN_MIN_DEG,
                 AutoPlanning.Run.TURN_TIMEOUT_SEC, AutoPlanning.Run.MOVE_TIMEOUT_SPEED_IN_S);
@@ -33,11 +34,17 @@ public final class RunSettingsCheck {
         return r;
     }
 
-    /** The four menu buttons must all be different buttons. */
-    static void checkMenuButtons(ConstantsCheck.Report r, Button previous, Button next, Button red, Button blue) {
-        Button[] all = {previous, next, red, blue};
-        String[] names = {"MENU_PREVIOUS_ROUTE_BUTTON", "MENU_NEXT_ROUTE_BUTTON", "ALLIANCE_RED_BUTTON", "ALLIANCE_BLUE_BUTTON"};
+    /** The six INIT menu buttons (route, alliance, set) must all be different buttons. A, Menu or the Xbox button is only a warning. */
+    static void checkMenuButtons(ConstantsCheck.Report r, Button previous, Button next, Button red, Button blue,
+                                 Button previousSet, Button nextSet) {
+        Button[] all = {previous, next, red, blue, previousSet, nextSet};
+        String[] names = {"MENU_PREVIOUS_ROUTE_BUTTON", "MENU_NEXT_ROUTE_BUTTON", "ALLIANCE_RED_BUTTON", "ALLIANCE_BLUE_BUTTON",
+                "MENU_PREVIOUS_SET_BUTTON", "MENU_NEXT_SET_BUTTON"};
         for (int i = 0; i < all.length; i++) {
+            // The driver presses Menu + A at INIT to pair gamepad 1, so these buttons would also change the menu.
+            if (all[i] == Button.A || all[i] == Button.START || all[i] == Button.GUIDE) {
+                r.warnings.add("Controls." + names[i] + " is " + all[i].label() + ": Menu + A assigns gamepad 1 and would also press it.");
+            }
             for (int j = i + 1; j < all.length; j++) {
                 if (all[i] == all[j]) {
                     r.errors.add("Controls." + names[i] + " and Controls." + names[j] + " are both " + all[i] + ": one button cannot do two things in the INIT menu.");

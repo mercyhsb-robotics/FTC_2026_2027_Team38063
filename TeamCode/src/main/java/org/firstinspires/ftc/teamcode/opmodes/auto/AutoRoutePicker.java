@@ -31,7 +31,8 @@ import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Launcher;
 
 /**
- * Autonomous OpMode. In INIT, gamepad 1 picks the route (D-pad up/down) and alliance (left = RED, right = BLUE); PLAY runs it.
+ * Autonomous OpMode. In INIT, gamepad 1 picks the set of routes (LB / RB), the route in it (D-pad up/down) and the alliance
+ * (left = RED, right = BLUE); PLAY runs it.
  * A route with a checker ERROR, or one that waits for the HIVE tip while the Limelight is down, is REFUSED (the robot stays still).
  * So is every route while the Pinpoint is not READY (a loose cable still builds the drive, but the pose would freeze).
  */
@@ -124,6 +125,8 @@ public class AutoRoutePicker extends OpMode {
     public void init_loop() {
         DashboardHooks.loopTick();            // laptop dashboard loop time (ms)
         picker.buttons(
+                GamepadButtons.pressed(gamepad1, Controls.MENU_PREVIOUS_SET_BUTTON),
+                GamepadButtons.pressed(gamepad1, Controls.MENU_NEXT_SET_BUTTON),
                 GamepadButtons.pressed(gamepad1, Controls.MENU_PREVIOUS_ROUTE_BUTTON),
                 GamepadButtons.pressed(gamepad1, Controls.MENU_NEXT_ROUTE_BUTTON),
                 GamepadButtons.pressed(gamepad1, Controls.ALLIANCE_RED_BUTTON),

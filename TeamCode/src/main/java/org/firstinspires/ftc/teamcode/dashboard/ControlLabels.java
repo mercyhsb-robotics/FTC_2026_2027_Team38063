@@ -7,6 +7,7 @@ import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.Button;
 import org.firstinspires.ftc.teamcode.config.Controls;
 import org.firstinspires.ftc.teamcode.logic.booklet.ControllerBindings;
+import org.firstinspires.ftc.teamcode.logic.run.RoutePicker;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -122,8 +123,11 @@ public final class ControlLabels {
     /** "Auto Route Picker": gamepad 1, INIT only; after PLAY the robot drives itself. */
     static Sheet autoRoutePicker() {
         Sheet s = new Sheet(AUTO_ROUTE_PICKER);
-        s.init(id(Controls.MENU_PREVIOUS_ROUTE_BUTTON), "Previous route", null);
-        s.init(id(Controls.MENU_NEXT_ROUTE_BUTTON), "Next route", null);
+        s.init(id(Controls.MENU_PREVIOUS_ROUTE_BUTTON), "Previous route in the set", null);
+        s.init(id(Controls.MENU_NEXT_ROUTE_BUTTON), "Next route in the set", null);
+        String sets = "Sets: " + RoutePicker.setTitles() + " (wraps).";
+        s.init(id(Controls.MENU_PREVIOUS_SET_BUTTON), "Previous set of routes", sets);
+        s.init(id(Controls.MENU_NEXT_SET_BUTTON), "Next set of routes", sets);
         s.init(id(Controls.ALLIANCE_RED_BUTTON), "Alliance RED", null);
         s.init(id(Controls.ALLIANCE_BLUE_BUTTON), "Alliance BLUE", null);
         return s;

@@ -25,6 +25,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteMenuNames;
+import org.firstinspires.ftc.teamcode.logic.routes.RouteSet;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteValidator;
 import org.firstinspires.ftc.teamcode.logic.routes.SelfTipRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.TimingModel;
@@ -438,14 +439,9 @@ public final class DriveTeamBooklet {
         return out;
     }
 
-    /** "TIP 1", "TIP 2", "NO SHOT" (the menu name's first word), or "PARTNER TEAMS". */
+    /** "TIP 1", "TIP 2", "NO SHOT" (the menu name's first word), or "PARTNER TEAMS" ({@link RouteSet}). */
     static String groupOf(AutoRoute r) {
-        if (r.id().equals(PartnerTeamRoutes.M2) || r.id().equals(PartnerTeamRoutes.WATER_BEARS)) {
-            return "PARTNER TEAMS";
-        }
-        String name = RouteMenuNames.of(r);
-        int colon = name.indexOf(':');
-        return colon > 0 ? name.substring(0, colon) : name;
+        return RouteSet.groupOf(r);
     }
 
     private static String[] group(List<AutoRoute> routes, String name) {
@@ -472,14 +468,15 @@ public final class DriveTeamBooklet {
         double[] tipBy = tipByRange(routes, timing, tip2);
         StringBuilder b = new StringBuilder("<div class=\"cols2\">\n<div>\n<h2>Ask These Questions in Order</h2>\n<ol class=\"flow-q\">\n");
         question(b, "Is the partner TEAM M or COASTSIDE CIRCUITS?",
-                "TEAM M: <b>route " + m2 + "</b>. COASTSIDE CIRCUITS: <b>route " + wb + "</b>. Read their page together (" + esc(teamPages) + ").");
+                "TEAM M: <b>route " + m2 + "</b>. COASTSIDE CIRCUITS: <b>route " + wb + "</b>. Both are in set "
+                        + esc(RouteSet.TEAM_ROUTES.title) + ". Read their page together (" + esc(teamPages) + ").");
         question(b, "Is our shooter broken?",
-                "<b>NO SHOT, " + range(noShot) + "</b>: the robot only leaves the wall and parks or hides. Route " + leave
+                "<b>NO SHOT, " + range(noShot) + "</b>" + inSet(RouteSet.NO_TIP) + ": the robot only leaves the wall and parks or hides. Route " + leave
                         + " starts at tile " + startTile(RouteCatalog.byId(SelfTipRoutes.LEAVE_PARK)) + ", the same start as the basic TIP 1 auto (route "
                         + basic + ").");
         question(b, "Does the partner shoot into our HIVE first and tip it?",
-                "No, or not sure: <b>TIP 1, " + range(tip1) + "</b>. Our 4 pre-loads tip it; we wait for nobody. Route " + basic
-                        + " (SHOOT 4, PARK) is the basic one.<br/>Yes: <b>TIP 2, " + range(tip2) + "</b>. Ask when their tip is done. It must be "
+                "No, or not sure: <b>TIP 1, " + range(tip1) + "</b>" + inSet(RouteSet.SELF_TIP) + ". Our 4 pre-loads tip it; we wait for nobody. Route " + basic
+                        + " (SHOOT 4, PARK) is the basic one.<br/>Yes: <b>TIP 2, " + range(tip2) + "</b>" + inSet(RouteSet.PARTNER_TIP) + ". Ask when their tip is done. It must be "
                         + "before the route's <b>tip by</b> time (" + sec(tipBy[0]) + "\u2013" + sec(tipBy[1]) + " s, see the list on the next page).");
         question(b, "Does our Limelight camera work?",
                 "If not, only TIP 1 and NO SHOT routes: the Auto Route Picker refuses the routes that wait for the tip, and a second volley "
@@ -493,6 +490,11 @@ public final class DriveTeamBooklet {
         b.append(md(MarkdownText.section(src.readme, "Choosing the auto"), Numbers.TICK));
         b.append("</div>\n</div>\n");
         return new Page("choose-guide", "Choosing the Auto", "Choosing the auto", b.toString());
+    }
+
+    /** " (set NO TIP)": the picker set that holds a group, for the answers. */
+    private static String inSet(RouteSet set) {
+        return " (set " + esc(set.title) + ")";
     }
 
     private static void question(StringBuilder b, String q, String answerHtml) {

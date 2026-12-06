@@ -162,6 +162,20 @@ public class ControlLabelsTest {
         assertEquals(KineticControls.HOLD, mustFind(m, 1, Controls.INTAKE_BUTTON).get("mode"));
     }
 
+    /** Situation: publishAll. Expected: the Auto Route Picker map has all six INIT buttons, the set buttons naming the sets. */
+    @Test
+    public void autoRoutePickerListsTheSetRouteAndAllianceButtons() {
+        ControlLabels.publishAll();
+        Map<String, Object> m = map(ControlLabels.AUTO_ROUTE_PICKER);
+        for (Button b : new Button[] {Controls.MENU_PREVIOUS_SET_BUTTON, Controls.MENU_NEXT_SET_BUTTON, Controls.MENU_PREVIOUS_ROUTE_BUTTON,
+                Controls.MENU_NEXT_ROUTE_BUTTON, Controls.ALLIANCE_RED_BUTTON, Controls.ALLIANCE_BLUE_BUTTON}) {
+            mustFind(m, 1, b);
+        }
+        Map<String, Object> next = mustFind(m, 1, Controls.MENU_NEXT_SET_BUTTON);
+        assertTrue(String.valueOf(next), String.valueOf(next.get("action")).contains("set"));
+        assertTrue(String.valueOf(next), String.valueOf(next.get("note")).contains("PARTNER TIP"));
+    }
+
     /** Situation: publishAll. Expected: every map is sent and stays inside Kinetic's limits with known controls and modes. */
     @Test
     public void everyMapStaysInsideKineticLimits() {

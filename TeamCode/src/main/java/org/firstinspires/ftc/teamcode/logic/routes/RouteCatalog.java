@@ -40,7 +40,7 @@ public final class RouteCatalog {
     /**
      * The Driver Station menu order (Route 1, 2, ...): TIP 1 routes (we tip first), simplest first, then TIP 2 routes (the partner tips
      * first), then NO SHOT routes, then the PARTNER TEAMS routes (no HIDE twins). Every HIDE twin comes right after its PARK route.
-     * The diagrams are named by this number too.
+     * The diagrams are named by this number too. Each group is one Auto Route Picker set ({@link RouteSet}): keep a group together.
      */
     static final String[] MENU_ORDER = {
             // TIP 1

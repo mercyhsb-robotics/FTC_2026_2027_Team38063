@@ -10,7 +10,8 @@ import org.firstinspires.ftc.teamcode.logic.run.RoutePicker;
 
 /**
  * Lets the Kinetic dashboard pick the Auto Route Picker's route and alliance (two dropdowns, "Auto/Route" and
- * "Auto/Alliance"), while the D-pad keeps working: whichever changed last wins. Also shows the chosen route's start pose,
+ * "Auto/Alliance"), while the gamepad keeps working: whichever changed last wins. The route list is in menu order, so it is
+ * grouped by set; a route picked here also picks its set. Also shows the set ("Auto/Set"), the chosen route's start pose,
  * its plan ("Field/Auto") and its verdict text. Call {@link #sync} once per INIT loop, after {@code picker.buttons(...)}.
  */
 public final class RouteMenuSync {
@@ -53,6 +54,7 @@ public final class RouteMenuSync {
             Kinetic.put(ROUTE, lastRoute);
             Kinetic.put(ALLIANCE, lastAlliance);
             RoutePicker.Choice c = picker.choice();
+            Kinetic.put("Auto/Set", picker.routeSet().title);
             Kinetic.put("Auto/Title", c.route.title());
             Kinetic.put("Auto/Placement", c.placement);
             Kinetic.put("Auto/Errors", c.errors);

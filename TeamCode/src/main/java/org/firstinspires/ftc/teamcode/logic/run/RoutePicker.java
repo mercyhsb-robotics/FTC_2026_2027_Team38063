@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.Issue;
 import org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteMenuNames;
+import org.firstinspires.ftc.teamcode.logic.routes.RouteSet;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteValidator;
 import org.firstinspires.ftc.teamcode.logic.routes.SelfTipRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.StartPlacement;
@@ -29,6 +30,8 @@ import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
 /**
  * INIT screen logic of the Route Picker: which route and alliance are chosen, and may the robot start. Routes are for RED; BLUE flips them.
+ * The routes come in sets ({@link RouteSet}): LB / RB pick the set, the D-pad steps through the routes of that set only.
+ * A route keeps its menu number (Route 17/36) in every set.
  * SAFETY: the robot REFUSES to start ({@link Readiness#refusal}) on a route ERROR, or if it waits for a tip and the Limelight is down.
  */
 public final class RoutePicker {
@@ -116,8 +119,17 @@ public final class RoutePicker {
     private final Map<String, Choice> cache = new HashMap<String, Choice>();
     private int index;
     private Alliance alliance;
+    /** The sets that have routes, in menu order, and the list positions of each set's routes. */
+    private final List<RouteSet> sets = new ArrayList<RouteSet>();
+    private final List<List<Integer>> setRoutes = new ArrayList<List<Integer>>();
+    /** The set shown now (position in {@link #sets}). */
+    private int set;
+    /** The route last chosen in each set: changing set goes back to it. */
+    private final int[] lastInSet;
     private final ButtonPress previousPress = new ButtonPress();
     private final ButtonPress nextPress = new ButtonPress();
+    private final ButtonPress previousSetPress = new ButtonPress();
+    private final ButtonPress nextSetPress = new ButtonPress();
     private final ButtonPress redPress = new ButtonPress();
     private final ButtonPress bluePress = new ButtonPress();
 
@@ -128,7 +140,23 @@ public final class RoutePicker {
         }
         this.routes = Collections.unmodifiableList(new ArrayList<AutoRoute>(routes));
         this.alliance = initialAlliance;
-        this.index = firstRunnableIndex();
+        for (RouteSet rs : RouteSet.values()) {
+            List<Integer> members = new ArrayList<Integer>();
+            for (int i = 0; i < this.routes.size(); i++) {
+                if (RouteSet.of(this.routes.get(i)) == rs) {
+                    members.add(i);
+                }
+            }
+            if (!members.isEmpty()) {
+                sets.add(rs);
+                setRoutes.add(members);
+            }
+        }
+        lastInSet = new int[sets.size()];
+        for (int k = 0; k < sets.size(); k++) {
+            lastInSet[k] = setRoutes.get(k).get(0);    // each set opens on its first route
+        }
+        select(firstRunnableIndex());
     }
 
     /**
@@ -169,13 +197,28 @@ public final class RoutePicker {
 
     // ---- choosing ----------------------------------------------------------------------------------------------------
 
-    /** Call once per INIT loop with the four buttons as they are NOW (true = held down). A button counts when it goes down. */
+    /** {@link #buttons(boolean, boolean, boolean, boolean, boolean, boolean)} with the set buttons up. */
     public void buttons(boolean previousRoute, boolean nextRoute, boolean red, boolean blue) {
+        buttons(false, false, previousRoute, nextRoute, red, blue);
+    }
+
+    /**
+     * Call once per INIT loop with the six buttons as they are NOW (true = held down). A button counts when it goes down.
+     * Set buttons: previous / next set (wraps), back to the route last chosen there. Route buttons: previous / next route
+     * in this set (wraps inside the set).
+     */
+    public void buttons(boolean previousSet, boolean nextSet, boolean previousRoute, boolean nextRoute, boolean red, boolean blue) {
+        if (previousSetPress.pressed(previousSet)) {
+            changeSet(-1);
+        }
+        if (nextSetPress.pressed(nextSet)) {
+            changeSet(1);
+        }
         if (previousPress.pressed(previousRoute)) {
-            index = (index + routes.size() - 1) % routes.size();
+            stepInSet(-1);
         }
         if (nextPress.pressed(nextRoute)) {
-            index = (index + 1) % routes.size();
+            stepInSet(1);
         }
         if (redPress.pressed(red)) {
             alliance = Alliance.RED;
@@ -185,10 +228,30 @@ public final class RoutePicker {
         }
     }
 
-    /** Jumps to the route at {@code routeIndex} (from the laptop dashboard's menu); an index outside the list is ignored. */
+    /** Goes {@code step} sets on (-1 = back), wrapping, to the route last chosen in that set. */
+    private void changeSet(int step) {
+        set = Math.floorMod(set + step, sets.size());
+        index = lastInSet[set];
+    }
+
+    /** Goes {@code step} routes on (-1 = back) inside the set shown, wrapping inside it. */
+    private void stepInSet(int step) {
+        List<Integer> members = setRoutes.get(set);
+        int at = Math.floorMod(members.indexOf(index) + step, members.size());
+        index = members.get(at);
+        lastInSet[set] = index;
+    }
+
+    /** Jumps to the route at {@code routeIndex} (from the laptop dashboard's menu) and its set; an index outside the list is ignored. */
     public void select(int routeIndex) {
         if (routeIndex >= 0 && routeIndex < routes.size()) {
             index = routeIndex;
+            for (int k = 0; k < sets.size(); k++) {
+                if (setRoutes.get(k).contains(routeIndex)) {
+                    set = k;
+                }
+            }
+            lastInSet[set] = index;
         }
     }
 
@@ -210,6 +273,39 @@ public final class RoutePicker {
 
     public int routeCount() {
         return routes.size();
+    }
+
+    /** The set shown now. */
+    public RouteSet routeSet() {
+        return sets.get(set);
+    }
+
+    /** Position of the set shown, from 0 (only sets that have routes count). */
+    public int setIndex() {
+        return set;
+    }
+
+    /** Number of sets that have routes (4 with the catalog). */
+    public int setCount() {
+        return sets.size();
+    }
+
+    /** The menu numbers (from 1) of the routes in the set shown. */
+    public List<Integer> routeNumbersInSet() {
+        List<Integer> out = new ArrayList<Integer>();
+        for (int i : setRoutes.get(set)) {
+            out.add(i + 1);
+        }
+        return out;
+    }
+
+    /** "SELF TIP, PARTNER TIP, NO TIP, TEAM ROUTES": every set title, in order. */
+    public static String setTitles() {
+        StringBuilder b = new StringBuilder();
+        for (RouteSet rs : RouteSet.values()) {
+            b.append(b.length() == 0 ? "" : ", ").append(rs.title);
+        }
+        return b.toString();
     }
 
     /** What is known about the chosen route and alliance (worked out once, then kept). */
@@ -316,6 +412,7 @@ public final class RoutePicker {
             out.add(ready.canStart() ? ">>> READY: place the robot, press PLAY" : ">>> REFUSED: " + ready.shortRefusal);
         }
         out.add(alliance + " alliance");
+        out.add(setLine());
         out.add("Route " + (index + 1) + "/" + routes.size() + ": " + c.menuName);
         String tile = c.route.startTile();
         out.add("Start" + (tile.isEmpty() ? "" : " " + tile) + ": " + c.placementShort);
@@ -361,6 +458,27 @@ public final class RoutePicker {
             }
         }
         return false;
+    }
+
+    /** "Set 2/4: PARTNER TIP (routes 13-30); LB/RB: set": the set shown, its route numbers and the set buttons. */
+    public String setLine() {
+        List<Integer> numbers = routeNumbersInSet();
+        int first = numbers.get(0);
+        int last = numbers.get(numbers.size() - 1);
+        String which;
+        if (numbers.size() == 1) {
+            which = "route " + first;
+        } else if (last - first + 1 == numbers.size()) {
+            which = "routes " + first + "-" + last;
+        } else {
+            which = numbers.size() + " routes";     // not side by side in the list (never with the catalog)
+        }
+        return "Set " + (set + 1) + "/" + sets.size() + ": " + routeSet().title + " (" + which + "); " + setButtons() + ": set";
+    }
+
+    /** "LB/RB": the previous and next set buttons, short. */
+    static String setButtons() {
+        return Controls.MENU_PREVIOUS_SET_BUTTON.shortLabel() + "/" + Controls.MENU_NEXT_SET_BUTTON.shortLabel();
     }
 
     /** "D-pad up/down: route   left: RED   right: BLUE" (says "D-pad" once when all four buttons are on the D-pad). */

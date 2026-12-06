@@ -130,7 +130,8 @@ Autonomous, group "2 Autonomous". Buttons work during INIT only, on gamepad 1. A
 
 | Control | What it does | Setting |
 |---|---|---|
-| D-pad up / down (press) | Previous / next route. The list wraps round at the ends. | `Controls.MENU_PREVIOUS_ROUTE_BUTTON`, `MENU_NEXT_ROUTE_BUTTON` |
+| LB / RB (press) | Previous / next set: SELF TIP (routes 1–12), PARTNER TIP (13–30), NO TIP (31–34), TEAM ROUTES (35–36). Wraps round. Goes back to the route last chosen in that set. | `Controls.MENU_PREVIOUS_SET_BUTTON`, `MENU_NEXT_SET_BUTTON` |
+| D-pad up / down (press) | Previous / next route in the set. Wraps round inside the set. | `Controls.MENU_PREVIOUS_ROUTE_BUTTON`, `MENU_NEXT_ROUTE_BUTTON` |
 | D-pad left / right (press) | Choose RED / BLUE. The gamepad light shows the alliance. | `Controls.ALLIANCE_RED_BUTTON`, `ALLIANCE_BLUE_BUTTON` |
 
 ## "Shooter Tuner"

@@ -22,13 +22,14 @@ Each route is one data entry in the code. From it the code draws the route, esti
 ## How to pick a route
 
 The first word of a route's name says **who tips the HIVE first**. The HIVE belongs to the whole alliance, so the partner can tip it too.
+Each group is one **set** in the picker: **LB / RB** change the set, the D-pad picks the route in it.
 
-| Group | When to pick it | Needs the camera? |
+| Group (picker set) | When to pick it | Needs the camera? |
 |---|---|---|
-| **TIP 1** (routes 1 to 12) | The partner does not shoot into our HIVE, or you are not sure. Our 4 pre-loads tip it (the UP cell already holds 3 NECTAR). Waits for nobody. | Not for the first volley. A second volley needs it. |
-| **TIP 2** (routes 13 to 30) | The partner shoots into our HIVE first and tells you when it is done. Our robot waits until its camera has **seen** the other cell come up, then shoots 4 into it. | **Yes.** Without a working Limelight the picker refuses them. |
-| **NO SHOT** (routes 31 to 34) | The shooter is broken. The robot only leaves the wall and parks (or hides). It keeps its 4 pre-loads. | No. |
-| **PARTNER TEAMS** (routes 35 and 36) | Only with that team: route 35 **M^2** with **TEAM M**, route 36 **WATER BEARS** with **COASTSIDE CIRCUITS**. See [PARTNER TEAMS](#partner-teams-routes-35-and-36). | **Yes.** |
+| **TIP 1** (set SELF TIP, routes 1 to 12) | The partner does not shoot into our HIVE, or you are not sure. Our 4 pre-loads tip it (the UP cell already holds 3 NECTAR). Waits for nobody. | Not for the first volley. A second volley needs it. |
+| **TIP 2** (set PARTNER TIP, routes 13 to 30) | The partner shoots into our HIVE first and tells you when it is done. Our robot waits until its camera has **seen** the other cell come up, then shoots 4 into it. | **Yes.** Without a working Limelight the picker refuses them. |
+| **NO SHOT** (set NO TIP, routes 31 to 34) | The shooter is broken. The robot only leaves the wall and parks (or hides). It keeps its 4 pre-loads. | No. |
+| **PARTNER TEAMS** (set TEAM ROUTES, routes 35 and 36) | Only with that team: route 35 **M^2** with **TEAM M**, route 36 **WATER BEARS** with **COASTSIDE CIRCUITS**. See [PARTNER TEAMS](#partner-teams-routes-35-and-36). | **Yes.** |
 
 Go through these questions in order:
 
@@ -62,16 +63,19 @@ The robot believes it stands exactly where the screen says. Never start from a d
 
 The buttons are in [`CONTROLS.md`](CONTROLS.md#auto-route-picker). The match steps are in [`README.md`](../README.md#choosing-the-auto).
 
+**LB / RB** = previous / next set, **D-pad up / down** = previous / next route in that set, **D-pad left / right** = RED / BLUE. Each set keeps the route last chosen in it.
+
 The INIT screen shows, one line each:
 
 * `>>> READY: place the robot, press PLAY`, or `>>> REFUSED:` and the reason (for example `camera not working, this route needs it`);
 * `RED alliance` or `BLUE alliance`;
-* the route, for example `Route 3/36: TIP 1: SHOOT 4, PARK`;
+* the set, for example `Set 1/4: SELF TIP (routes 1-12); LB/RB: set`;
+* the route, for example `Route 3/36: TIP 1: SHOOT 4, PARK` (the number is the same in every set);
 * where to put the robot, for example `Start C1: front on audience wall, centered on C1`;
 * the time and points, for example `About 10 s, 28 points`, plus `partner must tip by 19.1 s` on a route that waits for the partner (tell them this time; the robot waits 0.8 s longer: its camera needs 0.5 s to be sure, plus 0.3 s to spare);
 * only when the Limelight is not OK: a camera line, for example `Camera NOT_CONNECTED: check cable, power, name`, and what the route loses.
 
-It opens on route 1, `self_shoot_only`. If route 1 cannot run, it opens on route 2 or 3.
+It opens on set 1 (SELF TIP), route 1, `self_shoot_only`. If route 1 cannot run, it opens on route 2 or 3.
 
 **Why a route is REFUSED** (after PLAY the robot then stays still):
 
@@ -225,7 +229,7 @@ The Kinetic **Test Day** page can open this file as a checklist ([`KINETIC.md`](
 
 - [ ] **A0.1** Battery 12.4 V or more on the Driver Station. The active configuration is `robot-config/Competition.xml`.
 - [ ] **A0.2** Field reset. RED: the audience-side cell is UP with the 3 NECTAR in it. BLUE: the blue HIVE's rear cell is UP with the 3 NECTAR. The GARDEN and each FLOWER hold 4 POLLEN. The robot holds exactly 4 POLLEN.
-- [ ] **A0.3** INIT **"Auto Route Picker"**, gamepad 1 **Menu and A**. D-pad up / down to the box's route number. D-pad left = RED, D-pad right = BLUE.
+- [ ] **A0.3** INIT **"Auto Route Picker"**, gamepad 1 **Menu and A**. LB / RB to the set that holds the box's route, then D-pad up / down to its number. D-pad left = RED, D-pad right = BLUE.
   You should see: `>>> READY`, the right alliance and `Route N/36: <menu name>`, and no `Camera ...` line. If not: `>>> REFUSED` = read the reason ([On the Driver Station](#on-the-driver-station)).
 - [ ] **A0.4** Place the robot as the `Start <tile>:` line says ([Place the robot](#place-the-robot)). One person at the Driver Station **STOP**. Everyone else off the field (except the person who plays the partner). Film the run if you can.
 - [ ] **A0.5** During every volley read the **`Shooter`** line: measured / target tps, `at speed yes/no`, `gate ...`. `gate open` = the feeder may run; any other word is why not.
@@ -363,6 +367,7 @@ routes.add(AutoRoute.builder("my_route")                   // id: letters, digit
 * Other steps: `driveTangent`, `driveReverseTangent`, `driveFacing`, `driveBackFacing`; `intakeGarden`, `intakeFloor`, `intakeFlower(x, y, [IntakeWheel.LEFT,] count)`; `shootSide`; `waitSeconds`.
   Modifiers apply to the step before them: `.via(x, y)` (a curve), `.speed(f)`, `.allowUnderHive()`, `.launchSeconds(s)`, `.retreat(in)`, `.note("why")`.
 * Add the id to `RouteCatalog.MENU_ORDER` (its number in the picker) and a menu name to `RouteMenuNames` (at most 40 characters, no tile or wall names).
+  The menu name's first word (`TIP 1:`, `TIP 2:`, `NO SHOT:`) puts it in its picker set (`RouteSet`); any other first word = TEAM ROUTES. Keep each group together in `MENU_ORDER`.
 
 **The validator** (`RouteValidator`) plays the whole route and lists every finding with its step number. ERROR = the picker refuses the route; WARN = check it on the field.
 It checks the start (rule G304), walls, the HIVE, the spill zone while a tip's POLLEN and NECTAR fall (G409; under a tipping HIVE is fine; a hold or end pose in the OPPONENT HIVE's spill zone is a WARN), FLOWERs, the center line (G402: the whole robot 0.5 in or more on our side, the start included; a volley spot the robot picks itself in AUTO keeps this too), POLLEN held (G407: at most 4 SCORING ELEMENTS, POLLEN and NECTAR together; a FLOWER release while holding 4 is a WARN), the 30 s limit, PARK and LEAVE at the end,
