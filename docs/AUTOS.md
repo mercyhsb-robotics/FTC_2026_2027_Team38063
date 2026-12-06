@@ -296,8 +296,8 @@ Play the partner: drop POLLEN into the UP cell about **10 s** after PLAY, so the
 ### FLOWER release
 
 - [ ] **A20** Route **9** `self_flower_release_park`. Place: as A3.
-  Watch: at the red-wall FLOWER the robot faces the wall, drives straight in slowly and slides its **right** wheel 3.6 in sideways into the bottom POLLEN and back, 4 times (it never turns).
-  Each slide knocks one POLLEN out; the chassis never touches the FLOWER plate; the robot does not drive over the released POLLEN. About 19.3 s.
+  Watch: at the red-wall FLOWER the robot faces the wall, drives straight in slowly and slides its **left** wheel 3.6 in sideways (toward the GARDEN) into the bottom POLLEN and back, 4 times (it never turns).
+  Each slide knocks one POLLEN out toward the GARDEN; the chassis never touches the FLOWER plate; the robot does not drive over the released POLLEN. About 19.3 s.
   You should see: 4 POLLEN on the field, the robot parked. POLLEN out: ____ . Time: ____ s.
   The wheel misses the ball: lower `Auto.FLOWER_WHEEL_PRESS_OFFSET_IN` a little (1.8 in now, never under 1.64 in).
 - [ ] **A21** Route **29** `partner_shoot_flower_park`. Place: as A11. Needs an EARLY tip: drop POLLEN right after PLAY, tip by **12.6 s** (gives up at 13.4 s).

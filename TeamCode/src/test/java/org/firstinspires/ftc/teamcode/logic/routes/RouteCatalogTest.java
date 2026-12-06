@@ -488,12 +488,12 @@ public class RouteCatalogTest {
     }
 
     /**
-     * Situation: the red-wall FLOWER routes (decision 18, 2026-12-04).
-     * Expected: the RIGHT wheel, the robot on the audience side of the FLOWER, the slide toward +y (the LOADING ZONE), so the POLLEN
-     * are knocked toward the zone for TELEOP; the wheel reaches the ball.
+     * Situation: the red-wall FLOWER routes 9 and 10 (user, 2026-12-05: toward the GARDEN, not the LOADING ZONE).
+     * Expected: the LEFT wheel, the robot on the LOADING ZONE side of the FLOWER, the slide toward -y (the GARDEN), so the POLLEN
+     * are knocked toward the GARDEN for TELEOP; the wheel reaches the ball.
      */
     @Test
-    public void theRedWallFlowerReleaseSlidesTowardTheLoadingZone() {
+    public void theRedWallFlowerReleaseSlidesTowardTheGarden() {
         for (String id : new String[] {FlowerRoutes.FLOWER_RELEASE_PARK, FlowerRoutes.FLOWER_RELEASE_HIDE}) {
             FlowerPress press = null;
             for (RouteAnalysis.StepInfo s : RouteCatalog.byId(id).analyze().steps()) {
@@ -502,9 +502,9 @@ public class RouteCatalogTest {
                 }
             }
             assertNotNull(id, press);
-            assertEquals(id, org.firstinspires.ftc.teamcode.logic.geometry.IntakeWheel.RIGHT, press.wheel);
-            assertTrue(id + " stands on the audience side of the FLOWER: " + press.start, press.start.y < FieldGeometry.FLOWER_CENTERS_IN[0][1]);
-            assertTrue(id + " slides toward the LOADING ZONE: " + press.start + " to " + press.pushed, press.pushed.y > press.start.y + 1.0);
+            assertEquals(id, org.firstinspires.ftc.teamcode.logic.geometry.IntakeWheel.LEFT, press.wheel);
+            assertTrue(id + " stands on the LOADING ZONE side of the FLOWER: " + press.start, press.start.y > FieldGeometry.FLOWER_CENTERS_IN[0][1]);
+            assertTrue(id + " slides toward the GARDEN: " + press.start + " to " + press.pushed, press.pushed.y < press.start.y - 1.0);
             assertTrue(id, press.reaches());
         }
     }
