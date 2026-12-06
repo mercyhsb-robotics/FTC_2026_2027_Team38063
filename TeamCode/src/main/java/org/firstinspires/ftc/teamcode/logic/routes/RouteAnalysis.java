@@ -905,12 +905,24 @@ public final class RouteAnalysis {
 
     /**
      * WAIT_FOR_TIP: the latest route time in s to stop waiting and still finish inside {@link #giveUpLimitSec}. NaN otherwise.
+     * A WAIT until a clock time after it soaks up that much lateness: a late robot waits less there and the route still ends on time.
      */
     public double latestGiveUpSec(StepInfo wait) {
         if (!(wait.step instanceof Step.WaitForTip)) {
             return Double.NaN;
         }
-        return giveUpLimitSec(wait) - (totalSeconds - wait.endSec());
+        return giveUpLimitSec(wait) - (totalSeconds - wait.endSec()) + clockWaitAfter(wait);
+    }
+
+    /** Seconds (s) of planned waiting in the WAIT-until-a-clock-time steps after {@code from}: lateness they soak up. */
+    private double clockWaitAfter(StepInfo from) {
+        double sum = 0.0;
+        for (StepInfo info : infos) {
+            if (info.index > from.index && info.step instanceof Step.Wait && ((Step.Wait) info.step).isUntil()) {
+                sum += info.durationSec;
+            }
+        }
+        return sum;
     }
 
     /**

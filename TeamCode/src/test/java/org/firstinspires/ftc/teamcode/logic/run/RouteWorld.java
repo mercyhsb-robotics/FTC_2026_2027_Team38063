@@ -324,6 +324,10 @@ public final class RouteWorld extends ShootWorld {
         double top = motion != null ? TOP_SPEED * motion.cruiseInS / BioBuzzConstants.Auto.CRUISE_SPEED_IN_PER_SEC : TOP_SPEED * legSpeedFraction;
         // a gentle stop keeps to its own limit down to the creep speed (like LegLimits on the robot), not the lag model's slow-down
         double wanted = motion != null && motion.gentleStop ? top : Math.min(top, SLOW_DOWN_PER_SEC * (length - along));
+        if (motion != null && motion.hasZones()) {
+            // a speed zone of the plan, scaled to the test robot's top speed like the cruise speed
+            wanted = Math.min(wanted, TOP_SPEED * motion.zoneCapInS(along) / BioBuzzConstants.Auto.CRUISE_SPEED_IN_PER_SEC);
+        }
         double next = pathSpeed + (wanted - pathSpeed) * Math.min(1.0, DT / SPEED_LAG_SEC);
         if (motion != null && motion.gentleStart) {
             next = Math.min(next, pathSpeed + motion.startAccelInS2 * DT);

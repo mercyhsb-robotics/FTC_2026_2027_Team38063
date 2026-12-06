@@ -9,15 +9,15 @@ import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 
 /**
- * Extra plan of one DRIVE leg, like FRC PathPlanner: rotation targets, point-towards zones, speed zones, event markers and
- * "flows on" (the leg ends at speed and the next DRIVE goes on without a stop).
+ * Extra plan of one DRIVE leg, like FRC PathPlanner: rotation targets, point-towards zones, speed zones and event markers.
+ * The start state is where the step before ended; the end state is the DRIVE's target pose, reached at a stop.
  * A place on the leg is a share of its length: 0 = start, 1 = end. Immutable.
  */
 public final class PathPlan {
 
     /** No extras: the leg turns by its heading mode, drives at its speed and stops at its end. */
     public static final PathPlan NONE = new PathPlan(new ArrayList<RotationTarget>(), new ArrayList<PointTowardsZone>(),
-            new ArrayList<SpeedZone>(), new ArrayList<EventMarker>(), false);
+            new ArrayList<SpeedZone>(), new ArrayList<EventMarker>());
 
     /** The robot faces {@code headingRad} (field angle, rad) when it is {@code at} along the leg; it turns evenly between targets. */
     public static final class RotationTarget {
@@ -92,10 +92,9 @@ public final class PathPlan {
     private final List<PointTowardsZone> pointTowardsZones;
     private final List<SpeedZone> speedZones;
     private final List<EventMarker> eventMarkers;
-    private final boolean flowsOn;
 
     private PathPlan(List<RotationTarget> rotationTargets, List<PointTowardsZone> pointTowardsZones, List<SpeedZone> speedZones,
-                     List<EventMarker> eventMarkers, boolean flowsOn) {
+                     List<EventMarker> eventMarkers) {
         List<RotationTarget> r = new ArrayList<RotationTarget>(rotationTargets);
         Collections.sort(r, new Comparator<RotationTarget>() {
             @Override
@@ -138,7 +137,6 @@ public final class PathPlan {
         this.pointTowardsZones = Collections.unmodifiableList(p);
         this.speedZones = Collections.unmodifiableList(new ArrayList<SpeedZone>(speedZones));
         this.eventMarkers = Collections.unmodifiableList(e);
-        this.flowsOn = flowsOn;
     }
 
     private static double share(double at, String what) {
@@ -165,11 +163,6 @@ public final class PathPlan {
     /** Event markers, in order along the leg. */
     public List<EventMarker> eventMarkers() {
         return eventMarkers;
-    }
-
-    /** True if the leg ends at speed and the next DRIVE goes on without a stop (PathPlanner's end state with a speed above 0). */
-    public boolean flowsOn() {
-        return flowsOn;
     }
 
     /** True if the plan changes the heading (rotation targets or point-towards zones). */
@@ -201,29 +194,25 @@ public final class PathPlan {
     public PathPlan withRotationTarget(double at, double headingDeg) {
         List<RotationTarget> r = new ArrayList<RotationTarget>(rotationTargets);
         r.add(new RotationTarget(at, Math.toRadians(headingDeg)));
-        return new PathPlan(r, pointTowardsZones, speedZones, eventMarkers, flowsOn);
+        return new PathPlan(r, pointTowardsZones, speedZones, eventMarkers);
     }
 
     public PathPlan withPointTowards(double from, double to, Point2 point, boolean withBack) {
         List<PointTowardsZone> p = new ArrayList<PointTowardsZone>(pointTowardsZones);
         p.add(new PointTowardsZone(from, to, point, withBack));
-        return new PathPlan(rotationTargets, p, speedZones, eventMarkers, flowsOn);
+        return new PathPlan(rotationTargets, p, speedZones, eventMarkers);
     }
 
     public PathPlan withSpeedZone(double from, double to, double speedFraction) {
         List<SpeedZone> z = new ArrayList<SpeedZone>(speedZones);
         z.add(new SpeedZone(from, to, speedFraction));
-        return new PathPlan(rotationTargets, pointTowardsZones, z, eventMarkers, flowsOn);
+        return new PathPlan(rotationTargets, pointTowardsZones, z, eventMarkers);
     }
 
     public PathPlan withEvent(double at, Event event) {
         List<EventMarker> e = new ArrayList<EventMarker>(eventMarkers);
         e.add(new EventMarker(at, event));
-        return new PathPlan(rotationTargets, pointTowardsZones, speedZones, e, flowsOn);
-    }
-
-    public PathPlan withFlowsOn(boolean on) {
-        return new PathPlan(rotationTargets, pointTowardsZones, speedZones, eventMarkers, on);
+        return new PathPlan(rotationTargets, pointTowardsZones, speedZones, e);
     }
 
     /**
@@ -239,11 +228,34 @@ public final class PathPlan {
         for (PointTowardsZone z : pointTowardsZones) {
             p.add(new PointTowardsZone(z.from, z.to, z.point.fromRed(Alliance.BLUE, fieldSize), z.withBack));
         }
-        return new PathPlan(r, p, speedZones, eventMarkers, flowsOn);
+        return new PathPlan(r, p, speedZones, eventMarkers);
+    }
+
+    /** A short text for the step list, like "[turn to 90 deg at 40%, slow 50% 20-60%, SPIN_UP at 70%]". */
+    public String describe() {
+        List<String> parts = new ArrayList<String>();
+        for (RotationTarget t : rotationTargets) {
+            parts.add(String.format(java.util.Locale.ROOT, "turn to %.0f deg at %.0f%%", Math.toDegrees(t.headingRad), t.at * 100.0));
+        }
+        for (PointTowardsZone z : pointTowardsZones) {
+            parts.add(String.format(java.util.Locale.ROOT, "%s faces (%.0f, %.0f) %.0f-%.0f%%", z.withBack ? "back" : "front",
+                    z.point.x, z.point.y, z.from * 100.0, z.to * 100.0));
+        }
+        for (SpeedZone z : speedZones) {
+            parts.add(String.format(java.util.Locale.ROOT, "slow %.0f%% %.0f-%.0f%%", z.speedFraction * 100.0, z.from * 100.0, z.to * 100.0));
+        }
+        for (EventMarker e : eventMarkers) {
+            parts.add(String.format(java.util.Locale.ROOT, "%s at %.0f%%", e.event.name(), e.at * 100.0));
+        }
+        StringBuilder b = new StringBuilder();
+        for (String part : parts) {
+            b.append(b.length() == 0 ? "[" : ", ").append(part);
+        }
+        return parts.isEmpty() ? "" : b.append(']').toString();
     }
 
     /** True if there is nothing in the plan. */
     public boolean isEmpty() {
-        return rotationTargets.isEmpty() && pointTowardsZones.isEmpty() && speedZones.isEmpty() && eventMarkers.isEmpty() && !flowsOn;
+        return rotationTargets.isEmpty() && pointTowardsZones.isEmpty() && speedZones.isEmpty() && eventMarkers.isEmpty();
     }
 }

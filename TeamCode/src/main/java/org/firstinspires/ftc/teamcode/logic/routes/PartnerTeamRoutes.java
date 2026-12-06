@@ -163,12 +163,18 @@ public final class PartnerTeamRoutes {
      */
     static final Pose2 M2_HOLD = Pose2.ofDegrees(61.0, 103.0, 90.0);
     /**
-     * M^2: x (in) of the bend of the curve from the hold to the side corridor (one move, no stop at the corner). Far enough left that
-     * the robot leaves the rear cell's spill zone (x 41.4) quickly.
+     * M^2: the two Bezier control points (in) of the one curve from the hold to the red-wall FLOWER: nearly straight sideways above the
+     * HIVE first (out of the rear cell's spill zone, x 41.4, as fast as a straight move), then a round corner down the side corridor.
      */
-    static final double M2_CORRIDOR_X = 28.0;
-    /** M^2: y (in) of that bend, above the hold: the robot rises a little while it starts to turn, so its back stays off the HIVE. */
-    static final double M2_BEND_Y = 108.0;
+    static final double M2_BEND1_X = 24.0;
+    static final double M2_BEND1_Y = 104.0;
+    static final double M2_BEND2_X = 18.0;
+    static final double M2_BEND2_Y = 104.0;
+    /**
+     * M^2 rotation target: the robot keeps facing the rear wall (90 deg) until this share (0-1) of the curve, so no corner swings into
+     * the HIVE keep-out while it is above the HIVE; then it turns a quarter turn to face the red wall by the end.
+     */
+    static final double M2_SQUARE_UNTIL = 0.4;
     /** WATER BEARS: the bend point (in) of the short curve from the start to the red-wall FLOWER line-up. */
     private static final double WB_START_BEND_X = 16.0;
     private static final double WB_START_BEND_Y = 62.0;
@@ -265,8 +271,8 @@ public final class PartnerTeamRoutes {
                         + "FLOWER plate) with %.1f in or more to spare on plan, never less than %.0f in (also with the latest tip), also while Team M "
                         + "drives in. It does NOT drive under "
                         + "the HIVE: on our half the lane between the HIVE's legs is only %.1f in wide where the legs lean in (leg to center line), "
-                        + "too narrow for our %.1f in robot plus %.1f in from the leg and %.1f in from the line. Then it crosses above the HIVE, right below Team M's spot, to the side corridor "
-                        + "and goes down it to the side-wall FLOWER and releases its 4 POLLEN toward the GARDEN (the LEFT wheel slides along the wall "
+                        + "too narrow for our %.1f in robot plus %.1f in from the leg and %.1f in from the line. Then, in one curve with no stop, it crosses above the HIVE, right below Team M's spot, "
+                        + "still square to the rear wall, and rounds the corner down the side corridor to the side-wall FLOWER and releases its 4 POLLEN toward the GARDEN (the LEFT wheel slides along the wall "
                         + "toward the GARDEN; the robot takes none). "
                         + "Last it slides sideways along the side wall into the LOADING ZONE and parks only %.1f in into the zone's HIVE end (the end nearer the "
                         + "HIVE), so %.1f in of the zone stay free for Team M, who slides in at the corner end. The route ends at %.1f s. POINTS: LEAVE 3 + "
@@ -473,10 +479,12 @@ public final class PartnerTeamRoutes {
                             + "still waits): Team M stands in its spot in front of the rear FLOWER by " + PartnerTipRoutes.seconds(TEAM_M_AT_REAR_FLOWER_SEC)
                             + ", plus " + PartnerTipRoutes.seconds(M2_SAFETY_MARGIN_SEC) + " to spare. Until then Team M drives up our side "
                             + "corridor and into its spot.")
-                .driveLinear(lineUp.x, lineUp.y, lineUp.headingDegrees()).via(M2_CORRIDOR_X, M2_BEND_Y).label("across and down the side")
-                    .note("One smooth curve, no stop at the corner: sideways toward the side wall above the HIVE, right below Team M's robot "
-                            + "in its spot (Team M must be fully in it by then), then down the side corridor (between the HIVE and the side wall) "
-                            + "to the spot above the red-wall FLOWER, turning a quarter turn on the way so it ends facing the red wall.")
+                .driveLinear(lineUp.x, lineUp.y, lineUp.headingDegrees()).via(M2_BEND1_X, M2_BEND1_Y).via(M2_BEND2_X, M2_BEND2_Y)
+                    .rotationTarget(M2_SQUARE_UNTIL, hold.headingDegrees()).label("across and down the side")
+                    .note("One curve, no stop at the corner: sideways toward the side wall above the HIVE, still facing the rear wall, right "
+                            + "below Team M's robot in its spot (Team M must be fully in it by then), then a round corner down the side corridor "
+                            + "(between the HIVE and the side wall) to the spot above the red-wall FLOWER. It only starts its quarter turn once "
+                            + "it is past the HIVE (rotation target), so it ends facing the red wall without a corner swinging into the HIVE.")
                 .intakeFlower(flower[0], flower[1], IntakeWheel.LEFT, GameRules.FLOWER_POLLEN)
                     .note(redFlowerNote())
                 .driveConstant(M2_PARK.x, M2_PARK.y, M2_PARK.headingDegrees()).label("slide into the zone")

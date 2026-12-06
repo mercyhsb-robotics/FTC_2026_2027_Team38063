@@ -30,7 +30,7 @@ The other guides:
 | BioBuzzRobot | 0 Competition | **The competition TeleOp: use this in matches.** Hold RT to auto-aim and shoot, hold LT at a FLOWER to wiggle its POLLEN out, hold D-pad down to park, Menu switches field/robot-centric. The Auto Route Picker picks it after AUTO. |
 | 00 Robot Check | 1 Start here | A guided test of every part, robot on blocks. Run it after a change to a part or a cable. |
 | Pinpoint Live, Pedro Pose Live | 1 Start here | Show what the odometry counts while you push the robot. Motors stay off. |
-| Auto Route Picker | 2 Autonomous | **The way to run an auto.** Pick one of the 36 routes and the alliance at INIT ([`docs/AUTOS.md`](docs/AUTOS.md)). |
+| Auto Route Picker | 2 Autonomous | **The way to run an auto.** Pick one of the 31 routes and the alliance at INIT ([`docs/AUTOS.md`](docs/AUTOS.md)). |
 | Manual TeleOp | 3 Backup | The backup TeleOp: drive, aim and shoot by hand (no camera, no odometry). Only when BioBuzzRobot cannot run. |
 | Limelight Diagnostic, Shooter Tuner | AutoShoot | Check the camera; build the shot table. |
 | PedroPathingAuto_Forward, _Strafe | Autonomous | Pedro path tests. They stop if a leg takes over 6 s or the robot gets 60 in from its start. |
@@ -92,12 +92,12 @@ Step 1 in the pit, with no POLLEN in the robot. Steps 2 to 8 at the field, about
 ### Choosing the auto
 
 1. **Ask the partner team** what their auto does and when it tips our HIVE. Pick the route with [How to pick a route](docs/AUTOS.md#how-to-pick-a-route).
-   Partner is TEAM M: route 35 (M²; the Driver Station writes M^2). Partner is COASTSIDE CIRCUITS: route 36 (WATER BEARS). See [PARTNER TEAMS](docs/AUTOS.md#partner-teams-routes-35-and-36).
-   Shooter broken: route 33 `self_leave_park` (no shooting, no camera).
+   Partner is TEAM M: route 30 (M²; the Driver Station writes M^2). Partner is COASTSIDE CIRCUITS: route 31 (WATER BEARS). See [TEAM ROUTES](docs/AUTOS.md#team-routes-routes-30-and-31).
+   Shooter broken: route 28 `self_leave_park` (no shooting, no camera).
 2. Autonomous, group "2 Autonomous", **"Auto Route Picker"**. Check that the 30 s timer next to the OpMode name is ON (rule G305). INIT. Gamepad 1: **Menu and A** together.
-   The routes come in 4 sets: SELF TIP (routes 1–12), PARTNER TIP (13–30), NO TIP (31–34), TEAM ROUTES (35–36).
+   The routes come in 4 sets: SELF TIP (routes 1–11), PARTNER TIP (12–25), NO TIP (26–29), TEAM ROUTES (30–31).
    **LB / RB** = previous / next set. **D-pad down / up** = next / previous route in that set (it wraps inside the set).
-   It opens on `Set 1/4: SELF TIP` and route 1 (`Route 1/36: TIP 1: SHOOT 4, DO NOT MOVE`). **D-pad left** = RED, **D-pad right** = BLUE.
+   It opens on `Set 1/4: SELF TIP` and route 1 (`Route 1/31: SHOOT 4, DO NOT MOVE`). **D-pad left** = RED, **D-pad right** = BLUE.
 3. **Place the robot** in the tile the `Start` line names, for example `Start C1: front on audience wall, centered on C1`.
    Put the side it names against that wall, square to the floor tiles ([Place the robot](docs/AUTOS.md#place-the-robot)).
    The robot believes it stands where the screen says.

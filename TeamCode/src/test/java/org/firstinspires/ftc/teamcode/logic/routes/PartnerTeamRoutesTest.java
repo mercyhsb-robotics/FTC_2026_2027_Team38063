@@ -155,14 +155,17 @@ public class PartnerTeamRoutesTest {
     }
 
     /**
-     * Situation: the steps. Expected: M^2: short move, wait, shoot 3, to the hold above the HIVE, hold until 14.5 s, across, down the side,
-     * FLOWER, park. WATER BEARS:
+     * Situation: the steps. Expected: M^2: short move, wait, shoot 3, to the hold above the HIVE, hold until 14.5 s, one curve across and
+     * down the side (square to the rear wall until it is past the HIVE: a rotation target), FLOWER, park. WATER BEARS:
      * FLOWER, up the side, hold until a clock time, to the rear FLOWER, wait, shoot ALL 4 (decision 27), FLOWER, park.
      */
     @Test
     public void theStepsComeInTheOrderTheUserGave() {
         // M^2: a WAIT until a clock time above the HIVE, until Team M is in its spot
-        assertEquals("START DRIVE WAIT_FOR_TIP SHOOT DRIVE WAIT DRIVE DRIVE INTAKE DRIVE PARK", kinds(m2()));
+        assertEquals("START DRIVE WAIT_FOR_TIP SHOOT DRIVE WAIT DRIVE INTAKE DRIVE PARK", kinds(m2()));
+        Step.Drive corner = (Step.Drive) m2().step(6);
+        assertEquals("one curve, no stop at the corner", 2, corner.via().size());
+        assertEquals(1, corner.plan().rotationTargets().size());
         assertEquals("START DRIVE INTAKE DRIVE WAIT DRIVE WAIT_FOR_TIP SHOOT INTAKE DRIVE PARK", kinds(waterBears()));
         RouteAnalysis a = m2().analyze();
         assertTrue(a.step(3).shootPose.distanceTo(PartnerTeamRoutes.M2_SHOT) < EPS);

@@ -23,6 +23,12 @@ public final class DrivePath {
     private static final double TABLE_NODES_PER_IN = 4.0;
     private static final int TABLE_MIN_NODES = 64;
     private static final int TABLE_MAX_NODES = 4000;
+    // Closest-point search: a coarse pass every NEAREST_STEP_IN (at least NEAREST_MIN_SAMPLES points), then NEAREST_REFINE_ROUNDS of
+    // ternary search (each keeps 2/3 of the interval). Numeric resolution, not tuning knobs.
+    private static final double NEAREST_STEP_IN = 0.5;
+    private static final int NEAREST_MIN_SAMPLES = 8;
+    private static final int NEAREST_REFINE_ROUNDS = 20;
+    private static final double THIRD = 1.0 / 3.0;
 
     private final Pose2 from;
     private final List<Point2> control;
@@ -34,6 +40,8 @@ public final class DrivePath {
     private final double linearTurn;
     /** How the leg brakes at its end. */
     private final LegStop stop;
+    /** PathPlanner extras: rotation targets, point-towards zones, speed zones, event markers. */
+    private final PathPlan plan;
     // curve table: parameter t and arc length s (inches) at each node
     private final double[] tTable;
     private final double[] sTable;
@@ -43,8 +51,9 @@ public final class DrivePath {
     private double jumpArc = Double.NaN;
 
     private DrivePath(Pose2 from, List<Point2> control, HeadingMode mode, Pose2 target, Point2 facePoint,
-                      boolean faceWithBack, double linearTurn, LegStop stop) {
+                      boolean faceWithBack, double linearTurn, LegStop stop, PathPlan plan) {
         this.from = from;
+        this.plan = plan == null ? PathPlan.NONE : plan;
         this.linearTurn = linearTurn;
         this.stop = stop;
         this.control = Collections.unmodifiableList(new ArrayList<Point2>(control));
@@ -97,7 +106,7 @@ public final class DrivePath {
             }
             turn = best;
         }
-        return new DrivePath(from, pts, step.mode(), step.target(), step.facePoint(), step.faceWithBack(), turn, step.stop());
+        return new DrivePath(from, pts, step.mode(), step.target(), step.facePoint(), step.faceWithBack(), turn, step.stop(), step.plan());
     }
 
     /** A straight move with the heading turning evenly: the implicit move to reach an INTAKE, SHOOT or PARK pose. */
@@ -105,7 +114,7 @@ public final class DrivePath {
         List<Point2> pts = new ArrayList<Point2>();
         pts.add(new Point2(from.x, from.y));
         pts.add(new Point2(to.x, to.y));
-        return new DrivePath(from, pts, HeadingMode.LINEAR, to, null, false, Angles.error(from.heading, to.heading), LegStop.AUTO);
+        return new DrivePath(from, pts, HeadingMode.LINEAR, to, null, false, Angles.error(from.heading, to.heading), LegStop.AUTO, PathPlan.NONE);
     }
 
     /** Arc length of the whole path in inches. */
@@ -135,6 +144,47 @@ public final class DrivePath {
     /** How the leg brakes at its end (see {@link Step.Drive#stop()}). */
     public LegStop stop() {
         return stop;
+    }
+
+    /** The PathPlanner extras of the leg ({@link PathPlan#NONE} if none). */
+    public PathPlan plan() {
+        return plan;
+    }
+
+    /** Share (0-1) of the leg done at arc length s: 0 = start, 1 = end. */
+    public double shareAt(double s) {
+        return length < TINY ? 1.0 : Math.max(0.0, Math.min(1.0, s / length));
+    }
+
+    /** Arc length (in) of the point on the leg closest to {@code p}: checked every 0.5 in, then refined. */
+    public double nearestArc(Point2 p) {
+        if (length < TINY) {
+            return 0.0;
+        }
+        int n = (int) Math.max(NEAREST_MIN_SAMPLES, Math.ceil(length / NEAREST_STEP_IN));
+        double best = 0.0;
+        double bestD = Double.POSITIVE_INFINITY;
+        for (int i = 0; i <= n; i++) {
+            double s = length * i / n;
+            double d = pointAt(s).distanceTo(p);
+            if (d < bestD) {
+                bestD = d;
+                best = s;
+            }
+        }
+        // refine inside the two neighbours
+        double lo = Math.max(0.0, best - length / n);
+        double hi = Math.min(length, best + length / n);
+        for (int k = 0; k < NEAREST_REFINE_ROUNDS; k++) {
+            double a = lo + (hi - lo) * THIRD;
+            double b = hi - (hi - lo) * THIRD;
+            if (pointAt(a).distanceTo(p) <= pointAt(b).distanceTo(p)) {
+                hi = b;
+            } else {
+                lo = a;
+            }
+        }
+        return (lo + hi) / 2.0;
     }
 
     /** The control polygon: the start point, the via points, the end point. */
@@ -237,8 +287,60 @@ public final class DrivePath {
         return travelDirection(s);
     }
 
-    /** The robot heading (radians) at arc length s. */
+    /**
+     * The robot heading (radians) at arc length s. With a plan (like PathPlanner): inside a point-towards zone the robot faces its
+     * point; elsewhere it turns evenly (the short way) between the start heading, the rotation targets, the zone edges and the end
+     * heading of the heading mode.
+     */
     public double headingAt(double s) {
+        if (!plan.steersHeading() || length < TINY) {
+            return modeHeadingAt(s);
+        }
+        double f = shareAt(s);
+        PathPlan.PointTowardsZone zone = plan.zoneAt(f);
+        if (zone != null) {
+            return facing(pointAt(s), zone.point, zone.withBack, modeHeadingAt(s));
+        }
+        // the key headings just before and just after f
+        double f0 = 0.0;
+        double h0 = modeHeadingAt(0.0);
+        double f1 = 1.0;
+        double h1 = modeHeadingAt(length);
+        for (PathPlan.RotationTarget t : plan.rotationTargets()) {
+            if (t.at <= f && t.at >= f0) {
+                f0 = t.at;
+                h0 = t.headingRad;
+            }
+            if (t.at >= f && t.at <= f1) {
+                f1 = t.at;
+                h1 = t.headingRad;
+            }
+        }
+        for (PathPlan.PointTowardsZone z : plan.pointTowardsZones()) {
+            if (z.to <= f && z.to >= f0) {
+                f0 = z.to;
+                h0 = facing(pointAt(z.to * length), z.point, z.withBack, h0);
+            }
+            if (z.from >= f && z.from <= f1) {
+                f1 = z.from;
+                h1 = facing(pointAt(z.from * length), z.point, z.withBack, h1);
+            }
+        }
+        double share = f1 - f0 < 1e-9 ? 1.0 : (f - f0) / (f1 - f0);
+        return Angles.normalize(h0 + Angles.error(h0, h1) * share);
+    }
+
+    /** Heading (rad) that points the front (or back) from {@code p} at {@code point}; {@code fallback} if they are the same spot. */
+    private static double facing(Point2 p, Point2 point, boolean withBack, double fallback) {
+        if (p.distanceTo(point) < TINY) {
+            return fallback;
+        }
+        double toPoint = Math.atan2(point.y - p.y, point.x - p.x);
+        return Angles.normalize(withBack ? toPoint + Math.PI : toPoint);
+    }
+
+    /** The heading (rad) of the heading mode alone at arc length s, without the plan. */
+    private double modeHeadingAt(double s) {
         double frac = length < TINY ? 1.0 : Math.max(0.0, Math.min(1.0, s / length));
         switch (mode) {
             case TANGENT:

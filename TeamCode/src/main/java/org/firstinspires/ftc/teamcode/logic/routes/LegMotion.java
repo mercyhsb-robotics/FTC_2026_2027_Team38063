@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.logic.routes;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -9,6 +10,7 @@ import java.util.Locale;
  * toward the back stays normal. A leg into a HIDE corner always stops gently; a leg that must clear a partner's way never does
  * ({@link LegStop}).
  * A gentle stop slows down to {@link #STOP_FLOOR_IN_S} at the end point, then Pedro's own end brake stops the robot.
+ * A speed zone of the leg's {@link PathPlan} caps the speed between two places on the leg, and the robot slows down before it.
  * The plan ({@link TimingModel}), the runner, the robot's drive and the test robot all use these same numbers.
  */
 public final class LegMotion {
@@ -27,8 +29,20 @@ public final class LegMotion {
     /** True if the drive must keep to the start or the stop limit (POLLEN held and a push toward the front, or a HIDE corner). */
     public final boolean gentleStart;
     public final boolean gentleStop;
+    // speed zones: start and end along the leg (in) and top speed there (in/s)
+    private final double[] zoneFromIn;
+    private final double[] zoneToIn;
+    private final double[] zoneCapInS;
 
     public LegMotion(double cruiseInS, double startAccelInS2, double endDecelInS2, boolean gentleStart, boolean gentleStop) {
+        this(cruiseInS, startAccelInS2, endDecelInS2, gentleStart, gentleStop, new double[0], new double[0], new double[0]);
+    }
+
+    private LegMotion(double cruiseInS, double startAccelInS2, double endDecelInS2, boolean gentleStart, boolean gentleStop,
+                      double[] zoneFromIn, double[] zoneToIn, double[] zoneCapInS) {
+        this.zoneFromIn = zoneFromIn;
+        this.zoneToIn = zoneToIn;
+        this.zoneCapInS = zoneCapInS;
         this.cruiseInS = cruiseInS;
         this.startAccelInS2 = startAccelInS2;
         this.endDecelInS2 = endDecelInS2;
@@ -74,7 +88,55 @@ public final class LegMotion {
             end = Math.min(end, brake);                             // into a HIDE corner: stop on the spot
             gentleStop = true;
         }
-        return new LegMotion(cruise, start, end, gentleStart, gentleStop);
+        // speed zones of the plan, in inches along the leg and in/s
+        List<PathPlan.SpeedZone> zones = leg.plan().speedZones();
+        double[] from = new double[zones.size()];
+        double[] to = new double[zones.size()];
+        double[] cap = new double[zones.size()];
+        for (int i = 0; i < zones.size(); i++) {
+            from[i] = zones.get(i).from * leg.length();
+            to[i] = zones.get(i).to * leg.length();
+            cap[i] = Math.min(cruise, cruiseInS * zones.get(i).speedFraction);
+        }
+        return new LegMotion(cruise, start, end, gentleStart, gentleStop, from, to, cap);
+    }
+
+    /** True if the leg has speed zones. */
+    public boolean hasZones() {
+        return zoneCapInS.length > 0;
+    }
+
+    /**
+     * Speed limit (in/s) of the speed zones {@code alongIn} inches into the leg: the zone's top speed inside it, and a slow-down at
+     * the stop limit before it. Infinity if no zone limits it.
+     */
+    public double zoneCapInS(double alongIn) {
+        double cap = Double.POSITIVE_INFINITY;
+        for (int i = 0; i < zoneCapInS.length; i++) {
+            if (alongIn >= zoneFromIn[i] && alongIn <= zoneToIn[i]) {
+                cap = Math.min(cap, zoneCapInS[i]);
+            } else if (alongIn < zoneFromIn[i]) {
+                double v = zoneCapInS[i];
+                cap = Math.min(cap, Math.sqrt(v * v + 2.0 * endDecelInS2 * (zoneFromIn[i] - alongIn)));
+            }
+        }
+        return cap;
+    }
+
+    /** Extra time (s) the speed zones add to a move of {@code distanceIn} at top speed {@code peak} (in/s): slow inside, slow down and speed up. */
+    private double zoneSeconds(double distanceIn, double peak) {
+        double extra = 0.0;
+        for (int i = 0; i < zoneCapInS.length; i++) {
+            double v = zoneCapInS[i];
+            double len = Math.max(0.0, Math.min(zoneToIn[i], distanceIn) - zoneFromIn[i]);
+            if (v >= peak - 1e-9 || len <= 0.0) {
+                continue;
+            }
+            // slow inside the zone, plus slowing down before it and speeding up after it
+            extra += len * (1.0 / v - 1.0 / peak);
+            extra += (peak - v) * (peak - v) / (2.0 * peak) * (1.0 / endDecelInS2 + 1.0 / startAccelInS2);
+        }
+        return extra;
     }
 
     /** The largest front share between arc lengths {@code fromIn} and {@code toIn} (in). */
@@ -129,6 +191,11 @@ public final class LegMotion {
         if (distanceIn <= 1e-9) {
             return 0.0;
         }
+        return plainSeconds(distanceIn) + zoneSeconds(distanceIn, peakSpeed(distanceIn));
+    }
+
+    /** As {@link #seconds} without the speed zones. */
+    private double plainSeconds(double distanceIn) {
         double peak = peakSpeed(distanceIn);
         double end = Math.min(endSpeedInS(), peak);
         double up = peak * peak / (2.0 * startAccelInS2);
@@ -145,6 +212,9 @@ public final class LegMotion {
         if (sec >= total) {
             return distanceIn;
         }
+        // speed zones: the same profile, stretched over the longer time
+        sec *= plainSeconds(distanceIn) / total;
+        total = plainSeconds(distanceIn);
         double peak = peakSpeed(distanceIn);
         double end = Math.min(endSpeedInS(), peak);
         double upSec = peak / startAccelInS2;
@@ -175,7 +245,8 @@ public final class LegMotion {
 
     @Override
     public String toString() {
-        return String.format(Locale.ROOT, "cruise %.1f in/s, start %.0f in/s^2%s, stop %.0f in/s^2%s", cruiseInS, startAccelInS2,
-                gentleStart ? " (gentle)" : "", endDecelInS2, gentleStop ? " (gentle)" : "");
+        return String.format(Locale.ROOT, "cruise %.1f in/s, start %.0f in/s^2%s, stop %.0f in/s^2%s%s", cruiseInS, startAccelInS2,
+                gentleStart ? " (gentle)" : "", endDecelInS2, gentleStop ? " (gentle)" : "",
+                hasZones() ? ", " + zoneCapInS.length + " speed zone(s)" : "");
     }
 }

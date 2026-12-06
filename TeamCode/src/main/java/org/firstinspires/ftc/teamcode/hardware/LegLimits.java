@@ -11,6 +11,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.LegMotion;
  * <li>a slow leg, or a leg that turns a lot: its cruise speed;</li>
  * <li>a gentle start: a limit that ramps up by the clock (Pedro's own acceleration limit starts from the measured speed, so the
  * robot would barely start);</li>
+ * <li>a speed zone of the leg's plan: its top speed inside it, and a slow-down before it;</li>
  * <li>a gentle stop: a limit from the distance left on the WHOLE path, so the robot slows down at the stop limit and does not stop
  * at a corner of a path with several pieces. Pedro's max deceleration is not used: it only picks when Pedro starts to coast.</li>
  * </ul>
@@ -37,6 +38,8 @@ final class LegLimits implements Modifier {
     private double savedVelocity;
     /** Distance left on the whole path (in), from the last {@link #update}. */
     private double remainingIn;
+    /** The whole path's length (in), for how far along a speed zone is. */
+    private final double pathLengthIn;
 
     /**
      * @param maxVelocity Pedro's max velocity setting (in/s)
@@ -48,8 +51,9 @@ final class LegLimits implements Modifier {
         this.maxVelocity = maxVelocity;
         this.motion = motion;
         this.startSpeedInS = Math.max(0.0, startSpeedInS);
-        this.limited = motion.cruiseInS < fullCruiseInS - 1e-6 || motion.gentleStart || motion.gentleStop;
+        this.limited = motion.cruiseInS < fullCruiseInS - 1e-6 || motion.gentleStart || motion.gentleStop || motion.hasZones();
         this.remainingIn = Math.max(0.0, pathLengthIn);
+        this.pathLengthIn = Math.max(0.0, pathLengthIn);
     }
 
     @Override
@@ -98,6 +102,9 @@ final class LegLimits implements Modifier {
         }
         if (motion.gentleStop) {
             cap = Math.min(cap, motion.stopCapInS(this.remainingIn));
+        }
+        if (motion.hasZones()) {
+            cap = Math.min(cap, motion.zoneCapInS(pathLengthIn - this.remainingIn));     // a speed zone of the plan
         }
         maxVelocity.set(Math.max(MIN_CAP_IN_S, cap));
     }

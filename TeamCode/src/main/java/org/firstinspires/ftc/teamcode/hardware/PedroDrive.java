@@ -315,6 +315,11 @@ public final class PedroDrive {
         Path path = points.length == 2 ? Paths.line(points[0], points[1]) : Paths.curve(points);
         Pose2 start = leg.start();
         Pose2 end = leg.end();
+        if (leg.plan().steersHeading()) {
+            // rotation targets or point-towards zones: Pedro asks the leg for the heading at each share of the path
+            final DrivePath planned = leg;
+            return path.heading((curve, t) -> planned.headingAt(curve.pathCompletion(t) * planned.length()));
+        }
         switch (leg.mode()) {
             case TANGENT:
                 return path.tangent();

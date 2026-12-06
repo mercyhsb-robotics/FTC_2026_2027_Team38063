@@ -102,6 +102,7 @@ public abstract class Step {
         private final boolean wallContact;
         private final boolean allowUnderHive;
         private final LegStop stop;
+        private final PathPlan plan;
 
         public Drive(List<Point2> via, Pose2 target, HeadingMode mode, Point2 facePoint, boolean faceWithBack,
                      double speedFraction, String label, boolean wallContact, String note) {
@@ -117,6 +118,13 @@ public abstract class Step {
         /** @param stop how the leg brakes at its end (see {@link #stop()}) */
         public Drive(List<Point2> via, Pose2 target, HeadingMode mode, Point2 facePoint, boolean faceWithBack,
                      double speedFraction, String label, boolean wallContact, boolean allowUnderHive, LegStop stop, String note) {
+            this(via, target, mode, facePoint, faceWithBack, speedFraction, label, wallContact, allowUnderHive, stop, PathPlan.NONE, note);
+        }
+
+        /** @param plan PathPlanner extras: rotation targets, point-towards zones, speed zones, event markers (see {@link #plan()}) */
+        public Drive(List<Point2> via, Pose2 target, HeadingMode mode, Point2 facePoint, boolean faceWithBack,
+                     double speedFraction, String label, boolean wallContact, boolean allowUnderHive, LegStop stop, PathPlan plan,
+                     String note) {
             super(StepKind.DRIVE, note);
             if (target == null || mode == null) {
                 throw new IllegalArgumentException("a DRIVE needs a target pose and a heading mode");
@@ -137,6 +145,16 @@ public abstract class Step {
             this.wallContact = wallContact;
             this.allowUnderHive = allowUnderHive;
             this.stop = stop == null ? LegStop.AUTO : stop;
+            this.plan = plan == null ? PathPlan.NONE : plan;
+        }
+
+        /** PathPlanner extras of the leg: where to face on the way, where to slow down, what to start on the way. */
+        public PathPlan plan() {
+            return plan;
+        }
+
+        public Drive withPlan(PathPlan newPlan) {
+            return new Drive(via, target, mode, facePoint, faceWithBack, speedFraction, label, wallContact, allowUnderHive, stop, newPlan, note());
         }
 
         /** Bezier control points between the previous end pose and the target (empty = straight line). */
@@ -192,32 +210,32 @@ public abstract class Step {
         }
 
         public Drive withStop(LegStop newStop) {
-            return new Drive(via, target, mode, facePoint, faceWithBack, speedFraction, label, wallContact, allowUnderHive, newStop, note());
+            return new Drive(via, target, mode, facePoint, faceWithBack, speedFraction, label, wallContact, allowUnderHive, newStop, plan, note());
         }
 
         public Drive withVia(List<Point2> newVia) {
-            return new Drive(newVia, target, mode, facePoint, faceWithBack, speedFraction, label, wallContact, allowUnderHive, stop, note());
+            return new Drive(newVia, target, mode, facePoint, faceWithBack, speedFraction, label, wallContact, allowUnderHive, stop, plan, note());
         }
 
         public Drive withSpeed(double fraction) {
-            return new Drive(via, target, mode, facePoint, faceWithBack, fraction, label, wallContact, allowUnderHive, stop, note());
+            return new Drive(via, target, mode, facePoint, faceWithBack, fraction, label, wallContact, allowUnderHive, stop, plan, note());
         }
 
         public Drive withLabel(String newLabel) {
-            return new Drive(via, target, mode, facePoint, faceWithBack, speedFraction, newLabel, wallContact, allowUnderHive, stop, note());
+            return new Drive(via, target, mode, facePoint, faceWithBack, speedFraction, newLabel, wallContact, allowUnderHive, stop, plan, note());
         }
 
         public Drive withWallContact(boolean contact) {
-            return new Drive(via, target, mode, facePoint, faceWithBack, speedFraction, label, contact, allowUnderHive, stop, note());
+            return new Drive(via, target, mode, facePoint, faceWithBack, speedFraction, label, contact, allowUnderHive, stop, plan, note());
         }
 
         public Drive withAllowUnderHive(boolean allow) {
-            return new Drive(via, target, mode, facePoint, faceWithBack, speedFraction, label, wallContact, allow, stop, note());
+            return new Drive(via, target, mode, facePoint, faceWithBack, speedFraction, label, wallContact, allow, stop, plan, note());
         }
 
         @Override
         public Step withNote(String note) {
-            return new Drive(via, target, mode, facePoint, faceWithBack, speedFraction, label, wallContact, allowUnderHive, stop, note);
+            return new Drive(via, target, mode, facePoint, faceWithBack, speedFraction, label, wallContact, allowUnderHive, stop, plan, note);
         }
 
         @Override
@@ -227,7 +245,7 @@ public abstract class Step {
                 v.add(rotate(p, fieldSize));
             }
             return new Drive(v, rotate(target, fieldSize), mode, facePoint == null ? null : rotate(facePoint, fieldSize),
-                    faceWithBack, speedFraction, label, wallContact, allowUnderHive, stop, note());
+                    faceWithBack, speedFraction, label, wallContact, allowUnderHive, stop, plan.halfTurn(fieldSize), note());
         }
 
         @Override
@@ -235,7 +253,8 @@ public abstract class Step {
             String name = label.isEmpty() ? "" : " " + label;
             String curve = via.isEmpty() ? "" : " curve(" + via.size() + ")";
             return "DRIVE" + name + " " + mode.name().toLowerCase(Locale.ROOT).replace('_', ' ') + curve
-                    + " to " + fmt(target.x) + ", " + fmt(target.y) + (allowUnderHive ? " (may go under the HIVE)" : "");
+                    + " to " + fmt(target.x) + ", " + fmt(target.y) + (allowUnderHive ? " (may go under the HIVE)" : "")
+                    + (plan.isEmpty() ? "" : " " + plan.describe());
         }
     }
 

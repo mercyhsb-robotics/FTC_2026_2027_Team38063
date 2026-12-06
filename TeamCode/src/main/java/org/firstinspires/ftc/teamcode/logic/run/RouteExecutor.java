@@ -13,6 +13,7 @@ import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.field.Side;
 import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
+import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.position.PoseStore;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
@@ -21,6 +22,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.FlowerPress;
 import org.firstinspires.ftc.teamcode.logic.routes.FlowerWiggleSequence;
 import org.firstinspires.ftc.teamcode.logic.routes.IntakeSource;
 import org.firstinspires.ftc.teamcode.logic.routes.LegMotion;
+import org.firstinspires.ftc.teamcode.logic.routes.PathPlan;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteShotGeometry;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
@@ -599,6 +601,16 @@ public final class RouteExecutor {
         return table.velocityAt(RouteShotGeometry.standoff(info.shootPose, field.cell(alliance, info.targetSide)));
     }
 
+    /** Flywheel speed (ticks/s) of the next volley after step {@code i}, or NaN if there is none or it will be skipped. */
+    private double nextVolleyTps(int i) {
+        for (int j = i + 1; j < route.size(); j++) {
+            if (route.step(j) instanceof Step.Shoot) {
+                return volleyTps(j);
+            }
+        }
+        return Double.NaN;
+    }
+
     /** Sets the pre-spin speed if there is one; otherwise the flywheel stays idle. */
     private static void spin(Outputs out, double tps) {
         if (!Double.isNaN(tps)) {
@@ -828,6 +840,10 @@ public final class RouteExecutor {
         private final Step.Drive step;
         private final int stepIndex;
         private final LegDrive drive;
+        /** Event markers: the furthest share (0-1) of the leg reached so far, and what the markers passed have turned on. */
+        private double reached;
+        private boolean spinUp;
+        private boolean intake;
 
         DriveRunner(Step.Drive step) {
             this.step = step;
@@ -841,9 +857,35 @@ public final class RouteExecutor {
             return drive.turning() ? "turning to the heading the leg starts with" : "following " + step.describe();
         }
 
+        /** Fires the event markers the robot has passed (the closest point of the leg to the robot, never going back). */
+        private void markers(Outputs out) {
+            DrivePath leg = drive.leg();
+            if (leg == null || drive.turning() || leg.plan().eventMarkers().isEmpty()) {
+                return;
+            }
+            reached = Math.max(reached, leg.shareAt(leg.nearestArc(new Point2(pose.x, pose.y))));
+            spinUp = false;
+            intake = false;
+            for (PathPlan.EventMarker m : leg.plan().eventMarkers()) {
+                if (m.at > reached + 1e-9) {
+                    break;
+                }
+                if (m.event == PathPlan.Event.SPIN_UP) {
+                    spinUp = true;
+                } else {
+                    intake = m.event == PathPlan.Event.INTAKE_ON;
+                }
+            }
+            if (spinUp) {
+                spin(out, nextVolleyTps(stepIndex));
+            }
+            out.intakeOn |= intake && held < GameRules.POLLEN_CAPACITY;      // never pull in more than the robot may hold (G407)
+        }
+
         @Override
         public boolean tick(Outputs out) {
             boolean done = drive.tick(out);
+            markers(out);
             spin(out, preSpinTps(stepIndex));     // the leg to the shooting pose spins the flywheel up (feeder off)
             phase = drive.turning() ? Phase.TURNING : Phase.DRIVING;
             doing = describe();

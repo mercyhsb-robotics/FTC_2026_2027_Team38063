@@ -127,6 +127,18 @@ public final class AutoRoute {
         return new AutoRoute(id, title, description, startTile, alliance, firstTip, partnerTipDoneSec, moved);
     }
 
+    /** The same route with step {@code index} replaced (for "what if this leg bent differently?"). */
+    public AutoRoute withStep(int index, Step step) {
+        List<Step> changed = new ArrayList<Step>(steps);
+        changed.set(index, step);
+        return withSteps(changed);
+    }
+
+    /** The same route with other steps (the first must still be the START). */
+    public AutoRoute withSteps(List<Step> newSteps) {
+        return new AutoRoute(id, title, description, startTile, alliance, firstTip, partnerTipDoneSec, new ArrayList<Step>(newSteps));
+    }
+
     /** This route in the given alliance's frame (the other alliance: poses turn half a turn about the field center, HIVE sides flip). */
     public AutoRoute forAlliance(Alliance target) {
         if (target == alliance) {
@@ -306,6 +318,33 @@ public final class AutoRoute {
             List<Point2> v = new ArrayList<Point2>(d.via());
             v.add(new Point2(x, y));
             return replaceLast(d.withVia(v));
+        }
+
+        /**
+         * PathPlanner rotation target on the DRIVE added last: the robot faces {@code headingDeg} (field deg) when it is {@code at}
+         * (0 = leg start, 1 = leg end) along the leg, and turns evenly between targets.
+         */
+        public Builder rotationTarget(double at, double headingDeg) {
+            Step.Drive d = lastDrive("rotationTarget");
+            return replaceLast(d.withPlan(d.plan().withRotationTarget(at, headingDeg)));
+        }
+
+        /** PathPlanner point-towards zone on the DRIVE added last: from {@code from} to {@code to} the BACK (shooter) faces (px, py). */
+        public Builder backTowards(double from, double to, double px, double py) {
+            Step.Drive d = lastDrive("backTowards");
+            return replaceLast(d.withPlan(d.plan().withPointTowards(from, to, new Point2(px, py), true)));
+        }
+
+        /** PathPlanner speed zone on the DRIVE added last: from {@code from} to {@code to} at most {@code fraction} of full speed. */
+        public Builder speedZone(double from, double to, double fraction) {
+            Step.Drive d = lastDrive("speedZone");
+            return replaceLast(d.withPlan(d.plan().withSpeedZone(from, to, fraction)));
+        }
+
+        /** PathPlanner event marker on the DRIVE added last: {@code event} happens {@code at} (0-1) along the leg. */
+        public Builder event(double at, PathPlan.Event event) {
+            Step.Drive d = lastDrive("event");
+            return replaceLast(d.withPlan(d.plan().withEvent(at, event)));
         }
 
         /** Drives the DRIVE added last at this fraction (0, 1] of the cruise speed. */
