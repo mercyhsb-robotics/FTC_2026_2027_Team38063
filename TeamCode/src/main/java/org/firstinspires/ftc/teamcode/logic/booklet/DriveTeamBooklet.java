@@ -280,7 +280,7 @@ public final class DriveTeamBooklet {
         String jam = ControllerBindings.jamButtons();
         StringBuilder b = new StringBuilder("<div class=\"cols3\">\n");
         b.append(card("Before the Match", true,
-                "Pit test, POLLEN out: drive, **Y B A X**, flywheel stops when you let go of **RT**",
+                "Pit test, POLLEN out: drive, **Y B A X**, flywheel stops when you let go of **" + buttonName(Controls.HAND_SHOOT_BUTTON) + "**",
                 "Fresh battery",
                 "INIT **\"BioBuzzRobot\"**: no error, no `WARNINGS` line",
                 "`Drive: Pedro + Pinpoint` is shown",
@@ -300,6 +300,7 @@ public final class DriveTeamBooklet {
         b.append("</ul>\n</div>\n");
         b.append("<div class=\"card\"><h2>TeleOp</h2>\n<ul class=\"keys\">\n");
         key(b, shoot, "hold: auto-score");
+        key(b, buttonName(Controls.FLOWER_BUTTON), "hold at a FLOWER: wiggle it empty");
         key(b, park, "hold: park");
         key(b, jam.replace(" or ", " / "), "cancel auto-score, clear a jam");
         key(b, "A / X", "push a stuck POLLEN out the front");
@@ -890,6 +891,7 @@ public final class DriveTeamBooklet {
                 "A PARTNER TIP auto waits until the camera **sees** the tip"));
         b.append(card("TeleOp", false,
                 "Hold **" + buttonName(Controls.SHOOT_BUTTON) + "**: drive to a safe spot, aim with the camera, shoot",
+                "Hold **" + buttonName(Controls.FLOWER_BUTTON) + "** at a FLOWER: line up and wiggle its POLLEN out",
                 "Hold **" + buttonName(Controls.PARK_BUTTON) + "**: park in our LOADING ZONE",
                 "Backup TeleOp drives and shoots by hand",
                 "Laptop unit tests and a robot check after every change"));

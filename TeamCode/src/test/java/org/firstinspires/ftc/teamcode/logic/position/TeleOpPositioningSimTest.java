@@ -427,7 +427,7 @@ public class TeleOpPositioningSimTest {
     }
 
     /**
-     * Situation: the camera finds the position; the driver holds D-pad up near the anchor, so the camera steers straight in. 0.3 s into
+     * Situation: the camera finds the position; the driver holds the shoot button (RT) near the anchor, so the camera steers straight in. 0.3 s into
      * ALIGN another robot drives between the camera and the HIVE: 0.7 s, or 1 s, of healthy images with no tags (nothing tipped).
      * Then the tags are back.
      * Expected: no tip is guessed (the belief stays on the UP cell), no route around the HIVE, the robot stays within 6 in of where the

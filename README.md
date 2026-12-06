@@ -27,7 +27,7 @@ The other guides:
 
 | OpMode | Group | What it is for |
 |---|---|---|
-| BioBuzzRobot | 0 Competition | **The competition TeleOp: use this in matches.** Hold D-pad up to auto-aim and shoot, hold D-pad down to park, Menu switches field/robot-centric. The Auto Route Picker picks it after AUTO. |
+| BioBuzzRobot | 0 Competition | **The competition TeleOp: use this in matches.** Hold RT to auto-aim and shoot, hold LT at a FLOWER to wiggle its POLLEN out, hold D-pad down to park, Menu switches field/robot-centric. The Auto Route Picker picks it after AUTO. |
 | 00 Robot Check | 1 Start here | A guided test of every part, robot on blocks. Run it after a change to a part or a cable. |
 | Pinpoint Live, Pedro Pose Live | 1 Start here | Show what the odometry counts while you push the robot. Motors stay off. |
 | Auto Route Picker | 2 Autonomous | **The way to run an auto.** Pick one of the 36 routes and the alliance at INIT ([`docs/AUTOS.md`](docs/AUTOS.md)). |
@@ -40,8 +40,8 @@ The other guides:
 The Pedro tuners are a web page, not a list item: `http://192.168.43.1:10158` on the robot's Wi-Fi (only after a change to the wheels, pods or weight).
 
 **Buttons** (all of them: [`docs/CONTROLS.md`](docs/CONTROLS.md)):
-BioBuzzRobot: D-pad up = auto-score, D-pad down = park, right trigger = shoot, right bumper = intake, left bumper = slow, Y / B / A / X = reverse, Menu = field/robot-centric.
-Manual TeleOp (backup): the same RT, RB, LB and Y / B / A / X; D-pad = shoot speed.
+BioBuzzRobot: RT = auto-score, LT = FLOWER assist, D-pad down = park, D-pad up = shoot by hand, right bumper = intake, left bumper = slow, Y / B / A / X = reverse, Menu = field/robot-centric.
+Manual TeleOp (backup): RT = shoot; the same RB, LB and Y / B / A / X; D-pad = shoot speed.
 
 ## Match day
 
@@ -73,7 +73,7 @@ Values saved on the robot from Kinetic still apply in competition mode, so write
 
 Step 1 in the pit, with no POLLEN in the robot. Steps 2 to 8 at the field, about 60 seconds:
 
-1. In the pit, before you queue, POLLEN out: INIT "BioBuzzRobot", connect gamepad 1 (**Menu and A**), PLAY, drive once (stick forward, stick right, turn right), press Y, B, A, X, check that the flywheel stops when you let go of RT, then STOP.
+1. In the pit, before you queue, POLLEN out: INIT "BioBuzzRobot", connect gamepad 1 (**Menu and A**), PLAY, drive once (stick forward, stick right, turn right), press Y, B, A, X, check that the flywheel stops when you let go of D-pad up, then STOP.
 2. Put in a fresh battery.
 3. Check that the Driver Station shows the configuration name.
 4. TeleOp, group "0 Competition", **"BioBuzzRobot"**. INIT. Check each line:
@@ -109,7 +109,7 @@ Step 1 in the pit, with no POLLEN in the robot. Steps 2 to 8 at the field, about
 
 When AUTO ends, the Driver Station has already picked **"BioBuzzRobot"**. Press INIT and check the alliance (D-pad left = RED, D-pad right = BLUE).
 `START POSE` should say AUTO (where the auto ended): if an autonomous ended (or was stopped) less than 30 s ago, AUTO is already chosen.
-D-pad up steps through the choices (the order is NONE, AUTO, START PLACE; the `START POSE` line shows the choice).
+RT steps through the choices (the order is NONE, AUTO, START PLACE; the `START POSE` line shows the choice).
 `START PLACE` = the robot in the middle of tile C1, front on the audience wall (BLUE: tile D6, front on the rear wall). If the robot was moved after the auto, choose NONE: the camera finds the position. Then PLAY.
 After PLAY, if the `Sticks` line says `heading NOT known yet`, face the robot away from you and hold **View** 0.5 s (two blips).
 
@@ -117,7 +117,8 @@ With the backup "Manual TeleOp": face the robot away from you (toward the other 
 
 ### During TeleOp
 
-* Hold **D-pad up**: auto-score (drive to the UP cell, aim, shoot every POLLEN). Hold **D-pad down**: park in our LOADING ZONE. Let go to stop either one.
+* Hold **RT**: auto-score (drive to the UP cell, aim, shoot every POLLEN). Hold **D-pad down**: park in our LOADING ZONE. Let go to stop either one.
+* Next to a FLOWER, hold **LT**: the robot lines up with the closer wheel and wiggles the FLOWER's POLLEN out onto the field until you let go.
 * **Y** or **B** cancels auto-score. A hard push of the left stick cancels any automatic driving.
 * A jam: hold **Y** (feeder backward) or **B** (flywheel backward). A POLLEN stuck in the front: hold **A** (roller) or **X** (corner servos).
 
@@ -179,16 +180,16 @@ Only problems that can happen at a match. If an auto is refused or stops, see [O
 | The camera sees no tags | Exposure (redo it under the field's lights), marker size 82.55 mm, ID filter `30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45`, Full 3D on. Then the [camera check](#camera-check). |
 | The robot will not shoot | Read the `Waiting:` or `Stopped:` line ([table below](#waiting-and-stopped)). |
 | The flywheel never gets to speed | Fresh battery. Check the flywheel cable and encoder (Robot Check). |
-| A POLLEN is jammed | Hold **Y** (feeder backward) or **B** (flywheel backward); in "BioBuzzRobot" let go of D-pad up first. Stuck at the intake: **A** (roller backward) or **X** (corner servos backward). Still stuck: robot off, free it by hand with a mentor. |
+| A POLLEN is jammed | Hold **Y** (feeder backward) or **B** (flywheel backward); in "BioBuzzRobot" let go of RT first. Stuck at the intake: **A** (roller backward) or **X** (corner servos backward). Still stuck: robot off, free it by hand with a mentor. |
 | Shots high or short ("Manual TeleOp") | D-pad up or down until it scores. After the match set the manual flywheel speed on the dashboard to that speed (`Shooter.MANUAL_TARGET_TPS`), and the feed-start speed to about three quarters of it (`Shooter.MANUAL_MIN_TPS`; now 822 of 1125 counts per second). |
 | **IMU LOST** (long buzz) | ("Manual TeleOp") The drive is robot-relative (stick up = robot forward) until the gyro works again. If the screen says `IMU came back`, face the robot away from you, hold View, then press Menu. Tell a mentor. |
 | The `Position` line stays `UNKNOWN` | The camera must see 2 or more tags of one HIVE cell (back of the robot toward the HIVE). |
 | "Park refused" | `Position` must say `KNOWN`: let the camera see HIVE tags, then hold D-pad down again. "no safe route": try from open floor. |
-| It goes to the wrong side after a tip | Let go of D-pad up. The camera alone decides which cell is UP: do the [camera check](#camera-check) after the match. |
+| It goes to the wrong side after a tip | Let go of RT. The camera alone decides which cell is UP: do the [camera check](#camera-check) after the match. |
 
 ### Waiting and Stopped
 
-`Waiting:` = the feeder is paused until this clears. `Stopped:` = the robot gave up and you drive; let go of D-pad up, then press it once more to retry.
+`Waiting:` = the feeder is paused until this clears. `Stopped:` = the robot gave up and you drive; let go of RT, then press it once more to retry.
 
 | Word | Meaning | What to do |
 |---|---|---|
@@ -199,7 +200,7 @@ Only problems that can happen at a match. If an auto is refused or stops, see [O
 | `FLYWHEEL_NOT_AT_SPEED`, `SPINUP_TIMEOUT (gate: ...)` | The flywheel is not at speed. The word after `gate:` says what it was still waiting for (a word from this table). | Fresh battery; look up that word in this table. |
 | `VOLLEY_COMPLETE` | 4 shots fired (rule G407). | Let go. |
 | `APPROACH_TIMEOUT`, `APPROACH_STALLED`, `ALIGN_TIMEOUT` | Blocked, or could not settle on the aim in time. | Clear the way. Camera check after the match. |
-| `DRIVER_OVERRIDE` | You pushed the left stick hard. | Let go of D-pad up and press it again. |
+| `DRIVER_OVERRIDE` | You pushed the left stick hard. | Let go of RT and press it again. |
 | `FEED_TIMEOUT` | No shot was counted. | Check that POLLEN are loaded. |
 
 ### Camera check

@@ -196,7 +196,7 @@ public final class ControlLabels {
 
     /**
      * One OpMode's labels before they are sent. Two labels on the same gamepad and control are merged into one line,
-     * because Kinetic keeps only the last one (for example D-pad up in BioBuzzRobot: auto-score, and in INIT the start pose).
+     * because Kinetic keeps only the last one (for example RT in BioBuzzRobot: auto-score, and in INIT the start pose).
      */
     static final class Sheet {
         final String name;

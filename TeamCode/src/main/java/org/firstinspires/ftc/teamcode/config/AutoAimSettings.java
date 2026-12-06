@@ -164,6 +164,16 @@ public final class AutoAimSettings {
         public static double ARRIVE_SPEED_IN_S = 4.0;
     }
 
+    /** FLOWER ASSIST (BioBuzzRobot, hold Controls.FLOWER_BUTTON next to a FLOWER). The line-up and wiggle use the AUTO numbers. */
+    public static final class FlowerAssist {
+        private FlowerAssist() {
+        }
+
+        /** TUNE: works only when the robot's center is within this distance of a FLOWER's center (in); farther = "drive closer". */
+        @KineticTunable(units = "in", min = 0.01)
+        public static double MAX_RANGE_IN = 36.0;
+    }
+
     /** APRILTAG SIGHTINGS (which Limelight results count, and HIVE up/down/tip belief). */
     public static final class Tags {
         private Tags() {

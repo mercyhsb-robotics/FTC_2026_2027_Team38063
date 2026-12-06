@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Launcher;
 
 /**
  * Button rules for the shooter and intake, shared by both TeleOps. Call {@link #update} every loop; either gamepad can press.
- * Right trigger = shoot (let go = flywheel brakes), right bumper = intake; jam clearing beats both. Feeder waits for MANUAL_MIN_TPS.
+ * The shoot button (each TeleOp passes its own; let go = flywheel brakes), right bumper = intake; jam clearing beats both. Feeder waits for MANUAL_MIN_TPS.
  */
 final class ManualMechanisms {
     private final Launcher launcher;
@@ -45,10 +45,10 @@ final class ManualMechanisms {
      *
      * @param operator gamepad 2 (not connected = presses nothing)
      * @param shootTps flywheel shooting speed, in ticks/s
+     * @param shootButton the button that shoots (either gamepad)
      */
-    void update(Gamepad driver, Gamepad operator, double shootTps) {
-        double threshold = BioBuzzConstants.Driving.TRIGGER_THRESHOLD;
-        boolean shootAsked = driver.right_trigger > threshold || (operator != null && operator.right_trigger > threshold);
+    void update(Gamepad driver, Gamepad operator, double shootTps, Button shootButton) {
+        boolean shootAsked = held(driver, operator, shootButton);
         // Intake is a button (the right bumper) so the left hand can drive slowly (left stick + left bumper) at the same time.
         boolean intakeAsked = held(driver, operator, Controls.INTAKE_BUTTON);
         // Priority rules (jam beats shoot beats intake) are in ManualRules, where they are unit-tested.
@@ -116,6 +116,20 @@ final class ManualMechanisms {
     /** Flywheel speed (ticks/s) above which the feeder may run when shooting at {@code shootTps}. */
     static double feedAboveTps(double shootTps) {
         return ManualRules.feedThresholdTps(shootTps, BioBuzzConstants.Shooter.MANUAL_MIN_TPS, BioBuzzConstants.Shooter.MANUAL_TARGET_TPS);
+    }
+
+    /**
+     * Runs the intake roller and both corner servos inward this loop (the FLOWER assist's wiggle, as in AUTO). Call after
+     * {@link #update}; a jam or reverse button the driver holds wins.
+     */
+    void runIntake() {
+        if (reversingRoller || reversingFeelers || unjammingIndexer || unjammingShooter) {
+            return;
+        }
+        intake.startIntake();
+        servoLeft.setPower(BioBuzzConstants.IntakePower.LEFT_SERVO_POWER);
+        servoRight.setPower(BioBuzzConstants.IntakePower.RIGHT_SERVO_POWER);
+        intaking = true;
     }
 
     /** Stops everything (the flywheel brakes). Call at the end of the OpMode. */

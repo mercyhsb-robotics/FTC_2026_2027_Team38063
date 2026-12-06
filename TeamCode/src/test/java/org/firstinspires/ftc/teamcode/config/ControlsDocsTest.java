@@ -52,7 +52,7 @@ public class ControlsDocsTest {
         assertTrue(start.contains("The stated place is the middle of tile C1, the same as the start place, so dx should be about 0 in."));
     }
 
-    /** AUTO is the default when the autonomous left a pose, and D-pad up steps NONE, AUTO, START PLACE. */
+    /** AUTO is the default when the autonomous left a pose, and the shoot button (RT) steps NONE, AUTO, START PLACE. */
     @Test
     public void theDocsSayAutoIsAlreadyChosenAfterAnAutonomous() throws IOException {
         StartChoice c = new StartChoice();

@@ -1,66 +1,67 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 533.38" width="1200" height="533.38" font-family="Roboto, Helvetica, Arial, sans-serif" data-style="controller" role="img">
 <title>BioBuzzRobot (Competition TeleOp): Gamepad 2</title>
 <rect x="0" y="0" width="1200" height="533.38" fill="#FFFFFF"/>
-<text class="title" x="12" y="30" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="bold" text-anchor="start" fill="#00205F">BioBuzzRobot (Competition TeleOp): Gamepad 2</text>
+<text class="title" x="12" y="30" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="bold" text-anchor="start" fill="#15181D">BioBuzzRobot (Competition TeleOp): Gamepad 2</text>
 <g id="controller" transform="translate(600 205) scale(0.83) translate(-600 0)">
-<rect x="405" y="-88" width="100" height="48" rx="20" fill="#FFFFFF" stroke="#ACC9EA" stroke-width="1.6"/>
-<text x="455" y="-57.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" text-anchor="middle" fill="#00205F">LT</text>
-<rect x="695" y="-88" width="100" height="48" rx="20" fill="#ACC9EA" stroke="#00205F" stroke-width="2.4"/>
-<text x="745" y="-57.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#00205F">RT</text>
-<rect x="372" y="-32" width="152" height="28" rx="13" fill="#FFFFFF" stroke="#ACC9EA" stroke-width="1.6"/>
-<text x="448" y="-11.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" text-anchor="middle" fill="#00205F">LB</text>
-<rect x="676" y="-32" width="152" height="28" rx="13" fill="#ACC9EA" stroke="#00205F" stroke-width="2.4"/>
-<text x="752" y="-11.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#00205F">RB</text>
-<path d="M 455 0 C 520 -12, 680 -12, 745 0 C 800 10, 835 35, 850 85 C 875 165, 900 265, 890 335 C 882 380, 830 395, 800 365 C 770 330, 740 285, 700 275 L 500 275 C 460 285, 430 330, 400 365 C 370 395, 318 380, 310 335 C 300 265, 325 165, 350 85 C 365 35, 400 10, 455 0 Z" fill="#FFFFFF" stroke="#474747" stroke-width="2.5"/>
-<circle cx="445" cy="95" r="38" fill="#FFFFFF" stroke="#ACC9EA" stroke-width="1.6"/>
-<circle cx="445" cy="95" r="25" fill="#FFFFFF" stroke="#ACC9EA" stroke-width="1.5"/>
-<circle cx="670" cy="185" r="38" fill="#FFFFFF" stroke="#ACC9EA" stroke-width="1.6"/>
-<circle cx="670" cy="185" r="25" fill="#FFFFFF" stroke="#ACC9EA" stroke-width="1.5"/>
-<path d="M 517 147 h 26 v 25 h 25 v 26 h -25 v 25 h -26 v -25 h -25 v -26 h 25 Z" fill="#FFFFFF" stroke="#ACC9EA" stroke-width="1.6"/>
-<path d="M 0 -6 L 6 4 L -6 4 Z" transform="translate(530 156) rotate(0)" fill="#ACC9EA"/>
-<path d="M 0 -6 L 6 4 L -6 4 Z" transform="translate(530 214) rotate(180)" fill="#ACC9EA"/>
-<path d="M 0 -6 L 6 4 L -6 4 Z" transform="translate(501 185) rotate(270)" fill="#ACC9EA"/>
-<path d="M 0 -6 L 6 4 L -6 4 Z" transform="translate(559 185) rotate(90)" fill="#ACC9EA"/>
-<circle cx="755" cy="59" r="17" fill="#ACC9EA" stroke="#00205F" stroke-width="2.2"/>
-<text x="755" y="65.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#00205F">Y</text>
-<circle cx="791" cy="95" r="17" fill="#ACC9EA" stroke="#00205F" stroke-width="2.2"/>
-<text x="791" y="101.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#00205F">B</text>
-<circle cx="755" cy="131" r="17" fill="#ACC9EA" stroke="#00205F" stroke-width="2.2"/>
-<text x="755" y="137.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#00205F">A</text>
-<circle cx="719" cy="95" r="17" fill="#ACC9EA" stroke="#00205F" stroke-width="2.2"/>
-<text x="719" y="101.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#00205F">X</text>
-<rect x="541" y="86" width="28" height="18" rx="9" fill="#FFFFFF" stroke="#ACC9EA" stroke-width="1.5"/>
-<text x="555" y="127" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="17.5" text-anchor="middle" fill="#00205F">View</text>
-<rect x="631" y="86" width="28" height="18" rx="9" fill="#FFFFFF" stroke="#ACC9EA" stroke-width="1.5"/>
-<text x="645" y="127" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="17.5" text-anchor="middle" fill="#00205F">Menu</text>
-<circle cx="600" cy="45" r="20" fill="#FFFFFF" stroke="#ACC9EA" stroke-width="2"/>
-<circle cx="600" cy="45" r="9" fill="none" stroke="#ACC9EA" stroke-width="1.5"/>
+<rect x="405" y="-88" width="100" height="48" rx="20" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1.6"/>
+<text x="455" y="-57.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" text-anchor="middle" fill="#6B7280">LT</text>
+<rect x="695" y="-88" width="100" height="48" rx="20" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1.6"/>
+<text x="745" y="-57.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" text-anchor="middle" fill="#6B7280">RT</text>
+<rect x="372" y="-32" width="152" height="28" rx="13" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1.6"/>
+<text x="448" y="-11.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" text-anchor="middle" fill="#6B7280">LB</text>
+<rect x="676" y="-32" width="152" height="28" rx="13" fill="#E8F0FD" stroke="#15181D" stroke-width="2.4"/>
+<text x="752" y="-11.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#15181D">RB</text>
+<path d="M 455 0 C 520 -12, 680 -12, 745 0 C 800 10, 835 35, 850 85 C 875 165, 900 265, 890 335 C 882 380, 830 395, 800 365 C 770 330, 740 285, 700 275 L 500 275 C 460 285, 430 330, 400 365 C 370 395, 318 380, 310 335 C 300 265, 325 165, 350 85 C 365 35, 400 10, 455 0 Z" fill="#FFFFFF" stroke="#6B7280" stroke-width="2.5"/>
+<circle cx="445" cy="95" r="38" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1.6"/>
+<circle cx="445" cy="95" r="25" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1.5"/>
+<circle cx="670" cy="185" r="38" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1.6"/>
+<circle cx="670" cy="185" r="25" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1.5"/>
+<path d="M 517 147 h 26 v 25 h 25 v 26 h -25 v 25 h -26 v -25 h -25 v -26 h 25 Z" fill="#E8F0FD" stroke="#15181D" stroke-width="2.2"/>
+<path d="M 0 -6 L 6 4 L -6 4 Z" transform="translate(530 156) rotate(0)" fill="#15181D"/>
+<path d="M 0 -6 L 6 4 L -6 4 Z" transform="translate(530 214) rotate(180)" fill="#D1D5DB"/>
+<path d="M 0 -6 L 6 4 L -6 4 Z" transform="translate(501 185) rotate(270)" fill="#D1D5DB"/>
+<path d="M 0 -6 L 6 4 L -6 4 Z" transform="translate(559 185) rotate(90)" fill="#D1D5DB"/>
+<circle cx="755" cy="59" r="17" fill="#E8F0FD" stroke="#15181D" stroke-width="2.2"/>
+<text x="755" y="65.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#15181D">Y</text>
+<circle cx="791" cy="95" r="17" fill="#E8F0FD" stroke="#15181D" stroke-width="2.2"/>
+<text x="791" y="101.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#15181D">B</text>
+<circle cx="755" cy="131" r="17" fill="#E8F0FD" stroke="#15181D" stroke-width="2.2"/>
+<text x="755" y="137.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#15181D">A</text>
+<circle cx="719" cy="95" r="17" fill="#E8F0FD" stroke="#15181D" stroke-width="2.2"/>
+<text x="719" y="101.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#15181D">X</text>
+<rect x="541" y="86" width="28" height="18" rx="9" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1.5"/>
+<text x="555" y="127" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="17.5" text-anchor="middle" fill="#6B7280">View</text>
+<rect x="631" y="86" width="28" height="18" rx="9" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1.5"/>
+<text x="645" y="127" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="17.5" text-anchor="middle" fill="#6B7280">Menu</text>
+<circle cx="600" cy="45" r="20" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="2"/>
+<circle cx="600" cy="45" r="9" fill="none" stroke="#D1D5DB" stroke-width="1.5"/>
 </g>
-<line class="leader" x1="759.36" y1="151.88" x2="862" y2="151.88" stroke="#2388DB" stroke-width="1.6"/>
-<circle cx="759.36" cy="151.88" r="4.5" fill="#2388DB"/>
-<line class="leader" x1="785.92" y1="190.06" x2="862" y2="193.63" stroke="#2388DB" stroke-width="1.6"/>
-<circle cx="785.92" cy="190.06" r="4.5" fill="#2388DB"/>
-<circle class="face-ring" cx="728.65" cy="283.85" r="48.14" fill="none" stroke="#2388DB" stroke-width="1.6"/>
-<line class="leader" x1="776.79" y1="283.85" x2="862" y2="283.85" stroke="#2388DB" stroke-width="1.6"/>
-<circle cx="776.79" cy="283.85" r="4.5" fill="#2388DB"/>
-<g class="callout" data-group="rt">
-<rect x="862" y="134.13" width="326" height="35.5" rx="8" fill="#E6EFF9"/>
-<text x="870" y="155.93" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#000000"><tspan font-weight="bold" fill="#00205F">RT (hold): </tspan><tspan>SHOOT by hand at 1125 ticks/s</tspan></text>
+<line class="leader" x1="502.89" y1="358.55" x2="338" y2="358.55" stroke="#1452A8" stroke-width="1.6"/>
+<circle cx="502.89" cy="358.55" r="4.5" fill="#1452A8"/>
+<line class="leader" x1="785.92" y1="190.06" x2="862" y2="190.06" stroke="#1452A8" stroke-width="1.6"/>
+<circle cx="785.92" cy="190.06" r="4.5" fill="#1452A8"/>
+<circle class="face-ring" cx="728.65" cy="283.85" r="48.14" fill="none" stroke="#1452A8" stroke-width="1.6"/>
+<line class="leader" x1="776.79" y1="283.85" x2="862" y2="283.85" stroke="#1452A8" stroke-width="1.6"/>
+<circle cx="776.79" cy="283.85" r="4.5" fill="#1452A8"/>
+<g class="callout" data-group="dpad">
+<rect x="12" y="338.8" width="326" height="55" rx="8" fill="#F4F5F7"/>
+<text x="20" y="360.6" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan font-weight="bold" fill="#15181D">D-pad up (hold): </tspan><tspan>SHOOT by hand at 1125</tspan></text>
+<text x="32" y="380.1" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan>ticks/s</tspan></text>
 </g>
 <g class="callout" data-group="rb">
-<rect x="862" y="181.63" width="326" height="55" rx="8" fill="#E6EFF9"/>
-<text x="870" y="203.43" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#000000"><tspan font-weight="bold" fill="#00205F">RB (hold): </tspan><tspan>INTAKE: roller and corner</tspan></text>
-<text x="882" y="222.93" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#000000"><tspan>servos pull POLLEN in</tspan></text>
+<rect x="862" y="170.31" width="326" height="55" rx="8" fill="#F4F5F7"/>
+<text x="870" y="192.11" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan font-weight="bold" fill="#15181D">RB (hold): </tspan><tspan>INTAKE: roller and corner</tspan></text>
+<text x="882" y="211.61" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan>servos pull POLLEN in</tspan></text>
 </g>
 <g class="callout" data-group="face">
-<rect x="862" y="264.1" width="326" height="187" rx="8" fill="#E6EFF9"/>
-<text x="870" y="285.9" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#000000"><tspan font-weight="bold" fill="#00205F">Y (hold): </tspan><tspan>Feeder backward slowly (clear a</tspan></text>
-<text x="882" y="305.4" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#000000"><tspan>jam)</tspan></text>
-<text x="870" y="329.9" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#000000"><tspan font-weight="bold" fill="#00205F">B (hold): </tspan><tspan>Flywheel backward slowly (clear</tspan></text>
-<text x="882" y="349.4" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#000000"><tspan>a jam)</tspan></text>
-<text x="870" y="373.9" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#000000"><tspan font-weight="bold" fill="#00205F">A (hold): </tspan><tspan>Intake roller backward (push</tspan></text>
-<text x="882" y="393.4" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#000000"><tspan>POLLEN out)</tspan></text>
-<text x="870" y="417.9" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#000000"><tspan font-weight="bold" fill="#00205F">X (hold): </tspan><tspan>Corner servos backward (push</tspan></text>
-<text x="882" y="437.4" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#000000"><tspan>POLLEN out)</tspan></text>
+<rect x="862" y="264.1" width="326" height="187" rx="8" fill="#F4F5F7"/>
+<text x="870" y="285.9" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan font-weight="bold" fill="#15181D">Y (hold): </tspan><tspan>Feeder backward slowly (clear a</tspan></text>
+<text x="882" y="305.4" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan>jam)</tspan></text>
+<text x="870" y="329.9" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan font-weight="bold" fill="#15181D">B (hold): </tspan><tspan>Flywheel backward slowly (clear</tspan></text>
+<text x="882" y="349.4" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan>a jam)</tspan></text>
+<text x="870" y="373.9" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan font-weight="bold" fill="#15181D">A (hold): </tspan><tspan>Intake roller backward (push</tspan></text>
+<text x="882" y="393.4" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan>POLLEN out)</tspan></text>
+<text x="870" y="417.9" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan font-weight="bold" fill="#15181D">X (hold): </tspan><tspan>Corner servos backward (push</tspan></text>
+<text x="882" y="437.4" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan>POLLEN out)</tspan></text>
 </g>
 </svg>

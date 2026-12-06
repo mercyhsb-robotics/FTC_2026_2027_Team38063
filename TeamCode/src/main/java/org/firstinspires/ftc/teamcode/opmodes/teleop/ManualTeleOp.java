@@ -193,7 +193,7 @@ public class ManualTeleOp extends OpMode {
         }
 
         // Shooter and intake (rules in ManualMechanisms).
-        mechanisms.update(gamepad1, gamepad2, shootTps);
+        mechanisms.update(gamepad1, gamepad2, shootTps, Controls.MANUAL_SHOOT_BUTTON);
 
         report(slow);
     }

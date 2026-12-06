@@ -5,7 +5,8 @@ import com.kinetic.KineticTunable;
 
 /**
  * Gamepad buttons of every OpMode except Shooter Tuner, plus rumble and light feedback. The full map is docs/CONTROLS.md.
- * Hard-wired in code: right trigger = shoot (both TeleOps), the sticks = drive and turn, Robot Check triggers, all Shooter Tuner buttons.
+ * Hard-wired in code: the sticks = drive and turn, Robot Check triggers, all Shooter Tuner buttons. A trigger counts as a button
+ * past Driving.TRIGGER_THRESHOLD.
  */
 public final class Controls {
     private Controls() {
@@ -29,7 +30,9 @@ public final class Controls {
     /** TUNE: press to switch field-centric / robot-centric drive (1 buzz = field, 2 blips = robot). Menu, far from auto-aim on the D-pad. */
     public static Button DRIVE_MODE_BUTTON = Button.START;
 
-    // ---- Manual TeleOp: shooting speed ----
+    // ---- Manual TeleOp ----
+    /** TUNE: HOLD to shoot (Manual TeleOp, either gamepad): the flywheel spins up, the feeder runs once it is fast enough. */
+    public static Button MANUAL_SHOOT_BUTTON = Button.RIGHT_TRIGGER;
     /** TUNE: shoot speed one step faster (Shooter.MANUAL_SPEED_STEP_TPS). */
     public static Button SPEED_UP_BUTTON = Button.DPAD_UP;
     /** TUNE: shoot speed one step slower. */
@@ -38,8 +41,12 @@ public final class Controls {
     public static Button SPEED_RESET_BUTTON = Button.DPAD_LEFT;
 
     // ---- BioBuzzRobot (auto-aim TeleOp, gamepad 1) ----
-    /** TUNE: HOLD to drive to the scoring pose and shoot every POLLEN. In INIT: press for the next start pose (NONE, AUTO, START PLACE). */
-    public static Button SHOOT_BUTTON = Button.DPAD_UP;
+    /** TUNE: HOLD to drive to the scoring pose and shoot every POLLEN (auto-score). In INIT: press for the next start pose (NONE, AUTO, START PLACE). */
+    public static Button SHOOT_BUTTON = Button.RIGHT_TRIGGER;
+    /** TUNE: HOLD next to a FLOWER: line up on the nearest one with the closer wheel and wiggle its POLLEN out until you let go. */
+    public static Button FLOWER_BUTTON = Button.LEFT_TRIGGER;
+    /** TUNE: HOLD to shoot by hand at Shooter.MANUAL_TARGET_TPS (either gamepad), no aiming. */
+    public static Button HAND_SHOOT_BUTTON = Button.DPAD_UP;
     /** TUNE: HOLD to park in the own LOADING ZONE. */
     public static Button PARK_BUTTON = Button.DPAD_DOWN;
 

@@ -25,6 +25,7 @@ import org.firstinspires.ftc.teamcode.hardware.HubImu;
 import org.firstinspires.ftc.teamcode.hardware.LimelightVision;
 import org.firstinspires.ftc.teamcode.hardware.PedroDrive;
 import org.firstinspires.ftc.teamcode.logic.driving.FieldCentric;
+import org.firstinspires.ftc.teamcode.logic.driving.FlowerAssist;
 import org.firstinspires.ftc.teamcode.logic.driving.ParkAssist;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
@@ -35,6 +36,7 @@ import org.firstinspires.ftc.teamcode.logic.position.FieldPoseEstimator;
 import org.firstinspires.ftc.teamcode.logic.position.OdomTargets;
 import org.firstinspires.ftc.teamcode.logic.position.PoseStore;
 import org.firstinspires.ftc.teamcode.logic.position.StartChoice;
+import org.firstinspires.ftc.teamcode.logic.routes.AllianceField;
 import org.firstinspires.ftc.teamcode.logic.robotcheck.RobotCheckText;
 import org.firstinspires.ftc.teamcode.logic.shooting.AutoShootController;
 import org.firstinspires.ftc.teamcode.logic.shooting.ScoringPlanner;
@@ -51,7 +53,8 @@ import org.firstinspires.ftc.teamcode.subsystems.Launcher;
 import org.firstinspires.ftc.teamcode.subsystems.MecanumDrive;
 
 /**
- * The COMPETITION TeleOp (gamepad 1): sticks drive, hold D-pad up to auto-shoot, hold D-pad down to park, Menu switches field/robot-centric. Logic: {@code logic}.
+ * The COMPETITION TeleOp (gamepad 1): sticks drive, hold RT to auto-shoot, hold LT at a FLOWER to wiggle its POLLEN out, hold D-pad down
+ * to park, D-pad up shoots by hand, Menu switches field/robot-centric. Logic: {@code logic}.
  * Buttons: {@code Controls}. Auto-shooting turns off the intake and manual buttons (the robot holds at most 4 POLLEN).
  * Position: {@link FieldPoseEstimator} keeps the robot's FIELD pose from the Pinpoint, both gyros and every HIVE tag the camera sees.
  * Odometry is set once at PLAY and never written again: field targets are turned into odometry targets ({@link OdomTargets}).
@@ -102,6 +105,7 @@ public class BioBuzzRobot extends OpMode {
     // Field targets of auto-aim and park assist, turned into the odometry frame for the drive.
     private final OdomTargets shootTargets = OdomTargets.fromConstants();
     private final OdomTargets parkTargets = OdomTargets.fromConstants();
+    private final OdomTargets flowerTargets = OdomTargets.fromConstants();
     // Optional start pose, chosen at INIT. It reads the Auto Route Picker's pose again every INIT loop and at PLAY.
     private final StartChoice startChoice = new StartChoice();
     // Our alliance; RED until changed in INIT.
@@ -111,6 +115,8 @@ public class BioBuzzRobot extends OpMode {
     // Hold-to-shoot state machine (plan, drive, align, feed).
     private AutoShootController controller;
     private ParkAssist parkAssist;
+    // Hold the FLOWER button: line up on the nearest FLOWER and wiggle its POLLEN out until let go.
+    private FlowerAssist flowerAssist;
 
     // ---- state
     // System.nanoTime() (ns) at PLAY; nowSec() counts from it.
@@ -135,6 +141,8 @@ public class BioBuzzRobot extends OpMode {
     private boolean unjamShooterNow;
     // Latest park-assist output; null before the first loop or without Pedro.
     private ParkAssist.Outputs lastPark;
+    // Latest FLOWER-assist output; null before the first loop or without Pedro.
+    private FlowerAssist.Outputs lastFlower;
     private List<ClusterView> lastViews = Collections.emptyList();
     private VisionFrame lastFrame;
     // Latest odometry pose (Pinpoint frame), for the screen.
@@ -286,6 +294,7 @@ public class BioBuzzRobot extends OpMode {
         cc.visionTrim = false;
         controller = new AutoShootController(alliance, field, arcPlanner, table, tracker, cc);
         parkAssist = new ParkAssist(alliance, field, parkPlanner, ParkAssist.Config.fromConstants());
+        flowerAssist = new FlowerAssist(new AllianceField(field, alliance), FlowerAssist.Config.fromConstants());
 
         // Read the autonomous' pose once more: AUTO is dropped (NONE) if it got too old while INIT lasted. This run uses it up, so a
         // restarted TeleOp is never offered it again.
@@ -367,6 +376,7 @@ public class BioBuzzRobot extends OpMode {
         if (!fieldKnown) {
             shootTargets.reset();          // targets are already in the odometry frame
             parkTargets.reset();
+            flowerTargets.reset();
         }
         if (fieldPose != null) {
             sendFieldPose(fieldPose, odom, now);     // the robot and its speed on the laptop dashboard's field
@@ -425,7 +435,7 @@ public class BioBuzzRobot extends OpMode {
             pin.nowSec = now;
             pin.parkHeld = GamepadButtons.pressed(gamepad1, Controls.PARK_BUTTON);
             pin.otherFeatureActive = ParkAssist.otherFeatureActive(
-                    GamepadButtons.pressed(gamepad1, Controls.SHOOT_BUTTON), unjamRequested, automatic);
+                    GamepadButtons.pressed(gamepad1, Controls.SHOOT_BUTTON), unjamRequested, automatic || flowerAssist.driving());
             pin.pose = pose;
             pin.speedInS = drive.speedInPerSec();
             // Park assist drives a field route, so it needs the field pose (it refuses until the camera or a start pose gives one).
@@ -434,11 +444,29 @@ public class BioBuzzRobot extends OpMode {
             park = parkAssist.update(pin);
             lastPark = park;
         }
-
-        // 4. Act.
-        // Park assist drives while planning, driving or parked; after a refusal the driver has the sticks.
         boolean parkDriving = park != null && (park.state == ParkAssist.State.PLAN || park.state == ParkAssist.State.DRIVING
                 || park.state == ParkAssist.State.PARKED);
+
+        // FLOWER assist (hold the FLOWER button next to a FLOWER). Shoot, jam buttons, auto-shoot and park take priority.
+        FlowerAssist.Outputs flower = null;
+        if (drive != null) {
+            FlowerAssist.Inputs fin = new FlowerAssist.Inputs();
+            fin.nowSec = now;
+            fin.held = GamepadButtons.pressed(gamepad1, Controls.FLOWER_BUTTON);
+            fin.otherFeatureActive = FlowerAssist.otherFeatureActive(
+                    GamepadButtons.pressed(gamepad1, Controls.SHOOT_BUTTON), unjamRequested, automatic, parkDriving);
+            fin.pose = pose;
+            fin.speedInS = drive.speedInPerSec();
+            // The FLOWERS are field places: it needs the field pose (it refuses until the camera or a start pose gives one).
+            fin.poseTrusted = fieldKnown;
+            fin.stickMagnitude = sticks[3];
+            flower = flowerAssist.update(fin);
+            lastFlower = flower;
+        }
+        boolean flowerDriving = flower != null && flowerAssist.driving();
+
+        // 4. Act.
+        // Park and FLOWER assist drive while they work; after a refusal the driver has the sticks.
         if (automatic) {
             intake.stopIntake();                    // no intake while shooting: max 4 held
             servoLeft.setPower(0);
@@ -455,8 +483,9 @@ public class BioBuzzRobot extends OpMode {
                 launcher.stop();                    // shoot button just released
             }
             if (drive != null) {
-                // Parking uses the same follow/hold code as shooting; the mechanisms stay manual.
-                AutoShootController.Outputs cmd = parkDriving ? toOdometry(park.toDriveCommand(), parkTargets, fieldKnown, fieldPose) : out;
+                // Parking and the FLOWER assist use the same drive code as shooting; the mechanisms stay manual.
+                AutoShootController.Outputs cmd = parkDriving ? toOdometry(park.toDriveCommand(), parkTargets, fieldKnown, fieldPose)
+                        : flowerDriving ? toOdometry(flower.toDriveCommand(), flowerTargets, fieldKnown, fieldPose) : out;
                 drive.apply(cmd, sticks[0], sticks[1], sticks[2]);
             } else {
                 // Legacy drive takes raw stick values (signs: see MecanumDrive.drive). Robot-centric only; slow mode still works.
@@ -464,6 +493,9 @@ public class BioBuzzRobot extends OpMode {
                 legacyDrive.driveRobotCentricFromSticks(gamepad1.left_stick_x, gamepad1.left_stick_y, gamepad1.right_stick_x, slow);
             }
             manualControls();
+            if (flowerDriving && flower.intakeOn) {
+                mechanisms.runIntake();             // the wiggle runs the intake, as in AUTO (it spins the POLLEN outward)
+            }
         }
         if (out != null) {
             prevState = out.state;
@@ -472,6 +504,9 @@ public class BioBuzzRobot extends OpMode {
         }
         if (park != null) {
             giveFeedback(park.cue);
+        }
+        if (flower != null) {
+            giveFeedback(flower.cue);
         }
 
         // 5. Report.
@@ -566,15 +601,16 @@ public class BioBuzzRobot extends OpMode {
 
     /** Manual shoot, intake and jam controls ({@link ManualMechanisms}); used only when not auto-shooting. */
     private void manualControls() {
-        mechanisms.update(gamepad1, gamepad2, BioBuzzConstants.Shooter.MANUAL_TARGET_TPS);
+        mechanisms.update(gamepad1, gamepad2, BioBuzzConstants.Shooter.MANUAL_TARGET_TPS, Controls.HAND_SHOOT_BUTTON);
         unjamIndexerNow = mechanisms.unjammingIndexer();
         unjamShooterNow = mechanisms.unjammingShooter();
     }
 
-    /** True while auto-aim / auto-shoot or park assist is doing something (state not IDLE). */
+    /** True while auto-aim / auto-shoot, park assist or the FLOWER assist is doing something (state not IDLE). */
     private boolean autoActive() {
         return (controller != null && controller.state() != AutoShootController.State.IDLE)
-                || (parkAssist != null && parkAssist.state() != ParkAssist.State.IDLE);
+                || (parkAssist != null && parkAssist.state() != ParkAssist.State.IDLE)
+                || (flowerAssist != null && flowerAssist.state() != FlowerAssist.State.IDLE);
     }
 
     /** "Away from the driver" in field radians: away from our alliance wall, where the drive team stands (RED frame; BLUE + half a turn). */
@@ -741,6 +777,9 @@ public class BioBuzzRobot extends OpMode {
             if (lastPark.state != ParkAssist.State.IDLE && !Double.isNaN(lastPark.overlapIn)) {
                 telemetry.addData("  in the LOADING ZONE by", String.format(Locale.US, "%.1f in", lastPark.overlapIn));
             }
+        }
+        if (lastFlower != null) {
+            telemetry.addData("FLOWER assist", lastFlower.message);
         }
         telemetry.addData("HIVE up side", tracker.upSide() + (tracker.confirmed() ? " (seen)" : " (not confirmed)"));
         telemetry.addData("Vision", lastFrame.status + "  tags=" + lastFrame.tags.size() + "  clusters=" + lastViews.size()

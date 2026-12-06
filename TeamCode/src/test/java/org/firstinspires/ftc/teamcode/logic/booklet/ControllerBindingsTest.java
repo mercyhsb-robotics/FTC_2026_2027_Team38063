@@ -62,15 +62,16 @@ public class ControllerBindingsTest {
         return read(TELEOP + "ManualMechanisms.java");
     }
 
-    /** The Controls field name of a row ("" for the sticks and RT). */
+    /** The Controls field name of a row ("" for the sticks). */
     private static String field(Binding b) {
         return b.setting.isEmpty() ? "" : b.setting.substring("Controls.".length());
     }
 
     /** True when the OpMode reads this Controls button on either gamepad. */
     private static boolean readOnEither(String src, String mech, String field) {
-        boolean viaMechanisms = mech.contains("held(driver, operator, Controls." + field + ")")
-                && src.contains("mechanisms.update(gamepad1, gamepad2");
+        boolean viaMechanisms = (mech.contains("held(driver, operator, Controls." + field + ")")
+                && src.contains("mechanisms.update(gamepad1, gamepad2"))
+                || Pattern.compile("mechanisms\\.update\\(gamepad1, gamepad2, [^;]*Controls\\." + field + "\\)").matcher(src).find();
         boolean viaHelpers = src.contains("pressedAny(Controls." + field + ")")
                 || Pattern.compile("pressedOnEither\\([^;]*Controls\\." + field + "\\)").matcher(src).find();
         return viaMechanisms || viaHelpers;
@@ -89,7 +90,7 @@ public class ControllerBindingsTest {
             for (Binding b : ControllerBindings.of(m)) {
                 if (b.setting.isEmpty()) {
                     assertTrue(b + " has no setting, so it must be wired in the code",
-                            b.control == Control.LEFT_STICK || b.control == Control.RIGHT_STICK_X || b.control == Control.RIGHT_TRIGGER);
+                            b.control == Control.LEFT_STICK || b.control == Control.RIGHT_STICK_X);
                     continue;
                 }
                 assertTrue(b.setting, b.setting.startsWith("Controls."));
@@ -124,7 +125,7 @@ public class ControllerBindingsTest {
     /** Situation: every Controls button the OpMode reads. Expected: each has a row in the table. */
     @Test
     public void everyButtonTheOpModeReadsHasARow() throws IOException {
-        Pattern read = Pattern.compile("(?:GamepadButtons\\.pressed\\(gamepad[12], |pressedAny\\(|pressedOnEither\\([^;]*?)Controls\\.(\\w+_BUTTON)\\)");
+        Pattern read = Pattern.compile("(?:GamepadButtons\\.pressed\\(gamepad[12], |pressedAny\\(|pressedOnEither\\([^;]*?|mechanisms\\.update\\(gamepad1, gamepad2, [^;]*?)Controls\\.(\\w+_BUTTON)\\)");
         Pattern held = Pattern.compile("held\\(driver, operator, Controls\\.(\\w+_BUTTON)\\)");
         String mech = mechanisms();
         for (OpMode m : OpMode.values()) {
@@ -151,12 +152,14 @@ public class ControllerBindingsTest {
         }
     }
 
-    /** Situation: the sticks and the triggers. Expected: sticks on gamepad 1, RT on both (ManualMechanisms), LT nowhere. */
+    /**
+     * Situation: the sticks and the triggers. Expected: sticks on gamepad 1; the triggers are Controls buttons, never read raw. BioBuzzRobot:
+     * RT auto-score and LT FLOWER assist on gamepad 1, D-pad up shoots by hand on either. Manual TeleOp: RT shoots on either, LT unused.
+     */
     @Test
     public void sticksAndTriggersAreWhereTheTableSays() throws IOException {
         String mech = mechanisms();
-        assertTrue(mech.contains("driver.right_trigger"));
-        assertTrue(mech.contains("operator.right_trigger"));
+        assertFalse(mech.contains("right_trigger"));
         assertFalse(mech.contains("left_trigger"));
         for (OpMode m : OpMode.values()) {
             String src = opModeSource(m);
@@ -166,12 +169,22 @@ public class ControllerBindingsTest {
             assertFalse(src.contains("gamepad2.left_stick"));
             assertFalse(src.contains("gamepad2.right_stick"));
             assertFalse(src.contains("left_trigger"));
+            assertFalse(src.contains("right_trigger"));
             assertTrue(src.contains("mechanisms.update(gamepad1, gamepad2"));
             assertEquals(Pad.ONE, row(m, Phase.PLAY, Control.LEFT_STICK).pad);
             assertEquals(Pad.ONE, row(m, Phase.PLAY, Control.RIGHT_STICK_X).pad);
-            assertEquals(Pad.EITHER, row(m, Phase.PLAY, Control.RIGHT_TRIGGER).pad);
-            assertTrue(ControllerBindings.unused(m).contains(Control.LEFT_TRIGGER));
         }
+        OpMode bio = OpMode.BIOBUZZ_ROBOT;
+        assertEquals("BioBuzzRobot: RT = auto-score", "Controls.SHOOT_BUTTON", row(bio, Phase.PLAY, Control.RIGHT_TRIGGER).setting);
+        assertEquals(Pad.ONE, row(bio, Phase.PLAY, Control.RIGHT_TRIGGER).pad);
+        assertEquals("BioBuzzRobot: LT = FLOWER assist", "Controls.FLOWER_BUTTON", row(bio, Phase.PLAY, Control.LEFT_TRIGGER).setting);
+        assertEquals(Pad.ONE, row(bio, Phase.PLAY, Control.LEFT_TRIGGER).pad);
+        assertEquals("BioBuzzRobot: D-pad up = shoot by hand", "Controls.HAND_SHOOT_BUTTON", row(bio, Phase.PLAY, Control.DPAD_UP).setting);
+        assertEquals(Pad.EITHER, row(bio, Phase.PLAY, Control.DPAD_UP).pad);
+        OpMode manual = OpMode.MANUAL_TELEOP;
+        assertEquals("Manual TeleOp: RT shoots", "Controls.MANUAL_SHOOT_BUTTON", row(manual, Phase.PLAY, Control.RIGHT_TRIGGER).setting);
+        assertEquals(Pad.EITHER, row(manual, Phase.PLAY, Control.RIGHT_TRIGGER).pad);
+        assertTrue(ControllerBindings.unused(manual).contains(Control.LEFT_TRIGGER));
     }
 
     private static Binding row(OpMode m, Phase phase, Control c) {

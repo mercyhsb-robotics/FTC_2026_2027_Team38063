@@ -52,32 +52,33 @@ Gamepad 2 is optional. It can do everything in the "Either" rows, so one person 
 | Control | What it does | Setting |
 |---|---|---|
 | D-pad left / right (press) | Choose RED / BLUE. The gamepad light shows the alliance. | `Controls.ALLIANCE_RED_BUTTON`, `ALLIANCE_BLUE_BUTTON` |
-| D-pad up (press) | Next start pose: NONE (the camera finds the position), AUTO (where the autonomous ended; offered for 30 s after it) or START PLACE (the robot stands exactly on the start place). If an autonomous ended (or was stopped) less than 30 s ago, AUTO is already chosen. If the robot was moved after the autonomous, press D-pad up until the screen says NONE (the order is NONE, AUTO, START PLACE). | `Controls.SHOOT_BUTTON`, `AutoAimSettings.Positioning.START_CARRYOVER_MAX_AGE_SEC` |
+| RT (press) | Next start pose: NONE (the camera finds the position), AUTO (where the autonomous ended; offered for 30 s after it) or START PLACE (the robot stands exactly on the start place). If an autonomous ended (or was stopped) less than 30 s ago, AUTO is already chosen. If the robot was moved after the autonomous, press RT until the screen says NONE (the order is NONE, AUTO, START PLACE). | `Controls.SHOOT_BUTTON`, `AutoAimSettings.Positioning.START_CARRYOVER_MAX_AGE_SEC` |
 
 **After PLAY:**
 
 | Control | Gamepad | What it does | Setting |
 |---|---|---|---|
-| Left stick | 1 | Drive. Field-centric by default: stick up drives away from you (away from your alliance wall). While the robot drives itself (auto-score or park assist), a small push does nothing: a hard push takes over, and you then drive robot-centric until you let go of D-pad up or D-pad down. | `Driving.BIOBUZZROBOT_FORWARD_REVERSED`, `BIOBUZZROBOT_STRAFE_REVERSED`, `BIOBUZZROBOT_DRIVE_SCALE`, `BIOBUZZROBOT_STICK_DEADBAND` |
+| Left stick | 1 | Drive. Field-centric by default: stick up drives away from you (away from your alliance wall). While the robot drives itself (auto-score, FLOWER assist or park assist), a small push does nothing: a hard push takes over, and you then drive robot-centric until you let go of RT, LT or D-pad down. | `Driving.BIOBUZZROBOT_FORWARD_REVERSED`, `BIOBUZZROBOT_STRAFE_REVERSED`, `BIOBUZZROBOT_DRIVE_SCALE`, `BIOBUZZROBOT_STICK_DEADBAND` |
 | Right stick, left / right | 1 | Turn (right = clockwise). | `Driving.BIOBUZZROBOT_TURN_REVERSED`, `BIOBUZZROBOT_TURN_SCALE` |
-| **D-pad up** (hold) | 1 | **Auto-score:** the robot drives to the closest spot in front of the UP cell, aims and shoots every POLLEN. Let go to stop. | `Controls.SHOOT_BUTTON` |
+| **RT** (hold) | 1 | **Auto-score:** the robot drives to the closest spot in front of the UP cell, aims and shoots every POLLEN. Let go to stop. | `Controls.SHOOT_BUTTON` |
+| **LT** (hold) | 1 | **FLOWER assist:** drive up to a FLOWER first (its center within 36 in of the robot's center). The robot lines up on the nearest FLOWER with the wheel on the closer side (left or right), drives straight in slowly and wiggles that wheel against the bottom POLLEN, the same wiggle as AUTO, over and over until you let go. The intake runs during the wiggle. The POLLEN fall on the field: the robot takes none. Needs `Position: KNOWN`. One rumble after the first full wiggle. | `Controls.FLOWER_BUTTON`, `AutoAimSettings.FlowerAssist.MAX_RANGE_IN` |
 | **D-pad down** (hold) | 1 | **Park assist:** the robot drives into its own LOADING ZONE and holds there. Let go to stop. | `Controls.PARK_BUTTON` |
-| **RT** (hold) | Either | **SHOOT by hand.** The flywheel spins up to 1125 ticks/s (no speed trim here). The feeder pushes POLLEN in once the flywheel is fast enough (822 ticks/s). Let go: the flywheel brakes to a stop. | `Shooter.MANUAL_TARGET_TPS`, `Shooter.MANUAL_MIN_TPS` |
+| **D-pad up** (hold) | Either | **SHOOT by hand.** The flywheel spins up to 1125 ticks/s (no speed trim here). The feeder pushes POLLEN in once the flywheel is fast enough (822 ticks/s). Let go: the flywheel brakes to a stop. | `Controls.HAND_SHOOT_BUTTON`, `Shooter.MANUAL_TARGET_TPS`, `Shooter.MANUAL_MIN_TPS` |
 | **RB** (hold) | Either | **INTAKE.** The front roller and both corner servos pull POLLEN in. | `Controls.INTAKE_BUTTON` |
 | LB (hold) | 1 | Slow drive (35% speed), for careful aiming. | `Controls.SLOW_MODE_BUTTON`, `Driving.SLOW_MODE_SCALE` |
-| **Menu** (press) | 1 | Switch field-centric / robot-centric (one buzz = field, two blips = robot). Kept away from D-pad up so an auto-score press cannot switch it. Press Menu alone. Menu with A or B re-assigns the gamepad. | `Controls.DRIVE_MODE_BUTTON` |
+| **Menu** (press) | 1 | Switch field-centric / robot-centric (one buzz = field, two blips = robot). Kept away from RT so an auto-score press cannot switch it. Press Menu alone. Menu with A or B re-assigns the gamepad. | `Controls.DRIVE_MODE_BUTTON` |
 | View (hold 0.5 s) | 1 | "The robot's front faces away from me now": sets the field-centric heading. After AUTO it starts at the heading AUTO ended with. The camera never changes it, so auto-shoot cannot turn your "up". Works only when no automatic feature is running. | `Controls.HEADING_RESET_BUTTON` |
 | Y (hold) | Either | Indexer (feeder) runs slowly **backward**: clears a jam. Also cancels auto-score. | `Controls.UNJAM_INDEXER_BUTTON`, `Shooter.FEEDER_REVERSE_POWER` |
 | B (hold) | Either | Flywheel runs slowly **backward**: clears a jam. Brakes when you let go. Also cancels auto-score. | `Controls.UNJAM_SHOOTER_BUTTON`, `Shooter.FLYWHEEL_UNJAM_POWER` |
 | A (hold) | Either | Intake roller runs **backward**: pushes a POLLEN out of the front. | `Controls.REVERSE_INTAKE_BUTTON`, `IntakePower.ROLLER_REVERSE_POWER` |
 | X (hold) | Either | Both corner servos run **backward**: push a POLLEN out. | `Controls.REVERSE_FEELERS_BUTTON`, `IntakePower.FEELER_REVERSE_POWER` |
 
-- While the robot auto-scores, RT, RB, A and X do nothing and the intake is off: the robot may control at most 4 balls, POLLEN and NECTAR together (rule G407).
+- While the robot auto-scores, D-pad up, RB, A and X do nothing and the intake is off: the robot may control at most 4 balls, POLLEN and NECTAR together (rule G407).
 - A NECTAR counts toward the 4 too: with 4 POLLEN inside, do not pick up or push a NECTAR (for example one spilled from a tipped cell).
 - If you hold several: Y or B (clear a jam) beats shooting, and shooting beats intake. A and X work at any time when you shoot by hand (not during auto-score).
 - A hard push of the left stick (pushed more than 60% of the way for 0.15 s) cancels automatic driving. (`AutoAimSettings.AutoShoot.DRIVER_OVERRIDE_STICK`, `DRIVER_OVERRIDE_SEC`)
-- If Pedro failed to start (the screen says "LEGACY drive"): the sticks drive robot-centric only, and LB slow drive still works. No View, no auto-score, no park. RT, RB, Y, B, A and X still work.
-- Not used: LT, left stick press, right stick press, and D-pad left and right after PLAY. The HIVE cell is chosen by the camera only (there is no flip button).
+- If Pedro failed to start (the screen says "LEGACY drive"): the sticks drive robot-centric only, and LB slow drive still works. No View, no auto-score, no FLOWER assist, no park. D-pad up, RB, Y, B, A and X still work.
+- Not used: left stick press, right stick press, and D-pad left and right after PLAY. The HIVE cell is chosen by the camera only (there is no flip button).
 
 **Park assist, in more detail.**
 
@@ -96,7 +97,7 @@ Gamepad 2 is optional. It can do everything in the "Either" rows. RB, LB, Y, B, 
 |---|---|---|---|
 | Left stick | 1 | Drive. **Field-centric**: stick up always drives away from you, however the robot is turned. If the gyro failed (the screen says IMU FAILED or IMU LOST, with a long buzz), it is robot-centric only. When IMU LOST ends, field-centric comes back by itself if the heading did not jump; if it jumped, hold View, then press Menu. | `Driving.FIELD_CENTRIC_START` |
 | Right stick, left / right | 1 | Turn (right = clockwise). | |
-| **RT** (hold) | Either | **SHOOT.** The flywheel spins up. The feeder pushes POLLEN in once the flywheel is fast enough (822 ticks/s at the normal 1125). Let go: the flywheel brakes to a stop. If the INIT screen warns about `Shooter.MANUAL_MIN_TPS`, the TeleOp still runs but the feeder never pushes: set it below `Shooter.MANUAL_TARGET_TPS`. | `Shooter.MANUAL_TARGET_TPS`, `Shooter.MANUAL_MIN_TPS` |
+| **RT** (hold) | Either | **SHOOT.** The flywheel spins up. The feeder pushes POLLEN in once the flywheel is fast enough (822 ticks/s at the normal 1125). Let go: the flywheel brakes to a stop. If the INIT screen warns about `Shooter.MANUAL_MIN_TPS`, the TeleOp still runs but the feeder never pushes: set it below `Shooter.MANUAL_TARGET_TPS`. | `Controls.MANUAL_SHOOT_BUTTON`, `Shooter.MANUAL_TARGET_TPS`, `Shooter.MANUAL_MIN_TPS` |
 | D-pad up / down (press) | Either | Shoot speed 25 ticks/s faster / slower (800 to 1600). | `Controls.SPEED_UP_BUTTON`, `SPEED_DOWN_BUTTON`, `Shooter.MANUAL_SPEED_*` |
 | D-pad left (press) | Either | Shoot speed back to normal (1125). | `Controls.SPEED_RESET_BUTTON` |
 | **Menu** (press) | 1 | Switch field-centric / robot-centric. One buzz = field-centric, two blips = robot-centric, one long rumble = refused (no gyro). Press Menu alone. Menu with A or B re-assigns the gamepad. | `Controls.DRIVE_MODE_BUTTON` |

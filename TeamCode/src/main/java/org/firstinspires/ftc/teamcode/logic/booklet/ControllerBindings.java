@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
+import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.Button;
 import org.firstinspires.ftc.teamcode.config.Controls;
@@ -117,7 +118,7 @@ public final class ControllerBindings {
         public final String action;
         /** More detail for the page, or "" ("Let go to stop."). */
         public final String note;
-        /** The Controls field that picks the button ("Controls.SHOOT_BUTTON"), or "" for a control fixed in code (sticks, RT). */
+        /** The Controls field that picks the button ("Controls.SHOOT_BUTTON"), or "" for a control fixed in code (the sticks). */
         public final String setting;
 
         Binding(OpMode opMode, Control control, Pad pad, Phase phase, Mode mode, String action, String note, String setting) {
@@ -160,17 +161,22 @@ public final class ControllerBindings {
         return out;
     }
 
-    /** "BioBuzzRobot": gamepad 1 drives, auto-scores and parks; shoot, intake and the jam buttons work on either gamepad. */
+    /** "BioBuzzRobot": gamepad 1 drives, auto-scores, works FLOWERS and parks; hand shoot, intake and the jam buttons work on either gamepad. */
     public static List<Binding> bioBuzzRobot() {
         Table t = new Table(OpMode.BIOBUZZ_ROBOT);
         t.fixed(Control.LEFT_STICK, Pad.ONE, Mode.AXIS, "Drive (field-centric by default)",
-                "While the robot drives itself, a hard push takes over; you then drive robot-centric until you let go of D-pad up or D-pad down.");
+                "While the robot drives itself, a hard push takes over; you then drive robot-centric until you let go of "
+                        + Control.of(Controls.SHOOT_BUTTON).shortName + ", " + Control.of(Controls.FLOWER_BUTTON).shortName + " or "
+                        + Control.of(Controls.PARK_BUTTON).shortName + ".");
         t.fixed(Control.RIGHT_STICK_X, Pad.ONE, Mode.AXIS, "Turn (right = clockwise)", "");
         t.play("SHOOT_BUTTON", Controls.SHOOT_BUTTON, Pad.ONE, Mode.HOLD, "Auto-score: drive, aim, shoot every POLLEN",
                 "Let go to stop. " + jamButtons() + " cancels it.");
+        t.play("FLOWER_BUTTON", Controls.FLOWER_BUTTON, Pad.ONE, Mode.HOLD, "FLOWER assist: line up, wiggle the POLLEN out",
+                "Drive up to a FLOWER (within " + num(AutoAimSettings.FlowerAssist.MAX_RANGE_IN) + " in) first. It uses the closer wheel and wiggles "
+                        + "until you let go. Needs `Position: KNOWN`.");
         t.play("PARK_BUTTON", Controls.PARK_BUTTON, Pad.ONE, Mode.HOLD, "Park assist: drive into own LOADING ZONE",
                 "Works only when the screen shows `Position: KNOWN`. Let go to stop.");
-        t.fixed(Control.RIGHT_TRIGGER, Pad.EITHER, Mode.HOLD, "SHOOT by hand at " + BioBuzzConstants.Shooter.MANUAL_TARGET_TPS + " ticks/s",
+        t.play("HAND_SHOOT_BUTTON", Controls.HAND_SHOOT_BUTTON, Pad.EITHER, Mode.HOLD, "SHOOT by hand at " + BioBuzzConstants.Shooter.MANUAL_TARGET_TPS + " ticks/s",
                 "The flywheel spins up to " + BioBuzzConstants.Shooter.MANUAL_TARGET_TPS + " ticks/s; the POLLEN feeds once it passes "
                         + BioBuzzConstants.Shooter.MANUAL_MIN_TPS + " ticks/s. Let go: the flywheel brakes.");
         t.play("INTAKE_BUTTON", Controls.INTAKE_BUTTON, Pad.EITHER, Mode.HOLD, "INTAKE: roller and corner servos pull POLLEN in", "");
@@ -194,7 +200,7 @@ public final class ControllerBindings {
         Table t = new Table(OpMode.MANUAL_TELEOP);
         t.fixed(Control.LEFT_STICK, Pad.ONE, Mode.AXIS, "Drive (field-centric; robot-centric if the gyro failed)", "");
         t.fixed(Control.RIGHT_STICK_X, Pad.ONE, Mode.AXIS, "Turn (right = clockwise)", "");
-        t.fixed(Control.RIGHT_TRIGGER, Pad.EITHER, Mode.HOLD, "SHOOT: flywheel spins up, feeds when fast enough",
+        t.play("MANUAL_SHOOT_BUTTON", Controls.MANUAL_SHOOT_BUTTON, Pad.EITHER, Mode.HOLD, "SHOOT: flywheel spins up, feeds when fast enough",
                 "Let go: the flywheel brakes. " + jamButtons() + " (clear a jam) beats it.");
         t.play("INTAKE_BUTTON", Controls.INTAKE_BUTTON, Pad.EITHER, Mode.HOLD, "INTAKE: roller and corner servos pull POLLEN in", "");
         t.play("SLOW_MODE_BUTTON", Controls.SLOW_MODE_BUTTON, Pad.EITHER, Mode.HOLD,

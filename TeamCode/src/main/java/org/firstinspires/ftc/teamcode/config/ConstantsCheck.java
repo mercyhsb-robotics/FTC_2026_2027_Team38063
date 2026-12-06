@@ -314,15 +314,16 @@ public final class ConstantsCheck {
             r.errors.add("Controls.UNJAM_INDEXER_BUTTON and UNJAM_SHOOTER_BUTTON are the same button.");
         }
         for (Button unjam : new Button[]{indexerButton, shooterButton}) {
-            if (unjam == Controls.SHOOT_BUTTON || unjam == Controls.DRIVE_MODE_BUTTON
-                    || unjam == Controls.HEADING_RESET_BUTTON) {
-                r.errors.add("A jam-clearing button (" + unjam + ") is also used for shooting, the drive-mode switch or the heading zero.");
+            if (unjam == Controls.SHOOT_BUTTON || unjam == Controls.HAND_SHOOT_BUTTON || unjam == Controls.MANUAL_SHOOT_BUTTON
+                    || unjam == Controls.FLOWER_BUTTON || unjam == Controls.DRIVE_MODE_BUTTON || unjam == Controls.HEADING_RESET_BUTTON) {
+                r.errors.add("A jam-clearing button (" + unjam + ") is also used for shooting, the FLOWER assist, the drive-mode switch or the heading zero.");
             }
         }
         // Two jobs on one button clash only if both are read at the same time: after PLAY, or at INIT (the alliance choice; SHOOT also
         // steps the start choice at INIT). An INIT-only button may share a PLAY-only one.
         Button[][] sameTime = {
-                {Controls.SHOOT_BUTTON, Controls.DRIVE_MODE_BUTTON, Controls.HEADING_RESET_BUTTON, Controls.INTAKE_BUTTON},
+                {Controls.SHOOT_BUTTON, Controls.FLOWER_BUTTON, Controls.HAND_SHOOT_BUTTON, Controls.DRIVE_MODE_BUTTON,
+                        Controls.HEADING_RESET_BUTTON, Controls.INTAKE_BUTTON, Controls.SLOW_MODE_BUTTON},
                 {Controls.SHOOT_BUTTON, Controls.ALLIANCE_RED_BUTTON, Controls.ALLIANCE_BLUE_BUTTON}};
         for (Button[] buttons : sameTime) {
             for (int i = 0; i < buttons.length; i++) {
@@ -333,12 +334,12 @@ public final class ConstantsCheck {
                 }
             }
         }
-        List<Button> taken = new ArrayList<Button>(Arrays.asList(Controls.SHOOT_BUTTON,
+        List<Button> taken = new ArrayList<Button>(Arrays.asList(Controls.SHOOT_BUTTON, Controls.FLOWER_BUTTON, Controls.HAND_SHOOT_BUTTON,
                 Controls.DRIVE_MODE_BUTTON, Controls.HEADING_RESET_BUTTON,
                 Controls.ALLIANCE_RED_BUTTON, Controls.ALLIANCE_BLUE_BUTTON,
                 Controls.UNJAM_INDEXER_BUTTON, Controls.UNJAM_SHOOTER_BUTTON,
                 Controls.INTAKE_BUTTON));
-        List<String> takenBy = new ArrayList<String>(Arrays.asList("Controls.SHOOT_BUTTON", "Controls.DRIVE_MODE_BUTTON",
+        List<String> takenBy = new ArrayList<String>(Arrays.asList("Controls.SHOOT_BUTTON", "Controls.FLOWER_BUTTON", "Controls.HAND_SHOOT_BUTTON", "Controls.DRIVE_MODE_BUTTON",
                 "Controls.HEADING_RESET_BUTTON", "Controls.ALLIANCE_RED_BUTTON", "Controls.ALLIANCE_BLUE_BUTTON", "Controls.UNJAM_INDEXER_BUTTON",
                 "Controls.UNJAM_SHOOTER_BUTTON", "Controls.INTAKE_BUTTON"));
         checkParkButton(r, Controls.PARK_BUTTON, taken.toArray(new Button[0]), takenBy.toArray(new String[0]));
@@ -347,7 +348,8 @@ public final class ConstantsCheck {
                 Controls.REVERSE_FEELERS_BUTTON}, new String[]{"Controls.REVERSE_INTAKE_BUTTON", "Controls.REVERSE_FEELERS_BUTTON"});
         for (Button reverse : new Button[]{Controls.REVERSE_INTAKE_BUTTON, Controls.REVERSE_FEELERS_BUTTON}) {
             // the alliance buttons are read only at INIT, the reverse buttons only after PLAY: no clash
-            if (reverse == Controls.SHOOT_BUTTON || reverse == Controls.DRIVE_MODE_BUTTON
+            if (reverse == Controls.SHOOT_BUTTON || reverse == Controls.FLOWER_BUTTON || reverse == Controls.HAND_SHOOT_BUTTON
+                    || reverse == Controls.MANUAL_SHOOT_BUTTON || reverse == Controls.DRIVE_MODE_BUTTON
                     || reverse == Controls.HEADING_RESET_BUTTON) {
                 r.errors.add("An intake reverse button (" + reverse + ") is also used for auto-shooting, the drive-mode switch or the heading zero.");
             }
@@ -588,10 +590,10 @@ public final class ConstantsCheck {
                         Controls.SPEED_DOWN_BUTTON, Controls.SPEED_RESET_BUTTON,
                         Controls.UNJAM_INDEXER_BUTTON, Controls.UNJAM_SHOOTER_BUTTON,
                         Controls.REVERSE_INTAKE_BUTTON, Controls.REVERSE_FEELERS_BUTTON,
-                        Controls.DRIVE_MODE_BUTTON, Controls.HEADING_RESET_BUTTON},
+                        Controls.DRIVE_MODE_BUTTON, Controls.HEADING_RESET_BUTTON, Controls.MANUAL_SHOOT_BUTTON},
                 new String[]{"Controls.SLOW_MODE_BUTTON", "Controls.SPEED_UP_BUTTON", "Controls.SPEED_DOWN_BUTTON", "Controls.SPEED_RESET_BUTTON",
                         "Controls.UNJAM_INDEXER_BUTTON", "Controls.UNJAM_SHOOTER_BUTTON", "Controls.REVERSE_INTAKE_BUTTON",
-                        "Controls.REVERSE_FEELERS_BUTTON", "Controls.DRIVE_MODE_BUTTON", "Controls.HEADING_RESET_BUTTON"});
+                        "Controls.REVERSE_FEELERS_BUTTON", "Controls.DRIVE_MODE_BUTTON", "Controls.HEADING_RESET_BUTTON", "Controls.MANUAL_SHOOT_BUTTON"});
         checkHeadingReset(r, BioBuzzConstants.Driving.HEADING_RESET_HOLD_SEC);
         checkImuLostAfter(r, BioBuzzConstants.Driving.IMU_LOST_AFTER_FAILED_READS);
         checkImuBack(r, BioBuzzConstants.Driving.IMU_BACK_AFTER_GOOD_READS, BioBuzzConstants.Driving.IMU_BACK_MAX_JUMP_DEG);

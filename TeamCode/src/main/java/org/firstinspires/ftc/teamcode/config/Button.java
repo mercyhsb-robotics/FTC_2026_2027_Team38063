@@ -15,7 +15,7 @@ public enum Button {
     B,
     X,
     Y,
-    // Bumpers above the triggers (the analog triggers are not Buttons).
+    // Bumpers above the triggers.
     LEFT_BUMPER,
     RIGHT_BUMPER,
     // Pressing a stick down (LS, RS).
@@ -24,7 +24,10 @@ public enum Button {
     // Middle buttons: BACK = View, START = Menu, GUIDE = the Xbox button (SDK names).
     BACK,
     START,
-    GUIDE;
+    GUIDE,
+    // The analog triggers count as pressed past Driving.TRIGGER_THRESHOLD (added last: Kinetic keeps the older names).
+    LEFT_TRIGGER,
+    RIGHT_TRIGGER;
 
     /** An Xbox button with its plain name first: "A", "left bumper (LB)", "Menu (Start)". */
     public String label() {
@@ -59,18 +62,26 @@ public enum Button {
                 return "Menu (Start)";
             case GUIDE:
                 return "Xbox button";
+            case LEFT_TRIGGER:
+                return "left trigger (LT)";
+            case RIGHT_TRIGGER:
+                return "right trigger (RT)";
             default:
                 return name();
         }
     }
 
-    /** The short Xbox name for a Driver Station line: "LB", "RB", "LS", "RS", "View", "Menu"; the others as {@link #label()}. */
+    /** The short Xbox name for a Driver Station line: "LB", "RB", "LT", "RT", "LS", "RS", "View", "Menu"; the others as {@link #label()}. */
     public String shortLabel() {
         switch (this) {
             case LEFT_BUMPER:
                 return "LB";
             case RIGHT_BUMPER:
                 return "RB";
+            case LEFT_TRIGGER:
+                return "LT";
+            case RIGHT_TRIGGER:
+                return "RT";
             case LEFT_STICK_BUTTON:
                 return "LS";
             case RIGHT_STICK_BUTTON:
