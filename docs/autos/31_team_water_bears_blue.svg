@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -42 1320 893" width="1320" height="893" role="img" aria-labelledby="svg-title svg-desc" font-family="Roboto, Helvetica, Arial, sans-serif" data-style="print">
 <title id="svg-title">Route 31: WATER BEARS: FLOWER, SHOOT, FLOWER, PARK | WATER BEARS: release the side-wall FLOWER toward the GARDEN, up the side outside the HIVE, Coastside tips by 8.0 s, shoot 4, release the end-wall FLOWER toward the LOADING ZONE, park at the corner end - BLUE alliance</title>
-<desc id="svg-desc">Top view of the BIOBUZZ field, audience at the bottom, red alliance on the left. Route 31 - WATER BEARS: FLOWER, SHOOT, FLOWER, PARK for the BLUE alliance: Start tile F4  |  Ends: PARK  |  about 30 s of 30 s  |  8 AUTO points for LEAVE and PARK, plus POLLEN scored after the partner&apos;s tip. Steps: 1 Start F4, front on wall (at 0 s); 2 Drive to FLOWER (0-1.3 s); 3 Release FLOWER, holding 4 (wiggle left) (1.3-10.3 s); 4 Drive up our side of HIVE (10.3-11.8 s); 5 If early, hold until 11 s (at 11.8 s); 6 Drive past COASTSIDE robot (11.8-14 s); 7 Wait for partner&apos;s tip (until 15.8 s) (planned 14-14.5 s); 8 Shoot 4 into new UP cell (14.5-19.5 s); 9 Release FLOWER (wiggle left; 4 if no shot) (19.5-28.3 s); 10 Slide into zone (28.3-30.1 s); 11 Park (at 30.1 s). Partner must tip our HIVE by 15.0 s (usually at 8.0 s). Our robot waits until 15.8 s (its camera needs a moment to be sure of the tip); with no tip seen, it skips its shot and still parks. Gray dotted box: COASTSIDE CIRCUITS parked.</desc>
+<desc id="svg-desc">Top view of the BIOBUZZ field, audience at the bottom, red alliance on the left. Route 31 - WATER BEARS: FLOWER, SHOOT, FLOWER, PARK for the BLUE alliance: Start tile F4  |  Ends: PARK  |  about 30 s of 30 s  |  8 AUTO points for LEAVE and PARK, plus POLLEN scored after the partner&apos;s tip. Steps: 1 Start F4, front on wall (at 0 s); 2 Drive to FLOWER (0-1.3 s); 3 Release FLOWER, holding 4 (wiggle left) (1.3-10.3 s); 4 Drive up our side of HIVE (10.3-11.8 s); 5 If early, hold until 11 s (at 11.8 s); 6 Drive past COASTSIDE robot (11.8-14 s); 7 Wait for partner&apos;s tip (until 15.8 s) (planned 14-14.5 s); 8 Shoot 4 into new UP cell (14.5-19.5 s); 9 Release FLOWER (wiggle left; 4 if no shot) (19.5-28.2 s); 10 Slide into zone (28.2-30 s); 11 Park (at 30 s). Partner must tip our HIVE by 15.0 s (usually at 8.0 s). Our robot waits until 15.8 s (its camera needs a moment to be sure of the tip); with no tip seen, it skips its shot and still parks. Gray dotted box: COASTSIDE CIRCUITS parked.</desc>
 <rect id="background" x="0" y="-42" width="1320" height="893" fill="#ffffff"/>
 <text class="title" id="title" x="24" y="-12" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="25" font-weight="bold" fill="#15181D">Route 31 - WATER BEARS: FLOWER, SHOOT, FLOWER, PARK</text>
 <text id="info" class="info" x="24" y="14" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#000000"><tspan font-weight="bold" fill="#1565c0">BLUE alliance</tspan>   |   Start tile F4   |   Ends: PARK   |   about 30 s of 30 s   |   8 AUTO points for LEAVE and PARK, plus POLLEN scored after the partner&apos;s tip</text>
@@ -207,7 +207,7 @@
 <polygon class="arrowhead" points="509.57,643.6 517.8,637.8 519.15,646.7" fill="#37474f"/>
 </g>
 <g class="drive-leg" data-step="10" data-mode="CONSTANT">
-<title>step 10: Slide into zone (28.3-30.1 s)</title>
+<title>step 10: Slide into zone (28.2-30 s)</title>
 <path class="leg" d="M 509.57 631.33 L 716.22 629.04" fill="none" stroke="#ffffff" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.25" d="M 509.57 631.33 L 514.17 631.28" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.38" d="M 514.17 631.28 L 518.76 631.23" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -251,7 +251,7 @@
 <polygon class="arrowhead open" points="508.65,504.7 514.16,515.7 503.16,515.7" fill="#ffffff" stroke="#1565c0" stroke-width="2" stroke-linejoin="round"/>
 </g>
 <g class="intake" data-step="9" data-source="FLOWER">
-<title>step 9: Release FLOWER (wiggle left; 4 if no shot) (19.5-28.3 s)</title>
+<title>step 9: Release FLOWER (wiggle left; 4 if no shot) (19.5-28.2 s)</title>
 <polygon class="outline ghost" points="550.48,700.97 550.48,619.09 468.67,619.09 468.67,700.97" fill="#5f6670" fill-opacity="0.05" stroke="#5f6670" stroke-width="1.4" stroke-linejoin="round"/>
 <line class="front-edge" x1="550.48" y1="700.97" x2="468.67" y2="700.97" stroke="#5f6670" stroke-width="2.8" stroke-linecap="round"/>
 <circle class="front-dot" cx="509.57" cy="700.97" r="3" fill="#ffffff" stroke="#5f6670" stroke-width="1.5"/>
@@ -261,7 +261,7 @@
 </g>
 </g>
 <g class="park-outline" data-step="11">
-<title>step 11: Park (at 30.1 s)</title>
+<title>step 11: Park (at 30 s)</title>
 <polygon class="outline" points="757.12,671.08 757.12,589.2 675.32,589.2 675.32,671.08" fill="#c62828" fill-opacity="0.12" stroke="#c62828" stroke-width="2.2" stroke-linejoin="round"/>
 <line class="front-edge" x1="757.12" y1="671.08" x2="675.32" y2="671.08" stroke="#c62828" stroke-width="4.4" stroke-linecap="round"/>
 <circle class="front-dot" cx="716.22" cy="671.08" r="3" fill="#ffffff" stroke="#c62828" stroke-width="1.5"/>
@@ -340,19 +340,19 @@
 <text x="508.66" y="571.65" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#ffffff">8</text>
 </g>
 <g class="badge" data-step="9" data-kind="INTAKE">
-<title>9: Release FLOWER (wiggle left; 4 if no shot) (19.5-28.3 s)</title>
+<title>9: Release FLOWER (wiggle left; 4 if no shot) (19.5-28.2 s)</title>
 <line class="leader" x1="451.89" y1="688.9" x2="509.57" y2="658.93" stroke="#bf360c" stroke-width="1.4"/>
 <circle cx="440.36" cy="694.89" r="13" fill="#bf360c" stroke="#ffffff" stroke-width="1.8"/>
 <text x="440.36" y="700.65" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#ffffff">9</text>
 <circle class="leader-dot" cx="509.57" cy="658.93" r="2.6" fill="#bf360c"/>
 </g>
 <g class="badge" data-step="10" data-kind="DRIVE">
-<title>10: Slide into zone (28.3-30.1 s)</title>
+<title>10: Slide into zone (28.2-30 s)</title>
 <circle cx="612.9" cy="630.19" r="13" fill="#37474f" stroke="#ffffff" stroke-width="1.8"/>
 <text x="612.9" y="635.95" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#ffffff">10</text>
 </g>
 <g class="badge" data-step="11" data-kind="PARK">
-<title>11: Park (at 30.1 s)</title>
+<title>11: Park (at 30 s)</title>
 <line class="leader" x1="698.02" y1="572.92" x2="716.22" y2="629.04" stroke="#c62828" stroke-width="1.4"/>
 <circle cx="694" cy="560.55" r="13" fill="#c62828" stroke="#ffffff" stroke-width="1.8"/>
 <text x="694" y="566.31" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#ffffff">11</text>
@@ -476,17 +476,17 @@
 <circle cx="885" cy="344.5" r="11" fill="#bf360c"/>
 <text class="step-number" x="885" y="349.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#ffffff">9</text>
 <text class="step-text" x="905" y="350" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Release FLOWER (wiggle left; 4 if no shot)</text>
-<text class="step-text" x="905" y="370" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000"><tspan class="step-time" fill="#6b7280">(19.5-28.3 s)</tspan></text>
+<text class="step-text" x="905" y="370" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000"><tspan class="step-time" fill="#6b7280">(19.5-28.2 s)</tspan></text>
 </g>
 <g class="step-item" data-step="10" data-kind="DRIVE">
 <circle cx="885" cy="392.5" r="11" fill="#37474f"/>
 <text class="step-number" x="885" y="397.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#ffffff">10</text>
-<text class="step-text" x="905" y="398" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Slide into zone <tspan class="step-time" fill="#6b7280">(28.3-30.1 s)</tspan></text>
+<text class="step-text" x="905" y="398" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Slide into zone <tspan class="step-time" fill="#6b7280">(28.2-30 s)</tspan></text>
 </g>
 <g class="step-item" data-step="11" data-kind="PARK">
 <circle cx="885" cy="420.5" r="11" fill="#c62828"/>
 <text class="step-number" x="885" y="425.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#ffffff">11</text>
-<text class="step-text" x="905" y="426" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Park <tspan class="step-time" fill="#6b7280">(at 30.1 s)</tspan></text>
+<text class="step-text" x="905" y="426" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Park <tspan class="step-time" fill="#6b7280">(at 30 s)</tspan></text>
 </g>
 <g id="partner-note">
 <text class="partner-text" x="872" y="462" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="bold" fill="#7a3b3b">Partner must tip our HIVE by 15.0 s (usually at 8.0 s). Our</text>

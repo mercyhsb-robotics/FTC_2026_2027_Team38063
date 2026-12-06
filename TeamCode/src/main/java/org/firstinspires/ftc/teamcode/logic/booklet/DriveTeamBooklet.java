@@ -714,7 +714,8 @@ public final class DriveTeamBooklet {
                     .append("</td></tr>\n");
         }
         b.append("</table>\n");
-        b.append("<p class=\"caption\">AUTO runs 2:30 to 2:00 on the match clock. Partner rows come from their match video.</p>\n");
+        b.append("<p class=\"caption\">AUTO runs 2:30 to 2:00 on the match clock. Partner rows come from their match video.")
+                .append(steps.spareCutNote().isEmpty() ? "" : " " + esc(steps.spareCutNote())).append("</p>\n");
         String title = "Route " + n + " " + RouteStepList.printName(RouteMenuNames.of(route).split(":")[0]) + " with " + partner;
         return new Page("partner-" + (m2 ? "m2" : "water-bears"), title, "Alliance partner", b.toString());
     }
@@ -755,6 +756,7 @@ public final class DriveTeamBooklet {
         b.append("<li>The <b>numbers</b> on the field are the steps in the list below the pictures.</li>\n");
         b.append("<li>Times are <b>seconds of AUTO</b>, and estimates.</li>\n");
         b.append("<li>A red line at the steps: holding 4 at a FLOWER. Do not push or pick up the released POLLEN.</li>\n");
+        b.append("<li>A FLOWER release wiggles ").append(esc(RouteStepList.wiggleCountText())).append(". A robot that runs late skips the spare.</li>\n");
         b.append("</ul>\n</div>\n</div>\n");
         return new Page("route-key", "Reading a Route Page", "Route pages", b.toString());
     }
@@ -777,7 +779,8 @@ public final class DriveTeamBooklet {
         b.append("</div>\n");
         if (!steps.partnerNote().isEmpty()) {
             b.append("<p class=\"partner-note\"><span class=\"lbl\">Partner:</span> ").append(esc(steps.partnerNoteShort()))
-                    .append(esc(teamNote(route, m2Page, wbPage))).append("</p>\n");
+                    .append(esc(teamNote(route, m2Page, wbPage)))
+                    .append(steps.spareCutNote().isEmpty() ? "" : " " + esc(steps.spareCutNote())).append("</p>\n");
         }
         // one list for both pictures, in 3 columns (filled top to bottom); the time at the right of each step
         boolean full = false;
@@ -820,7 +823,7 @@ public final class DriveTeamBooklet {
         msg(b, "`>>> REFUSED:` and a reason", "It will not move. Fix the reason or pick another route.");
         msg(b, "`Camera ...` line", "Fix the camera before PLAY.");
         msg(b, "`Set 1/4: ...`", "**LB / RB** change the set, **D-pad up / down** the route.");
-        msg(b, "`PROBLEM` during the run", "Press STOP. Write it in the match log, word for word.");
+        msg(b, "`PROBLEM` during the run", "The route skips that step and goes on. Write it in the match log, word for word. Press STOP only if the robot is unsafe.");
         b.append("</table>\n</div>\n<div>\n<h2>BioBuzzRobot: Waiting and Stopped</h2>\n");
         b.append("<p class=\"lead\"><span class=\"ds\">Waiting:</span> the feeder pauses until it clears. <span class=\"ds\">Stopped:</span> ")
                 .append("you drive; press <b>").append(esc(buttonName(Controls.SHOOT_BUTTON))).append("</b> again to retry.</p>\n");

@@ -15,6 +15,7 @@ import org.firstinspires.ftc.teamcode.logic.field.TileGrid;
 import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
+import org.firstinspires.ftc.teamcode.logic.routes.FlowerWiggle;
 import org.firstinspires.ftc.teamcode.logic.routes.IntakeSource;
 import org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
@@ -82,12 +83,52 @@ public final class RouteStepList {
         this.startRed = startText(route.forAlliance(Alliance.RED));
         this.startBlue = startText(route.forAlliance(Alliance.BLUE));
         List<Line> out = new ArrayList<Line>();
+        // a plan that ends past 30 s: the runner cuts the end of the last FLOWER's spare wiggle, so the steps after it come sooner
+        double cut = spareCutSec(analysis);
+        int cutAt = cut > 0.0 ? lastFlowerIndex(analysis) : -1;
         for (RouteAnalysis.StepInfo info : analysis.steps()) {
             // step 1 is short (tile and the main wall): every placing detail is on the place line ({@link #placeText})
             String text = info.step.kind() == StepKind.START ? shortStart() : words(info);
-            out.add(new Line(info.index + 1, info.step.kind(), text, info.startSec, info.endSec()));
+            double start = cutAt >= 0 && info.index > cutAt ? info.startSec - cut : info.startSec;
+            double end = cutAt >= 0 && info.index >= cutAt ? info.endSec() - cut : info.endSec();
+            out.add(new Line(info.index + 1, info.step.kind(), text, start, end));
         }
         this.lines = Collections.unmodifiableList(out);
+    }
+
+    /**
+     * Seconds (s) the runner cuts from the last FLOWER's spare wiggle when the plan ends past the 30 s AUTO (it parks by 30 s):
+     * at most that spare; 0 when the plan fits.
+     */
+    static double spareCutSec(RouteAnalysis a) {
+        double over = a.totalSeconds() - GameRules.AUTO_DURATION_SEC;
+        int last = lastFlowerIndex(a);
+        return over <= 0.0 || last < 0 ? 0.0 : Math.min(over, a.spareWiggleSec(a.step(last)));
+    }
+
+    /** Index of the route's last FLOWER release; -1 if none. */
+    private static int lastFlowerIndex(RouteAnalysis a) {
+        int last = -1;
+        for (RouteAnalysis.StepInfo info : a.steps()) {
+            if (info.press != null) {
+                last = info.index;
+            }
+        }
+        return last;
+    }
+
+    /** For the page: the runner cuts the last spare wiggle short on plan ("" if it does not). */
+    public String spareCutNote() {
+        double cut = spareCutSec(analysis);
+        return cut <= 0.0 ? "" : String.format(Locale.ROOT, "On time, the last FLOWER's spare wiggle is cut %.1f s short so the robot parks by 30 s.", cut);
+    }
+
+    /** How many times a whole FLOWER release wiggles, for the key page: "5 times (one per POLLEN, plus 1 spare)". */
+    public static String wiggleCountText() {
+        FlowerWiggle.Spec spec = FlowerWiggle.Spec.fromConstants();
+        int cycles = FlowerWiggle.cyclesFor(spec, GameRules.FLOWER_POLLEN);
+        int spare = cycles - FlowerWiggle.neededCycles(spec, GameRules.FLOWER_POLLEN);
+        return cycles + " times" + (spare > 0 ? " (one per POLLEN, plus " + spare + " spare)" : "");
     }
 
     /** The steps of {@code route} for {@code alliance}, with the default timing. */
