@@ -1196,8 +1196,9 @@ public final class RouteExecutor {
 
         FlowerRunner(RouteAnalysis.StepInfo info) {
             FlowerPress p = info.press;
-            // planned time (s) of the steps after this one: the release must leave it, so a late robot still parks
-            double after = plannedSecondsNeededAfter(info);
+            // planned time (s) of the steps after this one: the release must leave it, so a late robot still parks. Later spare
+            // wiggles are not needed: a late robot cuts the last ones first
+            double after = Math.max(0.0, plannedSecondsNeededAfter(info) - plan.spareWiggleSecAfter(info));
             if (p == null) {
                 fail("no FLOWER is near the target point of this step: nothing is released");
             } else if (!p.reaches()) {
@@ -1305,7 +1306,10 @@ public final class RouteExecutor {
                         holdPose = press.retreat;
                     }
                     if (seq != null) {
-                        if (wiggleCut) {
+                        if (wiggleCut && seq.cyclesDone() >= press.cycles - press.spareCycles()) {
+                            // only spare cycles were cut: planned, not a problem
+                            event(index + 1, "running late: skipped the spare wiggle (" + seq.cyclesDone() + " of " + press.cycles + " cycles done) so the robot still parks");
+                        } else if (wiggleCut) {
                             fail("ran short of time: the wiggle stopped after " + seq.cyclesDone() + " cycles so the robot still has time to park");
                         } else if (seq.failed()) {
                             fail("a push of the wiggle never reached its pose: the rest of this FLOWER release was skipped after "
@@ -1522,7 +1526,8 @@ public final class RouteExecutor {
 
         private void startConfirm() {
             // Latest route time, s, the camera may confirm and still fit the volley and the rest of the route.
-            double deadline = cfg.timeBudgetSec - plan.totalSeconds() + info.launchSec;
+            // spare wiggles after it soak up lateness: the runner cuts them first
+            double deadline = cfg.timeBudgetSec - plan.totalSeconds() + info.launchSec + plan.spareWiggleSecAfter(info);
             wait = new TipWait(new TipConfirmation(tracker, target, TipConfirmation.Config.fromConstants()), deadline);
             phase = Phase.CONFIRMING_TIP;
             doing = "waiting for the camera to see the " + target + " cell up and steady";

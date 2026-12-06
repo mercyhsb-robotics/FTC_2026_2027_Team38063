@@ -335,14 +335,13 @@ public class PartnerTeamRoutesSimTest {
     }
 
     /**
-     * Situation (review): WATER BEARS' first wiggle (red-wall FLOWER) holds 0.4 s longer at each push and release (3.2 s in all;
-     * 2026-12-05: 0.5 s no longer fits since the gentle moves with POLLEN take longer). The hold until 11.0 s after it absorbs part of
-     * that, so the rest still ends by 30 s. Before, the
-     * runner counted the hold as needed time and cut the wiggle early ("ran short of time", 3 POLLEN out). Expected: all 4 POLLEN of
-     * the first FLOWER released, then the route parks in time.
+     * Situation (review): WATER BEARS' first wiggle (red-wall FLOWER) holds 0.1 s longer at each push and release (1.0 s in all over its 5
+     * cycles). With 5 + 5 wiggles (user, 2026-12-05) the robot reaches the hold after 11.0 s, so only the second release's spare wiggle
+     * soaks this up (before, with 4 + 4, the hold and the 2 s margin took 3.2 s). Expected: all 4 POLLEN of the first FLOWER released
+     * with no "ran short of time" PROBLEM (the runner cuts the LAST spare first), then the route parks in time.
      */
     @Test
-    public void waterBearsSlowFirstWiggleUsesTheHoldTimeAndReleasesAllFour() {
+    public void waterBearsSlowFirstWiggleUsesTheLastSpareAndReleasesAllFour() {
         double push = BioBuzzConstants.Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC;
         double release = BioBuzzConstants.Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC;
         try {
@@ -358,8 +357,8 @@ public class PartnerTeamRoutesSimTest {
                 }
                 RouteWorld w = new RouteWorld(plan);
                 w.partnerTipAt = r.partnerTipSec();
-                BioBuzzConstants.Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC = push + 0.4;          // 4 cycles x 0.8 s = 3.2 s slower holds
-                BioBuzzConstants.Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC = release + 0.4;
+                BioBuzzConstants.Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC = push + 0.1;          // 5 cycles x 0.2 s = 1.0 s slower holds
+                BioBuzzConstants.Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC = release + 0.1;
                 int firstRelease = -1;
                 while (w.t < LIMIT + 1.0 && !w.executor.finished()) {
                     w.tick();
@@ -369,7 +368,7 @@ public class PartnerTeamRoutesSimTest {
                         BioBuzzConstants.Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC = release;
                     }
                 }
-                String what = r.id() + "/" + a + ", first wiggle 3.2 s slower";
+                String what = r.id() + "/" + a + ", first wiggle 1.0 s slower";
                 assertEquals(what + ": all 4 out of the first FLOWER; " + w.executor.failures(), GameRules.FLOWER_POLLEN, firstRelease);
                 assertFalse(what + ": " + w.executor.failures(), w.executor.failures().toString().contains("ran short of time"));
                 assertTrue(what + ": finished at " + w.t, w.executor.finished() && w.t <= LIMIT + 2 * RouteWorld.DT);

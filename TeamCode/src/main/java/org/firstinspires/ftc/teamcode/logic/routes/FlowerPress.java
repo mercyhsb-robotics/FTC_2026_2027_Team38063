@@ -136,6 +136,17 @@ public final class FlowerPress {
                 approachLengthIn - along, retreatLengthIn);
     }
 
+    /** Spare cycles in {@link #cycles}: the ones above what the POLLEN need ({@link FlowerWiggle#neededCycles}); 0 or more. */
+    public int spareCycles() {
+        return Math.max(0, cycles - FlowerWiggle.neededCycles(spec, count));
+    }
+
+    /** The same release without the spare cycles (what a late robot still does). */
+    public FlowerPress withoutSpareCycles() {
+        return new FlowerPress(flower, wheel, requested, spec, solution, lineUp, start, pushed, retreat, count, cycles - spareCycles(),
+                approachLengthIn, retreatLengthIn);
+    }
+
     /** POLLEN this wiggle really knocks out of the FLOWER: at most {@link #count}, less when {@link #cycles} were capped. None go into the robot. */
     public int pollenDelivered() {
         return Math.min(count, FlowerWiggle.pollenFor(spec, cycles));

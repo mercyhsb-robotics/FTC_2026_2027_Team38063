@@ -131,6 +131,14 @@ public final class FlowerWiggle {
     }
 
     /**
+     * The cycles {@code pollen} POLLEN need, without the spare ones: at least one, at most {@code Auto.FLOWER_WIGGLE_MAX_CYCLES}.
+     * The spare cycles above this are done only when the robot is on time (a late robot cuts them first).
+     */
+    public static int neededCycles(Spec spec, int pollen) {
+        return Math.min(spec.maxCycles, Math.max(1, pollen * spec.cyclesPerPollen));
+    }
+
+    /**
      * POLLEN that {@code cycles} cycles knock out of a FLOWER onto the field: one per {@code Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN} cycles (whole POLLEN).
      * The cycles are capped ({@link #cyclesFor}). Used by {@link FlowerPress#pollenDelivered}, {@link FlowerWiggleSequence#pollenReleased}.
      */

@@ -251,6 +251,7 @@ public final class RouteAnalysis {
     /** The plan for "the tip is never confirmed", built on first request (see {@link #giveUpPlan()}). */
     private RouteAnalysis giveUp;
     private boolean giveUpBuilt;
+    private RouteAnalysis noSpares;
 
     private RouteAnalysis(AutoRoute route, AllianceField field, TimingModel timing, List<StepInfo> infos, double totalSeconds,
                           int pollenGained, int pollenShot, int tips, Hive hive, double partnerTipSec) {
@@ -292,20 +293,21 @@ public final class RouteAnalysis {
     }
 
     public static RouteAnalysis of(AutoRoute route, FieldModel model, TimingModel timing) {
-        return play(route, model, timing, route.partnerTipSec(), null, null);
+        return play(route, model, timing, route.partnerTipSec(), null, null, false);
     }
 
     /** A "what if": the route with the partner's tip at {@code partnerTipSec} (s) instead of the default; NaN = nobody tips. */
     public static RouteAnalysis ofWithPartnerTipAt(AutoRoute route, double partnerTipSec) {
-        return play(route, new FieldModel(), new TimingModel(), partnerTipSec, null, null);
+        return play(route, new FieldModel(), new TimingModel(), partnerTipSec, null, null, false);
     }
 
     /**
      * Plays the route through. With {@code skip} and {@code waitUntil} (null normally) it is the plan for "the tip is never confirmed":
      * {@code skip[i]} leaves a volley out, {@code waitUntil[i]} (route clock) ends a WAIT_FOR_TIP, and an INTAKE stops at 4 (G407).
+     * {@code noSpares}: every FLOWER release leaves out its spare wiggle cycles (what a late robot still does).
      */
     private static RouteAnalysis play(AutoRoute route, FieldModel model, TimingModel timing, double partnerTipSec, boolean[] skip,
-                                      double[] waitUntil) {
+                                      double[] waitUntil, boolean noSpares) {
         Alliance alliance = route.alliance();
         AllianceField field = new AllianceField(model, alliance);
         List<StepInfo> out = new ArrayList<StepInfo>();
@@ -388,6 +390,9 @@ public final class RouteAnalysis {
                         boolean onLine = press.onLine(from, ON_LINE_TOL_IN, ON_LINE_TOL_RAD);
                         if (onLine) {
                             press = press.startingAt(from);
+                        }
+                        if (noSpares) {
+                            press = press.withoutSpareCycles();
                         }
                         pickupSec = timing.flowerSeconds(press, held > 0);
                         approach = onLine ? null : approachOrNull(from, press.lineUp);
@@ -898,7 +903,7 @@ public final class RouteAnalysis {
                 any |= skip[info.index];
                 waitUntil[info.index] = partnerTipAssumed() ? effectiveGiveUpSec(info) : Double.NaN;
             }
-            giveUp = any ? play(route, field.model(), timing, Double.NaN, skip, waitUntil) : null;
+            giveUp = any ? play(route, field.model(), timing, Double.NaN, skip, waitUntil, false) : null;
         }
         return giveUp;
     }
@@ -906,12 +911,49 @@ public final class RouteAnalysis {
     /**
      * WAIT_FOR_TIP: the latest route time in s to stop waiting and still finish inside {@link #giveUpLimitSec}. NaN otherwise.
      * A WAIT until a clock time after it soaks up that much lateness: a late robot waits less there and the route still ends on time.
+     * So do the spare wiggle cycles after it: a late robot cuts them first.
      */
     public double latestGiveUpSec(StepInfo wait) {
         if (!(wait.step instanceof Step.WaitForTip)) {
             return Double.NaN;
         }
-        return giveUpLimitSec(wait) - (totalSeconds - wait.endSec()) + clockWaitAfter(wait);
+        return giveUpLimitSec(wait) - (totalSeconds - wait.endSec()) + clockWaitAfter(wait) + spareWiggleSecAfter(wait);
+    }
+
+    /** Seconds (s) of spare wiggle cycles in this FLOWER release (a late robot cuts them first); 0 for any other step. */
+    public double spareWiggleSec(StepInfo info) {
+        return info.press == null ? 0.0 : info.press.spareCycles() * timing.wiggleCycleSeconds(info.press);
+    }
+
+    /** Seconds (s) of spare wiggle cycles in the steps after {@code from}: lateness they soak up, because the runner cuts them first. */
+    public double spareWiggleSecAfter(StepInfo from) {
+        double sum = 0.0;
+        for (StepInfo info : infos) {
+            if (info.index > from.index) {
+                sum += spareWiggleSec(info);
+            }
+        }
+        return sum;
+    }
+
+    /** The same plan with no spare wiggle cycles: what a robot that runs late still does. This plan if it has none. */
+    public RouteAnalysis withoutSpareWiggles() {
+        if (noSpares == null) {
+            double spare = 0.0;
+            for (StepInfo info : infos) {
+                spare += spareWiggleSec(info);
+            }
+            noSpares = spare > 0.0 ? play(route, field.model(), timing, partnerTipSec, null, null, true) : this;
+        }
+        return noSpares;
+    }
+
+    /**
+     * Route time (s) without the spare wiggle cycles. This is what must fit the {@link #timeBudgetSec()}: the spares run only when the
+     * robot is on time (the runner cuts them when the rest would not fit by the end of AUTO).
+     */
+    public double neededSeconds() {
+        return withoutSpareWiggles().totalSeconds();
     }
 
     /** Seconds (s) of planned waiting in the WAIT-until-a-clock-time steps after {@code from}: lateness they soak up. */

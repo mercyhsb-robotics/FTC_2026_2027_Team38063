@@ -407,18 +407,24 @@ public final class RouteValidator {
     }
 
     // ---- 5. time (10.1, 10.4) ----
-    // The estimate must fit in 30 s minus TIME_SAFETY_MARGIN_SEC: ERROR beyond 30 s, WARN inside the margin.
+    // The estimate without the spare wiggle cycles must fit in 30 s minus TIME_SAFETY_MARGIN_SEC: ERROR beyond 30 s, WARN inside the margin.
+    // The spare cycles may run into the margin: the runner cuts them first when the robot is late.
 
     private void checkTime(RouteAnalysis a, List<Issue> out) {
         double total = a.totalSeconds();
+        double needed = a.neededSeconds();
         double limit = GameRules.AUTO_DURATION_SEC;
         double margin = AutoPlanning.Checker.TIME_SAFETY_MARGIN_SEC;
-        if (total > limit) {
-            out.add(error(-1, Rule.TIME_G401, "the estimated time " + sec(total) + " is longer than the " + sec(limit)
+        String spares = needed < total ? " without the spare wiggles (" + sec(total) + " with them)" : "";
+        if (needed > limit) {
+            out.add(error(-1, Rule.TIME_G401, "the estimated time " + sec(needed) + spares + " is longer than the " + sec(limit)
                     + " AUTO period (manual 10.4); the robot would be stopped mid-route"));
-        } else if (total > limit - margin) {
-            out.add(warn(-1, Rule.TIME_G401, "the estimated time " + sec(total) + " is inside the " + sec(margin)
+        } else if (needed > limit - margin) {
+            out.add(warn(-1, Rule.TIME_G401, "the estimated time " + sec(needed) + spares + " is inside the " + sec(margin)
                     + " safety margin before the " + sec(limit) + " limit; the timing numbers are placeholders"));
+        } else if (total > limit) {
+            out.add(warn(-1, Rule.TIME_G401, "the spare wiggles do not fit even on plan (" + sec(total) + " with them): the robot cuts them "
+                    + "to finish by " + sec(limit)));
         }
     }
 

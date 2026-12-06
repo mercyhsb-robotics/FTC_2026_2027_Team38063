@@ -232,8 +232,9 @@ public class RouteCatalogTest {
                 assertEquals(a, x.alliance());
                 RouteAnalysis an = x.analyze();
                 assertEquals(r.size(), an.steps().size());
+                // inside AUTO, but for the end of the last release's spare wiggle, which the runner cuts on plan (WATER BEARS)
                 assertTrue(r.id() + " " + a + " time " + an.totalSeconds(),
-                        an.totalSeconds() > 0 && an.totalSeconds() <= GameRules.AUTO_DURATION_SEC);
+                        an.totalSeconds() > 0 && an.totalSeconds() - lastSpare(an) <= GameRules.AUTO_DURATION_SEC);
                 assertNotNull(RouteValidator.check(x));
             }
         }
@@ -620,7 +621,8 @@ public class RouteCatalogTest {
                 a.latestPartnerTipSec() < BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC / 1.5);
         double early = a.latestPartnerTipSec();
         assertTrue("some early partner tip still fits: " + early, early > 0.0);
-        assertTrue(RouteAnalysis.ofWithPartnerTipAt(r, early).totalSeconds() <= RouteAnalysis.timeBudgetSec() + 1e-6);
+        // the budget counts without the spare wiggles (a late robot cuts them first)
+        assertTrue(RouteAnalysis.ofWithPartnerTipAt(r, early).neededSeconds() <= RouteAnalysis.timeBudgetSec() + 1e-6);
     }
 
     private static boolean wallErrorAt(List<Issue> issues, int stepIndex) {
@@ -631,4 +633,16 @@ public class RouteCatalogTest {
         }
         return false;
     }
+
+    /** Seconds (s) of spare wiggle in the route's last FLOWER release; 0 if none. */
+    private static double lastSpare(RouteAnalysis a) {
+        double spare = 0.0;
+        for (RouteAnalysis.StepInfo info : a.steps()) {
+            if (info.press != null) {
+                spare = a.spareWiggleSec(info);
+            }
+        }
+        return spare;
+    }
+
 }

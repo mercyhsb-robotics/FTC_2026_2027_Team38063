@@ -521,6 +521,9 @@ public final class PartnerTeamRoutes {
 
     // ---- WATER BEARS (COASTSIDE CIRCUITS) ----
 
+    /** A hold shorter than this (s) is said as "does not stop there" in the text. */
+    private static final double HOLD_SHOWN_SEC = 0.05;
+
     private static AutoRoute waterBears() {
         AutoRoute draft = waterBears(GameRules.AUTO_DURATION_SEC, "");
         double giveUp = floorTenth(PartnerTipRoutes.latestGiveUp(draft.analyze()));
@@ -537,7 +540,7 @@ public final class PartnerTeamRoutes {
                         + "The robot starts on the side wall just inside its FLOWER (front on the wall, above the FLOWER) and first releases that FLOWER's "
                         + "4 POLLEN toward the GARDEN (the LEFT wheel slides along the wall toward the GARDEN; the robot takes none), until %.1f s: the delay "
                         + "that lets Coastside tip and drive away. Then it goes OUTSIDE the HIVE, up the side corridor (between the HIVE and the side wall), "
-                        + "and holds with its front 3 in below the HIVE frame's top edge from %.1f s until %.1f s on the route clock (Coastside crosses above "
+                        + "and %s (Coastside crosses above "
                         + "it about %.0f to %.0f s; the POLLEN of the cell Coastside tips fall beside the HIVE until about %.1f s, G409). Then it drives up past Coastside's "
                         + "parking spot: it is in Coastside's crossing from %.1f s, only %.1f s after Coastside must be parked, so a Coastside that is late "
                         + "meets our robot there. It passes %.1f in clear of an 18 in robot parked against the side wall across from the lane exit, %.1f in "
@@ -548,7 +551,8 @@ public final class PartnerTeamRoutes {
                         + "FLOWER late, or a camera that needs longer, still gets the volley, and then the second release is cut short so the robot still "
                         + "parks. "
                         + "Then, with no turn, it releases that FLOWER's 4 POLLEN toward the LOADING ZONE (the LEFT wheel slides toward the side wall) and "
-                        + "parks %.1f in into the zone at its corner end, %.1f in above the parked Coastside. The route ends at %.1f s. POINTS: LEAVE 3 + "
+                        + "parks %.1f in into the zone at its corner end, %.1f in above the parked Coastside. The route ends at %.1f s (%.1f s without the "
+                        + "spare wiggles: each release slides %s, and a robot that runs late cuts the spare first, so the %.0f s budget is kept without them). POINTS: LEAVE 3 + "
                         + "PARK 5 = %d (the partner's tip is 20 more for the alliance, not counted). If the tip is not seen by %.1f s the robot skips the "
                         + "volley (it still holds 4), still releases the second FLOWER and parks. "
                         + "WHY OUTSIDE THE HIVE (user, 2026-12-05; checked again with the falling-POLLEN rule): the other way, under the HIVE on our "
@@ -561,17 +565,32 @@ public final class PartnerTeamRoutes {
                         + "gets our volley is %.1f s (tell them %.1f s), but only if Coastside is still parked by %.1f s: it only says how long our camera "
                         + "may take. "
                         + "WHAT TO WATCH: the hold below Coastside's path, the gap to the parked Coastside at the corner end, and how many of the 4 land.",
-                a.partnerTipSec(), COASTSIDE_PARKED_SEC, giveUp, flowerEnd(a), stepStart(a, Step.Wait.class), stepEnd(a, Step.Wait.class),
+                a.partnerTipSec(), COASTSIDE_PARKED_SEC, giveUp, flowerEnd(a), waterBearsHoldText(a),
                 COASTSIDE_CROSSING_FROM_SEC, COASTSIDE_PARKED_SEC, fallEnd, crossingIn, crossingIn - COASTSIDE_PARKED_SEC,
                 gapBetween(a, COASTSIDE_PARKED, stepEnd(a, Step.Wait.class), waitStart(a)), hiveFrameGap(a), waitStart(a),
                 a.tipSettleSec(), shotStep.startSec, shotStep.endSec(),
                 PartnerTipRoutes.standoffText(shot.x, shot.y, shot.headingDegrees()),
                 RouteAnalysis.timeBudgetSec(),
-                parkOverlap(WATER_BEARS_PARK), parkGapToCoastside(), a.totalSeconds(), a.points(), giveUp,
+                parkOverlap(WATER_BEARS_PARK), parkGapToCoastside(), a.totalSeconds(), a.neededSeconds(), FlowerRoutes.wiggleTimes(),
+                RouteAnalysis.timeBudgetSec(), a.points(), giveUp,
                 pathA.totalSeconds(), Math.abs(a.totalSeconds() - pathA.totalSeconds()), pathA.totalSeconds() < a.totalSeconds() ? "faster" : "slower",
                 ownLaneWidth(a), robotWidth(), AutoPlanning.Checker.HIVE_LANE_MARGIN_IN, AutoPlanning.Checker.SIDE_LINE_MARGIN_IN,
                 a.partnerTipSec(), COASTSIDE_PARKED_SEC, coastsideZoneDepth(), a.latestPartnerTipSec(), quotedLatestTip(a), COASTSIDE_PARKED_SEC);
         return waterBears(giveUp, text);
+    }
+
+    /**
+     * The hold below Coastside's path, in words: when it holds, or (a robot on plan that arrives after the hold time) that it does not stop.
+     */
+    private static String waterBearsHoldText(RouteAnalysis a) {
+        double from = stepStart(a, Step.Wait.class);
+        double until = stepEnd(a, Step.Wait.class);
+        if (until - from >= HOLD_SHOWN_SEC) {
+            return String.format(Locale.ROOT, "holds with its front 3 in below the HIVE frame's top edge from %.1f s until %.1f s on the route clock",
+                    from, until);
+        }
+        return String.format(Locale.ROOT, "reaches the hold, its front 3 in below the HIVE frame's top edge, at %.1f s, after the %.1f s on the route "
+                + "clock it holds until: on plan it does not stop there, only a robot that is early does", from, COASTSIDE_PARKED_SEC);
     }
 
     private static String waterBearsWaitNote(double giveUp) {

@@ -182,11 +182,12 @@ public class PartnerTeamRoutesTest {
         assertTrue(w.step(7).shootPose.distanceTo(FlowerRoutes.REAR_FLOWER_SHOT) < EPS);
         assertTrue(PartnerTeamRoutes.REAR_PRESS.onLine(w.step(7).shootPose, 1e-6, 1e-9));
         assertNull("no line-up move before the release", w.step(8).approach);
-        // the hold is a wait until a route clock time, so an early robot still waits
+        // the hold is a wait until a route clock time, so an early robot still waits; with 5 wiggles at the first FLOWER the robot on
+        // plan gets there after it, so it never leaves the hold before Coastside must be parked
         Step.Wait hold = (Step.Wait) waterBears().step(4);
         assertTrue(hold.isUntil());
         assertEquals(PartnerTeamRoutes.COASTSIDE_PARKED_SEC, hold.untilSec(), EPS);
-        assertEquals(PartnerTeamRoutes.COASTSIDE_PARKED_SEC, w.step(4).endSec(), EPS);
+        assertTrue(w.step(4).endSec() + "", w.step(4).endSec() >= PartnerTeamRoutes.COASTSIDE_PARKED_SEC - EPS);
     }
 
     /**
@@ -316,8 +317,9 @@ public class PartnerTeamRoutesTest {
     }
 
     /**
-     * Situation: both routes, both alliances. Expected: no ERROR, inside the 28 s budget, LEAVE and PARK. WATER BEARS (outside the HIVE)
-     * has two G407 WARNs (herding): the first FLOWER release holds 4, and so does the second one if the tip is never seen. M^2 has four WARNs: the start ON the center line
+     * Situation: both routes, both alliances. Expected: no ERROR, inside the 28 s budget without the spare wiggles, LEAVE and PARK. WATER
+     * BEARS (outside the HIVE) has two G407 WARNs (herding): the first FLOWER release holds 4, and so does the second one if the tip is
+     * never seen; and one time WARN: with 5 + 5 wiggles it ends just past 30 s on plan, so the runner cuts the end of the last spare. M^2 has four WARNs: the start ON the center line
      * (G304.A allows it; the first move leaves the line), the small slack (its give-up keeps the robot 3 in clear of Team M's spot by
      * 13.5 s, so Team M must tip on time), the hold inside the opponent HIVE's spill zone (G409), and the FLOWER release while holding 4
      * if the tip is never seen (G407).
@@ -329,15 +331,19 @@ public class PartnerTeamRoutesTest {
             for (Alliance al : Alliance.values()) {
                 AutoRoute r = red.forAlliance(al);
                 RouteAnalysis a = r.analyze();
-                assertTrue(r.id() + " " + al + ": " + a.totalSeconds(), a.totalSeconds() <= budget);
+                // without the spare wiggles inside the budget; with them inside AUTO (a late robot cuts them first)
+                assertTrue(r.id() + " " + al + ": " + a.neededSeconds(), a.neededSeconds() <= budget);
+                // with them inside AUTO, but for the end of the last release's spare (the runner cuts that on plan)
+                assertTrue(r.id() + " " + al + ": " + a.totalSeconds(), a.totalSeconds() - lastSpare(a) <= GameRules.AUTO_DURATION_SEC);
                 assertEquals(8, a.points());
                 List<Issue> issues = RouteValidator.check(r);
                 for (Issue i : issues) {
                     assertFalse(r.id() + " " + al + ": " + i, i.isError());
                 }
                 if (red.id().equals(PartnerTeamRoutes.WATER_BEARS)) {
-                    assertEquals(r.id() + " " + al + ": " + issues, 2, issues.size());
+                    assertEquals(r.id() + " " + al + ": " + issues, 3, issues.size());
                     assertEquals(2, issuesOf(r, Issue.Rule.CAPACITY_G407).size());
+                    assertEquals("5 + 5 wiggles end just past 30 s on plan: the runner cuts the last spare", 1, issuesOf(r, Issue.Rule.TIME_G401).size());
                 } else {
                     assertEquals(r.id() + " " + al + ": " + issues, 4, issues.size());
                     assertEquals(1, issuesOf(r, Issue.Rule.SIDE_G402).size());
@@ -478,7 +484,7 @@ public class PartnerTeamRoutesTest {
         RouteAnalysis a = pathA.analyze();
         RouteAnalysis b = waterBears().analyze();
         assertTrue(a.totalSeconds() + " vs " + b.totalSeconds(), a.totalSeconds() > b.totalSeconds() - 0.5);
-        assertTrue(b.totalSeconds() <= RouteAnalysis.timeBudgetSec());
+        assertTrue(b.neededSeconds() <= RouteAnalysis.timeBudgetSec());
         assertEquals(4, b.pollenShot());
         String d = waterBears().description();
         assertTrue(d, d.contains(String.format(Locale.ROOT, "would end at %.1f s, %.1f s %s than this way", a.totalSeconds(),
@@ -612,7 +618,7 @@ public class PartnerTeamRoutesTest {
         RouteAnalysis a = waterBears().analyze();
         Rect tipSpill = a.field().spillZone(a.field().alliance(), a.field().initialUpSide());
         assertTrue("right side " + hold.maxX, hold.maxX < tipSpill.minX);
-        assertTrue(waterBears().description().contains("holds with its front 3 in below the HIVE frame's top edge"));
+        assertTrue(waterBears().description().contains("front 3 in below the HIVE frame's top edge"));
     }
 
     /**
@@ -627,10 +633,13 @@ public class PartnerTeamRoutesTest {
         assertTrue(((Step.WaitForTip) wait.step).giveUpByAutoEnd());
         assertEquals(GameRules.AUTO_DURATION_SEC, a.giveUpLimitSec(wait), 1e-9);
         double giveUp = ((Step.WaitForTip) wait.step).giveUpSec();
-        assertEquals(GameRules.AUTO_DURATION_SEC - (a.totalSeconds() - wait.endSec()), a.latestGiveUpSec(wait), 1e-9);
+        // the second release's spare wiggle soaks up lateness too: a late robot cuts it first
+        assertTrue(a.spareWiggleSecAfter(wait) > 0.0);
+        assertEquals(GameRules.AUTO_DURATION_SEC - (a.totalSeconds() - wait.endSec()) + a.spareWiggleSecAfter(wait), a.latestGiveUpSec(wait), 1e-9);
         double arrivalSlack = giveUp - a.tipSettleSec() - wait.startSec;
-        assertTrue("arrival slack " + arrivalSlack, arrivalSlack >= 1.5);
-        assertTrue(a.totalSeconds() <= RouteAnalysis.timeBudgetSec());
+        // 1.5 s with 4 wiggles; the spare wiggle at the first FLOWER (user, 2026-12-05) makes the robot arrive 0.8 s later
+        assertTrue("arrival slack " + arrivalSlack, arrivalSlack >= 1.2);
+        assertTrue(a.neededSeconds() <= RouteAnalysis.timeBudgetSec());
         assertFalse("M^2 keeps the budget (its give-up is set by Team M's spot)", ((Step.WaitForTip) waitStep(m2().analyze()).step).giveUpByAutoEnd());
         assertTrue(waterBears().description().contains("The give-up time counts to the end of AUTO"));
     }
@@ -664,4 +673,16 @@ public class PartnerTeamRoutesTest {
         assertEquals("WAIT until 5.0 s", r.step(2).describe());
         assertEquals(5.0, ((Step.Wait) r.forAlliance(Alliance.BLUE).step(2)).untilSec(), EPS);
     }
+
+    /** Seconds (s) of spare wiggle in the route's last FLOWER release; 0 if none. */
+    private static double lastSpare(RouteAnalysis a) {
+        double spare = 0.0;
+        for (RouteAnalysis.StepInfo info : a.steps()) {
+            if (info.press != null) {
+                spare = a.spareWiggleSec(info);
+            }
+        }
+        return spare;
+    }
+
 }
