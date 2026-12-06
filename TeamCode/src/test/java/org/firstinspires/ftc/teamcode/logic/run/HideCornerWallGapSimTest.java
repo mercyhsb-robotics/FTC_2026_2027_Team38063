@@ -24,7 +24,8 @@ import org.firstinspires.ftc.teamcode.logic.routes.SelfTipRoutes;
 /**
  * Every HIDE route (it ends in a corner), both alliances, run by the real {@link RouteExecutor} on the simulated robot: it stops
  * at least LEAVE_WALL_MARGIN_IN off every wall (touching a wall at the end of AUTO loses LEAVE), and the routes that end a long
- * drive up the whole side (4 and 34) keep their extra room. The report prints every route's gaps.
+ * drive into the corner above the zone (4, 10, 12, 14-30 and 34; user 2026-12-05: route 12 stopped too close) keep their extra
+ * room. The report prints every route's gaps.
  */
 public class HideCornerWallGapSimTest {
     @After
@@ -37,9 +38,17 @@ public class HideCornerWallGapSimTest {
         return Math.min(Math.min(b.minX, FieldGeometry.SIZE_IN - b.maxX), Math.min(b.minY, FieldGeometry.SIZE_IN - b.maxY));
     }
 
-    /** Routes 4 and 34: the hide after the long drive up the side. */
+    /** Every hide with a long drive into the corner above the zone: all but route 32 (a short drive) and route 7 (the GARDEN corner). */
     private static boolean longLeg(String id) {
-        return id.equals(SelfTipRoutes.LEAVE_HIDE) || id.equals(SelfTipRoutes.ANCHOR_SHOOT_HIDE);
+        return !id.equals(RouteCatalog.RED_LEAVE_HIDE) && !id.equals(SelfTipRoutes.GARDEN_CARRY_HIDE);
+    }
+
+    /** Situation: the routes the user saw too close to the walls. Expected: they count as long drives (the bigger gap is checked). */
+    @Test
+    public void theLongDriveHidesIncludeRoute12() {
+        assertTrue(longLeg(SelfTipRoutes.REAR_BANK_HIDE));
+        assertTrue(longLeg(SelfTipRoutes.ANCHOR_SHOOT_HIDE));
+        assertTrue(longLeg(SelfTipRoutes.LEAVE_HIDE));
     }
 
     @Test

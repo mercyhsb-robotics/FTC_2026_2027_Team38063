@@ -195,7 +195,8 @@ public class HiveLaneTest {
 
     /**
      * Situation: from the audience start to a pose beyond the HIVE, through the lane vs around the frame.
-     * Expected: the lane is about 20 in and half a second shorter; both pass the HIVE check. Prints numbers for docs/AUTOS.md.
+     * Expected: the lane is about 20 in and a fifth of a second or more shorter (the robot holds its 4 pre-loads and backs, so every leg
+     * stops gently either way); both pass the HIVE check. Prints numbers for docs/AUTOS.md.
      */
     @Test
     public void theLaneIsAboutTwentyInchesShorterThanGoingAround() {
@@ -214,7 +215,7 @@ public class HiveLaneTest {
         System.out.println(String.format(Locale.ROOT, "LANE vs AROUND from the audience start to a pose beyond the HIVE: lane %.1f in (%.1f s), around %.1f in (%.1f s): "
                 + "%.1f in and %.1f s saved", laneIn, laneSec, aroundIn, aroundSec, aroundIn - laneIn, aroundSec - laneSec));
         assertTrue("the lane saves " + (aroundIn - laneIn) + " in", aroundIn - laneIn > 15.0 && aroundIn - laneIn < 30.0);
-        assertTrue("and time: " + (aroundSec - laneSec) + " s", aroundSec - laneSec > 0.3);
+        assertTrue("and time: " + (aroundSec - laneSec) + " s", aroundSec - laneSec > 0.2);
     }
 
     private static double length(AutoRoute route) {

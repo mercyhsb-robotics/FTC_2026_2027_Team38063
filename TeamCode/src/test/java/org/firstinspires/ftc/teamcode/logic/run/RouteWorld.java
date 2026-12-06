@@ -20,6 +20,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.RobotShape;
 import org.firstinspires.ftc.teamcode.logic.routes.AllianceField;
 import org.firstinspires.ftc.teamcode.logic.routes.DrivePath;
 import org.firstinspires.ftc.teamcode.logic.routes.IntakeSource;
+import org.firstinspires.ftc.teamcode.logic.routes.LegMotion;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
 import org.firstinspires.ftc.teamcode.logic.shooting.AutoShootController;
@@ -123,6 +124,8 @@ public final class RouteWorld extends ShootWorld {
     private double along;
     private double pathSpeed;
     private double legSpeedFraction = 1.0;
+    /** The speed limits of the move being driven (null = the old lag model). */
+    private LegMotion motion;
 
     /** Follower numbers: heading gain (1/s), turn limit (rad/s), slow-down (in/s per inch left), speed lag (s). */
     private static final double HEADING_GAIN = 10.0;
@@ -253,7 +256,9 @@ public final class RouteWorld extends ShootWorld {
                     profile = HeadingProfile.build(pose(), cmd.waypoints, cmd.pose.heading, cmd.turnHoldIn, cmd.turnSettleIn);
                     leg = null;
                     along = 0.0;
-                    pathSpeed = Math.hypot(vx, vy);
+                    motion = cmd.motion;
+                    Pose2 ahead = profile.isEmpty() ? pose() : profile.poseAt(Math.min(0.5, profile.length()));
+                    pathSpeed = motion != null && motion.gentleStart ? speedAlong(ahead.x, ahead.y) : Math.hypot(vx, vy);
                     legSpeedFraction = 1.0;
                 }
                 if (profile.isEmpty()) {
@@ -269,7 +274,9 @@ public final class RouteWorld extends ShootWorld {
                     leg = cmd.leg;
                     profile = null;
                     along = 0.0;
-                    pathSpeed = Math.hypot(vx, vy);
+                    motion = cmd.motion;
+                    Point2 next = leg.pointAt(Math.min(0.5, leg.length()));
+                    pathSpeed = motion != null && motion.gentleStart ? speedAlong(next.x, next.y) : Math.hypot(vx, vy);
                     legSpeedFraction = cmd.speedFraction;
                 }
                 followPath(leg.length());
@@ -298,10 +305,36 @@ public final class RouteWorld extends ShootWorld {
         }
     }
 
-    /** Moves along the active path: speeds up to the top speed, slows for the last inches, and turns toward the path's heading. */
+    /**
+     * The robot's speed (in/s) toward a point just along the new move (in), at least 0: only that part carries over into a new
+     * move, the rest stops at once.
+     */
+    private double speedAlong(double aheadX, double aheadY) {
+        double dx = aheadX - x;
+        double dy = aheadY - y;
+        double n = Math.hypot(dx, dy);
+        return n < 1e-9 ? 0.0 : Math.max(0.0, (vx * dx + vy * dy) / n);
+    }
+
+    /**
+     * Moves along the active path: speeds up to the top speed, slows for the last inches, and turns toward the path's heading.
+     * With a {@link LegMotion} (every route move): its top speed scaled to the test robot's, and its gentle start and stop exactly.
+     */
     private void followPath(double length) {
-        double wanted = Math.min(TOP_SPEED * legSpeedFraction, SLOW_DOWN_PER_SEC * (length - along));
-        pathSpeed += (wanted - pathSpeed) * Math.min(1.0, DT / SPEED_LAG_SEC);
+        double top = motion != null ? TOP_SPEED * motion.cruiseInS / BioBuzzConstants.Auto.CRUISE_SPEED_IN_PER_SEC : TOP_SPEED * legSpeedFraction;
+        // a gentle stop keeps to its own limit down to the creep speed (like LegLimits on the robot), not the lag model's slow-down
+        double wanted = motion != null && motion.gentleStop ? top : Math.min(top, SLOW_DOWN_PER_SEC * (length - along));
+        double next = pathSpeed + (wanted - pathSpeed) * Math.min(1.0, DT / SPEED_LAG_SEC);
+        if (motion != null && motion.gentleStart) {
+            next = Math.min(next, pathSpeed + motion.startAccelInS2 * DT);
+        }
+        if (motion != null && motion.gentleStop) {
+            // like the robot: the fastest speed from which it slows by endDecel each tick and reaches the end at the creep speed
+            double h = motion.endDecelInS2 * DT / 2.0;
+            double end = motion.endSpeedInS();
+            next = Math.min(next, Math.sqrt(h * h + end * end + 2.0 * motion.endDecelInS2 * Math.max(0.0, length - along)) - h);
+        }
+        pathSpeed = Math.max(0.0, next);
         along = Math.min(length, along + pathSpeed * DT);
         Pose2 on = profile != null ? profile.poseAt(along) : leg.poseAt(along);
         vx = (on.x - x) / DT;

@@ -103,6 +103,9 @@ public final class AutoPlanning {
         public static double ARRIVE_POS_TOL_IN = 1.5;
         @KineticTunable(units = "in/s", min = 0.01)
         public static double ARRIVE_SPEED_IN_S = 6.0;
+        /** TUNE: a gentle-stop leg (backing with POLLEN held, or into a HIDE corner) has arrived only below this speed (in/s). */
+        @KineticTunable(units = "in/s", min = 0.01)
+        public static double ARRIVE_SPEED_GENTLE_IN_S = 3.0;
         /** TUNE: a turn on the spot is done within this heading error (deg). */
         @KineticTunable(units = "deg", min = 0.01)
         public static double TURN_DONE_DEG = 4.0;

@@ -6,6 +6,7 @@ import java.util.Locale;
 
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.routes.DrivePath;
+import org.firstinspires.ftc.teamcode.logic.routes.LegMotion;
 
 /**
  * What the route runner asks the drive to do this loop. Plain data with no Pedro Pathing (a unit-test robot can use it too).
@@ -35,9 +36,11 @@ public final class DriveCommand {
     public final double speedFraction;
     /** ROBOT: robot-centric power, each -1..1 (0 for the other kinds). */
     public final double forward, strafe, turn;
+    /** LEG and WAYPOINTS: how the move may speed up, cruise and stop (gentle with POLLEN held); null = no limits. */
+    public final LegMotion motion;
 
     private DriveCommand(Kind kind, Pose2 pose, List<double[]> waypoints, double turnHoldIn, double turnSettleIn, DrivePath leg,
-                         double speedFraction, double forward, double strafe, double turn) {
+                         double speedFraction, double forward, double strafe, double turn, LegMotion motion) {
         this.kind = kind;
         this.pose = pose;
         this.waypoints = waypoints;
@@ -48,21 +51,27 @@ public final class DriveCommand {
         this.forward = forward;
         this.strafe = strafe;
         this.turn = turn;
+        this.motion = motion;
     }
 
     /** Stay at {@code pose}. */
     public static DriveCommand hold(Pose2 pose) {
-        return new DriveCommand(Kind.HOLD, pose, Collections.<double[]>emptyList(), 0.0, 0.0, null, 1.0, 0.0, 0.0, 0.0);
+        return new DriveCommand(Kind.HOLD, pose, Collections.<double[]>emptyList(), 0.0, 0.0, null, 1.0, 0.0, 0.0, 0.0, null);
     }
 
     /** Drive through {@code waypoints} (the list object is kept, not copied) and end at {@code end}, turning evenly. */
     public static DriveCommand waypoints(List<double[]> waypoints, Pose2 end, double turnHoldIn, double turnSettleIn) {
-        return new DriveCommand(Kind.WAYPOINTS, end, waypoints, turnHoldIn, turnSettleIn, null, 1.0, 0.0, 0.0, 0.0);
+        return waypoints(waypoints, end, turnHoldIn, turnSettleIn, null);
+    }
+
+    /** As above, with speed limits for the move ({@code motion}, null = none). */
+    public static DriveCommand waypoints(List<double[]> waypoints, Pose2 end, double turnHoldIn, double turnSettleIn, LegMotion motion) {
+        return new DriveCommand(Kind.WAYPOINTS, end, waypoints, turnHoldIn, turnSettleIn, null, 1.0, 0.0, 0.0, 0.0, motion);
     }
 
     /** The camera steers: robot-centric power. {@code pose} is where the robot is now (kept for the screen and for a fallback hold). */
     public static DriveCommand robot(Pose2 pose, double forward, double strafe, double turn) {
-        return new DriveCommand(Kind.ROBOT, pose, Collections.<double[]>emptyList(), 0.0, 0.0, null, 1.0, forward, strafe, turn);
+        return new DriveCommand(Kind.ROBOT, pose, Collections.<double[]>emptyList(), 0.0, 0.0, null, 1.0, forward, strafe, turn, null);
     }
 
     /**
@@ -78,9 +87,9 @@ public final class DriveCommand {
         return kind != Kind.ROBOT;
     }
 
-    /** Follow a DRIVE leg at {@code speedFraction} of the cruise speed. */
-    public static DriveCommand leg(DrivePath leg, double speedFraction) {
-        return new DriveCommand(Kind.LEG, leg.end(), Collections.<double[]>emptyList(), 0.0, 0.0, leg, speedFraction, 0.0, 0.0, 0.0);
+    /** Follow a DRIVE leg within {@code motion}: its top speed, and how it may speed up and stop. */
+    public static DriveCommand leg(DrivePath leg, double speedFraction, LegMotion motion) {
+        return new DriveCommand(Kind.LEG, leg.end(), Collections.<double[]>emptyList(), 0.0, 0.0, leg, speedFraction, 0.0, 0.0, 0.0, motion);
     }
 
     @Override

@@ -162,8 +162,8 @@ public final class RouteCatalog {
                     .note(String.format(Locale.ROOT, "Straight back from the red wall, still facing it, until the front edge is %.1f in past the LOADING ZONE's field edge.", HidePoses.ZONE_GAP_IN))
                 .driveConstant(lane, corner.y, corner.headingDegrees()).label("up past the zone")
                     .note("Straight up the field beside the LOADING ZONE (never in it, so a robot parked there is not touched), still facing the red wall.")
-                .driveConstant(corner.x, corner.y, corner.headingDegrees()).label("into the corner")
-                    .note("Toward the red wall into the corner, above the zone. " + HidePoses.rearCornerNote(corner));
+                .driveConstant(corner.x, corner.y, corner.headingDegrees()).gentleStop().label("into the corner")
+                    .note("Toward the red wall into the corner, above the zone, braking gently at the end. " + HidePoses.rearCornerNote(corner));
         double sec = b.build().analyze().totalSeconds();
         return b.description(String.format(Locale.ROOT, "THE NO-SHOOTING ROUTE THAT KEEPS OUT OF THE WAY (the HIDE twin of the slide-and-park route). The same start, front on the red wall "
                         + "in tile A4 just below the LOADING ZONE. The robot backs off the wall, drives up beside the zone (never into it) and stops in the corner above it, "

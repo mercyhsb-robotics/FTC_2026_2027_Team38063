@@ -26,6 +26,7 @@ public final class RunSettingsCheck {
         checkMoves(r, AutoPlanning.Run.ARRIVE_POS_TOL_IN, AutoPlanning.Run.ARRIVE_LOOSE_IN, AutoPlanning.Run.ARRIVE_SPEED_IN_S,
                 AutoPlanning.Run.ARRIVE_LOOSE_STILL_SEC, AutoPlanning.Run.TURN_DONE_DEG, AutoPlanning.Run.PRE_TURN_MIN_DEG,
                 AutoPlanning.Run.TURN_TIMEOUT_SEC, AutoPlanning.Run.MOVE_TIMEOUT_SPEED_IN_S);
+        checkGentleArrival(r, AutoPlanning.Run.ARRIVE_SPEED_GENTLE_IN_S);
         checkIntake(r, BioBuzzConstants.IntakePower.LEFT_SERVO_POWER, BioBuzzConstants.IntakePower.RIGHT_SERVO_POWER,
                 AutoPlanning.Run.FLOWER_LINEUP_TOL_IN, AutoPlanning.Run.FLOWER_START_TOL_IN);
         checkShootStep(r, AutoPlanning.Run.SHOOT_STEP_TIMEOUT_SEC, BioBuzzConstants.Shooter.VOLLEY_MAX_SEC, AutoAimSettings.AutoShoot.SPINUP_TIMEOUT_SEC);
@@ -68,6 +69,13 @@ public final class RunSettingsCheck {
         }
         if (!(turnTimeoutSec > 0.0) || !(timeoutSpeedInS > 0.0)) {
             r.errors.add("AutoPlanning.Run.TURN_TIMEOUT_SEC and AutoPlanning.Run.MOVE_TIMEOUT_SPEED_IN_S must be above 0: a move that is stuck must give up some day.");
+        }
+    }
+
+    /** The slower arrival speed of a gentle-stop leg (in/s) must be above 0, or that leg could never count as arrived. */
+    static void checkGentleArrival(ConstantsCheck.Report r, double gentleSpeedInS) {
+        if (!(gentleSpeedInS > 0.0)) {
+            r.errors.add("AutoPlanning.Run.ARRIVE_SPEED_GENTLE_IN_S (" + gentleSpeedInS + ") must be above 0, or a gentle-stop leg could never count as arrived.");
         }
     }
 

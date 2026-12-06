@@ -185,6 +185,7 @@ public final class ConstantsCheck {
                 GameRules.TIP_SPILL_MARGIN_IN, GameRules.TIP_FALL_WINDOW_SEC);
         checkTipStop(autoOnly, BioBuzzConstants.Auto.BALL_FLIGHT_SEC, BioBuzzConstants.Auto.TIP_STOP_LATENCY_SEC, BioBuzzConstants.Auto.TIME_PER_SHOT_SEC);
         checkAimAfterPreSpin(autoOnly, BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC, BioBuzzConstants.Auto.AIM_SPINUP_SEC);
+        checkGentle(autoOnly, BioBuzzConstants.Auto.GENTLE_STOP_IN_PER_SEC2, BioBuzzConstants.Auto.GENTLE_START_IN_PER_SEC2);
         // Shared: BioBuzzRobot feeds with FEEDER_FORWARD_POWER too.
         checkPlanningNumbers(r, BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER, BioBuzzConstants.Auto.PLAN_SHOT_SUCCESS, BioBuzzConstants.Auto.TIP_SETTLE_PLAN_SEC);
         checkStartSearch(autoOnly, AutoPlanning.Checker.START_SEARCH_STEP_IN, AutoPlanning.Checker.START_SEARCH_HEADING_STEP_DEG);
@@ -428,6 +429,26 @@ public final class ConstantsCheck {
         } else if (aimAfterPreSpinSec > aimSpinUpSec) {
             r.warnings.add("Auto.AIM_AFTER_PRESPIN_SEC (" + aimAfterPreSpinSec + " s) is longer than Auto.AIM_SPINUP_SEC (" + aimSpinUpSec
                     + " s): a flywheel that already spins cannot make a volley slower, so the route plan uses " + aimSpinUpSec + " s.");
+        }
+    }
+
+    /** Lowest and highest gentle stop, lowest gentle start (in/s^2): the same as their Kinetic range. */
+    static final double GENTLE_STOP_MIN = 15.0;
+    static final double GENTLE_STOP_MAX = 30.0;
+    static final double GENTLE_START_MIN = 40.0;
+
+    /**
+     * Gentle stop 15-30 in/s^2: less makes some routes longer than the 30 s AUTO, more than the robot can brake by itself.
+     * Gentle start 40 in/s^2 or more: less makes some routes too long.
+     */
+    static void checkGentle(Report r, double stop, double start) {
+        if (!(stop >= GENTLE_STOP_MIN && stop <= GENTLE_STOP_MAX)) {
+            r.errors.add("Auto.GENTLE_STOP_IN_PER_SEC2 (" + stop + ") must be " + GENTLE_STOP_MIN + " to " + GENTLE_STOP_MAX
+                    + " in/s^2: less makes some routes too long for the 30 s AUTO; more is harder than the robot can brake by itself (about 31).");
+        }
+        if (!(start >= GENTLE_START_MIN)) {
+            r.errors.add("Auto.GENTLE_START_IN_PER_SEC2 (" + start + ") must be at least " + GENTLE_START_MIN
+                    + " in/s^2: less makes some routes too long for the 30 s AUTO.");
         }
     }
 

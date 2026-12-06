@@ -20,6 +20,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.DrivePath;
 import org.firstinspires.ftc.teamcode.logic.routes.FlowerPress;
 import org.firstinspires.ftc.teamcode.logic.routes.FlowerWiggleSequence;
 import org.firstinspires.ftc.teamcode.logic.routes.IntakeSource;
+import org.firstinspires.ftc.teamcode.logic.routes.LegMotion;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteShotGeometry;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
@@ -57,6 +58,8 @@ public final class RouteExecutor {
         /** Arrived: within this many inches, slower than {@link #arriveSpeedInS}. */
         public double arrivePosTolIn;
         public double arriveSpeedInS;
+        /** A gentle-stop leg (backing with POLLEN held, or into a HIDE corner) has arrived only below this speed (in/s). */
+        public double arriveSpeedGentleInS;
         /** A turn on the spot is done within this many degrees. */
         public double turnDoneDeg;
         /** Stopped within {@link #arriveLooseIn} of the end of a move for {@link #arriveLooseStillSec} counts as arrived. */
@@ -102,6 +105,7 @@ public final class RouteExecutor {
             c.timeBudgetSec = RouteAnalysis.timeBudgetSec();
             c.arrivePosTolIn = AutoPlanning.Run.ARRIVE_POS_TOL_IN;
             c.arriveSpeedInS = AutoPlanning.Run.ARRIVE_SPEED_IN_S;
+            c.arriveSpeedGentleInS = AutoPlanning.Run.ARRIVE_SPEED_GENTLE_IN_S;
             c.turnDoneDeg = AutoPlanning.Run.TURN_DONE_DEG;
             c.arriveLooseIn = AutoPlanning.Run.ARRIVE_LOOSE_IN;
             c.arriveLooseStillSec = AutoPlanning.Run.ARRIVE_LOOSE_STILL_SEC;
@@ -552,6 +556,22 @@ public final class RouteExecutor {
         return new Pose2(pose.x, pose.y, pose.heading);
     }
 
+    /** Speed limits of a move with the POLLEN held now (the same numbers the plan used: {@link LegMotion}). */
+    private LegMotion motion(DrivePath path, double speedFraction) {
+        return plan.timing().motion(path, speedFraction, held > 0);
+    }
+
+    /** Arrival speed (in/s) at the end of a move: slower after a gentle stop, so the robot has really stopped before the next move. */
+    private double arriveSpeed(LegMotion motion, double speedTolInS) {
+        return motion != null && motion.gentleStop ? Math.min(speedTolInS, cfg.arriveSpeedGentleInS) : speedTolInS;
+    }
+
+    /** The straight move to {@code target} through one waypoint, turning evenly, with the speed limits for the POLLEN held now. */
+    private DriveCommand straightTo(Pose2 target) {
+        LegMotion m = pose.distanceTo(target) > 1e-6 ? motion(DrivePath.straight(here(), target), 1.0) : null;
+        return DriveCommand.waypoints(Collections.singletonList(new double[] {target.x, target.y}), target, 0.0, 0.0, m);
+    }
+
     // ---- PRE-SPIN: the flywheel gets to speed while the robot drives to its shooting pose or waits for the tip ----
 
     /**
@@ -670,7 +690,9 @@ public final class RouteExecutor {
         Mover(Pose2 target, DriveCommand command, Arrival arrival, double headingTolDeg) {
             this.target = target;
             this.command = command;
-            this.arrival = arrival;
+            this.arrival = command.motion != null && command.motion.gentleStop
+                    ? new Arrival(arrival.posTolIn, Math.toDegrees(arrival.headingTolRad), arriveSpeed(command.motion, arrival.speedTolInS), arrival.looseIn)
+                    : arrival;
             this.startSec = now;
             double turnRad = Angles.distance(pose.heading, target.heading);
             this.timeoutSec = pose.distanceTo(target) / cfg.moveTimeoutSpeedInS + cfg.moveTimeoutExtraSec
@@ -684,8 +706,7 @@ public final class RouteExecutor {
 
         /** As above with a ready-made arrival rule. */
         Mover(Pose2 target, Arrival arrival, double headingTolDeg) {
-            this(target, DriveCommand.waypoints(Collections.singletonList(new double[] {target.x, target.y}), target, 0.0, 0.0),
-                    arrival, headingTolDeg);
+            this(target, straightTo(target), arrival, headingTolDeg);
         }
 
         /** True when the move is over (arrived, or given up: see {@link #timedOut()}). */
@@ -713,7 +734,10 @@ public final class RouteExecutor {
         private final Step.Drive step;
         private final double speedFraction;
         private final double posTolIn;
-        private final Arrival arrival;
+        /** The planned turn of a LINEAR leg (rad), so the robot turns the same way as the plan; NaN = the short way. */
+        private final double plannedTurnRad;
+        private Arrival arrival;
+        private DriveCommand command;
         private DrivePath leg;
         private boolean turning;
         private Pose2 turnHold;
@@ -728,8 +752,9 @@ public final class RouteExecutor {
             this.step = step;
             this.speedFraction = step.speedFraction();
             this.posTolIn = cfg.arrivePosTolIn;
-            this.arrival = new Arrival(posTolIn, Double.POSITIVE_INFINITY, cfg.arriveSpeedInS);
-            DrivePath first = DrivePath.of(here(), step);
+            DrivePath planned = plan.step(index).path;
+            this.plannedTurnRad = planned != null ? planned.linearTurnRadians() : Double.NaN;
+            DrivePath first = DrivePath.of(here(), step, plannedTurnRad);
             if (Math.abs(first.preTurnSignedRadians()) > Math.toRadians(cfg.preTurnMinDeg)) {
                 turning = true;
                 turnHold = new Pose2(pose.x, pose.y, first.headingAt(0.0));
@@ -744,12 +769,15 @@ public final class RouteExecutor {
             this.step = null;
             this.speedFraction = speedFraction;
             this.posTolIn = posTolIn;
-            this.arrival = new Arrival(posTolIn, Double.POSITIVE_INFINITY, cfg.arriveSpeedInS);
+            this.plannedTurnRad = Double.NaN;
             startLeg(path);
         }
 
         private void startLeg(DrivePath path) {
             leg = path;
+            LegMotion m = motion(path, speedFraction);
+            command = DriveCommand.leg(path, speedFraction, m);
+            arrival = new Arrival(posTolIn, Double.POSITIVE_INFINITY, arriveSpeed(m, cfg.arriveSpeedInS));
             legStartSec = now;
             double turnAllowance = Math.toDegrees(path.totalTurnRadians()) > cfg.turnDoneDeg ? cfg.turnTimeoutSec : 0.0;
             legTimeoutSec = path.length() / (cfg.moveTimeoutSpeedInS * speedFraction) + cfg.moveTimeoutExtraSec + turnAllowance;
@@ -779,12 +807,12 @@ public final class RouteExecutor {
                 if (there || now - turnStartSec > cfg.turnTimeoutSec) {
                     turnTimedOut = !there;
                     turning = false;
-                    startLeg(DrivePath.of(here(), step));      // from where the turn ended
+                    startLeg(DrivePath.of(here(), step, plannedTurnRad));      // from where the turn ended
                 } else {
                     return false;
                 }
             }
-            out.drive = DriveCommand.leg(leg, speedFraction);
+            out.drive = command;
             if (arrival.arrived(leg.end())) {
                 return true;
             }
@@ -1142,7 +1170,7 @@ public final class RouteExecutor {
                         + "so the robot still parks", cfg.clockStopSec - now));
             }
             if (p != null) {
-                wiggleEndBySec = cfg.clockStopSec - after - plan.timing().legSeconds(p.retreatPath, cfg.flowerSpeedFraction);
+                wiggleEndBySec = cfg.clockStopSec - after - plan.timing().legSeconds(p.retreatPath, cfg.flowerSpeedFraction, held > 0);
             }
             // Already on the straight line in (for example at a shooting spot on it): drive in from here, never back to the line-up.
             boolean onLine = p != null && p.onLine(pose, cfg.flowerLineUpTolIn, Math.toRadians(cfg.turnDoneDeg));
@@ -1301,6 +1329,9 @@ public final class RouteExecutor {
         private String skipReason = "";
         private Stage stage = Stage.FIRE;
         private Mover mover;
+        /** The controller's last approach (by identity) and its speed limits. */
+        private List<double[]> followWaypoints;
+        private LegMotion followMotion;
         /** Where the robot stands for the volley when the step moves it there (the step's pose, or the planner's). */
         private Pose2 standPose;
         private boolean confirmNeeded;
@@ -1366,7 +1397,8 @@ public final class RouteExecutor {
                     skipReason = "the planner found no place to shoot the " + target + " cell from";
                     return;
                 }
-                DriveCommand cmd = DriveCommand.waypoints(sol.waypoints, sol.pose, sol.turnHoldIn, sol.turnSettleIn);
+                DriveCommand cmd = DriveCommand.waypoints(sol.waypoints, sol.pose, sol.turnHoldIn, sol.turnSettleIn,
+                        motion(DrivePath.straight(here(), sol.pose), 1.0));
                 mover = new Mover(sol.pose, cmd, new Arrival(cfg.handoffIn, cfg.handoffDeg, cfg.handoffSpeedInS), cfg.handoffDeg);
                 standPose = sol.pose;
                 stage = Stage.MOVE;
@@ -1528,7 +1560,12 @@ public final class RouteExecutor {
             doing = co.message + (!Double.isNaN(co.rangeIn) ? String.format(Locale.ROOT, " (%d/%d shots, range %.1f in)", co.shotsFired, volley, co.rangeIn) : "");
             switch (co.driveMode) {
                 case FOLLOW:
-                    out.drive = DriveCommand.waypoints(co.waypoints, co.holdPose, co.turnHoldIn, co.turnSettleIn);
+                    if (co.waypoints != followWaypoints) {
+                        // a new approach from the volley's controller: its speed limits, worked out once
+                        followWaypoints = co.waypoints;
+                        followMotion = pose.distanceTo(co.holdPose) > 1e-6 ? motion(DrivePath.straight(here(), co.holdPose), 1.0) : null;
+                    }
+                    out.drive = DriveCommand.waypoints(co.waypoints, co.holdPose, co.turnHoldIn, co.turnSettleIn, followMotion);
                     break;
                 case HOLD:
                     out.drive = DriveCommand.hold(co.holdPose);

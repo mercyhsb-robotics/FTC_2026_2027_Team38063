@@ -126,6 +126,8 @@ public class KineticRangesMatchChecksTest {
             new Rule(AUTO, "TIME_PER_SHOT_SEC", Check.RUN, "Auto.BALL_FLIGHT_SEC ("),
             new Rule(AUTO, "TIP_STOP_LATENCY_SEC", Check.RUN, "Auto.TIP_STOP_LATENCY_SEC ("),
             new Rule(AUTO, "AIM_AFTER_PRESPIN_SEC", Check.RUN, "Auto.AIM_AFTER_PRESPIN_SEC ("),
+            new Rule(AUTO, "GENTLE_STOP_IN_PER_SEC2", Check.RUN, "Auto.GENTLE_STOP_IN_PER_SEC2 ("),
+            new Rule(AUTO, "GENTLE_START_IN_PER_SEC2", Check.RUN, "Auto.GENTLE_START_IN_PER_SEC2 ("),
             new Rule(AUTO, "PLAN_SHOT_SUCCESS", Check.RUN, "Auto.PLAN_SHOT_SUCCESS ("),
             new Rule(AUTO, "TIP_SETTLE_PLAN_SEC", Check.RUN, "Auto.TIP_SETTLE_PLAN_SEC ("),
             new Rule(AUTO, "FLOWER_WHEEL_START_OFFSET_IN", Check.RUN, "are distances between the middle of the wheel"),
@@ -163,6 +165,7 @@ public class KineticRangesMatchChecksTest {
             // ---- RunSettingsCheck.run(): the route runner (INIT menu, moves, FLOWER, SHOOT step, odometry checks)
             new Rule(RUNNER, "ARRIVE_POS_TOL_IN", Check.ROUTE, "or a move could never count as arrived"),
             new Rule(RUNNER, "ARRIVE_SPEED_IN_S", Check.ROUTE, "or a move could never count as arrived"),
+            new Rule(RUNNER, "ARRIVE_SPEED_GENTLE_IN_S", Check.ROUTE, "ARRIVE_SPEED_GENTLE_IN_S ("),
             new Rule(RUNNER, "ARRIVE_LOOSE_STILL_SEC", Check.ROUTE, "or a move could never count as arrived"),
             new Rule(RUNNER, "TURN_DONE_DEG", Check.ROUTE, "or a move could never count as arrived"),
             new Rule(RUNNER, "TURN_TIMEOUT_SEC", Check.ROUTE, "a move that is stuck must give up some day"),

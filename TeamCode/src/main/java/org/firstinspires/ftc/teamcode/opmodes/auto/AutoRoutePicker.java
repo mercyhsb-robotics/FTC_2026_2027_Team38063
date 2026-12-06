@@ -96,7 +96,7 @@ public class AutoRoutePicker extends OpMode {
 
         // Odometry is required: no route can run without it.
         try {
-            drive = new PedroDrive(Constants.create(hardwareMap)).withPathSpeedLimit(Constants.foresightConfig.maxPathSpeed);
+            drive = new PedroDrive(Constants.create(hardwareMap)).withAutoLimits(Constants.foresightConfig.maxVelocityConstraint);
             pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, HardwareNames.PINPOINT);   // the same device Pedro reads
             driveNote = "Pedro + Pinpoint";
         } catch (RuntimeException e) {
@@ -300,7 +300,7 @@ public class AutoRoutePicker extends OpMode {
     public void stop() {
         DashboardHooks.routeStep(-1);         // the route is not running any more
         if (hardware != null) {
-            hardware.stopAll();
+            hardware.stopAll();               // also ends the drive's move, so its speed limit comes off Pedro
         }
         if (vision != null) {
             vision.stop();                    // stop the camera thread even without a drive
