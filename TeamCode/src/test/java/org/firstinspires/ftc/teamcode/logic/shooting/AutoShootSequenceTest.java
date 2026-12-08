@@ -456,6 +456,22 @@ public class AutoShootSequenceTest {
     }
 
     /**
+     * Situation: 4 balls, a heavy flywheel that recovers slowly after each ball (time constant 1.0 s), so the feeder waits
+     * longer than EMPTY_AFTER_LAST_SHOT_SEC between balls.
+     * Expected: all 4 fired: the wait with the feeder off is not "hopper empty" (that counts feeder run time only).
+     */
+    @Test
+    public void aSlowFlywheelRecoveryDoesNotEndTheVolleyEarly() {
+        ShootWorld s = redAtC1();
+        s.flyTauSec = 1.0;
+        s.held = true;
+        s.run(30, DONE, FAULT);
+        assertEquals(DONE, s.controller.state());
+        assertEquals(4, s.controller.shotsFired());
+        assertEquals(4, s.shotsFired);
+    }
+
+    /**
      * Situation: odometry has no trustworthy pose (poseTrusted false), button held.
      * Expected: within 0.5 s FAULT with reason NO_POSE and the robot has not moved.
      */

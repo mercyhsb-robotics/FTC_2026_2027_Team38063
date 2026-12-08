@@ -293,7 +293,7 @@ public class PartnerTeamRoutesTest {
     /**
      * Situation: the WATER BEARS park ("PARK in corner"), with Coastside parked across from the lane exit (assumed 18 x 18 in against the
      * red wall, centered at y 104). Expected: at the zone's corner end, PARK (3 in or more), LEAVE kept, clear of the parked Coastside with
-     * the biggest gap PARK allows (within 0.2 in), below the POLLEN released along the rear wall.
+     * the biggest gap the chosen park depth leaves (within 0.2 in), below the POLLEN released along the rear wall.
      */
     @Test
     public void waterBearsParksAtTheCornerEndClearOfTheParkedCoastside() {
@@ -308,8 +308,9 @@ public class PartnerTeamRoutesTest {
         Rect b = Footprint.of(PartnerTeamRoutes.WATER_BEARS_PARK).bounds();
         assertTrue("reaches past the zone's rear end, toward the corner", b.maxY > FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN);
         double gap = PartnerTeamRoutes.parkGapToCoastside();
-        double biggest = PartnerTeamRoutes.COASTSIDE_PARKED.maxY < FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN - AutoPlanning.Checker.PARK_MIN_OVERLAP_IN
-                ? FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN - AutoPlanning.Checker.PARK_MIN_OVERLAP_IN - PartnerTeamRoutes.COASTSIDE_PARKED.maxY : 0.0;
+        // the biggest gap the chosen park depth (overlap) leaves
+        double biggest = PartnerTeamRoutes.COASTSIDE_PARKED.maxY < FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN - overlap
+                ? FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN - overlap - PartnerTeamRoutes.COASTSIDE_PARKED.maxY : 0.0;
         assertTrue("gap " + gap, gap > 0.0 && gap >= biggest - 0.2);
         assertTrue("close to the red wall", b.minX < 4.0);
         assertTrue(b.maxY < FieldGeometry.FLOWER_CENTERS_IN[1][1] - 5.0);
@@ -646,12 +647,13 @@ public class PartnerTeamRoutesTest {
 
     /**
      * Situation (review): "no higher than the middle of the zone" let an 18 in Coastside overlap our park. Expected: the text gives the
-     * real limit: Coastside reaches no more than 18.4 in into the zone, and that leaves a gap to our park.
+     * real limit: Coastside reaches no more than 16.4 in into the zone (our park is 5.1 in deep, past the tape), and that leaves a gap.
      */
     @Test
     public void coastsideIsToldHowFarIntoTheZoneItMayReach() {
         double depth = PartnerTeamRoutes.coastsideZoneDepth();
-        assertEquals(18.4, depth, 0.05);
+        assertEquals(16.4, depth, 0.05);
+        assertEquals("our park reaches 5.1 in into the zone", 5.1, PartnerTeamRoutes.parkOverlap(PartnerTeamRoutes.WATER_BEARS_PARK), 0.05);
         Rect park = Footprint.of(PartnerTeamRoutes.WATER_BEARS_PARK).bounds();
         assertTrue("our park is above it", park.minY > FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN + depth);
         double middle = (FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN + FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN) / 2.0;

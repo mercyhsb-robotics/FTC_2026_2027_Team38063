@@ -125,6 +125,11 @@ public final class PedroDrive {
         applied = Applied.NONE;
     }
 
+    /** Robot-centric stick power (forward +, strafe + = left, turn + = counter-clockwise; each -1 to 1). The TeleOp's fallback after a loop error. */
+    public void manualPower(double forward, double strafe, double turn) {
+        manual(forward, strafe, turn);
+    }
+
     /** Robot-centric drive: +forward, +strafe LEFT, +turn counter-clockwise, each -1..1 (fraction of full power). */
     private void manual(double forward, double strafe, double turn) {
         follower.manual(forward, strafe, turn);
@@ -283,14 +288,21 @@ public final class PedroDrive {
 
     /** Distance left (in) on the whole path being followed: the rest of the piece the robot is on, plus the pieces after it. */
     private double remainingOnPathIn() {
-        Curve piece = follower.currentCurve();
-        int i = follower.pathIndex();
-        if (piece == null || lengthAfterIn == null || i < 0 || i >= lengthAfterIn.length) {
-            return 0.0;
+        try {
+            // Never follower.currentCurve(): Pedro 3.0.1 throws a NullPointerException there once the last piece is
+            // done (no segment left). currentSegment() returns null then.
+            PathSegment segment = follower.currentSegment();
+            Curve piece = segment == null ? null : segment.curve;
+            int i = follower.pathIndex();
+            if (piece == null || lengthAfterIn == null || i < 0 || i >= lengthAfterIn.length) {
+                return 0.0;
+            }
+            double guess = Math.max(0.0, Math.min(1.0, follower.parametricCompletion()));
+            double t = Math.max(0.0, Math.min(1.0, piece.closestParameter(follower.pose().toVector2D(), guess)));
+            return piece.remainingDistance(t) + lengthAfterIn[i];
+        } catch (RuntimeException e) {
+            return 0.0;   // a Pedro problem here must never stop the OpMode: 0 = at the end, slow down
         }
-        double guess = Math.max(0.0, Math.min(1.0, follower.parametricCompletion()));
-        double t = Math.max(0.0, Math.min(1.0, piece.closestParameter(follower.pose().toVector2D(), guess)));
-        return piece.remainingDistance(t) + lengthAfterIn[i];
     }
 
     // Records the command just sent to the follower.

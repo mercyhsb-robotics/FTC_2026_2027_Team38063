@@ -10,6 +10,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.Gamepad;
+import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
@@ -343,6 +344,33 @@ public class BioBuzzRobot extends OpMode {
     /** After PLAY, many times a second: sense, read the driver, decide, act, report. */
     @Override
     public void loop() {
+        try {
+            runLoop();
+            failedLoops = 0;
+        } catch (RuntimeException e) {
+            // Never end the TeleOp: the assists and the feeder stop, and the driver keeps plain stick driving (robot-centric).
+            failedLoops++;
+            RobotLog.ee("BioBuzzRobot", e, "loop failed (" + failedLoops + " in a row)");   // in the match log
+            try {
+                launcher.setFeederOn(false);
+                if (drive != null) {
+                    drive.update();
+                    double[] sticks = readSticks();
+                    drive.manualPower(sticks[0], sticks[1], sticks[2]);
+                }
+            } catch (RuntimeException ignored) {
+                // nothing more to do this loop
+            }
+            telemetry.addData("Loop error", failedLoops + " in a row, sticks only: " + e);
+            telemetry.update();
+        }
+    }
+
+    /** Loops in a row that threw (0 = the last loop was fine). */
+    private int failedLoops;
+
+    /** One TeleOp loop: sense, decide, act, report. */
+    private void runLoop() {
         DashboardHooks.loopTick();            // laptop dashboard loop time (ms)
         double now = nowSec();
 

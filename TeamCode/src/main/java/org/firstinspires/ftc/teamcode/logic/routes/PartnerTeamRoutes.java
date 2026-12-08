@@ -132,10 +132,10 @@ public final class PartnerTeamRoutes {
      */
     public static final Rect COASTSIDE_CROSSING = new Rect(0.0, CENTER, redField().hiveFrame().maxY, 120.0);
     /**
-     * COASTSIDE parked (assumed): an 18 x 18 in robot against the red wall at the zone's HIVE end, its HIVE-side edge 0.4 in into
-     * the zone, so it reaches 18.4 in into the zone (top edge y 113).
+     * COASTSIDE parked (asked of them): an 18 in wide robot against the red wall at the zone's HIVE end, reaching no more than
+     * 16.4 in into the zone (top edge y 111; was 113, 2026-12-07: our robot now parks 2 in deeper, past the zone's tape).
      */
-    public static final Rect COASTSIDE_PARKED = new Rect(0.0, 18.0, 95.0, 113.0);
+    public static final Rect COASTSIDE_PARKED = new Rect(0.0, 18.0, 95.0, 111.0);
 
     /**
      * M^2 start: front ON the rear wall, facing it, right edge ON the center line (the C6/D6 seam), never over it (G304.A: touching the
@@ -201,8 +201,11 @@ public final class PartnerTeamRoutes {
     /** M^2 park: facing the red wall at the zone's HIVE end, the intake 3.4 in off the wall (LEAVE needs 1.5). */
     static final Pose2 M2_PARK = Pose2.ofDegrees(ParkPoses.LOW_FACING_WALL.x,
             FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN - SIDE + M2_PARK_OVERLAP_IN, 180.0);
-    /** WATER BEARS park overlap (in): just over what PARK needs, so the robot stays as far above the parked Coastside as it can. */
-    static final double WATER_BEARS_PARK_OVERLAP_IN = AutoPlanning.Checker.PARK_MIN_OVERLAP_IN + 0.1;
+    /**
+     * WATER BEARS park overlap (in): 2 in more than PARK needs, so the frame is past the zone's tape line, inside the zone
+     * (2026-12-07: at 3.1 in it stood on the tape). Coastside parks 2 in shallower to keep the gap.
+     */
+    static final double WATER_BEARS_PARK_OVERLAP_IN = AutoPlanning.Checker.PARK_MIN_OVERLAP_IN + 2.1;
     /** WATER BEARS park: facing the rear wall at the zone's corner end, 3.9 in off the red wall (LEAVE needs 1.5). */
     static final Pose2 WATER_BEARS_PARK = Pose2.ofDegrees(ParkPoses.LOW_FACING_FIELD.x + 0.8,
             FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN - WATER_BEARS_PARK_OVERLAP_IN + REAR, 90.0);

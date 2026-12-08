@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmodes.auto;
 
 import com.kinetic.Kinetic;
+import com.qualcomm.robotcore.util.RobotLog;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
@@ -52,6 +53,11 @@ public class AutoRoutePicker extends OpMode {
     private RouteExecutor executor;
     private boolean running;
     private boolean savedAtEnd;
+    /** Loops in a row that threw (a library glitch is skipped; this many in a row stops the robot). */
+    private static final int MAX_FAILED_LOOPS = 5;
+    private int failedLoops;
+    /** The last exception a loop threw, for the screen (empty = none). */
+    private String lastLoopError = "";
     /** True once the camera range note went to the Kinetic event log (once per run). */
     private boolean rangeNoteLogged;
     private String refusedBecause = "";
@@ -252,12 +258,38 @@ public class AutoRoutePicker extends OpMode {
         DashboardHooks.loopTick();            // laptop dashboard loop time (ms)
         if (!running) {
             telemetry.addLine(">>> REFUSED, THE ROBOT STAYS STILL: " + refusedBecause);
+            if (!lastLoopError.isEmpty()) {
+                telemetry.addData("Error", lastLoopError);
+            }
             telemetry.update();
             return;
         }
-        RouteExecutor.Inputs in = hardware.sense(secondsSince(startNanos), secondsSince(initNanos));
-        RouteExecutor.Outputs out = executor.update(in);
-        hardware.act(out);
+        RouteExecutor.Inputs in;
+        RouteExecutor.Outputs out;
+        try {
+            in = hardware.sense(secondsSince(startNanos), secondsSince(initNanos));
+            out = executor.update(in);
+            hardware.act(out);
+            failedLoops = 0;
+        } catch (RuntimeException e) {
+            // Never crash the OpMode: skip this loop and try again. Too many in a row: stop everything and stay still.
+            failedLoops++;
+            lastLoopError = e.toString();
+            RobotLog.ee("AutoRoutePicker", e, "loop failed (" + failedLoops + " in a row)");   // in the match log
+            if (failedLoops >= MAX_FAILED_LOOPS) {
+                running = false;
+                refusedBecause = "the route stopped after " + failedLoops + " failed loops in a row";
+                try {
+                    hardware.stopAll();
+                } catch (RuntimeException ignored) {
+                    // already stopping
+                }
+                logEvent("error", refusedBecause + ": " + lastLoopError);
+            }
+            telemetry.addData("Loop error", failedLoops + " in a row: " + lastLoopError);
+            telemetry.update();
+            return;
+        }
         DashboardHooks.routeProgress(executor);   // the plan step running now (sent only when it changes)
         routeStatus(out.status);
 

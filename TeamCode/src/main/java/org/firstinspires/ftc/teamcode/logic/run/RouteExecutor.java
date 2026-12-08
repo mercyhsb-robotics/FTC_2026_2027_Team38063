@@ -55,6 +55,8 @@ public final class RouteExecutor {
     public static final class Config {
         /** Route time (s) at which everything stops. */
         public double clockStopSec;
+        /** A volley cut for time ends this much earlier (s), so the PARK drive still fits. */
+        public double lateVolleyParkMarginSec;
         /** Route time (s) by which the route should be over (the AUTO limit minus the safety margin). */
         public double timeBudgetSec;
         /** Arrived: within this many inches, slower than {@link #arriveSpeedInS}. */
@@ -104,6 +106,7 @@ public final class RouteExecutor {
         public static Config fromConstants() {
             Config c = new Config();
             c.clockStopSec = GameRules.AUTO_DURATION_SEC;
+            c.lateVolleyParkMarginSec = AutoPlanning.Run.LATE_VOLLEY_PARK_MARGIN_SEC;
             c.timeBudgetSec = RouteAnalysis.timeBudgetSec();
             c.arrivePosTolIn = AutoPlanning.Run.ARRIVE_POS_TOL_IN;
             c.arriveSpeedInS = AutoPlanning.Run.ARRIVE_SPEED_IN_S;
@@ -1361,6 +1364,16 @@ public final class RouteExecutor {
         return sec;
     }
 
+    /** True if a FLOWER release comes after this step: the FLOWER runner cuts its wiggle when the robot runs late. */
+    private boolean flowerAfter(RouteAnalysis.StepInfo shoot) {
+        for (int j = shoot.index + 1; j < plan.steps().size(); j++) {
+            if (plan.step(j).press != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private final class ShootRunner implements Runner {
         private final Step.Shoot step;
         private final RouteAnalysis.StepInfo info;
@@ -1396,8 +1409,11 @@ public final class RouteExecutor {
             this.startSec = now;
             // The latest end that still fits the planned rest of the route before the clock stops (s). The safety margin counts as
             // usable here: the planned times are not measured yet, so a cut by the margin could throw away a tip-capable volley.
-            double latestEndSec = info.endSec() + Math.max(0.0, cfg.clockStopSec - plan.totalSeconds())
-                    + releaseSecondsAfterLateVolley(info);
+            // With no FLOWER release after it to cut instead, minus a small park margin: after a cut the robot drives to PARK from
+            // where it really stands, a little slower than planned.
+            double release = releaseSecondsAfterLateVolley(info);
+            double margin = flowerAfter(info) ? 0.0 : cfg.lateVolleyParkMarginSec;
+            double latestEndSec = info.endSec() + Math.max(0.0, cfg.clockStopSec - plan.totalSeconds() - margin) + release;
             if (step.hasEndBy()) {
                 // the route's own end-by time (s), e.g. so the robot leaves before a partner's shot can tip the cell over it
                 latestEndSec = Math.min(latestEndSec, step.endBySec());

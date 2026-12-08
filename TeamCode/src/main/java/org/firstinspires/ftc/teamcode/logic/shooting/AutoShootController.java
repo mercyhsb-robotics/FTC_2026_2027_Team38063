@@ -384,6 +384,9 @@ public final class AutoShootController {
     private int shotsBase;
     private double feedStart;
     private double feederOnSec;
+    // Feeder run time (s) when the last shot was counted, and that count: "hopper empty" counts feeder time, not clock time.
+    private double feederOnAtLastShot;
+    private int dipsAtLastShot;
     private boolean feedLatched;
     private double frozenTps;
     private double frozenRange;
@@ -1327,6 +1330,8 @@ public final class AutoShootController {
         enter(State.FEED, in.nowSec);
         feedStart = in.nowSec;
         feederOnSec = 0.0;
+        feederOnAtLastShot = 0.0;
+        dipsAtLastShot = 0;
         feedLatched = false;
         lastRefusal = Refusal.NONE;
         gateRun = false;
@@ -1413,6 +1418,10 @@ public final class AutoShootController {
         // Never more than the remaining allowance (the cap minus earlier segments).
         int remaining = cfg.maxShots - shotsBase;
         int dips = counter.count();
+        if (dips != dipsAtLastShot) {
+            dipsAtLastShot = dips;
+            feederOnAtLastShot = feederOnSec;
+        }
         int timed = (int) Math.floor(feederOnSec / cfg.feedSecondsPerShot + 1e-9);
         int segmentShots;
         switch (cfg.countMode) {
@@ -1445,10 +1454,10 @@ public final class AutoShootController {
             return;
         }
         if (cfg.countMode == BioBuzzConstants.Shooter.ShotCountMode.HYBRID) {
-            // Hopper empty: a ball was counted and the feeder runs, but no new dip for a while. Dips missed: the feeder ran long enough
-            // for one MORE ball than expected, so stop rather than run forever.
-            boolean hopperEmpty = dips >= 1 && counter.secondsSinceLastShot(in.nowSec) >= cfg.emptyAfterLastShotSec
-                    && feederOnSec > 0.0 && out.feederOn;
+            // Hopper empty: a ball was counted, then the feeder RAN this long (s) with no new dip. Feeder time, not clock time: while
+            // the gate waits for the flywheel to recover between balls, the feeder is off and that wait must not end the volley.
+            // Dips missed: the feeder ran long enough for one MORE ball than expected, so stop rather than run forever.
+            boolean hopperEmpty = dips >= 1 && feederOnSec - feederOnAtLastShot >= cfg.emptyAfterLastShotSec && out.feederOn;
             boolean dipsMissed = timed >= remaining + 1;
             if (hopperEmpty || dipsMissed) {
                 enter(State.DONE, in.nowSec);
