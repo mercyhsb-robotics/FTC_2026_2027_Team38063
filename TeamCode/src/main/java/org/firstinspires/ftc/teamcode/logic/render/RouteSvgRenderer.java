@@ -2876,7 +2876,7 @@ public final class RouteSvgRenderer {
                     "data-wiggles", Integer.toString(pickup.wiggles));
             // the GARDEN wiggle runs on the same line (back up, in again), so it has no arrow of its own: the title says it
             String wiggle = pickup.wiggles <= 0 ? ""
-                    : String.format(Locale.ROOT, ", backs up %.1f in and drives in again (%d x)", pickup.wiggleBackIn, pickup.wiggles);
+                    : String.format(Locale.ROOT, " until the wall, at once backs up %.1f in and drives in again until the wall (%d x), no stop", pickup.wiggleBackIn, pickup.wiggles);
             w.element("title", "lines up in front of the POLLEN, drives straight in slowly with the intake on" + wiggle + ", then backs straight out "
                     + String.format(Locale.ROOT, "%.0f", pickup.standoffIn) + " in");
             if (print) {

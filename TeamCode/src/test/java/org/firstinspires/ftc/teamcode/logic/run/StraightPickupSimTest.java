@@ -236,9 +236,11 @@ public class StraightPickupSimTest {
             assertTrue(what + ": finished", w.executor.finished());
             int lineUp = w.phases.indexOf(RouteExecutor.Phase.INTAKE_LINE_UP);
             int in = w.phases.indexOf(RouteExecutor.Phase.INTAKE_APPROACH);
-            int dwell = w.phases.indexOf(RouteExecutor.Phase.INTAKING);
+            // holds 0, so all 4 fit: at the wall it wiggles at once, it never stands (Auto.GARDEN_WIGGLE_COUNT)
+            int wiggle = w.phases.indexOf(RouteExecutor.Phase.INTAKE_WIGGLE);
             int out = w.phases.indexOf(RouteExecutor.Phase.INTAKE_RETREAT);
-            assertTrue(what + ": line up, drive in, dwell, back out, in that order: " + w.phases, lineUp >= 0 && lineUp < in && in < dwell && dwell < out);
+            assertTrue(what + ": line up, drive in, wiggle, back out, in that order: " + w.phases, lineUp >= 0 && lineUp < in && in < wiggle && wiggle < out);
+            assertFalse(what + ": it never stands at the GARDEN: " + w.phases, w.phases.contains(RouteExecutor.Phase.INTAKING));
             assertTrue(what + ": it drove in", n.drivingIn > 0);
             assertTrue(what + ": only straight near the POLLEN, first problem " + n.firstProblem, n.firstProblem == null);
             assertEquals(what + ": took all 4", 4, w.takenFromGarden);

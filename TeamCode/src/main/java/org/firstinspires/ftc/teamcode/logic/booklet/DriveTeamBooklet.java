@@ -666,7 +666,8 @@ public final class DriveTeamBooklet {
             rows.add(new Object[] {PartnerTeamRoutes.TEAM_M_FOURTH_REAR_SHOT_SEC, PartnerTeamRoutes.TEAM_M_FOURTH_REAR_SHOT_SEC,
                     "4th shot into the rear cell at the earliest (" + (f.shots + 4) + " POLLEN: no tip)", ""});
             rows.add(new Object[] {PartnerTeamRoutes.TEAM_M_REAR_TIP_SEC, PartnerTeamRoutes.TEAM_M_REAR_TIP_SEC,
-                    "Their 8th POLLEN tips the rear cell (our robot is far away)", ""});
+                    "Their next " + (GameRules.TIP_POLLEN_EQUIVALENT_THRESHOLD - f.shots - 4) + " POLLEN tip the rear cell ("
+                            + GameRules.TIP_POLLEN_EQUIVALENT_THRESHOLD + " in it; our robot is far away)", ""});
             rows.add(new Object[] {PartnerTeamRoutes.TEAM_M_PARKED_BY_SEC, PartnerTeamRoutes.TEAM_M_PARKED_BY_SEC,
                     "<b>Parked</b> at the corner end of the LOADING ZONE", ""});
         } else {

@@ -194,18 +194,17 @@ public final class SelfTipRoutes {
     }
 
     /**
-     * The words for the GARDEN front-back wiggle, from Auto.GARDEN_WIGGLE_COUNT and GARDEN_WIGGLE_BACK_IN (so the text follows Kinetic);
-     * "" with no wiggle.
+     * The words for the GARDEN wiggle, from Auto.GARDEN_WIGGLE_COUNT and GARDEN_WIGGLE_BACK_IN (so the text follows Kinetic); "" with no
+     * wiggle.
      */
     static String gardenWiggleWords() {
         int n = BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT;
-        double back = BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN;
+        double back = Math.min(BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN, BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN);
         if (n <= 0 || back <= 0.0) {
             return "";
         }
-        return " Then it WIGGLES front-back " + (n == 1 ? "once" : n + " times") + ", intake on: backs up " + oneDecimal(back)
-                + " in and drives in again to the same spot (never closer to the wall), to knock the POLLEN off the wall into the intake. "
-                + "The wiggle runs inside the " + oneDecimal(BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC) + " s at the GARDEN (only a longer wiggle adds time).";
+        return " As soon as it reaches the wall it WIGGLES " + (n == 1 ? "once" : n + " times") + ", intake on: backs up " + oneDecimal(back)
+                + " in at once and drives in again until it hits the wall (never past the pick-up spot), to knock the POLLEN off the wall into the intake.";
     }
 
     /** Lines up in front of the GARDEN, drives straight in and takes its 4 POLLEN (the robot holds 0 after the first volley, so 4 fit). */
@@ -216,9 +215,9 @@ public final class SelfTipRoutes {
                 .intakeGarden(GARDEN_TARGET_X, FieldGeometry.RED_GARDEN_POLLEN_Y_IN, GARDEN_ROBOT_X, GARDEN_ROBOT_Y, -90.0, 4)
                 .note("The 4 GARDEN POLLEN lie in a row along the wall. The robot drives STRAIGHT in, slowly, with the intake already on, until the wheel tips are "
                         + oneDecimal(BioBuzzConstants.Auto.GARDEN_FRONT_GAP_IN) + " in from the wall (the POLLEN then reach the intake)." + gardenWiggleWords()
-                        + " It takes the POLLEN, then backs straight out to the spot in front (never sideways across the row: that knocks the POLLEN away). After the first "
+                        + " It never stops to wait at the GARDEN: it backs straight out to the spot in front (never sideways across the row: that knocks the POLLEN away). After the first "
                         + "volley the robot holds 0 (the spare was probably spent), so it can take all 4 (G407: never more than 4). If the feeder did stop in time the robot holds 1 "
-                        + "and the intake must stop at 3 (then there is no wiggle): the runner counts the intake time from when it turns on and stops it in time.");
+                        + "and the intake must stop at 3: then it stands at the wall (up to " + oneDecimal(BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC) + " s, no wiggle), the runner counts the intake time from when it turns on and stops it in time.");
     }
 
     // ---- the HIDE twins: built twice, so the time in the text is the planned one ----
@@ -363,7 +362,7 @@ public final class SelfTipRoutes {
                 "POLLEN FOR TELEOP. From the anchor start (front on the audience wall, centered on tile C1) the robot fires the 4 pre-loads at once, drives 49 in along the "
                         + "wall to a spot in front of the GARDEN, drives straight in and takes all 4 of its POLLEN, goes up the left corridor and parks in the lower half of the LOADING ZONE holding them, so TELEOP starts with "
                         + "4 POLLEN loaded. POINTS: LEAVE 3 + PARK 5 + the tip 20 if the 4 shots land (3 can be enough) = 28; the GARDEN POLLEN score nothing in AUTO. SPARE POLLEN: 1 in the volley (it makes the tip reliable and is probably spent). "
-                        + "It is over in about 17 s, so about 13 s are left: a slow GARDEN pick-up (the plan says " + oneDecimal(BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC) + " s) does not hurt. WHAT CAN GO WRONG: it "
+                        + "It is over in about 16 s, so about 14 s are left: a slow GARDEN pick-up does not hurt. WHAT CAN GO WRONG: it "
                         + "does not shoot again, so a missed tip stays missed; if the feeder did stop in time the robot still holds 1 POLLEN and the intake must stop at 3 (never more "
                         + "than 4 held, G407). THE PARTNER: the GARDEN is ours alone; the partner may park in the upper half of the zone.",
                 "Front edge ON the audience wall (the center of rotation is " + FRONT + " in out), facing the wall, centered on tile C1: a shooting pose already."), ANCHOR_START))).build();
@@ -445,7 +444,7 @@ public final class SelfTipRoutes {
                             + "POINTS: LEAVE 3 + PARK 5 + the tip 20 if the 4 first shots land (3 can be enough) = 28; the 4 banked POLLEN score "
                             + "nothing in AUTO. SPARE POLLEN: 1 in the volley (it makes the tip reliable and is probably spent). WHAT CAN GO WRONG: it works only if the first volley tipped the HIVE (about half of the time): "
                             + "otherwise the rear cell never comes up, the camera never sees it, and the robot just stands there with 4 POLLEN (the robot still parks); "
-                            + "it ends at about 27 s on the plan, the least time to spare of all the routes: a slow robot may lose the PARK. THE PARTNER: if the partner ALSO shoots into "
+                            + "it ends at about 25 s on the plan, little time to spare: a slow robot may lose the PARK. THE PARTNER: if the partner ALSO shoots into "
                             + "the rear cell, our 4 only help; keep out of its way in the corridor; it parks at the audience end of the zone, so 16 in of the zone stay free.")
                     .driveLinear(PARK_LOW.x, PARK_LOW.y, PARK_LOW.headingDegrees()).via(REAR_SHOT.x, REAR_EXIT_Y).label("to the zone")
                     .note("One curved leg: first straight down, away from the rear FLOWER, then round the top of the HIVE keep-out into the LOADING ZONE, turning to face +x on the way.")

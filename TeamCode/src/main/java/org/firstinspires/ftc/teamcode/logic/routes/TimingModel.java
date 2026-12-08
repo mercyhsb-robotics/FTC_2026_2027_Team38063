@@ -203,14 +203,14 @@ public final class TimingModel {
         return Math.max(drive, turn) + p.settleSec;
     }
 
-    /** Time at the intake pose with the intake running (GARDEN or floor INTAKE; a FLOWER uses {@link #flowerSeconds}). */
+    /** Time standing at the intake pose with the intake running (a standing pick-up; a FLOWER uses {@link #flowerSeconds}). */
     public double intakeSeconds(Step.Intake step) {
         return step.dwellSec();
     }
 
     /**
-     * Time of a GARDEN or floor pick-up after the line-up pose: slow straight drive in, the dwell (a GARDEN wiggles inside it), slow
-     * straight back-out (s).
+     * Time of a GARDEN or floor pick-up after the line-up pose: slow straight drive in, the time at the pick-up ({@link #atPickupSeconds}),
+     * slow straight back-out (s).
      */
     public double straightPickupSeconds(StraightPickup pickup, Step.Intake step) {
         return straightPickupSeconds(pickup, step, false, false);
@@ -218,17 +218,16 @@ public final class TimingModel {
 
     /** As above; {@code heldIn} / {@code heldOut}: POLLEN held on the drive in / on the back-out (gentle push toward the front). */
     public double straightPickupSeconds(StraightPickup pickup, Step.Intake step, boolean heldIn, boolean heldOut) {
-        return legSeconds(pickup.approach, p.intakeSpeedFraction, heldIn) + pickupDwellSeconds(pickup, step, heldIn)
+        return legSeconds(pickup.approach, p.intakeSpeedFraction, heldIn) + atPickupSeconds(pickup, step, heldIn)
                 + legSeconds(pickup.retreatPath, p.intakeSpeedFraction, heldOut);
     }
 
     /**
-     * Time at the pick-up with the intake on, after the drive in (s): the dwell, with the GARDEN wiggle driven inside it. The longer
-     * of the two, so only a wiggle longer than the dwell adds time. The runner does the same: its dwell clock starts when the drive
-     * in ends, it wiggles, then stands for the rest of the dwell.
+     * Time between the drive in and the back-out (s). A standing pick-up (floor, or a GARDEN one of fewer than 4): the dwell. A GARDEN
+     * pick-up of all 4: only its wiggles, no standing (0 with no wiggle). The runner does the same.
      */
-    public double pickupDwellSeconds(StraightPickup pickup, Step.Intake step, boolean pollenHeld) {
-        return Math.max(intakeSeconds(step), gardenWiggleSeconds(pickup, pollenHeld));
+    public double atPickupSeconds(StraightPickup pickup, Step.Intake step, boolean pollenHeld) {
+        return pickup.dwells ? intakeSeconds(step) : gardenWiggleSeconds(pickup, pollenHeld);
     }
 
     /**

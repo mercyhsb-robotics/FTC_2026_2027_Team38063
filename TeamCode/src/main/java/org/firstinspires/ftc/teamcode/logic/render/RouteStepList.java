@@ -559,9 +559,10 @@ public final class RouteStepList {
                     : "Release FLOWER (wiggle " + which + ")";
         }
         if (in.source() == IntakeSource.GARDEN) {
-            // the front-back wiggle after the drive in (back up, in again), if Auto.GARDEN_WIGGLE_COUNT asks for one
+            // the wiggle: at the wall it backs up and drives in again, no stop (Auto.GARDEN_WIGGLE_COUNT, GARDEN_WIGGLE_BACK_IN)
             int wiggles = info.straightPickup != null ? info.straightPickup.wiggles : 0;
-            String wiggle = wiggles <= 0 ? "" : wiggles == 1 ? " (front-back wiggle)" : " (front-back wiggle x" + wiggles + ")";
+            String back = wiggles <= 0 ? "" : inchesText(info.straightPickup.wiggleBackIn);
+            String wiggle = wiggles <= 0 ? "" : " (back " + back + " in, in again" + (wiggles == 1 ? ")" : " x" + wiggles + ")");
             return "Take " + in.expectedCount() + " POLLEN at GARDEN" + wiggle;
         }
         return "Pick up " + in.expectedCount() + " POLLEN from floor";
@@ -802,5 +803,10 @@ public final class RouteStepList {
 
     private static String upperFirst(String s) {
         return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
+    }
+
+    /** A distance (in) as text: "6" when whole, else one decimal ("6.5"). */
+    private static String inchesText(double in) {
+        return Math.abs(in - Math.rint(in)) < 0.05 ? String.format(Locale.ROOT, "%.0f", in) : String.format(Locale.ROOT, "%.1f", in);
     }
 }

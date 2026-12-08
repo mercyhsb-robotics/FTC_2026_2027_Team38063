@@ -78,7 +78,7 @@ public final class AutoPlan {
                 }
                 case INTAKE: {
                     Step.Intake in = (Step.Intake) info.step;
-                    // move time = step time minus the pick-up (FLOWER: approach, wiggle, retreat; GARDEN, floor: straight in, dwell, out)
+                    // move time = step time minus the pick-up (FLOWER: approach, wiggle, retreat; GARDEN, floor: straight in, dwell or GARDEN wiggle, out)
                     approachSec = info.durationSec - (info.press != null || info.straightPickup != null ? info.pickupSec : in.dwellSec());
                     approach[i] = addApproach(p, info, lineUpLabel(info, in), approachSec);
                     Pose2 stance = info.press != null ? info.press.start : in.robotPose();
@@ -89,7 +89,8 @@ public final class AutoPlan {
                     Point2 t = in.target();
                     p.intake(stance.x, stance.y, stance.heading, t.x, t.y, in.expectedCount(),
                             "Intake " + source + " (+" + in.expectedCount() + ")" + (info.straightPickup != null ? ": straight in, intake on"
-                                    + (info.straightPickup.wiggles > 0 ? ", front-back wiggle" : "") : ""));
+                                    + (info.straightPickup.wiggles > 0 ? ", at the wall back " + inches(info.straightPickup.wiggleBackIn) + " in and in again"
+                                    + (info.straightPickup.wiggles > 1 ? " x" + info.straightPickup.wiggles : "") : "") : ""));
                     break;
                 }
                 case SHOOT: {
@@ -256,5 +257,10 @@ public final class AutoPlan {
     /** Plan index of the final {@code end} step. */
     public int endIndex() {
         return endIndex;
+    }
+
+    /** A distance (in) as text: "6" when whole, else one decimal ("6.5"). */
+    private static String inches(double in) {
+        return Math.abs(in - Math.rint(in)) < 0.05 ? String.format(Locale.ROOT, "%.0f", in) : String.format(Locale.ROOT, "%.1f", in);
     }
 }

@@ -186,7 +186,8 @@ public final class ConstantsCheck {
         checkTipStop(autoOnly, BioBuzzConstants.Auto.BALL_FLIGHT_SEC, BioBuzzConstants.Auto.TIP_STOP_LATENCY_SEC, BioBuzzConstants.Auto.TIME_PER_SHOT_SEC);
         checkAimAfterPreSpin(autoOnly, BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC, BioBuzzConstants.Auto.AIM_SPINUP_SEC);
         checkGentle(autoOnly, BioBuzzConstants.Auto.GENTLE_STOP_IN_PER_SEC2, BioBuzzConstants.Auto.GENTLE_START_IN_PER_SEC2);
-        checkGardenWiggle(autoOnly, BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT, BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN);
+        checkGardenWiggle(autoOnly, BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT, BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN,
+                BioBuzzConstants.Auto.GARDEN_WALL_STALL_SEC);
         // Shared: BioBuzzRobot feeds with FEEDER_FORWARD_POWER too.
         checkPlanningNumbers(r, BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER, BioBuzzConstants.Auto.PLAN_SHOT_SUCCESS, BioBuzzConstants.Auto.TIP_SETTLE_PLAN_SEC);
         checkStartSearch(autoOnly, AutoPlanning.Checker.START_SEARCH_STEP_IN, AutoPlanning.Checker.START_SEARCH_HEADING_STEP_DEG);
@@ -455,22 +456,28 @@ public final class ConstantsCheck {
         }
     }
 
-    /** Most GARDEN wiggles and longest wiggle back-up (in): the same as their Kinetic range. */
+    /** Most GARDEN wiggles, longest wiggle back-up (in) and the wall stop time range (s): the same as their Kinetic range. */
     static final int GARDEN_WIGGLE_MAX = 1;
-    static final double GARDEN_WIGGLE_BACK_MAX_IN = 3.0;
+    static final double GARDEN_WIGGLE_BACK_MAX_IN = 7.0;
+    static final double GARDEN_WALL_STALL_MIN_SEC = 0.05;
+    static final double GARDEN_WALL_STALL_MAX_SEC = 0.5;
 
     /**
-     * GARDEN front-back wiggle: 0 to 1 wiggles, a back-up of 0 to 3 in. That wiggle (about 1.5 s at most) fits inside the 3.0 s GARDEN
-     * dwell, so it adds no route time.
+     * GARDEN wiggle: 0 to 1 wiggles, a back-up of 0 to 7 in (the line-up standoff), so route 11 still fits the 30 s AUTO. The wall
+     * stop time is 0.05 to 0.5 s: shorter could end a drive in that only slowed down, longer pushes on the wall too long.
      */
-    static void checkGardenWiggle(Report r, int count, double backIn) {
+    static void checkGardenWiggle(Report r, int count, double backIn, double stallSec) {
         if (count < 0 || count > GARDEN_WIGGLE_MAX) {
             r.errors.add("Auto.GARDEN_WIGGLE_COUNT (" + count + ") must be 0 to " + GARDEN_WIGGLE_MAX
-                    + ": front-back wiggles at the GARDEN; more may not fit inside the GARDEN dwell.");
+                    + ": front-back wiggles at the GARDEN; more may make the longest GARDEN route too long.");
         }
         if (!(backIn >= 0.0 && backIn <= GARDEN_WIGGLE_BACK_MAX_IN)) {
             r.errors.add("Auto.GARDEN_WIGGLE_BACK_IN (" + backIn + ") must be 0 to " + GARDEN_WIGGLE_BACK_MAX_IN
-                    + " in: how far a GARDEN wiggle backs up; more may not fit inside the GARDEN dwell.");
+                    + " in: how far a GARDEN wiggle backs up; never behind the 7 in line-up spot.");
+        }
+        if (!(stallSec >= GARDEN_WALL_STALL_MIN_SEC && stallSec <= GARDEN_WALL_STALL_MAX_SEC)) {
+            r.errors.add("Auto.GARDEN_WALL_STALL_SEC (" + stallSec + ") must be " + GARDEN_WALL_STALL_MIN_SEC + " to " + GARDEN_WALL_STALL_MAX_SEC
+                    + " s: how long the robot is stopped at the wall before it backs up.");
         }
     }
 

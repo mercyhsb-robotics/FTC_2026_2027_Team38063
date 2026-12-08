@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.logic.routes;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -29,6 +30,8 @@ public class TimingTunablesBuildTest {
     private static final int GARDEN_WIGGLES = BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT;
     private static final double GARDEN_WIGGLE_BACK = BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN;
     private static final double GARDEN_DWELL = BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC;
+    private static final double M2_SLIDE = BioBuzzConstants.Auto.M2_SLIDE_SPEED_FRACTION;
+    private static final double M2_CREEP = BioBuzzConstants.Auto.M2_CREEP_SPEED_FRACTION;
 
     @After
     public void restore() {
@@ -41,6 +44,8 @@ public class TimingTunablesBuildTest {
         BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT = GARDEN_WIGGLES;
         BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN = GARDEN_WIGGLE_BACK;
         BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC = GARDEN_DWELL;
+        BioBuzzConstants.Auto.M2_SLIDE_SPEED_FRACTION = M2_SLIDE;
+        BioBuzzConstants.Auto.M2_CREEP_SPEED_FRACTION = M2_CREEP;
     }
 
     /** Builds every route family now (as RouteCatalog does at INIT); fails the test with the value if one throws. */
@@ -152,10 +157,10 @@ public class TimingTunablesBuildTest {
     }
 
     /**
-     * Situation (review): the GARDEN wiggle over the values Kinetic accepts (Auto.GARDEN_WIGGLE_COUNT 0 to 1, GARDEN_WIGGLE_BACK_IN 0
-     * to 3 in), with the gentle limits at their slow ends too, and with a GARDEN dwell (0.5 s) shorter than the wiggle. Before, the
-     * wiggle came on top of the dwell and route 11 went over 30 s with gentle 15 / 40. Expected: the wiggle runs inside the dwell, so
-     * the routes build, every route can still run, and M^2's volley still waits for the tip.
+     * Situation (review): the GARDEN wiggle over the values Kinetic accepts (Auto.GARDEN_WIGGLE_COUNT and GARDEN_WIGGLE_BACK_IN at
+     * their edges, up to a 7 in back-up), with the gentle limits at their slow ends too, and with a GARDEN dwell of 0.5 s (a
+     * pick-up of all 4 no longer stands; the "take 3" one still does). Expected: the routes build, every route can still run (route 11
+     * is the tightest), and M^2's volley still waits for the tip.
      */
     @Test
     public void everyGardenWiggleKineticAcceptsKeepsEveryRouteRunnable() throws Exception {
@@ -164,8 +169,8 @@ public class TimingTunablesBuildTest {
         KineticTunable stop = range("GENTLE_STOP_IN_PER_SEC2");
         KineticTunable start = range("GENTLE_START_IN_PER_SEC2");
         double[][] gentle = {{GENTLE_STOP, GENTLE_START}, {stop.min(), start.min()}};
-        // {wiggles, back-up in}: none, and the longest Kinetic accepts (a 0 in back-up is the same as none)
-        double[][] wiggles = {{count.min(), GARDEN_WIGGLE_BACK}, {count.max(), back.max()}};
+        // {wiggles, back-up in}: none, the shortest, and the longest Kinetic accepts
+        double[][] wiggles = {{count.min(), GARDEN_WIGGLE_BACK}, {count.max(), back.min()}, {count.max(), back.max()}};
         for (double dwell : new double[] {GARDEN_DWELL, 0.5}) {
             for (double[] g : gentle) {
                 for (double[] wg : wiggles) {
@@ -180,6 +185,54 @@ public class TimingTunablesBuildTest {
                     for (AutoRoute r : all) {
                         List<Issue> issues = RouteValidator.check(r);
                         assertTrue(what + ": " + r.id() + " refused: " + issues, RouteValidator.isRunnable(issues));
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Situation: Auto.M2_SLIDE_SPEED_FRACTION (M^2's slide into the LOADING ZONE) and Auto.M2_CREEP_SPEED_FRACTION (its creep to the
+     * hold), 2026-12-07, together over the edges Kinetic accepts, with GENTLE_STOP_IN_PER_SEC2 (the creep's gentle stop) at its edges
+     * too. Expected: M^2 builds and can run (never refused at INIT), its volley waits for the tip, the planned volley ends before its
+     * end-by time, a tip at the latest time still gets all 2 shots, the robot is out of Team M's spot by 13.5 s and keeps 3 in from
+     * Team M on every plan. With the shipped gentle limits it also fits the time budget without its spare wiggles (with the slowest
+     * slide AND the gentlest stop it runs into the 2 s margin: a WARN, it still runs).
+     */
+    @Test
+    public void everyM2SlideAndCreepSpeedKineticAcceptsKeepsM2RunnableAndClearOfTeamM() throws Exception {
+        KineticTunable slide = range("M2_SLIDE_SPEED_FRACTION");
+        KineticTunable creep = range("M2_CREEP_SPEED_FRACTION");
+        KineticTunable stop = range("GENTLE_STOP_IN_PER_SEC2");
+        for (double s : new double[] {slide.min(), M2_SLIDE, slide.max()}) {
+            for (double c : new double[] {creep.min(), M2_CREEP, 0.5, 0.7, creep.max()}) {
+                for (double g : new double[] {stop.min(), GENTLE_STOP, stop.max()}) {
+                    BioBuzzConstants.Auto.M2_SLIDE_SPEED_FRACTION = s;
+                    BioBuzzConstants.Auto.M2_CREEP_SPEED_FRACTION = c;
+                    BioBuzzConstants.Auto.GENTLE_STOP_IN_PER_SEC2 = g;
+                    String what = "M2_SLIDE " + s + ", M2_CREEP " + c + ", GENTLE_STOP " + g;
+                    AutoRoute r = PartnerTeamRoutes.routes().get(0);
+                    assertTrue(what, r.id().equals(PartnerTeamRoutes.M2));
+                    List<Issue> issues = RouteValidator.check(r);
+                    assertTrue(what + ": M^2 refused: " + issues, RouteValidator.isRunnable(issues));
+                    RouteAnalysis a = r.analyze();
+                    RouteAnalysis.StepInfo shot = PartnerTeamRoutes.shootStep(a);
+                    assertTrue(what + ": the M^2 volley must need the tip", shot.tipDependent && a.giveUpPlan() != null);
+                    Step.Shoot sh = (Step.Shoot) r.step(3);
+                    assertTrue(what + ": the planned volley ends at " + shot.endSec() + ", after its end-by " + sh.endBySec(),
+                            shot.endSec() < sh.endBySec());
+                    RouteAnalysis late = RouteAnalysis.ofWithPartnerTipAt(r, a.latestPartnerTipSec());
+                    assertEquals(what + ": the latest tip gets the full volley", PartnerTeamRoutes.M2_VOLLEY, late.pollenShot());
+                    for (RouteAnalysis plan : new RouteAnalysis[] {a, late, a.giveUpPlan()}) {
+                        double clear = PartnerTeamRoutes.m2SpotClearSec(plan);
+                        assertTrue(what + ": out of Team M's spot at " + clear, clear <= PartnerTeamRoutes.M2_SPOT_CLEAR_BY_SEC + 1e-9);
+                    }
+                    PartnerTeamRoutes.TeamMGap gap = PartnerTeamRoutes.teamMGapOfAllPlans(r);
+                    assertTrue(what + ": " + gap, gap.gapIn >= PartnerTeamRoutes.TEAM_M_CLEARANCE_IN - 1e-9);
+                    if (g == GENTLE_STOP) {
+                        double giveUp = ((Step.WaitForTip) r.step(2)).giveUpSec();
+                        assertTrue(what + ": gives up at " + giveUp, giveUp <= a.latestGiveUpSec(a.step(2)) + 1e-9);
+                        assertTrue(what + ": needs " + a.neededSeconds() + " s", a.neededSeconds() <= RouteAnalysis.timeBudgetSec());
                     }
                 }
             }

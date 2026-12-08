@@ -4,16 +4,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.FieldGeometry;
 import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
+import org.firstinspires.ftc.teamcode.logic.field.CellSpec;
 import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.field.Side;
 import org.firstinspires.ftc.teamcode.logic.field.TileGrid;
 import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.IntakeWheel;
+import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 
@@ -24,7 +27,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
  * RED frame (BLUE is the half turn). Run {@code tools/render-autos.sh} after a change.
  */
 public final class PartnerTeamRoutes {
-    /** M^2 (for TEAM M): short move off the rear wall, wait for their tip, shoot, round the HIVE on our side, red-wall FLOWER, park at the zone's HIVE end. */
+    /** M^2 (for TEAM M): tiny settle by the rear wall, wait for their tip, shoot 2, creep to the hold, round the HIVE on our side, red-wall FLOWER, park at the zone's HIVE end. */
     public static final String M2 = "team_m2";
     /** WATER BEARS (for COASTSIDE CIRCUITS): red-wall FLOWER, outside the HIVE, wait, shoot 4, rear FLOWER, park at the zone's corner end. */
     public static final String WATER_BEARS = "team_water_bears";
@@ -51,7 +54,7 @@ public final class PartnerTeamRoutes {
     /** TEAM M stands in front of the rear-wall FLOWER, ready to shoot, by 2:16 (14 s). */
     public static final double TEAM_M_AT_REAR_FLOWER_SEC = 14.0;
     /**
-     * TEAM M's earliest 4th rear shot (s): arrive 14.0, first shot 14.5, one every 0.5 s. With our 3 it makes 7 (no tip); kept as an
+     * TEAM M's earliest 4th rear shot (s): arrive 14.0, first shot 14.5, one every 0.5 s. With our 2 it makes 6 (no tip); kept as an
      * extra-safe time to be out of the rear spill zone by.
      */
     public static final double TEAM_M_FOURTH_REAR_SHOT_SEC = 16.0;
@@ -68,11 +71,11 @@ public final class PartnerTeamRoutes {
     /** The time (s) the M^2 robot must be out of the rear cell's spill zone by (extra safe, no tip planned then): 16.0 - 0.5. */
     public static final double M2_SAFE_BY_SEC = TEAM_M_FOURTH_REAR_SHOT_SEC - M2_SAFETY_MARGIN_SEC;
     /**
-     * M^2 volley: 3 of the 4 pre-loads. The shooting spot is inside Team M's spot, and a volley of 4 ends too late to be 3 in clear of it by
-     * {@link #M2_SPOT_CLEAR_BY_SEC}. Our 3 + Team M's first 4 = 7 do not tip the rear cell; their next POLLEN (about 20 s) tips it when
-     * our robot is far away.
+     * M^2 volley: 2 of the 4 pre-loads (2026-12-07, was 3). It shoots by the rear wall where it starts, inside Team M's spot, and creeps
+     * slowly to the hold: a volley of 3 ends too late to be 3 in clear of Team M's spot by {@link #M2_SPOT_CLEAR_BY_SEC}. Our 2 + Team M's
+     * first 4 = 6 do not tip the rear cell; their next 2 (about 20 s) tip it when our robot is far away.
      */
-    public static final int M2_VOLLEY = 3;
+    public static final int M2_VOLLEY = 2;
 
     /** COASTSIDE CIRCUITS: our HIVE has tipped by 2:22 (8 s). */
     public static final double WATER_BEARS_TIP_SEC = 8.0;
@@ -143,6 +146,13 @@ public final class PartnerTeamRoutes {
      * robot 0.5 in or more off the line (SIDE_LINE_MARGIN_IN).
      */
     static final Pose2 M2_START = Pose2.ofDegrees(SEAM_3 - SIDE, SIZE - FRONT, 90.0);
+    /** M^2 shooting spot: gap (in) from the front corners to the rear wall, the same as the shot planner keeps from a wall. */
+    static final double M2_SHOT_WALL_GAP_IN = AutoAimSettings.AutoShoot.WALL_CLEARANCE_IN;
+    /**
+     * M^2 shooting spot: the camera stops its turn anywhere this close (deg) to the aim (AutoShoot.ALIGN_HEADING_TOL_DEG, 2), so the
+     * spot must be legal over that whole band, not only at the exact aim.
+     */
+    public static final double M2_AIM_BAND_DEG = 2.0;
     /** WATER BEARS start: front ON the red wall, facing it, right edge ON the A3/A4 seam, above the red-wall FLOWER. */
     static final Pose2 WATER_BEARS_START = Pose2.ofDegrees(FRONT, SEAM_3 - SIDE, 180.0);
 
@@ -152,11 +162,13 @@ public final class PartnerTeamRoutes {
     static final FlowerPress REAR_PRESS = press(REAR_WALL_FLOWER);
 
     /**
-     * M^2 shooting spot (in, deg) in column C: back pointed at the rear cell (86 deg), 34 in from its aim point, the whole robot 0.5 in
-     * or more left of the center line. It is inside Team M's spot, so the robot is 3 in clear of it by {@link #M2_SPOT_CLEAR_BY_SEC}.
-     * y 126.4 (was 127.0): the CAD put the turn center 0.6 in farther back, so the body and launcher stay where they were.
+     * M^2 shooting spot (in, rad), by the rear wall where it starts (user, 2026-12-07): the back points at the rear cell (about 86 deg).
+     * Turning ON the start would push a front corner into the wall and the right corner over the center line, so it settles the
+     * least it must: front corners {@link #M2_SHOT_WALL_GAP_IN} off the wall, the whole robot 0.5 in or more left of the center line,
+     * at any heading the camera may stop at ({@link #M2_AIM_BAND_DEG}). It is inside Team M's spot, so the robot is 3 in clear of it by
+     * {@link #M2_SPOT_CLEAR_BY_SEC}.
      */
-    static final Pose2 M2_SHOT = Pose2.ofDegrees(60.4, 126.4, 86.0);
+    static final Pose2 M2_SHOT = m2ShotPose();
     /**
      * M^2 hold (in) above the HIVE, facing the rear wall: 1.2 in above the HIVE keep-out (4.2 in above the HIVE), 6.2 in below Team M's
      * robot in its spot (3 in needed), right edge 0.8 in left of the center line. It waits here until Team M is in its spot. y 102.4 (was
@@ -232,6 +244,32 @@ public final class PartnerTeamRoutes {
         return new Rect(x - TEAM_M_ROBOT_IN / 2.0, x + TEAM_M_ROBOT_IN / 2.0, front - TEAM_M_ROBOT_IN, front);
     }
 
+    /**
+     * {@link #M2_SHOT}: from the start, turn the back onto the rear cell's aim point, then move only as far as the turned outline needs
+     * (at the aim and up to {@link #M2_AIM_BAND_DEG} either side): left until it is 0.5 in from the center line, down until the front
+     * corners are {@link #M2_SHOT_WALL_GAP_IN} off the wall. Repeated, because the ball exit moves a little with the robot.
+     */
+    static Pose2 m2ShotPose() {
+        AllianceField f = redField();
+        CellSpec rear = f.cell(f.initialUpSide().opposite());
+        Point2 aim = RouteShotGeometry.aimPoint(rear);
+        Pose2 p = M2_START;
+        for (int i = 0; i < 30; i++) {
+            Point2 l = RouteShotGeometry.launchPoint(p);
+            Pose2 aimed = new Pose2(p.x, p.y, Math.atan2(l.y - aim.y, l.x - aim.x));      // back toward the aim point
+            double maxX = Double.NEGATIVE_INFINITY;
+            double maxY = Double.NEGATIVE_INFINITY;
+            for (int k = -4; k <= 4; k++) {         // the band in 0.5 deg steps
+                Rect b = Footprint.of(new Pose2(p.x, p.y, aimed.heading + Math.toRadians(M2_AIM_BAND_DEG * k / 4.0))).bounds();
+                maxX = Math.max(maxX, b.maxX);
+                maxY = Math.max(maxY, b.maxY);
+            }
+            p = new Pose2(p.x + (SEAM_3 - AutoPlanning.Checker.SIDE_LINE_MARGIN_IN - maxX),
+                    p.y + (SIZE - M2_SHOT_WALL_GAP_IN - maxY), aimed.heading);
+        }
+        return p;
+    }
+
     /** Both routes, written for RED (BLUE is the half turn), M^2 first. */
     public static List<AutoRoute> routes() {
         List<AutoRoute> routes = new ArrayList<AutoRoute>();
@@ -255,7 +293,7 @@ public final class PartnerTeamRoutes {
         RouteAnalysis g = a.giveUpPlan();
         RouteAnalysis.StepInfo shot = shootStep(a);
         double rearOut = m2OutBy(a);
-        RouteAnalysis four = m2WithVolley(4).analyze();
+        RouteAnalysis more = m2WithVolley(M2_VOLLEY + 1).analyze();
         double[] approach = m2ApproachQuoted(a);
         TeamMGap onPlan = teamMGap(a);
         String text = String.format(Locale.ROOT, "MADE FOR TEAM M, who tips our HIVE first (match video: fully flipped up by 2:22 on the match clock, "
@@ -265,14 +303,18 @@ public final class PartnerTeamRoutes {
                         + "The robot starts on the end-wall FLOWER's inside (rear wall for RED, audience wall for BLUE): front on that wall, between the FLOWER "
                         + "and the center line, its right edge on the center line (C6/D6 seam), never over it (G304.A). From its first move on it stays "
                         + "fully on our half (columns A-C for RED), %.1f in or more from the line: in "
-                        + "AUTO the other half belongs to the other alliance (MAJOR FOUL). One short move takes it off the line to a shooting spot %s in from the aim "
-                        + "point of the cell behind the HIVE. The flywheel spins up while it waits for the camera to SEE that cell come up and stay steady. "
+                        + "AUTO the other half belongs to the other alliance (MAJOR FOUL). It shoots by the rear wall where it starts: one tiny settle move "
+                        + "(%.1f in) takes it just off the wall and off the line, the least that lets its back turn onto the cell behind the HIVE "
+                        + "(%s in from the aim point): even if the camera stops its turn %.0f deg off the aim, no corner comes closer than %.2f in to "
+                        + "the wall or %.1f in to the line. The flywheel spins up while it waits for the camera to SEE "
+                        + "that cell come up and stay steady. "
                         + "Then it fires %d of its 4 pre-loads into it (%.1f s to %.1f s); it stops at %.1f s at the latest, even with POLLEN left (a slow "
-                        + "flywheel), so it is %.0f in clear of Team M's spot by %.1f s. WHY %d: the shooting spot is inside the spot Team M takes at 14 s; with all "
-                        + "4 the volley would end at %.1f s and the robot would be %.0f in clear of Team M's spot only at %.1f s, after the %.1f s it must be. "
-                        + "Our POLLEN and Team M's 4 go into the same empty cell, and 8 tip it: with %d, Team M's 4 make %d (no tip) and their next POLLEN "
-                        + "tips it (about 20 s) when our robot is far away. The last pre-load stays in the robot for TELEOP. "
-                        + "It drives down to a hold above the HIVE (between the HIVE and Team M's spot) and waits there until %.1f s on the route clock: "
+                        + "flywheel), so it is %.0f in clear of Team M's spot by %.1f s. WHY %d: the shooting spot is inside the spot Team M takes at 14 s; with "
+                        + "%d the volley would end at %.1f s and the robot would be %.0f in clear of Team M's spot only at %.1f s, after the %.1f s it must be. "
+                        + "Our POLLEN and Team M's 4 go into the same empty cell, and 8 tip it: with %d, Team M's 4 make %d (no tip) and their next %d "
+                        + "tip it (about 20 s) when our robot is far away. The other %d pre-loads stay in the robot for TELEOP. "
+                        + "It creeps slowly (%s of full speed) down to a hold above the HIVE (between the HIVE and Team M's spot), stops gently and waits "
+                        + "there until %.1f s on the route clock: "
                         + "Team M is in its spot by %.1f s, plus %.1f s to spare. It passes Team M (an 18 in robot facing the rear FLOWER, its front at the "
                         + "FLOWER plate) with %.1f in or more to spare on plan, never less than %.0f in (also with the latest tip), also while Team M "
                         + "drives in. It does NOT drive under "
@@ -280,7 +322,7 @@ public final class PartnerTeamRoutes {
                         + "too narrow for our %.1f in robot plus %.1f in from the leg and %.1f in from the line. Then, in one curve with no stop, it crosses above the HIVE, right below Team M's spot, "
                         + "still square to the rear wall, and rounds the corner down the side corridor to the side-wall FLOWER and releases its 4 POLLEN toward the GARDEN (the LEFT wheel slides along the wall "
                         + "toward the GARDEN; the robot takes none). "
-                        + "Last it slides sideways along the side wall into the LOADING ZONE and parks only %.1f in into the zone's HIVE end (the end nearer the "
+                        + "Last it slides slowly (%s of full speed) sideways along the side wall into the LOADING ZONE and parks only %.1f in into the zone's HIVE end (the end nearer the "
                         + "HIVE), so %.1f in of the zone stay free for Team M, who slides in at the corner end. The route ends at %.1f s. POINTS: LEAVE 3 + "
                         + "PARK 5 = %d (the partner's tip is 20 more for the alliance, not counted; the second tip with Team M's next volley, about 20 s, too). "
                         + "If the tip is not seen by %.1f s the robot skips the volley (it still holds 4), drives to the hold and goes on the same way at "
@@ -298,14 +340,17 @@ public final class PartnerTeamRoutes {
                         + "into its spot.",
                 a.partnerTipSec(), a.latestPartnerTipSec(), quotedLatestTip(a), giveUp, TEAM_M_CLEARANCE_IN, M2_SPOT_CLEAR_BY_SEC,
                 AutoPlanning.Checker.SIDE_LINE_MARGIN_IN,
-                PartnerTipRoutes.standoffText(M2_SHOT.x, M2_SHOT.y, M2_SHOT.headingDegrees()),
-                M2_VOLLEY, shot.startSec, shot.endSec(), endBy, TEAM_M_CLEARANCE_IN, M2_SPOT_CLEAR_BY_SEC, M2_VOLLEY, shootStep(four).endSec(),
-                TEAM_M_CLEARANCE_IN, m2SpotClearSec(four),
-                M2_SPOT_CLEAR_BY_SEC, M2_VOLLEY, M2_VOLLEY + 4,
+                M2_START.distanceTo(M2_SHOT), PartnerTipRoutes.standoffText(M2_SHOT.x, M2_SHOT.y, M2_SHOT.headingDegrees()),
+                M2_AIM_BAND_DEG, M2_SHOT_WALL_GAP_IN, AutoPlanning.Checker.SIDE_LINE_MARGIN_IN,
+                M2_VOLLEY, shot.startSec, shot.endSec(), endBy, TEAM_M_CLEARANCE_IN, M2_SPOT_CLEAR_BY_SEC, M2_VOLLEY, M2_VOLLEY + 1,
+                shootStep(more).endSec(), TEAM_M_CLEARANCE_IN, m2SpotClearSec(more),
+                M2_SPOT_CLEAR_BY_SEC, M2_VOLLEY, M2_VOLLEY + 4, GameRules.TIP_POLLEN_EQUIVALENT_THRESHOLD - M2_VOLLEY - 4,
+                GameRules.PRELOAD_POLLEN - M2_VOLLEY, percent(BioBuzzConstants.Auto.M2_CREEP_SPEED_FRACTION),
                 M2_HOLD_UNTIL_SEC, TEAM_M_AT_REAR_FLOWER_SEC, M2_SAFETY_MARGIN_SEC, floorTenth(onPlan.gapIn), TEAM_M_CLEARANCE_IN,
                 ownLaneWidth(a), robotWidth(),
                 AutoPlanning.Checker.HIVE_LANE_MARGIN_IN,
-                AutoPlanning.Checker.SIDE_LINE_MARGIN_IN, parkOverlap(M2_PARK), zoneFreeAbove(M2_PARK), a.totalSeconds(), a.points(),
+                AutoPlanning.Checker.SIDE_LINE_MARGIN_IN, percent(BioBuzzConstants.Auto.M2_SLIDE_SPEED_FRACTION), parkOverlap(M2_PARK),
+                zoneFreeAbove(M2_PARK), a.totalSeconds(), a.points(),
                 giveUp, M2_HOLD_UNTIL_SEC, g.totalSeconds(),
                 a.partnerTipSec(), quotedLatestTip(a), M2_VOLLEY, M2_VOLLEY + 4, ceilTenth(rearOut),
                 TEAM_M_APPROACH.maxX, TEAM_M_APPROACH.minY, TEAM_M_APPROACH.maxY, approach[0], approach[1],
@@ -356,7 +401,29 @@ public final class PartnerTeamRoutes {
 
     /** Route time (s) when the robot is last closer than {@link #TEAM_M_CLEARANCE_IN} (3 in) to Team M's spot in front of the rear FLOWER. */
     static double m2SpotClearSec(RouteAnalysis a) {
-        return timesIn(a, inFrame(a, TEAM_M_SPOT.inflate(TEAM_M_CLEARANCE_IN)))[1];
+        return leaveTime(a, inFrame(a, TEAM_M_SPOT.inflate(TEAM_M_CLEARANCE_IN)));
+    }
+
+    /**
+     * Route time (s) when the robot is out of the rectangle for good: after the last 0.05 s sample inside it, checked again every
+     * 0.001 s, so a robot that leaves just after a sample is not counted as out too soon. NaN if it is never inside.
+     */
+    static double leaveTime(RouteAnalysis a, Rect zone) {
+        double last = timesIn(a, zone)[1];
+        if (Double.isNaN(last)) {
+            return last;
+        }
+        double inside = last;
+        for (RouteAnalysis.StepInfo info : a.steps()) {
+            for (double t = Math.max(info.startSec, last); t <= Math.min(info.endSec(), last + 0.05) + 1e-9; t += 0.001) {
+                for (Pose2 p : a.posesDuring(info, t, t)) {
+                    if (Footprint.of(p).overlaps(zone)) {
+                        inside = Math.max(inside, t);
+                    }
+                }
+            }
+        }
+        return Math.min(inside + 0.001, last + 0.05);
     }
 
     /** The closest our outline comes to TEAM M's robot (in), with when and where. */
@@ -463,9 +530,12 @@ public final class PartnerTeamRoutes {
                             + "line (C6/D6 seam), never over it. The left edge is then " + PartnerTipRoutes.oneDecimal(m2StartRoom())
                             + " in right of the rear-wall FLOWER's bracket. The other half is the other alliance's in AUTO.")
                 .driveLinear(shot.x, shot.y, shot.headingDegrees()).label("to the shot")
-                    .note("One short move off the wall and off the center line, turning a little while it drives so the back points at the "
-                            + "rear cell. From here on the whole robot stays " + PartnerTipRoutes.oneDecimal(AutoPlanning.Checker.SIDE_LINE_MARGIN_IN)
-                            + " in or more on our half.")
+                    .note("A tiny settle move (" + PartnerTipRoutes.oneDecimal(s.distanceTo(shot)) + " in), turning "
+                            + PartnerTipRoutes.oneDecimal(s.headingDegrees() - shot.headingDegrees()) + " deg clockwise so the back points at the "
+                            + "rear cell: just enough that the robot keeps its front corners " + twoDecimals(M2_SHOT_WALL_GAP_IN)
+                            + " in or more off the wall and stays " + PartnerTipRoutes.oneDecimal(AutoPlanning.Checker.SIDE_LINE_MARGIN_IN)
+                            + " in or more on our half, even if the camera stops its turn " + PartnerTipRoutes.oneDecimal(M2_AIM_BAND_DEG)
+                            + " deg off the aim. It shoots here, by the rear wall where it starts.")
                 .waitForTip(giveUpSec).note(m2WaitNote(giveUpSec))
                 .shootUp(shot.x, shot.y, shot.headingDegrees(), volley)
                     .note(volley + " POLLEN into the empty cell that came up, at once. The ball leaves "
@@ -476,10 +546,13 @@ public final class PartnerTeamRoutes {
         if (!Double.isNaN(endBy)) {
             b.endBy(endBy);
         }
-        return b.driveLinear(hold.x, hold.y, hold.headingDegrees()).quickStop().label("above the HIVE")
-                    .note("Straight down toward the HIVE, square to the rear wall again, to a hold between the HIVE and Team M's spot "
-                            + "(1 in above the HIVE keep-out, 6 in below Team M's robot in its spot). It brakes at the normal rate even with "
-                            + "its last POLLEN (kept for TELEOP, the volley is over): it must be out of Team M's spot in time.")
+        return b.driveLinear(hold.x, hold.y, hold.headingDegrees()).speed(BioBuzzConstants.Auto.M2_CREEP_SPEED_FRACTION).gentleStop()
+                    .label("above the HIVE")
+                    .note("Creeps slowly (" + percent(BioBuzzConstants.Auto.M2_CREEP_SPEED_FRACTION) + " of full speed) straight down toward "
+                            + "the HIVE, square to the rear wall again, and stops gently (it keeps " + (GameRules.PRELOAD_POLLEN - volley)
+                            + " POLLEN for TELEOP) at a hold between the HIVE and Team M's spot (1 in above the HIVE keep-out, 6 in below Team "
+                            + "M's robot in its spot). It is still " + PartnerTipRoutes.oneDecimal(TEAM_M_CLEARANCE_IN) + " in clear of Team M's "
+                            + "spot by " + PartnerTipRoutes.seconds(M2_SPOT_CLEAR_BY_SEC) + ", also after the latest tip.")
                 .waitUntil(M2_HOLD_UNTIL_SEC)
                     .note("Holds until " + PartnerTipRoutes.seconds(M2_HOLD_UNTIL_SEC) + " on the route clock (a clock time: an early robot "
                             + "still waits): Team M stands in its spot in front of the rear FLOWER by " + PartnerTipRoutes.seconds(TEAM_M_AT_REAR_FLOWER_SEC)
@@ -493,9 +566,11 @@ public final class PartnerTeamRoutes {
                             + "it is past the HIVE (rotation target), so it ends facing the red wall without a corner swinging into the HIVE.")
                 .intakeFlower(flower[0], flower[1], IntakeWheel.LEFT, GameRules.FLOWER_POLLEN)
                     .note(redFlowerNote())
-                .driveConstant(M2_PARK.x, M2_PARK.y, M2_PARK.headingDegrees()).label("slide into the zone")
-                    .note("Slides sideways up along the red wall, still facing it, wide of the POLLEN it knocked out (they went the other way), to the "
-                            + "HIVE end of the LOADING ZONE (the end nearer the HIVE). Team M slides in at the other end.")
+                .driveConstant(M2_PARK.x, M2_PARK.y, M2_PARK.headingDegrees()).speed(BioBuzzConstants.Auto.M2_SLIDE_SPEED_FRACTION)
+                    .label("slide into the zone")
+                    .note("Slides slowly (" + percent(BioBuzzConstants.Auto.M2_SLIDE_SPEED_FRACTION) + " of full speed) sideways up along the red "
+                            + "wall, still facing it, wide of the POLLEN it knocked out (they went the other way), to the HIVE end of the LOADING "
+                            + "ZONE (the end nearer the HIVE). Team M slides in at the other end.")
                 .park(M2_PARK.x, M2_PARK.y, M2_PARK.headingDegrees())
                     .note(PartnerTipRoutes.parkNote(M2_PARK))
                 .build();
@@ -518,6 +593,16 @@ public final class PartnerTeamRoutes {
     /** Lane width (in) the robot needs on our half: lane margin at the leg + robot width + margin at the center line. */
     static double ownLaneNeedIn() {
         return AutoPlanning.Checker.HIVE_LANE_MARGIN_IN + robotWidth() + AutoPlanning.Checker.SIDE_LINE_MARGIN_IN;
+    }
+
+    /** A length (in) with 2 decimals, for example "0.25". */
+    static String twoDecimals(double in) {
+        return String.format(Locale.ROOT, "%.2f", in);
+    }
+
+    /** A share (0-1) as a whole percent, for example "40%". */
+    static String percent(double share) {
+        return String.format(Locale.ROOT, "%.0f%%", share * 100.0);
     }
 
     /** The robot's width (in), side to side. */

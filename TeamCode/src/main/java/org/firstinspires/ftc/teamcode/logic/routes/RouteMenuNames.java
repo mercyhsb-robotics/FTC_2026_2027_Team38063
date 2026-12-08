@@ -53,7 +53,7 @@ public final class RouteMenuNames {
         NAMES.put(SelfTipRoutes.LEAVE_PARK, "FROM SHOT SPOT: PARK");
         NAMES.put(SelfTipRoutes.LEAVE_HIDE, "FROM SHOT SPOT: HIDE");
         // TEAM ROUTES
-        NAMES.put(PartnerTeamRoutes.M2, "M^2: WAIT, SHOOT 3, FLOWER, PARK");
+        NAMES.put(PartnerTeamRoutes.M2, "M^2: WAIT, SHOOT 2, FLOWER, PARK");
         NAMES.put(PartnerTeamRoutes.WATER_BEARS, "WATER BEARS: FLOWER, SHOOT, FLOWER, PARK");
     }
 

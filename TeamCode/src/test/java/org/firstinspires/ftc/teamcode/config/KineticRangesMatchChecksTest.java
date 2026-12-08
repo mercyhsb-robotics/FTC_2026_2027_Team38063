@@ -146,6 +146,7 @@ public class KineticRangesMatchChecksTest {
             new Rule(AUTO, "FLOWER_CHASSIS_CLEARANCE_IN", Check.RUN, "FLOWER_RETREAT_LENGTH_IN must be positive"),
             new Rule(AUTO, "GARDEN_WIGGLE_COUNT", Check.RUN, "Auto.GARDEN_WIGGLE_COUNT ("),
             new Rule(AUTO, "GARDEN_WIGGLE_BACK_IN", Check.RUN, "Auto.GARDEN_WIGGLE_BACK_IN ("),
+            new Rule(AUTO, "GARDEN_WALL_STALL_SEC", Check.RUN, "Auto.GARDEN_WALL_STALL_SEC ("),
             // ---- run(): game rules and the route checker
             new Rule(GameRules.class, "TIP_SPILL_REACH_IN", Check.RUN, "GameRules.TIP_SPILL_REACH_IN ("),
             new Rule(GameRules.class, "TIP_SPILL_MARGIN_IN", Check.RUN, "GameRules.TIP_SPILL_MARGIN_IN ("),

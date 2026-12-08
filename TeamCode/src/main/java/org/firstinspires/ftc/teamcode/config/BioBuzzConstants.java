@@ -365,7 +365,11 @@ public final class BioBuzzConstants {
         public static double GENTLE_START_IN_PER_SEC2 = 75.0;
         /** ADD: time to scoop POLLEN off the floor (s); a step may override it. Start 2.0 (1.5-3.0). */
         public static double INTAKE_DWELL_FLOOR_SEC = 2.0;
-        /** ADD: time to sweep up the GARDEN line (s). Start 3.0 (2.0-5.0). */
+        /**
+         * ADD: time (s) the robot stands at the GARDEN with the intake on, ONLY when it cannot take all 4 (it still holds POLLEN, or
+         * the step takes 3): the G407 clock stops the intake in time. A pick-up of all 4 never stands still (GARDEN_WIGGLE_COUNT).
+         * Start 3.0 (2.0-5.0).
+         */
         public static double INTAKE_DWELL_GARDEN_SEC = 3.0;
         // GARDEN and floor pick-up: line up IN FRONT of the POLLEN, drive straight in slowly with the intake on, back straight out.
         // Never sideways into the row: that knocks the POLLEN away.
@@ -376,16 +380,24 @@ public final class BioBuzzConstants {
         /** TUNE: gap (in) from the intake wheel tips to the audience wall at the GARDEN pick-up. 0.2 = almost on the wall, so the POLLEN reach the intake; 0 lets the robot's small overshoot touch the wall (2026-12-04). */
         public static final double GARDEN_FRONT_GAP_IN = 0.2;
         /**
-         * TUNE: GARDEN front-back wiggles after the drive in (intake on): back up GARDEN_WIGGLE_BACK_IN, drive in again to where the
-         * drive in ended (never closer to the wall). Knocks POLLEN off the wall. 0 = straight in only. It runs INSIDE the
-         * INTAKE_DWELL_GARDEN_SEC dwell, so it adds no time (1 wiggle of 3 in is about 1.5 s, the dwell 3.0 s). No wiggle when the
-         * step takes fewer than all 4 or the robot holds POLLEN (the intake must stop early then). At most 1.
+         * TUNE: GARDEN pick-up of all 4, intake on the whole time, no stop: drive in until the wall, back up GARDEN_WIGGLE_BACK_IN at
+         * once, drive in again until the wall; this many times. Then back out. Knocks POLLEN off the wall. 0 = in and out only.
+         * 1 wiggle of 6 in is about 1.9 s. No wiggle (it stands INTAKE_DWELL_GARDEN_SEC instead) when the step takes fewer than all 4
+         * or the robot holds POLLEN (the intake must stop early then). At most 1, so route 11 always fits the 30 s AUTO.
          */
         @KineticTunable(min = 0, max = 1)
         public static int GARDEN_WIGGLE_COUNT = 1;
-        /** TUNE: how far (in) one GARDEN wiggle backs up before it drives in again. 0 = no wiggle. At most 3, so it stays inside the dwell. */
-        @KineticTunable(units = "in", min = 0, max = 3)
-        public static double GARDEN_WIGGLE_BACK_IN = 2.0;
+        /** TUNE: how far (in) one GARDEN wiggle backs up before it drives in again. 0 = no wiggle. At most 7 (the line-up standoff). */
+        @KineticTunable(units = "in", min = 0, max = 7)
+        public static double GARDEN_WIGGLE_BACK_IN = 6.0;
+        /**
+         * TUNE: a GARDEN drive in counts as "at the wall" once the robot is this long (s) slower than GARDEN_WALL_STALL_SPEED_IN_S
+         * near the wall: it is pushing on the wall or the POLLEN, so it backs up at once. 0.05-0.5.
+         */
+        @KineticTunable(units = "s", min = 0.05, max = 0.5)
+        public static double GARDEN_WALL_STALL_SEC = 0.2;
+        /** TUNE: slower than this (in/s) near the wall counts as stopped for GARDEN_WALL_STALL_SEC. */
+        public static final double GARDEN_WALL_STALL_SPEED_IN_S = 2.0;
         /** ADD: time to aim and spin up before a volley (s). 2.0 for the heavier flywheel (2026-12-04, was 1.5); later time 20 spin-ups. */
         public static double AIM_SPINUP_SEC = 2.0;
         /**
@@ -494,5 +506,18 @@ public final class BioBuzzConstants {
         /** ADD: gap the chassis (not the flat wheels) keeps from the FLOWER plate during the whole wiggle (in). */
         @KineticTunable(units = "in", min = 0)
         public static double FLOWER_CHASSIS_CLEARANCE_IN = 0.5;
+        /**
+         * TUNE: share of cruise speed (0-1) for M^2's (route 30) last slide along the side wall into the LOADING ZONE. 0.4 (2026-12-07,
+         * was full speed: it slid in too fast). At least 0.3: slower would push the route past its time budget (0.3 with the slowest gentle stop already gives a TIME WARN).
+         */
+        @KineticTunable(min = 0.3, max = 1)
+        public static double M2_SLIDE_SPEED_FRACTION = 0.4;
+        /**
+         * TUNE: share of cruise speed (0-1) for M^2's (route 30) creep from its shooting spot down to the hold above the HIVE; it
+         * stops gently. 0.35 (2026-12-07, was full speed with a hard stop: it jerked). Only faster is allowed: slower is not 3 in
+         * clear of Team M's spot by 13.5 s after the latest tip.
+         */
+        @KineticTunable(min = 0.35, max = 1)
+        public static double M2_CREEP_SPEED_FRACTION = 0.35;
     }
 }

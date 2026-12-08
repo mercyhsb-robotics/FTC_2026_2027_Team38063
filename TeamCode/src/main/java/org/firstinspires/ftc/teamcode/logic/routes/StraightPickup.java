@@ -7,11 +7,12 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 
 /**
  * A GARDEN or floor pick-up done STRAIGHT: line up in front of the POLLEN (same x side and heading as the pick-up pose, backed off
- * {@code Auto.INTAKE_LINEUP_STANDOFF_IN}), drive straight in slowly with the intake on, dwell, back straight out to the line-up pose.
- * A GARDEN pick-up also WIGGLES (front-back) INSIDE the dwell, intake on: back up {@code Auto.GARDEN_WIGGLE_BACK_IN} and drive in
- * again, {@code Auto.GARDEN_WIGGLE_COUNT} times, to knock the POLLEN off the wall. The plan wiggles from the pick-up pose; the runner
- * drives in again to where its drive in really ended, never closer to the wall. No wiggle unless it takes all the GARDEN POLLEN
- * ({@link #wiggleFits}).
+ * {@code Auto.INTAKE_LINEUP_STANDOFF_IN}), drive straight in slowly with the intake on, then back straight out to the line-up pose.
+ * A floor pick-up stands at the pick-up pose for its dwell first ({@link #dwells}).
+ * A GARDEN pick-up of all 4 never stands still: as soon as the drive in reaches the wall it backs up {@code Auto.GARDEN_WIGGLE_BACK_IN}
+ * and drives in again until the wall, {@code Auto.GARDEN_WIGGLE_COUNT} times, intake on, to knock the POLLEN off the wall; then it
+ * backs out. Never deeper than the pick-up pose, never behind the line-up pose. A GARDEN pick-up that takes fewer than 4 (or with
+ * POLLEN held) stands for the dwell instead, with no wiggle ({@link #wiggleFits}, {@link #standing()}).
  * A sideways move into the POLLEN row would knock the POLLEN away. Used by {@link RouteAnalysis}, the validator and the runner.
  */
 public final class StraightPickup {
@@ -25,22 +26,28 @@ public final class StraightPickup {
     public final DrivePath approach;
     /** The straight back-out: pick-up pose to line-up pose. */
     public final DrivePath retreatPath;
-    /** Front-back wiggles after the drive in (GARDEN only; 0 = none). */
+    /**
+     * True = the robot stands at the pick-up pose for the step's dwell (floor, or a GARDEN pick-up of fewer than 4). False = a GARDEN
+     * pick-up of all 4: no standing, it backs up as soon as it reaches the wall.
+     */
+    public final boolean dwells;
+    /** Front-back wiggles after the drive in (GARDEN pick-up of all 4 only; 0 = none). */
     public final int wiggles;
     /** How far (in) one wiggle backs up from the pick-up pose; never more than the standoff, so it stays on the line in. */
     public final double wiggleBackIn;
-    /** One wiggle: the short back-up from the pick-up pose, and the drive in again to it (null if no wiggle). */
+    /** One wiggle: the back-up from the pick-up pose, and the drive in again to it (null if no wiggle). */
     public final DrivePath wiggleOut;
     public final DrivePath wiggleIn;
 
-    private StraightPickup(Pose2 pickUp, double standoffIn, Pose2 approachStart, int wiggles, double wiggleBackIn) {
+    private StraightPickup(Pose2 pickUp, double standoffIn, Pose2 approachStart, boolean dwells, int wiggles, double wiggleBackIn) {
         this.pickUp = pickUp;
         this.standoffIn = standoffIn;
+        this.dwells = dwells;
         this.lineUp = pointBehind(pickUp, standoffIn);
         this.approach = DrivePath.straight(approachStart == null ? lineUp : approachStart, pickUp);
         this.retreatPath = DrivePath.straight(pickUp, lineUp);
         double back = Math.max(0.0, Math.min(wiggleBackIn, standoffIn));
-        this.wiggles = back > 0.0 ? Math.max(0, wiggles) : 0;
+        this.wiggles = back > 0.0 && !dwells ? Math.max(0, wiggles) : 0;
         this.wiggleBackIn = this.wiggles > 0 ? back : 0.0;
         Pose2 backed = pointBehind(pickUp, this.wiggleBackIn);
         this.wiggleOut = this.wiggles > 0 ? DrivePath.straight(pickUp, backed) : null;
@@ -63,27 +70,27 @@ public final class StraightPickup {
             return null;
         }
         boolean garden = step.source() == IntakeSource.GARDEN;
-        return new StraightPickup(step.robotPose(), standoffIn, null, garden ? BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT : 0,
+        return new StraightPickup(step.robotPose(), standoffIn, null, !garden, garden ? BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT : 0,
                 BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN);
     }
 
     /**
-     * True if a GARDEN pick-up may wiggle: the step takes all the GARDEN POLLEN ({@code expectedCount}) and the robot has room for all
-     * of them ({@code room}). Otherwise the intake must stop early (G407, or a step that takes 3), and the wiggle would change how many
-     * come in. The plan and the runner both use this.
+     * True if a GARDEN pick-up may skip the standing dwell and wiggle: the step takes all the GARDEN POLLEN ({@code expectedCount}) and
+     * the robot has room for all of them ({@code room}). Otherwise the intake must stop early (G407, or a step that takes 3): it uses
+     * the old standing pick-up ({@link #standing()}). The plan and the runner both use this.
      */
     public static boolean wiggleFits(int expectedCount, int room) {
         return expectedCount >= GameRules.GARDEN_POLLEN && room >= GameRules.GARDEN_POLLEN;
     }
 
-    /** The same pick-up with no wiggle (see {@link #wiggleFits}). */
-    public StraightPickup withoutWiggle() {
-        return wiggles == 0 ? this : new StraightPickup(pickUp, standoffIn, approach.start(), 0, 0.0);
+    /** The same pick-up done the old way: it stands at the pick-up pose for the dwell, no wiggle (see {@link #wiggleFits}). */
+    public StraightPickup standing() {
+        return dwells ? this : new StraightPickup(pickUp, standoffIn, approach.start(), true, 0, 0.0);
     }
 
     /** The same pick-up, but the drive in starts where {@code p} stands on the line (for a robot that is already on it). */
     public StraightPickup startingAt(Pose2 p) {
-        return new StraightPickup(pickUp, standoffIn, pointOnLine(p), wiggles, wiggleBackIn);
+        return new StraightPickup(pickUp, standoffIn, pointOnLine(p), dwells, wiggles, wiggleBackIn);
     }
 
     /**
@@ -94,7 +101,7 @@ public final class StraightPickup {
         double left = lineUp.leftOf(p.x, p.y);   // + = robot is left of the line (in)
         double h = pickUp.heading;
         Pose2 moved = new Pose2(pickUp.x - left * Math.sin(h), pickUp.y + left * Math.cos(h), h);
-        return new StraightPickup(moved, standoffIn, null, wiggles, wiggleBackIn).startingAt(p);
+        return new StraightPickup(moved, standoffIn, null, dwells, wiggles, wiggleBackIn).startingAt(p);
     }
 
     /** How far (in) {@code p} is past the line-up pose toward the pick-up pose: 0 at the line-up, {@link #standoffIn} at the pick-up. */

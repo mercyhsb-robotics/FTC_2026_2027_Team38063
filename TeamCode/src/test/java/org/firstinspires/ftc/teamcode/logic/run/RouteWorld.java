@@ -41,6 +41,8 @@ public final class RouteWorld extends ShootWorld {
     private RobotShape chassis;
     /** True = the robot cannot move, whatever it is told (like a wall or another robot). */
     public boolean frozen;
+    /** The robot's center cannot go below this y (in): like the audience wall or POLLEN it pushes on (-infinity = off). */
+    public double wallMinY = Double.NEGATIVE_INFINITY;
     /** True = the robot cannot turn, whatever it is told. */
     public boolean headingFrozen;
     /**
@@ -77,6 +79,8 @@ public final class RouteWorld extends ShootWorld {
     /** Seconds at the GARDEN with the intake on per POLLEN; 4 percent quicker than the plan, so it never takes extra POLLEN. */
     public double gardenSecPerPollen = GARDEN_PACE_OF_THE_SIMULATION * BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC / GameRules.GARDEN_POLLEN;
     private static final double GARDEN_PACE_OF_THE_SIMULATION = 0.96;
+    /** The standing pick-up's pace (s per POLLEN): used if the robot gets to the GARDEN still holding POLLEN (the runner stands then). */
+    private double standingSecPerPollen = gardenSecPerPollen;
     /** Largest distance (in) from the robot's center to the middle of the GARDEN POLLEN line for taking POLLEN. */
     public double gardenReachIn = 14.0;
 
@@ -152,6 +156,13 @@ public final class RouteWorld extends ShootWorld {
             if (info.step instanceof Step.Intake && ((Step.Intake) info.step).source() == IntakeSource.GARDEN) {
                 Step.Intake pickUp = (Step.Intake) info.step;
                 gardenSecPerPollen = GARDEN_PACE_OF_THE_SIMULATION * pickUp.dwellSec() / pickUp.expectedCount();
+                standingSecPerPollen = gardenSecPerPollen;
+                if (info.straightPickup != null && !info.straightPickup.dwells) {
+                    // a pick-up of all 4 never stands still: the POLLEN come in while it drives in (all 4 in half the plan's drive in,
+                    // the half near the wall), so even one with no wiggle takes all 4
+                    gardenSecPerPollen = GARDEN_PACE_OF_THE_SIMULATION * 0.5 * plan.timing().legTravelSeconds(info.straightPickup.approach,
+                            BioBuzzConstants.Auto.INTAKE_APPROACH_SPEED_FRACTION, false) / pickUp.expectedCount();
+                }
                 break;
             }
         }
@@ -211,7 +222,15 @@ public final class RouteWorld extends ShootWorld {
             vy = 0.0;
             omega = 0.0;
         } else {
+            double x0 = x;
+            double y0 = y;
             drive(delayed(pendingCommands, out.drive));
+            if (y < wallMinY) {
+                // the wall stops it: the speed is what it really moved
+                y = wallMinY;
+                vx = (x - x0) / DT;
+                vy = (y - y0) / DT;
+            }
         }
         AutoShootController.Outputs shooter = new AutoShootController.Outputs();
         shooter.flywheelTargetTps = out.flywheelTps;
@@ -407,7 +426,9 @@ public final class RouteWorld extends ShootWorld {
             // At the emptied GARDEN running the intake longer takes nothing more, so it is no G407 risk. At a FLOWER, during the
             // wiggle only, the intake spins the POLLEN outward onto the field (robot test 2026-12-04): it takes none, so no G407 risk either.
             Point2 g = allianceField.ownGardenPollenCenter();
-            boolean noRisk = gardenBalls == 0 && Math.hypot(x - g.x, y - g.y) <= gardenReachIn;
+            // the GARDEN wiggle backs up GARDEN_WIGGLE_BACK_IN in front of the emptied GARDEN, intake on: nothing there to take either
+            boolean noRisk = gardenBalls == 0
+                    && Math.hypot(x - g.x, y - g.y) <= gardenReachIn + BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN;
             for (int f = 0; f < flowerBalls.length; f++) {
                 Point2 ball = allianceField.flowerCenter(f);
                 noRisk |= wiggling && Math.hypot(x - ball.x, y - ball.y) <= FLOWER_NEAR_IN;
@@ -432,6 +453,10 @@ public final class RouteWorld extends ShootWorld {
         }
         Point2 garden = allianceField.ownGardenPollenCenter();
         if (gardenBalls > 0 && Math.hypot(x - garden.x, y - garden.y) <= gardenReachIn) {
+            if (gardenBalls == GameRules.GARDEN_POLLEN && gardenProgress == 0.0 && balls > 0) {
+                // it came holding POLLEN, so the runner stands for the dwell (no wiggle): POLLEN come in at the standing pace
+                gardenSecPerPollen = Math.max(gardenSecPerPollen, standingSecPerPollen);
+            }
             gardenProgress += DT;
             if (gardenProgress >= gardenSecPerPollen) {
                 gardenProgress = 0.0;

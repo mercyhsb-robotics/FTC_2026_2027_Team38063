@@ -20,7 +20,9 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
  * M^2 drives past TEAM M without a crash (user, 2026-12-05). Team M's robot is an 18 x 18 in box: in front of the rear FLOWER from
  * 13.5 s to the end of AUTO, and on its way in (up the corridor, from the side wall's side) from 8.0 to 14.5 s. Our outline keeps
  * TEAM_M_CLEARANCE_IN (3 in) from it: on the plans (on time, after a give-up, latest tip) and on every tick of the real
- * {@link RouteExecutor} on the simulated robot (with its lag on turns), both alliances.
+ * {@link RouteExecutor} on the simulated robot (with its lag on turns), both alliances. Since 2026-12-07 M^2 shoots 2 by the rear wall
+ * where it starts and creeps to the hold (Auto.M2_CREEP_SPEED_FRACTION, gentle stop); TimingTunablesBuildTest checks the creep's whole
+ * Kinetic range.
  */
 public class M2TeamMClearanceTest {
     private static final double LIMIT = GameRules.AUTO_DURATION_SEC;

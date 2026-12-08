@@ -10,10 +10,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
+import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.FieldGeometry;
 import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
+import org.firstinspires.ftc.teamcode.logic.field.CellSpec;
 import org.firstinspires.ftc.teamcode.logic.field.TileGrid;
 import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.IntakeWheel;
@@ -52,6 +55,15 @@ public class PartnerTeamRoutesTest {
             b.append(s.kind()).append(' ');
         }
         return b.toString().trim();
+    }
+
+    /** Route time (s) of a plan without its spare wiggle cycles (the runner cuts them first when the robot is late). */
+    private static double withoutSpares(RouteAnalysis a) {
+        double spare = 0.0;
+        for (RouteAnalysis.StepInfo info : a.steps()) {
+            spare += a.spareWiggleSec(info);
+        }
+        return a.totalSeconds() - spare;
     }
 
     /** The FLOWER release steps of a route, in order. */
@@ -155,7 +167,7 @@ public class PartnerTeamRoutesTest {
     }
 
     /**
-     * Situation: the steps. Expected: M^2: short move, wait, shoot 3, to the hold above the HIVE, hold until 14.5 s, one curve across and
+     * Situation: the steps. Expected: M^2: tiny settle move, wait, shoot 2, creep to the hold above the HIVE, hold until 14.5 s, one curve across and
      * down the side (square to the rear wall until it is past the HIVE: a rotation target), FLOWER, park. WATER BEARS:
      * FLOWER, up the side, hold until a clock time, to the rear FLOWER, wait, shoot ALL 4 (decision 27), FLOWER, park.
      */
@@ -170,7 +182,7 @@ public class PartnerTeamRoutesTest {
         RouteAnalysis a = m2().analyze();
         assertTrue(a.step(3).shootPose.distanceTo(PartnerTeamRoutes.M2_SHOT) < EPS);
         assertEquals(PartnerTeamRoutes.M2_VOLLEY, ((Step.Shoot) m2().step(3)).count());
-        assertEquals("3 of the 4 pre-loads: 4 end too late to leave Team M's spot in time", 3, PartnerTeamRoutes.M2_VOLLEY);
+        assertEquals("2 of the 4 pre-loads: 3 end too late to leave Team M's spot in time", 2, PartnerTeamRoutes.M2_VOLLEY);
         Step.Wait m2Hold = (Step.Wait) m2().step(5);
         assertTrue(m2Hold.isUntil());
         assertEquals(PartnerTeamRoutes.M2_HOLD_UNTIL_SEC, m2Hold.untilSec(), EPS);
@@ -291,6 +303,109 @@ public class PartnerTeamRoutesTest {
     }
 
     /**
+     * Situation (user, 2026-12-07): M^2 "slides into the LOADING ZONE too quickly". Expected: the last slide drives at
+     * Auto.M2_SLIDE_SPEED_FRACTION (0.4) of full speed, so it takes longer than at full speed; the texts say so; the route still fits
+     * the time budget without its spare wiggles and the 30 s AUTO with them.
+     */
+    @Test
+    public void m2SlidesSlowlyIntoTheZone() {
+        AutoRoute r = m2();
+        Step.Drive slide = (Step.Drive) r.step(8);
+        assertEquals("slide into the zone", slide.label());
+        assertEquals(0.4, BioBuzzConstants.Auto.M2_SLIDE_SPEED_FRACTION, EPS);
+        assertEquals(BioBuzzConstants.Auto.M2_SLIDE_SPEED_FRACTION, slide.speedFraction(), EPS);
+        RouteAnalysis a = r.analyze();
+        RouteAnalysis.StepInfo info = a.step(8);
+        double fullSpeed = a.timing().legSeconds(info.path, 1.0, info.pollenBefore > 0);
+        assertTrue(info.durationSec + " s vs " + fullSpeed + " s at full speed", info.durationSec > fullSpeed + 0.5);
+        assertTrue(r.description(), r.description().contains("Last it slides slowly (40% of full speed)"));
+        assertTrue(slide.note(), slide.note().startsWith("Slides slowly (40% of full speed)"));
+        assertTrue("needed " + a.neededSeconds(), a.neededSeconds() <= RouteAnalysis.timeBudgetSec());
+        assertTrue("total " + a.totalSeconds(), a.totalSeconds() <= GameRules.AUTO_DURATION_SEC);
+    }
+
+    /**
+     * Situation (user, 2026-12-07): "M^2 should shoot from the back wall where it starts". Turning ON the start would push a front
+     * corner into the wall and the right corner over the center line (G402). Expected: the shooting spot is the smallest settle move
+     * that fixes both: back on the rear cell, front corners exactly WALL_CLEARANCE_IN (0.25 in) off the wall and the outline exactly
+     * 0.5 in from the line at the worst heading the camera may stop at (aim +/- 2 deg, its ALIGN tolerance), a standoff in the band
+     * near the 39 in anchor, and a turn far inside the camera's 15 deg leash. The texts say so.
+     */
+    @Test
+    public void m2ShootsByTheRearWallWhereItStarts() {
+        RouteAnalysis a = m2().analyze();
+        CellSpec rear = a.field().cell(a.step(3).targetSide);
+        Point2 aim = RouteShotGeometry.aimPoint(rear);
+        Pose2 s = m2().startPose();
+        double h = s.heading;
+        for (int i = 0; i < 20; i++) {      // back on the aim point (the launch point moves a little with the heading)
+            Point2 l = RouteShotGeometry.launchPoint(new Pose2(s.x, s.y, h));
+            h = Math.atan2(l.y - aim.y, l.x - aim.x);
+        }
+        Rect turnedOnStart = Footprint.of(new Pose2(s.x, s.y, h)).bounds();
+        assertTrue("on the start: a front corner in the rear wall " + turnedOnStart.maxY, turnedOnStart.maxY > SIZE + AutoPlanning.Checker.FIELD_BOUNDS_TOLERANCE_IN);
+        assertTrue("on the start: a corner over the center line " + turnedOnStart.maxX, turnedOnStart.maxX > SEAM_3);
+        // the shooting spot: aimed, and legal at every heading the camera may stop at, with no room to spare (the least move)
+        Pose2 shot = PartnerTeamRoutes.M2_SHOT;
+        assertTrue("aimed", Math.toDegrees(RouteShotGeometry.aimError(shot, rear)) < 0.01);
+        assertTrue("the band covers the camera's ALIGN tolerance",
+                PartnerTeamRoutes.M2_AIM_BAND_DEG >= AutoAimSettings.AutoShoot.ALIGN_HEADING_TOL_DEG);
+        assertEquals(AutoAimSettings.AutoShoot.WALL_CLEARANCE_IN, PartnerTeamRoutes.M2_SHOT_WALL_GAP_IN, 0.0);
+        double maxX = Double.NEGATIVE_INFINITY;
+        double maxY = Double.NEGATIVE_INFINITY;
+        for (double d = -PartnerTeamRoutes.M2_AIM_BAND_DEG; d <= PartnerTeamRoutes.M2_AIM_BAND_DEG + 1e-9; d += 0.1) {
+            Rect b = Footprint.of(new Pose2(shot.x, shot.y, shot.heading + Math.toRadians(d))).bounds();
+            maxX = Math.max(maxX, b.maxX);
+            maxY = Math.max(maxY, b.maxY);
+        }
+        assertEquals("front corners just off the wall", SIZE - PartnerTeamRoutes.M2_SHOT_WALL_GAP_IN, maxY, 1e-3);
+        assertEquals("0.5 in from the line", SEAM_3 - AutoPlanning.Checker.SIDE_LINE_MARGIN_IN, maxX, 1e-3);
+        double move = s.distanceTo(shot);
+        double turnDeg = s.headingDegrees() - shot.headingDegrees();
+        assertTrue("a tiny settle move: " + move, move < 2.0);
+        assertTrue("turns clockwise a little: " + turnDeg, turnDeg > 2.0 && turnDeg < 5.0);
+        assertTrue("far inside the camera's leash", turnDeg < BioBuzzConstants.CameraServo.LEASH_TURN_DEG);
+        double standoff = RouteShotGeometry.standoff(shot, rear);
+        assertTrue("standoff " + standoff, standoff >= AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN && standoff <= AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN);
+        assertEquals("near the anchor range", AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN, standoff, 1.5);
+        // the drive to the shot is the settle move itself; the volley needs no step
+        assertTrue(a.step(1).to.distanceTo(shot) < EPS);
+        assertNull("no move in the volley", a.step(3).approach);
+        String d = m2().description();
+        assertTrue(d, d.contains("It shoots by the rear wall where it starts: one tiny settle move (" + PartnerTipRoutes.oneDecimal(move) + " in)"));
+        assertTrue(m2().step(1).note(), m2().step(1).note().startsWith("A tiny settle move (" + PartnerTipRoutes.oneDecimal(move) + " in)"));
+    }
+
+    /**
+     * Situation (user, 2026-12-07): after the volley M^2 should CREEP to the hold instead of jerking. Expected: the drive to the hold
+     * runs at Auto.M2_CREEP_SPEED_FRACTION (0.35) of full speed and stops gently, so it takes longer than at full speed; it is still
+     * 3 in clear of Team M's spot by 13.5 s, also with the latest tip, and reaches the hold before 14.5 s; the texts say so.
+     */
+    @Test
+    public void m2CreepsSlowlyToTheHold() {
+        AutoRoute r = m2();
+        Step.Drive creep = (Step.Drive) r.step(4);
+        assertEquals("above the HIVE", creep.label());
+        assertEquals(0.35, BioBuzzConstants.Auto.M2_CREEP_SPEED_FRACTION, EPS);
+        assertEquals(BioBuzzConstants.Auto.M2_CREEP_SPEED_FRACTION, creep.speedFraction(), EPS);
+        assertEquals("a gentle stop", LegStop.GENTLE, creep.stop());
+        RouteAnalysis a = r.analyze();
+        RouteAnalysis.StepInfo info = a.step(4);
+        double fullSpeed = a.timing().legSeconds(info.path, 1.0, info.pollenBefore > 0);
+        assertTrue(info.durationSec + " s vs " + fullSpeed + " s at full speed", info.durationSec > fullSpeed + 0.25);
+        assertTrue("at the hold before it ends: " + info.endSec(), info.endSec() < PartnerTeamRoutes.M2_HOLD_UNTIL_SEC);
+        for (RouteAnalysis plan : new RouteAnalysis[] {a, RouteAnalysis.ofWithPartnerTipAt(r, a.latestPartnerTipSec())}) {
+            assertTrue("out of Team M's spot at " + PartnerTeamRoutes.m2SpotClearSec(plan),
+                    PartnerTeamRoutes.m2SpotClearSec(plan) <= PartnerTeamRoutes.M2_SPOT_CLEAR_BY_SEC + 1e-9);
+            assertEquals("the full volley", PartnerTeamRoutes.M2_VOLLEY, plan.pollenShot());
+        }
+        PartnerTeamRoutes.TeamMGap gap = PartnerTeamRoutes.teamMGapOfAllPlans(r);
+        assertTrue(gap.toString(), gap.gapIn >= PartnerTeamRoutes.TEAM_M_CLEARANCE_IN - 1e-9);
+        assertTrue(r.description(), r.description().contains("It creeps slowly (35% of full speed) down to a hold above the HIVE"));
+        assertTrue(creep.note(), creep.note().startsWith("Creeps slowly (35% of full speed)"));
+    }
+
+    /**
      * Situation: the WATER BEARS park ("PARK in corner"), with Coastside parked across from the lane exit (assumed 18 x 18 in against the
      * red wall, centered at y 104). Expected: at the zone's corner end, PARK (3 in or more), LEAVE kept, clear of the parked Coastside with
      * the biggest gap the chosen park depth leaves (within 0.2 in), below the POLLEN released along the rear wall.
@@ -324,7 +439,7 @@ public class PartnerTeamRoutesTest {
      * CAD geometry, 2026-12-07, they fit, so no time WARN). M^2 has four WARNs: the start ON the center line
      * (G304.A allows it; the first move leaves the line), the small slack (its give-up keeps the robot 3 in clear of Team M's spot by
      * 13.5 s, so Team M must tip on time), the hold inside the opponent HIVE's spill zone (G409), and the FLOWER release while holding 4
-     * if the tip is never seen (G407).
+     * if the tip is never seen (G407). On plan it holds 2 at the FLOWER (2026-12-07, was 1): with the one being pushed that is 3, no WARN.
      */
     @Test
     public void bothRoutesAreLegalAndFitTheBudget() {
@@ -354,6 +469,7 @@ public class PartnerTeamRoutesTest {
                     assertEquals(1, issuesOf(r, Issue.Rule.TIP_ASSUMPTION).size());
                     assertEquals(1, issuesOf(r, Issue.Rule.SPILL_G409).size());
                     assertEquals(1, issuesOf(r, Issue.Rule.CAPACITY_G407).size());
+                    assertEquals("on plan it holds 2 at the FLOWER", GameRules.PRELOAD_POLLEN - PartnerTeamRoutes.M2_VOLLEY, releases(a).get(0).pollenBefore);
                 }
             }
         }
@@ -416,7 +532,7 @@ public class PartnerTeamRoutesTest {
      * Situation: M^2 with TEAM M (tip 8.0 s; Team M drives up our side corridor and into its spot in front of the rear FLOWER by 14 s,
      * its earliest 4th rear shot at 16.0 s). Expected, both alliances: the robot shoots in column C (standoff band, back at the cell),
      * leaves Team M's spot by 13.5 s, holds above the HIVE until 14.5 s (14.0 + 0.5 to spare), reaches the side corridor only after Team M, and is out of
-     * the rear cell's spill zone by 15.5 s. With all 4 shots it would leave Team M's spot too late: that is why it shoots 3.
+     * the rear cell's spill zone by 15.5 s. With 3 shots it would leave Team M's spot too late: that is why it shoots 2.
      */
     @Test
     public void m2KeepsClearOfTeamM() {
@@ -444,11 +560,13 @@ public class PartnerTeamRoutesTest {
         assertTrue("standoff " + standoff, standoff >= 31.5 && standoff <= 41.5);
         assertTrue(Math.toDegrees(RouteShotGeometry.aimError(PartnerTeamRoutes.M2_SHOT, a.field().cell(a.step(3).targetSide))) < 2.0);
         assertTrue("column C", PartnerTeamRoutes.M2_SHOT.x > TileGrid.seamIn(2) && PartnerTeamRoutes.M2_SHOT.x < SEAM_3);
-        // our 3 + Team M's 4 = 7: no tip; all 4 would leave Team M's spot too late
+        // our 2 + Team M's 4 = 6: no tip (their next 2 tip it); 3 would leave Team M's spot too late
+        assertEquals(6, PartnerTeamRoutes.M2_VOLLEY + 4);
         assertTrue(PartnerTeamRoutes.M2_VOLLEY + 4 < GameRules.TIP_POLLEN_EQUIVALENT_THRESHOLD);
-        RouteAnalysis four = PartnerTeamRoutes.m2WithVolley(4).analyze();
-        assertTrue("4 shots: out of the spot at " + PartnerTeamRoutes.m2SpotClearSec(four),
-                PartnerTeamRoutes.m2SpotClearSec(four) > PartnerTeamRoutes.M2_SPOT_CLEAR_BY_SEC);
+        RouteAnalysis more = PartnerTeamRoutes.m2WithVolley(PartnerTeamRoutes.M2_VOLLEY + 1).analyze();
+        assertTrue("3 shots: out of the spot at " + PartnerTeamRoutes.m2SpotClearSec(more),
+                PartnerTeamRoutes.m2SpotClearSec(more) > PartnerTeamRoutes.M2_SPOT_CLEAR_BY_SEC);
+        assertTrue(m2().description().contains("their next 2 tip it (about 20 s)"));
     }
 
     /**
@@ -507,7 +625,7 @@ public class PartnerTeamRoutesTest {
         String d = m2().description();
         assertTrue(d, d.contains(String.format(Locale.ROOT, "put no 8th POLLEN into that cell before about %.1f s",
                 Math.ceil(PartnerTeamRoutes.m2OutBy(a) * 10.0 - 1e-9) / 10.0)));
-        assertTrue(d, d.contains("Your first rear volley of 4 is fine (with our 3 it makes 7)"));
+        assertTrue(d, d.contains("Your first rear volley of 4 is fine (with our 2 it makes 6)"));
         for (RouteAnalysis r : new RouteAnalysis[] {a, g}) {
             assertTrue("never in the spill zone of the cell Team M tips", Double.isNaN(PartnerTeamRoutes.unsafeTipWindow(r, a.field().initialUpSide())[0]));
         }
@@ -559,7 +677,9 @@ public class PartnerTeamRoutesTest {
             assertTrue(r.id(), g.park());
             assertTrue(r.id(), g.leave());
             assertEquals(r.id(), releases(r.analyze()).size(), releases(g).size());
-            assertTrue(r.id(), g.totalSeconds() <= GameRules.AUTO_DURATION_SEC - AutoPlanning.Checker.TIME_SAFETY_MARGIN_SEC);
+            // the budget rule of the route check: the time budget without the spare wiggles (the runner cuts them first), 30 s with them
+            assertTrue(r.id(), withoutSpares(g) <= GameRules.AUTO_DURATION_SEC - AutoPlanning.Checker.TIME_SAFETY_MARGIN_SEC);
+            assertTrue(r.id(), g.totalSeconds() <= GameRules.AUTO_DURATION_SEC);
         }
         RouteAnalysis m = m2().analyze();
         RouteAnalysis g = m.giveUpPlan();
@@ -583,7 +703,8 @@ public class PartnerTeamRoutesTest {
             assertTrue(al + ": on plan the hold is short", a.step(5).durationSec < 1.0);
             double corridor = PartnerTeamRoutes.firstTimeIn(g, PartnerTeamRoutes.TEAM_M_CORRIDOR);
             assertTrue(al + ": side corridor at " + corridor, corridor >= PartnerTeamRoutes.TEAM_M_AT_REAR_FLOWER_SEC);
-            assertTrue(al + ": still parks in time", g.park() && g.totalSeconds() <= RouteAnalysis.timeBudgetSec());
+            assertTrue(al + ": still parks in time", g.park() && withoutSpares(g) <= RouteAnalysis.timeBudgetSec()
+                    && g.totalSeconds() <= GameRules.AUTO_DURATION_SEC);
         }
         String d = m2().description();
         assertTrue(d, d.contains(String.format(Locale.ROOT, "waits there until %.1f s on the route clock", PartnerTeamRoutes.M2_HOLD_UNTIL_SEC)));

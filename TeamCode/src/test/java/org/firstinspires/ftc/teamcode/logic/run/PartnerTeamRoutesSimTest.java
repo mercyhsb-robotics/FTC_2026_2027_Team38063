@@ -13,7 +13,9 @@ import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
+import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
 import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
+import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 import org.firstinspires.ftc.teamcode.logic.position.PoseStore;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
@@ -78,7 +80,7 @@ public class PartnerTeamRoutesSimTest {
         return r.id().equals(PartnerTeamRoutes.M2);
     }
 
-    /** POLLEN in the volley: M^2 fires 3 (Team M's 4 make 7, no tip over our robot), WATER BEARS all 4. */
+    /** POLLEN in the volley: M^2 fires 2 (Team M's 4 make 6, no tip over our robot), WATER BEARS all 4. */
     private static int volley(AutoRoute r) {
         return isM2(r) ? PartnerTeamRoutes.M2_VOLLEY : PartnerTeamRoutes.WATER_BEARS_VOLLEY;
     }
@@ -242,6 +244,58 @@ public class PartnerTeamRoutesSimTest {
             assertTrue(a + ": left the hold at " + holdEnd, holdEnd <= PartnerTeamRoutes.COASTSIDE_PARKED_SEC + 2 * RouteWorld.DT);
         }
     }
+
+    /**
+     * Situation (user, 2026-12-07): M^2 shoots by the rear wall where it starts, after a 1.8 in settle move (about the runner's 1.5 in
+     * arrival tolerance). Expected, both alliances, tip on time: the runner really drives the settle leg (a tiny first leg must get
+     * within a quarter of its length, not count as done almost at once), so the robot is near the shooting spot when it
+     * starts to wait and on it when it fires, its back on the cell within the camera's band, its outline never into a wall, and from
+     * the wait until the volley is over at least WALL_CLEARANCE_IN (0.25 in) off every wall.
+     */
+    @Test
+    public void m2SettlesOntoItsShootingSpotBeforeItWaitsAndShoots() {
+        for (Alliance a : Alliance.values()) {
+            AutoRoute r = PartnerTeamRoutes.routes().get(0).forAlliance(a);
+            RouteAnalysis plan = r.analyze();
+            Pose2 spot = plan.step(3).shootPose;
+            double settle = r.startPose().distanceTo(spot);
+            RouteWorld w = new RouteWorld(plan);
+            w.partnerTipAt = r.partnerTipSec();
+            Pose2 atWait = null;
+            Pose2 atShot = null;
+            double wallGap = Double.POSITIVE_INFINITY;
+            double wallGapSettled = Double.POSITIVE_INFINITY;
+            while (w.t < LIMIT + 1.0 && !w.executor.finished() && w.executor.stepIndex() <= 3) {
+                w.tick();
+                if (atWait == null && w.lastOut.status.phase == RouteExecutor.Phase.WAITING_FOR_TIP) {
+                    atWait = w.pose();
+                }
+                if (atShot == null && !w.shotTimes.isEmpty()) {
+                    atShot = w.pose();
+                }
+                Rect b = Footprint.of(w.pose()).bounds();
+                double s = w.field.size();
+                double gap = Math.min(Math.min(b.minX, b.minY), Math.min(s - b.maxX, s - b.maxY));
+                wallGap = Math.min(wallGap, gap);
+                if (atWait != null) {
+                    wallGapSettled = Math.min(wallGapSettled, gap);
+                }
+            }
+            String what = r.id() + "/" + a;
+            assertNotNull(what + ": waited", atWait);
+            assertNotNull(what + ": fired", atShot);
+            assertTrue(what + ": " + atWait + " when it starts to wait, " + spot + " planned",
+                    atWait.distanceTo(spot) <= 0.25 * settle + 0.05);
+            assertTrue(what + ": " + atShot + " at the first shot", atShot.distanceTo(spot) <= 0.25);
+            assertTrue(what + ": heading at the first shot " + atShot.headingDegrees(),
+                    Math.toDegrees(Angles.distance(atShot.heading, spot.heading))
+                            <= PartnerTeamRoutes.M2_AIM_BAND_DEG);
+            assertTrue(what + ": closest to a wall " + wallGap + " in (the start is ON it)", wallGap >= -1e-9);
+            assertTrue(what + ": closest to a wall from the wait " + wallGapSettled + " in",
+                    wallGapSettled >= AutoAimSettings.AutoShoot.WALL_CLEARANCE_IN - 1e-6);
+        }
+    }
+
     /**
      * Situation (review): WATER BEARS on time, but the robot is stuck for 0.3 s (or 1.0 s) on the drive past Coastside, 0.3 s into it
      * (a brush past Coastside, a slow follower). Before, a 0.25 s stall made it give up and skip all 4 shots. Expected: it still fires
@@ -283,7 +337,7 @@ public class PartnerTeamRoutesSimTest {
      * Situation (review): M^2 with a weak flywheel that sits just under the shot counter's dip line (still inside the at-speed window). Before,
      * the feeder let all 4 POLLEN out (4 + Team M's 4 tip the rear cell) and the volley ran to 16.2 s, under the HIVE when Team M's shot
      * can tip it. Expected, for flywheels from 90 to 100 % of the target and a tip on time or at the promised latest: never more than
-     * 3 POLLEN leave the robot, and the volley step is over by its end-by time.
+     * M2_VOLLEY (2) POLLEN leave the robot, and the volley step is over by its end-by time.
      */
     @Test
     public void m2NeverFiresAFourthPollenAndEndsItsVolleyInTimeWithAWeakFlywheel() {
@@ -397,7 +451,7 @@ public class PartnerTeamRoutesSimTest {
                 RouteWorld w = new RouteWorld(r.analyze());
                 run(w, r, r.partnerTipSec(), what);
                 assertTrue(what + ": the volley was fired; " + w.executor.failures(), w.shotTimes.size() >= 1);
-                assertTrue(what + ": never more than 3", w.shotTimes.size() <= PartnerTeamRoutes.M2_VOLLEY);
+                assertTrue(what + ": never more than " + PartnerTeamRoutes.M2_VOLLEY, w.shotTimes.size() <= PartnerTeamRoutes.M2_VOLLEY);
                 assertTrue(what + ": finished at " + w.t, w.executor.finished() && w.t <= LIMIT + 2 * RouteWorld.DT);
             }
         } finally {

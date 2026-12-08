@@ -140,7 +140,8 @@ public class RouteExecutorSimTest {
             Pose2 planned = a.endPose();
             assertTrue(name(r) + ": ends within 5 in of the planned end " + planned + ", at " + w.pose(), w.pose().distanceTo(planned) < 5.0);
             assertTrue(name(r) + ": fired " + w.shotsFired + ", the plan fires " + a.pollenShot(), w.shotsFired <= a.pollenShot());
-            assertTrue(name(r) + ": the volleys it planned happened", a.pollenShot() == 0 || w.shotsFired >= 3);
+            // At least 3 shots, or all of them if it plans fewer (M^2 plans 2).
+            assertTrue(name(r) + ": the volleys it planned happened, fired " + w.shotsFired, w.shotsFired >= Math.min(3, a.pollenShot()));
         }
     }
 
