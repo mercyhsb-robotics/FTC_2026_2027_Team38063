@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.opmodes.diagnostics;
 
+import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -22,6 +23,7 @@ public class PinpointLive extends OpMode {
 
     @Override
     public void init() {
+        DashboardHooks.tab(DashboardHooks.TAB_DRIVE);   // Kinetic laptop: open our "Drive" tab
         pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, HardwareNames.PINPOINT);
         telemetry.addLine("Pinpoint Live: motors stay OFF. Wait for READY, press PLAY, then push the robot by hand.");
     }

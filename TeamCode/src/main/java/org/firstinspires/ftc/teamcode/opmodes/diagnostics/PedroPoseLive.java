@@ -21,6 +21,7 @@ public class PedroPoseLive extends OpMode {
 
     @Override
     public void init() {
+        DashboardHooks.tab(DashboardHooks.TAB_DRIVE);   // Kinetic laptop: open our "Drive" tab
         localizer = new PinpointLocalizer(hardwareMap, Constants.localizerConfig);
         localizer.setPose(new Pose(0, 0, 0));
         telemetry.addLine("Pedro Pose Live: motors stay OFF. Set the robot on the floor, press PLAY, then push it by hand.");

@@ -105,7 +105,47 @@ public final class DashboardHooks {
         }
     }
 
+    // Tabs of our Kinetic layout (TeamCode/src/main/assets/kinetic/layout.json). KineticLayoutTest checks the names.
+    /** Tab for "Shooter Tuner": flywheel tuner and shot table. */
+    public static final String TAB_SHOOTER = "Shooter";
+    /** Tab for "Limelight Diagnostic": camera stream and tag numbers. */
+    public static final String TAB_VISION = "Vision";
+    /** Tab for "Pedro Pose Live", "Pinpoint Live" and the 2 path tests: odometry and wheels. */
+    public static final String TAB_DRIVE = "Drive";
+    /** Tab for "00 Robot Check": hubs, power, loop time, devices. */
+    public static final String TAB_HEALTH = "Health";
+    /** Kinetic picks its own tab at INIT too, so the tab is sent again this long after INIT (ms). */
+    private static final long TAB_RESEND_MS = 1000;
+
+    private static String pendingTab;
+    private static long tabSentMs;
+
     private DashboardHooks() {
+    }
+
+    /**
+     * Opens one tab of our Kinetic layout. Call once in init(). It is sent again about 1 s later from loopTick(),
+     * because Kinetic also switches tabs by itself when an OpMode starts INIT.
+     */
+    public static void tab(String name) {
+        if (Kinetic.isCompetitionMode()) {
+            return;
+        }
+        try {
+            Kinetic.selectTab(name);
+            pendingTab = name;
+            tabSentMs = System.currentTimeMillis();
+        } catch (Throwable ignored) {
+            // the dashboard is optional
+        }
+    }
+
+    /** Sends the INIT tab once more, TAB_RESEND_MS after tab(). */
+    private static void resendTab() {
+        if (pendingTab != null && System.currentTimeMillis() - tabSentMs >= TAB_RESEND_MS) {
+            Kinetic.selectTab(pendingTab);
+            pendingTab = null;
+        }
     }
 
     // ------------------------------------------------------------------------------------------------ robot
@@ -120,6 +160,7 @@ public final class DashboardHooks {
         }
         try {
             ControlLabels.publishIfMissed(); // labels missed at boot (competition mode was on)
+            resendTab();
             Kinetic.loop();
         } catch (Throwable ignored) {
             // the dashboard is optional

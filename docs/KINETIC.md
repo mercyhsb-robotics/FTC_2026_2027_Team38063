@@ -11,6 +11,7 @@ Nothing on this page has been checked on our robot with 1.8.0 yet: see [Kinetic 
 
 * [Our Kinetic code](#our-kinetic-code)
 * [What the robot sends](#what-the-robot-sends)
+* [Team layout](#team-layout)
 * [Tunables](#tunables)
 * [Flywheel PIDF](#flywheel-pidf)
 * [Shot table with the Shooter Tuner](#shot-table-with-the-shooter-tuner)
@@ -73,6 +74,28 @@ The robot keeps the last value of every topic until the robot app restarts, so a
 * The **Field** card draws the robot box centered on the pose. Our pose is the rotation center, so the box is about 0.86 in too far back.
 * **Game piece** cards always stay missing: the robot has no POLLEN sensor. Other cards fill once the OpMode that sends them has run since the robot app started.
 
+## Team layout
+
+Our layout ships in the APK (`TeamCode/src/main/assets/kinetic/layout.json`). The robot serves it to any laptop when no layout was uploaded with **File**, **Upload to robot**.
+
+**Get it on a laptop:** connect, then **File**, **Download from robot…** (Ctrl+D), **Full reload**. Kinetic keeps it on that laptop. Do this again after a new APK changes the layout.
+
+| Tab | Opens | What it is for |
+|---|---|---|
+| **Pit** | no OpMode running | Robot status, battery, hubs, OpMode, the route and alliance picker with the INIT route check, the route on the field, camera and pose, alerts, log. |
+| **Auto** | an Autonomous OpMode | Big field with the route and a 30 s trail, AUTO time, flywheel at speed, tag in view, route step and shots, flywheel graph, telemetry, alerts. |
+| **TeleOp** | a TeleOp OpMode | Field, time, battery, flywheel at speed, tag in view, range to tag (anchor 39 in), shots, heading, speed, Limelight aim, wheels (Manual TeleOp), Shooter dial, telemetry. |
+| **Shooter** | "Shooter Tuner" | Flywheel tuner, shot table, the tuner's sliders and buttons, shots and range, trajectory (estimate only), at speed, battery. |
+| **Vision** | "Limelight Diagnostic" | Camera stream, target card, every tag number, tx/ty and range graphs, pose. |
+| **Drive** | "Pedro Pose Live", "Pinpoint Live", the 2 path tests | Field with trail, odometry (48 in push check), heading, speed, wheel vectors, wheels, battery, telemetry. |
+| **Health** | "00 Robot Check" | Hubs with motor currents, link and power, battery, loop rate and loop time graph, motors and servos, warnings and errors. |
+| **Testing** | any other test OpMode (Kinetic tools, Device Tester) | OpMode, telemetry, tunables, robot buttons and sliders, log, flywheel graph. |
+
+* Auto, TeleOp, Pit and Testing open by themselves (Kinetic's automatic tabs). Shooter, Vision, Drive and Health are opened by their OpMode at INIT (`DashboardHooks.tab`, never in competition mode).
+* Every card names its topic, so it works before INIT and never guesses. Battery and speed cards find their data by role.
+* Each tab fills a 20 x 11 grid (about 1350 x 750 px of cards). In a smaller window Kinetic moves the cards that do not fit below: scroll down.
+* Change it in Kinetic, then **File**, **Save a copy as a file…**, and copy that file over `layout.json`. `KineticLayoutTest` checks the grid, the tab names and that every topic is really sent.
+
 ## Tunables
 
 Every non-final value in the 8 `config/` classes can be changed live on the **Tunables** page.
@@ -100,7 +123,7 @@ Every non-final value in the 8 `config/` classes can be changed live on the **Tu
 The 4 gains are `BioBuzzConstants.Shooter.FLYWHEEL_PIDF_P`, `_I`, `_D`, `_F`. A new gain reaches the motor on the next loop of any OpMode that runs the flywheel.
 
 1. Robot on blocks. "Shooter Tuner", PLAY, press **A** (flywheel on).
-2. **Tuning** tab, **Flywheel tuner** (Mechanism **Automatic (Shooter)**): target vs. measured, the at-speed band and the 4 gains.
+2. **Shooter** tab (opens by itself), **Flywheel tuner** (Mechanism **Automatic (Shooter)**): target vs. measured, the at-speed band and the 4 gains.
 3. Change one gain at a time and watch the spin-up.
 4. Step test (optional): **Add widget**, **PID tuner**, Mechanism **Shooter**, **Setpoint topic** `Shooter Tuner/Speed (tps)`. Keep hands clear.
 5. Good gains: **Save on robot**, then **Write to code** at the end of the day ([Tunables](#tunables)).
@@ -216,20 +239,20 @@ The steps before and after an event are in [`README.md`](../README.md#before-an-
 
 Robot on blocks, no POLLEN unless a box says so. One person at the Driver Station **STOP**. Write down the numbers the boxes ask for.
 
-- [ ] **K1** Laptop on the robot's Wi-Fi. Open Kinetic and the default tabs (Setup, Autonomous, TeleOp, Testing, Tuning).
-  You should see: the robot connected (`192.168.43.1:5810`, or `:5812`), live telemetry, and **Settings**, **About** shows Kinetic 1.8.0 or newer. Old tabs: **File**, **Open the default tabs as a new layout**.
+- [ ] **K1** Laptop on the robot's Wi-Fi. Open Kinetic, then **File**, **Download from robot…**, **Full reload** ([Team layout](#team-layout)).
+  You should see: the robot connected (`192.168.43.1:5810`, or `:5812`), live telemetry, the 8 tabs Pit, Auto, TeleOp, Shooter, Vision, Drive, Health, Testing, and **Settings**, **About** shows Kinetic 1.8.0 or newer.
 - [ ] **K2** **Code & Deploy**: the **Project** card shows the tabs Overview, History, Folder, GitHub, Robot, and the **Build & Deploy** card. **Build & Deploy** once.
   You should see: every step ✓ and "the robot runs your current commit".
-- [ ] **K3** **"Manual TeleOp"**: INIT, PLAY, move the left stick. Click the **Setup** tab.
-  You should see: **Loop time** about ____ ms (hardware monitor off, no **Hub health** widget). **TeleOp** tab: the **Drive** wheels follow the stick; **Heading** follows the robot. STOP.
-- [ ] **K4** **"Shooter Tuner"**: INIT, PLAY, press **A**. **Tuning** tab.
+- [ ] **K3** **"Manual TeleOp"**: INIT, PLAY, move the left stick. Kinetic opens the **TeleOp** tab by itself.
+  You should see: the **Wheels** card follows the stick; **Heading** follows the robot; **Health** tab, **Loop time** about ____ ms (leave **Live hub readings** off). STOP.
+- [ ] **K4** **"Shooter Tuner"**: INIT, PLAY, press **A**. Kinetic opens the **Shooter** tab by itself.
   You should see: the **Flywheel tuner** with target, measured speed, the 4 `FLYWHEEL_PIDF` gains, and **At speed** on.
 - [ ] **K5** **Shot table** card, settings: **Robot record button** on. **Record row**.
   You should see: "Added row {39.0, 1125}" (or "Replaced row ...") on the laptop, and `{39.0, 1125},` under "Recorded rows" on the Driver Station. Then **Revert** in the card (do not **Send live**).
 - [ ] **K6** Still in "Shooter Tuner", flywheel at speed: feed 3 POLLEN, one at a time (nobody in front).
   You should see: `Shooter/Shots` (not `Shooter/ShotsCounted`) goes 1, 2, 3, the same as "Shots counted by dip" on the Driver Station. A new INIT starts it at 0. STOP.
 - [ ] **K7** **"Auto Route Picker"**: INIT (do not PLAY). Pick a route on the laptop's **Auto choices**, then one with LB / RB and the D-pad.
-  You should see: both ways change the route (and `Auto/Set`); the **Field** card draws it; **Robot status** shows READY or REFUSED. **Setup**, **Robot status**: dashboard data ____ of ____ found; **What's missing?** lists only **Game piece**. STOP.
+  You should see: both ways change the route (and `Auto/Set`); the **Pit** tab's **Field** card draws it; **Auto check** shows the set, the route and where to place the robot; **Robot status** shows READY or REFUSED. STOP.
 - [ ] **K8** INIT **"BioBuzzRobot"**. **Controllers** page, **Source**: **Robot**, **Labels**: **The running OpMode**.
   You should see: the labels with the badge **From robot**, the same as [`CONTROLS.md`](CONTROLS.md). STOP.
 - [ ] **K9** No OpMode running. **Hardware** page, **Hubs** card, **Live hub readings** on. Driver Station battery ____ V.
@@ -238,7 +261,11 @@ Robot on blocks, no POLLEN unless a box says so. One person at the Driver Statio
   You should see: the doc side by side with its preview, and no errors in **Problems**.
 - [ ] **K11** **"Auto Route Picker"**: pick a short route, PLAY, let it finish (robot on blocks is fine). **Logs & Recordings**, the newest recording.
   You should see: marks `Auto step 1`, `Auto step 2` ... and `Auto done` on the graph, in step order. Write down any step that took much longer than planned ____ .
-- [ ] **K12** **"Shooter Tuner"**, flywheel at speed: feed 2 POLLEN. **Tuning** tab, flywheel graph.
+- [ ] **K12** **"Shooter Tuner"**, flywheel at speed: feed 2 POLLEN. **Shooter** tab, **Flywheel tuner** graph.
   You should see: a `Shot 1` and a `Shot 2` mark on each speed dip.
 - [ ] **K13** **Vision** page (Limelight on): look only, do not press **Switch**.
   You should see: the **Limelight** card with temperature ____ °C, fps ____ and pipeline 0.
+- [ ] **K14** No OpMode running, then INIT each of "Auto Route Picker", "BioBuzzRobot", "Shooter Tuner", "Limelight Diagnostic", "Pedro Pose Live" and "00 Robot Check" (STOP after each).
+  You should see: Pit, then Auto, TeleOp, Shooter, Vision, Drive and Health open by themselves. Write down any that did not ____ .
+- [ ] **K15** Every tab at the laptop's normal window size.
+  You should see: no card says **Waiting** after its OpMode ran (except **Wheels** outside Manual TeleOp, and **Wheel vectors**). Cards that did not fit are below (scroll). Write down any card that is empty or too small ____ .

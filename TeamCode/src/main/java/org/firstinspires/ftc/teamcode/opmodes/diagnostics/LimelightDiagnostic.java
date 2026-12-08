@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.opmodes.diagnostics;
 
+import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 import java.util.List;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -44,6 +45,7 @@ public class LimelightDiagnostic extends OpMode {
     // INIT: build the analyzer and start the camera (AprilTag pipeline, polling).
     @Override
     public void init() {
+        DashboardHooks.tab(DashboardHooks.TAB_VISION);   // Kinetic laptop: open our "Vision" tab
         analyzer = new ClusterAnalyzer(field, ClusterAnalyzer.Config.fromConstants());
         try {
             vision = new LimelightVision(hardwareMap, camera);

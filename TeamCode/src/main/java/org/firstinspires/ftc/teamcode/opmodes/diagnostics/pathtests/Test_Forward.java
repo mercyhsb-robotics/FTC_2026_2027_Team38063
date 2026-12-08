@@ -46,6 +46,7 @@ public class Test_Forward extends OpMode {
     // Runs once at INIT: builds the Follower, sets its start pose and builds the two paths.
     @Override
     public void init() {
+        DashboardHooks.tab(DashboardHooks.TAB_DRIVE);   // Kinetic laptop: open our "Drive" tab
         pathState = 0;
         follower = Constants.create(hardwareMap);
         follower.setPose(pose1);

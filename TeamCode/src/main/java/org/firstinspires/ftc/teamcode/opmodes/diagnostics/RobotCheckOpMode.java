@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.opmodes.diagnostics;
 
+import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -76,6 +77,7 @@ public class RobotCheckOpMode extends OpMode {
     /** INIT: finds every device (a missing one is not an error), sets the parts up, leaves everything off. */
     @Override
     public void init() {
+        DashboardHooks.tab(DashboardHooks.TAB_HEALTH);   // Kinetic laptop: open our "Health" tab
         cfg = RobotCheckConfig.fromConstants();
         configProblems = cfg.problems();
         check = new RobotCheck(cfg);
