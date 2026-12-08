@@ -84,7 +84,7 @@ public class AnchorShotTest {
     }
 
     /**
-     * Situation: same pose with the drawing's ball exit (8.661 in behind the center of rotation) and the measured one (6.011 in behind).
+     * Situation: same pose with the drawing's ball exit (8.031 in behind the center of rotation) and the measured one (5.381 in behind).
      * Expected: the measured exit is 2.65 in nearer the front, so the ball is 2.65 in farther from the HIVE.
      */
     @Test

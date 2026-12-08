@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
+import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.junit.Test;
@@ -33,7 +34,7 @@ public class PathJumpTest {
     /** Situation: a forward-tangent leg whose via point is past its target. Expected: a path-shape ERROR on that step, no crash. */
     @Test
     public void aCuspInAForwardTangentLegIsReportedNotACrash() {
-        AutoRoute r = AutoRoute.builder("cusp").start(9.139, 100, 180).driveTangent(30, 100).via(60, 100).build();
+        AutoRoute r = AutoRoute.builder("cusp").start(BioBuzzConstants.Robot.FRONT_EXTENT_IN, 100, 180).driveTangent(30, 100).via(60, 100).build();
         List<Issue> issues = check(r);
         assertTrue(issues.toString(), hasPathShapeError(issues, 1));
     }
@@ -57,7 +58,7 @@ public class PathJumpTest {
     /** Situation: the same cusp through the full report and the placement check. Expected: both return with the ERROR. */
     @Test
     public void theFullReportAlsoReturns() {
-        AutoRoute r = AutoRoute.builder("cusp").start(9.139, 100, 180).driveTangent(30, 100).via(60, 100).build();
+        AutoRoute r = AutoRoute.builder("cusp").start(BioBuzzConstants.Robot.FRONT_EXTENT_IN, 100, 180).driveTangent(30, 100).via(60, 100).build();
         List<Issue> issues = new RouteValidator().validate(r);
         assertTrue(issues.toString(), hasPathShapeError(issues, 1));
         assertTrue(StartRobustness.check(r).nominalErrors.size() > 0);

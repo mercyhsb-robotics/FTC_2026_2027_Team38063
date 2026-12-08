@@ -320,7 +320,8 @@ public class PartnerTeamRoutesTest {
     /**
      * Situation: both routes, both alliances. Expected: no ERROR, inside the 28 s budget without the spare wiggles, LEAVE and PARK. WATER
      * BEARS (outside the HIVE) has two G407 WARNs (herding): the first FLOWER release holds 4, and so does the second one if the tip is
-     * never seen; and one time WARN: with 5 + 5 wiggles it ends just past 30 s on plan, so the runner cuts the end of the last spare. M^2 has four WARNs: the start ON the center line
+     * never seen; and a time WARN only if 5 + 5 wiggles end past 30 s on plan (the runner then cuts the end of the last spare; with the
+     * CAD geometry, 2026-12-07, they fit, so no time WARN). M^2 has four WARNs: the start ON the center line
      * (G304.A allows it; the first move leaves the line), the small slack (its give-up keeps the robot 3 in clear of Team M's spot by
      * 13.5 s, so Team M must tip on time), the hold inside the opponent HIVE's spill zone (G409), and the FLOWER release while holding 4
      * if the tip is never seen (G407).
@@ -342,9 +343,11 @@ public class PartnerTeamRoutesTest {
                     assertFalse(r.id() + " " + al + ": " + i, i.isError());
                 }
                 if (red.id().equals(PartnerTeamRoutes.WATER_BEARS)) {
-                    assertEquals(r.id() + " " + al + ": " + issues, 3, issues.size());
+                    // a time WARN only when the spare wiggles run past 30 s on plan (the runner cuts the last spare)
+                    int timeWarns = a.totalSeconds() > GameRules.AUTO_DURATION_SEC ? 1 : 0;
+                    assertEquals(r.id() + " " + al + ": " + issues, 2 + timeWarns, issues.size());
                     assertEquals(2, issuesOf(r, Issue.Rule.CAPACITY_G407).size());
-                    assertEquals("5 + 5 wiggles end just past 30 s on plan: the runner cuts the last spare", 1, issuesOf(r, Issue.Rule.TIME_G401).size());
+                    assertEquals("time WARN only past 30 s on plan: " + a.totalSeconds(), timeWarns, issuesOf(r, Issue.Rule.TIME_G401).size());
                 } else {
                     assertEquals(r.id() + " " + al + ": " + issues, 4, issues.size());
                     assertEquals(1, issuesOf(r, Issue.Rule.SIDE_G402).size());

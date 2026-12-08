@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.logic.routes;
 
+import java.util.Locale;
+
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.logic.field.Side;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
@@ -85,7 +87,7 @@ public final class RemovedRoutes {
         return AutoRoute.builder(WALL_SHOOT_PARK)
                 .title("Shoot 4 from the start wall (tips the HIVE), side corridor to the LOADING ZONE, park")
                 .description("Starts in tile C1, fires the 4 pre-loads from the pose the solver picks, side corridor, park. It parks standing about "
-                        + "3.3 in off the red wall, because a robot that touches ANY wall at the end of AUTO loses its LEAVE (QA21).")
+                        + String.format(Locale.ROOT, "%.1f", 12.0 - BioBuzzConstants.Robot.REAR_EXTENT_IN) + " in off the red wall, because a robot that touches ANY wall at the end of AUTO loses its LEAVE (QA21).")
                 .startTile("C1")
                 .start(58.0, FRONT, -90)
                 .shootUp(4)

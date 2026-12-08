@@ -312,7 +312,7 @@ public class PartnerTipRoutesTest {
 
     /**
      * Situation: the two shooting poses and the numbers the route texts quote.
-     * Expected: pose 1 (A6, A4, A2, B1 routes): 38.5 in from the aim point, 0.9 in past the FLOWER keep-out; pose 2 (C1 corridor route): 32.2 in out.
+     * Expected: pose 1 (A6, A4, A2, B1 routes): 38.5 in from the aim point, 0.9 in past the FLOWER keep-out; pose 2 (C1 corridor route): 32.8 in out.
      */
     @Test
     public void theQuotedShootingPoseNumbersAreRight() {
@@ -337,9 +337,9 @@ public class PartnerTipRoutesTest {
         // pose 2
         Pose2 two = firstOf(byId(PartnerTipRoutes.C1_SHOOT_PARK).analyze(), Step.Shoot.class).shootPose;
         assertEquals("on the HIVE axis", FieldGeometry.RED_HIVE_AXIS_X_IN, two.x, 1e-9);
-        assertEquals("32.2 in", 32.2, RouteShotGeometry.standoff(two, cell), 0.05);
+        assertEquals("32.8 in", 32.8, RouteShotGeometry.standoff(two, cell), 0.05);
         assertTrue("the text says so: " + byId(PartnerTipRoutes.C1_SHOOT_PARK).description(),
-                byId(PartnerTipRoutes.C1_SHOOT_PARK).description().contains("shooting pose is 32.2 in from the aim point"));
+                byId(PartnerTipRoutes.C1_SHOOT_PARK).description().contains("shooting pose is 32.8 in from the aim point"));
     }
 
     /** Situation: each route's park note. Expected: it quotes the real LOADING ZONE overlap, wall gap and free zone length; the gap keeps LEAVE. */

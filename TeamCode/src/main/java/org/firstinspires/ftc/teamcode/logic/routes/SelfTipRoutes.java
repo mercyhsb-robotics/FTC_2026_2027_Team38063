@@ -43,7 +43,7 @@ public final class SelfTipRoutes {
     /** Park at the audience end of the LOADING ZONE, facing +x (see {@link ParkPoses}). */
     static final Pose2 PARK_LOW = ParkPoses.LOW_FACING_FIELD;
     /**
-     * Shooting pose at the rear cell: back toward it, 35 in from the aim point, a few degrees off its axis, clear of the rear FLOWER.
+     * Shooting pose at the rear cell: back toward it, 35.5 in from the aim point, a few degrees off its axis, clear of the rear FLOWER.
      * x 60.2: the whole robot stays 0.5 in or more left of the center line, also while it turns to aim and drives away (AUTO sides),
      * and while its heading still lags at the end of the half turn on the way here.
      * No route shoots at the rear cell from the LOADING ZONE: its opening is seen edge-on there.
@@ -61,7 +61,7 @@ public final class SelfTipRoutes {
             + FieldGeometry.RED_GARDEN_POLLEN_X_IN[FieldGeometry.RED_GARDEN_POLLEN_X_IN.length - 1]) / 2.0;
     /** Left corridor: robot center x (in); facing the audience, its left edge is 4 in clear of the HIVE keep-out (x 42.94). */
     static final double CORRIDOR_X = 30.0;
-    /** Y (in) at which the robot slides along the audience wall: front edge 5.7 in off the wall, so a turn there stays inside the field. */
+    /** Y (in) at which the robot slides along the audience wall: front edge 5.1 in off the wall, so a turn there stays inside the field. */
     static final double SLIDE_Y = 14.8;
     /** Y (in) the robot drops to below the rear shot before it curves to the LOADING ZONE (clear of the rear FLOWER). */
     private static final double REAR_EXIT_Y = 112.0;
@@ -269,7 +269,7 @@ public final class SelfTipRoutes {
         return firstVolley(opening(SHOOT_SLIDE_OFF, ANCHOR_START,
                 "TIP 1: shoot 4 from the start and slide off the wall (no park, stays out of the LOADING ZONE)",
                 "THE SHORTEST ROUTE. The same start and the same first volley as the basic route (front on the audience wall centered on tile C1, 4 pre-loads fired at once), then "
-                        + "it slides sideways along the wall to the left corridor, ending 5.7 in off the wall, and stops there: LEAVE only. Use it when you do not trust a long drive. "
+                        + "it slides sideways along the wall to the left corridor, ending 5.1 in off the wall, and stops there: LEAVE only. Use it when you do not trust a long drive. "
                         + "It is over in about 7.5 s, so the robot is free for TELEOP at once. POINTS: LEAVE 3 + the HIVE tip 20 if the 4 "
                         + "shots land (3 can be enough) = 23 (3 if the tip does not happen). SPARE POLLEN: 1 in the volley (it makes the tip reliable and is probably spent). WHAT CAN GO WRONG: the tip is missed and nothing tries "
                         + "again; no PARK (5 points). THE PARTNER: it may take the whole LOADING ZONE.",

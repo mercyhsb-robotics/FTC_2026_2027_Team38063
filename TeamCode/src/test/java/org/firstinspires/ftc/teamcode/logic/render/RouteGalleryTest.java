@@ -276,7 +276,7 @@ public class RouteGalleryTest {
                 rowValue(garden, "Our HIVE TIPs"));
         assertEquals("the one WARN: the spare is probably spent", "1 WARN", rowValue(garden, "Validator"));
         Element c1 = section(page, "red_c1");
-        // red_c1 keeps its real findings: 4 ERRORs and 1 WARN
+        // red_c1 keeps its real findings: 5 ERRORs (its old start y 9.2 is now 0.5 in through the wall) and 1 WARN
         int c1Errors = 0;
         int c1Warns = 0;
         for (Issue i : RouteValidator.check(RemovedRoutes.redC1())) {
@@ -286,8 +286,8 @@ public class RouteGalleryTest {
                 c1Warns++;
             }
         }
-        assertEquals("4 ERROR, 1 WARN", c1Errors + " ERROR, " + c1Warns + " WARN");
-        assertEquals("4 ERROR, 1 WARN", rowValue(c1, "Validator"));
+        assertEquals("5 ERROR, 1 WARN", c1Errors + " ERROR, " + c1Warns + " WARN");
+        assertEquals("5 ERROR, 1 WARN", rowValue(c1, "Validator"));
         assertTrue(rowValue(c1, "Ends"), rowValue(c1, "Ends").startsWith("LEAVE yes, PARK yes"));
     }
 
@@ -565,13 +565,14 @@ public class RouteGalleryTest {
         Document page = parse(RouteGallery.debugIndexHtml(catalogAndRemoved()));
         Element b1 = section(page, "red_b1");
         List<Element> issues = withClass(b1, "li", "issue");
-        assertEquals("4 ERRORs and 2 WARNs (one WARN is the timed volley's 4th POLLEN)", 6, issues.size());
+        // its old start y 9.2 is less than the 9.744 in to the front edge: one more ERROR (front through the audience wall)
+        assertEquals("5 ERRORs and 2 WARNs (one WARN is the timed volley's 4th POLLEN)", 7, issues.size());
         int errors = 0;
         for (Element i : issues) {
             errors += i.getAttribute("data-severity").equals("ERROR") ? 1 : 0;
             assertTrue(i.getTextContent(), i.getTextContent().contains("step "));
         }
-        assertEquals(4, errors);
+        assertEquals(5, errors);
         assertTrue("one shared list when red and blue agree", b1.getTextContent().contains("Same for RED and BLUE."));
         // wall_shoot_park has no ERROR; its one finding is the WARN that the spare is probably spent
         Element demo = section(page, "wall_shoot_park");

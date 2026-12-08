@@ -311,18 +311,19 @@ public class RouteCatalogTest {
                 assertEquals("path1", 3, i.stepIndex);
             }
         }
-        // the old shot pose is inside the band now (the ball exit is 9.2 + 6.011 in from the wall): no SHOOT_POSE finding
+        // the old shot pose is inside the band now (the ball exit is 9.2 + 5.381 in from the wall): no SHOOT_POSE finding
         assertEquals(0, count(l, Rule.PARK_ZONE, Severity.WARN));
         assertEquals(0, count(l, Rule.SHOOT_POSE, Severity.WARN));
-        // the old start y = 9.2 leaves the front edge 0.06 in off the audience wall: legal; the first leg turns a corner through it
-        assertEquals(0, count(l, Rule.START_G304, Severity.ERROR));
+        // the old start y = 9.2 is less than the 9.744 in to the front edge: the front sticks 0.5 in through the audience wall, and the
+        // first leg turns a corner through it too
+        assertEquals(1, count(l, Rule.START_G304, Severity.ERROR));
         assertEquals(1, count(l, Rule.FIELD_BOUNDS, Severity.ERROR));
         // the old OpMode feeds for a fixed 5 s: the 4th POLLEN goes into a cell already tipping down (WARN: QA12 allows it, G417 does not)
         assertEquals(1, count(l, Rule.SHOOT_TARGET, Severity.WARN));
         // the side of the HIVE it drives past is on the center line: both HIVE legs reach over it (whole robot, G402)
         assertEquals(2, count(l, Rule.SIDE_G402, Severity.ERROR));
-        // 4 ERRORs (the wall, the HIVE, 2 over the line) and 1 WARN (the timed volley); nothing else
-        assertEquals(5, l.size());
+        // 5 ERRORs (the start, the wall, the HIVE, 2 over the line) and 1 WARN (the timed volley); nothing else
+        assertEquals(6, l.size());
         assertFalse(RouteValidator.isRunnable(l));
     }
 

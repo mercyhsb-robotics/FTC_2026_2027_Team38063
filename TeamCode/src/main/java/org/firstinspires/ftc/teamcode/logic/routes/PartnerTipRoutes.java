@@ -47,13 +47,22 @@ public final class PartnerTipRoutes {
      */
     static final double REAR_WALL_START_X = TileGrid.seamIn(1) + BioBuzzConstants.Robot.LEFT_EXTENT_IN;
 
-    /**
-     * Shooting pose of the turned-shot route (x in, y in, heading deg): turned 35 degrees left of the cell's axis, so the launch
-     * point is 39.0 in from the aim point, the anchor range.
-     */
-    private static final double SHOOT_X_IN = 37.39;
-    private static final double SHOOT_Y_IN = 127.14;
+    /** Heading of the turned-shot route at the shot (deg): turned 35 degrees left of the cell's axis. */
     private static final double SHOOT_HEADING_DEG = 125.0;
+    /**
+     * How far the ball exit sits beside the cell's axis, seen from the aim point (deg). The solver allows 30.
+     * 25.7 puts the ball exit 39.0 in from the aim point and keeps the turn off the rear wall inside the field.
+     */
+    private static final double SHOT_OFF_AXIS_DEG = 25.7;
+    /** Ball exit at the shot (x, y in): the anchor range (39.0 in) from the rear cell's aim point, {@link #SHOT_OFF_AXIS_DEG} beside its axis. */
+    private static final double BALL_EXIT_X_IN = rearAimX() - AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN * Math.sin(Math.toRadians(SHOT_OFF_AXIS_DEG));
+    private static final double BALL_EXIT_Y_IN = rearAimY() + AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN * Math.cos(Math.toRadians(SHOT_OFF_AXIS_DEG));
+    /**
+     * Shooting pose of the turned-shot route (x, y in): the robot center that puts the ball exit at ({@link #BALL_EXIT_X_IN}, {@link #BALL_EXIT_Y_IN}).
+     * It follows LAUNCH_POINT_FORWARD_IN and LAUNCH_POINT_LEFT_IN, so a new launch point moves the robot, not the shot.
+     */
+    private static final double SHOOT_X_IN = BALL_EXIT_X_IN - launchOffsetX(SHOOT_HEADING_DEG);
+    private static final double SHOOT_Y_IN = BALL_EXIT_Y_IN - launchOffsetY(SHOOT_HEADING_DEG);
 
     /**
      * Give-up time (s, route clock) of the wait for the partner's tip: the latest the route allows ({@code RouteAnalysis.latestGiveUpSec}).
@@ -84,7 +93,8 @@ public final class PartnerTipRoutes {
                 "WE DO: 1) a short step toward the cell, turning on the way, while the partner shoots; 2) wait there until the camera has seen the rear cell up and steady; "
                         + "3) shoot 4; ",
                 "4) one straight drive to the LOADING ZONE and park facing the red wall.",
-                "WHAT COULD GO WRONG: the shot comes from 25 degrees beside the cell's axis (the solver allows 30), so the cell opening looks narrower; "
+                "WHAT COULD GO WRONG: the shot comes from " + String.format(Locale.ROOT, "%.0f", SHOT_OFF_AXIS_DEG)
+                        + " degrees beside the cell's axis (the solver allows 30), so the cell opening looks narrower; "
                         + "the camera must see the cell tags from there.",
                 new Plan() {
                     @Override
@@ -110,7 +120,7 @@ public final class PartnerTipRoutes {
 
     private static final double AXIS_X = FieldGeometry.RED_HIVE_AXIS_X_IN;
     private static final double SIDE_ON_WALL_X = BioBuzzConstants.Robot.LEFT_EXTENT_IN;
-    /** Y (in) of the long drive east along the rear side: the front edge stays about 4.2 in below the FLOWER plate. */
+    /** Y (in) of the long drive east along the rear side: the front edge stays about 3.6 in below the FLOWER plate. */
     static final double ACROSS_Y = 123.0;
     /** X (in) of the drive up the left corridor: the side toward the HIVE 8 in short of its keep-out, the wall side 17 in off the wall. */
     private static final double CORRIDOR_X = 26.0;
@@ -122,7 +132,7 @@ public final class PartnerTipRoutes {
      * Left edge 0.9 in past the FLOWER keep-out, right edge 1.3 in short of the center line.
      */
     private static final double[] SHOOT_1 = {60.5, REAR_WALL_FRONT_ON_Y - 0.6, 90.0};
-    /** Shooting pose 2: in line with the cell, 32.2 in from the aim point (band 30 to 43 in), well below the FLOWER plate. */
+    /** Shooting pose 2: in line with the cell, 32.8 in from the aim point (band 30 to 43 in), well below the FLOWER plate. */
     private static final double[] SHOOT_2 = {AXIS_X, 125.4, 90.0};
     /** Back edge on a row seam (in): y of a robot facing the rear wall whose back edge is on seam {@code k}. */
     private static double backOnSeamY(int k) {
@@ -405,6 +415,24 @@ public final class PartnerTipRoutes {
     static String standoffText(double x, double y, double headingDeg) {
         CellSpec rear = redField().cell(Side.REAR);
         return oneDecimal(RouteShotGeometry.standoff(Pose2.ofDegrees(x, y, headingDeg), rear));
+    }
+
+    /** Aim point of the RED REAR cell, x and y (in). */
+    private static double rearAimX() {
+        return RouteShotGeometry.aimPoint(redField().cell(Side.REAR)).x;
+    }
+
+    private static double rearAimY() {
+        return RouteShotGeometry.aimPoint(redField().cell(Side.REAR)).y;
+    }
+
+    /** Where the ball exit sits from the robot center at this heading, field x and y (in). */
+    private static double launchOffsetX(double headingDeg) {
+        return Pose2.ofDegrees(0.0, 0.0, headingDeg).fieldX(BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN, BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN);
+    }
+
+    private static double launchOffsetY(double headingDeg) {
+        return Pose2.ofDegrees(0.0, 0.0, headingDeg).fieldY(BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN, BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN);
     }
 
     /** Gap (in) between the left edge of shooting pose 1 and the keep-out of the rear-wall FLOWER. */

@@ -28,7 +28,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.RobotShape;
 import org.firstinspires.ftc.teamcode.logic.geometry.WallStarts;
 
 /**
- * The robot is NOT centered on its rotation point: front 9.139 in, back 8.661 in, sides 8.892 in. Facing = intake direction (0 = +x, 90 = +y).
+ * The robot is NOT centered on its rotation point: front 9.744 in, back 8.031 in, sides 8.892 in. Facing = intake direction (0 = +x, 90 = +y).
  * Checks {@link Footprint}, {@link RouteSweep} and {@link ScoringPlanner} use all four; {@link BruteForceFootprint} is the referee.
  */
 public class AsymmetricRobotTest {
@@ -47,7 +47,7 @@ public class AsymmetricRobotTest {
 
     /**
      * Situation: the robot touches the audience wall (y = 0), facing each of the four directions.
-     * Expected: center of rotation is 9.139 in from the wall facing it, 8.661 in facing away, 8.892 in sideways (same from the rear wall).
+     * Expected: center of rotation is 9.744 in from the wall facing it, 8.031 in facing away, 8.892 in sideways (same from the rear wall).
      */
     @Test
     public void theCenterIsADifferentDistanceFromTheWallForEachFacing() {
@@ -145,7 +145,7 @@ public class AsymmetricRobotTest {
 
     /**
      * Situation: in-line audience-cell shot where the wall is the only range limit.
-     * Expected: the FRONT edge sits on the wall clearance (9.139 + 0.25 = 9.389 in); a centered robot would be 0.24 in too close.
+     * Expected: the FRONT edge sits on the wall clearance (9.744 + 0.25 = 9.994 in); a centered robot would be 0.86 in too close.
      */
     @Test
     public void theWallLimitOfTheShotUsesTheFrontExtentWhenTheRobotFacesTheWall() {
@@ -154,8 +154,8 @@ public class AsymmetricRobotTest {
         Pose2 start = new Pose2(cell.axisX, FRONT, -Math.PI / 2.0);
         ScoringPlanner.Solution s = new ScoringPlanner(field, c).solve(start, cell);
         assertTrue(s.toString(), s.ok());
-        assertEquals("center of rotation 9.139 + 0.25 in from the wall", FRONT + c.wallClearanceIn, s.pose.y, 0.02);
-        double exitBehind = -BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN;           // ball exit 6.011 in behind the center of rotation
+        assertEquals("center of rotation 9.744 + 0.25 in from the wall", FRONT + c.wallClearanceIn, s.pose.y, 0.02);
+        double exitBehind = -BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN;           // ball exit 5.381 in behind the center of rotation
         assertEquals("ball exit " + exitBehind + " in farther out", FRONT + c.wallClearanceIn + exitBehind, ShotGeometry.launchY(s.pose, c.launchForwardIn, c.launchLeftIn), 0.02);
         assertEquals(cell.originY - (FRONT + c.wallClearanceIn + exitBehind), s.rangeIn, 0.02);
         assertEquals(-90.0, s.pose.headingDegrees(), 1e-6);
@@ -167,7 +167,7 @@ public class AsymmetricRobotTest {
         centered.robot = RobotShape.centered(BioBuzzConstants.Robot.LENGTH_IN, BioBuzzConstants.Robot.WIDTH_IN);
         ScoringPlanner.Solution wrong = new ScoringPlanner(field, centered).solve(start, cell);
         assertTrue(wrong.ok());
-        assertEquals("the centered planner stands 0.24 in too close to the wall", s.pose.y - (FRONT - BioBuzzConstants.Robot.LENGTH_IN / 2.0), wrong.pose.y, 0.02);
+        assertEquals("the centered planner stands 0.86 in too close to the wall", s.pose.y - (FRONT - BioBuzzConstants.Robot.LENGTH_IN / 2.0), wrong.pose.y, 0.02);
         double realFrontEdge = Footprint.of(wrong.pose).bounds().minY;
         assertTrue("with the real extents that pose leaves the front edge only " + realFrontEdge + " in off the wall",
                 realFrontEdge < c.wallClearanceIn - 0.2);
@@ -218,7 +218,7 @@ public class AsymmetricRobotTest {
 
     /**
      * Situation: the robot spinning in place near the audience wall.
-     * Expected: it turns only if its center is at least 12.75 in (hypot(9.139, 8.892)) plus clearance from the wall; the referee agrees.
+     * Expected: it turns only if its center is at least 13.19 in (hypot(9.744, 8.892)) plus clearance from the wall; the referee agrees.
      */
     @Test
     public void spinningInPlaceNeedsTheFullCircumscribedRadiusFromAWall() {

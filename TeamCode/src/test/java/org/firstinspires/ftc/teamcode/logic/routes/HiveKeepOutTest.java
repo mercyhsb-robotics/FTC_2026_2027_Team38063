@@ -22,7 +22,7 @@ import org.junit.Test;
 
 /**
  * Tests the HIVE keep-out: the frame's floor footprint plus a margin, checked edge by edge and corner by corner. A footprint is enough:
- * the robot is about 15 in tall, the lowest cell point 30.6 in up. Reach from the pose: front 9.139 in, back 8.661 in, side 8.892 in.
+ * the robot is about 15 in tall, the lowest cell point 30.6 in up. Reach from the pose: front 9.744 in, back 8.031 in, side 8.892 in.
  */
 public class HiveKeepOutTest {
     private static final double MARGIN = AutoPlanning.Checker.HIVE_KEEPOUT_MARGIN_IN;
@@ -129,8 +129,8 @@ public class HiveKeepOutTest {
         double startX = leftLimit - 1.0;
         assertEquals(0, hiveErrors(AutoRoute.builder("x").start(startX, FRONT, -90).driveConstant(leftLimit, 90, -90)));
         assertEquals(1, hiveErrors(AutoRoute.builder("x").start(startX, FRONT, -90).driveConstant(leftLimit + 0.1, 90, -90)));
-        // audience edge (blue: rear edge): approach from the audience side; facing -90 the BACK of the robot leads, 8.661 in from the center
-        double audienceLimit = keepOut.minY - REAR;  // 40.17 in
+        // audience edge (blue: rear edge): approach from the audience side; facing -90 the BACK of the robot leads, 8.031 in from the center
+        double audienceLimit = keepOut.minY - REAR;  // 40.80 in
         assertEquals(0, hiveErrors(AutoRoute.builder("x").start(58, FRONT, -90).driveConstant(58, audienceLimit, -90)));
         assertEquals(1, hiveErrors(AutoRoute.builder("x").start(58, FRONT, -90).driveConstant(58, audienceLimit + 0.1, -90)));
     }
@@ -165,7 +165,7 @@ public class HiveKeepOutTest {
 
     @Test
     public void theCornersAreCaughtByTheValidatorToo() {
-        // facing -90: the robot's +x side is a side edge (8.892 in), its +y side the BACK (8.661 in), its -y side the FRONT (9.139 in)
+        // facing -90: the robot's +x side is a side edge (8.892 in), its +y side the BACK (8.031 in), its -y side the FRONT (9.744 in)
         double lx = keepOut.minX - SIDE;
         double startX = lx - 1.0;  // starts one inch clear of the limit, on the red-wall side
         double nearY = keepOut.minY - REAR;            // audience-side corner of the left edge

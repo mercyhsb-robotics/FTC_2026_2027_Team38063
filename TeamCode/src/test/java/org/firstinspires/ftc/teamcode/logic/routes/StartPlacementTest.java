@@ -143,7 +143,8 @@ public class StartPlacementTest {
     /** Situation: a robot 10.9 in from the audience wall. Expected: the words say it is not a legal start and give the wall distance. */
     @Test
     public void aStartThatTouchesNoWallSaysSo() {
-        String text = red(Pose2.ofDegrees(35.0, 20.0, -90));
+        // facing the audience wall, the front edge 10.9 in off it
+        String text = red(Pose2.ofDegrees(35.0, FRONT + 10.9, -90));
         assertEquals("This is not a legal start: the robot touches no wall (rule G304.C)."
                 + " Its nearest edge is 10.9 in from the audience wall.", text);
     }

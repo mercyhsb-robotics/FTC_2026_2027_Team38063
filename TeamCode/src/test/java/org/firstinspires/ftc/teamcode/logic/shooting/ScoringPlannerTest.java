@@ -52,7 +52,7 @@ public class ScoringPlannerTest {
     // ---------------------------------------------------------------- ShotGeometry
 
     /**
-     * Situation: the robot at the C1 start (58, 9.139) facing -90 degrees (front edge on the audience wall), RED audience cell.
+     * Situation: the robot at the C1 start (58, 9.744) facing -90 degrees (front edge on the audience wall), RED audience cell.
      * Expected: range about 39.01 in; shooter points within 3.5 degrees of the aim point (heading = bearing + half a turn).
      */
     @Test
@@ -192,7 +192,7 @@ public class ScoringPlannerTest {
     }
 
     /**
-     * Situation: the robot starts at the C1 start (58, 9.139, -90), almost in place for the RED audience cell.
+     * Situation: the robot starts at the C1 start (58, 9.744, -90), almost in place for the RED audience cell.
      * Expected: a good solution, under 5 in of travel, final heading within 4 degrees of -90 (no big pointless moves).
      */
     @Test
@@ -206,7 +206,7 @@ public class ScoringPlannerTest {
     }
 
     /**
-     * Situation: the robot starts at the B1 start (35, 9.139, -90), on the red-wall side of the HIVE axis (x = 57.92).
+     * Situation: the robot starts at the B1 start (35, 9.744, -90), on the red-wall side of the HIVE axis (x = 57.92).
      * Expected: a good solution ending nearer the HIVE axis (larger x) with under 25 in of travel.
      */
     @Test

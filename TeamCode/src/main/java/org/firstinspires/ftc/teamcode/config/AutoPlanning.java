@@ -39,7 +39,7 @@ public final class AutoPlanning {
          * Kinetic min 0.01: the INIT check wants at least the robot and camera height, and the camera height is at least 0.01.
          */
         @KineticTunable(units = "in", min = 0.01, max = FieldGeometry.HIVE_LOWEST_CELL_POINT_IN - 0.01)
-        public static double HIVE_SOLID_HEIGHT_IN = 16.0;
+        public static double HIVE_SOLID_HEIGHT_IN = 16.1;
         /** TUNE (G409, G417): clearance beside the HIVE foot bars and legs (in). */
         public static double HIVE_LANE_MARGIN_IN = 3.0;
         /** TUNE: clearance around a FLOWER plate for all but the pressing wheel (in). */
@@ -136,7 +136,7 @@ public final class AutoPlanning {
         /** TUNE: one SHOOT step (drive, wait, aim, volley) gives up after this (s). 14.5 (2026-12-07, was 12.5): longer spin-up and volley. */
         @KineticTunable(units = "s", min = 0.01)
         public static double SHOOT_STEP_TIMEOUT_SEC = 14.5;
-        /** TUNE: a volley cut for time (no FLOWER release after it) ends this much earlier (s), so the drive to PARK from where it really stands still fits. */
+        /** TUNE: time (s) kept after a volley cut for time, so the drive to PARK from where it really stands still fits: the volley ends this much earlier, or the FLOWER release after it does. */
         @KineticTunable(units = "s", min = 0, max = 2)
         public static double LATE_VOLLEY_PARK_MARGIN_SEC = 0.3;
 

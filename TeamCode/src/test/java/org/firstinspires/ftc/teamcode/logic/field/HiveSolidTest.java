@@ -178,7 +178,7 @@ public class HiveSolidTest {
     }
 
     /**
-     * Situation: a robot (17.80 in wide, facing +y) mid-lane at several rows, one pushed 8 in toward the red foot bar, one on a foot bar.
+     * Situation: a robot (17.8 in wide, facing +y) mid-lane at several rows, one pushed 8 in toward the red foot bar, one on a foot bar.
      * Expected: centered: gap above the 3 in lane margin; pushed: clear but inside it (2.9 in from the stub tip); on a bar: negative gap.
      */
     @Test

@@ -70,7 +70,7 @@ The robot keeps the last value of every topic until the robot app restarts, so a
   We send no held count and no score count (no POLLEN or tip sensor), so **Practice Match** shows no held count. Its tip assist uses `Shooter/Shots` or the shot log's **Into CELL** rows, whichever is larger.
 * `Limelight/rangeIn` is the floor distance to the nearest tag, not the straight-line distance.
 * Kinetic itself sends the battery, the telemetry, the Limelight stream, and (hardware monitor on) the hub readings.
-* The **Field** card draws the robot box centered on the pose. Our pose is the rotation center, so the box is about 0.24 in too far back.
+* The **Field** card draws the robot box centered on the pose. Our pose is the rotation center, so the box is about 0.86 in too far back.
 * **Game piece** cards always stay missing: the robot has no POLLEN sensor. Other cards fill once the OpMode that sends them has run since the robot app started.
 
 ## Tunables

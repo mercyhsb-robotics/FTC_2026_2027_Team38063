@@ -13,6 +13,7 @@ import java.util.List;
 import org.junit.Test;
 import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
+import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
@@ -222,9 +223,13 @@ public class ParkAssistSimTest {
         }
     }
 
+    /** Front and rear edge distances (in) from the center of rotation, for starts with an edge on a wall. */
+    private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
+    private static final double REAR = BioBuzzConstants.Robot.REAR_EXTENT_IN;
+
     /** RED start poses {x in inches, y in inches, heading in degrees}. */
     private static final double[][] STARTS = {
-            {58.924, 9.139, -90.0},    // TeleOp default start: front on the audience wall under the HIVE axis
+            {58.924, FRONT, -90.0},    // TeleOp default start: front on the audience wall under the HIVE axis
             {30.0, 30.0, 0.0},         // open floor, own half
             {35.0, 38.0, 135.0},       // near the red FLOWER and the HIVE corner, facing away from the zone
             {100.0, 110.0, 180.0},     // other half, behind the blue side, facing the zone
@@ -232,8 +237,8 @@ public class ParkAssistSimTest {
             {60.0, 125.0, 0.0},        // near the rear wall above the HIVE, facing away
             {70.674, 100.0, 0.0},      // right above the HIVE frame, inside its keep-out ring
             {12.0, 105.0, 0.0},        // already inside the zone
-            {8.661, 60.0, 0.0},        // back on the red wall, 35 in below the zone
-            {20.0, 9.139, -90.0},      // front on the audience wall, on the far side of the red FLOWER
+            {REAR, 60.0, 0.0},         // back on the red wall, 35 in below the zone
+            {20.0, FRONT, -90.0},      // front on the audience wall, on the far side of the red FLOWER
             {130.0, 35.0, 0.0},        // inside the OTHER alliance's zone
             {70.674, 125.0, -90.0},    // near the rear wall facing it
     };

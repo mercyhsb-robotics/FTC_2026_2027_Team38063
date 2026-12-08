@@ -45,7 +45,7 @@ public final class DashboardSetup {
                 GameRules.class, FieldGeometry.class, HardwareNames.class);
         try {
             // Robot box on the Field widget (in). Kinetic centers it on the pose, but our rotation center is not the
-            // middle of the robot, so the box is drawn LENGTH_IN / 2 - REAR_EXTENT_IN (about 0.24 in) too far back.
+            // middle of the robot, so the box is drawn LENGTH_IN / 2 - REAR_EXTENT_IN (about 0.86 in) too far back.
             Kinetic.setRobotSize(BioBuzzConstants.Robot.WIDTH_IN, BioBuzzConstants.Robot.LENGTH_IN);
         } catch (Throwable ignored) {
             // the dashboard is optional

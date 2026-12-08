@@ -30,7 +30,7 @@ import org.junit.Test;
  * Every route is checked for RED and for its BLUE half turn, and both must agree.
  */
 public class TipRulesTest {
-    /** Distance from the center of rotation to a wall touched by the FRONT edge (9.139 in). */
+    /** Distance from the center of rotation to a wall touched by the FRONT edge (9.744 in). */
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double TIP_SEC = BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC;
     /** The camera must see the tipped cell steady this long (s) before the robot calls the HIVE fully tipped. */
@@ -480,7 +480,7 @@ public class TipRulesTest {
         assertFalse("nominal pose " + nominal, Footprint.of(nominal).overlaps(zone));
         double nominalRearOut = FieldGeometry.CENTER_IN - Footprint.of(nominal).bounds().maxY;
         assertTrue("rear edge " + nominalRearOut + " in out", nominalRearOut > GameRules.TIP_SPILL_REACH_IN);
-        // A pose on the HIVE axis facing the audience wall, ball exit {standoff} in from the aim point (exit is 6.011 in BEHIND the center).
+        // A pose on the HIVE axis facing the audience wall, ball exit {standoff} in from the aim point (exit is 5.381 in BEHIND the center).
         for (double standoff : new double[] {AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN, AutoPlanning.Checker.SHOOT_STANDOFF_NOMINAL_IN,
                 AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN, 37.7}) {
             Pose2 p = new Pose2(cell.originX, cell.originY - standoff + BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN, -Math.PI / 2.0);

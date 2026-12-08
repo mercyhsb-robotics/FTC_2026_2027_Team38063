@@ -324,7 +324,7 @@ public class FlowerPressTest {
 
     @Test
     public void nothingMayGoThroughTheWallEvenWhileSliding() {
-        // a standoff of 9 in puts the wheel tips (9.139 in in front of the pose point) 0.14 in into the wall
+        // a standoff of 9 in puts the wheel tips (9.744 in in front of the pose point) 0.74 in into the wall
         FlowerPress through = handMade(IntakeWheel.LEFT, 9.0, 2.3, 2.0);
         LegSweeps s = LegSweeps.run(RED, through.swing, through, false);
         assertTrue(s.bounds.broken());

@@ -66,10 +66,10 @@ public class StartRulesTest {
         }
     }
 
-    /** G304.A, the robot overhangs a wall: front first at 8.6 in from the audience wall is 0.54 in through it. */
+    /** G304.A, the robot overhangs a wall: front first, 0.54 in closer to the audience wall than the front edge allows. */
     @Test
     public void aRobotOverhangingAWallBreaksOnlyPartA() {
-        Pose2 over = Pose2.ofDegrees(35.0, 8.6, -90);
+        Pose2 over = Pose2.ofDegrees(35.0, FRONT - 0.54, -90);
         assertEquals(only(StartRules.Part.FIELD), parts(RED, over));
         assertEquals(only(StartRules.Part.FIELD), parts(BLUE, blue(over)));
         StartRules.Finding f = StartRules.check(RED, over).get(0);

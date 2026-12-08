@@ -239,11 +239,11 @@ public class FlowerWiggleTest {
         // straight press: front on the clearance line = plate depth + clearance + (front extent - reach); decides with 2.657 in wheels
         double straight = FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN + BioBuzzConstants.Auto.FLOWER_CHASSIS_CLEARANCE_IN
                 + BioBuzzConstants.Robot.FRONT_EXTENT_IN - REAL.intakeReachIn;
-        assertEquals(12.015, straight, 1e-9);
+        assertEquals(12.620, straight, 1e-9);
         FlowerWiggle.Solution real = FlowerWiggle.solve(IntakeWheel.LEFT, REAL);
         assertEquals(straight, real.noSwingStandoffIn, 1e-9);
         assertEquals(straight, real.standoffIn, 1e-6);
-        // wheels reaching 4 in: the stop line (11.773 in) limits the press; the slide stands exactly there
+        // wheels reaching 4 in: the stop line (12.378 in) limits the press; the slide stands exactly there
         FlowerWiggle.Solution s = FlowerWiggle.solve(IntakeWheel.LEFT, LONG);
         assertEquals(FieldGeometry.FLOWER_POLLEN_CENTER_FROM_WALL_IN + BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN / 2.0
                 + BioBuzzConstants.Robot.FRONT_EXTENT_IN - BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN / 2.0, s.noSwingStandoffIn, 1e-9);

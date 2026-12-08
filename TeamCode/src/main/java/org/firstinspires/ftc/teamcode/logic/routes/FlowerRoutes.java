@@ -41,7 +41,7 @@ public final class FlowerRoutes {
      * so the volley needs no step and the release then drives straight in from here (no step back). About 32.8 in from the aim point
      * (inside the 31.5 to 41.5 in band), front edge 1.2 in below the FLOWER plate.
      */
-    static final Pose2 REAR_FLOWER_SHOT = Pose2.ofDegrees(REAR_FLOWER_LINE_UP.x, 126.0, 90.0);
+    static final Pose2 REAR_FLOWER_SHOT = Pose2.ofDegrees(REAR_FLOWER_LINE_UP.x, 125.4, 90.0);
     /**
      * The wheel at the red-wall FLOWER: LEFT. Facing the red wall, the robot stands on the LOADING ZONE side of the FLOWER, so the wheel
      * slides toward the GARDEN and knocks the POLLEN that way, ready for TELEOP (user, 2026-12-05; M^2 does the same).

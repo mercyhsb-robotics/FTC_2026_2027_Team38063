@@ -154,22 +154,25 @@ public final class PartnerTeamRoutes {
     /**
      * M^2 shooting spot (in, deg) in column C: back pointed at the rear cell (86 deg), 34 in from its aim point, the whole robot 0.5 in
      * or more left of the center line. It is inside Team M's spot, so the robot is 3 in clear of it by {@link #M2_SPOT_CLEAR_BY_SEC}.
+     * y 126.4 (was 127.0): the CAD put the turn center 0.6 in farther back, so the body and launcher stay where they were.
      */
-    static final Pose2 M2_SHOT = Pose2.ofDegrees(60.4, 127.0, 86.0);
+    static final Pose2 M2_SHOT = Pose2.ofDegrees(60.4, 126.4, 86.0);
     /**
      * M^2 hold (in) above the HIVE, facing the rear wall: 1.2 in above the HIVE keep-out (4.2 in above the HIVE), 6.2 in below Team M's
-     * robot in its spot (3 in needed), right edge 0.8 in left of the center line. It waits here until Team M is in its spot. y 103 (was
-     * 106): the robot is 3 in clear of Team M's spot sooner, so a tip at the latest time still works.
+     * robot in its spot (3 in needed), right edge 0.8 in left of the center line. It waits here until Team M is in its spot. y 102.4 (was
+     * 106, then 103): the robot is 3 in clear of Team M's spot sooner, so a tip at the latest time still works (0.6 in less for the CAD
+     * turn center, so the body stays put).
      */
-    static final Pose2 M2_HOLD = Pose2.ofDegrees(61.0, 103.0, 90.0);
+    static final Pose2 M2_HOLD = Pose2.ofDegrees(61.0, 102.4, 90.0);
     /**
      * M^2: the two Bezier control points (in) of the one curve from the hold to the red-wall FLOWER: nearly straight sideways above the
      * HIVE first (out of the rear cell's spill zone, x 41.4, as fast as a straight move), then a round corner down the side corridor.
+     * y 103.4 (was 104): 0.6 in lower, like the hold.
      */
     static final double M2_BEND1_X = 24.0;
-    static final double M2_BEND1_Y = 104.0;
+    static final double M2_BEND1_Y = 103.4;
     static final double M2_BEND2_X = 18.0;
-    static final double M2_BEND2_Y = 104.0;
+    static final double M2_BEND2_Y = 103.4;
     /**
      * M^2 rotation target: the robot keeps facing the rear wall (90 deg) until this share (0-1) of the curve, so no corner swings into
      * the HIVE keep-out while it is above the HIVE; then it turns a quarter turn to face the red wall by the end.
@@ -181,9 +184,9 @@ public final class PartnerTeamRoutes {
     /**
      * WATER BEARS hold spot (in, facing the rear wall) in the side corridor: the front 3 in below the HIVE frame's top edge (y 90.1,
      * the lowest Coastside can cross), the right side 1.5 in clear of the spill zone of the cell Coastside tips (x 41.4: the robot lags a little on the turn) and clear
-     * of the HIVE.
+     * of the HIVE. y = frame top - 3 in - front extent (in) = 77.4.
      */
-    static final Pose2 WB_HOLD = Pose2.ofDegrees(31.0, 78.0, 90.0);
+    static final Pose2 WB_HOLD = Pose2.ofDegrees(31.0, redField().hiveFrame().maxY - 3.0 - FRONT, 90.0);
     /** WATER BEARS: the bend point (in) of the curve from the hold spot past the parked Coastside to the rear FLOWER. */
     private static final double WB_TO_SHOT_BEND_X = 30.0;
     private static final double WB_TO_SHOT_BEND_Y = 122.0;
@@ -198,7 +201,7 @@ public final class PartnerTeamRoutes {
 
     /** M^2 park overlap (in): as little as PARK allows with a 0.5 in margin, so Team M keeps most of the zone. */
     static final double M2_PARK_OVERLAP_IN = AutoPlanning.Checker.PARK_MIN_OVERLAP_IN + 0.5;
-    /** M^2 park: facing the red wall at the zone's HIVE end, the intake 3.4 in off the wall (LEAVE needs 1.5). */
+    /** M^2 park: facing the red wall at the zone's HIVE end, the intake 2.8 in off the wall (LEAVE needs 1.5). */
     static final Pose2 M2_PARK = Pose2.ofDegrees(ParkPoses.LOW_FACING_WALL.x,
             FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN - SIDE + M2_PARK_OVERLAP_IN, 180.0);
     /**
