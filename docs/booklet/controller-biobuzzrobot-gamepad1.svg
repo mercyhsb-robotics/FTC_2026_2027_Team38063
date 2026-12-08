@@ -83,7 +83,7 @@
 <g class="callout" data-group="rt">
 <rect x="862" y="132.13" width="326" height="99" rx="8" fill="#F4F5F7"/>
 <text x="870" y="153.93" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan font-weight="bold" fill="#15181D">RT (hold): </tspan><tspan>Auto-score: drive, aim, shoot</tspan></text>
-<text x="882" y="173.43" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan>every POLLEN</tspan></text>
+<text x="882" y="173.43" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan>until you let go</tspan></text>
 <text x="870" y="197.93" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan font-weight="bold" fill="#15181D">RT (INIT, press): </tspan><tspan>Next START POSE</tspan></text>
 <text x="882" y="217.43" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan>choice</tspan></text>
 </g>

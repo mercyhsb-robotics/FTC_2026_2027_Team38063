@@ -117,7 +117,7 @@ With the backup "Manual TeleOp": face the robot away from you (toward the other 
 
 ### During TeleOp
 
-* Hold **RT**: auto-score (drive to the UP cell, aim, shoot every POLLEN). Hold **D-pad down**: park in our LOADING ZONE. Let go to stop either one.
+* Hold **RT**: auto-score (drive to the UP cell, aim, shoot). The flywheel and feeder keep going until you let go: no time limit. Hold **D-pad down**: park in our LOADING ZONE. Let go to stop either one.
 * Next to a FLOWER, hold **LT**: the robot lines up with the closer wheel and wiggles the FLOWER's POLLEN out onto the field until you let go.
 * **Y** or **B** cancels auto-score. A hard push of the left stick cancels any automatic driving.
 * A jam: hold **Y** (feeder backward) or **B** (flywheel backward). A POLLEN stuck in the front: hold **A** (roller) or **X** (corner servos).
@@ -197,11 +197,10 @@ Only problems that can happen at a match. If an auto is refused or stops, see [O
 | `HIVE_UNCONFIRMED`, `TAGS_LOST`, `HIVE_NOT_VISIBLE` | The camera has not confirmed the UP cell, or lost its tags. | Keep the UP cell's tags in view. Wait if the HIVE is tipping. |
 | `OUT_OF_RANGE`, `NO_FEASIBLE_POSE` | Too far from or too close to the HIVE to shoot, or there is no safe spot to shoot from. | Drive to open floor, about 39 in from the HIVE. |
 | `ROBOT_MOVING`, `HEADING_ERROR` | Not still yet, or not pointed at the cell yet. | Wait. |
-| `FLYWHEEL_NOT_AT_SPEED`, `SPINUP_TIMEOUT (gate: ...)` | The flywheel is not at speed. The word after `gate:` says what it was still waiting for (a word from this table). | Fresh battery; look up that word in this table. |
-| `VOLLEY_COMPLETE` | 4 shots fired (rule G407). | Let go. |
+| `FLYWHEEL_NOT_AT_SPEED` | The flywheel is not at speed yet. | Wait. If it never feeds, fresh battery. |
+| `4 counted: let go when empty` | 4 shots counted (one buzz pattern). The feeder keeps running while you hold RT. | Let go once the hopper is empty. |
 | `APPROACH_TIMEOUT`, `APPROACH_STALLED`, `ALIGN_TIMEOUT` | Blocked, or could not settle on the aim in time. | Clear the way. Camera check after the match. |
 | `DRIVER_OVERRIDE` | You pushed the left stick hard. | Let go of RT and press it again. |
-| `FEED_TIMEOUT` | No shot was counted. | Check that POLLEN are loaded. |
 
 ### Camera check
 

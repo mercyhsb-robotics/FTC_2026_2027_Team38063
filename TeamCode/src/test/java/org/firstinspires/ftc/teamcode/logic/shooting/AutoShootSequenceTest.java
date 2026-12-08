@@ -649,4 +649,67 @@ public class AutoShootSequenceTest {
             assertEquals(r + " in: route spot kept only inside the band", r > s.plannerCfg.rangeMinIn, kept);
         }
     }
+
+    /** FEED, the state TeleOp stays in while RT is held (feedUntilRelease). */
+    private static final AutoShootController.State FEED = AutoShootController.State.FEED;
+
+    /**
+     * Situation: TeleOp (feedUntilRelease), only 2 balls, RT held 20 s: far past the hopper-empty time and the volley time limit.
+     * Expected: still FEED with the feeder on (no timeout), 2 shots; letting go of RT stops the feeder at once (IDLE).
+     */
+    @Test
+    public void teleOpKeepsFeedingUntilReleaseWithAnEmptyHopper() {
+        ShootWorld s = redAtC1();
+        s.ctrlCfg.feedUntilRelease = true;
+        s.balls = 2;
+        s.held = true;
+        s.run(20, DONE, FAULT);
+        assertEquals(s.last.message, FEED, s.controller.state());
+        assertTrue("feeder still on", s.last.feederOn);
+        assertEquals(2, s.shotsFired);
+        s.held = false;
+        s.step();
+        assertEquals(AutoShootController.State.IDLE, s.controller.state());
+        assertFalse(s.last.feederOn);
+    }
+
+    /**
+     * Situation: TeleOp (feedUntilRelease), 4 balls, RT held 25 s.
+     * Expected: all 4 fired, still FEED (no DONE), exactly one DONE buzz when the 4th is counted, and the screen says to let go.
+     */
+    @Test
+    public void teleOpBuzzesOnceAtFourShotsAndKeepsFeeding() {
+        ShootWorld s = redAtC1();
+        s.ctrlCfg.feedUntilRelease = true;
+        s.held = true;
+        int doneCues = 0;
+        while (s.t < 25 && s.controller.state() != FAULT) {
+            s.step();
+            if (s.last.cue == AutoShootController.Cue.DONE) {
+                doneCues++;
+            }
+        }
+        assertEquals(s.last.message, FEED, s.controller.state());
+        assertEquals(4, s.shotsFired);
+        assertEquals(4, s.controller.shotsFired());
+        assertEquals(1, doneCues);
+        assertTrue(s.last.message, s.last.message.contains("4 counted: let go when empty"));
+    }
+
+    /**
+     * Situation: TeleOp (feedUntilRelease), the flywheel only reaches half speed, RT held 30 s (past SPINUP_TIMEOUT_SEC).
+     * Expected: no SPINUP_TIMEOUT fault: it keeps waiting in FEED with the feeder off and says why.
+     */
+    @Test
+    public void teleOpWaitsForTheFlywheelInsteadOfTimingOut() {
+        ShootWorld s = redAtC1();
+        s.ctrlCfg.feedUntilRelease = true;
+        s.flyMaxFrac = 0.5;
+        s.held = true;
+        s.run(30, DONE, FAULT);
+        assertEquals(s.last.message, FEED, s.controller.state());
+        assertFalse(s.last.feederOn);
+        assertEquals(0, s.shotsFired);
+        assertEquals("Waiting: FLYWHEEL_NOT_AT_SPEED", s.last.message);
+    }
 }

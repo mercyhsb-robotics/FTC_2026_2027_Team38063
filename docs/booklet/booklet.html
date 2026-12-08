@@ -345,7 +345,7 @@ table.timeline .bcol { width: 19pt; }
 <g class="callout" data-group="rt">
 <rect x="862" y="132.13" width="326" height="99" rx="8" fill="#F4F5F7"/>
 <text x="870" y="153.93" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan font-weight="bold" fill="#15181D">RT (hold): </tspan><tspan>Auto-score: drive, aim, shoot</tspan></text>
-<text x="882" y="173.43" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan>every POLLEN</tspan></text>
+<text x="882" y="173.43" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan>until you let go</tspan></text>
 <text x="870" y="197.93" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan font-weight="bold" fill="#15181D">RT (INIT, press): </tspan><tspan>Next START POSE</tspan></text>
 <text x="882" y="217.43" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan>choice</tspan></text>
 </g>
@@ -385,7 +385,7 @@ table.timeline .bcol { width: 19pt; }
 <div class="keyline"><span><b>Hold</b> keep it pressed</span><span><b>Press</b> one quick press</span><span><b>INIT</b> after INIT, before PLAY</span><span><b>Connect</b> Menu + A</span></div>
 <ul class="notes">
 <li><b>Left stick</b> While the robot drives itself, a hard push takes over; you then drive robot-centric until you let go of RT, LT or D-pad down.</li>
-<li><b>RT</b> Let go to stop. Y or B cancels it.</li>
+<li><b>RT</b> No time limit. Y or B cancels it.</li>
 <li><b>LT</b> Drive up to a FLOWER (within 36 in) first. It uses the closer wheel and wiggles until you let go. Needs <span class="ds">Position: KNOWN</span>.</li>
 <li><b>D-pad down</b> Works only when the screen shows <span class="ds">Position: KNOWN</span>. Let go to stop.</li>
 <li><b>D-pad up</b> The flywheel spins up to 1125 ticks/s; the POLLEN feeds once it passes 822 ticks/s. Let go: the flywheel brakes.</li>
@@ -18732,11 +18732,10 @@ table.timeline .bcol { width: 19pt; }
 <tr><td><span class="ds">HIVE_UNCONFIRMED</span>, <span class="ds">TAGS_LOST</span>, <span class="ds">HIVE_NOT_VISIBLE</span></td><td>Keep the UP cell's tags in view. Wait if the HIVE is tipping.</td></tr>
 <tr><td><span class="ds">OUT_OF_RANGE</span>, <span class="ds">NO_FEASIBLE_POSE</span></td><td>Drive to open floor, about 39 in from the HIVE.</td></tr>
 <tr><td><span class="ds">ROBOT_MOVING</span>, <span class="ds">HEADING_ERROR</span></td><td>Wait.</td></tr>
-<tr><td><span class="ds">FLYWHEEL_NOT_AT_SPEED</span>, <span class="ds">SPINUP_TIMEOUT (gate: ...)</span></td><td>Fresh battery; look up that word in this table.</td></tr>
-<tr><td><span class="ds">VOLLEY_COMPLETE</span></td><td>Let go.</td></tr>
+<tr><td><span class="ds">FLYWHEEL_NOT_AT_SPEED</span></td><td>Wait. If it never feeds, fresh battery.</td></tr>
+<tr><td><span class="ds">4 counted: let go when empty</span></td><td>Let go once the hopper is empty.</td></tr>
 <tr><td><span class="ds">APPROACH_TIMEOUT</span>, <span class="ds">APPROACH_STALLED</span>, <span class="ds">ALIGN_TIMEOUT</span></td><td>Clear the way. Camera check (page 44) after the match.</td></tr>
 <tr><td><span class="ds">DRIVER_OVERRIDE</span></td><td>Let go of RT and press it again.</td></tr>
-<tr><td><span class="ds">FEED_TIMEOUT</span></td><td>Check that POLLEN are loaded.</td></tr>
 </table>
 </div>
 </div>

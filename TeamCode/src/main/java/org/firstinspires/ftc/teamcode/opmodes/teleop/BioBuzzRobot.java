@@ -293,6 +293,8 @@ public class BioBuzzRobot extends OpMode {
         cc.servoLeashMoveIn = Double.POSITIVE_INFINITY;
         // The camera servo owns the aim: no vision-trim integrator on top of a Pedro hold (it fought the camera).
         cc.visionTrim = false;
+        // TeleOp: the flywheel and feeder keep going until RT is let go (no shot limit, no time limits). The intake is off meanwhile.
+        cc.feedUntilRelease = true;
         controller = new AutoShootController(alliance, field, arcPlanner, table, tracker, cc);
         parkAssist = new ParkAssist(alliance, field, parkPlanner, ParkAssist.Config.fromConstants());
         flowerAssist = new FlowerAssist(new AllianceField(field, alliance), FlowerAssist.Config.fromConstants());
@@ -450,7 +452,7 @@ public class BioBuzzRobot extends OpMode {
             out = controller.update(in);
         }
 
-        // Any auto-shoot state except IDLE (DONE and FAULT last until the shoot button is released).
+        // Any auto-shoot state except IDLE (FEED and FAULT last until the shoot button is released).
         boolean automatic = out != null && out.state != AutoShootController.State.IDLE;
 
         // Park assist (hold the park button). Shoot, jam buttons and a running auto-shoot take priority and stop it.

@@ -194,10 +194,10 @@ public final class BioBuzzConstants {
         /** TUNE: feeder time per ball in TIMED and HYBRID mode (s). */
         @KineticTunable(units = "s", min = 0.01)
         public static double FEED_SECONDS_PER_SHOT = 0.9;
-        /** TUNE: longest one volley may last, whatever the count says (s). */
+        /** TUNE: AUTO only: longest one volley may last, whatever the count says (s). TeleOp feeds until RT is let go. */
         @KineticTunable(units = "s", min = 0.01)
         public static double VOLLEY_MAX_SEC = 7.0;
-        /** TUNE: no new ball for this long while feeding = hopper empty (s); keep above the time between balls. */
+        /** TUNE: AUTO only: no new ball for this long while feeding = hopper empty (s); keep above the time between balls. TeleOp feeds until RT is let go. */
         public static double EMPTY_AFTER_LAST_SHOT_SEC = 1.8;
     }
 

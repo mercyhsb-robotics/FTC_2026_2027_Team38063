@@ -137,6 +137,9 @@ public final class AutoShootController {
         public double launchForwardIn, launchLeftIn, idleTps;
         // Shot limit for one press (rule G407: at most 4).
         public int maxShots;
+        // TeleOp: true = FEED never ends by itself (no shot limit, no time limits); the flywheel and feeder run until the button is
+        // let go. False (AUTO) = the volley ends at maxShots, an empty hopper or a time limit.
+        public boolean feedUntilRelease;
         // Shot counting: TIMED (by feeder time), DIP (by flywheel speed dips) or HYBRID (dips plus timeouts).
         public BioBuzzConstants.Shooter.ShotCountMode countMode;
         // Feeder: CONTINUOUS (keeps running once started) or GATED_PER_BALL (only while the gate is open).
@@ -312,6 +315,8 @@ public final class AutoShootController {
     // The cue waiting for delivery: enter() sets it, finish() hands it to the driver and clears it.
     // If a state is entered and left within one loop, only the last cue survives.
     private Cue pendingCue = Cue.NONE;
+    // feedUntilRelease: the DONE buzz for maxShots counted shots was already given this press.
+    private boolean fullCueGiven = false;
     private final ButtonPress shootPress = new ButtonPress();
     /** False until the button has been seen released once, so holding it through INIT cannot auto-start a volley. */
     private boolean releasedSeen = false;
@@ -650,6 +655,7 @@ public final class AutoShootController {
         cell = null;
         targetSide = null;
         feedLatched = false;
+        fullCueGiven = false;
         ready.reset();
     }
 
@@ -1437,6 +1443,15 @@ public final class AutoShootController {
         segmentShots = Math.min(segmentShots, remaining);
         pressShots = shotsBase + segmentShots;
 
+        // TeleOp: keep feeding until the button is let go. One buzz when maxShots are counted (the hopper is probably empty).
+        if (cfg.feedUntilRelease) {
+            if (pressShots >= cfg.maxShots && !fullCueGiven) {
+                fullCueGiven = true;
+                pendingCue = Cue.DONE;
+            }
+            return;
+        }
+
         // Finish conditions, most important first.
         double sinceFeedStart = in.nowSec - feedStart;
         // Full volley (G407): stop feeding and hold still.
@@ -1549,8 +1564,8 @@ public final class AutoShootController {
         if (!atSpeed) {
             return Refusal.FLYWHEEL_NOT_AT_SPEED;
         }
-        // G407: never more than the volley limit.
-        if (pressShots >= cfg.maxShots) {
+        // G407: never more than the volley limit (TeleOp feeds until release: the intake is off, so no new POLLEN comes in).
+        if (pressShots >= cfg.maxShots && !cfg.feedUntilRelease) {
             return Refusal.VOLLEY_COMPLETE;
         }
         return Refusal.NONE;
@@ -1585,7 +1600,7 @@ public final class AutoShootController {
         if (cell != null && tracker.upSide() != targetSide) {
             out.feederOn = false;
             blindTrusted = false;                 // a new cell needs its own proof
-            if (pressShots >= cfg.maxShots) {
+            if (pressShots >= cfg.maxShots && !cfg.feedUntilRelease) {
                 enter(State.DONE, in.nowSec);
                 return true;
             }
@@ -1696,7 +1711,7 @@ public final class AutoShootController {
                 if (!gateRun) {
                     return "Starting feed" + blindNote();     // FEED began this loop: the gate has not run yet
                 }
-                return (out.refusal == Refusal.NONE ? "Feeding" : "Waiting: " + out.refusal) + blindNote();
+                return (out.refusal == Refusal.NONE ? "Feeding" : "Waiting: " + out.refusal) + fullNote() + blindNote();
             case DONE:
                 return "Done: " + pressShots + " shot(s)";
             case FAULT:
@@ -1704,6 +1719,11 @@ public final class AutoShootController {
             default:
                 return "";
         }
+    }
+
+    /** TeleOp (feedUntilRelease): " (4 counted: let go when empty)" once the shot limit is counted; empty otherwise. */
+    private String fullNote() {
+        return cfg.feedUntilRelease && pressShots >= cfg.maxShots ? " (" + pressShots + " counted: let go when empty)" : "";
     }
 
     /** Extra status text while the camera works but has seen none of our tags this press; empty otherwise. */

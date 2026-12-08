@@ -169,8 +169,8 @@ public final class ControllerBindings {
                         + Control.of(Controls.SHOOT_BUTTON).shortName + ", " + Control.of(Controls.FLOWER_BUTTON).shortName + " or "
                         + Control.of(Controls.PARK_BUTTON).shortName + ".");
         t.fixed(Control.RIGHT_STICK_X, Pad.ONE, Mode.AXIS, "Turn (right = clockwise)", "");
-        t.play("SHOOT_BUTTON", Controls.SHOOT_BUTTON, Pad.ONE, Mode.HOLD, "Auto-score: drive, aim, shoot every POLLEN",
-                "Let go to stop. " + jamButtons() + " cancels it.");
+        t.play("SHOOT_BUTTON", Controls.SHOOT_BUTTON, Pad.ONE, Mode.HOLD, "Auto-score: drive, aim, shoot until you let go",
+                "No time limit. " + jamButtons() + " cancels it.");
         t.play("FLOWER_BUTTON", Controls.FLOWER_BUTTON, Pad.ONE, Mode.HOLD, "FLOWER assist: line up, wiggle the POLLEN out",
                 "Drive up to a FLOWER (within " + num(AutoAimSettings.FlowerAssist.MAX_RANGE_IN) + " in) first. It uses the closer wheel and wiggles "
                         + "until you let go. Needs `Position: KNOWN`.");

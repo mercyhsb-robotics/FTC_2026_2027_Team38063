@@ -41,7 +41,7 @@ public final class Controls {
     public static Button SPEED_RESET_BUTTON = Button.DPAD_LEFT;
 
     // ---- BioBuzzRobot (auto-aim TeleOp, gamepad 1) ----
-    /** TUNE: HOLD to drive to the scoring pose and shoot every POLLEN (auto-score). In INIT: press for the next start pose (NONE, AUTO, START PLACE). */
+    /** TUNE: HOLD to drive to the scoring pose and shoot (auto-score); the flywheel and feeder run until let go. In INIT: press for the next start pose (NONE, AUTO, START PLACE). */
     public static Button SHOOT_BUTTON = Button.RIGHT_TRIGGER;
     /** TUNE: HOLD next to a FLOWER: line up on the nearest one with the closer wheel and wiggle its POLLEN out until you let go. */
     public static Button FLOWER_BUTTON = Button.LEFT_TRIGGER;
