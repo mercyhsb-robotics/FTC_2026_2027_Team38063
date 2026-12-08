@@ -42,10 +42,11 @@ public class Constants {
         c.name.set(HardwareNames.PINPOINT);
         // Kind of goBILDA pod fitted; it sets how many encoder ticks make one inch.
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        // MEASURED: pod offsets from the center of rotation, in inches (Pinpoint Tuner, 2026-11-30). Use these, not tape values.
+        // CAD (2026-12-07): pod wheel centers from the center of rotation (middle of the 4 mecanum wheels), in inches.
+        // Was the Pinpoint Tuner (-0.165, -1.291); the tuner gave different values each run. Check with a 10-turn spin in place.
         // xPodOffset: positive = forward pod is LEFT of center. yPodOffset: positive = strafe pod is FORWARD of center.
-        c.xPodOffset.set(-0.16526798563679373);
-        c.yPodOffset.set(-1.2908457958792139);
+        c.xPodOffset.set(-0.476);
+        c.yPodOffset.set(-2.358);
         // Pod counting direction: FORWARD = keep, REVERSED = flip (x pod counts negative when pushed forward, y pod when pushed left).
         c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
         c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
