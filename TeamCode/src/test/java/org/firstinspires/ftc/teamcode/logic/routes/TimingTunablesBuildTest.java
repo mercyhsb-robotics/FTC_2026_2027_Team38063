@@ -26,6 +26,9 @@ public class TimingTunablesBuildTest {
     private static final int MAX_CYCLES = BioBuzzConstants.Auto.FLOWER_WIGGLE_MAX_CYCLES;
     private static final double GENTLE_STOP = BioBuzzConstants.Auto.GENTLE_STOP_IN_PER_SEC2;
     private static final double GENTLE_START = BioBuzzConstants.Auto.GENTLE_START_IN_PER_SEC2;
+    private static final int GARDEN_WIGGLES = BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT;
+    private static final double GARDEN_WIGGLE_BACK = BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN;
+    private static final double GARDEN_DWELL = BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC;
 
     @After
     public void restore() {
@@ -35,6 +38,9 @@ public class TimingTunablesBuildTest {
         BioBuzzConstants.Auto.FLOWER_WIGGLE_MAX_CYCLES = MAX_CYCLES;
         BioBuzzConstants.Auto.GENTLE_STOP_IN_PER_SEC2 = GENTLE_STOP;
         BioBuzzConstants.Auto.GENTLE_START_IN_PER_SEC2 = GENTLE_START;
+        BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT = GARDEN_WIGGLES;
+        BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN = GARDEN_WIGGLE_BACK;
+        BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC = GARDEN_DWELL;
     }
 
     /** Builds every route family now (as RouteCatalog does at INIT); fails the test with the value if one throws. */
@@ -141,6 +147,41 @@ public class TimingTunablesBuildTest {
             for (AutoRoute r : all) {
                 List<Issue> issues = RouteValidator.check(r);
                 assertTrue(what + ": " + r.id() + " refused: " + issues, RouteValidator.isRunnable(issues));
+            }
+        }
+    }
+
+    /**
+     * Situation (review): the GARDEN wiggle over the values Kinetic accepts (Auto.GARDEN_WIGGLE_COUNT 0 to 1, GARDEN_WIGGLE_BACK_IN 0
+     * to 3 in), with the gentle limits at their slow ends too, and with a GARDEN dwell (0.5 s) shorter than the wiggle. Before, the
+     * wiggle came on top of the dwell and route 11 went over 30 s with gentle 15 / 40. Expected: the wiggle runs inside the dwell, so
+     * the routes build, every route can still run, and M^2's volley still waits for the tip.
+     */
+    @Test
+    public void everyGardenWiggleKineticAcceptsKeepsEveryRouteRunnable() throws Exception {
+        KineticTunable count = range("GARDEN_WIGGLE_COUNT");
+        KineticTunable back = range("GARDEN_WIGGLE_BACK_IN");
+        KineticTunable stop = range("GENTLE_STOP_IN_PER_SEC2");
+        KineticTunable start = range("GENTLE_START_IN_PER_SEC2");
+        double[][] gentle = {{GENTLE_STOP, GENTLE_START}, {stop.min(), start.min()}};
+        // {wiggles, back-up in}: none, and the longest Kinetic accepts (a 0 in back-up is the same as none)
+        double[][] wiggles = {{count.min(), GARDEN_WIGGLE_BACK}, {count.max(), back.max()}};
+        for (double dwell : new double[] {GARDEN_DWELL, 0.5}) {
+            for (double[] g : gentle) {
+                for (double[] wg : wiggles) {
+                    BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC = dwell;
+                    BioBuzzConstants.Auto.GENTLE_STOP_IN_PER_SEC2 = g[0];
+                    BioBuzzConstants.Auto.GENTLE_START_IN_PER_SEC2 = g[1];
+                    BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT = (int) wg[0];
+                    BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN = wg[1];
+                    String what = "GARDEN dwell " + dwell + ", GENTLE " + g[0] + "/" + g[1] + ", wiggles " + (int) wg[0] + " of " + wg[1] + " in";
+                    List<AutoRoute> all = buildAll(what);
+                    assertM2WaitsForTheTip(what, all);
+                    for (AutoRoute r : all) {
+                        List<Issue> issues = RouteValidator.check(r);
+                        assertTrue(what + ": " + r.id() + " refused: " + issues, RouteValidator.isRunnable(issues));
+                    }
+                }
             }
         }
     }

@@ -11,10 +11,6 @@ import org.firstinspires.ftc.teamcode.logic.routes.FlowerWiggleSequence;
  * The sideways power stops on the same test {@link FlowerWiggleSequence} uses to call a slide done, so the two always agree.
  */
 public final class FlowerSlide {
-    /** Most forward power from the small proportional term (0-1): the slide is sideways, forward only corrects drift. */
-    private static final double MAX_FORWARD = 0.15;
-    /** Forward correction per inch off the line (0-1 per in). */
-    private static final double FORWARD_KP_PER_IN = 0.1;
     /** Turn power per radian of heading error, and the most turn power (0-1). */
     private static final double TURN_KP_PER_RAD = 1.5;
     private static final double MAX_TURN = 0.3;
@@ -25,33 +21,51 @@ public final class FlowerSlide {
     }
 
     /**
-     * Power to move from {@code pose} toward {@code target} (in, rad): {forward, strafe, turn}, each -1..1.
-     * Zero sideways power once the robot is within {@code toleranceIn} sideways (the motors brake).
-     * More than {@code toleranceIn} off along its front: at least {@code Auto.FLOWER_SLIDE_MIN_POWER} forward or back, so a small
-     * error still moves the robot (keeps the chassis off the plate). Turned more than {@code Auto.FLOWER_WIGGLE_HEADING_TOLERANCE_DEG}:
-     * at least {@link #MIN_TURN}.
+     * Wiggle power to move from {@code pose} toward {@code target} (in, rad): {forward, strafe, turn}, each -1..1.
+     * Sideways is the slide: at least {@code Auto.FLOWER_SLIDE_MIN_POWER}, zero once within {@code toleranceIn} (the motors brake).
+     * Forward/back only holds the wall line, gently: {@code Auto.FLOWER_SLIDE_DEPTH_KP_PER_IN} per inch, at most
+     * {@code Auto.FLOWER_SLIDE_DEPTH_MAX_POWER}, no least power (the robot looped like a figure 8; in a sim, a 0.25 push overshot the line both ways).
+     * Turned more than {@code Auto.FLOWER_WIGGLE_HEADING_TOLERANCE_DEG}: at least {@link #MIN_TURN}.
      */
     public static double[] power(Pose2 pose, Pose2 target, double toleranceIn) {
-        double dx = target.x - pose.x;
-        double dy = target.y - pose.y;
-        double ahead = dx * Math.cos(pose.heading) + dy * Math.sin(pose.heading);   // inches to go along the robot's front
-        double left = FlowerWiggleSequence.sidewaysErrorIn(pose, target);            // inches to go to the robot's left
-        double strafe = 0.0;
-        if (Math.abs(left) > toleranceIn) {
-            double p = BioBuzzConstants.Auto.FLOWER_SLIDE_KP_PER_IN * Math.abs(left);
-            p = Math.max(BioBuzzConstants.Auto.FLOWER_SLIDE_MIN_POWER, Math.min(BioBuzzConstants.Auto.FLOWER_SLIDE_MAX_POWER, p));
-            strafe = Math.copySign(p, left);
-        }
-        double forward = clamp(FORWARD_KP_PER_IN * ahead, MAX_FORWARD);
+        double ahead = pose.forwardOf(target.x, target.y);                          // inches to go along the robot's front
+        double forward = clamp(BioBuzzConstants.Auto.FLOWER_SLIDE_DEPTH_KP_PER_IN * ahead, BioBuzzConstants.Auto.FLOWER_SLIDE_DEPTH_MAX_POWER);
+        return new double[] {forward, strafe(pose, target, toleranceIn), turn(pose, target)};
+    }
+
+    /**
+     * Power for the slow straight drive in to the wiggle start (the TeleOp FLOWER assist): {forward, strafe, turn}, each -1..1.
+     * Here forward is the main move, so more than {@code toleranceIn} off along the front gets at least
+     * {@code Auto.FLOWER_SLIDE_MIN_POWER} forward or back. Sideways and turn as in {@link #power}.
+     */
+    public static double[] approachPower(Pose2 pose, Pose2 target, double toleranceIn) {
+        double ahead = pose.forwardOf(target.x, target.y);
+        double forward = clamp(BioBuzzConstants.Auto.FLOWER_SLIDE_DEPTH_KP_PER_IN * ahead, BioBuzzConstants.Auto.FLOWER_SLIDE_DEPTH_MAX_POWER);
         if (Math.abs(ahead) > toleranceIn) {
             forward = Math.copySign(Math.max(Math.abs(forward), BioBuzzConstants.Auto.FLOWER_SLIDE_MIN_POWER), ahead);
         }
+        return new double[] {forward, strafe(pose, target, toleranceIn), turn(pose, target)};
+    }
+
+    /** Sideways power (0-1, + = left): zero within {@code toleranceIn}, else per inch to go, between SLIDE_MIN and SLIDE_MAX. */
+    private static double strafe(Pose2 pose, Pose2 target, double toleranceIn) {
+        double left = FlowerWiggleSequence.sidewaysErrorIn(pose, target);            // inches to go to the robot's left
+        if (Math.abs(left) <= toleranceIn) {
+            return 0.0;
+        }
+        double p = BioBuzzConstants.Auto.FLOWER_SLIDE_KP_PER_IN * Math.abs(left);
+        p = Math.max(BioBuzzConstants.Auto.FLOWER_SLIDE_MIN_POWER, Math.min(BioBuzzConstants.Auto.FLOWER_SLIDE_MAX_POWER, p));
+        return Math.copySign(p, left);
+    }
+
+    /** Turn power (0-1, + = counter-clockwise) back to the target heading. */
+    private static double turn(Pose2 pose, Pose2 target) {
         double headingError = Angles.error(pose.heading, target.heading);
         double turn = clamp(TURN_KP_PER_RAD * headingError, MAX_TURN);
         if (Math.abs(headingError) > Math.toRadians(BioBuzzConstants.Auto.FLOWER_WIGGLE_HEADING_TOLERANCE_DEG)) {
             turn = Math.copySign(Math.max(Math.abs(turn), MIN_TURN), headingError);
         }
-        return new double[] {forward, strafe, turn};
+        return turn;
     }
 
     private static double clamp(double v, double max) {

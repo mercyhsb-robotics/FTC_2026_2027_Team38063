@@ -216,7 +216,8 @@ public final class RouteValidator {
         }
         StraightPickup straight = info.straightPickup;
         if (straight != null) {
-            // GARDEN or floor: the straight drive in (intake on) and the straight back-out to the line-up pose
+            // GARDEN or floor: the straight drive in (intake on) and the straight back-out to the line-up pose. The GARDEN wiggle
+            // backs up and drives in again on the same line, never past the pick-up pose, so these two sweeps cover it.
             String pickup = describeStep(info);
             checkLeg(a, info, straight.approach, pickup + ", the straight drive in to the pick-up pose", null, out);
             checkLeg(a, info, straight.retreatPath, pickup + ", the straight back-out to the line-up pose", null, out);

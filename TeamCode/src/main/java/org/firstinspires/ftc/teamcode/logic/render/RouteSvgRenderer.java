@@ -2872,8 +2872,12 @@ public final class RouteSvgRenderer {
         private void straightIn(RouteAnalysis.StepInfo info, StraightPickup pickup) {
             Pose2 a0 = pickup.approach.start();
             Pose2 a1 = pickup.pickUp;
-            w.open("g", "class", "straight-in", "data-step", Integer.toString(info.index + 1), "data-standoff", n(pickup.standoffIn));
-            w.element("title", "lines up in front of the POLLEN, drives straight in slowly with the intake on, then backs straight out "
+            w.open("g", "class", "straight-in", "data-step", Integer.toString(info.index + 1), "data-standoff", n(pickup.standoffIn),
+                    "data-wiggles", Integer.toString(pickup.wiggles));
+            // the GARDEN wiggle runs on the same line (back up, in again), so it has no arrow of its own: the title says it
+            String wiggle = pickup.wiggles <= 0 ? ""
+                    : String.format(Locale.ROOT, ", backs up %.1f in and drives in again (%d x)", pickup.wiggleBackIn, pickup.wiggles);
+            w.element("title", "lines up in front of the POLLEN, drives straight in slowly with the intake on" + wiggle + ", then backs straight out "
                     + String.format(Locale.ROOT, "%.0f", pickup.standoffIn) + " in");
             if (print) {
                 // in and back out on the same line: one short arrow with a head at each end

@@ -65,7 +65,7 @@ Gamepad 2 is optional. It can do everything in the "Either" rows, so one person 
 | **D-pad down** (hold) | 1 | **Park assist:** the robot drives into its own LOADING ZONE and holds there. Let go to stop. | `Controls.PARK_BUTTON` |
 | **D-pad up** (hold) | Either | **SHOOT by hand.** The flywheel spins up to 1125 ticks/s (no speed trim here). The feeder pushes POLLEN in once the flywheel is fast enough (822 ticks/s). Let go: the flywheel brakes to a stop. | `Controls.HAND_SHOOT_BUTTON`, `Shooter.MANUAL_TARGET_TPS`, `Shooter.MANUAL_MIN_TPS` |
 | **RB** (hold) | Either | **INTAKE.** The front roller and both corner servos pull POLLEN in. | `Controls.INTAKE_BUTTON` |
-| LB (hold) | 1 | Slow drive (35% speed), for careful aiming. | `Controls.SLOW_MODE_BUTTON`, `Driving.SLOW_MODE_SCALE` |
+| LB (hold) | 1 | Slow drive (40% speed), for careful aiming. | `Controls.SLOW_MODE_BUTTON`, `Driving.SLOW_MODE_SCALE` |
 | **Menu** (press) | 1 | Switch field-centric / robot-centric (one buzz = field, two blips = robot). Kept away from RT so an auto-score press cannot switch it. Press Menu alone. Menu with A or B re-assigns the gamepad. | `Controls.DRIVE_MODE_BUTTON` |
 | View (hold 0.5 s) | 1 | "The robot's front faces away from me now": sets the field-centric heading. After AUTO it starts at the heading AUTO ended with. The camera never changes it, so auto-shoot cannot turn your "up". Works only when no automatic feature is running. | `Controls.HEADING_RESET_BUTTON` |
 | Y (hold) | Either | Indexer (feeder) runs slowly **backward**: clears a jam. Also cancels auto-score. | `Controls.UNJAM_INDEXER_BUTTON`, `Shooter.FEEDER_REVERSE_POWER` |

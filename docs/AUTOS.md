@@ -260,12 +260,14 @@ The Kinetic **Test Day** page can open this file as a checklist ([`KINETIC.md`](
 ### SELF TIP: GARDEN
 
 - [ ] **A6** Route **5** `self_garden_carry_park`. Place: as A3.
-  Watch: the robot stops IN FRONT of the GARDEN and only then drives straight in (never sideways into the POLLEN); how many go in and how long it takes; the intake stops at 4 held. About 17.3 s.
+  Watch: the robot stops IN FRONT of the GARDEN and only then drives straight in (never sideways into the POLLEN); then ONE front-back wiggle with the intake on: it backs up 2 in, drives in again to where the drive in ended (never closer to the wall), then holds at the pick-up spot (`Auto.GARDEN_WIGGLE_COUNT`, `GARDEN_WIGGLE_BACK_IN`; 0 = straight in only). The wiggle is part of the 3.0 s at the GARDEN, so the route takes no longer. Watch how many go in and how long it takes; the intake stops at 4 held. About 17.3 s.
+  Each wiggle leg ends only within 0.5 in of its spot or after twice its planned time (about 1.3 s), and the wiggle stops when the time at the GARDEN is up: check the back-up is really about 2 in.
+  No wiggle if the robot still holds 1 (the spare did not fire: it may take only 3, G407) or the step takes only 3 (the GARDEN start shortcut).
   You should see: 4 POLLEN in the robot at the end, parked. Count: ____ . Time: ____ s.
 - [ ] **A7** Route **6** `self_garden_carry_hide`. Place: as A3.
-  Watch: the slide into the GARDEN corner stays above the POLLEN row. About 13.8 s. Time: ____ s.
+  Watch: the GARDEN wiggle as in A6; the slide into the GARDEN corner stays above the POLLEN row. About 13.8 s. Time: ____ s.
 - [ ] **A8** Route **7** `self_garden_refill_ready`. Place: as A3.
-  Watch: 4 POLLEN in, then back at the shooting spot, front edge 5.1 in off the wall. About 14.9 s. Time: ____ s.
+  Watch: 4 POLLEN in (with the GARDEN wiggle), then back at the shooting spot, front edge 5.1 in off the wall. About 14.9 s. Time: ____ s.
 - [ ] **A9** Route **10** `self_rear_bank_park`. Place: as A3. Needs the camera.
   Watch: the second volley only after `HIVE up side` shows the rear cell `(seen)`; the park before 30 s. If the first volley did not tip, the robot skips the second and still parks holding 4 (correct). About 26.5 s. Time: ____ s.
   > **STOP: a GARDEN route scrapes a wall or loses its way.** Fix it before the longer routes.
@@ -291,8 +293,10 @@ Play the partner: drop POLLEN into the UP cell about **10 s** after PLAY, so the
 - [ ] **A17** Route **8** `self_flower_release_park`. Place: as A3.
   Watch: at the red-wall FLOWER the robot faces the wall, drives straight in slowly and slides its **left** wheel 3.6 in sideways (toward the GARDEN) into the bottom POLLEN and back, 5 times (one spare; it never turns).
   Each slide knocks one POLLEN out toward the GARDEN; the chassis never touches the FLOWER plate; the robot does not drive over the released POLLEN. About 20.7 s.
+  Each slide is straight side to side: no loop or figure 8 toward and away from the wall (forward/back only holds the wall line, gently).
   You should see: 4 POLLEN on the field, the robot parked. POLLEN out: ____ . Time: ____ s.
   The wheel misses the ball: lower `Auto.FLOWER_WHEEL_PRESS_OFFSET_IN` a little (1.8 in now, never under 1.64 in).
+  The robot drifts off the wall line during the slides: raise `Auto.FLOWER_SLIDE_DEPTH_KP_PER_IN` a little (0.15 now, at most 0.25).
 - [ ] **A18** Route **14** `partner_shoot_flower_park`. Place: as A10. Needs an EARLY tip: drop POLLEN right after PLAY, tip by **12.8 s** (gives up at 13.6 s).
   Watch: the volley first steps out to the planner's spot (it waits 30.1 in from the cell, too close); then the left-wheel FLOWER release; the park. About 21.2 s. Time: ____ s.
 

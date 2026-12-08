@@ -208,15 +208,39 @@ public final class TimingModel {
         return step.dwellSec();
     }
 
-    /** Time of a GARDEN or floor pick-up after the line-up pose: slow straight drive in, the dwell, slow straight back-out (s). */
+    /**
+     * Time of a GARDEN or floor pick-up after the line-up pose: slow straight drive in, the dwell (a GARDEN wiggles inside it), slow
+     * straight back-out (s).
+     */
     public double straightPickupSeconds(StraightPickup pickup, Step.Intake step) {
         return straightPickupSeconds(pickup, step, false, false);
     }
 
     /** As above; {@code heldIn} / {@code heldOut}: POLLEN held on the drive in / on the back-out (gentle push toward the front). */
     public double straightPickupSeconds(StraightPickup pickup, Step.Intake step, boolean heldIn, boolean heldOut) {
-        return legSeconds(pickup.approach, p.intakeSpeedFraction, heldIn) + intakeSeconds(step)
+        return legSeconds(pickup.approach, p.intakeSpeedFraction, heldIn) + pickupDwellSeconds(pickup, step, heldIn)
                 + legSeconds(pickup.retreatPath, p.intakeSpeedFraction, heldOut);
+    }
+
+    /**
+     * Time at the pick-up with the intake on, after the drive in (s): the dwell, with the GARDEN wiggle driven inside it. The longer
+     * of the two, so only a wiggle longer than the dwell adds time. The runner does the same: its dwell clock starts when the drive
+     * in ends, it wiggles, then stands for the rest of the dwell.
+     */
+    public double pickupDwellSeconds(StraightPickup pickup, Step.Intake step, boolean pollenHeld) {
+        return Math.max(intakeSeconds(step), gardenWiggleSeconds(pickup, pollenHeld));
+    }
+
+    /**
+     * Time of the GARDEN front-back wiggles (s): each one backs up and drives in again at the intake speed, each a leg with its
+     * settle. {@code pollenHeld}: POLLEN held before the pick-up (the runner counts the new ones only after it). 0 with no wiggle.
+     */
+    public double gardenWiggleSeconds(StraightPickup pickup, boolean pollenHeld) {
+        if (pickup.wiggles <= 0) {
+            return 0.0;
+        }
+        return pickup.wiggles * (legSeconds(pickup.wiggleOut, p.intakeSpeedFraction, pollenHeld)
+                + legSeconds(pickup.wiggleIn, p.intakeSpeedFraction, pollenHeld));
     }
 
     /** Time of a FLOWER release after the line-up pose: slow approach, the wiggle ({@link #wiggleSeconds}) and slow retreat. */

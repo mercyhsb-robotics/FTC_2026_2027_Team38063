@@ -88,7 +88,8 @@ public final class AutoPlan {
                     String source = info.sourceName != null ? info.sourceName : in.source().name();
                     Point2 t = in.target();
                     p.intake(stance.x, stance.y, stance.heading, t.x, t.y, in.expectedCount(),
-                            "Intake " + source + " (+" + in.expectedCount() + ")" + (info.straightPickup != null ? ": straight in, intake on" : ""));
+                            "Intake " + source + " (+" + in.expectedCount() + ")" + (info.straightPickup != null ? ": straight in, intake on"
+                                    + (info.straightPickup.wiggles > 0 ? ", front-back wiggle" : "") : ""));
                     break;
                 }
                 case SHOOT: {

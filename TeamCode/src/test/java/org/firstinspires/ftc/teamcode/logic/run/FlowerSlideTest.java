@@ -59,21 +59,56 @@ public class FlowerSlideTest {
     }
 
     /**
-     * Situation: the robot is on the slide line sideways, but 0.6 in short of (then past) its line along the front, or turned 3 degrees.
-     * Expected: at least the least slide power forward (back), and at least some turn: a small error still moves a real robot
-     * (the approach may stop up to {@code AutoPlanning.Run.FLOWER_START_TOL_IN} off).
+     * Situation: the robot is on the slide line sideways, but 0.6 in short of (then past) its wall line, or turned 3 degrees.
+     * Expected: a gentle forward (back) push, per inch off and never more than {@code Auto.FLOWER_SLIDE_DEPTH_MAX_POWER}, well under the
+     * least slide power (a push as strong as the slide made the robot loop like a figure 8); at least some turn back.
      */
     @Test
-    public void smallErrorsAlongTheFrontOrInHeadingStillGetPowerThatMovesTheRobot() {
+    public void errorsAlongTheFrontGetOnlyAGentlePushAndTheHeadingIsStillTurnedBack() {
         Pose2 target = press().start;
+        double kp = BioBuzzConstants.Auto.FLOWER_SLIDE_DEPTH_KP_PER_IN;
         double[] shortOf = FlowerSlide.power(off(target, -0.6, 0.0, 0.0), target, TOL);
-        assertTrue("forward " + shortOf[0], shortOf[0] >= MIN - 1e-12);
+        assertEquals("forward", kp * 0.6, shortOf[0], 1e-9);
         double[] past = FlowerSlide.power(off(target, 0.6, 0.0, 0.0), target, TOL);
-        assertTrue("back " + past[0], past[0] <= -MIN + 1e-12);
-        double[] inside = FlowerSlide.power(off(target, -0.3, 0.0, 0.0), target, TOL);
-        assertTrue("inside the tolerance only a small nudge: " + inside[0], inside[0] > 0.0 && inside[0] < MIN);
+        assertEquals("back", -kp * 0.6, past[0], 1e-9);
+        double[] far = FlowerSlide.power(off(target, -5.0, 0.0, 0.0), target, TOL);
+        assertEquals("capped", BioBuzzConstants.Auto.FLOWER_SLIDE_DEPTH_MAX_POWER, far[0], 1e-9);
+        assertTrue("well under the least slide power: " + far[0], far[0] < MIN);
         double[] turned = FlowerSlide.power(off(target, 0.0, 0.0, -3.0), target, TOL);
         assertTrue("turn back toward the target heading: " + turned[2], turned[2] >= 0.1 - 1e-12);
         assertEquals("no sideways power when only the heading is off", 0.0, turned[1], 0.0);
+    }
+
+    /**
+     * Situation: the robot moves from 3 in short of to 3 in past its wall line, in 0.01 in steps, while sliding (1.5 in to go sideways).
+     * Expected: the forward power changes smoothly (no jump at the 0.4 in tolerance: a jump there made the robot swing back and forth),
+     * and it is always less than the sideways power, so each slide stays side to side.
+     */
+    @Test
+    public void theWallLineHoldHasNoJumpAndNeverOutpushesTheSlide() {
+        Pose2 target = press().pushed;
+        double kp = BioBuzzConstants.Auto.FLOWER_SLIDE_DEPTH_KP_PER_IN;
+        double step = 0.01;
+        double before = FlowerSlide.power(off(target, -3.0, -1.5, 0.0), target, TOL)[0];
+        for (double ahead = -3.0 + step; ahead <= 3.0; ahead += step) {
+            double[] p = FlowerSlide.power(off(target, ahead, -1.5, 0.0), target, TOL);
+            String where = String.format("%.2f in off the wall line", ahead);
+            assertTrue(where + ": no jump, " + before + " to " + p[0], Math.abs(p[0] - before) <= kp * step + 1e-9);
+            assertTrue(where + ": forward " + p[0] + " under strafe " + p[1], Math.abs(p[0]) < Math.abs(p[1]));
+            before = p[0];
+        }
+    }
+
+    /**
+     * Situation: the TeleOp FLOWER assist drives straight in to the wiggle start, 0.6 in short of (then past) it.
+     * Expected: there forward is the main move, so it keeps the least slide power: a small error still moves a real robot.
+     */
+    @Test
+    public void theDriveInStillGetsTheLeastPowerForward() {
+        Pose2 target = press().start;
+        assertTrue(FlowerSlide.approachPower(off(target, -0.6, 0.0, 0.0), target, TOL)[0] >= MIN - 1e-12);
+        assertTrue(FlowerSlide.approachPower(off(target, 0.6, 0.0, 0.0), target, TOL)[0] <= -MIN + 1e-12);
+        assertEquals("sideways as in the wiggle", FlowerSlide.power(off(target, -2.0, 1.0, 0.0), target, TOL)[1],
+                FlowerSlide.approachPower(off(target, -2.0, 1.0, 0.0), target, TOL)[1], 0.0);
     }
 }

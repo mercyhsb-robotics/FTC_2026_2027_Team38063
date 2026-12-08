@@ -186,6 +186,7 @@ public final class ConstantsCheck {
         checkTipStop(autoOnly, BioBuzzConstants.Auto.BALL_FLIGHT_SEC, BioBuzzConstants.Auto.TIP_STOP_LATENCY_SEC, BioBuzzConstants.Auto.TIME_PER_SHOT_SEC);
         checkAimAfterPreSpin(autoOnly, BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC, BioBuzzConstants.Auto.AIM_SPINUP_SEC);
         checkGentle(autoOnly, BioBuzzConstants.Auto.GENTLE_STOP_IN_PER_SEC2, BioBuzzConstants.Auto.GENTLE_START_IN_PER_SEC2);
+        checkGardenWiggle(autoOnly, BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT, BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN);
         // Shared: BioBuzzRobot feeds with FEEDER_FORWARD_POWER too.
         checkPlanningNumbers(r, BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER, BioBuzzConstants.Auto.PLAN_SHOT_SUCCESS, BioBuzzConstants.Auto.TIP_SETTLE_PLAN_SEC);
         checkStartSearch(autoOnly, AutoPlanning.Checker.START_SEARCH_STEP_IN, AutoPlanning.Checker.START_SEARCH_HEADING_STEP_DEG);
@@ -451,6 +452,25 @@ public final class ConstantsCheck {
         if (!(start >= GENTLE_START_MIN)) {
             r.errors.add("Auto.GENTLE_START_IN_PER_SEC2 (" + start + ") must be at least " + GENTLE_START_MIN
                     + " in/s^2: less makes some routes too long for the 30 s AUTO.");
+        }
+    }
+
+    /** Most GARDEN wiggles and longest wiggle back-up (in): the same as their Kinetic range. */
+    static final int GARDEN_WIGGLE_MAX = 1;
+    static final double GARDEN_WIGGLE_BACK_MAX_IN = 3.0;
+
+    /**
+     * GARDEN front-back wiggle: 0 to 1 wiggles, a back-up of 0 to 3 in. That wiggle (about 1.5 s at most) fits inside the 3.0 s GARDEN
+     * dwell, so it adds no route time.
+     */
+    static void checkGardenWiggle(Report r, int count, double backIn) {
+        if (count < 0 || count > GARDEN_WIGGLE_MAX) {
+            r.errors.add("Auto.GARDEN_WIGGLE_COUNT (" + count + ") must be 0 to " + GARDEN_WIGGLE_MAX
+                    + ": front-back wiggles at the GARDEN; more may not fit inside the GARDEN dwell.");
+        }
+        if (!(backIn >= 0.0 && backIn <= GARDEN_WIGGLE_BACK_MAX_IN)) {
+            r.errors.add("Auto.GARDEN_WIGGLE_BACK_IN (" + backIn + ") must be 0 to " + GARDEN_WIGGLE_BACK_MAX_IN
+                    + " in: how far a GARDEN wiggle backs up; more may not fit inside the GARDEN dwell.");
         }
     }
 

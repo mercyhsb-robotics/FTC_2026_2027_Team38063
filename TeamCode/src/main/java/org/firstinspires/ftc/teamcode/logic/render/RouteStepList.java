@@ -559,7 +559,10 @@ public final class RouteStepList {
                     : "Release FLOWER (wiggle " + which + ")";
         }
         if (in.source() == IntakeSource.GARDEN) {
-            return "Take " + in.expectedCount() + " POLLEN at GARDEN";
+            // the front-back wiggle after the drive in (back up, in again), if Auto.GARDEN_WIGGLE_COUNT asks for one
+            int wiggles = info.straightPickup != null ? info.straightPickup.wiggles : 0;
+            String wiggle = wiggles <= 0 ? "" : wiggles == 1 ? " (front-back wiggle)" : " (front-back wiggle x" + wiggles + ")";
+            return "Take " + in.expectedCount() + " POLLEN at GARDEN" + wiggle;
         }
         return "Pick up " + in.expectedCount() + " POLLEN from floor";
     }

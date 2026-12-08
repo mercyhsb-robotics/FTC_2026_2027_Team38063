@@ -96,8 +96,8 @@ public final class FlowerRoutes {
                         + "of the FLOWER, with one flat wheel (the LEFT one) beside the bottom POLLEN, the POLLEN OUTBOARD of that wheel, and SLIDES sideways into it "
                         + "(toward the GARDEN) and back " + wiggleTimes() + ". "
                         + "It never turns. Each slide knocks a POLLEN out of the FLOWER onto the field, toward the GARDEN, for TELEOP: the robot takes none. " + ending
-                        + "the released POLLEN score nothing in AUTO. WHAT TO WATCH: does each slide knock a POLLEN out, does the chassis stay off the "
-                        + "FLOWER plate, how long each slide really takes (the wiggle numbers are placeholders).",
+                        + "the released POLLEN score nothing in AUTO. WHAT TO WATCH: does each slide knock a POLLEN out, is each slide straight side to side "
+                        + "(no loop toward the wall), does the chassis stay off the FLOWER plate, how long each slide really takes (the wiggle numbers are placeholders).",
                 "Front edge ON the audience wall (the center of rotation is " + FRONT + " in out), facing the wall, centered on tile C1: the same start as "
                         + "the basic route, a shooting pose, so the first volley needs no drive."), s)
                 .driveConstant(SelfTipRoutes.CORRIDOR_X, SelfTipRoutes.SLIDE_Y, -90.0).label("along the wall")

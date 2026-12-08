@@ -101,14 +101,14 @@ public class MecanumDriveFieldCentricTest {
 
     /**
      * Situation: robot-centric raw-stick drive, with and without slow mode.
-     * Expected: stick up = all wheels -1 (-0.35 in slow mode), same as {@code drive(rawY, rawX, rawTurn)}.
+     * Expected: stick up = all wheels -1 (-0.40 in slow mode), same as {@code drive(rawY, rawX, rawTurn)}.
      */
     @Test
     public void theRobotCentricRawStickDriveIsTheOldDrive() {
         drive.driveRobotCentricFromSticks(0.0, -1.0, 0.0, 1.0);
         assertWheels(-1.0, -1.0, -1.0, -1.0);
-        drive.driveRobotCentricFromSticks(0.0, -1.0, 0.0, 0.35);
-        assertWheels(-0.35, -0.35, -0.35, -0.35);
+        drive.driveRobotCentricFromSticks(0.0, -1.0, 0.0, 0.40);
+        assertWheels(-0.40, -0.40, -0.40, -0.40);
         drive.driveRobotCentricFromSticks(0.5, -0.5, 0.25, 1.0);
         double[] viaHelper = power.clone();
         drive.drive(-0.5, 0.5, 0.25);

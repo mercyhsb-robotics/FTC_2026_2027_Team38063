@@ -98,7 +98,7 @@ public final class RouteAnalysis {
         public final WheelChoice.Choice choice;
         /**
          * INTAKE: seconds of the pick-up without the move to the line-up pose (FLOWER: approach, wiggle, retreat; GARDEN or floor:
-         * straight drive in, dwell, straight back-out); 0 otherwise.
+         * straight drive in, dwell with the GARDEN wiggle inside it, straight back-out); 0 otherwise.
          */
         public final double pickupSec;
         /** GARDEN or floor INTAKE: the straight pick-up (line-up pose, drive in, back-out); null otherwise. */
@@ -402,9 +402,13 @@ public final class RouteAnalysis {
                         // no FLOWER near the target: nothing to release (the validator warns)
                         to = from;
                     } else {
-                        // GARDEN or floor: line up in front, straight in with the intake on, dwell, straight back out to the line-up pose.
+                        // GARDEN or floor: line up in front, straight in with the intake on, dwell (a GARDEN wiggles inside it), straight back out to the line-up pose.
                         // A robot already on the straight line in drives in from where it stands (the runner does the same).
                         straight = StraightPickup.of(in);
+                        if (!StraightPickup.wiggleFits(in.expectedCount(), GameRules.POLLEN_CAPACITY - held)) {
+                            // takes fewer than all 4, or no room for all 4: the intake stops early, so no wiggle (the runner does the same)
+                            straight = straight.withoutWiggle();
+                        }
                         if (straight.onLine(from, ON_LINE_TOL_IN, ON_LINE_TOL_RAD)) {
                             straight = straight.startingAt(from);
                         } else {

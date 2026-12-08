@@ -413,7 +413,8 @@ public final class AutoRoute {
 
         /**
          * Takes POLLEN from a GARDEN line at the target point, robot standing at the given pose. The robot lines up in front of that pose,
-         * drives straight in with the intake on and ends backed out at the line-up pose ({@link StraightPickup}).
+         * drives straight in with the intake on, wiggles front-back inside the dwell ({@code Auto.GARDEN_WIGGLE_COUNT}) and ends backed
+         * out at the line-up pose ({@link StraightPickup}).
          */
         public Builder intakeGarden(double targetX, double targetY, double robotX, double robotY, double robotHeadingDeg,
                                     int count) {

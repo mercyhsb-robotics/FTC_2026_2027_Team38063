@@ -193,6 +193,21 @@ public final class SelfTipRoutes {
                 + "(touching ANY wall at the end of AUTO loses it, QA21). The rest of the zone stays free for the partner.";
     }
 
+    /**
+     * The words for the GARDEN front-back wiggle, from Auto.GARDEN_WIGGLE_COUNT and GARDEN_WIGGLE_BACK_IN (so the text follows Kinetic);
+     * "" with no wiggle.
+     */
+    static String gardenWiggleWords() {
+        int n = BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT;
+        double back = BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN;
+        if (n <= 0 || back <= 0.0) {
+            return "";
+        }
+        return " Then it WIGGLES front-back " + (n == 1 ? "once" : n + " times") + ", intake on: backs up " + oneDecimal(back)
+                + " in and drives in again to the same spot (never closer to the wall), to knock the POLLEN off the wall into the intake. "
+                + "The wiggle runs inside the " + oneDecimal(BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC) + " s at the GARDEN (only a longer wiggle adds time).";
+    }
+
     /** Lines up in front of the GARDEN, drives straight in and takes its 4 POLLEN (the robot holds 0 after the first volley, so 4 fit). */
     private static AutoRoute.Builder takeTheGarden(AutoRoute.Builder b) {
         return b.driveConstant(GARDEN_ROBOT_X, GARDEN_LINEUP_Y, -90.0).label("line up in front of the GARDEN")
@@ -200,9 +215,10 @@ public final class SelfTipRoutes {
                         + " in off the wall, well above the 2.8 in POLLEN, so nothing touches them yet.")
                 .intakeGarden(GARDEN_TARGET_X, FieldGeometry.RED_GARDEN_POLLEN_Y_IN, GARDEN_ROBOT_X, GARDEN_ROBOT_Y, -90.0, 4)
                 .note("The 4 GARDEN POLLEN lie in a row along the wall. The robot drives STRAIGHT in, slowly, with the intake already on, until the wheel tips are "
-                        + oneDecimal(BioBuzzConstants.Auto.GARDEN_FRONT_GAP_IN) + " in from the wall (the POLLEN then reach the intake), takes the POLLEN, then backs straight out to the spot in front (never sideways across the row: that knocks the POLLEN away). After the first "
+                        + oneDecimal(BioBuzzConstants.Auto.GARDEN_FRONT_GAP_IN) + " in from the wall (the POLLEN then reach the intake)." + gardenWiggleWords()
+                        + " It takes the POLLEN, then backs straight out to the spot in front (never sideways across the row: that knocks the POLLEN away). After the first "
                         + "volley the robot holds 0 (the spare was probably spent), so it can take all 4 (G407: never more than 4). If the feeder did stop in time the robot holds 1 "
-                        + "and the intake must stop at 3: the runner counts the intake time from when it turns on and stops it in time.");
+                        + "and the intake must stop at 3 (then there is no wiggle): the runner counts the intake time from when it turns on and stops it in time.");
     }
 
     // ---- the HIDE twins: built twice, so the time in the text is the planned one ----

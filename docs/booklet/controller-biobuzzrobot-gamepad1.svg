@@ -64,7 +64,7 @@
 </g>
 <g class="callout" data-group="lb">
 <rect x="12" y="199.13" width="326" height="35.5" rx="8" fill="#F4F5F7"/>
-<text x="20" y="220.93" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan font-weight="bold" fill="#15181D">LB (hold): </tspan><tspan>Slow drive (35% speed)</tspan></text>
+<text x="20" y="220.93" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan font-weight="bold" fill="#15181D">LB (hold): </tspan><tspan>Slow drive (40% speed)</tspan></text>
 </g>
 <g class="callout" data-group="left_stick">
 <rect x="12" y="264.1" width="326" height="55" rx="8" fill="#F4F5F7"/>

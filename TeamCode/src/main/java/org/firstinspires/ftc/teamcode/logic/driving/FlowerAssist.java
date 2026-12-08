@@ -379,7 +379,8 @@ public final class FlowerAssist {
             fail(Fault.TIMEOUT, in.nowSec, out);
             return;
         }
-        robotPower(out, in.pose, target, cfg.startTolIn);
+        // driving in, forward is the main move: it keeps its least power (the wiggle's slides do not)
+        robotPower(out, FlowerSlide.approachPower(in.pose, target, cfg.startTolIn), target);
     }
 
     /** WIGGLE: one wiggle after another until the button is let go; two failed wiggles in a row = stuck. */
@@ -414,13 +415,13 @@ public final class FlowerAssist {
             seq = new FlowerWiggleSequence(work, in.nowSec);   // the next wiggle starts from the start pose
             c = seq.update(in.nowSec, in.pose);
         }
-        robotPower(out, in.pose, c.hold, BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN);
+        // the same slide control as AUTO: sideways slide, only a gentle hold of the wall line
+        robotPower(out, FlowerSlide.power(in.pose, c.hold, BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN), c.hold);
         out.intakeOn = c.intakeOn;
     }
 
-    /** Robot-centric power toward {@code target} (the same slide control as AUTO). */
-    private static void robotPower(Outputs out, Pose2 pose, Pose2 target, double tolIn) {
-        double[] p = FlowerSlide.power(pose, target, tolIn);
+    /** Robot-centric power {@code p} = {forward, strafe, turn} toward {@code target} (shown on screen). */
+    private static void robotPower(Outputs out, double[] p, Pose2 target) {
         out.driveMode = AutoShootController.DriveMode.ROBOT;
         out.cmdForward = p[0];
         out.cmdStrafe = p[1];

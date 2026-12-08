@@ -306,7 +306,7 @@ public final class BioBuzzConstants {
         public static double TRIGGER_THRESHOLD = 0.3;
         /** TUNE: slow mode multiplies every stick by this (0.1-1). */
         @KineticTunable(min = 0.1, max = 1)
-        public static double SLOW_MODE_SCALE = 0.35;
+        public static double SLOW_MODE_SCALE = 0.40;
         /** TUNE: BioBuzzRobot only: stick values below this count as zero (0-1). */
         public static double BIOBUZZROBOT_STICK_DEADBAND = 0.05;
         /** VERIFY: BioBuzzRobot only: true = this stick moves the robot the wrong way (forward, strafe or turn). */
@@ -375,6 +375,17 @@ public final class BioBuzzConstants {
         public static final double INTAKE_APPROACH_SPEED_FRACTION = 0.3;
         /** TUNE: gap (in) from the intake wheel tips to the audience wall at the GARDEN pick-up. 0.2 = almost on the wall, so the POLLEN reach the intake; 0 lets the robot's small overshoot touch the wall (2026-12-04). */
         public static final double GARDEN_FRONT_GAP_IN = 0.2;
+        /**
+         * TUNE: GARDEN front-back wiggles after the drive in (intake on): back up GARDEN_WIGGLE_BACK_IN, drive in again to where the
+         * drive in ended (never closer to the wall). Knocks POLLEN off the wall. 0 = straight in only. It runs INSIDE the
+         * INTAKE_DWELL_GARDEN_SEC dwell, so it adds no time (1 wiggle of 3 in is about 1.5 s, the dwell 3.0 s). No wiggle when the
+         * step takes fewer than all 4 or the robot holds POLLEN (the intake must stop early then). At most 1.
+         */
+        @KineticTunable(min = 0, max = 1)
+        public static int GARDEN_WIGGLE_COUNT = 1;
+        /** TUNE: how far (in) one GARDEN wiggle backs up before it drives in again. 0 = no wiggle. At most 3, so it stays inside the dwell. */
+        @KineticTunable(units = "in", min = 0, max = 3)
+        public static double GARDEN_WIGGLE_BACK_IN = 2.0;
         /** ADD: time to aim and spin up before a volley (s). 2.0 for the heavier flywheel (2026-12-04, was 1.5); later time 20 spin-ups. */
         public static double AIM_SPINUP_SEC = 2.0;
         /**
@@ -462,6 +473,15 @@ public final class BioBuzzConstants {
         /** TUNE: most sideways power in a slide (0-1); too high = it overshoots the POLLEN. */
         @KineticTunable(min = 0, max = 1)
         public static double FLOWER_SLIDE_MAX_POWER = 0.45;
+        /**
+         * TUNE: during the wiggle, forward/back power per inch off the wall line (0-1 per in). Gentle, with no least power: in a sim, a
+         * 0.25 push overshot the line and made the robot loop (a figure 8). In the sim 0.3 swung again. Raise if it drifts off the line.
+         */
+        @KineticTunable(min = 0, max = 0.25)
+        public static double FLOWER_SLIDE_DEPTH_KP_PER_IN = 0.15;
+        /** TUNE: most forward/back power during the wiggle (0-1). Keep under FLOWER_SLIDE_MIN_POWER (0.25 now) so each slide stays side to side. */
+        @KineticTunable(min = 0, max = 0.2)
+        public static double FLOWER_SLIDE_DEPTH_MAX_POWER = 0.15;
         /** ADD: straight, slow final approach to the wiggle start (in). */
         @KineticTunable(units = "in", min = 0.01)
         public static double FLOWER_APPROACH_LENGTH_IN = 6.0;

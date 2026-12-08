@@ -27,6 +27,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteShotGeometry;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
 import org.firstinspires.ftc.teamcode.logic.routes.StraightPickup;
+import org.firstinspires.ftc.teamcode.logic.routes.TimingModel;
 import org.firstinspires.ftc.teamcode.logic.shooting.AutoShootController;
 import org.firstinspires.ftc.teamcode.logic.shooting.ScoringPlanner;
 import org.firstinspires.ftc.teamcode.logic.shooting.ShotTable;
@@ -47,7 +48,7 @@ public final class RouteExecutor {
     /** What the runner is doing right now: for the screen and for the tests. */
     public enum Phase {
         START, TURNING, DRIVING, MOVING, WAITING, WAITING_FOR_TIP, CONFIRMING_TIP, SHOOTING,
-        INTAKE_LINE_UP, INTAKE_APPROACH, INTAKING, INTAKE_RETREAT,
+        INTAKE_LINE_UP, INTAKE_APPROACH, INTAKE_WIGGLE, INTAKING, INTAKE_RETREAT,
         FLOWER_LINE_UP, FLOWER_APPROACH, FLOWER_WIGGLE, FLOWER_RETREAT, PARKING, FINISHED, STOPPED
     }
 
@@ -749,6 +750,10 @@ public final class RouteExecutor {
         private final Step.Drive step;
         private final double speedFraction;
         private final double posTolIn;
+        /** Stopped within this (in) for a moment also counts as arrived (normally ARRIVE_LOOSE_IN). */
+        private final double looseIn;
+        /** Fixed give-up time of the leg (s); NaN = from its length (MOVE_TIMEOUT_SPEED_IN_S). */
+        private final double fixedTimeoutSec;
         /** The planned turn of a LINEAR leg (rad), so the robot turns the same way as the plan; NaN = the short way. */
         private final double plannedTurnRad;
         private Arrival arrival;
@@ -767,6 +772,8 @@ public final class RouteExecutor {
             this.step = step;
             this.speedFraction = step.speedFraction();
             this.posTolIn = cfg.arrivePosTolIn;
+            this.looseIn = cfg.arriveLooseIn;
+            this.fixedTimeoutSec = Double.NaN;
             DrivePath planned = plan.step(index).path;
             this.plannedTurnRad = planned != null ? planned.linearTurnRadians() : Double.NaN;
             DrivePath first = DrivePath.of(here(), step, plannedTurnRad);
@@ -781,9 +788,16 @@ public final class RouteExecutor {
 
         /** A ready-made path (FLOWER approach or retreat) at a fraction of the cruise speed. */
         LegDrive(DrivePath path, double speedFraction, double posTolIn) {
+            this(path, speedFraction, posTolIn, cfg.arriveLooseIn, Double.NaN);
+        }
+
+        /** As above, with its own loose distance (in) and give-up time (s; NaN = from the length). */
+        LegDrive(DrivePath path, double speedFraction, double posTolIn, double looseIn, double timeoutSec) {
             this.step = null;
             this.speedFraction = speedFraction;
             this.posTolIn = posTolIn;
+            this.looseIn = looseIn;
+            this.fixedTimeoutSec = timeoutSec;
             this.plannedTurnRad = Double.NaN;
             startLeg(path);
         }
@@ -792,10 +806,11 @@ public final class RouteExecutor {
             leg = path;
             LegMotion m = motion(path, speedFraction);
             command = DriveCommand.leg(path, speedFraction, m);
-            arrival = new Arrival(posTolIn, Double.POSITIVE_INFINITY, arriveSpeed(m, cfg.arriveSpeedInS));
+            arrival = new Arrival(posTolIn, Double.POSITIVE_INFINITY, arriveSpeed(m, cfg.arriveSpeedInS), looseIn);
             legStartSec = now;
             double turnAllowance = Math.toDegrees(path.totalTurnRadians()) > cfg.turnDoneDeg ? cfg.turnTimeoutSec : 0.0;
-            legTimeoutSec = path.length() / (cfg.moveTimeoutSpeedInS * speedFraction) + cfg.moveTimeoutExtraSec + turnAllowance;
+            legTimeoutSec = !Double.isNaN(fixedTimeoutSec) ? fixedTimeoutSec
+                    : path.length() / (cfg.moveTimeoutSpeedInS * speedFraction) + cfg.moveTimeoutExtraSec + turnAllowance;
         }
 
         boolean turning() {
@@ -1009,9 +1024,13 @@ public final class RouteExecutor {
     /**
      * A straight pick-up ({@link StraightPickup}): line up in front of the POLLEN (skipped if the robot is already on the straight
      * line in), drive straight in slowly with the intake ON, dwell, then back straight out to the line-up pose with the intake off.
+     * A GARDEN wiggles INSIDE the dwell: the dwell clock starts when the drive in ends, the robot backs up a little and drives in
+     * again to where the drive in ended (never deeper), then holds the pick-up pose for the rest of the dwell. Same time as {@link TimingModel}.
      * The robot never moves sideways into the POLLEN, whatever the route says before this step.
      */
     private final class IntakeRunner implements Runner {
+        /** A GARDEN wiggle leg gives up after this many times its planned time (with the settle): 2 x 0.67 s for a 2 in leg. */
+        private static final double WIGGLE_LEG_TIMEOUT_FACTOR = 2.0;
         private final Step.Intake step;
         private final StraightPickup pickup;
         /** The line actually driven in on: the pick-up's own, or a parallel one through where the robot stopped. */
@@ -1022,19 +1041,34 @@ public final class RouteExecutor {
         private Mover lineUp;
         private LegDrive approach;
         private LegDrive retreat;
-        private int stage;                // 0 line up, 1 drive in, 2 dwell, 3 back out
+        private int stage;                // 0 line up, 1 drive in, 4 wiggle (inside the dwell), 2 dwell, 3 back out
         private double intakeOnSec;
+        /** When the drive in ended (s): the dwell clock, the wiggle runs inside it. */
         private double dwellStartSec;
+        /** Planned time at the pick-up (s): the longer of the dwell and the planned wiggle. The wiggle stops when it is up. */
+        private double atPoseSec;
+        /** The GARDEN wiggle: the leg now driven, wiggles done, half done (backed up, not yet in again). */
+        private LegDrive wiggleLeg;
+        private int wigglesDone;
+        private boolean wiggleBacked;
+        /** Where the drive in really ended (never past the pick-up pose): the wiggle drives in again to here, never deeper. */
+        private Pose2 wiggleInPose;
+        /** A wiggle leg has arrived this close (in): a quarter of the back-up (0.5 in for 2 in), so the short leg is really driven. */
+        private double wiggleTolIn;
+        /** A wiggle leg gives up after this (s): WIGGLE_LEG_TIMEOUT_FACTOR x its planned time. */
+        private double wiggleLegTimeoutSec;
 
         IntakeRunner(Step.Intake step) {
             this.step = step;
-            this.pickup = StraightPickup.of(step);
             int room = Math.max(0, cfg.capacity - held);
             this.take = Math.min(step.expectedCount(), room);
             // G407: with room for every GARDEN POLLEN nothing can go over the limit, so the full dwell runs at the pose. Otherwise
             // POLLEN come in at an even rate over the dwell and the clock starts when the intake turns on (some may come in on the
             // drive in), so it stops once the last one that fits can be in. A floor pick-up always counts: its POLLEN are not known.
             boolean roomForAll = step.source() == IntakeSource.GARDEN && room >= GameRules.GARDEN_POLLEN;
+            // the GARDEN wiggle only when the step takes all 4 and there is room for all 4: otherwise the intake stops early (the plan does the same)
+            StraightPickup straight = StraightPickup.of(step);
+            this.pickup = straight == null || StraightPickup.wiggleFits(step.expectedCount(), room) ? straight : straight.withoutWiggle();
             this.intakeLimitSec = roomForAll ? Double.POSITIVE_INFINITY : step.dwellSec() * take / step.expectedCount();
             if (take <= 0) {
                 phase = Phase.INTAKING;
@@ -1129,7 +1163,44 @@ public final class RouteExecutor {
                     } else {
                         holdPose = line.pickUp;
                     }
+                    // the dwell clock starts now; a GARDEN wiggle runs inside it
                     dwellStartSec = now;
+                    if (line.wiggles > 0) {
+                        startWiggle();
+                        return tick(out);
+                    }
+                    stage = 2;
+                    return tick(out);
+                }
+                case 4: {
+                    boolean done = wiggleLeg.tick(out);
+                    if (intakeTimeUp()) {
+                        // the last POLLEN that fits can be in already: stop here, nothing more is taken (G407)
+                        holdPose = here();
+                        return endPickup(out);
+                    }
+                    out.intakeOn = true;
+                    if (now - dwellStartSec >= atPoseSec) {
+                        // the planned time at the pick-up is used up (a slow or stuck wiggle): stop wiggling, back out from here
+                        holdPose = here();
+                        return endPickup(out);
+                    }
+                    if (!done) {
+                        return false;
+                    }
+                    if (!wiggleBacked) {
+                        wiggleBacked = true;
+                        wiggleLeg = wiggleLeg(wiggleInPose);
+                        doing = "GARDEN wiggle: driving in again to where the drive in ended, intake on";
+                        return tick(out);
+                    }
+                    wigglesDone++;
+                    if (wigglesDone < line.wiggles) {
+                        startWiggleBack();
+                        return tick(out);
+                    }
+                    // the rest of the dwell holds the planned pick-up pose, as with no wiggle (or where the robot is if a leg gave up)
+                    holdPose = wiggleLeg.timedOut() ? here() : line.pickUp;
                     stage = 2;
                     return tick(out);
                 }
@@ -1154,6 +1225,43 @@ public final class RouteExecutor {
                     }
                     return true;
             }
+        }
+
+        /**
+         * Starts the GARDEN wiggle at the end of the drive in: it backs up {@code line.wiggleBackIn} along the line and drives in again to
+         * where the drive in REALLY ended (not the planned pose). Never deeper than that spot, never behind the line-up pose.
+         */
+        private void startWiggle() {
+            // where the drive in ended, turned to the pick-up heading, and never past the pick-up pose (in)
+            Pose2 in = new Pose2(pose.x, pose.y, line.pickUp.heading);
+            double past = line.alongIn(in) - line.standoffIn;
+            wiggleInPose = past > 0.0 ? StraightPickup.pointBehind(in, past) : in;
+            wiggleTolIn = Math.min(cfg.intakeLineUpTolIn, line.wiggleBackIn / 4);
+            TimingModel t = plan.timing();
+            // pollenHeld false: a wiggle only runs with room for all 4, so the robot holds none
+            atPoseSec = t.pickupDwellSeconds(line, step, false);
+            wiggleLegTimeoutSec = WIGGLE_LEG_TIMEOUT_FACTOR * t.legSeconds(line.wiggleOut, cfg.intakeSpeedFraction);
+            wigglesDone = 0;
+            stage = 4;
+            phase = Phase.INTAKE_WIGGLE;
+            startWiggleBack();
+        }
+
+        /** Backs up straight from where the robot stands (it may have stopped a little short), never behind the line-up pose. */
+        private void startWiggleBack() {
+            wiggleBacked = false;
+            Pose2 at = new Pose2(pose.x, pose.y, line.pickUp.heading);
+            double back = Math.min(line.wiggleBackIn, Math.max(0.0, line.alongIn(at)));
+            wiggleLeg = wiggleLeg(StraightPickup.pointBehind(at, back));
+            doing = String.format(Locale.ROOT, "GARDEN wiggle %d of %d: backing up %.1f in with the intake on", wigglesDone + 1, line.wiggles, back);
+        }
+
+        /**
+         * One short wiggle leg to {@code to}. It ends ONLY within {@link #wiggleTolIn} and slow, or after {@link #wiggleLegTimeoutSec}.
+         * The loose rule (stopped within ARRIVE_LOOSE_IN = 4 in) is off: the whole 2 in leg is inside it and would end too early.
+         */
+        private LegDrive wiggleLeg(Pose2 to) {
+            return new LegDrive(DrivePath.straight(here(), to), cfg.intakeSpeedFraction, wiggleTolIn, wiggleTolIn, wiggleLegTimeoutSec);
         }
 
         /** The intake goes off, the POLLEN are counted, and the robot backs straight out to the line-up pose. */
@@ -1295,6 +1403,7 @@ public final class RouteExecutor {
                         return tick(out);
                     }
                     // Sideways slide: direct power, because a Pedro hold is too weak to start a 2 in strafe.
+                    // Forward/back only holds the wall line gently, so each slide stays side to side (no figure 8).
                     double[] p = FlowerSlide.power(pose, c.hold, BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN);
                     out.drive = DriveCommand.robot(pose, p[0], p[1], p[2]);
                     out.intakeOn = c.intakeOn;
