@@ -34,8 +34,10 @@ public class TipConfirmationPlanTest {
     private static final double REAR_X = 61.5;
     private static final double REAR_Y = 130.0;
     private static final double OFF_WALL_Y = 112.0;
-    /** Robot center y (in) whose rear edge, facing the audience wall, is 0.14 in short of the spill zone (zone starts at y 30.67 in). */
-    private static final double AT_THE_ZONE_Y = 21.87;
+    /** Robot center y (in) whose rear edge (8.228 in back), facing the audience wall, is about 0.8 in short of the spill zone (zone starts at y 30.67 in). */
+    private static final double AT_THE_ZONE_Y = 21.673;
+    /** Robot center x (in) near C1: the right side edge (8.996 in out) stays just short of the OPPONENT's spill zone (x 66.89). */
+    private static final double ZONE_X = 57.896;
 
     private static AutoRoute.Builder partnerRear() {
         return AutoRoute.builder("partner_rear").start(REAR_X, FieldGeometry.SIZE_IN - FRONT, 90).partnerTipsFirst();
@@ -48,7 +50,7 @@ public class TipConfirmationPlanTest {
 
     /** Partner route that drives to the edge of the AUDIENCE spill zone and waits there. */
     private static AutoRoute.Builder partnerAtZoneEdge() {
-        return AutoRoute.builder("partner").start(58, FRONT, -90).partnerTipsFirst().driveConstant(58, AT_THE_ZONE_Y, -90);
+        return AutoRoute.builder("partner").start(ZONE_X, FRONT, -90).partnerTipsFirst().driveConstant(ZONE_X, AT_THE_ZONE_Y, -90);
     }
 
     private static int count(List<Issue> issues, Rule rule, Severity severity) {
@@ -248,12 +250,12 @@ public class TipConfirmationPlanTest {
         double fall = GameRules.TIP_FALL_WINDOW_SEC;
         // The volley ends (time per shot - flight time) after the tip lands.
         double volleyEndAfterTip = BioBuzzConstants.Auto.TIME_PER_SHOT_SEC - BioBuzzConstants.Auto.BALL_FLIGHT_SEC;
-        AutoRoute.Builder own = AutoRoute.builder("own").start(58, FRONT, -90).shootUp(58, AT_THE_ZONE_Y, -90, 4);
+        AutoRoute.Builder own = AutoRoute.builder("own").start(ZONE_X, FRONT, -90).shootUp(ZONE_X, AT_THE_ZONE_Y, -90, 4);
         List<Issue> inside = RouteValidator.check(own.waitSeconds(Math.max(0.0, fall - volleyEndAfterTip - 0.3))
-                .driveConstant(58, AT_THE_ZONE_Y + 1.0, -90).build());
+                .driveConstant(ZONE_X, AT_THE_ZONE_Y + 1.0, -90).build());
         assertEquals(inside.toString(), 1, count(inside, Rule.SPILL_G409, Severity.ERROR));
-        AutoRoute.Builder own2 = AutoRoute.builder("own2").start(58, FRONT, -90).shootUp(58, AT_THE_ZONE_Y, -90, 4);
-        List<Issue> outside = RouteValidator.check(own2.waitSeconds(fall).driveConstant(58, AT_THE_ZONE_Y + 1.0, -90).build());
+        AutoRoute.Builder own2 = AutoRoute.builder("own2").start(ZONE_X, FRONT, -90).shootUp(ZONE_X, AT_THE_ZONE_Y, -90, 4);
+        List<Issue> outside = RouteValidator.check(own2.waitSeconds(fall).driveConstant(ZONE_X, AT_THE_ZONE_Y + 1.0, -90).build());
         assertEquals(outside.toString(), 0, count(outside, Rule.SPILL_G409, Severity.ERROR));
         Issue issue = null;
         for (Issue i : inside) {
@@ -275,11 +277,11 @@ public class TipConfirmationPlanTest {
         double t0 = partnerAtZoneEdge().build().analyze().totalSeconds();
         assertTrue("the first drive is over well before the tip", t0 < TIP_SEC);
         List<Issue> inside = RouteValidator.check(partnerAtZoneEdge()
-                .waitSeconds(TIP_SEC + fall - 0.3 - t0).driveConstant(58, AT_THE_ZONE_Y + 1.0, -90).build());
+                .waitSeconds(TIP_SEC + fall - 0.3 - t0).driveConstant(ZONE_X, AT_THE_ZONE_Y + 1.0, -90).build());
         assertEquals(inside.toString(), 1, count(inside, Rule.SPILL_G409, Severity.ERROR));
         assertTrue(inside.toString(), inside.toString().contains("the partner's assumed tip"));
         List<Issue> outside = RouteValidator.check(partnerAtZoneEdge()
-                .waitSeconds(TIP_SEC + fall + 0.05 - t0).driveConstant(58, AT_THE_ZONE_Y + 1.0, -90).build());
+                .waitSeconds(TIP_SEC + fall + 0.05 - t0).driveConstant(ZONE_X, AT_THE_ZONE_Y + 1.0, -90).build());
         assertEquals(outside.toString(), 0, count(outside, Rule.SPILL_G409, Severity.ERROR));
     }
 }

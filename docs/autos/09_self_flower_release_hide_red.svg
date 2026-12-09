@@ -170,39 +170,39 @@
 </g>
 <g class="drive-leg" data-step="6" data-mode="CONSTANT">
 <title>step 6: Drive past LOADING ZONE (18.9-21.3 s)</title>
-<path class="leg" d="M 232.16 448.68 L 232.16 124.22" fill="none" stroke="#ffffff" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.25" d="M 232.16 448.68 L 232.16 444.11" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.38" d="M 232.16 444.11 L 232.16 439.54" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.5" d="M 232.16 439.54 L 232.16 434.97" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.63" d="M 232.16 434.97 L 232.16 430.4 L 232.16 425.83" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.75" d="M 232.16 425.83 L 232.16 421.26 L 232.16 416.69" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.88" d="M 232.16 416.69 L 232.16 412.12 L 232.16 407.55" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="1" d="M 232.16 407.55 L 232.16 402.98 L 232.16 398.41 L 232.16 393.84 L 232.16 389.27 L 232.16 384.7 L 232.16 380.13 L 232.16 375.56 L 232.16 370.99 L 232.16 366.42 L 232.16 361.85 L 232.16 357.28 L 232.16 352.71 L 232.16 348.14 L 232.16 343.57 L 232.16 339 L 232.16 334.43 L 232.16 329.86 L 232.16 325.29 L 232.16 320.72 L 232.16 316.15 L 232.16 311.58 L 232.16 307.01 L 232.16 302.44 L 232.16 297.87 L 232.16 293.3 L 232.16 288.73 L 232.16 284.16 L 232.16 279.59 L 232.16 275.02 L 232.16 270.45 L 232.16 265.89 L 232.16 261.32 L 232.16 256.75 L 232.16 252.18 L 232.16 247.61 L 232.16 243.04 L 232.16 238.47 L 232.16 233.9 L 232.16 229.33 L 232.16 224.76 L 232.16 220.19 L 232.16 215.62 L 232.16 211.05 L 232.16 206.48 L 232.16 201.91 L 232.16 197.34 L 232.16 192.77 L 232.16 188.2 L 232.16 183.63 L 232.16 179.06 L 232.16 174.49 L 232.16 169.92 L 232.16 165.35" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.88" d="M 232.16 165.35 L 232.16 160.78 L 232.16 156.21" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.75" d="M 232.16 156.21 L 232.16 151.64 L 232.16 147.07" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.63" d="M 232.16 147.07 L 232.16 142.5 L 232.16 137.93" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.5" d="M 232.16 137.93 L 232.16 133.36" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.38" d="M 232.16 133.36 L 232.16 128.79" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.25" d="M 232.16 128.79 L 232.16 124.22" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<polygon class="arrowhead" points="232.16,286.45 236.66,295.45 227.66,295.45" fill="#37474f"/>
-<polygon class="arrowhead" points="232.16,124.22 236.66,133.22 227.66,133.22" fill="#37474f"/>
+<path class="leg" d="M 232.16 448.68 L 232.16 123.78" fill="none" stroke="#ffffff" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.25" d="M 232.16 448.68 L 232.16 444.1" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.38" d="M 232.16 444.1 L 232.16 439.52" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.5" d="M 232.16 439.52 L 232.16 434.95" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.63" d="M 232.16 434.95 L 232.16 430.37 L 232.16 425.8" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.75" d="M 232.16 425.8 L 232.16 421.22 L 232.16 416.64" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.88" d="M 232.16 416.64 L 232.16 412.07 L 232.16 407.49" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="1" d="M 232.16 407.49 L 232.16 402.92 L 232.16 398.34 L 232.16 393.76 L 232.16 389.19 L 232.16 384.61 L 232.16 380.04 L 232.16 375.46 L 232.16 370.88 L 232.16 366.31 L 232.16 361.73 L 232.16 357.16 L 232.16 352.58 L 232.16 348 L 232.16 343.43 L 232.16 338.85 L 232.16 334.28 L 232.16 329.7 L 232.16 325.12 L 232.16 320.55 L 232.16 315.97 L 232.16 311.4 L 232.16 306.82 L 232.16 302.24 L 232.16 297.67 L 232.16 293.09 L 232.16 288.52 L 232.16 283.94 L 232.16 279.36 L 232.16 274.79 L 232.16 270.21 L 232.16 265.64 L 232.16 261.06 L 232.16 256.48 L 232.16 251.91 L 232.16 247.33 L 232.16 242.76 L 232.16 238.18 L 232.16 233.6 L 232.16 229.03 L 232.16 224.45 L 232.16 219.88 L 232.16 215.3 L 232.16 210.72 L 232.16 206.15 L 232.16 201.57 L 232.16 197 L 232.16 192.42 L 232.16 187.85 L 232.16 183.27 L 232.16 178.69 L 232.16 174.12 L 232.16 169.54 L 232.16 164.97" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.88" d="M 232.16 164.97 L 232.16 160.39 L 232.16 155.81" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.75" d="M 232.16 155.81 L 232.16 151.24 L 232.16 146.66" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.63" d="M 232.16 146.66 L 232.16 142.09 L 232.16 137.51" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.5" d="M 232.16 137.51 L 232.16 132.93" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.38" d="M 232.16 132.93 L 232.16 128.36" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.25" d="M 232.16 128.36 L 232.16 123.78" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon class="arrowhead" points="232.16,286.23 236.66,295.23 227.66,295.23" fill="#37474f"/>
+<polygon class="arrowhead" points="232.16,123.78 236.66,132.78 227.66,132.78" fill="#37474f"/>
 </g>
 <g class="drive-leg" data-step="7" data-mode="CONSTANT">
 <title>step 7: Into corner A6, stop (21.3-22.5 s)</title>
-<path class="leg" d="M 232.16 124.22 L 189.04 124.22" fill="none" stroke="#ffffff" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.25" d="M 232.16 124.22 L 227.85 124.22" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.38" d="M 227.85 124.22 L 223.53 124.22" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.5" d="M 223.53 124.22 L 219.22 124.22 L 214.91 124.22" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.63" d="M 214.91 124.22 L 210.6 124.22 L 206.29 124.22" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.5" d="M 206.29 124.22 L 201.98 124.22 L 197.67 124.22" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.38" d="M 197.67 124.22 L 193.35 124.22" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.25" d="M 193.35 124.22 L 189.04 124.22" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<polygon class="arrowhead" points="189.04,124.22 198.04,119.72 198.04,128.72" fill="#37474f"/>
+<path class="leg" d="M 232.16 123.78 L 189.04 123.78" fill="none" stroke="#ffffff" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.25" d="M 232.16 123.78 L 227.85 123.78" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.38" d="M 227.85 123.78 L 223.53 123.78" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.5" d="M 223.53 123.78 L 219.22 123.78 L 214.91 123.78" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.63" d="M 214.91 123.78 L 210.6 123.78 L 206.29 123.78" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.5" d="M 206.29 123.78 L 201.98 123.78 L 197.67 123.78" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.38" d="M 197.67 123.78 L 193.35 123.78" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.25" d="M 193.35 123.78 L 189.04 123.78" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon class="arrowhead" points="189.04,123.78 198.04,119.28 198.04,128.28" fill="#37474f"/>
 </g>
 <g id="start-footprint" class="footprint start" data-step="1">
 <title>step 1: Start C1, front on wall (at 0 s)</title>
-<polygon class="outline" points="436.85,714.2 436.85,632.44 355.05,632.44 355.05,714.2" fill="#2e7d32" fill-opacity="0.18" stroke="#2e7d32" stroke-width="2.2" stroke-linejoin="round"/>
-<line class="front-edge" x1="436.85" y1="714.2" x2="355.05" y2="714.2" stroke="#2e7d32" stroke-width="4.4" stroke-linecap="round"/>
+<polygon class="outline" points="437.33,714.2 437.33,631.53 354.57,631.53 354.57,714.2" fill="#2e7d32" fill-opacity="0.18" stroke="#2e7d32" stroke-width="2.2" stroke-linejoin="round"/>
+<line class="front-edge" x1="437.33" y1="714.2" x2="354.57" y2="714.2" stroke="#2e7d32" stroke-width="4.4" stroke-linecap="round"/>
 <circle class="front-dot" cx="395.95" cy="714.2" r="3" fill="#ffffff" stroke="#2e7d32" stroke-width="1.5"/>
 <polyline class="heading-arrow" points="385.95,692.2 395.95,703.2 405.95,692.2" fill="none" stroke="#2e7d32" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
@@ -213,8 +213,8 @@
 </g>
 <g class="intake" data-step="4" data-source="FLOWER">
 <title>step 4: Release FLOWER (wiggle left wheel) (7.4-18.1 s)</title>
-<polygon class="outline ghost" points="138.13,489.58 219.89,489.58 219.89,407.77 138.13,407.77" fill="#5f6670" fill-opacity="0.05" stroke="#5f6670" stroke-width="1.4" stroke-linejoin="round"/>
-<line class="front-edge" x1="138.13" y1="489.58" x2="138.13" y2="407.77" stroke="#5f6670" stroke-width="2.8" stroke-linecap="round"/>
+<polygon class="outline ghost" points="138.13,490.06 220.8,490.06 220.8,407.29 138.13,407.29" fill="#5f6670" fill-opacity="0.05" stroke="#5f6670" stroke-width="1.4" stroke-linejoin="round"/>
+<line class="front-edge" x1="138.13" y1="490.06" x2="138.13" y2="407.29" stroke="#5f6670" stroke-width="2.8" stroke-linecap="round"/>
 <circle class="front-dot" cx="138.13" cy="448.68" r="3" fill="#ffffff" stroke="#5f6670" stroke-width="1.5"/>
 <circle class="intake-ring" cx="162.16" cy="496.71" r="34.5" fill="none" stroke="#bf360c" stroke-width="2.2"/>
 <g class="wiggle" data-step="4" data-wheel="LEFT" data-flower="1" data-slide-in="3.56" data-cycles="5" data-reaches="true">
@@ -223,9 +223,9 @@
 </g>
 <g class="end-outline" data-step="7">
 <title>step 7: Into corner A6, stop (21.3-22.5 s)</title>
-<polygon class="outline" points="144.22,165.13 225.98,165.13 225.98,83.32 144.22,83.32" fill="#c62828" fill-opacity="0.12" stroke="#c62828" stroke-width="2.2" stroke-linejoin="round"/>
-<line class="front-edge" x1="144.22" y1="165.13" x2="144.22" y2="83.32" stroke="#c62828" stroke-width="4.4" stroke-linecap="round"/>
-<circle class="front-dot" cx="144.22" cy="124.22" r="3" fill="#ffffff" stroke="#c62828" stroke-width="1.5"/>
+<polygon class="outline" points="144.22,165.16 226.89,165.16 226.89,82.4 144.22,82.4" fill="#c62828" fill-opacity="0.12" stroke="#c62828" stroke-width="2.2" stroke-linejoin="round"/>
+<line class="front-edge" x1="144.22" y1="165.16" x2="144.22" y2="82.4" stroke="#c62828" stroke-width="4.4" stroke-linecap="round"/>
+<circle class="front-dot" cx="144.22" cy="123.78" r="3" fill="#ffffff" stroke="#c62828" stroke-width="1.5"/>
 </g>
 <g class="pieces-on-top">
 <circle cx="137.02" cy="496.71" r="13.69" fill="none" stroke="#ef6c00" stroke-width="2"/>
@@ -279,15 +279,15 @@
 </g>
 <g class="badge" data-step="6" data-kind="DRIVE">
 <title>6: Drive past LOADING ZONE (18.9-21.3 s)</title>
-<circle cx="232.16" cy="286.45" r="13" fill="#37474f" stroke="#ffffff" stroke-width="1.8"/>
-<text x="232.16" y="292.21" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#ffffff">6</text>
+<circle cx="232.16" cy="286.23" r="13" fill="#37474f" stroke="#ffffff" stroke-width="1.8"/>
+<text x="232.16" y="291.99" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#ffffff">6</text>
 </g>
 <g class="badge" data-step="7" data-kind="DRIVE">
 <title>7: Into corner A6, stop (21.3-22.5 s)</title>
-<line class="leader" x1="238.2" y1="133.13" x2="210.6" y2="124.22" stroke="#37474f" stroke-width="1.4"/>
-<circle cx="250.57" cy="137.13" r="13" fill="#37474f" stroke="#ffffff" stroke-width="1.8"/>
-<text x="250.57" y="142.89" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#ffffff">7</text>
-<circle class="leader-dot" cx="210.6" cy="124.22" r="2.6" fill="#37474f"/>
+<line class="leader" x1="243.9" y1="134.56" x2="210.6" y2="123.78" stroke="#37474f" stroke-width="1.4"/>
+<circle cx="256.27" cy="138.57" r="13" fill="#37474f" stroke="#ffffff" stroke-width="1.8"/>
+<text x="256.27" y="144.33" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#ffffff">7</text>
+<circle class="leader-dot" cx="210.6" cy="123.78" r="2.6" fill="#37474f"/>
 </g>
 </g>
 </g>

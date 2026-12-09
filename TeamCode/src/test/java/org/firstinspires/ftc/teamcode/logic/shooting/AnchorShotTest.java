@@ -84,15 +84,17 @@ public class AnchorShotTest {
     }
 
     /**
-     * Situation: same pose with the drawing's ball exit (8.031 in behind the center of rotation) and the measured one (5.381 in behind).
+     * Situation: same pose with the drawing's ball exit (the frame back, 8.031 in behind the center of rotation) and the measured one (5.381 in behind).
      * Expected: the measured exit is 2.65 in nearer the front, so the ball is 2.65 in farther from the HIVE.
      */
     @Test
     public void theMeasuredExitIsNearerTheFrontThanTheDrawingsAndThatMovesTheRange() {
         CellSpec cell = cell();
-        double drawingRange = ShotGeometry.rangeTo(anchorPose(), -BioBuzzConstants.Robot.REAR_EXTENT_IN, BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN,
+        // CAD: the back of the frame channel (in); the back bumper (REAR_EXTENT_IN) is 0.197 in farther back
+        double frameBack = 8.031;
+        double drawingRange = ShotGeometry.rangeTo(anchorPose(), -frameBack, BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN,
                 cell.originX, cell.originY);
-        assertEquals(BioBuzzConstants.Robot.REAR_EXTENT_IN + BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN, modelRange() - drawingRange, 0.01);
+        assertEquals(frameBack + BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN, modelRange() - drawingRange, 0.01);
         assertEquals("2.65 in nearer the front", 2.65, modelRange() - drawingRange, 0.01);
     }
 

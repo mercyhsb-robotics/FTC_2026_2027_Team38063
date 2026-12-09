@@ -155,8 +155,8 @@
 </g>
 <g id="start-footprint" class="footprint start" data-step="1">
 <title>step 1: Start C1, front on wall (at 0 s)</title>
-<polygon class="outline" points="436.85,714.2 436.85,632.44 355.05,632.44 355.05,714.2" fill="#2e7d32" fill-opacity="0.18" stroke="#2e7d32" stroke-width="2.2" stroke-linejoin="round"/>
-<line class="front-edge" x1="436.85" y1="714.2" x2="355.05" y2="714.2" stroke="#2e7d32" stroke-width="4.4" stroke-linecap="round"/>
+<polygon class="outline" points="437.33,714.2 437.33,631.53 354.57,631.53 354.57,714.2" fill="#2e7d32" fill-opacity="0.18" stroke="#2e7d32" stroke-width="2.2" stroke-linejoin="round"/>
+<line class="front-edge" x1="437.33" y1="714.2" x2="354.57" y2="714.2" stroke="#2e7d32" stroke-width="4.4" stroke-linecap="round"/>
 <circle class="front-dot" cx="395.95" cy="714.2" r="3" fill="#ffffff" stroke="#2e7d32" stroke-width="1.5"/>
 <polyline class="heading-arrow" points="385.95,692.2 395.95,703.2 405.95,692.2" fill="none" stroke="#2e7d32" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
@@ -167,8 +167,8 @@
 </g>
 <g class="end-outline" data-step="3">
 <title>step 3: Drive off wall, stop (6-7.4 s)</title>
-<polygon class="outline" points="303.8,690.94 303.8,609.18 222,609.18 222,690.94" fill="#c62828" fill-opacity="0.12" stroke="#c62828" stroke-width="2.2" stroke-linejoin="round"/>
-<line class="front-edge" x1="303.8" y1="690.94" x2="222" y2="690.94" stroke="#c62828" stroke-width="4.4" stroke-linecap="round"/>
+<polygon class="outline" points="304.28,690.94 304.28,608.27 221.52,608.27 221.52,690.94" fill="#c62828" fill-opacity="0.12" stroke="#c62828" stroke-width="2.2" stroke-linejoin="round"/>
+<line class="front-edge" x1="304.28" y1="690.94" x2="221.52" y2="690.94" stroke="#c62828" stroke-width="4.4" stroke-linecap="round"/>
 <circle class="front-dot" cx="262.9" cy="690.94" r="3" fill="#ffffff" stroke="#c62828" stroke-width="1.5"/>
 </g>
 <g class="pieces-on-top">

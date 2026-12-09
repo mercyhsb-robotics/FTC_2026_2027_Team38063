@@ -312,7 +312,7 @@ public class PartnerTipRoutesTest {
 
     /**
      * Situation: the two shooting poses and the numbers the route texts quote.
-     * Expected: pose 1 (A6, A4, A2, B1 routes): 37.6 in from the aim point (1.5 in off the rear wall since 2026-12-09), 0.9 in past the FLOWER keep-out; pose 2 (C1 corridor route): 32.8 in out.
+     * Expected: pose 1 (A6, A4, A2, B1 routes): 37.6 in from the aim point (1.5 in off the rear wall since 2026-12-09), 0.75 in past the FLOWER keep-out, 1.18 in short of the center line (bumpers); pose 2 (C1 corridor route): 32.8 in out.
      */
     @Test
     public void theQuotedShootingPoseNumbersAreRight() {
@@ -329,8 +329,8 @@ public class PartnerTipRoutesTest {
         assertEquals("37.6 in", 37.6, RouteShotGeometry.standoff(one, cell), 0.06);
         assertEquals("1.5 in off the rear wall", 1.5, FieldGeometry.SIZE_IN - (one.y + BioBuzzConstants.Robot.FRONT_EXTENT_IN), 1e-9);
         assertTrue("inside the band", RouteShotGeometry.standoff(one, cell) <= AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN);
-        assertEquals("0.9 in past the FLOWER keep-out", 0.9, (one.x - BioBuzzConstants.Robot.LEFT_EXTENT_IN) - keepOutRight, 0.05);
-        assertEquals("1.3 in short of the center line", 1.3, FieldGeometry.CENTER_IN - (one.x + BioBuzzConstants.Robot.RIGHT_EXTENT_IN), 0.05);
+        assertEquals("0.75 in past the FLOWER keep-out", 0.75, (one.x - BioBuzzConstants.Robot.LEFT_EXTENT_IN) - keepOutRight, 0.05);
+        assertEquals("1.18 in short of the center line", 1.18, FieldGeometry.CENTER_IN - (one.x + BioBuzzConstants.Robot.RIGHT_EXTENT_IN), 0.05);
         String a6 = byId(PartnerTipRoutes.A6_SHOOT_PARK).description();
         assertTrue(a6, a6.contains(String.format(Locale.ROOT, "the shooting pose is %.1f in from the FLOWER keep-out and %.1f in from the center line",
                 PartnerTipRoutes.keepOutGap1(), PartnerTipRoutes.centerGap1())));

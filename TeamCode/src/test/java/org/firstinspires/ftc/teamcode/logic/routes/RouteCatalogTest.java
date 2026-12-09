@@ -415,7 +415,7 @@ public class RouteCatalogTest {
         assertEquals(1, count(l, Rule.SHOOT_POSE, Severity.WARN));
         // the zone starts at y 94.58 (CAD tape), so the park is 4.3 in deep, more than the 3 in the field tolerance asks for (no WARN)
         assertEquals(0, count(l, Rule.PARK_ZONE, Severity.WARN));
-        // the robot's right edge (35.8 + 8.892 = 44.69 in) is 1.75 in inside the keep-out (frame x = 45.94 minus the 3 in margin):
+        // the robot's right edge (35.8 + 8.996 = 44.80 in) is 1.86 in inside the keep-out (frame x = 45.94 minus the 3 in margin):
         // path1 (step 4) enters it, and path2 (step 5) turns at (35.8, 90) with a corner even closer.
         assertEquals(2, count(l, Rule.HIVE_KEEPOUT, Severity.ERROR));
         List<Integer> keepOutSteps = new ArrayList<Integer>();

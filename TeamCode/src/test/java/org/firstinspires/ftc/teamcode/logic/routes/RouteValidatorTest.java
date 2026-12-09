@@ -24,7 +24,7 @@ import org.junit.Test;
  * Each route is checked for RED and for its BLUE half turn; both must give the same findings.
  */
 public class RouteValidatorTest {
-    /** Distance (in) from the center of rotation to a wall its FRONT edge touches (9.744 in); not centered: rear 8.031 in, sides 8.892 in. */
+    /** Distance (in) from the center of rotation to a wall its FRONT edge touches (9.744 in); not centered: rear 8.228 in, sides 8.996 in. */
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double REAR = BioBuzzConstants.Robot.REAR_EXTENT_IN;
     private static final double SIDE = BioBuzzConstants.Robot.LEFT_EXTENT_IN;
@@ -103,8 +103,8 @@ public class RouteValidatorTest {
         assertClean(validate(AutoRoute.builder("c1").start(58.0, FRONT, -90).waitSeconds(1)));
         assertClean(validate(AutoRoute.builder("a3").start(FRONT, 70.2702, 180).waitSeconds(1)));
         // the right edge 0.6 in short of the center line (SIDE_LINE_MARGIN_IN is 0.5)
-        assertClean(validate(AutoRoute.builder("c6").start(61.2, FieldGeometry.SIZE_IN - FRONT, 90).waitSeconds(1)));
-        // the BACK edge on the wall (the shooter side): 8.031 in; a SIDE on the wall: 8.892 in
+        assertClean(validate(AutoRoute.builder("c6").start(61.096, FieldGeometry.SIZE_IN - FRONT, 90).waitSeconds(1)));
+        // the BACK edge on the wall (the shooter side): 8.228 in; a SIDE on the wall: 8.996 in
         assertClean(validate(AutoRoute.builder("back").start(35.0, REAR, 90).waitSeconds(1)));
         assertClean(validate(AutoRoute.builder("side").start(35.0, SIDE, 0).waitSeconds(1)));
     }
@@ -121,12 +121,12 @@ public class RouteValidatorTest {
         assertTrue(m, m.contains("9.2 in from the wall at y = 0.0"));
         assertTrue(m, m.contains("reaches 9.7 in from the center"));
         assertTrue(m, m.contains("ON the wall"));
-        // facing AWAY 9.6 in out, the back edge (8.031 in) does not poke through, but it is 1.6 in off the wall: a different finding (G304.C)
+        // facing AWAY 9.6 in out, the back edge (8.228 in) does not poke through, but it is 1.4 in off the wall: a different finding (G304.C)
         List<Issue> away = validate(AutoRoute.builder("away").start(35.0, 9.6, 90).waitSeconds(1));
         assertOnly(away, Rule.START_G304, Severity.ERROR);
         assertTrue(first(away, Rule.START_G304).message, first(away, Rule.START_G304).message.contains("must touch"));
         assertClean(validate(AutoRoute.builder("away").start(35.0, REAR, 90).waitSeconds(1)));
-        // a robot with a SIDE on the wall needs 8.892 in: 8.5 in sticks out by 0.4 in, and the message names the side edge
+        // a robot with a SIDE on the wall needs 8.996 in: 8.5 in sticks out by 0.5 in, and the message names the side edge
         List<Issue> side = validate(AutoRoute.builder("side").start(35.0, 8.5, 0).waitSeconds(1));
         String sideMessage = first(side, Rule.START_G304).message;
         assertTrue(side.toString(), sideMessage.contains(String.format(Locale.ROOT, "sticks out of the field by %.1f in", SIDE - 8.5)));
@@ -148,7 +148,8 @@ public class RouteValidatorTest {
      */
     @Test
     public void aStartInsideTheCenterLineMarginThatNeverDrivesOffIsAnError() {
-        List<Issue> l = validate(AutoRoute.builder("x").start(61.6, FieldGeometry.SIZE_IN - FRONT, 90).waitSeconds(5));
+        // x 61.496: the right edge (8.996 in out) 0.18 in from the center line
+        List<Issue> l = validate(AutoRoute.builder("x").start(61.496, FieldGeometry.SIZE_IN - FRONT, 90).waitSeconds(5));
         assertEquals(1, count(l, Rule.SIDE_G402, Severity.ERROR));
         assertEquals(1, count(l, Rule.SIDE_G402, Severity.WARN));
         assertEquals(0, count(l, Rule.START_G304, Severity.ERROR));
@@ -257,7 +258,7 @@ public class RouteValidatorTest {
     @Test
     public void turningInPlaceAgainstTheWallCountsToo() {
         // the old B1 hold: -90 -> -115 degrees with the front edge on the audience wall swings a corner through it:
-        // 9.744 * cos 25 + 8.892 * sin 25 = 12.59 in toward the wall, 2.84 in more than the 9.744 in the wall allows
+        // 9.744 * cos 25 + 8.996 * sin 25 = 12.63 in toward the wall, 2.89 in more than the 9.744 in the wall allows
         List<Issue> l = validate(AutoRoute.builder("x").start(35, FRONT, -90).shootUp(35, FRONT, -115, 4));
         assertEquals(1, count(l, Rule.FIELD_BOUNDS, Severity.ERROR));
         assertEquals(1, first(l, Rule.FIELD_BOUNDS).stepIndex);
@@ -268,18 +269,19 @@ public class RouteValidatorTest {
 
     @Test
     public void aLegThroughTheHiveFrameIsAnError() {
-        List<Issue> l = validate(AutoRoute.builder("x").start(58, FRONT, -90).driveConstant(58, 118, -90));
+        // x 57.896: the right side edge (8.996 in out) ends at x 66.892, just short of the opponent REAR cell's spill zone
+        List<Issue> l = validate(AutoRoute.builder("x").start(57.896, FRONT, -90).driveConstant(57.896, 118, -90));
         assertOnly(l, Rule.HIVE_KEEPOUT, Severity.ERROR);
         assertTrue(first(l, Rule.HIVE_KEEPOUT).message.contains("keep-out"));
     }
 
     @Test
     public void theHiveKeepOutIncludesTheMargin() {
-        // facing -y in the left corridor the x reach is 8.892 in each side; the keep-out starts 3.0 in before the frame (x = 45.941),
-        // at 42.941, so the center may be at most 42.941 - 8.892 = 34.049 in from the left wall
+        // facing -y in the left corridor the x reach is 8.996 in each side; the keep-out starts 3.0 in before the frame (x = 45.941),
+        // at 42.941, so the center may be at most 42.941 - 8.996 = 33.945 in from the left wall
         double frameMinX = FieldGeometry.SIZE_IN / 2.0 - FieldGeometry.HIVE_FRAME_WIDTH_X_IN / 2.0;
         double limit = frameMinX - AutoPlanning.Checker.HIVE_KEEPOUT_MARGIN_IN - BioBuzzConstants.Robot.LEFT_EXTENT_IN;
-        assertEquals(34.049, limit, 0.005);
+        assertEquals(33.945, limit, 0.005);
         double startX = limit - 1.0;
         assertClean(validate(AutoRoute.builder("x").start(startX, FRONT, -90).driveConstant(limit - 0.07, 90, -90)));
         // 0.13 in past the limit is inside the margin
@@ -556,15 +558,15 @@ public class RouteValidatorTest {
 
     @Test
     public void aShallowParkIsAWarningADeepOneIsFine() {
-        // a shallow park: the robot at (12, 88.6, 0) reaches y 97.5 (8.892 in to the left), 2.9 in into the zone (which starts at y 94.58)
+        // a shallow park: the robot at (12, 88.496, 0) reaches y 97.49 (8.996 in to the left), 2.9 in into the zone (which starts at y 94.58)
         AutoRoute.Builder shallow = AutoRoute.builder("x").start(33, FRONT + 0.5, -90)
-                .driveReverseTangent(33, 50, -90).driveReverseTangent(28, 88.6, -90).driveReverseTangent(12, 88.6, 0).park(12, 88.6, 0);
+                .driveReverseTangent(33, 50, -90).driveReverseTangent(28, 88.496, -90).driveReverseTangent(12, 88.496, 0).park(12, 88.496, 0);
         List<Issue> l = validate(shallow);
         assertOnly(l, Rule.PARK_ZONE, Severity.WARN);
         String message = first(l, Rule.PARK_ZONE).message;
-        double overlap = 88.6 + SIDE - FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN;
+        double overlap = 88.496 + SIDE - FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN;
         assertTrue(message, message.contains(String.format(Locale.ROOT, "only %.1f in", overlap)));
-        // 12 in deeper in y: 7.6 in overlap (back edge 3.97 in off the wall, zone 11.573 in deep in x)
+        // 12 in deeper in y: 7.8 in overlap (back edge 3.77 in off the wall, zone 11.573 in deep in x)
         assertClean(validate(AutoRoute.builder("x").start(33, FRONT + 0.5, -90)
                 .driveReverseTangent(33, 50, -90).driveReverseTangent(30, 90, -90).driveLinear(12, 108, 0).park(12, 108, 0)));
     }

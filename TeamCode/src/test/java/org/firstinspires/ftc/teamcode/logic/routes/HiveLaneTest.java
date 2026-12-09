@@ -67,7 +67,8 @@ public class HiveLaneTest {
         if (flag) {
             b = b.allowUnderHive();
         }
-        return b.driveConstant(58.0, 120.0, -90).label("out");
+        // x 57.896: the right side edge (8.996 in out) stops just short of the opponent REAR cell's spill zone (x 66.89)
+        return b.driveConstant(57.896, 120.0, -90).label("out");
     }
 
     /**

@@ -176,9 +176,9 @@ public class LeaveRuleTest {
         assertTrue(r.analyze().park() && r.analyze().leave());
         String note = r.step(r.size() - 1).note();
         assertTrue(note, note.contains("QA21"));
-        // the real gap (in): 12.0 - 8.031 = 3.969, so the note says 4.0
+        // the real gap (in): 12.0 - 8.228 = 3.772 (back bumper to the red wall), so the note says 3.8
         double gap = r.analyze().endWallGapIn();
-        assertEquals(4.0, gap, 0.05);
+        assertEquals(3.772, gap, 0.05);
         assertTrue("the note's number is the real gap: " + gap + " / " + note,
                 note.contains(String.format(Locale.ROOT, "%.1f in off the red wall", gap)));
     }

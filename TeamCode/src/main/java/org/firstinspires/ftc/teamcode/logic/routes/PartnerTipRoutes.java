@@ -74,7 +74,7 @@ public final class PartnerTipRoutes {
      * Where every HIDE twin ends: the rear corner above the LOADING ZONE, facing the rear wall like at the shot (little or no turn).
      * Extra wall gap: odometry drifts over the drive and the volley before it.
      */
-    static final Pose2 HIDE = HidePoses.rearCorner(90.0, HidePoses.LONG_LEG_WALL_GAP_IN);
+    static final Pose2 HIDE = HidePoses.longLegRearCorner(90.0);
     /** Step 4 of a HIDE twin, in the "WE DO" words. */
     private static final String HIDE_STEP = "4) drive down off the wall and west, below the FLOWER and above the LOADING ZONE, into the corner above the zone, and stop there, out of the partner's way.";
 
@@ -131,7 +131,7 @@ public final class PartnerTipRoutes {
     private static final double SHOOT_1_WALL_GAP_IN = 1.5;
     /**
      * Shooting pose 1 (x in, y in, heading deg): rear wall right of the FLOWER, 37.6 in from the aim point (band 30 to 43 in).
-     * Left edge 0.9 in past the FLOWER keep-out, right edge 1.3 in short of the center line. Front edge 1.5 in off the wall
+     * Left edge 0.75 in past the FLOWER keep-out, right edge 1.18 in short of the center line (bumpers). Front edge 1.5 in off the wall
      * (2026-12-09, was 0.6): the camera turns the robot a few degrees onto the cell, and at 0.6 in a front corner touched the wall
      * (realistic-drive sim); 1.5 in leaves room for an 8 degree turn.
      */

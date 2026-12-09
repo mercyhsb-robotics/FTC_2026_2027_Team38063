@@ -256,7 +256,7 @@ public class PartnerTeamRoutesSimTest {
     }
 
     /**
-     * Situation (user, 2026-12-07): M^2 shoots by the rear wall where it starts, after a 1.8 in settle move (about the runner's 1.5 in
+     * Situation (user, 2026-12-07): M^2 shoots by the rear wall where it starts, after a 1.7 in settle move (about the runner's 1.5 in
      * arrival tolerance). Expected, both alliances, tip on time: the runner really drives the settle leg (a tiny first leg must get
      * within a quarter of its length, not count as done almost at once), so the robot is near the shooting spot when it
      * starts to wait and on it when it fires, its back on the cell within the camera's band, its outline never into a wall, and from

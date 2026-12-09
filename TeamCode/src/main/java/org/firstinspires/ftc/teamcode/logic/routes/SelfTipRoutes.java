@@ -50,7 +50,7 @@ public final class SelfTipRoutes {
      */
     static final Pose2 REAR_SHOT = Pose2.ofDegrees(60.2, 128.0, 90.0);
 
-    /** Robot x (in) at the GARDEN. Leaves 0.6 in to the red wall for a small overshoot. */
+    /** Robot x (in) at the GARDEN. Leaves 0.5 in from the side bumper to the red wall for a small overshoot. */
     private static final double GARDEN_ROBOT_X = 9.5;
     /** Robot y (in) at the GARDEN: the intake wheel tips Auto.GARDEN_FRONT_GAP_IN off the audience wall. */
     private static final double GARDEN_ROBOT_Y = FRONT + BioBuzzConstants.Auto.GARDEN_FRONT_GAP_IN;
@@ -59,18 +59,25 @@ public final class SelfTipRoutes {
     /** The middle of the 4 GARDEN POLLEN (they lie along the audience wall). */
     private static final double GARDEN_TARGET_X = (FieldGeometry.RED_GARDEN_POLLEN_X_IN[0]
             + FieldGeometry.RED_GARDEN_POLLEN_X_IN[FieldGeometry.RED_GARDEN_POLLEN_X_IN.length - 1]) / 2.0;
-    /** Left corridor: robot center x (in); facing the audience, its left edge is 4 in clear of the HIVE keep-out (x 42.94). */
+    /** Left corridor: robot center x (in); facing the audience, its left edge is 3.9 in clear of the HIVE keep-out (x 42.94). */
     static final double CORRIDOR_X = 30.0;
     /** Y (in) at which the robot slides along the audience wall: front edge 5.1 in off the wall, so a turn there stays inside the field. */
     static final double SLIDE_Y = 14.8;
+    /**
+     * Bezier control point (in) of the leg to the rear shot, 1 in below the straight line, so the path dips about 0.5 in (2026-12-09,
+     * bumpers): the front-left corner turns just clear of the rear FLOWER plate's keep-out, and the right corner stays 0.5 in or more
+     * off the center line on the simulated drive too.
+     */
+    private static final double REAR_SHOT_VIA_X = 47.0;
+    private static final double REAR_SHOT_VIA_Y = 120.0;
     /** Y (in) the robot drops to below the rear shot before it curves to the LOADING ZONE (clear of the rear FLOWER). */
     private static final double REAR_EXIT_Y = 112.0;
     /** Y (in) the robot drops to below the rear shot before it drives to the hide corner: its front edge then passes well below the rear FLOWER plate. */
     private static final double HIDE_EXIT_Y = 120.0;
     /** Hide pose after the anchor routes: the rear corner, still facing the audience wall, so no turn is needed (extra wall gap after the long leg). */
-    static final Pose2 HIDE_FACING_AUDIENCE = HidePoses.rearCorner(-90.0, HidePoses.LONG_LEG_WALL_GAP_IN);
+    static final Pose2 HIDE_FACING_AUDIENCE = HidePoses.longLegRearCorner(-90.0);
     /** Hide pose after the rear shot: the rear corner, still facing the rear wall, so no turn is needed (extra wall gap after the long route). */
-    private static final Pose2 HIDE_FACING_REAR = HidePoses.rearCorner(90.0, HidePoses.LONG_LEG_WALL_GAP_IN);
+    private static final Pose2 HIDE_FACING_REAR = HidePoses.longLegRearCorner(90.0);
 
     private SelfTipRoutes() {
     }
@@ -181,7 +188,7 @@ public final class SelfTipRoutes {
                 .note("Backs straight up the left side of the field, still facing the audience wall (no turn): its HIVE-side edge stays " + oneDecimal(corridorGap())
                         + " in clear of the HIVE keep-out, and its wall-side edge passes " + oneDecimal(CORRIDOR_X - BioBuzzConstants.Robot.RIGHT_EXTENT_IN - FieldGeometry.RED_LOADING_ZONE_X_MAX_IN)
                         + " in beside the LOADING ZONE, so a robot parked there is not touched. It stops "
-                        + oneDecimal(HidePoses.LONG_LEG_WALL_GAP_IN) + " in off the rear wall (" + oneDecimal(HidePoses.LONG_LEG_WALL_GAP_IN - HidePoses.WALL_GAP_IN) + " in more than after a short route: odometry drifts on this long leg).")
+                        + oneDecimal(HidePoses.LONG_LEG_REAR_WALL_GAP_IN) + " in off the rear wall (" + oneDecimal(HidePoses.LONG_LEG_REAR_WALL_GAP_IN - HidePoses.WALL_GAP_IN) + " in more than after a short route: odometry drifts on this long leg).")
                 .driveConstant(hide.x, hide.y, hide.headingDegrees()).speed(HidePoses.CORNER_SPEED).gentleStop().label("into the corner")
                 .note("A short slow slide (half speed) into the corner, braking gently, so the robot stops on the spot and not against the wall. " + HidePoses.rearCornerNote(hide));
     }
@@ -236,8 +243,8 @@ public final class SelfTipRoutes {
 
     /** The words every HIDE twin of the anchor routes uses for where it ends. */
     private static String rearCornerWords() {
-        return "the corner above the LOADING ZONE (between the zone and the rear wall, against the red wall), " + oneDecimal(HidePoses.redWallGap(HIDE_FACING_AUDIENCE))
-                + " in off both walls and " + oneDecimal(HidePoses.zoneGap(HIDE_FACING_AUDIENCE)) + " in above the zone";
+        return "the corner above the LOADING ZONE (between the zone and the rear wall, against the red wall), " + HidePoses.wallGapsText(HIDE_FACING_AUDIENCE)
+                + " and " + oneDecimal(HidePoses.zoneGap(HIDE_FACING_AUDIENCE)) + " in above the zone";
     }
 
     // ---- 1. TIP 1: anchor start, shoot 4, park ----
@@ -426,8 +433,9 @@ public final class SelfTipRoutes {
                 .note("From the spot in front of the GARDEN along the audience wall to the left corridor.")
                 .driveReverseTangent(CORRIDOR_X, 112.0).label("up the left corridor")
                 .note("Backwards up the left corridor, past the HIVE (the left edge " + oneDecimal(corridorGap()) + " in clear of its keep-out) and above it, out of the spill zone of the cell that tipped (it has been clear for a long time).")
-                .driveLinear(REAR_SHOT.x, REAR_SHOT.y, REAR_SHOT.headingDegrees()).label("to the rear shot")
-                .note("Across above the HIVE to the rear cell's shooting pose, turning to face the rear wall with the back toward the HIVE; the robot's left edge is " + rearPlateGapText() + " in clear of the rear-wall FLOWER's plate (x 44 to 50.3).")
+                .driveLinear(REAR_SHOT.x, REAR_SHOT.y, REAR_SHOT.headingDegrees()).via(REAR_SHOT_VIA_X, REAR_SHOT_VIA_Y).label("to the rear shot")
+                .note("Across above the HIVE to the rear cell's shooting pose, turning to face the rear wall with the back toward the HIVE; the leg bends a little low, so the front corner "
+                        + "turns just clear of the plate's keep-out. At the end the robot's left edge is " + rearPlateGapText() + " in clear of the rear-wall FLOWER's plate (x 44 to 50.3).")
                 .shootUp(REAR_SHOT.x, REAR_SHOT.y, REAR_SHOT.headingDegrees(), BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN)
                 .note("THE BANK. After our own tip the REAR cell is the one that is UP, and it is empty, so these 3 GARDEN POLLEN do not tip it (it needs 8): they wait in it for TELEOP. The robot "
                         + "fires ONLY after its camera has seen the rear cell UP and steady (0.5 s). With no camera, or if our first volley did not tip the HIVE (then the audience cell is "
@@ -468,8 +476,8 @@ public final class SelfTipRoutes {
             }
         }, "BANK FOR THE SECOND TIP, THEN KEEP OUT OF THE WAY (the HIDE twin of the bank route). The same start, first volley, GARDEN pick-up and bank volley at the REAR cell "
                         + "(" + rearStandoff(REAR_SHOT) + " in from it, fired ONLY after the camera has seen that cell UP and steady). Then, instead of parking, it drives straight down "
-                        + "off the rear wall and west to the corner above the LOADING ZONE, still facing the rear wall, brakes gently and stops there " + oneDecimal(HidePoses.redWallGap(corner))
-                        + " in off both walls, so the partner has the whole LOADING ZONE.",
+                        + "off the rear wall and west to the corner above the LOADING ZONE, still facing the rear wall, brakes gently and stops there " + HidePoses.wallGapsText(corner)
+                        + ", so the partner has the whole LOADING ZONE.",
                 "POINTS: LEAVE 3 + the tip 20 if the 4 first shots land (3 can be enough) = 23; no PARK; the 3 banked POLLEN score nothing in AUTO. SPARE POLLEN: 1 in the first volley. "
                         + "WHAT CAN GO WRONG: it works only if the first volley tipped the HIVE (about half of the time): otherwise the camera never sees the rear cell come up, the volley "
                         + "is skipped and the robot still hides. THE PARTNER: it may use the whole LOADING ZONE.");

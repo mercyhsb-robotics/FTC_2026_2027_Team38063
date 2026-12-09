@@ -47,27 +47,27 @@ public final class BioBuzzConstants {
         private Robot() {
         }
 
-        /** CAD (2026-12-07): flat wheel tips to the back of the frame channel (in); FRONT + REAR add up to it. Start cube 18 in (R102). */
-        public static final double LENGTH_IN = 17.775;
-        /** MEASURED (2026-12-02): outer width (in), 451.7 mm; LEFT + RIGHT extents add up to it. Start cube 18 in (R102). */
+        /** DRAWING (2026-12-09): intake wheel tips to the back bumper (in), 456.5 mm; FRONT + REAR add up to it. Start cube 18 in (R102). */
+        public static final double LENGTH_IN = 17.972;
+        /** DRAWING (2026-12-09): width over the side bumpers and hubcaps (in), 457.0 mm; LEFT + RIGHT add up to it. Start cube 18 in. */
         @KineticTunable(units = "in", min = 0.01)
-        public static double WIDTH_IN = 17.785;
+        public static double WIDTH_IN = 17.992;
 
         // Distances from the center of rotation (the robot's POSITION) to each edge; it is NOT the middle of the robot.
-        /** CAD (2026-12-07): center of rotation (middle of the 4 mecanum wheels) to the FRONT edge, the flat wheels' tips (in). */
+        /** DRAWING (2026-12-09): center of rotation (middle of the 4 mecanum wheels) to the FRONT edge, the flat wheels' tips (in), 247.5 mm. */
         @KineticTunable(units = "in", min = 0.01)
         public static double FRONT_EXTENT_IN = 9.744;
-        /** CAD (2026-12-07): center of rotation to the REAR (back of the frame channel; rear axle 2.835 in from it) (in). */
+        /** DRAWING (2026-12-09): center of rotation to the REAR, the back bumper (in), 209.0 mm (the back bumper is 421.0 mm from the intake wheel axle). */
         @KineticTunable(units = "in", min = 0.01)
-        public static double REAR_EXTENT_IN = 8.031;
-        /** MEASURED (2026-12-02), matches the CAD: center of rotation to the LEFT and RIGHT edges (225.85 mm) (in). */
+        public static double REAR_EXTENT_IN = 8.228;
+        /** DRAWING (2026-12-09): center of rotation to the LEFT and RIGHT edges, the side bumpers and hubcaps (in), 228.5 mm. */
         @KineticTunable(units = "in", min = 0.01)
-        public static double LEFT_EXTENT_IN = 8.892;
+        public static double LEFT_EXTENT_IN = 8.996;
         @KineticTunable(units = "in", min = 0.01)
-        public static double RIGHT_EXTENT_IN = 8.892;
+        public static double RIGHT_EXTENT_IN = 8.996;
         /** CAD (2026-12-07): height of the tallest part, the Limelight's top screw heads (in). */
         public static double HEIGHT_IN = 15.10;
-        /** MEASURED: ball exit forward of the center of rotation (in), 2.65 in from the back edge; negative = behind (out the BACK). */
+        /** MEASURED: ball exit forward of the center of rotation (in), 2.65 in from the frame back (2.85 in from the bumper); negative = behind. */
         public static double LAUNCH_POINT_FORWARD_IN = -5.381;
         /** MEASURED (2026-12-02): ball path left of the center line (in); negative = right. The flywheel middle is 5 mm right. */
         public static double LAUNCH_POINT_LEFT_IN = -0.197;
@@ -275,7 +275,7 @@ public final class BioBuzzConstants {
         public static boolean TY_POSITIVE_IS_UP = true;
         /** VERIFY: true if the camera is mounted UPSIDE DOWN (tx, ty and 3D all flip). Do NOT flip the two above for this. */
         public static boolean CAMERA_RESULTS_ROLLED_180 = true;
-        /** CAD (2026-12-07): lens forward of the center of rotation (4.426 in from the back), left of the center line, height (in). */
+        /** CAD (2026-12-07): lens forward of the center of rotation (4.426 in from the back of the frame), left of the center line, height (in). */
         public static double CAMERA_FORWARD_IN = -3.605;
         public static double CAMERA_LEFT_IN = 0.0;
         @KineticTunable(units = "in", min = 0.01)

@@ -28,7 +28,8 @@ public class HideZoneGapTest {
             checked++;
         }
         assertTrue("some hides checked", checked > 10);
-        Pose2 longDrive = HidePoses.rearCorner(90.0, HidePoses.LONG_LEG_WALL_GAP_IN);
+        Pose2 longDrive = HidePoses.longLegRearCorner(90.0);
         assertTrue(HidePoses.redWallGap(longDrive) > HidePoses.WALL_GAP_IN + 1.0);
+        assertTrue(HidePoses.rearWallGap(longDrive) > HidePoses.WALL_GAP_IN + 1.0);
     }
 }

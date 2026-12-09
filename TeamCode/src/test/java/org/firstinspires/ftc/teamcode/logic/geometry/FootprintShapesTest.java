@@ -62,7 +62,7 @@ public class FootprintShapesTest {
             far = Math.max(far, Footprint.of(p).corner(i).distanceTo(new Point2(p.x, p.y)));
         }
         assertEquals(far, Footprint.circumscribedRadiusIn(), EPS);
-        // The pose point is NOT the middle: the farthest corner is a FRONT one, hypot(front, side) = 13.19 in (centered: 12.57 in).
+        // The pose point is NOT the middle: the farthest corner is a FRONT one, hypot(front, side) = 13.26 in (centered: 12.72 in).
         double side = Math.max(Footprint.leftExtentIn(), Footprint.rightExtentIn());
         assertTrue("the front is the long end", Footprint.frontExtentIn() > Footprint.rearExtentIn());
         assertEquals(Math.hypot(Footprint.frontExtentIn(), side), far, EPS);

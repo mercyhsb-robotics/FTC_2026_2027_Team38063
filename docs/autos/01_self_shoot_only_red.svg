@@ -136,8 +136,8 @@
 <g id="route" data-ink="#c62828" data-alliance="RED" data-route="self_shoot_only" clip-path="url(#field-clip)">
 <g id="start-footprint" class="footprint start" data-step="1">
 <title>step 1: Start C1, front on wall (at 0 s)</title>
-<polygon class="outline" points="436.85,714.2 436.85,632.44 355.05,632.44 355.05,714.2" fill="#2e7d32" fill-opacity="0.18" stroke="#2e7d32" stroke-width="2.2" stroke-linejoin="round"/>
-<line class="front-edge" x1="436.85" y1="714.2" x2="355.05" y2="714.2" stroke="#2e7d32" stroke-width="4.4" stroke-linecap="round"/>
+<polygon class="outline" points="437.33,714.2 437.33,631.53 354.57,631.53 354.57,714.2" fill="#2e7d32" fill-opacity="0.18" stroke="#2e7d32" stroke-width="2.2" stroke-linejoin="round"/>
+<line class="front-edge" x1="437.33" y1="714.2" x2="354.57" y2="714.2" stroke="#2e7d32" stroke-width="4.4" stroke-linecap="round"/>
 <circle class="front-dot" cx="395.95" cy="714.2" r="3" fill="#ffffff" stroke="#2e7d32" stroke-width="1.5"/>
 <polyline class="heading-arrow" points="385.95,692.2 395.95,703.2 405.95,692.2" fill="none" stroke="#2e7d32" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
 </g>

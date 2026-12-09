@@ -29,7 +29,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.WallStarts;
  */
 public class RouteSweepTest {
     private static final double EPS = 1e-6;
-    /** Plain 17.8 in square CENTERED on the robot position (the real, off-center robot is tested elsewhere). */
+    /** Plain 18.0 in square (LENGTH_IN) CENTERED on the robot position (the real, off-center robot is tested elsewhere). */
     private static final double SIZE = BioBuzzConstants.Robot.LENGTH_IN;
     private static final double HALF = SIZE / 2.0;
     private static final RobotShape SQUARE = RobotShape.centered(SIZE, SIZE);

@@ -178,8 +178,8 @@ public class HiveSolidTest {
     }
 
     /**
-     * Situation: a robot (17.8 in wide, facing +y) mid-lane at several rows, one pushed 8 in toward the red foot bar, one on a foot bar.
-     * Expected: centered: gap above the 3 in lane margin; pushed: clear but inside it (2.9 in from the stub tip); on a bar: negative gap.
+     * Situation: a robot (18.0 in wide, facing +y) mid-lane at several rows, one pushed 8 in toward the red foot bar, one on a foot bar.
+     * Expected: centered: gap above the 3 in lane margin; pushed: clear but inside it (1.9 in from the stub tip); on a bar: negative gap.
      */
     @Test
     public void theGapToTheSolidTellsTheLaneFromTheFeet() {
@@ -189,7 +189,7 @@ public class HiveSolidTest {
             double gap = s.signedGap(Footprint.of(Pose2.ofDegrees(CENTER, y, 90.0)));
             assertTrue("centered at y = " + y + ": gap " + gap, gap > margin);
         }
-        // The narrowest row, the front stubs: the robot's red-side edge is 8.9 in left of its center.
+        // The narrowest row, the front stubs: the robot's red-side edge is 9.0 in left of its center.
         double stubRow = 57.0;
         double centered = s.signedGap(Footprint.of(Pose2.ofDegrees(CENTER, stubRow, 90.0)));
         double pushed = s.signedGap(Footprint.of(Pose2.ofDegrees(CENTER - 8.0, stubRow, 90.0)));

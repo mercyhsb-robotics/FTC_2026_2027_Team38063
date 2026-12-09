@@ -415,7 +415,7 @@ public class SelfTipRoutesTest {
         Pose2 park = SelfTipRoutes.PARK_LOW;
         double overlapY = park.y + BioBuzzConstants.Robot.LEFT_EXTENT_IN - FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN;
         assertEquals(6.5, overlapY, 1e-9);
-        assertEquals("4.0 in off the red wall (12.0 - 8.031)", 3.969, park.x - BioBuzzConstants.Robot.REAR_EXTENT_IN, 1e-9);
+        assertEquals("the back bumper 3.8 in off the red wall (12.0 - 8.228)", 3.772, park.x - BioBuzzConstants.Robot.REAR_EXTENT_IN, 1e-9);
         Pose2 rear = SelfTipRoutes.REAR_SHOT;
         double plateRight = FieldGeometry.FLOWER_CENTERS_IN[1][0] + FieldGeometry.FLOWER_PLATE_ALONG_WALL_IN / 2.0;
         double robotLeft = rear.x - BioBuzzConstants.Robot.LEFT_EXTENT_IN;

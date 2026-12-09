@@ -103,12 +103,12 @@ public class StartRobustnessTest {
     }
 
     /**
-     * Situation: the partner start at x = 61.2 in (0.58 in from the center line, just past the 0.5 in margin) and a start with room all round.
+     * Situation: the partner start at x = 61.1 in (0.58 in from the center line, just past the 0.5 in margin) and a start with room all round.
      * Expected: the first is legal but 1 in off puts it in the other half (new START ERROR); the second passes.
      */
     @Test
     public void aStartNextToTheCenterLineIsFlaggedAndOneWithRoomIsNot() {
-        StartRobustness.Report tight = StartRobustness.check(partnerStyle(61.2).build());
+        StartRobustness.Report tight = StartRobustness.check(partnerStyle(61.1).build());
         assertTrue("legal as written", tight.nominalErrors.isEmpty());
         assertFalse("but not when it is an inch off: " + tight.summary(), tight.placementSafe());
         boolean startRule = false;
@@ -131,8 +131,8 @@ public class StartRobustnessTest {
     }
 
     /**
-     * Situation: a robot facing the rear wall between the rear FLOWER and the center line (gap 20.42 in, robot 17.785 in wide).
-     * Expected: full margin (1 in, 3 degrees): NO position (17.785 + 2 x (1.0 + 0.51) exceeds 20.42 in); a smaller one fits (x about 60.5).
+     * Situation: a robot facing the rear wall between the rear FLOWER and the center line (gap 20.42 in, robot 17.992 in wide).
+     * Expected: full margin (1 in, 3 degrees): NO position (17.992 + 2 x (1.0 + 0.51) exceeds 20.42 in); a smaller one fits (x about 60.5).
      */
     @Test
     public void theSlotBetweenTheRearFlowerAndTheCenterLineIsTooNarrowForTheFullMargin() {
@@ -152,7 +152,7 @@ public class StartRobustnessTest {
     /** Situation: the same two routes for BLUE. Expected: the same verdicts and number of failed placements. */
     @Test
     public void theBlueAllianceGetsTheSameVerdicts() {
-        for (AutoRoute route : new AutoRoute[] {partnerStyle(61.2).build(), RouteAnalysisTest.corridorPark().build()}) {
+        for (AutoRoute route : new AutoRoute[] {partnerStyle(61.1).build(), RouteAnalysisTest.corridorPark().build()}) {
             StartRobustness.Report red = StartRobustness.check(route);
             StartRobustness.Report blue = StartRobustness.check(route.forAlliance(Alliance.BLUE));
             assertEquals(route.id() + " cases", red.cases.size(), blue.cases.size());
@@ -209,7 +209,7 @@ public class StartRobustnessTest {
     private static Map<String, Set<Rule>> knownPlacementFindings() {
         Map<String, Set<Rule>> known = new HashMap<String, Set<Rule>>();
         // M^2 (user, 2026-12-05): the right edge is set ON the center line (G304.A allows touching it from our side). Set down 1 in or
-        // 3 degrees toward the line, a corner is over it (G304.A) and the first move starts over it (G402). The FLOWER side has 2.3 in
+        // 3 degrees toward the line, a corner is over it (G304.A) and the first move starts over it (G402). The FLOWER side has 2.1 in
         // to spare: no FLOWER finding.
         known.put(PartnerTeamRoutes.M2, EnumSet.of(Rule.START_G304, Rule.SIDE_G402));
         return known;

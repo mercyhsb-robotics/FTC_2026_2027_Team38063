@@ -52,9 +52,9 @@ public final class FlowerRoutes {
     /** Where the robot is after the rear FLOWER release. */
     private static final Pose2 REAR_FLOWER_RETREAT = press(REAR_WALL_FLOWER, IntakeWheel.LEFT).retreat;
     /** Hide pose after the red-wall FLOWER: the rear corner, still facing the red wall (no turn; extra wall gap after the long route). */
-    private static final Pose2 HIDE_FACING_WALL = HidePoses.rearCorner(180.0, HidePoses.LONG_LEG_WALL_GAP_IN);
+    private static final Pose2 HIDE_FACING_WALL = HidePoses.longLegRearCorner(180.0);
     /** Hide pose after the rear FLOWER: the rear corner, still facing the rear wall (no turn; extra wall gap after the long route). */
-    private static final Pose2 HIDE_FACING_REAR = HidePoses.rearCorner(90.0, HidePoses.LONG_LEG_WALL_GAP_IN);
+    private static final Pose2 HIDE_FACING_REAR = HidePoses.longLegRearCorner(90.0);
 
     private FlowerRoutes() {
     }
@@ -82,7 +82,7 @@ public final class FlowerRoutes {
         String ending = hide
                 ? "Then it backs straight out, drives off the red wall, up wide of the FLOWER, the released POLLEN and the LOADING ZONE and into "
                         + "the corner above the zone, still facing the red wall, and stops there "
-                        + PartnerTipRoutes.oneDecimal(HidePoses.redWallGap(HIDE_FACING_WALL)) + " in off both walls, out of the partner's way. POINTS: LEAVE 3 + the tip 20 if the volley tips the "
+                        + HidePoses.wallGapsText(HIDE_FACING_WALL) + ", out of the partner's way. POINTS: LEAVE 3 + the tip 20 if the volley tips the "
                         + "HIVE = 23 (no PARK, on purpose); "
                 : "Then it backs straight out, drives up wide of the released POLLEN and parks in the lower half of the LOADING ZONE, front toward "
                         + "the red wall. POINTS: LEAVE 3 + PARK 5 + the tip 20 if the volley tips the "

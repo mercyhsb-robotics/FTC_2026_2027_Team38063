@@ -142,7 +142,7 @@ public final class PartnerTeamRoutes {
 
     /**
      * M^2 start: front ON the rear wall, facing it, right edge ON the center line (the C6/D6 seam), never over it (G304.A: touching the
-     * line from our side is on our side). The left edge is then 2.3 in right of the rear FLOWER's bracket. The first move takes the
+     * line from our side is on our side). The left edge is then 2.1 in right of the rear FLOWER's bracket. The first move takes the
      * robot 0.5 in or more off the line (SIDE_LINE_MARGIN_IN).
      */
     static final Pose2 M2_START = Pose2.ofDegrees(SEAM_3 - SIDE, SIZE - FRONT, 90.0);
@@ -170,8 +170,8 @@ public final class PartnerTeamRoutes {
      */
     static final Pose2 M2_SHOT = m2ShotPose();
     /**
-     * M^2 hold (in) above the HIVE, facing the rear wall: 1.2 in above the HIVE keep-out (4.2 in above the HIVE), 6.2 in below Team M's
-     * robot in its spot (3 in needed), right edge 0.8 in left of the center line. It waits here until Team M is in its spot. y 102.4 (was
+     * M^2 hold (in) above the HIVE, facing the rear wall: 1.0 in above the HIVE keep-out (4.0 in above the HIVE), 6.2 in below Team M's
+     * robot in its spot (3 in needed), right edge 0.7 in left of the center line. It waits here until Team M is in its spot. y 102.4 (was
      * 106, then 103): the robot is 3 in clear of Team M's spot sooner, so a tip at the latest time still works (0.6 in less for the CAD
      * turn center, so the body stays put).
      */
@@ -195,7 +195,7 @@ public final class PartnerTeamRoutes {
     private static final double WB_START_BEND_Y = 62.0;
     /**
      * WATER BEARS hold spot (in, facing the rear wall) in the side corridor: the front 3 in below the HIVE frame's top edge (y 90.1,
-     * the lowest Coastside can cross), the right side 1.5 in clear of the spill zone of the cell Coastside tips (x 41.4: the robot lags a little on the turn) and clear
+     * the lowest Coastside can cross), the right side 1.4 in clear of the spill zone of the cell Coastside tips (x 41.4: the robot lags a little on the turn) and clear
      * of the HIVE. y = frame top - 3 in - front extent (in) = 77.4.
      */
     static final Pose2 WB_HOLD = Pose2.ofDegrees(31.0, redField().hiveFrame().maxY - 3.0 - FRONT, 90.0);
@@ -221,7 +221,7 @@ public final class PartnerTeamRoutes {
      * (2026-12-07: at 3.1 in it stood on the tape). Coastside parks 2 in shallower to keep the gap.
      */
     static final double WATER_BEARS_PARK_OVERLAP_IN = AutoPlanning.Checker.PARK_MIN_OVERLAP_IN + 2.1;
-    /** WATER BEARS park: facing the rear wall at the zone's corner end, 3.9 in off the red wall (LEAVE needs 1.5). */
+    /** WATER BEARS park: facing the rear wall at the zone's corner end, the left side bumper 3.8 in off the red wall (12.8 - 8.996; LEAVE needs 1.5). */
     static final Pose2 WATER_BEARS_PARK = Pose2.ofDegrees(ParkPoses.LOW_FACING_FIELD.x + 0.8,
             FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN - WATER_BEARS_PARK_OVERLAP_IN + REAR, 90.0);
 

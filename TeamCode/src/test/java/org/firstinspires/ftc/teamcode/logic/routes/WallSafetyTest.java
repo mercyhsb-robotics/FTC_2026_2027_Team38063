@@ -22,7 +22,7 @@ import org.junit.Test;
 
 /**
  * The robot may TOUCH a field wall but never clip into or past it. Each test is a tiny route checked for RED and its BLUE half turn.
- * Edges from the pose (spin point): front {@code F} 9.744 in, rear {@code B} 8.031 in, side {@code S} 8.892 in, far corner {@code R} 13.19 in.
+ * Edges from the pose (spin point): front {@code F} 9.744 in, rear {@code B} 8.228 in, side {@code S} 8.996 in, far corner {@code R} 13.26 in.
  */
 public class WallSafetyTest {
     private static final double F = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
@@ -96,7 +96,7 @@ public class WallSafetyTest {
         assertEquals(1, wallError(pushed).stepIndex);
         assertWallError("unmarked", check(AutoRoute.builder("x").start(58, F, -90).driveConstant(30, F - 0.9, -90)));
         assertWallError("0.2 in", check(AutoRoute.builder("x").start(58, F, -90).driveConstant(30, F - 0.2, -90)));
-        // The same with the BACK edge to the wall: the pose may be only 8.031 in from it; 0.9 in less is an ERROR.
+        // The same with the BACK edge to the wall: the pose may be only 8.228 in from it; 0.9 in less is an ERROR.
         assertNoWallError("back touching", check(AutoRoute.builder("x").start(58, B, 90).driveConstant(30, B, 90).wallContact()));
         assertWallError("back 0.9 in in", check(AutoRoute.builder("x").start(58, B, 90).driveConstant(30, B - 0.9, 90).wallContact()));
     }
@@ -185,7 +185,7 @@ public class WallSafetyTest {
                 .driveConstant(S - 0.5, SIZE - F, 90)));
         assertWallError("turning in the corner", check(AutoRoute.builder("x").start(S, 61.5, 90)
                 .driveConstant(S, SIZE - F, 90).driveConstant(S, SIZE - F, 100)));
-        // With the BACK edge in the corner (heading -y): the pose is only 8.031 in from the rear wall.
+        // With the BACK edge in the corner (heading -y): the pose is only 8.228 in from the rear wall.
         assertNoWallError("back in the corner", check(AutoRoute.builder("x").start(S, 61.5, -90)
                 .driveConstant(S, SIZE - B, -90)));
         assertWallError("back 0.5 in into the rear wall", check(AutoRoute.builder("x").start(S, 61.5, -90)
@@ -205,7 +205,7 @@ public class WallSafetyTest {
 
     @Test
     public void theSameTurnJustOutsideTheCircumscribedRadiusIsFine() {
-        // R + 0.1 in is just more than the farthest corner (13.19 in): the corner stops 0.1 in short of the wall.
+        // R + 0.1 in is just more than the farthest corner (13.26 in): the corner stops 0.1 in short of the wall.
         double y = R + 0.1;
         assertNoWallError("R + 0.1 in", check(AutoRoute.builder("x").start(58, F, -90)
                 .driveConstant(58, y, -90).driveConstant(58, y, -45)));
@@ -222,22 +222,22 @@ public class WallSafetyTest {
 
     @Test
     public void aTurnIsJudgedByTheRectangleNotByACircleAroundIt() {
-        // Center 11.5 in from the wall. After a 10 degree turn the rectangle reaches only 11.14 in: clear. A 13.19 in circle would flag it.
+        // Center 11.5 in from the wall. After a 10 degree turn the rectangle reaches only 11.16 in: clear. A 13.26 in circle would flag it.
         assertNoWallError("10 degrees at 11.5 in", check(AutoRoute.builder("x").start(58, F, -90)
                 .driveConstant(58, 11.5, -90).driveConstant(58, 11.5, -100)));
-        // 45 degrees reaches 13.18 in: 1.68 in through the wall.
+        // 45 degrees reaches 13.25 in: 1.75 in through the wall.
         assertWallError("45 degrees at 11.5 in", check(AutoRoute.builder("x").start(58, F, -90)
                 .driveConstant(58, 11.5, -90).driveConstant(58, 11.5, -45)));
     }
 
     @Test
     public void theBackOfTheRobotTurnsCloserToAWallThanTheFront() {
-        // Back edge toward the wall (8.031 in): a 10 degree turn reaches 9.45 in; at 9.0 in out that is 0.45 in through the wall: ERROR.
+        // Back edge toward the wall (8.228 in): a 10 degree turn reaches 9.67 in; at 9.0 in out that is 0.67 in through the wall: ERROR.
         assertWallError("back, 10 degrees, 9.0 in out", check(AutoRoute.builder("x").start(58, B, 90)
                 .driveConstant(58, 9.0, 90).driveConstant(58, 9.0, 100)));
         assertNoWallError("front, 10 degrees, 11.5 in out", check(AutoRoute.builder("x").start(58, F, -90)
                 .driveConstant(58, 11.5, -90).driveConstant(58, 11.5, -100)));
-        // 10.2 in out is enough for the back (9.45 in) but not for the front (11.14 in).
+        // 10.2 in out is enough for the back (9.67 in) but not for the front (11.16 in).
         assertNoWallError("back, 10 degrees, 10.2 in out", check(AutoRoute.builder("x").start(58, B, 90)
                 .driveConstant(58, 10.2, 90).driveConstant(58, 10.2, 100)));
         assertWallError("front, 10 degrees, 10.2 in out", check(AutoRoute.builder("x").start(58, F, -90)
@@ -287,7 +287,7 @@ public class WallSafetyTest {
     @Test
     public void aParkPoseThatPokesThroughTheWallIsAnError() {
         // Start 0.5 in off the wall (a robot on the wall cannot turn toward it).
-        // PARK has the BACK edge toward the red wall: it needs 8.031 in, so 7.13 in is 0.9 in through.
+        // PARK has the BACK edge toward the red wall: it needs 8.228 in, so 7.33 in is 0.9 in through.
         List<Issue> l = check(AutoRoute.builder("x").start(35, F + 0.5, -90)
                 .driveReverseTangent(34, 50).driveReverseTangent(30, 90).driveLinear(12, 108, 0).park(B - 0.9, 108, 0));
         assertEquals(1, wallErrors(l));

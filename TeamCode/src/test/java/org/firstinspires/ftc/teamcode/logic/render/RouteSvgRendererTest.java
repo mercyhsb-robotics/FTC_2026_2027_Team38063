@@ -357,7 +357,7 @@ public class RouteSvgRendererTest {
         assertEquals(BioBuzzConstants.Robot.LENGTH_IN * S, b[3] - b[2], 0.05);
         assertEquals("center x", X0 + 58.0 * S, (b[0] + b[1]) / 2.0, 0.05);
         // The pose is the center of rotation, not the middle of the outline: facing -90 the FRONT edge is 9.744 in below it
-        // (toward the audience wall) and the BACK edge 8.031 in above it.
+        // (toward the audience wall) and the BACK edge 8.228 in above it.
         assertEquals("front edge", Y_BOTTOM - (9.2 - BioBuzzConstants.Robot.FRONT_EXTENT_IN) * S, b[3], 0.05);
         assertEquals("back edge", Y_BOTTOM - (9.2 + BioBuzzConstants.Robot.REAR_EXTENT_IN) * S, b[2], 0.05);
         assertTrue("the outline is not centered on the pose", Math.abs((b[2] + b[3]) / 2.0 - (Y_BOTTOM - 9.2 * S)) > 0.2 * S);
@@ -459,10 +459,10 @@ public class RouteSvgRendererTest {
         Document d = parse(RouteSvgRenderer.renderDebug(r, Alliance.RED));
         Element park = withClass(byId(d, "route"), "g", "park-outline").get(0);
         double[] b = polygonBounds(all(park, "polygon").get(0));
-        // end pose (12, 108, 0) facing +x: BACK edge 8.031 in behind the center of rotation, FRONT 9.744 in ahead:
-        // the outline runs x 3.97..21.74, y 99.11..116.89 and overlaps the zone x 0..11.573, y 94.584..117.274
+        // end pose (12, 108, 0) facing +x: BACK edge 8.228 in behind the center of rotation, FRONT 9.744 in ahead:
+        // the outline runs x 3.77..21.74, y 99.00..117.00 and overlaps the zone x 0..11.573, y 94.584..117.274
         assertEquals(X0 + (12.0 - BioBuzzConstants.Robot.REAR_EXTENT_IN) * S, b[0], 0.1);
-        assertEquals(X0 + 3.97 * S, b[0], 0.1);
+        assertEquals(X0 + 3.77 * S, b[0], 0.1);
         assertEquals(X0 + (12.0 + BioBuzzConstants.Robot.FRONT_EXTENT_IN) * S, b[1], 0.1);
         assertEquals(Y_BOTTOM - (108.0 + BioBuzzConstants.Robot.LEFT_EXTENT_IN) * S, b[2], 0.1);
         Element dot = all(withClass(park, "g", "pose-point").get(0), "circle").get(0);
@@ -560,9 +560,10 @@ public class RouteSvgRendererTest {
 
     @Test
     public void validatorFindingsAreListedAndMarkedOnTheirSteps() throws Exception {
-        // exactly one finding: the only leg runs straight through the HIVE frame (a legal start)
+        // exactly one finding: the only leg runs straight through the HIVE frame (a legal start);
+        // x 57.896 keeps the right side edge (8.996 in out) just short of the opponent REAR cell's spill zone (x 66.89)
         AutoRoute throughTheHive = AutoRoute.builder("through_the_hive").title("Through the HIVE").startTile("C1")
-                .start(58, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90).driveConstant(58, 118, -90).build();
+                .start(57.896, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90).driveConstant(57.896, 118, -90).build();
         Document d = parse(RouteSvgRenderer.renderDebug(throughTheHive, Alliance.RED));
         String pollen = byId(d, "footer-pollen").getTextContent();
         assertTrue(pollen, pollen.contains("1 ERROR"));

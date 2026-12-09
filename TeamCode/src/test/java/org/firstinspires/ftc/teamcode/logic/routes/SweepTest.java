@@ -23,7 +23,7 @@ import org.junit.Test;
 
 /**
  * Tests the sweep guarantee ({@link Sweep}): legs are tested at samples (every 1 in, 5 degrees), yet no 0.02 in post slips between two.
- * R = 13.19 in is the distance from the center of rotation to the farthest corner (9.744 in ahead, 8.892 in to the side).
+ * R = 13.26 in is the distance from the center of rotation to the farthest corner (9.744 in ahead, 8.996 in to the side).
  */
 public class SweepTest {
     private static final double R = Footprint.circumscribedRadiusIn();
@@ -62,7 +62,7 @@ public class SweepTest {
                 + Math.hypot(BioBuzzConstants.Robot.FRONT_EXTENT_IN, BioBuzzConstants.Robot.LEFT_EXTENT_IN)
                 * Math.toRadians(AutoPlanning.Checker.TURN_SAMPLE_STEP_DEG);
         assertEquals(expected, Sweep.maxTravelBetweenSamples(), 1e-12);
-        assertEquals("1 in + 13.19 in * 5 degrees", 2.151, Sweep.maxTravelBetweenSamples(), 0.001);
+        assertEquals("1 in + 13.26 in * 5 degrees", 2.157, Sweep.maxTravelBetweenSamples(), 0.001);
         assertEquals(Sweep.maxTravelBetweenSamples() / 2.0, Sweep.obstacleGrowthIn(), 1e-12);
         Footprint fp = Footprint.of(Pose2.ofDegrees(10, 20, 33));
         double farthest = 0.0;
@@ -118,9 +118,10 @@ public class SweepTest {
         // Touching: the front edge is 9.744 in from the center of rotation.
         assertEquals(0.0, Footprint.of(Pose2.ofDegrees(35, 9.744, -90)).signedGap(wall), 1e-9);
         assertEquals(-0.4, Footprint.of(Pose2.ofDegrees(35, 9.344, -90)).signedGap(wall), 1e-9);
-        // Facing away from the wall the BACK edge is the near one, 8.031 in from the center.
-        assertEquals(0.0, Footprint.of(Pose2.ofDegrees(35, 8.031, 90)).signedGap(wall), 1e-9);
-        assertEquals(-0.4, Footprint.of(Pose2.ofDegrees(35, 7.631, 90)).signedGap(wall), 1e-9);
+        // Facing away from the wall the BACK edge is the near one, 8.228 in from the center.
+        double back = 8.228;  // DRAWING 2026-12-09: back bumper (in)
+        assertEquals(0.0, Footprint.of(Pose2.ofDegrees(35, back, 90)).signedGap(wall), 1e-9);
+        assertEquals(-0.4, Footprint.of(Pose2.ofDegrees(35, back - 0.4, 90)).signedGap(wall), 1e-9);
         // A diamond (45 degrees) at (40, 40): its FRONT edge faces the box corner.
         Rect box = new Rect(60, 70, 60, 70);
         double edgeToCorner = (60 + 60 - 80 - BioBuzzConstants.Robot.FRONT_EXTENT_IN * Math.sqrt(2.0)) / Math.sqrt(2.0);
@@ -242,8 +243,8 @@ public class SweepTest {
     @Test
     public void aLegThatTurnsAQuarterTurnInOneInchIsCheckedWhileItTurns() {
         // 1 in long, from -90 to 0 degrees, center about 11.5 in from the audience wall: both END poses are clear,
-        // but half way the front corner swings about 1.7 in through the wall.
-        // x = 50 keeps the swinging corner (13.19 in out) short of the center line (70.67 in).
+        // but half way the front corner swings about 1.8 in through the wall.
+        // x = 50 keeps the swinging corner (13.26 in out) short of the center line (70.67 in).
         AutoRoute.Builder b = AutoRoute.builder("x").start(50, BioBuzzConstants.Robot.FRONT_EXTENT_IN + 0.5, -90)
                 .driveConstant(50, 12.0, -90).driveLinear(50, 11.0, 0);
         Pose2 start = Pose2.ofDegrees(50, 12.0, -90);
@@ -252,11 +253,12 @@ public class SweepTest {
         assertTrue("the start pose is clear", Footprint.of(start).signedOvershoot(field) < 0);
         assertTrue("the end pose is clear", Footprint.of(end).signedOvershoot(field) < 0);
         assertEquals(1, errors(b, Rule.FIELD_BOUNDS));
-        // The report names the depth reached mid-turn: about R - 11.5 = 1.69, shown as 1.7 in.
+        // The report names the depth reached mid-turn: about R - 11.5 = 1.76, shown as 1.8 in.
+        String depth = "1.8 in";
         List<Issue> l = RouteValidator.check(b.build());
         boolean found = false;
         for (Issue i : l) {
-            found |= i.rule == Rule.FIELD_BOUNDS && i.message.contains("1.7 in");
+            found |= i.rule == Rule.FIELD_BOUNDS && i.message.contains(depth);
         }
         assertTrue(l.toString(), found);
     }

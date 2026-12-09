@@ -75,7 +75,7 @@ public class HideCornerWallGapSimTest {
                 double endGap = wallGap(Footprint.of(w.pose()).bounds());
                 minGap = Math.min(minGap, endGap);
                 report.append(String.format(Locale.ROOT, "%s %s: end gap %.2f in, smallest on the last leg %.2f in%n", r.id(), a, endGap, minGap));
-                double needHere = longLeg(base.id()) ? HidePoses.LONG_LEG_WALL_GAP_IN - 0.5 : need;
+                double needHere = longLeg(base.id()) ? Math.min(HidePoses.LONG_LEG_RED_WALL_GAP_IN, HidePoses.LONG_LEG_REAR_WALL_GAP_IN) - 0.5 : need;
                 if (endGap < needHere) {
                     bad.add(String.format(Locale.ROOT, "%s %s stops %.2f in from a wall (needs %.1f)", r.id(), a, endGap, needHere));
                 }

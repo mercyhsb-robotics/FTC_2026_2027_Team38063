@@ -392,8 +392,9 @@ public class TipRulesTest {
     @Test
     public void standingUnderTheAudienceCellWhenThePartnerTipsItIsAnError() {
         // Start at C1, drive to y = 39 in and wait inside the spill zone (y 30.67 to 75.05 in).
-        List<Issue> l = validate(AutoRoute.builder("zone").start(58, FRONT, -90).partnerTipsFirst()
-                .driveConstant(58, 39, -90).waitSeconds(15));
+        // x 57.896: the right side edge (8.996 in out) stays just short of the OPPONENT's spill zone (x 66.89)
+        List<Issue> l = validate(AutoRoute.builder("zone").start(57.896, FRONT, -90).partnerTipsFirst()
+                .driveConstant(57.896, 39, -90).waitSeconds(15));
         assertEquals(l.toString(), 1, count(l, Rule.SPILL_G409, Severity.ERROR));
         Issue issue = first(l, Rule.SPILL_G409, Severity.ERROR);
         assertEquals("the wait is step 3", 2, issue.stepIndex);
@@ -420,19 +421,21 @@ public class TipRulesTest {
     public void aRobotStandingWhereTheBallsOfTheTippedCellLandIsAnErrorNotJustOneUnderTheCell() {
         double[] clear = {14.8, 20.0};
         double[] inLandingBand = {26.0, 30.0, 32.0, 36.0};
+        // x 57.896: the right side edge (8.996 in out) stays just short of the OPPONENT's spill zone (x 66.89)
+        double x = 57.896;
         for (double y : clear) {
-            List<Issue> l = validate(AutoRoute.builder("band").start(58, FRONT, -90).partnerTipsFirst().driveConstant(58, y, -90).waitSeconds(15));
+            List<Issue> l = validate(AutoRoute.builder("band").start(x, FRONT, -90).partnerTipsFirst().driveConstant(x, y, -90).waitSeconds(15));
             assertEquals("y = " + y + ": " + l, 0, count(l, Rule.SPILL_G409, Severity.ERROR));
         }
         AllianceField f = new AllianceField(new FieldModel(), Alliance.RED);
         Rect oldZone = f.cellPlan(Alliance.RED, Side.AUDIENCE, true).inflate(GameRules.TIP_SPILL_MARGIN_IN);
         for (double y : inLandingBand) {
-            List<Issue> l = validate(AutoRoute.builder("band").start(58, FRONT, -90).partnerTipsFirst().driveConstant(58, y, -90).waitSeconds(15));
+            List<Issue> l = validate(AutoRoute.builder("band").start(x, FRONT, -90).partnerTipsFirst().driveConstant(x, y, -90).waitSeconds(15));
             assertEquals("y = " + y + ": " + l, 1, count(l, Rule.SPILL_G409, Severity.ERROR));
             assertEquals("only the spill rule reports it (the HIVE keep-out starts farther in): " + l, 1, l.size());
             // A zone of just the cell footprint plus the margin (26 in out from the pivot line) would miss these robots at y <= 32.
             if (y <= 32.0) {
-                assertFalse("y = " + y, Footprint.of(new Pose2(58, y, -Math.PI / 2.0)).overlaps(oldZone));
+                assertFalse("y = " + y, Footprint.of(new Pose2(x, y, -Math.PI / 2.0)).overlaps(oldZone));
             }
         }
     }

@@ -57,7 +57,7 @@ public class StartPoseSearchTest {
 
     /**
      * Situation: the robot pushed against the audience wall facing it, facing away and sideways.
-     * Expected: 9.744 in from the wall front-first, 8.031 in back-first, 8.892 in sideways (not centered); the footprint touches, not passes.
+     * Expected: 9.744 in from the wall front-first, 8.228 in back-first, 8.996 in sideways (not centered); the footprint touches, not passes.
      */
     @Test
     public void aSeatedRobotTouchesTheWallAtTheDistanceItsOwnEdgeNeeds() {
@@ -225,7 +225,7 @@ public class StartPoseSearchTest {
     }
 
     /**
-     * Situation: red, facing the red wall front-first (heading 180); the robot is 17.785 in wide along the wall.
+     * Situation: red, facing the red wall front-first (heading 180); the robot is 17.992 in wide along the wall.
      * Expected: three legal stretches: corner to FLOWER, FLOWER to LOADING ZONE, LOADING ZONE to corner; each end just clears its obstacle.
      */
     @Test
@@ -299,7 +299,7 @@ public class StartPoseSearchTest {
 
     /**
      * Situation: the stretches on the audience wall whatever the heading.
-     * Expected: from 8.031 in (back edge toward the corner) to the center line minus 8.031 in; they contain every single-heading stretch.
+     * Expected: from 8.228 in (back edge toward the corner) to the center line minus 8.228 in; they contain every single-heading stretch.
      */
     @Test
     public void theLegalRegionWhateverTheHeadingContainsTheStretchOfEveryHeading() {

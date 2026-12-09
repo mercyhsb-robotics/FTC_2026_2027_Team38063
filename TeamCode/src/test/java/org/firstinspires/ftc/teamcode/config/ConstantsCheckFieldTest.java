@@ -72,7 +72,7 @@ public class ConstantsCheckFieldTest {
     }
 
     /**
-     * Situation: height 12.0 in (robot 13.0 in with camera) and 30.7 in (lowest cell); lane margin 12 in (robot 17.8 in, lane 40.1 in).
+     * Situation: height 12.0 in (robot 13.0 in with camera) and 30.7 in (lowest cell); lane margin 12 in (robot 18.0 in, lane 40.1 in).
      * Expected: shipped values give nothing; each height is an ERROR naming Checker.HIVE_SOLID_HEIGHT_IN; the margin is a lane WARN.
      */
     @Test

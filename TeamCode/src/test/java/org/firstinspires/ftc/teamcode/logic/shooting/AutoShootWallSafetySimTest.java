@@ -33,7 +33,7 @@ import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
 /**
  * Closed-loop wall-safety test: the REAL {@link AutoShootController} and {@link ScoringPlanner} drive a simulated robot to a shooting pose.
- * Every 20 ms its rotated 17.8 in square is checked against walls, HIVE frame and FLOWER plates. Perfect odometry: a pass is no proof.
+ * Every 20 ms its rotated 18.0 x 18.0 in outline (the real, off-center robot) is checked against walls, HIVE frame and FLOWER plates. Perfect odometry: a pass is no proof.
  */
 public class AutoShootWallSafetySimTest {
     private static final AutoShootController.State DONE = AutoShootController.State.DONE;

@@ -160,7 +160,7 @@ public class StartBestSearchTest {
 
     /**
      * Situation: the partner route from the rear wall, searched with and without the margin.
-     * Expected: no margin is at least as fast; the catalog's partner start (x = 61.5 in) fails the margin.
+     * Expected: no margin is at least as fast; the catalog's partner start (x = 61.1 in) fails the margin.
      */
     @Test
     public void theMarginCostsSomeTimeButNeverMakesTheAnswerIllegal() {
@@ -210,7 +210,8 @@ public class StartBestSearchTest {
 
     /**
      * Situation: shortcuts of {@link StartPoseSearch#nearestSafeStart}: front on the audience wall, and front on the rear wall.
-     * Expected: the audience start keeps the full margin and shoots at the anchor range (39.0 in); on the rear wall only 0.7 of it fits.
+     * Expected: the audience start keeps the full margin and shoots at the anchor range (39.0 in); on the rear wall only 0.65 of it fits
+     * (0.7 did with the frame as the edge; the bumpers made the robot 0.2 in wider, 2026-12-09).
      */
     @Test
     public void theTwoShootingPoseShortcutsAreConfirmedAndTheRearOneNeedsASmallerMargin() {
@@ -228,10 +229,10 @@ public class StartBestSearchTest {
 
         assertNull("the full margin does not fit between the rear FLOWER and the center line, near the axis",
                 nearInTheSlot(StartPoseSearch.nearestSafeStart(Alliance.RED, Wall.REAR, 90.0, AXIS, M_IN, M_DEG)));
-        Pose2 rear = StartPoseSearch.nearestSafeStart(Alliance.RED, Wall.REAR, 90.0, AXIS, 0.7 * M_IN, 0.7 * M_DEG);
+        Pose2 rear = StartPoseSearch.nearestSafeStart(Alliance.RED, Wall.REAR, 90.0, AXIS, 0.65 * M_IN, 0.65 * M_DEG);
         assertNotNull(rear);
         assertTrue("clear of the rear FLOWER plate: the robot's left edge is more than the margin past it: x " + rear.x,
-                rear.x - BioBuzzConstants.Robot.LEFT_EXTENT_IN > RED.flowerPlate(1).maxX + 0.7 * M_IN);
+                rear.x - BioBuzzConstants.Robot.LEFT_EXTENT_IN > RED.flowerPlate(1).maxX + 0.65 * M_IN);
         assertEquals(SIZE - FRONT, rear.y, 1e-9);
         assertEquals("the same distance from the aim point, the anchor range", AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN,
                 RouteShotGeometry.standoff(rear, RED.cell(Side.REAR)), 0.15);

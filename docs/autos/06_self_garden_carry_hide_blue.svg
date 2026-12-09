@@ -155,16 +155,16 @@
 </g>
 <g class="drive-leg" data-step="5" data-mode="CONSTANT">
 <title>step 5: Hide in corner F6, hold 3 POLLEN (13.9-14.7 s)</title>
-<path class="leg" d="M 731.4 141.94 L 722.7 131.82" fill="none" stroke="#ffffff" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.25" d="M 731.4 141.94 L 728.5 138.57" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.38" d="M 728.5 138.57 L 725.6 135.2" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.25" d="M 725.6 135.2 L 722.7 131.82" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<polygon class="arrowhead" points="722.7,131.82 731.98,135.71 725.15,141.58" fill="#37474f"/>
+<path class="leg" d="M 731.4 141.94 L 722.22 131.82" fill="none" stroke="#ffffff" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.25" d="M 731.4 141.94 L 728.34 138.57" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.38" d="M 728.34 138.57 L 725.28 135.2" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.25" d="M 725.28 135.2 L 722.22 131.82" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon class="arrowhead" points="722.22,131.82 731.6,135.46 724.93,141.51" fill="#37474f"/>
 </g>
 <g id="start-footprint" class="footprint start" data-step="1">
 <title>step 1: Start D6, front on wall (at 0 s)</title>
-<polygon class="outline" points="463.15,64 463.15,145.77 544.95,145.77 544.95,64" fill="#2e7d32" fill-opacity="0.18" stroke="#2e7d32" stroke-width="2.2" stroke-linejoin="round"/>
-<line class="front-edge" x1="463.15" y1="64" x2="544.95" y2="64" stroke="#2e7d32" stroke-width="4.4" stroke-linecap="round"/>
+<polygon class="outline" points="462.67,64 462.67,146.67 545.43,146.67 545.43,64" fill="#2e7d32" fill-opacity="0.18" stroke="#2e7d32" stroke-width="2.2" stroke-linejoin="round"/>
+<line class="front-edge" x1="462.67" y1="64" x2="545.43" y2="64" stroke="#2e7d32" stroke-width="4.4" stroke-linecap="round"/>
 <circle class="front-dot" cx="504.05" cy="64" r="3" fill="#ffffff" stroke="#2e7d32" stroke-width="1.5"/>
 <polyline class="heading-arrow" points="514.05,86 504.05,75 494.05,86" fill="none" stroke="#2e7d32" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
@@ -185,9 +185,9 @@
 </g>
 <g class="end-outline" data-step="5">
 <title>step 5: Hide in corner F6, hold 3 POLLEN (13.9-14.7 s)</title>
-<polygon class="outline" points="681.79,87 681.79,168.77 763.6,168.77 763.6,87" fill="#c62828" fill-opacity="0.12" stroke="#c62828" stroke-width="2.2" stroke-linejoin="round"/>
-<line class="front-edge" x1="681.79" y1="87" x2="763.6" y2="87" stroke="#c62828" stroke-width="4.4" stroke-linecap="round"/>
-<circle class="front-dot" cx="722.7" cy="87" r="3" fill="#ffffff" stroke="#c62828" stroke-width="1.5"/>
+<polygon class="outline" points="680.84,87 680.84,169.67 763.6,169.67 763.6,87" fill="#c62828" fill-opacity="0.12" stroke="#c62828" stroke-width="2.2" stroke-linejoin="round"/>
+<line class="front-edge" x1="680.84" y1="87" x2="763.6" y2="87" stroke="#c62828" stroke-width="4.4" stroke-linecap="round"/>
+<circle class="front-dot" cx="722.22" cy="87" r="3" fill="#ffffff" stroke="#c62828" stroke-width="1.5"/>
 </g>
 <g class="pieces-on-top">
 <circle cx="137.02" cy="496.71" r="13.69" fill="none" stroke="#ef6c00" stroke-width="2"/>
@@ -234,10 +234,10 @@
 </g>
 <g class="badge" data-step="5" data-kind="DRIVE">
 <title>5: Hide in corner F6, hold 3 POLLEN (13.9-14.7 s)</title>
-<line class="leader" x1="712.77" y1="181.66" x2="727.05" y2="136.88" stroke="#37474f" stroke-width="1.4"/>
-<circle cx="708.82" cy="194.05" r="13" fill="#37474f" stroke="#ffffff" stroke-width="1.8"/>
-<text x="708.82" y="199.81" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#ffffff">5</text>
-<circle class="leader-dot" cx="727.05" cy="136.88" r="2.6" fill="#37474f"/>
+<line class="leader" x1="712.55" y1="181.67" x2="726.81" y2="136.88" stroke="#37474f" stroke-width="1.4"/>
+<circle cx="708.61" cy="194.05" r="13" fill="#37474f" stroke="#ffffff" stroke-width="1.8"/>
+<text x="708.61" y="199.81" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#ffffff">5</text>
+<circle class="leader-dot" cx="726.81" cy="136.88" r="2.6" fill="#37474f"/>
 </g>
 </g>
 </g>

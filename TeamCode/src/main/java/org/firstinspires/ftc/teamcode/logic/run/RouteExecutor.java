@@ -831,7 +831,7 @@ public final class RouteExecutor {
             leg = path;
             LegMotion m = motion(path, speedFraction);
             command = DriveCommand.leg(path, speedFraction, m);
-            // A tiny first leg off the start (M^2's 1.8 in settle) would count as arrived before the robot moves: it must get
+            // A tiny first leg off the start (M^2's 1.7 in settle) would count as arrived before the robot moves: it must get
             // within a quarter of its length, with no "stopped close enough" shortcut. Every other leg is unchanged.
             boolean settle = step != null && index > 0 && plan.step(index - 1).step instanceof Step.Start
                     && path.length() > 1e-6 && path.length() < SETTLE_LEG_MAX_IN;
