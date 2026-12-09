@@ -221,9 +221,10 @@ public final class LimelightVision {
         }
         // Undo the sensor roll (an upside-down sensor reports right and down backwards).
         double[] upright = CameraSignFix.space(right, down, forward, BioBuzzConstants.Vision.CAMERA_RESULTS_ROLLED_180);
-        right = upright[0];
-        down = upright[1];
-        forward = upright[2];
+        // The Limelight read about 4% long (Vision.CAMERA_DISTANCE_SCALE, measured 2026-12-09): scale its 3D point
+        right = upright[0] * BioBuzzConstants.Vision.CAMERA_DISTANCE_SCALE;
+        down = upright[1] * BioBuzzConstants.Vision.CAMERA_DISTANCE_SCALE;
+        forward = upright[2] * BioBuzzConstants.Vision.CAMERA_DISTANCE_SCALE;
         // Straight-line distance from the lens. Tags outside TAG_MIN_RANGE_IN..TAG_MAX_RANGE_IN are dropped.
         double distance = Math.sqrt(right * right + down * down + forward * forward);
         if (distance < AutoAimSettings.Tags.TAG_MIN_RANGE_IN || distance > AutoAimSettings.Tags.TAG_MAX_RANGE_IN) {

@@ -282,9 +282,20 @@ public final class BioBuzzConstants {
         public static double CAMERA_HEIGHT_IN = 14.15;
         /** MEASURED (2026-12-02): the camera looks out the back (deg; 0 = front, counter-clockwise +). */
         public static final double CAMERA_YAW_DEG = 180.0;
-        /** MEASURED (2026-12-07, matches the CAD): camera tilt UP from level (deg). */
+        /**
+         * MEASURED (2026-12-09, phone level on the camera: 34-35; was 40 from the CAD): camera tilt UP from level (deg). Changed together with
+         * CAMERA_DISTANCE_SCALE: at 40 the camera put the robot 1.5 in toward the HIVE and the tags 5 in too high (Limelight Diagnostic).
+         */
         @KineticTunable(units = "deg", min = -20, max = 80)
-        public static double CAMERA_PITCH_UP_DEG = 40.0;
+        public static double CAMERA_PITCH_UP_DEG = 35.0;
+        /**
+         * MEASURED (2026-12-09, fit to Limelight Diagnostic on both start spots): the Limelight's 3D distances are multiplied by this.
+         * 0.96: it read about 4% long. Not the marker size (the printed tags measure 82.5 mm, the Limelight is set to 82.55): maybe its lens
+         * calibration, or the lens sits about 2 in off the CAD forward position; at the FLOWER and anchor distances both look the same.
+         * Check: Limelight Diagnostic on the start spot shows dy near 0 and the tag "up" near 49.8 in (each 0.01 moves dy about 0.4 in).
+         */
+        @KineticTunable(min = 0.8, max = 1.2)
+        public static double CAMERA_DISTANCE_SCALE = 0.96;
     }
 
     /** CAMERA-FIRST AIM, MOVE AND TURN (the Limelight steers; the Pinpoint fills the gaps). */
