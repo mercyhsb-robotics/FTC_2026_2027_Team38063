@@ -153,6 +153,12 @@ public class DashboardHooksTest {
         assertEquals(right, ((Number) robot.get("right")).doubleValue(), EPS);
         assertEquals(left + right, ((Number) robot.get("w")).doubleValue(), EPS);
         assertEquals(front + rear, ((Number) robot.get("l")).doubleValue(), EPS);
+
+        // Kinetic 1.8.3: the size also goes out on its own, before any pose
+        assertArrayEquals(new double[] {left + right, front + rear, front, rear, left, right},
+                (double[]) value(Kinetic.ROBOT_SIZE_TOPIC), EPS);
+        assertEquals("robotSize", meta(Kinetic.ROBOT_SIZE_TOPIC, "role"));
+        assertEquals("in", meta(Kinetic.ROBOT_SIZE_TOPIC, "units"));
     }
 
     /**

@@ -4,8 +4,8 @@ Kinetic is a laptop app that shows what the robot is doing, live, over the robot
 **Never during a match** (rules R704 and R904): see [Competition mode](#competition-mode).
 The robot behaves the same with or without the laptop. The Driver Station is always the emergency stop.
 
-Our code is checked against Kinetic **1.8.2** (`DashboardSetup.CHECKED_KINETIC_VERSION`). The Kinetic guides are in its **Help** menu.
-Nothing on this page has been checked on our robot with 1.8.2 yet: see [Kinetic checks to do later](#kinetic-checks-to-do-later). Treat every hub warning as advice until then.
+Our code is checked against Kinetic **1.8.3** (`DashboardSetup.CHECKED_KINETIC_VERSION`). The Kinetic guides are in its **Help** menu.
+Nothing on this page has been checked on our robot with 1.8.3 yet: see [Kinetic checks to do later](#kinetic-checks-to-do-later). Treat every hub warning as advice until then.
 
 **Contents**
 
@@ -70,7 +70,7 @@ The robot keeps the last value of every topic until the robot app restarts, so a
 * `Shooter/Shots` is an estimate: a dip in flywheel speed while the feeder runs, the same way auto-shoot counts a volley. There is no ball sensor, so a dip without a ball can count.
   We send no held count and no score count (no POLLEN or tip sensor), so **Practice Match** shows no held count. Its tip assist uses `Shooter/Shots` or the shot log's **Into CELL** rows, whichever is larger.
 * `Limelight/rangeIn` is the floor distance to the nearest tag, not the straight-line distance.
-* Kinetic itself sends the battery, the telemetry, the Limelight stream, and (hardware monitor on) the hub readings.
+* Kinetic itself sends the battery, the telemetry, the Limelight stream, the robot size (`Kinetic/RobotSize`, from `setRobotExtents`), and (hardware monitor on) the hub readings.
 * The **Field** card draws the robot box from its real size around the rotation center (our pose): `Robot.FRONT_EXTENT_IN`, `REAR_EXTENT_IN`, `LEFT_EXTENT_IN`, `RIGHT_EXTENT_IN` (9.744, 8.228, 8.996, 8.996 in).
 * **Game piece** cards always stay missing: the robot has no POLLEN sensor. Other cards fill once the OpMode that sends them has run since the robot app started.
 
@@ -153,6 +153,9 @@ What 1.8.0 adds and how our robot uses it. Practice and pit only, like all of Ki
 
 **1.8.2**: the **Field** card draws the robot outline from its real size around the rotation center (`Kinetic.setRobotExtents`), not centered on the pose. Our drive target `Field/Target` (the hold pose, or the end of the path the robot drives) is sent as the Kinetic target (`Kinetic.targetPose`) and shows as a dashed robot outline. It stays on the last target after the robot stops holding (Kinetic has no way to clear it).
 The app can also **Connect over USB** (**Settings**, **Network**).
+
+**1.8.3**: the robot size is also sent on its own (`Kinetic/RobotSize`), so the **Field** card knows our outline before any pose, even in "Pinpoint Live" or BioBuzzRobot on blocks. No code change: `DashboardSetup` already calls `setRobotExtents`.
+The **Hardware** page now shows where each device is plugged in: the I2C bus (Pinpoint on bus 3), the Limelight as a USB network device, and the hubs' real serial numbers. The SDK's "Control Hub Portal" entry is gone from the list.
 
 * **Marks:** route steps and counted shots show as labeled ticks on the graphs ([What the robot sends](#what-the-robot-sends)). Use them to line up a flywheel dip with its shot, or a slow step with the route.
 * **Vision page** (Tune section): the **Limelight** card shows temperature, CPU, fps and pipeline. **Never press Switch.** Our code uses pipeline 0 (`HardwareNames.PIPELINE_INDEX`): on any other pipeline the camera status reads `WRONG_PIPELINE` and the camera gives no aim until the next INIT selects pipeline 0 again.
@@ -246,7 +249,7 @@ The steps before and after an event are in [`README.md`](../README.md#before-an-
 Robot on blocks, no POLLEN unless a box says so. One person at the Driver Station **STOP**. Write down the numbers the boxes ask for.
 
 - [ ] **K1** Laptop on the robot's Wi-Fi. Open Kinetic, then **File**, **Download from robot…**, **Full reload** ([Team layout](#team-layout)).
-  You should see: the robot connected (`192.168.43.1:5810`, or `:5812`), live telemetry, the 8 tabs Pit, Auto, TeleOp, Shooter, Vision, Drive, Health, Testing, and **Settings**, **About** shows Kinetic 1.8.2 or newer.
+  You should see: the robot connected (`192.168.43.1:5810`, or `:5812`), live telemetry, the 8 tabs Pit, Auto, TeleOp, Shooter, Vision, Drive, Health, Testing, and **Settings**, **About** shows Kinetic 1.8.3 or newer.
 - [ ] **K2** **Code & Deploy**: the **Project** card shows the tabs Overview, History, Folder, GitHub, Robot, and the **Build & Deploy** card. **Build & Deploy** once.
   You should see: every step ✓ and "the robot runs your current commit".
 - [ ] **K3** **"Manual TeleOp"**: INIT, PLAY, move the left stick. Kinetic opens the **TeleOp** tab by itself.
@@ -275,3 +278,5 @@ Robot on blocks, no POLLEN unless a box says so. One person at the Driver Statio
   You should see: Pit, then Auto, TeleOp, Shooter, Vision, Drive and Health open by themselves. Write down any that did not ____ .
 - [ ] **K15** Every tab at the laptop's normal window size.
   You should see: no card says **Waiting** after its OpMode ran (except **Wheels** outside Manual TeleOp, **Wheel vectors**, and the Drive tab's speed and wheel cards: its OpModes send no speed). Cards that did not fit are below (scroll). Write down any card that is empty or too small ____ .
+- [ ] **K16** No OpMode running. **Hardware** page (Kinetic 1.8.3).
+  You should see: the Pinpoint on the Control Hub, I2C bus 3; the Limelight as a USB network device; no "Control Hub Portal" row. In the topic list, `Kinetic/RobotSize` = 17.992, 17.972, 9.744, 8.228, 8.996, 8.996 (in) before any OpMode runs.
