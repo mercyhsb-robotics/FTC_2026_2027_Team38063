@@ -134,11 +134,12 @@ public class GardenWiggleSimTest {
             assertTrue(what + ": drove in again to the wall: " + n.deepestAfterBackUp, n.deepestAfterBackUp > line.standoffIn - 0.75);
             assertTrue(what + ": never deeper than the pick-up pose: " + n.deepestInWiggle, n.deepestInWiggle <= line.standoffIn + 0.25);
             assertEquals(what + ": the intake is on during the whole wiggle", 0, n.wiggleTicksIntakeOff);
-            assertEquals(what + ": took all 4", 4, w.takenFromGarden);
+            assertEquals(what + ": took the 3 it can reach", BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN, w.takenFromGarden);
             assertEquals(what + ": the runner counts what the simulation took", w.balls, w.executor.pollenHeld());
-            double planned = w.plan.timing().gardenWiggleSeconds(line, g.pollenBefore > 0);
+            // the wiggle legs and the waits at the wall (one before each back-up)
+            double planned = w.plan.timing().gardenWiggleSeconds(line, g.pollenBefore > 0) + w.plan.timing().gardenWallPauseSeconds(line);
             double actual = n.retreatStartSec - n.wiggleStartSec;
-            // the plan counts a settle after each leg, so it is never shorter than the wiggle the robot drives; no stand after it
+            // the plan counts a settle after each leg, so it is never shorter than the wiggle the robot drives
             assertTrue(what + ": the wiggle took " + actual + " s, the plan " + planned + " s", actual > 1.0 && actual <= planned + 2 * RouteWorld.DT);
         }
     }
@@ -166,7 +167,8 @@ public class GardenWiggleSimTest {
         assertTrue("the drive in ended " + first + " s after the wall, about " + stall + " s",
                 first >= stall - RouteWorld.DT && first <= stall + 3 * RouteWorld.DT);
         assertTrue("it hit the wall again in the wiggle", !Double.isNaN(n.wiggleWallSec));
-        double second = n.retreatStartSec - n.wiggleWallSec;
+        // the back-out starts after the wait at the wall
+        double second = n.retreatStartSec - n.wiggleWallSec - BioBuzzConstants.Auto.GARDEN_WALL_PAUSE_SEC;
         assertTrue("the wiggle drive in ended " + second + " s after the wall, about " + stall + " s",
                 second >= stall - RouteWorld.DT && second <= stall + 3 * RouteWorld.DT);
         assertTrue("well before the 0.6 s loose arrival", Math.max(first, second) < BioBuzzConstants.Auto.GARDEN_WALL_STALL_SEC + 0.2);
@@ -175,7 +177,7 @@ public class GardenWiggleSimTest {
         assertTrue("backed up close to 6 in from where it stopped: " + backed,
                 backed >= Math.min(BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN, n.deepestOnDriveIn) - 1.1);
         assertTrue("never behind the line-up pose: " + n.shallowestInWiggle, n.shallowestInWiggle >= -0.25);
-        assertEquals("took all 4", 4, w.takenFromGarden);
+        assertEquals("took the 3 it can reach", BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN, w.takenFromGarden);
         assertEquals(w.balls, w.executor.pollenHeld());
     }
 
@@ -193,7 +195,8 @@ public class GardenWiggleSimTest {
         cfg.gardenWallStallSpeedInS = 0.1;     // slow but moving: not stopped on the wall
         RouteWorld w = new RouteWorld(r.analyze(), cfg);
         RouteAnalysis.StepInfo g = firstGarden(w.plan);
-        double planned = w.plan.timing().gardenWiggleSeconds(g.straightPickup, false);
+        // the first wait at the wall, then the wiggle legs and its waits (the runner's budget)
+        double planned = w.plan.timing().gardenWiggleSeconds(g.straightPickup, false) + w.plan.timing().gardenWallPauseSeconds(g.straightPickup);
         assertTrue("test premise: a wiggle is planned: " + planned, planned > 1.0);
         Watch n = run(w, g.straightPickup);
         assertTrue("it wiggled: " + w.phases, w.phases.contains(RouteExecutor.Phase.INTAKE_WIGGLE));
@@ -205,10 +208,11 @@ public class GardenWiggleSimTest {
 
     /**
      * Situation: the "take 3" GARDEN start shortcut on the simulated robot (holds 0, so room for 4, but it asks for 3).
-     * Expected: the old standing pick-up: no wiggle, it stands, it takes 3 and the runner counts 3.
+     * Expected: it wiggles with no standing phase (the GARDEN always wiggles); the G407 clock stops the intake so it takes 3, and the
+     * runner counts 3.
      */
     @Test
-    public void theTakeThreeShortcutStandsAndDoesNotWiggle() {
+    public void theTakeThreeShortcutWigglesAndStillTakesThree() {
         int runs = 0;
         for (StartShortcuts.Shortcut s : StartShortcuts.all()) {
             for (Pose2 start : s.standardStarts) {
@@ -225,8 +229,8 @@ public class GardenWiggleSimTest {
                 }
                 RouteWorld w = new RouteWorld(plan);
                 run(w, g.straightPickup);
-                assertFalse(r.id() + ": no wiggle: " + w.phases, w.phases.contains(RouteExecutor.Phase.INTAKE_WIGGLE));
-                assertTrue(r.id() + ": it stands: " + w.phases, w.phases.contains(RouteExecutor.Phase.INTAKING));
+                assertTrue(r.id() + ": it wiggles: " + w.phases, w.phases.contains(RouteExecutor.Phase.INTAKE_WIGGLE));
+                assertFalse(r.id() + ": no standing: " + w.phases, w.phases.contains(RouteExecutor.Phase.INTAKING));
                 assertEquals(r.id() + ": took 3", 3, w.takenFromGarden);
                 assertEquals(r.id() + ": the runner counts what the simulation took", w.balls, w.executor.pollenHeld());
                 runs++;
@@ -243,35 +247,34 @@ public class GardenWiggleSimTest {
                 .intakeGarden(5.9, 1.4, 9.5, front + 0.8, -90, count).build();
     }
 
-    /** Situation: Auto.GARDEN_WIGGLE_COUNT = 0. Expected: in and out at once: no wiggle, no standing phase, all 4 taken. */
+    /** Situation: Auto.GARDEN_WIGGLE_COUNT = 0. Expected: in, the wait at the wall, out: no back-up, no standing phase, the 3 it can reach taken. */
     @Test
     public void withNoWiggleTheRunnerDrivesInAndBacksOutAtOnce() {
         BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT = 0;
         AutoRoute r = RouteCatalog.byId(SelfTipRoutes.GARDEN_CARRY_PARK);
         RouteWorld w = new RouteWorld(r.analyze());
-        run(w, firstGarden(w.plan).straightPickup);
+        Watch n = run(w, firstGarden(w.plan).straightPickup);
         assertTrue(w.executor.finished());
         assertTrue("no problem: " + w.executor.failures(), w.executor.failures().isEmpty());
-        assertFalse("no wiggle: " + w.phases, w.phases.contains(RouteExecutor.Phase.INTAKE_WIGGLE));
+        assertTrue("no back-up at the wall: " + n.shallowestInWiggle, n.shallowestInWiggle >= n.deepestOnDriveIn - 1.0);
         assertFalse("no standing: " + w.phases, w.phases.contains(RouteExecutor.Phase.INTAKING));
-        assertEquals(4, w.takenFromGarden);
+        assertEquals(BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN, w.takenFromGarden);
     }
 
     /**
-     * Situation: the robot shoots 3 (holds 1) and the route asks for all 4 GARDEN POLLEN. The intake clock (G407) starts with the drive in
-     * and is short (dwell x 3 / 4).
-     * Expected: the old standing pick-up, no wiggle, in the plan and on the robot; the intake runs at most dwell x 3 / 4 in all,
-     * the robot never holds more than 4 and ends backed out.
+     * Situation: the robot shoots 3 (holds 1) and the route asks for all 4 GARDEN POLLEN.
+     * Expected: it still wiggles (the GARDEN always wiggles), in the plan and on the robot, intake on the whole time: the GARDEN gives
+     * at most 3, so 1 + 3 fit (G407). The robot never holds more than 4 and ends backed out.
      */
     @Test
-    public void holdingOneItStandsWithNoWiggleAndTheG407ClockStillHolds() {
+    public void holdingOneItStillWigglesAndNeverHoldsMoreThanFour() {
         double front = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
         AutoRoute r = AutoRoute.builder("hold_one").start(FieldGeometry.RED_HIVE_AXIS_X_IN, front, -90).shootUp(3)
                 .driveConstant(9.5, front + 0.8 + BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN, -90)
                 .intakeGarden(5.9, 1.4, 9.5, front + 0.8, -90, 4).build();
         RouteWorld w = new RouteWorld(r.analyze());
-        assertEquals("no wiggle in the plan", 0, firstGarden(w.plan).straightPickup.wiggles);
-        assertTrue("it stands in the plan", firstGarden(w.plan).straightPickup.dwells);
+        assertEquals("a wiggle in the plan", 1, firstGarden(w.plan).straightPickup.wiggles);
+        assertFalse("no standing in the plan", firstGarden(w.plan).straightPickup.dwells);
         double intakeOnSec = 0.0;
         while (w.t < LIMIT + 1.0 && !w.executor.finished()) {
             w.tick();
@@ -280,9 +283,9 @@ public class GardenWiggleSimTest {
             }
         }
         assertEquals("the volley fired 3", 3, w.shotsFired);
-        assertFalse("no wiggle on the robot: " + w.phases, w.phases.contains(RouteExecutor.Phase.INTAKE_WIGGLE));
-        double limit = BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC * 3 / 4;
-        assertTrue("the intake ran " + intakeOnSec + " s, at most " + limit + " s", intakeOnSec <= limit + RouteWorld.DT + 1e-9);
+        assertTrue("it wiggles on the robot: " + w.phases, w.phases.contains(RouteExecutor.Phase.INTAKE_WIGGLE));
+        assertTrue("the intake ran: " + intakeOnSec, intakeOnSec > 0.0);
+        assertEquals("took the 3 it can reach", BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN, w.takenFromGarden);
         assertTrue("never more than 4 held: " + w.maxHeld, w.maxHeld <= GameRules.POLLEN_CAPACITY);
         assertEquals(0.0, w.intakeOnWhenFullSec, 1e-9);
         Pose2 end = w.pose();

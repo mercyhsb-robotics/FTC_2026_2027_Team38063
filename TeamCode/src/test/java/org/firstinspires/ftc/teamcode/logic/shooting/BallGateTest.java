@@ -57,14 +57,14 @@ public class BallGateTest {
     }
 
     /**
-     * Situation: the shipped angles (open = middle, arm straight up; closed 30 deg up from left = 60 deg from middle toward the left).
-     * Expected: on the 300 deg servo, open = 0.5 and closed = 0.5 -/+ 0.2 (on the left side), a 60 deg swing.
+     * Situation: the shipped angles (closed 20 deg up from left = 70 deg from middle; open 60 deg up from left = 30 deg from middle).
+     * Expected: on the 300 deg servo, closed = 0.5 -/+ 70/300 and open = 0.5 -/+ 0.1 (both on the left side), a 40 deg swing.
      */
     @Test
     public void theShippedAnglesGiveTheRightServoPositions() {
         double sign = BioBuzzConstants.Gate.LEFT_IS_LOWER_POSITION ? -1.0 : 1.0;
-        assertEquals(0.5 + sign * 60.0 / 300.0, BioBuzzConstants.Gate.closedPosition(), 1e-9);
-        assertEquals(0.5, BioBuzzConstants.Gate.openPosition(), 1e-9);
-        assertEquals(60.0, Math.abs(BioBuzzConstants.Gate.openPosition() - BioBuzzConstants.Gate.closedPosition()) * 300.0, 1e-9);
+        assertEquals(0.5 + sign * 70.0 / 300.0, BioBuzzConstants.Gate.closedPosition(), 1e-9);
+        assertEquals(0.5 + sign * 30.0 / 300.0, BioBuzzConstants.Gate.openPosition(), 1e-9);
+        assertEquals(40.0, Math.abs(BioBuzzConstants.Gate.openPosition() - BioBuzzConstants.Gate.closedPosition()) * 300.0, 1e-9);
     }
 }

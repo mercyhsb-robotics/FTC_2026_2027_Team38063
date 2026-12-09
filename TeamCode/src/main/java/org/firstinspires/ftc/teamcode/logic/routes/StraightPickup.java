@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.logic.routes;
 
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
-import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 
@@ -9,10 +8,10 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
  * A GARDEN or floor pick-up done STRAIGHT: line up in front of the POLLEN (same x side and heading as the pick-up pose, backed off
  * {@code Auto.INTAKE_LINEUP_STANDOFF_IN}), drive straight in slowly with the intake on, then back straight out to the line-up pose.
  * A floor pick-up stands at the pick-up pose for its dwell first ({@link #dwells}).
- * A GARDEN pick-up of all 4 never stands still: as soon as the drive in reaches the wall it backs up {@code Auto.GARDEN_WIGGLE_BACK_IN}
- * and drives in again until the wall, {@code Auto.GARDEN_WIGGLE_COUNT} times, intake on, to knock the POLLEN off the wall; then it
- * backs out. Never deeper than the pick-up pose, never behind the line-up pose. A GARDEN pick-up that takes fewer than 4 (or with
- * POLLEN held) stands for the dwell instead, with no wiggle ({@link #wiggleFits}, {@link #standing()}).
+ * A GARDEN pick-up ALWAYS wiggles and never stands still: as soon as the drive in reaches the wall it backs up
+ * {@code Auto.GARDEN_WIGGLE_BACK_IN} and drives in again until the wall, {@code Auto.GARDEN_WIGGLE_COUNT} times, intake on, to knock
+ * the POLLEN off the wall; then it backs out. Never deeper than the pick-up pose, never behind the line-up pose. Taking fewer than 4,
+ * the runner's G407 clock turns the intake off in time while the wiggle goes on.
  * A sideways move into the POLLEN row would knock the POLLEN away. Used by {@link RouteAnalysis}, the validator and the runner.
  */
 public final class StraightPickup {
@@ -27,11 +26,11 @@ public final class StraightPickup {
     /** The straight back-out: pick-up pose to line-up pose. */
     public final DrivePath retreatPath;
     /**
-     * True = the robot stands at the pick-up pose for the step's dwell (floor, or a GARDEN pick-up of fewer than 4). False = a GARDEN
-     * pick-up of all 4: no standing, it backs up as soon as it reaches the wall.
+     * True = the robot stands at the pick-up pose for the step's dwell (floor). False = a GARDEN pick-up: no standing, it backs up as
+     * soon as it reaches the wall.
      */
     public final boolean dwells;
-    /** Front-back wiggles after the drive in (GARDEN pick-up of all 4 only; 0 = none). */
+    /** Front-back wiggles after the drive in (GARDEN pick-up only; 0 = none). */
     public final int wiggles;
     /** How far (in) one wiggle backs up from the pick-up pose; never more than the standoff, so it stays on the line in. */
     public final double wiggleBackIn;
@@ -74,16 +73,7 @@ public final class StraightPickup {
                 BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN);
     }
 
-    /**
-     * True if a GARDEN pick-up may skip the standing dwell and wiggle: the step takes all the GARDEN POLLEN ({@code expectedCount}) and
-     * the robot has room for all of them ({@code room}). Otherwise the intake must stop early (G407, or a step that takes 3): it uses
-     * the old standing pick-up ({@link #standing()}). The plan and the runner both use this.
-     */
-    public static boolean wiggleFits(int expectedCount, int room) {
-        return expectedCount >= GameRules.GARDEN_POLLEN && room >= GameRules.GARDEN_POLLEN;
-    }
-
-    /** The same pick-up done the old way: it stands at the pick-up pose for the dwell, no wiggle (see {@link #wiggleFits}). */
+    /** The same pick-up done the old way: it stands at the pick-up pose for the dwell, no wiggle (no route uses it for a GARDEN now). */
     public StraightPickup standing() {
         return dwells ? this : new StraightPickup(pickUp, standoffIn, approach.start(), true, 0, 0.0);
     }

@@ -402,13 +402,9 @@ public final class RouteAnalysis {
                         // no FLOWER near the target: nothing to release (the validator warns)
                         to = from;
                     } else {
-                        // GARDEN or floor: line up in front, straight in with the intake on, dwell (a GARDEN of all 4: wiggles, no dwell), straight back out to the line-up pose.
+                        // GARDEN or floor: line up in front, straight in with the intake on, dwell (a GARDEN always wiggles, no dwell), straight back out to the line-up pose.
                         // A robot already on the straight line in drives in from where it stands (the runner does the same).
                         straight = StraightPickup.of(in);
-                        if (!StraightPickup.wiggleFits(in.expectedCount(), GameRules.POLLEN_CAPACITY - held)) {
-                            // takes fewer than all 4, or no room for all 4: the intake stops early, so it stands for the dwell, no wiggle (the runner does the same)
-                            straight = straight.standing();
-                        }
                         if (straight.onLine(from, ON_LINE_TOL_IN, ON_LINE_TOL_RAD)) {
                             straight = straight.startingAt(from);
                         } else {
@@ -418,6 +414,10 @@ public final class RouteAnalysis {
                     }
                     // a FLOWER release knocks out what its cycles reach (less than asked when the cycles are capped)
                     int delivers = press != null ? Math.min(in.expectedCount(), press.pollenDelivered()) : in.expectedCount();
+                    if (in.source() == IntakeSource.GARDEN) {
+                        // the corner GARDEN POLLEN cannot be reached (robot design): at most GARDEN_REACHABLE_POLLEN
+                        delivers = Math.min(delivers, BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN);
+                    }
                     // in the give-up plan the robot may hold more than planned: it stops at 4 (G407).
                     // A FLOWER is only RELEASED onto the field: the robot takes none of its POLLEN.
                     int taken = in.source() == IntakeSource.FLOWER ? 0

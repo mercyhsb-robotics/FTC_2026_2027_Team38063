@@ -12,8 +12,8 @@ import org.firstinspires.ftc.teamcode.config.HardwareNames;
 import org.firstinspires.ftc.teamcode.logic.input.ButtonPress;
 
 /**
- * Checks the gate arm (servo "gate", Control Hub servo port 4). No motors move. INIT closes it (arm 30 deg up from straight LEFT).
- * After PLAY: A = open / close (open = straight up, the middle), Y = middle. If CLOSED leans RIGHT, flip Gate.LEFT_IS_LOWER_POSITION.
+ * Checks the gate arm (servo "gate", Control Hub servo port 4). No motors move. INIT closes it (arm 20 deg up from straight LEFT).
+ * After PLAY: A = open / close (open = 60 deg up from straight left), Y = middle (arm straight up). If CLOSED leans RIGHT, flip Gate.LEFT_IS_LOWER_POSITION.
  */
 @TeleOp(name = "Gate Servo Setup", group = "AutoShoot")
 public class GateServoSetup extends OpMode {
@@ -55,7 +55,7 @@ public class GateServoSetup extends OpMode {
         }
         telemetry.addData("Arm", String.format(Locale.US, "%s  (servo position %.3f)", where, p));
         telemetry.addLine("Should be: CLOSED = " + num(BioBuzzConstants.Gate.closedAboveLeftDeg())
-                + " deg up from straight left, OPEN and MIDDLE = straight up (front).");
+                + " deg up from straight left, OPEN = " + num(BioBuzzConstants.Gate.openAboveLeftDeg()) + " deg up from straight left, MIDDLE = straight up (front).");
         telemetry.addLine("A = open / close, Y = middle. CLOSED leans RIGHT? Flip Gate.LEFT_IS_LOWER_POSITION (Kinetic, live).");
     }
 

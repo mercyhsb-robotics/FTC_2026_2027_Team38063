@@ -41,6 +41,8 @@ public final class TimingModel {
         public double wigglePushHoldSec = BioBuzzConstants.Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC;
         /** Time the robot stays slid back so the next POLLEN can drop into the hole, s. */
         public double wiggleReleaseHoldSec = BioBuzzConstants.Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC;
+        /** GARDEN: the stop (s) at the wall each time before it backs up ({@code Auto.GARDEN_WALL_PAUSE_SEC}). */
+        public double gardenWallPauseSec = BioBuzzConstants.Auto.GARDEN_WALL_PAUSE_SEC;
         /** Geometry of the FLOWER wiggle: the real robot's by default; for what-if questions use {@link TimingModel#withFlowerSpec}. */
         public FlowerWiggle.Spec flowerSpec = FlowerWiggle.Spec.fromConstants();
         /** Seconds the camera must see the tipped cell steady before the HIVE counts as FULLY tipped (team camera rule, built on the TIPPED definition in manual 10.5.1). */
@@ -69,6 +71,7 @@ public final class TimingModel {
             c.wiggleTurnSec = wiggleTurnSec;
             c.wigglePushHoldSec = wigglePushHoldSec;
             c.wiggleReleaseHoldSec = wiggleReleaseHoldSec;
+            c.gardenWallPauseSec = gardenWallPauseSec;
             c.flowerSpec = flowerSpec;
             c.tipSettleSec = tipSettleSec;
             c.tipCompletePlanSec = tipCompletePlanSec;
@@ -223,11 +226,16 @@ public final class TimingModel {
     }
 
     /**
-     * Time between the drive in and the back-out (s). A standing pick-up (floor, or a GARDEN one of fewer than 4): the dwell. A GARDEN
-     * pick-up of all 4: only its wiggles, no standing (0 with no wiggle). The runner does the same.
+     * Time between the drive in and the back-out (s). A standing pick-up (floor): the dwell. A GARDEN pick-up: its wiggles and a stop
+     * at the wall before each back-up ({@link #gardenWallPauseSeconds}). The runner does the same.
      */
     public double atPickupSeconds(StraightPickup pickup, Step.Intake step, boolean pollenHeld) {
-        return pickup.dwells ? intakeSeconds(step) : gardenWiggleSeconds(pickup, pollenHeld);
+        return pickup.dwells ? intakeSeconds(step) : gardenWiggleSeconds(pickup, pollenHeld) + gardenWallPauseSeconds(pickup);
+    }
+
+    /** GARDEN: the stops at the wall (s), one before each back-up: after the drive in and after each wiggle's drive in again. */
+    public double gardenWallPauseSeconds(StraightPickup pickup) {
+        return (pickup.wiggles + 1) * Math.max(0.0, p.gardenWallPauseSec);
     }
 
     /**

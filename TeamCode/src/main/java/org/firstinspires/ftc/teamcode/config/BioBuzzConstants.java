@@ -205,7 +205,7 @@ public final class BioBuzzConstants {
     /**
      * GATE: a servo arm between the feeder and the flywheel (goBILDA 2000-0025-0003 dual mode servo, in SERVO mode: programmer "S").
      * Seen from above: MIDDLE (1500 us, the programmer's "P" key) = arm straight up, toward the robot's FRONT.
-     * OPEN = the middle (arm straight up). CLOSED = arm 30 deg up from straight left, 60 deg from middle toward the left (also at INIT).
+     * CLOSED = arm 20 deg up from straight left (70 deg from middle, also at INIT). OPEN = arm 60 deg up from straight left (30 deg from middle).
      * It opens only once the flywheel is at speed, the feeder waits until it is fully open, and it closes when shooting ends.
      */
     public static final class Gate {
@@ -217,12 +217,12 @@ public final class BioBuzzConstants {
         public static final double PWM_MAX_US = 2500.0;
         /** VERIFY: degrees the servo turns over that whole pulse range (goBILDA dual mode servo: 300). */
         public static final double SERVO_RANGE_DEG = 300.0;
-        /** FIXED (2026-12-08): closed = arm this far (deg) from the middle toward the LEFT: 60 = 30 deg up from straight left. */
+        /** FIXED (2026-12-09): closed = arm this far (deg) from the middle toward the LEFT: 70 = 20 deg up from straight left. */
         @KineticTunable(units = "deg", min = 0, max = 150)
-        public static double CLOSED_FROM_MIDDLE_DEG = 60.0;
-        /** FIXED (2026-12-08): open = arm this far (deg) from the middle toward the LEFT: 0 = straight up (the middle). */
+        public static double CLOSED_FROM_MIDDLE_DEG = 70.0;
+        /** FIXED (2026-12-09): open = arm this far (deg) from the middle toward the LEFT: 30 = 60 deg up from straight left. */
         @KineticTunable(units = "deg", min = 0, max = 150)
-        public static double OPEN_FROM_MIDDLE_DEG = 0.0;
+        public static double OPEN_FROM_MIDDLE_DEG = 30.0;
         /** VERIFY: true = a LOWER servo position (shorter pulse) turns the arm toward the robot's LEFT. "Gate Servo Setup" shows it. */
         public static boolean LEFT_IS_LOWER_POSITION = true;
         /** ADD: time from the open command until the arm is fully open (s); the feeder waits this long. Measure, then add a little. */
@@ -236,17 +236,22 @@ public final class BioBuzzConstants {
             return Math.max(0.0, Math.min(1.0, p));
         }
 
-        /** How far (deg) the closed arm is up from straight left: 90 minus CLOSED_FROM_MIDDLE_DEG (30 shipped). */
+        /** How far (deg) the closed arm is up from straight left: 90 minus CLOSED_FROM_MIDDLE_DEG (20 shipped). */
         public static double closedAboveLeftDeg() {
             return 90.0 - CLOSED_FROM_MIDDLE_DEG;
         }
 
-        /** Servo position (0-1) for CLOSED: arm 30 deg up from straight left. */
+        /** How far (deg) the open arm is up from straight left: 90 minus OPEN_FROM_MIDDLE_DEG (60 shipped). */
+        public static double openAboveLeftDeg() {
+            return 90.0 - OPEN_FROM_MIDDLE_DEG;
+        }
+
+        /** Servo position (0-1) for CLOSED: arm 20 deg up from straight left. */
         public static double closedPosition() {
             return positionFromMiddle(CLOSED_FROM_MIDDLE_DEG);
         }
 
-        /** Servo position (0-1) for OPEN: arm straight up (the middle). */
+        /** Servo position (0-1) for OPEN: arm 60 deg up from straight left. */
         public static double openPosition() {
             return positionFromMiddle(OPEN_FROM_MIDDLE_DEG);
         }
@@ -417,8 +422,8 @@ public final class BioBuzzConstants {
         /** ADD: time to scoop POLLEN off the floor (s); a step may override it. Start 2.0 (1.5-3.0). */
         public static double INTAKE_DWELL_FLOOR_SEC = 2.0;
         /**
-         * ADD: time (s) the robot stands at the GARDEN with the intake on, ONLY when it cannot take all 4 (it still holds POLLEN, or
-         * the step takes 3): the G407 clock stops the intake in time. A pick-up of all 4 never stands still (GARDEN_WIGGLE_COUNT).
+         * ADD: intake time (s) for the GARDEN POLLEN the robot can reach. The GARDEN always wiggles (it never stands); only when the
+         * robot has room for fewer than GARDEN_REACHABLE_POLLEN does the G407 clock turn the intake off, after this x taken / reachable.
          * Start 3.0 (2.0-5.0).
          */
         public static double INTAKE_DWELL_GARDEN_SEC = 3.0;
@@ -431,13 +436,17 @@ public final class BioBuzzConstants {
         /** TUNE: gap (in) from the intake wheel tips to the audience wall at the GARDEN pick-up. 0.2 = almost on the wall, so the POLLEN reach the intake; 0 lets the robot's small overshoot touch the wall (2026-12-04). */
         public static final double GARDEN_FRONT_GAP_IN = 0.2;
         /**
-         * TUNE: GARDEN pick-up of all 4, intake on the whole time, no stop: drive in until the wall, back up GARDEN_WIGGLE_BACK_IN at
-         * once, drive in again until the wall; this many times. Then back out. Knocks POLLEN off the wall. 0 = in and out only.
-         * 1 wiggle of 6 in is about 1.9 s. No wiggle (it stands INTAKE_DWELL_GARDEN_SEC instead) when the step takes fewer than all 4
-         * or the robot holds POLLEN (the intake must stop early then). At most 1, so route 11 always fits the 30 s AUTO.
+         * TUNE: every GARDEN pick-up, intake on: drive in until the wall, wait GARDEN_WALL_PAUSE_SEC, back up GARDEN_WIGGLE_BACK_IN,
+         * drive in again until the wall, wait again; this many times. Then back out. Knocks POLLEN off the wall. 0 = in, wait, out.
+         * 1 wiggle of 6 in is about 1.9 s plus the waits. It always wiggles (2026-12-09). At most 1, so route 11 fits the 30 s AUTO.
          */
         @KineticTunable(min = 0, max = 1)
         public static int GARDEN_WIGGLE_COUNT = 1;
+        /** MEASURED (2026-12-09): GARDEN POLLEN the intake can take in AUTO; the corner-most one cannot be reached (robot design). */
+        public static final int GARDEN_REACHABLE_POLLEN = 3;
+        /** TUNE: the GARDEN pick-up stops this long (s) at the wall, intake on, each time before it backs up (robot test 2026-12-09). */
+        @KineticTunable(units = "s", min = 0, max = 3)
+        public static double GARDEN_WALL_PAUSE_SEC = 1.0;
         /** TUNE: how far (in) one GARDEN wiggle backs up before it drives in again. 0 = no wiggle. At most 7 (the line-up standoff). */
         @KineticTunable(units = "in", min = 0, max = 7)
         public static double GARDEN_WIGGLE_BACK_IN = 6.0;

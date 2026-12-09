@@ -100,7 +100,7 @@ public class GardenWiggleTest {
 
     /**
      * Situation: a floor pick-up, and a GARDEN one with the count or the back-up at 0.
-     * Expected: the floor one stands for its dwell (as before). The GARDEN one has no wiggle and still no standing: in and out at once.
+     * Expected: the floor one stands for its dwell (as before). The GARDEN one has no wiggle and no standing: in, the wait at the wall, out.
      */
     @Test
     public void aFloorPickUpStandsAndAZeroSettingGardenGoesInAndOutAtOnce() {
@@ -113,47 +113,47 @@ public class GardenWiggleTest {
         assertEquals(floor.dwellSec(), m.atPickupSeconds(f, floor, false), 0.0);
         BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT = 0;
         assertEquals(0, StraightPickup.of(garden()).wiggles);
-        assertEquals(0.0, m.atPickupSeconds(StraightPickup.of(garden()), garden(), false), 0.0);
+        double pause = BioBuzzConstants.Auto.GARDEN_WALL_PAUSE_SEC;
+        assertEquals("only the wait at the wall", pause, m.atPickupSeconds(StraightPickup.of(garden()), garden(), false), 1e-12);
         BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT = 1;
         BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN = 0.0;
         assertEquals(0, StraightPickup.of(garden()).wiggles);
         assertEquals(0.0, m.gardenWiggleSeconds(StraightPickup.of(garden()), false), 0.0);
-        assertEquals(0.0, m.atPickupSeconds(StraightPickup.of(garden()), garden(), false), 0.0);
+        assertEquals("only the wait at the wall", pause, m.atPickupSeconds(StraightPickup.of(garden()), garden(), false), 1e-12);
     }
 
     /**
      * Situation: the plan of a GARDEN pick-up after a volley of 4 (holds 0) and after a volley of 3 (holds 1, room for only 3 of 4).
-     * Expected: the first wiggles with no standing (drive in + wiggle + back-out); the second keeps the old standing pick-up (the
-     * G407 intake clock is short): drive in + the dwell + back-out, no wiggle.
+     * Expected: BOTH wiggle with no standing (drive in + wiggle + back-out): the GARDEN always wiggles (2026-12-09); holding 1, the
+     * runner's G407 clock turns the intake off in time.
      */
     @Test
-    public void withoutRoomForAllTheGardenPollenItStandsAsBefore() {
+    public void withoutRoomForAllTheGardenPollenItStillWiggles() {
         RouteAnalysis.StepInfo empty = firstGarden(holding(4).analyze());
         RouteAnalysis.StepInfo one = firstGarden(holding(3).analyze());
         assertEquals(0, empty.pollenBefore);
         assertEquals(1, one.pollenBefore);
         assertEquals(1, empty.straightPickup.wiggles);
         assertFalse(empty.straightPickup.dwells);
-        assertEquals(0, one.straightPickup.wiggles);
-        assertTrue(one.straightPickup.dwells);
+        assertEquals(1, one.straightPickup.wiggles);
+        assertFalse(one.straightPickup.dwells);
         TimingModel m = new TimingModel();
         StraightPickup e = empty.straightPickup;
-        assertEquals("no standing", m.legSeconds(e.approach, FRAC) + m.gardenWiggleSeconds(e, false) + m.legSeconds(e.retreatPath, FRAC, true),
-                empty.pickupSec, 1e-9);
+        assertEquals("no standing", m.legSeconds(e.approach, FRAC) + m.gardenWiggleSeconds(e, false) + m.gardenWallPauseSeconds(e)
+                + m.legSeconds(e.retreatPath, FRAC, true), empty.pickupSec, 1e-9);
         StraightPickup o = one.straightPickup;
         Step.Intake in = (Step.Intake) one.step;
-        assertEquals("the old dwell", m.legSeconds(o.approach, FRAC, true) + in.dwellSec() + m.legSeconds(o.retreatPath, FRAC, true), one.pickupSec, 1e-9);
+        assertEquals("no standing either", m.legSeconds(o.approach, FRAC, true) + m.gardenWiggleSeconds(o, true) + m.gardenWallPauseSeconds(o)
+                + m.legSeconds(o.retreatPath, FRAC, true), one.pickupSec, 1e-9);
+        assertEquals(m.gardenWallPauseSeconds(o), m.atPickupSeconds(o, in, true) - m.gardenWiggleSeconds(o, true), 1e-12);
     }
 
     /**
-     * Situation: the "take 3" GARDEN start shortcut (holds 0, room for 4, asks for 3), and the rule itself.
-     * Expected: the old standing pick-up, no wiggle: the intake must stop after 3. The rule needs all 4 asked AND room for all 4.
+     * Situation: the "take 3" GARDEN start shortcut (holds 0, room for 4, asks for 3).
+     * Expected: it wiggles too (the GARDEN always wiggles); its time is the wiggle, not the dwell (the runner's clock stops the intake at 3).
      */
     @Test
-    public void theTakeThreeShortcutKeepsTheOldStandingPickUp() {
-        assertTrue(StraightPickup.wiggleFits(GameRules.GARDEN_POLLEN, GameRules.POLLEN_CAPACITY));
-        assertFalse(StraightPickup.wiggleFits(GameRules.GARDEN_POLLEN - 1, GameRules.POLLEN_CAPACITY));
-        assertFalse(StraightPickup.wiggleFits(GameRules.GARDEN_POLLEN, GameRules.GARDEN_POLLEN - 1));
+    public void theTakeThreeShortcutWigglesToo() {
         int seen = 0;
         for (StartShortcuts.Shortcut s : StartShortcuts.all()) {
             for (Pose2 start : s.standardStarts) {
@@ -163,10 +163,10 @@ public class GardenWiggleTest {
                         Step.Intake in = (Step.Intake) info.step;
                         assertEquals("test premise: the shortcut takes 3", 3, in.expectedCount());
                         assertEquals("test premise: it holds 0", 0, info.pollenBefore);
-                        assertEquals(plan.route().id() + ": no wiggle", 0, info.straightPickup.wiggles);
-                        assertTrue(plan.route().id() + ": it stands", info.straightPickup.dwells);
-                        assertEquals(plan.route().id() + ": the dwell is in its time", in.dwellSec(),
-                                plan.timing().atPickupSeconds(info.straightPickup, in, false), 0.0);
+                        assertEquals(plan.route().id() + ": it wiggles", 1, info.straightPickup.wiggles);
+                        assertFalse(plan.route().id() + ": no standing", info.straightPickup.dwells);
+                        assertEquals(plan.route().id() + ": the wiggle and the waits are its time", plan.timing().gardenWiggleSeconds(info.straightPickup, false)
+                                + plan.timing().gardenWallPauseSeconds(info.straightPickup), plan.timing().atPickupSeconds(info.straightPickup, in, false), 1e-12);
                         seen++;
                     }
                 }
@@ -208,18 +208,19 @@ public class GardenWiggleTest {
         StraightPickup sp = StraightPickup.of(in);
         double wiggle = m.legSeconds(sp.wiggleOut, FRAC) + m.legSeconds(sp.wiggleIn, FRAC);
         assertEquals(wiggle, m.gardenWiggleSeconds(sp, false), EPS);
-        assertEquals(wiggle, m.atPickupSeconds(sp, in, false), EPS);
+        assertEquals(wiggle + m.gardenWallPauseSeconds(sp), m.atPickupSeconds(sp, in, false), EPS);
         assertTrue("about 1.9 s: " + wiggle, wiggle > 1.7 && wiggle < 2.1);
         // 6 in at 30 % of the cruise speed, twice, each with its settle
         assertEquals(2 * (m.translationSeconds(6.0, FRAC) + BioBuzzConstants.Auto.SETTLE_SEC), wiggle, 1e-9);
         double inOut = m.legSeconds(sp.approach, FRAC) + m.legSeconds(sp.retreatPath, FRAC);
-        assertEquals("no dwell", inOut + wiggle, m.straightPickupSeconds(sp, in), EPS);
+        double waits = m.gardenWallPauseSeconds(sp);
+        assertEquals("no dwell, only the waits at the wall", inOut + wiggle + waits, m.straightPickupSeconds(sp, in), EPS);
         assertTrue("shorter than the old stand", wiggle < in.dwellSec());
         for (double dwell : new double[] {0.5, 5.0}) {
             BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC = dwell;
             Step.Intake other = garden();
             assertEquals(dwell, other.dwellSec(), 0.0);
-            assertEquals("the dwell " + dwell + " s changes nothing", inOut + wiggle, m.straightPickupSeconds(StraightPickup.of(other), other), EPS);
+            assertEquals("the dwell " + dwell + " s changes nothing", inOut + wiggle + waits, m.straightPickupSeconds(StraightPickup.of(other), other), EPS);
         }
     }
 
@@ -237,10 +238,11 @@ public class GardenWiggleTest {
         StraightPickup sp = g.straightPickup;
         double wiggle = m.gardenWiggleSeconds(sp, g.pollenBefore > 0);
         assertTrue(wiggle > 1.7);
-        assertEquals(m.legSeconds(sp.approach, FRAC) + wiggle + m.legSeconds(sp.retreatPath, FRAC, true), g.pickupSec, 1e-9);
+        double waits = m.gardenWallPauseSeconds(sp);
+        assertEquals(m.legSeconds(sp.approach, FRAC) + wiggle + waits + m.legSeconds(sp.retreatPath, FRAC, true), g.pickupSec, 1e-9);
         boolean listed = false;
         for (RouteStepList.Line line : RouteStepList.of(r, Alliance.RED).lines()) {
-            listed |= line.text.equals("Take 4 POLLEN at GARDEN (back 6 in, in again)");
+            listed |= line.text.equals("Take 3 POLLEN at GARDEN (back 6 in, in again)");
         }
         assertTrue("the step list names the wiggle", listed);
         // built fresh: RouteCatalog keeps the notes of the first build in this run (a test may have set other numbers then)
@@ -251,13 +253,14 @@ public class GardenWiggleTest {
             }
         }
         assertTrue("the route note names the wiggle: " + note, note.contains("WIGGLES once") && note.contains("backs up 6.0 in"));
-        assertTrue("the route note says it never stops: " + note, note.contains("never stops to wait"));
+        assertTrue("the route note names the wait at the wall: " + note, note.contains("it waits 1.0 s"));
         BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT = 0;
         RouteAnalysis without = r.analyze();
         RouteAnalysis.StepInfo g0 = firstGarden(without);
         assertEquals(0, g0.straightPickup.wiggles);
-        assertEquals("in and out at once", m.legSeconds(sp.approach, FRAC) + m.legSeconds(sp.retreatPath, FRAC, true), g0.pickupSec, 1e-9);
-        assertEquals("the wiggle is the only difference", with.totalSeconds() - wiggle, without.totalSeconds(), 1e-6);
+        double oneWait = m.gardenWallPauseSeconds(g0.straightPickup);
+        assertEquals("in, one wait, out", m.legSeconds(sp.approach, FRAC) + oneWait + m.legSeconds(sp.retreatPath, FRAC, true), g0.pickupSec, 1e-9);
+        assertEquals("the wiggle and its wait are the only difference", with.totalSeconds() - wiggle - (waits - oneWait), without.totalSeconds(), 1e-6);
         for (RouteStepList.Line line : RouteStepList.of(r, Alliance.RED).lines()) {
             assertFalse("no wiggle, no wiggle words: " + line.text, line.text.contains("in again"));
         }

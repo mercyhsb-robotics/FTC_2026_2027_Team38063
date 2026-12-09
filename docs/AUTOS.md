@@ -44,7 +44,7 @@ Good first choices (the team decides):
 
 * Safe auto, partner does not touch our HIVE: **route 3** `self_anchor_shoot_park` (first tip, LEAVE, PARK; 9.9 s).
 * The drive is not trusted: **route 1** `self_shoot_only` (shoots from where it stands). Route 2 also slides off the wall (LEAVE).
-* We want 4 GARDEN POLLEN for TELEOP: **route 5** `self_garden_carry_park`, or route 6 if the partner needs the whole zone.
+* We want the GARDEN POLLEN for TELEOP (it can reach 3: the corner one cannot be taken in AUTO): **route 5** `self_garden_carry_park`, or route 6 if the partner needs the whole zone.
 * The partner tips first and the camera works: **route 12** `partner_b6_turn_shot_park` or **route 18** `partner_a4_shoot_park`.
 * The shooter is broken: **route 28** `self_leave_park` or **route 26** `red_leave_park`.
 
@@ -98,13 +98,13 @@ PARK = partly in our LOADING ZONE at its audience end, leaving at least 16 in fr
 | 2 | SHOOT 4, SLIDE OFF WALL | C1, front on the audience wall, centered | Shoots 4, slides along the audience wall off the wall. | LEAVE only | 7.4 s | [red](autos/02_self_shoot_slide_off_red.svg), [blue](autos/02_self_shoot_slide_off_blue.svg) |
 | 3 | SHOOT 4, PARK | C1, front on the audience wall, centered | Shoots 4, slides to the side corridor, drives up it into the zone. | PARK | 9.9 s | [red](autos/03_self_anchor_shoot_park_red.svg), [blue](autos/03_self_anchor_shoot_park_blue.svg) |
 | 4 | SHOOT 4, HIDE | C1, front on the audience wall, centered | Shoots 4, backs up the side corridor. | HIDE: corner above the zone | 12.2 s | [red](autos/04_self_anchor_shoot_hide_red.svg), [blue](autos/04_self_anchor_shoot_hide_blue.svg) |
-| 5 | SHOOT 4, GARDEN 4, PARK | C1, front on the audience wall, centered | Shoots 4, takes the 4 GARDEN POLLEN, parks with them. | PARK, holding 4 | 16.2 s | [red](autos/05_self_garden_carry_park_red.svg), [blue](autos/05_self_garden_carry_park_blue.svg) |
-| 6 | SHOOT 4, GARDEN 4, HIDE | C1, front on the audience wall, centered | Shoots 4, takes the 4 GARDEN POLLEN, hides in the empty GARDEN corner. | HIDE: GARDEN corner, holding 4 | 12.7 s | [red](autos/06_self_garden_carry_hide_red.svg), [blue](autos/06_self_garden_carry_hide_blue.svg) |
-| 7 | SHOOT 4, GARDEN 4, WAIT LOADED | C1, front on the audience wall, centered | Shoots 4, takes the 4 GARDEN POLLEN, waits loaded at the shooting spot. | LEAVE only, holding 4 | 13.8 s | [red](autos/07_self_garden_refill_ready_red.svg), [blue](autos/07_self_garden_refill_ready_blue.svg) |
+| 5 | SHOOT 4, GARDEN 3, PARK | C1, front on the audience wall, centered | Shoots 4, takes the 3 GARDEN POLLEN it can reach, parks with them. | PARK, holding 3 | 18.2 s | [red](autos/05_self_garden_carry_park_red.svg), [blue](autos/05_self_garden_carry_park_blue.svg) |
+| 6 | SHOOT 4, GARDEN 3, HIDE | C1, front on the audience wall, centered | Shoots 4, takes the 3 GARDEN POLLEN it can reach, hides in the GARDEN corner. | HIDE: GARDEN corner, holding 3 | 14.7 s | [red](autos/06_self_garden_carry_hide_red.svg), [blue](autos/06_self_garden_carry_hide_blue.svg) |
+| 7 | SHOOT 4, GARDEN 3, WAIT LOADED | C1, front on the audience wall, centered | Shoots 4, takes the 3 GARDEN POLLEN it can reach, waits loaded at the shooting spot. | LEAVE only, holding 3 | 15.8 s | [red](autos/07_self_garden_refill_ready_red.svg), [blue](autos/07_self_garden_refill_ready_blue.svg) |
 | 8 | SHOOT 4, RELEASE FLOWER, PARK | C1, front on the audience wall, centered | Shoots 4, knocks the 4 POLLEN of the red-wall FLOWER onto the field. | PARK | 20.7 s | [red](autos/08_self_flower_release_park_red.svg), [blue](autos/08_self_flower_release_park_blue.svg) |
 | 9 | SHOOT 4, RELEASE FLOWER, HIDE | C1, front on the audience wall, centered | The same as 8. | HIDE: corner above the zone | 22.5 s | [red](autos/09_self_flower_release_hide_red.svg), [blue](autos/09_self_flower_release_hide_blue.svg) |
-| 10 | SHOOT 4, GARDEN 4, SHOOT 4, PARK | C1, front on the audience wall, centered | Shoots 4, takes the GARDEN, drives round the HIVE, shoots 4 into the cell that came up (needs the camera). | PARK | 25.4 s | [red](autos/10_self_rear_bank_park_red.svg), [blue](autos/10_self_rear_bank_park_blue.svg) |
-| 11 | SHOOT 4, GARDEN 4, SHOOT 4, HIDE | C1, front on the audience wall, centered | The same as 10. | HIDE: corner above the zone | 26.7 s | [red](autos/11_self_rear_bank_hide_red.svg), [blue](autos/11_self_rear_bank_hide_blue.svg) |
+| 10 | SHOOT 4, GARDEN 3, SHOOT 3, PARK | C1, front on the audience wall, centered | Shoots 4, takes the GARDEN, drives round the HIVE, shoots 3 into the cell that came up (needs the camera). | PARK | 26.4 s | [red](autos/10_self_rear_bank_park_red.svg), [blue](autos/10_self_rear_bank_park_blue.svg) |
+| 11 | SHOOT 4, GARDEN 3, SHOOT 3, HIDE | C1, front on the audience wall, centered | The same as 10. | HIDE: corner above the zone | 27.7 s | [red](autos/11_self_rear_bank_hide_red.svg), [blue](autos/11_self_rear_bank_hide_blue.svg) |
 | 12 | BEHIND CELL: TURN, SHOOT 4, PARK | B6, front on the rear wall, left edge on the A6/B6 seam | Steps toward the cell turning 35 degrees, waits, shoots 4 from 39 in. Tip by 20.4 s. | PARK | 19.2 s | [red](autos/12_partner_b6_turn_shot_park_red.svg), [blue](autos/12_partner_b6_turn_shot_park_blue.svg) |
 | 13 | BEHIND CELL: TURN, SHOOT 4, HIDE | as 12 | The same as 12. Tip by 20.3 s. | HIDE: corner above the zone | 19.3 s | [red](autos/13_partner_b6_turn_shot_hide_red.svg), [blue](autos/13_partner_b6_turn_shot_hide_blue.svg) |
 | 14 | BEHIND CELL: SHOOT 4, FLOWER, PARK | as 12 | Partner usually tips at 5.0 s. Shoots 4 into the rear cell, knocks the rear FLOWER's 4 POLLEN onto the field. Tip by 12.8 s. | PARK | 21.2 s | [red](autos/14_partner_shoot_flower_park_red.svg), [blue](autos/14_partner_shoot_flower_park_blue.svg) |
@@ -265,17 +265,17 @@ The Kinetic **Test Day** page can open this file as a checklist ([`KINETIC.md`](
 ### SELF TIP: GARDEN
 
 - [ ] **A6** Route **5** `self_garden_carry_park`. Place: as A3.
-  Watch: the robot stops IN FRONT of the GARDEN and only then drives straight in (never sideways into the POLLEN), intake on. It never stops to wait at the GARDEN: as soon as it hits the wall it backs up 6 in, drives in again until it hits the wall, then backs out (`Auto.GARDEN_WIGGLE_COUNT` = 1, `GARDEN_WIGGLE_BACK_IN` = 6 in; count 0 = in and out at once). Watch how many go in; the intake stops at 4 held. About 16.2 s (1.1 s less than with the old 3.0 s stop).
-  A drive in ends at the pick-up spot (0.5 in) or when the robot is stopped on the wall or the POLLEN for `Auto.GARDEN_WALL_STALL_SEC` (0.2 s): check it backs up at once, not after a pause, and the back-up is really about 6 in.
-  Each wiggle leg gives up after twice its planned time (about 1.9 s), and the wiggle stops when its planned time (about 1.9 s) is up.
-  No wiggle if the robot still holds 1 (the spare did not fire: it may take only 3, G407) or the step takes only 3 (the GARDEN start shortcut): then it stands at the wall, up to 3.0 s (`Auto.INTAKE_DWELL_GARDEN_SEC`), as before.
-  You should see: 4 POLLEN in the robot at the end, parked. Count: ____ . Time: ____ s.
+  Watch: the robot stops IN FRONT of the GARDEN and only then drives straight in (never sideways into the POLLEN), intake on. When it hits the wall it waits 1 s (`Auto.GARDEN_WALL_PAUSE_SEC`), backs up 6 in, drives in again until it hits the wall, waits 1 s again, then backs out (`Auto.GARDEN_WIGGLE_COUNT` = 1, `GARDEN_WIGGLE_BACK_IN` = 6 in; count 0 = in, wait, out). It takes 3: the corner-most POLLEN cannot be reached (`Auto.GARDEN_REACHABLE_POLLEN`). About 18.2 s.
+  A drive in ends at the pick-up spot (0.5 in) or when the robot is stopped on the wall or the POLLEN for `Auto.GARDEN_WALL_STALL_SEC` (0.2 s): check it then waits 1 s (not longer), and the back-up is really about 6 in.
+  Each wiggle leg gives up after twice its planned time (about 1.9 s), and the wiggle stops when its planned time (about 2.9 s with the wait) is up.
+  It **always** wiggles (2026-12-09), intake on the whole time: holding 1 more it still fits 4 (G407), because the GARDEN gives at most 3. A volley that ends because the hopper ran empty (the feeder ran 1.8 s with no new shot) counts the robot as empty, even if the counter saw only 3: the problem line says `the hopper ran empty after 3 counted shot(s)`.
+  You should see: 3 POLLEN in the robot at the end, parked. Count: ____ . Time: ____ s.
 - [ ] **A7** Route **6** `self_garden_carry_hide`. Place: as A3.
-  Watch: the GARDEN wiggle as in A6; the slide into the GARDEN corner stays above the POLLEN row. About 12.7 s. Time: ____ s.
+  Watch: the GARDEN wiggle as in A6; the slide into the GARDEN corner stays above the POLLEN row. About 14.7 s. Time: ____ s.
 - [ ] **A8** Route **7** `self_garden_refill_ready`. Place: as A3.
-  Watch: 4 POLLEN in (with the GARDEN wiggle), then back at the shooting spot, front edge 5.1 in off the wall. About 13.8 s. Time: ____ s.
+  Watch: 3 POLLEN in (with the GARDEN wiggle), then back at the shooting spot, front edge 5.1 in off the wall. About 15.8 s. Time: ____ s.
 - [ ] **A9** Route **10** `self_rear_bank_park`. Place: as A3. Needs the camera.
-  Watch: the second volley only after `HIVE up side` shows the rear cell `(seen)`; the park before 30 s. If the first volley did not tip, the robot skips the second and still parks holding 4 (correct). About 25.4 s. Time: ____ s.
+  Watch: the second volley only after `HIVE up side` shows the rear cell `(seen)`; the park before 30 s. If the first volley did not tip, the robot skips the second and still parks holding 3 (correct). About 26.4 s. Time: ____ s.
   > **STOP: a GARDEN route scrapes a wall or loses its way.** Fix it before the longer routes.
 
 ### PARTNER TIP: the partner tips first
@@ -314,7 +314,7 @@ Place the robot as for the PARK twin. End spot: the corner above the zone (RED: 
 - [ ] **A20** Route **27** `red_leave_hide` (twin of 26). About 4.6 s. Time: ____ s.
 - [ ] **A21** Route **4** `self_anchor_shoot_hide` (twin of 3). About 12.2 s. Time: ____ s.
 - [ ] **A22** Route **9** `self_flower_release_hide` (twin of 8). About 22.5 s. Time: ____ s.
-- [ ] **A23** Route **11** `self_rear_bank_hide` (twin of 10). Needs the camera. About 26.7 s, the longest SELF TIP route. Time: ____ s.
+- [ ] **A23** Route **11** `self_rear_bank_hide` (twin of 10). Needs the camera. About 27.7 s, the longest SELF TIP route. Time: ____ s.
 - [ ] **A24** Route **17** `partner_a6_shoot_hide` (twin of 16). Gives up at 19.5 s. About 21.0 s. Time: ____ s.
 - [ ] **A25** Route **19** `partner_a4_shoot_hide` (twin of 18). Gives up at 19.5 s. About 21.0 s. Time: ____ s.
 - [ ] **A26** Route **21** `partner_a2_shoot_hide` (twin of 20). Gives up at 19.5 s. About 21.0 s. Time: ____ s.

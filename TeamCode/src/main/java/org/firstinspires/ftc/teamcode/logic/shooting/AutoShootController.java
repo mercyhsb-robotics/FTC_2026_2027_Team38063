@@ -319,6 +319,8 @@ public final class AutoShootController {
     // If a state is entered and left within one loop, only the last cue survives.
     private Cue pendingCue = Cue.NONE;
     // feedUntilRelease: the DONE buzz for maxShots counted shots was already given this press.
+    // True when the last volley ended because the hopper ran empty (the feeder ran on with no new shot), whatever the count says.
+    private boolean endedEmpty = false;
     private boolean fullCueGiven = false;
     private final ButtonPress shootPress = new ButtonPress();
     // The gate arm between feeder and flywheel: opens in FEED once at speed, closes when FEED ends.
@@ -451,6 +453,14 @@ public final class AutoShootController {
     /** Shots fired since the button was pressed. */
     public int shotsFired() {
         return pressShots;
+    }
+
+    /**
+     * True if the last volley ended because the hopper ran empty: the feeder ran {@code emptyAfterLastShotSec} (s) with no new shot,
+     * or long enough for one more ball than counted. The shot count can miss a ball (no ball sensor), so the robot then holds none.
+     */
+    public boolean endedEmpty() {
+        return endedEmpty;
     }
 
     /** Last reason the shot gate was shut in this FEED (NONE if it never was). */
@@ -1344,6 +1354,7 @@ public final class AutoShootController {
         feederOnAtLastShot = 0.0;
         dipsAtLastShot = 0;
         feedLatched = false;
+        endedEmpty = false;
         lastRefusal = Refusal.NONE;
         gateRun = false;
         // Freeze the range: a wiggling flywheel target would leave the speed window and confuse the shot counter.
@@ -1489,6 +1500,7 @@ public final class AutoShootController {
             boolean hopperEmpty = dips >= 1 && feederOnSec - feederOnAtLastShot >= cfg.emptyAfterLastShotSec && out.feederOn;
             boolean dipsMissed = timed >= remaining + 1;
             if (hopperEmpty || dipsMissed) {
+                endedEmpty = true;
                 enter(State.DONE, in.nowSec);
                 out.feederOn = false;
                 return;
@@ -1504,6 +1516,8 @@ public final class AutoShootController {
             if (cfg.countMode == BioBuzzConstants.Shooter.ShotCountMode.DIP && dips == 0) {
                 fail(Fault.FEED_TIMEOUT, in, out);
             } else {
+                // the feeder ran on this long with no new shot: nothing is left in the hopper
+                endedEmpty = feederOnSec - feederOnAtLastShot >= cfg.emptyAfterLastShotSec;
                 enter(State.DONE, in.nowSec);
                 out.feederOn = false;
             }

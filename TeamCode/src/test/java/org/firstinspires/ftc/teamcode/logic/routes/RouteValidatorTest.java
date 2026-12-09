@@ -340,12 +340,12 @@ public class RouteValidatorTest {
 
     @Test
     public void holdingMoreThanFourPollenIsAnError() {
-        // 4 pre-loads + 4 from the GARDEN = 8
+        // 4 pre-loads + the 3 the GARDEN gives (the corner one cannot be reached) = 7
         List<Issue> l = validate(AutoRoute.builder("x").start(35, FRONT, -90)
                 .driveConstant(9, FRONT + 0.8, -90).wallContact()
                 .intakeGarden(5.9, 1.4, 9, FRONT + 0.8, -90, 4));
         assertOnly(l, Rule.CAPACITY_G407, Severity.ERROR);
-        assertTrue(first(l, Rule.CAPACITY_G407).message.contains("8 POLLEN"));
+        assertTrue(first(l, Rule.CAPACITY_G407).message.contains("7 POLLEN"));
     }
 
     @Test

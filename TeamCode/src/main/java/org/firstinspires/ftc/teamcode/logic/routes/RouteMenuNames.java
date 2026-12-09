@@ -25,13 +25,13 @@ public final class RouteMenuNames {
         NAMES.put(SelfTipRoutes.SHOOT_SLIDE_OFF, "SHOOT 4, SLIDE OFF WALL");
         NAMES.put(SelfTipRoutes.ANCHOR_SHOOT_PARK, "SHOOT 4, PARK");
         NAMES.put(SelfTipRoutes.ANCHOR_SHOOT_HIDE, "SHOOT 4, HIDE");
-        NAMES.put(SelfTipRoutes.GARDEN_CARRY_PARK, "SHOOT 4, GARDEN 4, PARK");
-        NAMES.put(SelfTipRoutes.GARDEN_CARRY_HIDE, "SHOOT 4, GARDEN 4, HIDE");
-        NAMES.put(SelfTipRoutes.GARDEN_REFILL_READY, "SHOOT 4, GARDEN 4, WAIT LOADED");
+        NAMES.put(SelfTipRoutes.GARDEN_CARRY_PARK, "SHOOT 4, GARDEN 3, PARK");
+        NAMES.put(SelfTipRoutes.GARDEN_CARRY_HIDE, "SHOOT 4, GARDEN 3, HIDE");
+        NAMES.put(SelfTipRoutes.GARDEN_REFILL_READY, "SHOOT 4, GARDEN 3, WAIT LOADED");
         NAMES.put(FlowerRoutes.FLOWER_RELEASE_PARK, "SHOOT 4, RELEASE FLOWER, PARK");
         NAMES.put(FlowerRoutes.FLOWER_RELEASE_HIDE, "SHOOT 4, RELEASE FLOWER, HIDE");
-        NAMES.put(SelfTipRoutes.REAR_BANK, "SHOOT 4, GARDEN 4, SHOOT 4, PARK");
-        NAMES.put(SelfTipRoutes.REAR_BANK_HIDE, "SHOOT 4, GARDEN 4, SHOOT 4, HIDE");
+        NAMES.put(SelfTipRoutes.REAR_BANK, "SHOOT 4, GARDEN 3, SHOOT 3, PARK");
+        NAMES.put(SelfTipRoutes.REAR_BANK_HIDE, "SHOOT 4, GARDEN 3, SHOOT 3, HIDE");
         // PARTNER TIP
         NAMES.put(PartnerTipRoutes.B6_TURN_SHOT_PARK, "BEHIND CELL: TURN, SHOOT 4, PARK");
         NAMES.put(PartnerTipRoutes.B6_TURN_SHOT_HIDE, "BEHIND CELL: TURN, SHOOT 4, HIDE");

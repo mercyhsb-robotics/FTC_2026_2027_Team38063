@@ -113,7 +113,7 @@ public class SelfTipRoutesTest {
 
     /**
      * Situation: each route's estimated time.
-     * Expected: inside the AUTO limit minus the 2 s margin, with 10 s or more to spare. The rear bank (two volleys, the GARDEN and an end)
+     * Expected: inside the AUTO limit minus the 2 s margin, with 9.5 s or more to spare (was 10 before the 1 s GARDEN waits, 2026-12-09). The rear bank (two volleys, the GARDEN and an end)
      * is the exception: its PARK route needs 1 s to spare (its PARK is the first thing a slow robot loses), its HIDE twin 0.2 s
      * (the drive to the corner is a little longer and stops gently; 2026-12-05 with the gentle moves: about 1.2 s and 0.2 s to spare).
      */
@@ -122,7 +122,7 @@ public class SelfTipRoutesTest {
         for (AutoRoute r : routes()) {
             double sec = r.estimatedSeconds();
             assertTrue(r.id() + " takes " + sec + " s, limit " + TIME_LIMIT_SEC, sec <= TIME_LIMIT_SEC);
-            double spare = r.id().equals(SelfTipRoutes.REAR_BANK) ? 1.0 : r.id().equals(SelfTipRoutes.REAR_BANK_HIDE) ? 0.2 : 10.0;
+            double spare = r.id().equals(SelfTipRoutes.REAR_BANK) ? 1.0 : r.id().equals(SelfTipRoutes.REAR_BANK_HIDE) ? 0.2 : 9.5;
             assertTrue(r.id() + " has only " + (TIME_LIMIT_SEC - sec) + " s to spare", TIME_LIMIT_SEC - sec >= spare);
         }
     }
@@ -324,9 +324,9 @@ public class SelfTipRoutesTest {
         RouteAnalysis.StepInfo bank = a.step(bankIndex);
         assertEquals(StepKind.SHOOT, bank.step.kind());
         assertTrue("it is the cell that came up", bank.targetWasUp && bank.upSideBefore == bank.targetSide);
-        assertFalse("4 POLLEN do not tip an empty cell", bank.tipped);
+        assertFalse("3 POLLEN do not tip an empty cell", bank.tipped);
         assertEquals(0, bank.nectarInCellBefore);
-        assertEquals(4, bank.pollenInCellAfter);
+        assertEquals(BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN, bank.pollenInCellAfter);
         RouteAnalysis without = a.giveUpPlan();
         assertNotNull(without);
         assertEquals("the LEAVE does not depend on the bank", a.leave(), without.leave());

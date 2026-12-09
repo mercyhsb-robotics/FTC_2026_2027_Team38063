@@ -243,7 +243,7 @@ public class StraightPickupSimTest {
             assertFalse(what + ": it never stands at the GARDEN: " + w.phases, w.phases.contains(RouteExecutor.Phase.INTAKING));
             assertTrue(what + ": it drove in", n.drivingIn > 0);
             assertTrue(what + ": only straight near the POLLEN, first problem " + n.firstProblem, n.firstProblem == null);
-            assertEquals(what + ": took all 4", 4, w.takenFromGarden);
+            assertEquals(what + ": took the 3 it can reach", BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN, w.takenFromGarden);
             assertTrue(what + ": ends backed out at the line-up pose, at " + w.pose(), w.pose().distanceTo(pickup.lineUp) < AutoPlanning.Run.ARRIVE_POS_TOL_IN + 0.5);
         }
     }
@@ -280,7 +280,7 @@ public class StraightPickupSimTest {
                 String what = name(r) + " off by " + o[0] + ", " + o[1];
                 assertTrue(what + ": it lined up first: " + w.phases, w.phases.contains(RouteExecutor.Phase.INTAKE_LINE_UP));
                 assertTrue(what + ": no problem: " + w.executor.failures(), w.executor.failures().isEmpty());
-                assertEquals(what + ": took all 4", 4, w.takenFromGarden);
+                assertEquals(what + ": took the 3 it can reach", BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN, w.takenFromGarden);
             }
         }
     }
@@ -314,7 +314,8 @@ public class StraightPickupSimTest {
     /**
      * Situation: the robot shoots 3 (holds 1) and the route asks for all 4 GARDEN POLLEN (the checker flags it; the runner is the last net).
      * The intake is on during the straight drive in too.
-     * Expected: the intake runs at most dwell x 3 / 4 from the moment it turns on, the robot takes at most 3 and never holds more than 4.
+     * Expected: the GARDEN gives at most 3 (the corner one cannot be reached), so 1 + 3 fit and no intake clock is needed: the robot takes
+     * at most 3 and never holds more than 4.
      */
     @Test
     public void holdingOneItTakesAtMostThreeEvenWithTheIntakeOnDuringTheDriveIn() {
@@ -335,8 +336,7 @@ public class StraightPickupSimTest {
             String what = name(r);
             assertEquals(what + ": the volley fired 3", 3, w.shotsFired);
             assertTrue(what + ": the intake was on during the drive in", onDuringDriveIn);
-            double limit = BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC * 3 / 4;
-            assertTrue(what + ": the intake ran " + intakeOnSec + " s, at most " + limit + " s", intakeOnSec <= limit + RouteWorld.DT + 1e-9);
+            assertTrue(what + ": the intake ran: " + intakeOnSec, intakeOnSec > 0.0);
             assertTrue(what + ": took at most 3: " + w.takenFromGarden, w.takenFromGarden <= 3);
             assertTrue(what + ": never more than 4 held: " + w.maxHeld, w.maxHeld <= GameRules.POLLEN_CAPACITY);
             assertEquals(what + ": the intake never ran while it held 4", 0.0, w.intakeOnWhenFullSec, 1e-9);

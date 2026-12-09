@@ -102,9 +102,11 @@ public class PreSpinPlanTest {
         assertTrue("a drive is right before it", a.step(second - 1).step instanceof Step.Drive);
         assertEquals(second, a.preSpinVolleyIndex(second - 1));
         assertEquals(a.step(second - 1).durationSec, v.preSpunSec, EPS);
-        double expected = AIM_AFTER + Math.max(0.0, (SPIN_UP - AIM_AFTER) - v.preSpunSec) + 4 * PER_SHOT;
+        // the bank volley fires the 3 GARDEN POLLEN (the corner one cannot be reached)
+        int shots = BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN;
+        double expected = AIM_AFTER + Math.max(0.0, (SPIN_UP - AIM_AFTER) - v.preSpunSec) + shots * PER_SHOT;
         assertEquals(expected, v.durationSec, EPS);
-        assertTrue("never less than the aim time plus the shots", v.durationSec >= AIM_AFTER + 4 * PER_SHOT - EPS);
-        assertTrue("never more than from a stop", v.durationSec <= SPIN_UP + 4 * PER_SHOT + EPS);
+        assertTrue("never less than the aim time plus the shots", v.durationSec >= AIM_AFTER + shots * PER_SHOT - EPS);
+        assertTrue("never more than from a stop", v.durationSec <= SPIN_UP + shots * PER_SHOT + EPS);
     }
 }

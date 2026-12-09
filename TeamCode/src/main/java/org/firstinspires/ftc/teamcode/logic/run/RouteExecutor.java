@@ -88,9 +88,11 @@ public final class RouteExecutor {
         /** GARDEN or floor pick-up: lined up within this (in) of the straight line in, and the fraction of cruise speed in and out. */
         public double intakeLineUpTolIn;
         public double intakeSpeedFraction;
-        /** GARDEN pick-up of all 4: slower than this (in/s) near the wall for this long (s) = at the wall, it backs up at once. */
+        /** GARDEN pick-up: slower than this (in/s) near the wall for this long (s) = at the wall. */
         public double gardenWallStallSpeedInS;
         public double gardenWallStallSec;
+        /** GARDEN pick-up: the wait (s) at the wall each time before it backs up. */
+        public double gardenWallPauseSec;
         /** One SHOOT step gives up after this many seconds. */
         public double shootStepTimeoutSec;
         /** The most POLLEN the robot may hold (G407: 4 SCORING ELEMENTS; we only take POLLEN). */
@@ -132,6 +134,7 @@ public final class RouteExecutor {
             c.intakeSpeedFraction = BioBuzzConstants.Auto.INTAKE_APPROACH_SPEED_FRACTION;
             c.gardenWallStallSpeedInS = BioBuzzConstants.Auto.GARDEN_WALL_STALL_SPEED_IN_S;
             c.gardenWallStallSec = BioBuzzConstants.Auto.GARDEN_WALL_STALL_SEC;
+            c.gardenWallPauseSec = BioBuzzConstants.Auto.GARDEN_WALL_PAUSE_SEC;
             c.shootStepTimeoutSec = AutoPlanning.Run.SHOOT_STEP_TIMEOUT_SEC;
             c.capacity = GameRules.POLLEN_CAPACITY;
             c.idleFlywheelTps = BioBuzzConstants.Shooter.FLYWHEEL_IDLE_TPS;
@@ -1075,10 +1078,12 @@ public final class RouteExecutor {
     /**
      * A straight pick-up ({@link StraightPickup}): line up in front of the POLLEN (skipped if the robot is already on the straight
      * line in), drive straight in slowly with the intake ON, then back straight out to the line-up pose with the intake off.
-     * A floor pick-up, or a GARDEN one of fewer than 4, stands for the dwell before the back-out (the old pick-up).
-     * A GARDEN pick-up of all 4 never stands still: the drive in ends as soon as the robot reaches the wall (the pick-up pose, or it
-     * stops short pushing on the wall or POLLEN for Auto.GARDEN_WALL_STALL_SEC), it backs up at once and drives in again until the
-     * wall, Auto.GARDEN_WIGGLE_COUNT times, then backs out. Same time as {@link TimingModel}.
+     * A floor pick-up stands for the dwell before the back-out.
+     * A GARDEN pick-up ALWAYS wiggles: the drive in ends as soon as the robot reaches the wall (the pick-up pose, or it stops short
+     * pushing on the wall or POLLEN for Auto.GARDEN_WALL_STALL_SEC), it waits Auto.GARDEN_WALL_PAUSE_SEC at the wall, backs up and drives
+     * in again until the wall, Auto.GARDEN_WIGGLE_COUNT times (waiting at the wall each time), then backs out. Same time as
+     * {@link TimingModel}. It takes at most Auto.GARDEN_REACHABLE_POLLEN (the corner one cannot be reached); with room for fewer, the
+     * G407 clock turns the intake off in time and the wiggle goes on.
      * The robot never moves sideways into the POLLEN, whatever the route says before this step.
      */
     private final class IntakeRunner implements Runner {
@@ -1086,6 +1091,8 @@ public final class RouteExecutor {
         private static final double WIGGLE_LEG_TIMEOUT_FACTOR = 2.0;
         /** A GARDEN drive in has reached the wall within this (in) of the pick-up pose (closer stops are found by the stall rule). */
         private static final double WALL_TOL_IN = 0.5;
+        /** The stage number of the GARDEN wait at the wall. */
+        private static final int WALL_WAIT_STAGE = 5;
         private final Step.Intake step;
         private final StraightPickup pickup;
         /** The line actually driven in on: the pick-up's own, or a parallel one through where the robot stopped. */
@@ -1096,7 +1103,10 @@ public final class RouteExecutor {
         private Mover lineUp;
         private LegDrive approach;
         private LegDrive retreat;
-        private int stage;                // 0 line up, 1 drive in, 4 GARDEN wiggle, 2 dwell (standing pick-up only), 3 back out
+        private int stage;                // 0 line up, 1 drive in, 4 GARDEN wiggle, 5 GARDEN wait at the wall, 2 dwell (floor), 3 back out
+        /** GARDEN wait at the wall: when it ends (s), and what comes next (true = back up for a wiggle, false = back out). */
+        private double wallPauseUntilSec;
+        private boolean backUpAfterPause;
         private double intakeOnSec;
         /** When the drive in ended (s): the dwell clock of a standing pick-up. */
         private double dwellStartSec;
@@ -1115,15 +1125,19 @@ public final class RouteExecutor {
         IntakeRunner(Step.Intake step) {
             this.step = step;
             int room = Math.max(0, cfg.capacity - held);
-            this.take = Math.min(step.expectedCount(), room);
+            boolean garden = step.source() == IntakeSource.GARDEN;
+            // the GARDEN gives at most GARDEN_REACHABLE_POLLEN: the corner one cannot be reached
+            this.take = Math.min(garden ? Math.min(step.expectedCount(), BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN) : step.expectedCount(), room);
             // G407: with room for every GARDEN POLLEN nothing can go over the limit, so only the pick-up itself ends the intake. Otherwise
             // POLLEN come in at an even rate over the dwell and the clock starts when the intake turns on (some may come in on the
             // drive in), so it stops once the last one that fits can be in. A floor pick-up always counts: its POLLEN are not known.
-            boolean roomForAll = step.source() == IntakeSource.GARDEN && room >= GameRules.GARDEN_POLLEN;
-            // a GARDEN pick-up skips the dwell and wiggles only when it takes all 4 with room for all 4: otherwise it stands (the plan does the same)
-            StraightPickup straight = StraightPickup.of(step);
-            this.pickup = straight == null || StraightPickup.wiggleFits(step.expectedCount(), room) ? straight : straight.standing();
-            this.intakeLimitSec = roomForAll ? Double.POSITIVE_INFINITY : step.dwellSec() * take / step.expectedCount();
+            int reachable = BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN;
+            boolean roomForAll = garden && room >= reachable;
+            // a GARDEN pick-up always wiggles (the plan does the same); with room for fewer than it can reach, the POLLEN come in at an
+            // even rate over the dwell, so the intake stops once the last one that fits can be in
+            this.pickup = StraightPickup.of(step);
+            this.intakeLimitSec = roomForAll ? Double.POSITIVE_INFINITY
+                    : step.dwellSec() * take / (garden ? reachable : step.expectedCount());
             if (take <= 0) {
                 phase = Phase.INTAKING;
                 doing = "no room for more POLLEN: nothing is taken";
@@ -1204,12 +1218,13 @@ public final class RouteExecutor {
                     return true;
                 case 1: {
                     boolean done = approach.tick(out);
-                    if (intakeTimeUp()) {
+                    if (intakeTimeUp() && line.dwells) {
                         // the last POLLEN that fits can be in already: stop here, nothing more is taken (G407)
                         holdPose = here();
                         return endPickup(out);
                     }
-                    out.intakeOn = true;
+                    // a GARDEN pick-up keeps going with the intake off once the last POLLEN that fits can be in (G407)
+                    out.intakeOn = !intakeTimeUp();
                     if (!done) {
                         return false;
                     }
@@ -1220,12 +1235,9 @@ public final class RouteExecutor {
                         holdPose = line.pickUp;
                     }
                     if (!line.dwells) {
-                        // at the wall: no standing. Back up at once and drive in again (the wiggle), or back out if there is none.
-                        if (line.wiggles > 0) {
-                            startWiggle();
-                            return tick(out);
-                        }
-                        return endPickup(out);
+                        // at the wall: wait, then back up and drive in again (the wiggle), or back out if there is none
+                        startWallPause(line.wiggles > 0);
+                        return tick(out);
                     }
                     dwellStartSec = now;
                     stage = 2;
@@ -1233,11 +1245,8 @@ public final class RouteExecutor {
                 }
                 case 4: {
                     boolean done = wiggleLeg.tick(out);
-                    if (intakeTimeUp()) {
-                        // the last POLLEN that fits can be in already: stop here, nothing more is taken (G407)
-                        return endPickup(out);
-                    }
-                    out.intakeOn = true;
+                    // the wiggle always runs; the intake goes off once the last POLLEN that fits can be in (G407)
+                    out.intakeOn = !intakeTimeUp();
                     if (now - wiggleStartSec >= wiggleBudgetSec) {
                         // the planned wiggle time is used up (a slow or stuck wiggle): back out from here, so it is never late
                         return endPickup(out);
@@ -1254,13 +1263,27 @@ public final class RouteExecutor {
                         return tick(out);
                     }
                     wigglesDone++;
-                    if (wigglesDone < line.wiggles) {
-                        startWiggleBack();
-                        return tick(out);
-                    }
-                    // the last drive in reached the wall: no standing, back out at once
-                    return endPickup(out);
+                    // at the wall again: wait, then the next back-up or the back-out
+                    startWallPause(wigglesDone < line.wiggles);
+                    return tick(out);
                 }
+                case WALL_WAIT_STAGE:
+                    // GARDEN: waiting at the wall, intake on (off once the G407 clock says so)
+                    out.drive = DriveCommand.hold(holdPose);
+                    out.intakeOn = !intakeTimeUp();
+                    if (now < wallPauseUntilSec) {
+                        return false;
+                    }
+                    if (!backUpAfterPause) {
+                        return endPickup(out);
+                    }
+                    if (wiggleLeg == null) {
+                        startWiggle();          // the first back-up, after the first wait
+                    } else {
+                        startWiggleBack();
+                        stage = 4;
+                    }
+                    return tick(out);
                 case 2:
                     phase = Phase.INTAKING;
                     doing = String.format(Locale.ROOT, "taking POLLEN from the %s (%d to take)", step.source(), take);
@@ -1284,12 +1307,22 @@ public final class RouteExecutor {
             }
         }
 
-        /** Starts the GARDEN wiggle as soon as the drive in reached the wall: its clock, its leg limits, then the first back-up. */
+        /** GARDEN: wait at the wall (Auto.GARDEN_WALL_PAUSE_SEC), then back up for a wiggle ({@code backUp}) or back out. */
+        private void startWallPause(boolean backUp) {
+            holdPose = here();
+            wallPauseUntilSec = now + Math.max(0.0, cfg.gardenWallPauseSec);
+            backUpAfterPause = backUp;
+            stage = WALL_WAIT_STAGE;
+            phase = Phase.INTAKE_WIGGLE;
+            doing = String.format(Locale.ROOT, "GARDEN: at the wall, waiting %.1f s with the intake on", Math.max(0.0, cfg.gardenWallPauseSec));
+        }
+
+        /** Starts the GARDEN wiggle after the first wait at the wall: its clock, its leg limits, then the first back-up. */
         private void startWiggle() {
             TimingModel t = plan.timing();
-            // pollenHeld false: a wiggle only runs with room for all 4, so the robot holds none
             wiggleStartSec = now;
-            wiggleBudgetSec = t.gardenWiggleSeconds(line, false);
+            // the wiggle legs plus the wait at the wall after each drive in again (the plan's time)
+            wiggleBudgetSec = t.gardenWiggleSeconds(line, held > 0) + line.wiggles * Math.max(0.0, cfg.gardenWallPauseSec);
             wiggleLegTimeoutSec = WIGGLE_LEG_TIMEOUT_FACTOR * t.legSeconds(line.wiggleOut, cfg.intakeSpeedFraction);
             backTolIn = Math.min(cfg.intakeLineUpTolIn, line.wiggleBackIn / 4);
             wigglesDone = 0;
@@ -1786,7 +1819,14 @@ public final class RouteExecutor {
                 } else {
                     event(index + 1, "volley done: " + co.shotsFired + " shot(s)");
                 }
-                return endVolley(co.shotsFired);
+                boolean empty = controller.endedEmpty() && co.shotsFired < held;
+                endVolley(co.shotsFired);
+                if (empty) {
+                    // the hopper ran empty: a ball the dip counter missed is gone too (no ball sensor), so it holds none
+                    event(index + 1, "the hopper ran empty after " + co.shotsFired + " counted shot(s): the robot holds 0, not " + held);
+                    held = 0;
+                }
+                return true;
             }
             doing = co.message + (!Double.isNaN(co.rangeIn) ? String.format(Locale.ROOT, " (%d/%d shots, range %.1f in)", co.shotsFired, volley, co.rangeIn) : "");
             switch (co.driveMode) {
