@@ -25,8 +25,8 @@ import org.firstinspires.ftc.teamcode.logic.run.RoutePicker;
 /**
  * The values robot code sends to the Kinetic dashboard by hand (telemetry is sent automatically).
  * Topics: Robot/Status, Robot/HeadingDeg, Robot/Velocity, Drive/*, Shooter/*, Limelight/*, Field/Robot,
- * Field/Target, Field/Start, Field/Path, Field/Auto (route plan) and Field/AutoStep (plan step now). Each has a Kinetic
- * role so the app's cards find it. The app draws the field itself.
+ * Field/Target (role targetPose: a dashed outline), Field/Start, Field/Path, Field/Auto (route plan) and Field/AutoStep (plan step
+ * now). Each has a Kinetic role so the app's cards find it. The app draws the field itself.
  * Every method is cheap, safe to call every loop, never throws into robot code, and does nothing in competition mode.
  */
 public final class DashboardHooks {
@@ -249,14 +249,17 @@ public final class DashboardHooks {
         return secondsSinceCamera >= 0.0 && secondsSinceCamera <= TAG_FIX_MAX_AGE_SEC ? Math.max(0, tagCount) : 0;
     }
 
-    /** Where the robot is told to hold. */
+    /**
+     * Where the robot drives to now (a hold pose, or the end of a path): "Field/Target" (field frame, inches, heading in radians),
+     * drawn as a dashed outline.
+     */
     public static void target(Pose2 pose) {
         if (Kinetic.isCompetitionMode()) {
             return;
         }
         try {
             if (pose != null) {
-                Kinetic.pose("Target", pose.x, pose.y, pose.heading);
+                Kinetic.targetPose(pose.x, pose.y, pose.heading);
             }
         } catch (Throwable ignored) {
             // the dashboard is optional

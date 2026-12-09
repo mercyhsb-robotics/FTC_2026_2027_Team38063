@@ -280,7 +280,7 @@ public final class DriveTeamBooklet {
         String jam = ControllerBindings.jamButtons();
         StringBuilder b = new StringBuilder("<div class=\"cols3\">\n");
         b.append(card("Before the Match", true,
-                "Pit test, POLLEN out: drive, **Y B A X**, hold **" + buttonName(Controls.HAND_SHOOT_BUTTON) + "**: gate opens at speed; let go: flywheel stops, gate closes",
+                "Pit test, POLLEN out: drive, **Y B A X**, hold **" + buttonName(Controls.HAND_SHOOT_BUTTON) + "**, robot still: gate opens; let go: flywheel stops, gate closes",
                 "Fresh battery",
                 "INIT **\"BioBuzzRobot\"**: no error, no `WARNINGS` or `NO GATE SERVO` line",
                 "`Drive: Pedro + Pinpoint` is shown",
@@ -890,7 +890,7 @@ public final class DriveTeamBooklet {
                 "**Limelight 3A** reads the HIVE AprilTags: where we are, which cell is UP, when it tips",
                 "**goBILDA Pinpoint** odometry and **Pedro Pathing** follow the planned paths",
                 "**Gyro** for field-centric driving, **flywheel encoder** for the shot",
-                "A **gate arm** holds the POLLEN until the flywheel is at speed"));
+                "A **gate arm** holds the POLLEN; it opens only while the robot stands still (tip wait or aim), never while moving"));
         b.append(card("AUTO", false,
                 "We pick the auto with our partner before each match",
                 "Each auto is one entry in the code: simulated, timed, drawn and checked against the rules",

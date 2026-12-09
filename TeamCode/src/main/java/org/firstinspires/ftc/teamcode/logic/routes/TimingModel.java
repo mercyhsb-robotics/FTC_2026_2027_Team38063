@@ -27,6 +27,25 @@ public final class TimingModel {
         /** Aim time (s) once the flywheel already spun up during the drive or wait before the volley; never more than aimSpinUpSec. */
         public double aimAfterPreSpinSec = BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC;
         public double timePerShotSec = BioBuzzConstants.Auto.TIME_PER_SHOT_SEC;
+        /** Gate arm opening time (s, {@code Gate.OPEN_SEC}): the feeder waits for it, once per volley. */
+        public double gateOpenSec = Math.max(0.0, BioBuzzConstants.Gate.OPEN_SEC);
+        /** Time (s) the robot must stand still before the gate starts to open early ({@code Gate.STILL_SEC}). */
+        public double gateStillSec = Math.max(0.0, BioBuzzConstants.Gate.STILL_SEC);
+        /**
+         * Still time (s) at the end of the aim: the ALIGN settle ({@code AutoShoot.ALIGN_SETTLE_SEC}), but only if the gate counts a
+         * settled robot as still (its still limits are at least the ALIGN speed and turn limits); else 0.
+         */
+        public double alignSettleStillSec = alignSettleStillSecFromConstants();
+        /**
+         * True if a still wait at the shooting pose right before the volley (tip wait, camera wait, flywheel pre-spinning) hides gate
+         * opening time too: only if a settled ALIGN also counts as still for the gate (else the aim could close it again).
+         */
+        public boolean gateOpensInWait = settledIsStillFromConstants();
+        /**
+         * Aim error (deg) the camera accepts without turning the robot (AUTO turn-only: inside the ALIGN heading tolerance, never past
+         * the shot tolerance). A shooting pose aimed worse than this gets a camera turn after the wait, which closes the gate again.
+         */
+        public double aimedWithoutTurnDeg = Math.min(AutoAimSettings.AutoShoot.ALIGN_HEADING_TOL_DEG, AutoAimSettings.AutoShoot.SHOT_HEADING_TOL_DEG);
         /** Seconds from a POLLEN leaving the shooter to landing in the HIVE cell (a tip happens when it lands). */
         public double ballFlightSec = BioBuzzConstants.Auto.BALL_FLIGHT_SEC;
         /** Seconds from the tipping POLLEN landing until the feeder has stopped (the camera has seen the tip). */
@@ -64,6 +83,11 @@ public final class TimingModel {
             c.aimSpinUpSec = aimSpinUpSec;
             c.aimAfterPreSpinSec = aimAfterPreSpinSec;
             c.timePerShotSec = timePerShotSec;
+            c.gateOpenSec = gateOpenSec;
+            c.gateStillSec = gateStillSec;
+            c.alignSettleStillSec = alignSettleStillSec;
+            c.gateOpensInWait = gateOpensInWait;
+            c.aimedWithoutTurnDeg = aimedWithoutTurnDeg;
             c.ballFlightSec = ballFlightSec;
             c.tipStopLatencySec = tipStopLatencySec;
             c.flowerSpeedFraction = flowerSpeedFraction;
@@ -81,6 +105,21 @@ public final class TimingModel {
     }
 
     private static final double TINY = 1e-9;
+
+    /**
+     * ALIGN_SETTLE_SEC (s) if a settled robot also counts as still for the gate, else 0. The gate's limits (Gate.STILL_*, never above
+     * AutoShoot.SHOT_MAX_*, as BallGate uses them) must be at least the ALIGN limits.
+     */
+    static double alignSettleStillSecFromConstants() {
+        return settledIsStillFromConstants() ? Math.max(0.0, AutoAimSettings.AutoShoot.ALIGN_SETTLE_SEC) : 0.0;
+    }
+
+    /** True if a robot settled by the ALIGN limits also counts as still for the gate (Gate.STILL_*, capped as BallGate caps them). */
+    static boolean settledIsStillFromConstants() {
+        double stillSpeed = Math.min(BioBuzzConstants.Gate.STILL_SPEED_IN_PER_SEC, AutoAimSettings.AutoShoot.SHOT_MAX_SPEED_IN_S);
+        double stillTurn = Math.min(BioBuzzConstants.Gate.STILL_TURN_DEG_PER_SEC, AutoAimSettings.AutoShoot.SHOT_MAX_OMEGA_DEG_S);
+        return stillSpeed >= AutoAimSettings.AutoShoot.ALIGN_SPEED_TOL_IN_S && stillTurn >= AutoAimSettings.AutoShoot.ALIGN_OMEGA_TOL_DEG_S;
+    }
 
     private final Params p;
 
@@ -275,25 +314,67 @@ public final class TimingModel {
         return press.cycles == 0 ? 0.0 : wiggleSeconds(press) / press.cycles;
     }
 
-    /** Aim and spin-up plus one feed time per POLLEN, or the step's fixed duration (flywheel starts from a stop). */
+    /** Aim and spin-up, the gate wait, one feed time per POLLEN, or the step's fixed duration (flywheel starts from a stop). */
     public double shootSeconds(Step.Shoot step) {
         return shootSeconds(step, step.count());
     }
 
-    /** Volley time for only {@code shots} POLLEN: aim and spin-up plus one feed time per POLLEN (a fixed time is scaled). */
+    /** Volley time for only {@code shots} POLLEN: aim and spin-up, the gate wait, one feed time per POLLEN (a fixed time is scaled). */
     public double shootSeconds(Step.Shoot step, int shots) {
         return shootSeconds(step, shots, 0.0);
     }
 
     /**
      * Volley time for {@code shots} POLLEN when the flywheel already spun for {@code preSpunSec} (s) before the volley
-     * (the drive or wait right before it): {@link #aimSeconds} plus one feed time per POLLEN. A fixed time is scaled.
+     * (the drive or wait right before it): {@link #aimSeconds}, then the part of the gate opening the robot could not hide
+     * ({@link #gateWaitSeconds}), then one feed time per POLLEN. A fixed time is scaled.
      */
     public double shootSeconds(Step.Shoot step, int shots, double preSpunSec) {
+        return shootSeconds(step, shots, preSpunSec, 0.0);
+    }
+
+    /**
+     * As {@link #shootSeconds(Step.Shoot, int, double)}, after the robot already stood still at the shooting pose for
+     * {@code stillWaitSec} (s) with the flywheel pre-spinning (tip wait, camera wait): the gate may open during that wait
+     * ({@link #gateWaitSeconds(double, double)}).
+     */
+    public double shootSeconds(Step.Shoot step, int shots, double preSpunSec, double stillWaitSec) {
         if (step.hasFixedSeconds()) {
             return step.fixedSeconds() * shots / step.count();
         }
-        return aimSeconds(preSpunSec) + shots * p.timePerShotSec;
+        return aimSeconds(preSpunSec) + gateWaitSeconds(preSpunSec, stillWaitSec) + shots * p.timePerShotSec;
+    }
+
+    /**
+     * Seconds the robot stands still in the aim and spin-up, before the feeder may run: the ALIGN settle at the end of the aim
+     * ({@code alignSettleStillSec}, at most the aim time), then the spin-up still left after the aim (the robot waits in place).
+     * The turn of the aim itself is not still, so it is never counted.
+     */
+    public double stillBeforeFeedSeconds(double preSpunSec) {
+        double aim = Math.max(0.0, Math.min(p.aimAfterPreSpinSec, p.aimSpinUpSec));
+        double settle = Math.min(Math.max(0.0, p.alignSettleStillSec), aim);
+        double spinUpLeft = Math.max(0.0, (p.aimSpinUpSec - aim) - Math.max(0.0, preSpunSec));
+        return settle + spinUpLeft;
+    }
+
+    /**
+     * The part of the gate opening ({@code gateOpenSec}) the volley still waits for, s. The gate opens early once the robot was still
+     * for {@code gateStillSec}, so the rest of the still time ({@link #stillBeforeFeedSeconds}) hides that much of it.
+     */
+    public double gateWaitSeconds(double preSpunSec) {
+        return gateWaitSeconds(preSpunSec, 0.0);
+    }
+
+    /**
+     * As {@link #gateWaitSeconds(double)}, plus a still wait (s) at the shooting pose right before the volley with the flywheel
+     * pre-spinning (tip wait, camera wait): the gate may already open there, so that wait hides opening time too. Only a wait the plan
+     * really has: 0 (an on-time tip with no wait, or a move or turn after the wait) adds nothing. If the camera must turn the robot
+     * after the wait, the gate closes and opens again (not planned: rare, and the robot pays that time).
+     */
+    public double gateWaitSeconds(double preSpunSec, double stillWaitSec) {
+        double wait = p.gateOpensInWait ? Math.max(0.0, stillWaitSec) : 0.0;
+        double hidden = Math.max(0.0, wait + stillBeforeFeedSeconds(preSpunSec) - p.gateStillSec);
+        return Math.max(0.0, p.gateOpenSec - hidden);
     }
 
     /**
@@ -349,6 +430,19 @@ public final class TimingModel {
     /** Seconds the camera needs before it calls a tipped HIVE fully tipped. */
     public double tipSettleSec() {
         return p.tipSettleSec;
+    }
+
+    /**
+     * True if the camera turns the robot after a wait at a shooting pose aimed {@code aimErrorDeg} (deg) off the aim point: then the
+     * gate closes again and the wait hides none of its opening.
+     */
+    public boolean cameraTurnsAt(double aimErrorDeg) {
+        return !(Math.abs(aimErrorDeg) <= p.aimedWithoutTurnDeg);
+    }
+
+    /** Seconds the gate arm needs to open ({@code Gate.OPEN_SEC}). */
+    public double gateOpenSec() {
+        return p.gateOpenSec;
     }
 
     /** Seconds between two POLLEN of a volley (feeding one through the shooter). */

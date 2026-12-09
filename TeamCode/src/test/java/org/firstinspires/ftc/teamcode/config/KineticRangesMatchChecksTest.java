@@ -77,6 +77,7 @@ public class KineticRangesMatchChecksTest {
     private static final Class<?> DIAGRAM = AutoPlanning.Diagram.class;
     private static final Class<?> RUNNER = AutoPlanning.Run.class;
     private static final Class<?> ROBOT_CHECK = DiagnosticsSettings.RobotCheck.class;
+    private static final Class<?> GATE = BioBuzzConstants.Gate.class;
 
     /** Every one-setting ERROR rule of run(), RunSettingsCheck.run(), runManual(), the TeleOp part of runBioBuzz() and Robot Check. */
     private static final Rule[] RULES = {
@@ -92,6 +93,11 @@ public class KineticRangesMatchChecksTest {
             new Rule(SHOOTER, "FEEDER_FORWARD_POWER", Check.RUN, "FEEDER_*_POWER must be between", "Shooter.FEEDER_FORWARD_POWER ("),
             new Rule(SHOOTER, "FEEDER_REVERSE_POWER", Check.RUN, "FEEDER_*_POWER must be between", "Shooter.FEEDER_REVERSE_POWER must be"),
             new Rule(SHOOTER, "FLYWHEEL_UNJAM_POWER", Check.RUN, "Shooter.FLYWHEEL_UNJAM_POWER must be"),
+            // ---- run(): the gate arm
+            new Rule(GATE, "OPEN_SEC", Check.RUN, "the time the gate arm needs to open"),
+            new Rule(GATE, "STILL_SPEED_IN_PER_SEC", Check.RUN, "in/s: below it the robot counts as not moving"),
+            new Rule(GATE, "STILL_TURN_DEG_PER_SEC", Check.RUN, "deg/s: below it the robot counts as not turning"),
+            new Rule(GATE, "STILL_SEC", Check.RUN, "how long the robot stands still before the gate opens early"),
             // ---- run(): robot size, camera mount, Limelight
             new Rule(ROBOT, "WIDTH_IN", Check.RUN, "WIDTH_IN must be positive"),
             new Rule(ROBOT, "FRONT_EXTENT_IN", Check.RUN, "RIGHT_EXTENT_IN (how far each edge"),

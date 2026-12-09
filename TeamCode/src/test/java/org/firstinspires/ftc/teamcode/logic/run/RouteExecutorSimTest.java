@@ -206,13 +206,13 @@ public class RouteExecutorSimTest {
     }
 
     /**
-     * Situation: partner_shoot_flower_park, both alliances, partner tip on time. Its shooting pose is about 30 in from the aim point, under the 31.5 in band.
+     * Situation: partner_shoot_flower_park, both alliances, partner tip on time. Its shooting pose is about 32.8 in from the aim point, inside the band.
      * Expected: 4 shots, each from a range inside the band (not 0.1 in above the shot table's end, where a small camera error refuses them).
-     * The planner's spot (on our half) is at the band's end, so the hold may drift a few hundredths of an inch: 0.05 in is allowed.
+     * The robot shoots from its own pose (no step); the hold may drift a few hundredths of an inch: 0.05 in is allowed.
      */
     @Test
     public void theSecondTipTestFiresFromInsideTheRangeBand() {
-        double driftIn = 0.05;     // in: hold drift allowed at the band's end
+        double driftIn = 0.05;     // in: hold drift allowed
         for (Alliance a : Alliance.values()) {
             AutoRoute r = RouteCatalog.byId(FlowerRoutes.PARTNER_FLOWER_PARK).forAlliance(a);
             RouteWorld w = worldFor(r);

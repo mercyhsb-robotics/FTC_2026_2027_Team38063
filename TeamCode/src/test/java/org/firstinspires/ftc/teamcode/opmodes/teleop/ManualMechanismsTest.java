@@ -204,6 +204,99 @@ public class ManualMechanismsTest {
         assertEquals("power 0.0", last(feederLog));
     }
 
+    /** A hand shoot setup with a real gate: 0.25 s to open, still below 3 in/s and 15 deg/s for 0.1 s; its servo commands go to {@code gateLog}. */
+    private ManualMechanisms stillGateMechanisms(List<String> gateLog) {
+        Launcher launcher = new Launcher();
+        launcher.configure(pretendFlywheel(), pretendServo(feederLog));
+        launcher.configureGate(pretendGate(gateLog));
+        Intake intake = new Intake();
+        intake.configure(pretendRoller());
+        return new ManualMechanisms(launcher, intake, pretendServo(leftLog), pretendServo(rightLog),
+                new BallGate(0.25, 3.0, 15.0, 0.1), () -> clock);
+    }
+
+    /** Runs hand shoot loops every 0.02 s from {@code from} to {@code to} (s) with this motion (in/s, deg/s, drive command). */
+    private void shootLoops(ManualMechanisms m, double from, double to, double speed, double turn, boolean drive) {
+        for (clock = from; clock <= to + 1e-9; clock += 0.02) {
+            m.apply(decide(true, false, false, false, false, false), 1200.0, speed, turn, drive);
+        }
+        clock -= 0.02;
+    }
+
+    /**
+     * Situation: hand shoot (BioBuzzRobot, speed known) while the robot stands still and the flywheel is still slow, then fast.
+     * Expected: the gate opens 0.1 s after the shot starts, before the flywheel is fast enough; the feeder waits until the gate is
+     * fully open AND the flywheel is fast enough.
+     */
+    @Test
+    public void theHandShootGateOpensEarlyWhileStillAndTheFeederStillWaitsForSpeed() {
+        List<String> gateLog = new ArrayList<>();
+        ManualMechanisms m = stillGateMechanisms(gateLog);
+        String open = "position " + BioBuzzConstants.Gate.openPosition();
+        pretendFlywheelSpeed = 500.0;
+        shootLoops(m, 0.0, 0.08, 0.0, 0.0, false);
+        assertFalse("still 0.08 s only", m.gateOpen());
+        shootLoops(m, 0.1, 0.6, 0.0, 0.0, false);
+        assertTrue("opens early, before the flywheel is fast enough", m.gateOpen());
+        assertEquals(open, last(gateLog));
+        assertFalse("too slow: no feed though the gate is open", m.feeding());
+        pretendFlywheelSpeed = 1200.0;
+        shootLoops(m, 0.62, 0.62, 0.0, 0.0, false);
+        assertTrue("fully open and fast enough: feed", m.feeding());
+    }
+
+    /**
+     * Situation: hand shoot while the robot moves (10 in/s), or is told to move (sticks), before the first POLLEN; then it stops.
+     * Then, after the first POLLEN, the sticks move the robot. Expected: closed while moving (no feed though fast enough); once
+     * still it opens and the feeder waits the full 0.25 s; after the first POLLEN a move does not close it.
+     */
+    @Test
+    public void theHandShootGateWaitsWhileTheRobotMovesUntilTheFirstPollen() {
+        boolean[] driveCommands = {false, true};
+        for (boolean drive : driveCommands) {
+            List<String> gateLog = new ArrayList<>();
+            ManualMechanisms m = stillGateMechanisms(gateLog);
+            pretendFlywheelSpeed = 1200.0;
+            shootLoops(m, 0.0, 1.0, drive ? 0.0 : 10.0, 0.0, drive);
+            assertFalse("moving: the gate stays closed", m.gateOpen());
+            assertFalse("moving: no feed", m.feeding());
+            shootLoops(m, 1.02, 1.12, 0.0, 0.0, false);
+            assertTrue("still 0.1 s: open", m.gateOpen());
+            assertFalse(m.feeding());
+            shootLoops(m, 1.14, 1.34, 0.0, 0.0, false);
+            assertFalse("0.24 s after opening: not yet", m.feeding());
+            shootLoops(m, 1.36, 1.4, 0.0, 0.0, false);
+            assertTrue("fully open: feed", m.feeding());
+            shootLoops(m, 1.42, 2.0, 10.0, 20.0, true);
+            assertTrue("after the first POLLEN a move does not close it", m.gateOpen());
+            assertTrue(m.feeding());
+        }
+    }
+
+    /**
+     * Situation: hand shoot fed POLLEN, then RT auto-score took over (BioBuzzRobot calls clearStatus() each loop), then the hand
+     * shoot button is used again at once. Expected: the hand shoot gate starts over closed: no feed until the robot was still 0.1 s
+     * and the gate had 0.25 s to open again.
+     */
+    @Test
+    public void clearStatusResetsTheHandShootGate() {
+        List<String> gateLog = new ArrayList<>();
+        ManualMechanisms m = stillGateMechanisms(gateLog);
+        pretendFlywheelSpeed = 1200.0;
+        shootLoops(m, 0.0, 0.5, 0.0, 0.0, false);
+        assertTrue(m.feeding());
+        for (clock = 0.52; clock <= 1.0; clock += 0.02) {
+            m.clearStatus();
+        }
+        shootLoops(m, 1.0, 1.0, 0.0, 0.0, false);
+        assertFalse("starts over closed", m.gateOpen());
+        assertFalse("no feed into a closed gate", m.feeding());
+        shootLoops(m, 1.02, 1.3, 0.0, 0.0, false);
+        assertFalse("0.1 s still + less than 0.25 s open: not yet", m.feeding());
+        shootLoops(m, 1.32, 1.4, 0.0, 0.0, false);
+        assertTrue(m.feeding());
+    }
+
     private Servo pretendGate(List<String> log) {
         return (Servo) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{Servo.class}, (proxy, method, args) -> {
             if (method.getName().equals("setPosition")) {

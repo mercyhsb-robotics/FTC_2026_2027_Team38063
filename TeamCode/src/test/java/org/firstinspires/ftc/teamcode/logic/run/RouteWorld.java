@@ -60,6 +60,8 @@ public final class RouteWorld extends ShootWorld {
     public String deadOdometryFault = "Pinpoint FAULT_BAD_READ";
     /** Every this many ticks one Pinpoint read is bad (0 = never); a healthy Pinpoint does this now and then. */
     public int badReadEvery;
+    /** True = the runner gets no speed reading (NaN speed and turn rate) while the Pinpoint still says READY. */
+    public boolean speedUnknown;
     /**
      * True = a drive like the real one for robot-power commands (the FLOWER seating and wiggle, camera steering): it speeds up and
      * slows down (time constant REAL_TAU_SEC), small wheel powers do nothing, a strafe turns it a little, and the odometry pose is
@@ -130,6 +132,8 @@ public final class RouteWorld extends ShootWorld {
     public final List<DrivePath> legsFollowed = new ArrayList<DrivePath>();
     /** The last outputs the runner gave. */
     public RouteExecutor.Outputs lastOut;
+    /** The last inputs the runner got (what it measured: speed, turn rate, odometry fault). */
+    public RouteExecutor.Inputs lastIn;
     /** Every phase the runner went through, in order. */
     public final List<RouteExecutor.Phase> phases = new ArrayList<RouteExecutor.Phase>();
 
@@ -218,11 +222,12 @@ public final class RouteWorld extends ShootWorld {
         boolean dead = odometryDead();
         boolean badRead = badReadEvery > 0 && ticks % badReadEvery == 0;
         in.odometryFault = dead ? deadOdometryFault : badRead ? "Pinpoint FAULT_BAD_READ" : "";
-        in.speedInS = Math.hypot(vx, vy);
-        in.omegaRadS = omega;
+        in.speedInS = speedUnknown ? Double.NaN : Math.hypot(vx, vy);
+        in.omegaRadS = speedUnknown ? Double.NaN : omega;
         in.flywheelTps = flyV;
         in.frame = frame;
         RouteExecutor.Outputs out = executor.update(in);
+        lastIn = in;
         lastOut = out;
         if (phases.isEmpty() || phases.get(phases.size() - 1) != out.status.phase) {
             phases.add(out.status.phase);

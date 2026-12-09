@@ -143,6 +143,9 @@ public final class ConstantsCheck {
         // The jam-clearing reverse must be slow (a fast one can throw the ball or hurt the mechanism) and must run.
         checkJamPowers(r, BioBuzzConstants.Shooter.FEEDER_REVERSE_POWER, BioBuzzConstants.Shooter.FLYWHEEL_UNJAM_POWER,
                 Controls.UNJAM_MAX_POWER);
+        // The gate arm: BioBuzzRobot and the autos both use it.
+        checkGate(r, BioBuzzConstants.Gate.OPEN_SEC, BioBuzzConstants.Gate.STILL_SPEED_IN_PER_SEC, BioBuzzConstants.Gate.STILL_TURN_DEG_PER_SEC,
+                BioBuzzConstants.Gate.STILL_SEC, AutoAimSettings.AutoShoot.SHOT_MAX_SPEED_IN_S, AutoAimSettings.AutoShoot.SHOT_MAX_OMEGA_DEG_S);
 
         // ---- robot size (rule R102: the start configuration fits an 18 in cube)
         if (BioBuzzConstants.Robot.LENGTH_IN <= 0 || BioBuzzConstants.Robot.WIDTH_IN <= 0) {
@@ -420,6 +423,43 @@ public final class ConstantsCheck {
         }
         if (stopLatencySec < 0.0) {
             r.errors.add("Auto.TIP_STOP_LATENCY_SEC (" + stopLatencySec + ") cannot be negative: it is the time from the tipping POLLEN landing until the feeder has stopped.");
+        }
+    }
+
+    /** Kinetic's limits for the gate settings: opening time (s), still speed (in/s), still turn rate (deg/s), still time (s). */
+    static final double GATE_OPEN_MAX_SEC = 2.0;
+    static final double GATE_STILL_SPEED_MAX_IN_PER_SEC = 3.0;
+    static final double GATE_STILL_TURN_MAX_DEG_PER_SEC = 15.0;
+    static final double GATE_STILL_MIN_SEC = 0.05;
+    static final double GATE_STILL_MAX_SEC = 1.0;
+
+    /**
+     * Gate arm: opening time 0 to 2 s; still speed above 0 and at most 3 in/s; still turn rate above 0 and at most 15 deg/s; still
+     * time 0.05 to 1 s (the same as their Kinetic range). A still limit above the feeder's own limit (AutoShoot.SHOT_MAX_SPEED_IN_S,
+     * SHOT_MAX_OMEGA_DEG_S) is an error too: the gate could then open while the robot moves.
+     */
+    static void checkGate(Report r, double openSec, double stillSpeedInPerSec, double stillTurnDegPerSec, double stillSec,
+                          double shotMaxSpeedInPerSec, double shotMaxTurnDegPerSec) {
+        if (!(openSec >= 0.0 && openSec <= GATE_OPEN_MAX_SEC)) {
+            r.errors.add("Gate.OPEN_SEC (" + openSec + ") must be 0 to " + GATE_OPEN_MAX_SEC + " s: the time the gate arm needs to open.");
+        }
+        if (!(stillSpeedInPerSec > 0.0 && stillSpeedInPerSec <= GATE_STILL_SPEED_MAX_IN_PER_SEC)) {
+            r.errors.add("Gate.STILL_SPEED_IN_PER_SEC (" + stillSpeedInPerSec + ") must be above 0 and at most "
+                    + GATE_STILL_SPEED_MAX_IN_PER_SEC + " in/s: below it the robot counts as not moving.");
+        } else if (stillSpeedInPerSec > shotMaxSpeedInPerSec) {
+            r.errors.add("Gate.STILL_SPEED_IN_PER_SEC (" + stillSpeedInPerSec + " in/s) is above AutoShoot.SHOT_MAX_SPEED_IN_S ("
+                    + shotMaxSpeedInPerSec + " in/s): the gate could open while the robot moves too fast to shoot.");
+        }
+        if (!(stillTurnDegPerSec > 0.0 && stillTurnDegPerSec <= GATE_STILL_TURN_MAX_DEG_PER_SEC)) {
+            r.errors.add("Gate.STILL_TURN_DEG_PER_SEC (" + stillTurnDegPerSec + ") must be above 0 and at most "
+                    + GATE_STILL_TURN_MAX_DEG_PER_SEC + " deg/s: below it the robot counts as not turning.");
+        } else if (stillTurnDegPerSec > shotMaxTurnDegPerSec) {
+            r.errors.add("Gate.STILL_TURN_DEG_PER_SEC (" + stillTurnDegPerSec + " deg/s) is above AutoShoot.SHOT_MAX_OMEGA_DEG_S ("
+                    + shotMaxTurnDegPerSec + " deg/s): the gate could open while the robot turns too fast to shoot.");
+        }
+        if (!(stillSec >= GATE_STILL_MIN_SEC && stillSec <= GATE_STILL_MAX_SEC)) {
+            r.errors.add("Gate.STILL_SEC (" + stillSec + ") must be " + GATE_STILL_MIN_SEC + " to " + GATE_STILL_MAX_SEC
+                    + " s: how long the robot stands still before the gate opens early.");
         }
     }
 

@@ -2,7 +2,7 @@
 
 Robot code for our goBILDA StarterBot (converted to mecanum wheels) in the FIRST Tech Challenge game **BIOBUZZ**.
 It uses the FTC SDK, Pedro Pathing with a goBILDA Pinpoint for odometry, and a Limelight 3A camera.
-The intake is at the front. The shooter (a flywheel, a feeder servo and a gate arm between them) and the camera face the back. The gate arm holds the POLLEN back until the flywheel is at speed.
+The intake is at the front. The shooter (a flywheel, a feeder servo and a gate arm between them) and the camera face the back. The gate arm holds the POLLEN back. In BioBuzzRobot and AUTO it opens only while the robot stands still (in AUTO also during the wait for the HIVE tip), never while it moves. With no odometry (Manual TeleOp, or a Pinpoint fault) it opens once the flywheel is at speed.
 
 The other guides:
 
@@ -73,7 +73,7 @@ Values saved on the robot from Kinetic still apply in competition mode, so write
 
 Step 1 in the pit, with no POLLEN in the robot. Steps 2 to 8 at the field, about 60 seconds:
 
-1. In the pit, before you queue, POLLEN out: INIT "BioBuzzRobot", connect gamepad 1 (**Menu and A**), PLAY, drive once (stick forward, stick right, turn right), press Y, B, A, X, hold D-pad up: the gate arm opens once the flywheel is up to speed; let go: the flywheel stops and the gate closes. Then STOP.
+1. In the pit, before you queue, POLLEN out: INIT "BioBuzzRobot", connect gamepad 1 (**Menu and A**), PLAY, drive once (stick forward, stick right, turn right), press Y, B, A, X, hold D-pad up with the robot still: the gate arm opens; let go: the flywheel stops and the gate closes. Then STOP.
 2. Put in a fresh battery.
 3. Check that the Driver Station shows the configuration name.
 4. TeleOp, group "0 Competition", **"BioBuzzRobot"**. INIT. Check each line:
@@ -199,7 +199,7 @@ Only problems that can happen at a match. If an auto is refused or stops, see [O
 | `OUT_OF_RANGE`, `NO_FEASIBLE_POSE` | Too far from or too close to the HIVE to shoot, or there is no safe spot to shoot from. | Drive to open floor, about 39 in from the HIVE. |
 | `ROBOT_MOVING`, `HEADING_ERROR` | Not still yet, or not pointed at the cell yet. | Wait. |
 | `FLYWHEEL_NOT_AT_SPEED` | The flywheel is not at speed yet. | Wait. If it never feeds, fresh battery. |
-| `GATE_OPENING` | The gate arm is swinging open; the feeder starts once it is fully open. | Wait (a quarter second). |
+| `GATE_OPENING` | The gate arm opens only once the robot stands still, then swings open; the feeder starts once it is fully open. | Stand still (about a quarter second). |
 | `4 counted: let go when empty` | 4 shots counted (one buzz pattern). The feeder keeps running while you hold RT. | Let go once the hopper is empty. |
 | `APPROACH_TIMEOUT`, `APPROACH_STALLED`, `ALIGN_TIMEOUT` | Blocked, or could not settle on the aim in time. | Clear the way. Camera check after the match. |
 | `DRIVER_OVERRIDE` | You pushed the left stick hard. | Let go of RT and press it again. |
@@ -225,7 +225,7 @@ Everything here has passed on the robot. Redo a step only after the change it na
 * **Wheels, odometry pods or weight:** the Pedro tuners (`http://192.168.43.1:10158`): Mecanum Tuner, Pinpoint Tuner (3 runs, use the average), Foresight Tuner, then "PedroPathingAuto_Forward" and "PedroPathingAuto_Strafe" (each ends within about 1 to 2 in of its start).
 * **The Control Hub's mounting:** the heading test in "Manual TeleOp" (a quarter turn counter-clockwise reads about +90). Ours: `HardwareNames.HUB_LOGO_FACING = LEFT`, `HUB_USB_FACING = BACKWARD`.
 * **The camera mount or Limelight software:** upload `docs/limelight/AprilTagsFTC_pipeline0.vpr` to pipeline 0, type the ID filter (above), redo the exposure, then the [camera check](#camera-check).
-* **The gate arm or its servo:** "Gate Servo Setup" (group "AutoShoot"): CLOSED = 20 deg up from straight left, OPEN = 60 deg up from straight left. Wrong side: flip `Gate.LEFT_IS_LOWER_POSITION`. Time the open swing (its B button and the hub light, see [CONTROLS.md](docs/CONTROLS.md#gate-servo-setup)) and set `Gate.OPEN_SEC` a little longer.
+* **The gate arm or its servo:** "Gate Servo Setup" (group "AutoShoot"): CLOSED = 20 deg up from straight left, OPEN = 60 deg up from straight left. Wrong side: flip `Gate.LEFT_IS_LOWER_POSITION`. Time the open swing (its B button and the hub light, see [CONTROLS.md](docs/CONTROLS.md#gate-servo-setup)) and set `Gate.OPEN_SEC` to it (measured 2026-12-09: about 0.25 s, used as is; if a POLLEN still hits the arm, add about 0.03 s).
 * **The flywheel or the shooter:** "Shooter Tuner" ([`docs/KINETIC.md`](docs/KINETIC.md#shot-table-with-the-shooter-tuner)): rows into `Shooter.SHOT_TABLE`, speed into `Shooter.MANUAL_TARGET_TPS`.
   Then re-measure the distance from the ball exit to the cell opening center with a tape (should be 39.0 in; else tell a mentor).
 * **Something that sticks out of the robot:** measure from the center of rotation to each edge: `Robot.FRONT_EXTENT_IN`, `REAR_EXTENT_IN`, `LEFT_EXTENT_IN`, `RIGHT_EXTENT_IN`.
@@ -251,7 +251,7 @@ Keep this for the day a configuration is lost (a new Control Hub, a reset). Driv
 | `limelight` | the Limelight 3A camera | Ethernet device (scan, then rename) | Control Hub **blue** USB 3 port |
 
 * **`imu` missing:** open the configuration, **Control Hub Portal**, **Control Hub**, **I2C Bus 0**, add **REV Internal IMU** (BHI260AP unless the hub says BNO055), name it `imu`. Without it "Manual TeleOp" drives robot-centric only.
-* **`gate` (the gate arm):** closed = arm 20 deg up from straight left (at INIT too), open = 60 deg up from straight left. The servo's middle (the programmer's "P" key) = arm straight up. It opens only once the flywheel is at speed, the feeder waits until it is fully open (`Gate.OPEN_SEC`), and it closes when you let go. Check it with "Gate Servo Setup" (group "AutoShoot"): A = open / close, Y = middle (arm straight up). "00 Robot Check" step 8 opens and closes it too. If CLOSED leans right, flip `Gate.LEFT_IS_LOWER_POSITION`. Missing, the robot still shoots and INIT warns.
+* **`gate` (the gate arm):** closed = arm 20 deg up from straight left (at INIT too), open = 60 deg up from straight left. The servo's middle (the programmer's "P" key) = arm straight up. It opens while the robot stands still: during the AUTO tip wait (flywheel already spinning for the volley) and the aim, never while moving. It opens once the robot has stood still for `Gate.STILL_SEC` (0.1 s; still = below `Gate.STILL_SPEED_IN_PER_SEC` 3 in/s and `STILL_TURN_DEG_PER_SEC` 15 deg/s, and not told to drive). If the robot moves before the first POLLEN (also an unplanned camera turn after the tip wait), it closes again and the opening starts over. In AUTO it is closed when no volley follows the wait (gave up, volley skipped), and it stays closed in a wait when the plan says the camera turns the robot before the volley. With no odometry (Manual TeleOp) it opens only once the flywheel is at speed. The feeder waits until it is fully open (`Gate.OPEN_SEC`, 0.25 s) and the flywheel is at speed; once a POLLEN went through it stays open (speed dips do not close it), and it closes when shooting ends or you let go. Check it with "Gate Servo Setup" (group "AutoShoot"): A = open / close, Y = middle (arm straight up). "00 Robot Check" step 8 opens and closes it too. If CLOSED leans right, flip `Gate.LEFT_IS_LOWER_POSITION`. Missing, the robot still shoots and INIT warns.
 * **`limelight` missing:** camera on (green light, 20 s) in the blue USB 3 port. **Control Hub Portal**, **Ethernet Devices**, scan, add **Limelight 3A**, name it `limelight`.
 
 A copy of the working configuration is `robot-config/Competition.xml`. The names are in `HardwareNames.java`. Save the configuration and make it active.

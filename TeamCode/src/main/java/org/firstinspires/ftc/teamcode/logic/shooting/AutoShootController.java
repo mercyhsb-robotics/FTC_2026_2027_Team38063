@@ -255,6 +255,11 @@ public final class AutoShootController {
          * Fused TeleOp sets it: the field pose heading can jump when the camera corrects it.
          */
         public double odomHeadingRad = Double.NaN;
+        /**
+         * True while {@link #speedInS} and {@link #omegaRadS} come from working odometry (Pinpoint READY). False: the gate arm does not
+         * trust them and opens only once the flywheel is at speed (the old rule).
+         */
+        public boolean motionKnown = true;
     }
 
     /** Everything to command. Defaults are safe: manual drive, flywheel idle, feeder off. */
@@ -277,7 +282,10 @@ public final class AutoShootController {
         public double flywheelTargetTps;
         /** True to run the feeder; only ever true in FEED, and only once the gate is fully open. */
         public boolean feederOn;
-        /** True to open the gate arm: in FEED once the flywheel was at speed; false (closed) in every other state. */
+        /**
+         * True to open the gate arm: in ALIGN or FEED once the robot stood still for {@code Gate.STILL_SEC} (no speed reading: in FEED
+         * once at speed); false (closed) in every other state.
+         */
         public boolean gateOpen;
         /** One-time driver notification this loop (or NONE). */
         public Cue cue = Cue.NONE;
@@ -323,8 +331,9 @@ public final class AutoShootController {
     private boolean endedEmpty = false;
     private boolean fullCueGiven = false;
     private final ButtonPress shootPress = new ButtonPress();
-    // The gate arm between feeder and flywheel: opens in FEED once at speed, closes when FEED ends.
-    private final BallGate gate = new BallGate();
+    // The gate arm between feeder and flywheel: opens early in ALIGN or FEED while the robot stands still, closes when shooting ends.
+    // AUTO hands in the route runner's gate (shareGate), so a gate opened in the wait before the volley stays open.
+    private BallGate gate = new BallGate();
     /** False until the button has been seen released once, so holding it through INIT cannot auto-start a volley. */
     private boolean releasedSeen = false;
     // Time of the previous update() call (NaN before the first).
@@ -438,6 +447,14 @@ public final class AutoShootController {
         this.ready = new FlywheelReady(cfg.atBelow, cfg.atAbove, cfg.atFloor, cfg.atRise, cfg.atFall);
         // arms anywhere in the at-speed window, so an "at speed" flywheel can always feed a ball it counts
         this.counter = new ShotCounter(cfg.dipFrac, cfg.atFloor, cfg.refractory, cfg.atBelow);
+    }
+
+    /**
+     * AUTO: use the route runner's gate from now on (it may already be open: the robot waited still for the tip with the flywheel
+     * spinning). Call it after the first update (the button-up loop) and before the press. The same rules apply to it.
+     */
+    public void shareGate(BallGate shared) {
+        gate = shared;
     }
 
     /** The current state (not IDLE = the sequence is running). */
@@ -676,6 +693,9 @@ public final class AutoShootController {
 
     /** Switches state: records the time, clears the stall and settle timers and queues the matching driver cue. */
     private void enter(State next, double now) {
+        if (state == State.FEED && next != State.FEED) {
+            gate.close();                 // the volley stops (pushed, re-plan): the next one opens the gate again
+        }
         state = next;
         stateSince = now;
         stallSince = Double.NaN;
@@ -1406,8 +1426,9 @@ public final class AutoShootController {
         }
 
         boolean atSpeed = ready.update(in.nowSec, true, frozenTps, in.flywheelTps);
-        // The gate opens the first time the flywheel is at speed and stays open for this FEED (the dip after each ball must not close it).
-        gate.update(in.nowSec, true, atSpeed);
+        // The gate opens once the robot stands still (it may already be open from ALIGN) and, after the first ball, stays open for this
+        // FEED (the dip after each ball must not close it). A HOLD that still pushes the robot back to its spot counts as moving.
+        gate.update(in.nowSec, true, atSpeed, gateSpeedInS(in), gateTurnDegS(in), feedHoldPushing(in, hold));
         // DIP and HYBRID: feed only a ball the counter can count, or a volley could fire more than its count (G407). The counter arms
         // anywhere in the at-speed window, so this only waits out its quiet time after a ball.
         boolean countable = cfg.countMode == BioBuzzConstants.Shooter.ShotCountMode.TIMED
@@ -1442,6 +1463,7 @@ public final class AutoShootController {
 
         if (out.feederOn) {
             feederOnSec += dt;
+            gate.feederRan();                     // a POLLEN is on its way: the gate stays open until the volley ends
         }
         counter.update(in.nowSec, out.feederOn, atSpeed, frozenTps, in.flywheelTps);
 
@@ -1715,15 +1737,60 @@ public final class AutoShootController {
             out.aimErrorDeg = Math.toDegrees(ShotGeometry.aimError(in.pose, cfg.launchForwardIn,
                     cfg.launchLeftIn, cell.originX, cell.originY));
         }
+        boolean noSpeed = Double.isNaN(gateSpeedInS(in)) || Double.isNaN(gateTurnDegS(in));   // odometry fault or no reading
+        if (state == State.ALIGN && noSpeed) {
+            gate.close();                         // aiming with no speed reading: the old rule, closed until FEED is at speed
+        } else if (state == State.ALIGN) {
+            // Aiming: the gate may open early, only while the robot stands still and is not told to move.
+            gate.update(in.nowSec, true, false, gateSpeedInS(in), gateTurnDegS(in), driveCommanded(out, in));
+        } else if (state != State.FEED) {
+            gate.close();                         // shooting is over (or not started): close the gate
+        }
         if (state != State.FEED) {
             out.feederOn = false;                 // extra safety: the feeder can only run in FEED
-            gate.close();                         // shooting is over (or not started): close the gate
         }
         out.gateOpen = gate.commandedOpen();
         out.flywheelAtSpeed = state == State.FEED && gateRun ? lastAtSpeed
                 : ready.rawInWindow(out.flywheelTargetTps, in.flywheelTps);
         out.message = describe(out);
         return out;
+    }
+
+    /** Speed (in/s) for the gate; NaN (gate uses the old at-speed rule) when the odometry is not working. */
+    private static double gateSpeedInS(Inputs in) {
+        return in.motionKnown ? in.speedInS : Double.NaN;
+    }
+
+    /** Turn rate (deg/s, size only) for the gate; NaN when the odometry is not working. */
+    private static double gateTurnDegS(Inputs in) {
+        return in.motionKnown ? Math.toDegrees(Math.abs(in.omegaRadS)) : Double.NaN;
+    }
+
+    /**
+     * ALIGN: true if this loop's drive command moves the robot: a route, camera power, the sticks, or a HOLD that is not yet at its
+     * pose (outside the ALIGN position and heading tolerances, the same as "settled").
+     */
+    private boolean driveCommanded(Outputs out, Inputs in) {
+        switch (out.driveMode) {
+            case FOLLOW:
+                return true;
+            case ROBOT:
+                return out.cmdForward != 0.0 || out.cmdStrafe != 0.0 || out.cmdTurn != 0.0;
+            case MANUAL:
+                return in.stickMagnitude > 0.0;
+            case HOLD:
+            default:
+                return out.holdPose == null || in.pose.distanceTo(out.holdPose) > cfg.alignPosTol
+                        || Math.toDegrees(Angles.distance(in.pose.heading, out.holdPose.heading)) > cfg.alignHeadingTolDeg;
+        }
+    }
+
+    /**
+     * FEED: true while the HOLD still pushes the robot toward {@code hold}: farther than FEED accepts (in) or aimed outside the shot
+     * tolerance (deg). Inside them the feeder may run, so the gate may open too.
+     */
+    private boolean feedHoldPushing(Inputs in, Pose2 hold) {
+        return in.pose.distanceTo(hold) > Math.max(cfg.alignPosTol, cfg.shotRelaxedPosTol) || aimErrorDeg(in) > aimToleranceDeg(in);
     }
 
     /** A short status line for the Driver Station telemetry. */

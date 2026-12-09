@@ -116,6 +116,10 @@ public class ShootWorld {
     private final List<AutoShootController.Outputs> pendingDrive = new ArrayList<AutoShootController.Outputs>();
     /** Whether the odometry has a trustworthy start pose. */
     public boolean poseTrusted = true;
+    /** False = the odometry speeds cannot be trusted this step (a Pinpoint fault): the gate arm then ignores them. */
+    public boolean motionKnown = true;
+    /** True = no speed reading (NaN speed and turn rate) although motionKnown stays true. */
+    public boolean speedUnknown;
     /** While the pose is NOT trusted the controller sees it shifted by this (in), as in the odometry's own frame. */
     public double odomShiftX, odomShiftY;
     /** True when this tick's pose went out shifted (a HOLD target is then shifted back). */
@@ -291,9 +295,10 @@ public class ShootWorld {
         in.shootHeld = held;
         shifted = !poseTrusted;
         in.pose = shifted ? new Pose2(x + odomShiftX, y + odomShiftY, heading) : pose();
-        in.speedInS = Math.hypot(vx, vy);
-        in.omegaRadS = omega;
+        in.speedInS = speedUnknown ? Double.NaN : Math.hypot(vx, vy);
+        in.omegaRadS = speedUnknown ? Double.NaN : omega;
         in.poseTrusted = poseTrusted;
+        in.motionKnown = motionKnown;
         in.flywheelTps = flyV;
         in.frame = frame;
         in.views = views;

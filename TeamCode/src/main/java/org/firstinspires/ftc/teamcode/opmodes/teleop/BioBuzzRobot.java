@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 
 import com.kinetic.Kinetic;
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -75,6 +76,8 @@ public class BioBuzzRobot extends OpMode {
     // ---- drive (Pedro owns the motors; if Pedro fails, MecanumDrive does)
     // Pedro/Pinpoint drive; null if Pedro could not start (then auto-shoot is off).
     private PedroDrive drive;
+    // The Pinpoint Pedro reads (only its status is read here); null if missing. Not READY = its speeds are not trusted by the gate.
+    private GoBildaPinpointDriver pinpoint;
     // Fallback drive without odometry; only made if Pedro failed.
     private MecanumDrive legacyDrive;
     private String driveNote = "";
@@ -182,6 +185,7 @@ public class BioBuzzRobot extends OpMode {
         try {
             // This OpMode draws the FIELD pose on the dashboard itself (PedroDrive only knows odometry).
             drive = new PedroDrive(Constants.create(hardwareMap)).withoutDashboard();
+            pinpoint = hardwareMap.tryGet(GoBildaPinpointDriver.class, HardwareNames.PINPOINT);   // the same device Pedro reads
             driveNote = "Pedro + Pinpoint";
         } catch (RuntimeException e) {
             drive = null;
@@ -392,6 +396,8 @@ public class BioBuzzRobot extends OpMode {
         // Odometry pose (in, rad, the Pinpoint's own frame); null without a Pedro drive.
         Pose2 odom = drive != null ? drive.pose() : null;
         lastOdom = odom;
+        // The robot's measured speeds count only while the Pinpoint is READY (a faulted one can report 0 while the robot moves).
+        boolean motionKnown = drive != null && pinpointReady();
         // Camera snapshot; without a Limelight an "unavailable" frame avoids special cases.
         VisionFrame frame = vision != null ? vision.read(now)
                 : VisionFrame.unavailable(VisionFrame.Status.NOT_CONNECTED, now);
@@ -457,6 +463,7 @@ public class BioBuzzRobot extends OpMode {
             in.views = views;
             in.stickMagnitude = sticks[3];               // 0..1; lets the controller see the driver taking over
             in.odomHeadingRad = odom.heading;            // rad, plain odometry: the camera delay fix (the field heading can jump)
+            in.motionKnown = motionKnown;                // false: the gate does not trust the speeds (opens only at speed)
             out = controller.update(in);
         }
 
@@ -528,7 +535,7 @@ public class BioBuzzRobot extends OpMode {
             servoLeft.setPower(0);
             servoRight.setPower(0);
             launcher.setTargetVelocity(out.flywheelTargetTps);   // ticks/s
-            launcher.setGateOpen(out.gateOpen);                  // opens once the flywheel is at speed, closes when shooting ends
+            launcher.setGateOpen(out.gateOpen);                  // opens early only while the robot stands still, closes when shooting ends
             launcher.setFeederOn(out.feederOn);                  // controller decides when to feed (after the gate is fully open)
             // Do the controller's drive command: follow a route, hold a pose, camera steering, or (FAULT) the sticks.
             drive.apply(toOdometry(out, shootTargets, fieldKnown, fieldPose), sticks[0], sticks[1], sticks[2]);
@@ -549,7 +556,10 @@ public class BioBuzzRobot extends OpMode {
                 double slow = GamepadButtons.pressed(gamepad1, Controls.SLOW_MODE_BUTTON) ? BioBuzzConstants.Driving.SLOW_MODE_SCALE : 1.0;
                 legacyDrive.driveRobotCentricFromSticks(gamepad1.left_stick_x, gamepad1.left_stick_y, gamepad1.right_stick_x, slow);
             }
-            manualControls();
+            // Hand shoot gate: the robot's motion (in/s, deg/s; NaN without working odometry) and whether the sticks or an assist drive it.
+            boolean driveCommanded = parkDriving || flowerDriving || sticks[0] != 0.0 || sticks[1] != 0.0 || sticks[2] != 0.0;
+            manualControls(motionKnown ? drive.speedInPerSec() : Double.NaN,
+                    motionKnown ? Math.toDegrees(Math.abs(drive.omegaRadPerSec())) : Double.NaN, driveCommanded);
             if (flowerDriving && flower.intakeOn) {
                 mechanisms.runIntake();             // the wiggle runs the intake, as in AUTO (it spins the POLLEN outward)
             }
@@ -662,9 +672,25 @@ public class BioBuzzRobot extends OpMode {
         return reversed ? -1.0 : 1.0;
     }
 
-    /** Manual shoot, intake and jam controls ({@link ManualMechanisms}); used only when not auto-shooting. */
-    private void manualControls() {
-        mechanisms.update(gamepad1, gamepad2, BioBuzzConstants.Shooter.MANUAL_TARGET_TPS, Controls.HAND_SHOOT_BUTTON);
+    /** True if the Pinpoint reports READY (status from Pedro's read this loop, no extra I2C read). */
+    private boolean pinpointReady() {
+        if (pinpoint == null) {
+            return false;
+        }
+        try {
+            return pinpoint.getDeviceStatus() == GoBildaPinpointDriver.DeviceStatus.READY;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Manual shoot, intake and jam controls ({@link ManualMechanisms}); used only when not auto-shooting. The robot's speed (in/s),
+     * turn rate (deg/s) and drive command decide when the hand shoot gate may open.
+     */
+    private void manualControls(double speedInPerSec, double turnDegPerSec, boolean driveCommanded) {
+        mechanisms.update(gamepad1, gamepad2, BioBuzzConstants.Shooter.MANUAL_TARGET_TPS, speedInPerSec, turnDegPerSec, driveCommanded,
+                Controls.HAND_SHOOT_BUTTON);
         unjamIndexerNow = mechanisms.unjammingIndexer();
         unjamShooterNow = mechanisms.unjammingShooter();
     }

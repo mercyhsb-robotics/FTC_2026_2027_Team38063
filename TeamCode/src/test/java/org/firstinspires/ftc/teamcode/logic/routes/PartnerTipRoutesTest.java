@@ -254,15 +254,18 @@ public class PartnerTipRoutesTest {
     /**
      * Situation: the volley clock by hand.
      * Expected: tip at 12 s, confirmed 0.5 s later, the volley starts then and the route ends inside the AUTO budget with minimum slack.
-     * The flywheel spun up during the drive and the wait, so the volley costs only the aim time after a pre-spin plus the shots.
+     * The flywheel spun up during the drive and the wait, so the volley costs only the aim time after a pre-spin, plus the part of
+     * the gate opening not hidden behind the robot standing still (the wait, then the ALIGN settle), plus the shots.
      */
     @Test
     public void theVolleyStartsWhenTheCameraConfirmsAndEveryRouteFinishesWithMargin() {
         double confirmed = BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC + AutoAimSettings.Tags.HIVE_STABLE_SEEN_SEC;
-        double volley = BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC + 4 * BioBuzzConstants.Auto.TIME_PER_SHOT_SEC;
         for (AutoRoute r : PartnerTipRoutes.routes()) {
             RouteAnalysis a = r.analyze();
             RouteAnalysis.StepInfo shoot = firstOf(a, Step.Shoot.class);
+            double volley = BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC
+                    + new TimingModel().gateWaitSeconds(BioBuzzConstants.Auto.AIM_SPINUP_SEC, shoot.stillWaitSec)
+                    + 4 * BioBuzzConstants.Auto.TIME_PER_SHOT_SEC;
             if (!r.id().equals(PartnerTipRoutes.B6_TURN_SHOT_PARK)) {
                 // the corner route steps about 2 in toward the cell first, so its volley starts a moment later
                 assertEquals(r.id() + " fires when the tip is confirmed", confirmed, shoot.launchSec, 1e-6);

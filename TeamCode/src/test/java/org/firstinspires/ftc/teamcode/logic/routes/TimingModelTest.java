@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.logic.routes;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
@@ -124,9 +125,122 @@ public class TimingModelTest {
         assertEquals("partly spun up", aim + (spinUp - aim - 0.4), model.aimSeconds(0.4), EPS);
         assertEquals("fully spun up", aim, model.aimSeconds(spinUp - aim), EPS);
         assertEquals("capped: a long wait saves no more", aim, model.aimSeconds(5.0), EPS);
-        assertEquals(aim + 4 * shot, model.shootSeconds(four, 4, 5.0), EPS);
+        assertEquals("plus the gate opening the still time cannot hide", aim + model.gateWaitSeconds(5.0) + 4 * shot,
+                model.shootSeconds(four, 4, 5.0), EPS);
         assertEquals("no pre-spin = as before", model.shootSeconds(four), model.shootSeconds(four, 4, 0.0), EPS);
         assertEquals("a timed volley keeps its time", 5.0, model.shootSeconds(four.withFixedSeconds(5.0), 4, 5.0), EPS);
+    }
+
+    /**
+     * Situation: the shipped gate numbers (OPEN_SEC 0.25 s, STILL_SEC 0.1 s, ALIGN_SETTLE_SEC 0.2 s) from a stop and fully pre-spun.
+     * Expected: from a stop the robot stands still long enough (ALIGN settle + the spin-up left) to hide the whole opening: 0 s.
+     * Fully pre-spun only the ALIGN settle is still: the gate opens 0.1 s into it, so 0.25 - (0.2 - 0.1) = 0.15 s is left to wait.
+     * The spin-up from a stop costs nothing extra.
+     */
+    @Test
+    public void theGateWaitIsOnlyThePartOfTheOpeningNotHiddenByStandingStill() {
+        TimingModel.Params p = new TimingModel.Params();
+        p.aimSpinUpSec = 2.0;
+        p.aimAfterPreSpinSec = 1.0;
+        p.gateOpenSec = 0.25;
+        p.gateStillSec = 0.1;
+        p.alignSettleStillSec = 0.2;
+        TimingModel m = new TimingModel(p);
+        assertEquals("from a stop: settle 0.2 + spin-up left 1.0", 1.2, m.stillBeforeFeedSeconds(0.0), EPS);
+        assertEquals(0.0, m.gateWaitSeconds(0.0), EPS);
+        assertEquals("fully pre-spun: the settle only", 0.2, m.stillBeforeFeedSeconds(5.0), EPS);
+        assertEquals(0.15, m.gateWaitSeconds(5.0), EPS);
+        // 0.9 s of pre-spin: 0.1 s of spin-up left after the aim, so 0.3 s still and 0.2 s hidden
+        assertEquals(0.3, m.stillBeforeFeedSeconds(0.9), EPS);
+        assertEquals(0.05, m.gateWaitSeconds(0.9), EPS);
+        // the pre-spin while driving is never counted as still: more pre-spin never hides more of the gate
+        double prev = -1.0;
+        for (double pre = 0.0; pre <= 3.0; pre += 0.05) {
+            double w = m.gateWaitSeconds(pre);
+            assertTrue("never negative or above OPEN_SEC: " + w, w >= -EPS && w <= p.gateOpenSec + EPS);
+            assertTrue("more pre-spin never shortens the gate wait", w >= prev - EPS);
+            prev = w;
+        }
+        Step.Shoot four = (Step.Shoot) AutoRoute.builder("a").start(0, 0, 0).shootUp(4).build().step(1);
+        assertEquals(m.aimSeconds(5.0) + 0.15 + 4 * m.timePerShotSec(), m.shootSeconds(four, 4, 5.0), EPS);
+        assertEquals("from a stop the gate adds nothing", m.aimSeconds(0.0) + 4 * m.timePerShotSec(), m.shootSeconds(four, 4, 0.0), EPS);
+    }
+
+    /**
+     * Situation: gate settings at their edges. Expected: STILL_SEC as long as the still time counts the whole OPEN_SEC; OPEN_SEC 0
+     * adds nothing; no settle credit (the gate's still limits below the ALIGN limits) counts the whole OPEN_SEC when pre-spun.
+     */
+    @Test
+    public void theGateWaitAtTheEdgesOfItsSettings() {
+        TimingModel.Params p = new TimingModel.Params();
+        p.aimSpinUpSec = 2.0;
+        p.aimAfterPreSpinSec = 1.0;
+        p.gateOpenSec = 0.25;
+        p.gateStillSec = 1.0;
+        p.alignSettleStillSec = 0.2;
+        assertEquals(0.25, new TimingModel(p).gateWaitSeconds(5.0), EPS);
+        assertEquals("1.2 s still - 1.0 s = 0.2 s hidden", 0.05, new TimingModel(p).gateWaitSeconds(0.0), EPS);
+        p.gateStillSec = 0.1;
+        p.gateOpenSec = 0.0;
+        assertEquals(0.0, new TimingModel(p).gateWaitSeconds(5.0), EPS);
+        p.gateOpenSec = 0.25;
+        p.alignSettleStillSec = 0.0;
+        assertEquals(0.25, new TimingModel(p).gateWaitSeconds(5.0), EPS);
+    }
+
+    /**
+     * Situation: the settle credit from the live settings: Gate.STILL_SPEED_IN_PER_SEC below the ALIGN speed limit, or
+     * STILL_TURN_DEG_PER_SEC below the ALIGN turn limit. Expected: a settled robot is not "still" for the gate, so no credit (0 s);
+     * the shipped numbers give the whole ALIGN_SETTLE_SEC.
+     */
+    @Test
+    public void theSettleCountsAsStillOnlyIfTheGateCallsASettledRobotStill() {
+        double speed = BioBuzzConstants.Gate.STILL_SPEED_IN_PER_SEC;
+        double turn = BioBuzzConstants.Gate.STILL_TURN_DEG_PER_SEC;
+        try {
+            assertEquals(AutoAimSettings.AutoShoot.ALIGN_SETTLE_SEC, TimingModel.alignSettleStillSecFromConstants(), EPS);
+            BioBuzzConstants.Gate.STILL_SPEED_IN_PER_SEC = AutoAimSettings.AutoShoot.ALIGN_SPEED_TOL_IN_S - 0.5;
+            assertEquals(0.0, TimingModel.alignSettleStillSecFromConstants(), EPS);
+            BioBuzzConstants.Gate.STILL_SPEED_IN_PER_SEC = speed;
+            BioBuzzConstants.Gate.STILL_TURN_DEG_PER_SEC = AutoAimSettings.AutoShoot.ALIGN_OMEGA_TOL_DEG_S - 1.0;
+            assertEquals(0.0, TimingModel.alignSettleStillSecFromConstants(), EPS);
+            assertFalse("and no wait credit either", new TimingModel.Params().gateOpensInWait);
+            BioBuzzConstants.Gate.STILL_TURN_DEG_PER_SEC = turn;
+            assertTrue("the shipped numbers: the wait counts", new TimingModel.Params().gateOpensInWait);
+        } finally {
+            BioBuzzConstants.Gate.STILL_SPEED_IN_PER_SEC = speed;
+            BioBuzzConstants.Gate.STILL_TURN_DEG_PER_SEC = turn;
+        }
+    }
+
+    /**
+     * Situation: the robot waited still at its shooting pose with the flywheel pre-spinning (tip wait, camera wait), so the gate could
+     * open there (user, 2026-12-09). Expected (OPEN 0.25 s, STILL 0.1 s, settle 0.2 s, fully pre-spun): no wait = 0.15 s as before;
+     * 0.05 s of wait hides 0.05 s more (0.10 s); 0.15 s or more hides it all (0 s); the volley gets that much shorter. With the gate's
+     * still limits below the ALIGN limits (gateOpensInWait false) the wait counts for nothing. A negative wait counts as 0.
+     */
+    @Test
+    public void aStillWaitBeforeTheVolleyHidesTheGateOpening() {
+        TimingModel.Params p = new TimingModel.Params();
+        p.aimSpinUpSec = 2.0;
+        p.aimAfterPreSpinSec = 1.0;
+        p.gateOpenSec = 0.25;
+        p.gateStillSec = 0.1;
+        p.alignSettleStillSec = 0.2;
+        p.gateOpensInWait = true;
+        TimingModel m = new TimingModel(p);
+        assertEquals("the on-time tip with no wait", 0.15, m.gateWaitSeconds(5.0, 0.0), EPS);
+        assertEquals(m.gateWaitSeconds(5.0), m.gateWaitSeconds(5.0, 0.0), EPS);
+        assertEquals(0.10, m.gateWaitSeconds(5.0, 0.05), EPS);
+        assertEquals(0.0, m.gateWaitSeconds(5.0, 0.15), EPS);
+        assertEquals(0.0, m.gateWaitSeconds(5.0, 3.0), EPS);
+        assertEquals(0.15, m.gateWaitSeconds(5.0, -1.0), EPS);
+        Step.Shoot four = (Step.Shoot) AutoRoute.builder("a").start(0, 0, 0).shootUp(4).build().step(1);
+        assertEquals(m.shootSeconds(four, 4, 5.0) - 0.15, m.shootSeconds(four, 4, 5.0, 3.0), EPS);
+        assertEquals("a timed volley keeps its time", 5.0, m.shootSeconds(four.withFixedSeconds(5.0), 4, 5.0, 3.0), EPS);
+        p.gateOpensInWait = false;
+        assertEquals("no credit when the aim could close it", 0.15, new TimingModel(p).gateWaitSeconds(5.0, 3.0), EPS);
+        assertFalse("the copy keeps it", p.copy().gateOpensInWait);
     }
 
     /** Situation: an aim time after a pre-spin longer than the whole spin-up. Expected: the plan uses the spin-up time (never slower). */

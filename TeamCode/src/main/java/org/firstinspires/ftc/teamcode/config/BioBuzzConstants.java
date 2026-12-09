@@ -40,8 +40,7 @@ public final class BioBuzzConstants {
             "Auto.AIM_SPINUP_SEC",
             "Auto.AIM_AFTER_PRESPIN_SEC",
             "Auto.TIME_PER_SHOT_SEC",
-            "Auto.TIP_STOP_LATENCY_SEC",
-            "Gate.OPEN_SEC"};
+            "Auto.TIP_STOP_LATENCY_SEC"};
 
     /** ROBOT SIZE (the goBILDA StarterBot converted to mecanum). */
     public static final class Robot {
@@ -207,7 +206,8 @@ public final class BioBuzzConstants {
      * GATE: a servo arm between the feeder and the flywheel (goBILDA 2000-0025-0003 dual mode servo, in SERVO mode: programmer "S").
      * Seen from above: MIDDLE (1500 us, the programmer's "P" key) = arm straight up, toward the robot's FRONT.
      * CLOSED = arm 20 deg up from straight left (70 deg from middle, also at INIT). OPEN = arm 60 deg up from straight left (30 deg from middle).
-     * It opens only once the flywheel is at speed, the feeder waits until it is fully open, and it closes when shooting ends.
+     * It may open while the robot aims and spins up, but only while the robot stands still (STILL_*); with no speed reading
+     * (no odometry) only once the flywheel is at speed. The feeder waits until it is fully open; it closes when shooting ends.
      */
     public static final class Gate {
         private Gate() {
@@ -226,9 +226,25 @@ public final class BioBuzzConstants {
         public static double OPEN_FROM_MIDDLE_DEG = 30.0;
         /** VERIFY: true = a LOWER servo position (shorter pulse) turns the arm toward the robot's LEFT. "Gate Servo Setup" shows it. */
         public static boolean LEFT_IS_LOWER_POSITION = true;
-        /** ADD: time from the open command until the arm is fully open (s); the feeder waits this long. Measure, then add a little. */
+        /** MEASURED (2026-12-09, slow-motion video 240 fps: about 0.25 s): time from the open command until the arm is fully open (s); the feeder waits this long. */
         @KineticTunable(units = "s", min = 0, max = 2)
         public static double OPEN_SEC = 0.25;
+        /**
+         * TUNE: the robot counts as NOT MOVING at or below this speed (in/s) and turn rate (deg/s), with no drive command. Only then may
+         * the gate open early (while aiming and spinning up), so a POLLEN cannot roll into the flywheel. Never above
+         * AutoShoot.SHOT_MAX_SPEED_IN_S and SHOT_MAX_OMEGA_DEG_S (3 in/s, 15 deg/s), the feeder's own limits: the gate uses the
+         * lower one. Lower than the ALIGN limits (1.5 in/s, 8 deg/s) makes every auto volley wait the whole OPEN_SEC.
+         */
+        @KineticTunable(units = "in/s", min = 0.01, max = 3)
+        public static double STILL_SPEED_IN_PER_SEC = 3.0;
+        @KineticTunable(units = "deg/s", min = 0.01, max = 15)
+        public static double STILL_TURN_DEG_PER_SEC = 15.0;
+        /**
+         * TUNE: the robot must be still this long (s) before the gate starts to open early (one speed reading near 0 is not enough);
+         * moving again before the first POLLEN closes it.
+         */
+        @KineticTunable(units = "s", min = 0.05, max = 1)
+        public static double STILL_SEC = 0.1;
 
         /** Servo position (0-1) for an arm turned {@code degTowardLeft} (deg) from the middle toward the left, kept inside 0-1. */
         public static double positionFromMiddle(double degTowardLeft) {

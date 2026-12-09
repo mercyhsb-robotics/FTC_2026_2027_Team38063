@@ -4,8 +4,8 @@ Kinetic is a laptop app that shows what the robot is doing, live, over the robot
 **Never during a match** (rules R704 and R904): see [Competition mode](#competition-mode).
 The robot behaves the same with or without the laptop. The Driver Station is always the emergency stop.
 
-Our code is checked against Kinetic **1.8.1** (`DashboardSetup.CHECKED_KINETIC_VERSION`). The Kinetic guides are in its **Help** menu.
-Nothing on this page has been checked on our robot with 1.8.1 yet: see [Kinetic checks to do later](#kinetic-checks-to-do-later). Treat every hub warning as advice until then.
+Our code is checked against Kinetic **1.8.2** (`DashboardSetup.CHECKED_KINETIC_VERSION`). The Kinetic guides are in its **Help** menu.
+Nothing on this page has been checked on our robot with 1.8.2 yet: see [Kinetic checks to do later](#kinetic-checks-to-do-later). Treat every hub warning as advice until then.
 
 **Contents**
 
@@ -31,7 +31,7 @@ Nothing on this page has been checked on our robot with 1.8.1 yet: see [Kinetic 
 
 | File (in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/`) | What it does |
 |---|---|
-| [`dashboard/DashboardSetup.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/DashboardSetup.java) | Runs once when the robot app starts: field frame (Pedro), robot size, the 8 `config/` classes for tuning, the controller labels. Holds `CHECKED_KINETIC_VERSION`. |
+| [`dashboard/DashboardSetup.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/DashboardSetup.java) | Runs once when the robot app starts: field frame (Pedro), robot outline (distances from the turning point to each side, `Robot.*_EXTENT_IN`), the 8 `config/` classes for tuning, the controller labels. Holds `CHECKED_KINETIC_VERSION`. |
 | [`dashboard/DashboardHooks.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/DashboardHooks.java) | Every value our code sends, each with a **role** so the app's cards find it. `loopTick()` calls `Kinetic.loop()` (loop time). |
 | [`dashboard/RouteMenuSync.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/RouteMenuSync.java), [`dashboard/AutoPlan.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/AutoPlan.java) | The route and alliance dropdowns of "Auto Route Picker", and the route drawn on the **Field** card. |
 | [`dashboard/ControlLabels.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/ControlLabels.java) | The gamepad labels for the **Controllers** page (same words as [`CONTROLS.md`](CONTROLS.md)). |
@@ -51,7 +51,7 @@ The robot keeps the last value of every topic until the robot app restarts, so a
 | `Robot/Status`, `Robot/StatusLevel` | status (ok / info / warn / error) | "BioBuzzRobot", "Manual TeleOp", "Auto Route Picker", "Shooter Tuner", only when it changes | **Robot status**, status bar |
 | `Robot/HeadingDeg` | heading (deg, counter-clockwise +) | "Manual TeleOp" (gyro, from the driver's zero); pose OpModes (field heading) | **Heading** |
 | `Field/Robot`, `Robot/Velocity` | robot pose (in, Pedro frame) and speed (in/s, rad/s) | "BioBuzzRobot", "Auto Route Picker" after PLAY | **Field**, **Position**, **Speed** |
-| `Field/Start`, `Field/Target`, `Field/Path` | poses and paths (in) | "Auto Route Picker" INIT; Pedro moves; auto-score | **Field** |
+| `Field/Start`, `Field/Target`, `Field/Path` | poses and paths (in); `Field/Target` has role targetPose (dashed outline) | "Auto Route Picker" INIT; Pedro moves; auto-score | **Field** |
 | `Field/Auto`, `Field/AutoStep` | route plan, step running now | "Auto Route Picker" | **Field** |
 | `Auto/Route`, `Auto/Alliance` | dropdowns (the laptop can pick too; the last change wins). The routes are in menu order, set by set; a route picked here picks its set too | "Auto Route Picker" INIT | **Auto choices** |
 | `Auto/Set`, `Auto/Title`, `Auto/Placement`, `Auto/Errors`, `Auto/Warnings` | plain readouts (no role); `Auto/Set` is the picker set, for example `PARTNER TIP` | "Auto Route Picker" INIT | the topic list |
@@ -71,7 +71,7 @@ The robot keeps the last value of every topic until the robot app restarts, so a
   We send no held count and no score count (no POLLEN or tip sensor), so **Practice Match** shows no held count. Its tip assist uses `Shooter/Shots` or the shot log's **Into CELL** rows, whichever is larger.
 * `Limelight/rangeIn` is the floor distance to the nearest tag, not the straight-line distance.
 * Kinetic itself sends the battery, the telemetry, the Limelight stream, and (hardware monitor on) the hub readings.
-* The **Field** card draws the robot box centered on the pose. Our pose is the rotation center, so the box is about 0.76 in too far back.
+* The **Field** card draws the robot box from its real size around the rotation center (our pose): `Robot.FRONT_EXTENT_IN`, `REAR_EXTENT_IN`, `LEFT_EXTENT_IN`, `RIGHT_EXTENT_IN` (9.744, 8.228, 8.996, 8.996 in).
 * **Game piece** cards always stay missing: the robot has no POLLEN sensor. Other cards fill once the OpMode that sends them has run since the robot app started.
 
 ## Team layout
@@ -110,7 +110,7 @@ Every non-final value in the 8 `config/` classes can be changed live on the **Tu
   Check `TIP_SPILL_REACH_IN` and `TIP_SPILL_MARGIN_IN` on the same video: the NECTAR (3.6 in) may land farther out than the POLLEN (2.8 in). Then redraw the routes (`tools/render-autos.sh`).
 * Hidden: fixed field arrays and lists (`FieldGeometry`, `PLACEHOLDERS`). Read-only: `Shooter.FLYWHEEL_BRAKE_ON_STOP` (the flywheel always brakes).
 * A value read at INIT changes at the next INIT. A value read every loop changes at once.
-* **Gate arm** (`Gate`, live): `CLOSED_FROM_MIDDLE_DEG` (70 = 20 deg up from straight left), `OPEN_FROM_MIDDLE_DEG` (30 = 60 deg up from straight left), `LEFT_IS_LOWER_POSITION` (which way is left) and `OPEN_SEC` (s the feeder waits for the arm). "Gate Servo Setup" shows each change at once.
+* **Gate arm** (`Gate`, live): `CLOSED_FROM_MIDDLE_DEG` (70 = 20 deg up from straight left), `OPEN_FROM_MIDDLE_DEG` (30 = 60 deg up from straight left), `LEFT_IS_LOWER_POSITION` (which way is left), `OPEN_SEC` (s the feeder waits for the arm; measured 0.25 s), and `STILL_SPEED_IN_PER_SEC` (in/s, at most 3), `STILL_TURN_DEG_PER_SEC` (deg/s, at most 15), `STILL_SEC` (s, 0.05 to 1): below these the robot counts as standing still. The gate opens only while the robot stands still: during the tip wait and the aim, never while moving. "Gate Servo Setup" shows the angle changes at once. `OPEN_SEC` and `STILL_*` change the auto times: redraw the routes (`tools/render-autos.sh`).
 
 **Save on robot** keeps values on the robot. They apply at every start, **even in competition mode**, until reverted. Keep the code the truth:
 
@@ -151,6 +151,9 @@ What 1.8.0 adds and how our robot uses it. Practice and pit only, like all of Ki
 
 **1.8.1** (fix): the **Hardware** page lists our devices and hub voltages right after the robot app starts. With 1.8.0 it stayed empty until an OpMode's INIT.
 
+**1.8.2**: the **Field** card draws the robot outline from its real size around the rotation center (`Kinetic.setRobotExtents`), not centered on the pose. Our drive target `Field/Target` (the hold pose, or the end of the path the robot drives) is sent as the Kinetic target (`Kinetic.targetPose`) and shows as a dashed robot outline. It stays on the last target after the robot stops holding (Kinetic has no way to clear it).
+The app can also **Connect over USB** (**Settings**, **Network**).
+
 * **Marks:** route steps and counted shots show as labeled ticks on the graphs ([What the robot sends](#what-the-robot-sends)). Use them to line up a flywheel dip with its shot, or a slow step with the route.
 * **Vision page** (Tune section): the **Limelight** card shows temperature, CPU, fps and pipeline. **Never press Switch.** Our code uses pipeline 0 (`HardwareNames.PIPELINE_INDEX`): on any other pipeline the camera status reads `WRONG_PIPELINE` and the camera gives no aim until the next INIT selects pipeline 0 again.
   The **MegaTag** card stays empty: our robot steers by the camera and sends no camera pose.
@@ -159,7 +162,7 @@ What 1.8.0 adds and how our robot uses it. Practice and pit only, like all of Ki
 * **Drive Station** page: "Auto Route Picker" shows "then TeleOp: BioBuzzRobot" (its `preselectTeleOp`).
 * **Tunables:** Kinetic now also lists plain objects inside a config class. Ours has none (only numbers, text, arrays and enums), so the list did not change.
 * **Not used:** the adapters for FTC Dashboard, Road Runner, Pedro Pathing, Panels, FTCLib, SolversLib and NextFTC. `PedroDrive` already sends our pose, path and hold target; the Pedro adapter would send `Field/Robot` a second time.
-  The **Field** card draws our `Field/Target` as a pose, not as the new dashed "Target" outline. **Wheel vectors** stays empty: we send wheel power, not wheel speed.
+  Since 1.8.2 the **Field** card draws our `Field/Target` as the dashed "Target" outline. **Wheel vectors** stays empty: we send wheel power, not wheel speed.
 
 ## Kinetic Drive Tuning
 
@@ -243,7 +246,7 @@ The steps before and after an event are in [`README.md`](../README.md#before-an-
 Robot on blocks, no POLLEN unless a box says so. One person at the Driver Station **STOP**. Write down the numbers the boxes ask for.
 
 - [ ] **K1** Laptop on the robot's Wi-Fi. Open Kinetic, then **File**, **Download from robot…**, **Full reload** ([Team layout](#team-layout)).
-  You should see: the robot connected (`192.168.43.1:5810`, or `:5812`), live telemetry, the 8 tabs Pit, Auto, TeleOp, Shooter, Vision, Drive, Health, Testing, and **Settings**, **About** shows Kinetic 1.8.1 or newer.
+  You should see: the robot connected (`192.168.43.1:5810`, or `:5812`), live telemetry, the 8 tabs Pit, Auto, TeleOp, Shooter, Vision, Drive, Health, Testing, and **Settings**, **About** shows Kinetic 1.8.2 or newer.
 - [ ] **K2** **Code & Deploy**: the **Project** card shows the tabs Overview, History, Folder, GitHub, Robot, and the **Build & Deploy** card. **Build & Deploy** once.
   You should see: every step ✓ and "the robot runs your current commit".
 - [ ] **K3** **"Manual TeleOp"**: INIT, PLAY, move the left stick. Kinetic opens the **TeleOp** tab by itself.

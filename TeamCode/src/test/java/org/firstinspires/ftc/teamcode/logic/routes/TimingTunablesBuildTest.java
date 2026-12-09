@@ -32,6 +32,10 @@ public class TimingTunablesBuildTest {
     private static final double GARDEN_DWELL = BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC;
     private static final double M2_SLIDE = BioBuzzConstants.Auto.M2_SLIDE_SPEED_FRACTION;
     private static final double M2_CREEP = BioBuzzConstants.Auto.M2_CREEP_SPEED_FRACTION;
+    private static final double GATE_OPEN = BioBuzzConstants.Gate.OPEN_SEC;
+    private static final double GATE_STILL = BioBuzzConstants.Gate.STILL_SEC;
+    private static final double GATE_STILL_SPEED = BioBuzzConstants.Gate.STILL_SPEED_IN_PER_SEC;
+    private static final double GATE_STILL_TURN = BioBuzzConstants.Gate.STILL_TURN_DEG_PER_SEC;
 
     @After
     public void restore() {
@@ -46,6 +50,31 @@ public class TimingTunablesBuildTest {
         BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC = GARDEN_DWELL;
         BioBuzzConstants.Auto.M2_SLIDE_SPEED_FRACTION = M2_SLIDE;
         BioBuzzConstants.Auto.M2_CREEP_SPEED_FRACTION = M2_CREEP;
+        BioBuzzConstants.Gate.OPEN_SEC = GATE_OPEN;
+        BioBuzzConstants.Gate.STILL_SEC = GATE_STILL;
+        BioBuzzConstants.Gate.STILL_SPEED_IN_PER_SEC = GATE_STILL_SPEED;
+        BioBuzzConstants.Gate.STILL_TURN_DEG_PER_SEC = GATE_STILL_TURN;
+    }
+
+    /**
+     * Situation: each gate setting that changes the volley time (Gate.OPEN_SEC, STILL_SEC, STILL_SPEED_IN_PER_SEC,
+     * STILL_TURN_DEG_PER_SEC) at Kinetic's min and max, the others shipped. Expected: the routes build every time and the M^2
+     * volley still waits for Team M's tip (as for TIME_PER_SHOT_SEC, a slow value may refuse a route, never crash the menu).
+     */
+    @Test
+    public void everyGateSettingKineticAcceptsBuildsTheRoutes() throws Exception {
+        RouteCatalog.all();      // the catalog keeps its first list for the whole run: load it with the shipped values first
+        String[] fields = {"OPEN_SEC", "STILL_SEC", "STILL_SPEED_IN_PER_SEC", "STILL_TURN_DEG_PER_SEC"};
+        for (String name : fields) {
+            java.lang.reflect.Field f = BioBuzzConstants.Gate.class.getField(name);
+            KineticTunable k = f.getAnnotation(KineticTunable.class);
+            for (double v : new double[] {k.min(), k.max()}) {
+                restore();
+                f.setDouble(null, v);
+                String what = "Gate." + name + " " + v;
+                assertM2WaitsForTheTip(what, buildAll(what));
+            }
+        }
     }
 
     /** Builds every route family now (as RouteCatalog does at INIT); fails the test with the value if one throws. */

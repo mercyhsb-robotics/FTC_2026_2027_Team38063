@@ -182,6 +182,8 @@ public final class PedroDrive {
         follower.follow(withLimits(path, motion, Math.atan2(first[1] - start.y, first[0] - start.x)));
         if (dashboard) {
             DashboardHooks.route(start, waypoints);
+            double[] last = waypoints.get(waypoints.size() - 1);
+            DashboardHooks.target(new Pose2(last[0], last[1], endHeadingRad));   // the dashed Target: where this route ends
         }
         remember(Applied.FOLLOW, waypoints, null, null);
     }
@@ -208,6 +210,7 @@ public final class PedroDrive {
         follower.follow(withLimits(legPath(leg), m, leg.directionAt(0.0)));
         if (dashboard) {
             DashboardHooks.leg(leg);
+            DashboardHooks.target(leg.end());    // the dashed Target: where this leg ends
         }
         remember(Applied.LEG, null, leg, null);
     }

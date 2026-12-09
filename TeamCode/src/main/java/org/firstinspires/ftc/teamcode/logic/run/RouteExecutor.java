@@ -29,6 +29,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.Step;
 import org.firstinspires.ftc.teamcode.logic.routes.StraightPickup;
 import org.firstinspires.ftc.teamcode.logic.routes.TimingModel;
 import org.firstinspires.ftc.teamcode.logic.shooting.AutoShootController;
+import org.firstinspires.ftc.teamcode.logic.shooting.BallGate;
 import org.firstinspires.ftc.teamcode.logic.shooting.ScoringPlanner;
 import org.firstinspires.ftc.teamcode.logic.shooting.ShotTable;
 import org.firstinspires.ftc.teamcode.logic.vision.ClusterAnalyzer;
@@ -109,6 +110,12 @@ public final class RouteExecutor {
         public int odometryFaultLoops;
         /** True = the flywheel spins up during the drive and wait right before a volley (false only for tests that measure the saving). */
         public boolean preSpin = true;
+        /**
+         * Waiting before a volley, the gate may open only while the robot is within these (in, deg) of the pose it holds, the same
+         * limits as a settled ALIGN. Farther off, the hold is still pushing it back: that counts as moving.
+         */
+        public double gateHoldPosTolIn;
+        public double gateHoldHeadingTolDeg;
 
         /** The values in the config/ settings files. */
         public static Config fromConstants() {
@@ -145,6 +152,8 @@ public final class RouteExecutor {
             c.startPoseTolDeg = AutoPlanning.Run.START_POSE_TOL_DEG;
             c.startPoseConfirmSec = AutoPlanning.Run.START_POSE_CONFIRM_SEC;
             c.odometryFaultLoops = AutoPlanning.Run.ODOMETRY_FAULT_LOOPS;
+            c.gateHoldPosTolIn = AutoAimSettings.AutoShoot.ALIGN_POS_TOL_IN;
+            c.gateHoldHeadingTolDeg = AutoAimSettings.AutoShoot.ALIGN_HEADING_TOL_DEG;
             return c;
         }
     }
@@ -177,7 +186,11 @@ public final class RouteExecutor {
         public double flywheelTps;
         /** True to run the feeder (push a POLLEN into the flywheel). */
         public boolean feederOn;
-        /** True to open the gate arm (only during a volley, once the flywheel was at speed); false = closed. */
+        /**
+         * True to open the gate arm: only while the robot stands still in the wait right before a volley (tip wait, camera wait, with
+         * the flywheel pre-spinning, not if the plan says the camera turns the robot first) or in the volley itself (BallGate;
+         * odometry fault: only in the volley, once the flywheel is at speed); false = closed.
+         */
         public boolean gateOpen;
         /** True to run the intake motor and both corner servos. */
         public boolean intakeOn;
@@ -301,6 +314,13 @@ public final class RouteExecutor {
      * never a hold on the bad pose, and no pose is handed to the TeleOp.
      */
     private boolean odometryFailed;
+    /**
+     * The gate arm, one for the whole run: it may open while the robot waits still for a tip with the flywheel pre-spinning, and the
+     * volley after the wait goes on with it (an open gate is not closed and opened again). Closed whenever no step keeps it.
+     */
+    private final BallGate gate = new BallGate();
+    /** True if the step that ran last this loop looked after the gate; false = close it. */
+    private boolean gateKept;
 
     /** @param plan the route played through, IN THE FRAME OF THE ALLIANCE IT RUNS FOR ({@code route.forAlliance(alliance).analyze()}) */
     public RouteExecutor(RouteAnalysis plan) {
@@ -465,18 +485,25 @@ public final class RouteExecutor {
         }
 
         int guard = plan.steps().size() + 1;
+        gateKept = false;
         while (index < route.size() && guard-- > 0) {
             if (runner == null) {
                 runner = begin(index);
             }
             out.flywheelTps = cfg.idleFlywheelTps;   // each step sets its own flywheel speed (a step that ended leaves none behind)
+            gateKept = false;                        // and looks after the gate itself; a step that does not closes it
             if (!runner.tick(out)) {
                 break;
             }
             runner = null;
             index++;
         }
+        if (!gateKept) {
+            gate.close();
+        }
+        out.gateOpen = gate.commandedOpen();
         if (index >= route.size() && runner == null) {
+            gate.close();
             if (!finished) {
                 finished = true;
                 phase = Phase.FINISHED;
@@ -535,6 +562,7 @@ public final class RouteExecutor {
     }
 
     private void stopEverything(String why) {
+        gate.close();
         stoppedBy = why;
         finished = true;
         phase = Phase.STOPPED;
@@ -553,6 +581,7 @@ public final class RouteExecutor {
             out.drive = odometryFailed ? DriveCommand.stop(stopPose) : DriveCommand.hold(stopPose);
             out.flywheelTps = cfg.idleFlywheelTps;
             out.feederOn = false;
+            gate.close();
             out.gateOpen = false;
             out.intakeOn = false;
         }
@@ -635,6 +664,37 @@ public final class RouteExecutor {
         if (!Double.isNaN(tps)) {
             out.flywheelTps = tps;
         }
+    }
+
+    /**
+     * The gate while the robot waits right before a volley (tip wait, camera wait, the volley's first loop). It may open early, with
+     * the same rule as in the volley (BallGate): the flywheel pre-spins for that volley ({@code tps} not NaN), and the robot has
+     * stood still near the pose it holds ({@code at}) for Gate.STILL_SEC. Moving closes it again. Closed: no pre-spin (no volley
+     * comes), the plan says the camera turns the robot before that volley ({@code turnComes}: it would only close again), or no
+     * trusted speed this loop (odometry fault or no reading). The feeder stays off; only the volley runs it.
+     */
+    private void gateWhileWaiting(Outputs out, double tps, Pose2 at, boolean turnComes) {
+        if (Double.isNaN(tps) || turnComes || !motionKnown() || at == null) {
+            gate.close();
+        } else {
+            // farther than a settled ALIGN from the held pose: the hold still pushes the robot, so it counts as moving
+            boolean pushed = pose.distanceTo(at) > cfg.gateHoldPosTolIn
+                    || Math.toDegrees(Angles.distance(pose.heading, at.heading)) > cfg.gateHoldHeadingTolDeg;
+            gate.update(now, true, false, cur.speedInS, Math.toDegrees(Math.abs(cur.omegaRadS)), pushed);
+        }
+        gateKept = true;
+        out.gateOpen = gate.commandedOpen();
+    }
+
+    /** True if this loop's speed and turn rate can be trusted: no odometry fault and both read. */
+    private boolean motionKnown() {
+        return (cur.odometryFault == null || cur.odometryFault.isEmpty())
+                && !Double.isNaN(cur.speedInS) && !Double.isNaN(cur.omegaRadS);
+    }
+
+    /** True if the plan says the camera turns the robot before volley {@code v} (step index; -1 = none). */
+    private boolean turnComesBefore(int v) {
+        return v >= 0 && plan.step(v).cameraTurnsAfterWait;
     }
 
     // ---- the steps ------------------------------------------------------------------------------------------------------
@@ -1041,10 +1101,14 @@ public final class RouteExecutor {
             if (outcome == TipWait.Outcome.GAVE_UP) {
                 tipFailed = true;
                 out.flywheelTps = cfg.idleFlywheelTps;   // no volley now: the pre-spin stops at once
+                gate.close();                            // and the gate closes
                 fail("gave up waiting for the HIVE to tip (" + wait.why(now) + "): every volley that needs the tip is skipped, the route goes on to LEAVE and PARK");
                 return true;
             }
-            spin(out, preSpinTps(stepIndex));     // the flywheel gets to speed while the robot waits (feeder off)
+            double tps = preSpinTps(stepIndex);
+            spin(out, tps);                       // the flywheel gets to speed while the robot waits (feeder off)
+            // and the gate may open while the robot stands still (not if the camera turns it before the volley)
+            gateWhileWaiting(out, tps, holdPose, turnComesBefore(plan.preSpinVolleyIndex(stepIndex)));
             doing = String.format(Locale.ROOT, "waiting for the %s cell to come up: %s", target, wait.why(now));
             return false;
         }
@@ -1703,6 +1767,7 @@ public final class RouteExecutor {
         @Override
         public boolean tick(Outputs out) {
             if (!skipReason.isEmpty()) {
+                gate.close();             // no volley: the gate stays closed
                 event(index + 1, "volley skipped: " + skipReason);
                 if (info.tipDependent) {
                     // a skipped volley that needed the tip is a problem worth showing (a volley with nothing left to shoot is not)
@@ -1729,6 +1794,7 @@ public final class RouteExecutor {
             spin(out, keepTps);
             if (stage == Stage.MOVE) {
                 if (!mover.tick(out)) {
+                    gate.close();         // driving to the spot: the gate stays closed
                     return false;
                 }
                 if (mover.timedOut()) {
@@ -1749,12 +1815,15 @@ public final class RouteExecutor {
                 out.drive = DriveCommand.hold(holdPose);
                 TipWait.Outcome outcome = wait.update(now, frame, views);
                 if (outcome == TipWait.Outcome.WAITING) {
+                    // waiting still with the flywheel pre-spinning: it may open (not if the camera turns the robot next)
+                    gateWhileWaiting(out, keepTps, holdPose, info.cameraTurnsAfterWait);
                     phase = Phase.CONFIRMING_TIP;
                     doing = String.format(Locale.ROOT, "waiting for the camera to see the %s cell up and steady: %s", target, wait.why(now));
                     return false;
                 }
                 if (outcome == TipWait.Outcome.GAVE_UP) {
                     tipFailed = true;
+                    gate.close();
                     fail("the camera never confirmed the " + target + " cell up in time (" + wait.why(now) + "): the volley is skipped");
                     holdPose = here();
                     return true;
@@ -1801,6 +1870,8 @@ public final class RouteExecutor {
             ci.pose = pose;
             ci.speedInS = cur.speedInS;
             ci.omegaRadS = cur.omegaRadS;
+            // A Pinpoint fault or no speed this loop: the gate does not trust the speeds (it opens only at speed).
+            ci.motionKnown = motionKnown();
             ci.poseTrusted = true;
             ci.flywheelTps = cur.flywheelTps;
             ci.frame = frame;
@@ -1811,9 +1882,13 @@ public final class RouteExecutor {
                     co.flywheelAtSpeed ? "yes" : "no", gateText(co));
             checkCameraRange(co);
             if (!primed) {
+                // The button-up loop closed the controller's own gate; from now on it uses the run's gate, which may already be
+                // open from the wait (it is not closed and opened again).
                 primed = true;
+                controller.shareGate(gate);
                 out.drive = DriveCommand.hold(holdPose);
                 spin(out, keepTps);
+                gateWhileWaiting(out, keepTps, holdPose, info.cameraTurnsAfterWait);
                 return false;
             }
             if (info.tipDependent && !frame.usable()) {
@@ -1880,6 +1955,7 @@ public final class RouteExecutor {
             }
             out.feederOn = co.feederOn;
             out.gateOpen = co.gateOpen;
+            gateKept = true;              // the shooting sequence looks after the gate now
             return false;
         }
 
@@ -1916,6 +1992,7 @@ public final class RouteExecutor {
         }
 
         private boolean endVolley(int shots) {
+            gate.close();                 // the volley is over: the gate closes
             shooterLine = "";
             held = Math.max(0, held - shots);
             anyShotFired |= shots > 0;

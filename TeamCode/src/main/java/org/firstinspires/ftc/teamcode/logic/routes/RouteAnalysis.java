@@ -108,6 +108,17 @@ public final class RouteAnalysis {
          * it, see {@link RouteAnalysis#preSpinVolleyIndex}); 0 = it spins up from a stop. Else 0.
          */
         public final double preSpunSec;
+        /**
+         * SHOOT: seconds the robot stood still at its shooting pose with the flywheel pre-spinning right before it aims (the
+         * WAIT_FOR_TIP steps just before it and its own camera wait). The gate may already open then. 0 = none, or the pose is aimed
+         * so far off that the camera turns the robot after the wait (the gate closes again). Else 0.
+         */
+        public final double stillWaitSec;
+        /**
+         * SHOOT: true if the pose is aimed so far off the cell that the camera turns the robot before it shoots. Then the gate stays
+         * closed in the wait before it (it would only close again for the turn). Else false.
+         */
+        public final boolean cameraTurnsAfterWait;
 
         StepInfo(int index, Step step, Pose2 from, Pose2 to, DrivePath path, DrivePath approach, double startSec,
                  double durationSec, int pollenBefore, int pollenAfter, Side upSideBefore, Side upSideAfter,
@@ -115,7 +126,8 @@ public final class RouteAnalysis {
                  int pollenInCellAfter, String sourceName, int sourceRemainingBefore, boolean sourceOffLimits,
                  double launchSec, double tipSec, int firedAfterTip, int nectarInCellBefore, double tipWaitSec,
                  int pollenInCellBefore, int tipNeeded, int tipSpare, double confirmWaitSec, boolean tipDependent, boolean skipped,
-                 FlowerPress press, WheelChoice.Choice choice, double pickupSec, StraightPickup straightPickup, double preSpunSec) {
+                 FlowerPress press, WheelChoice.Choice choice, double pickupSec, StraightPickup straightPickup, double preSpunSec,
+                 double stillWaitSec, boolean cameraTurnsAfterWait) {
             this.index = index;
             this.step = step;
             this.from = from;
@@ -153,6 +165,8 @@ public final class RouteAnalysis {
             this.pickupSec = pickupSec;
             this.straightPickup = straightPickup;
             this.preSpunSec = preSpunSec;
+            this.stillWaitSec = stillWaitSec;
+            this.cameraTurnsAfterWait = cameraTurnsAfterWait;
         }
 
         /** FLOWER step in plain words, e.g. "FLOWER release: 4 POLLEN in about 5.2 s with the LEFT wheel". Empty for any other step. */
@@ -334,7 +348,7 @@ public final class RouteAnalysis {
             if (skip != null && skip[i]) {
                 // a volley whose tip is never confirmed: skipped
                 out.add(new StepInfo(i, step, pose, pose, null, null, t, 0.0, held, held, hive.up, hive.up, null, false, null, false,
-                        false, hive.pollen, null, -1, false, Double.NaN, Double.NaN, 0, 0, Double.NaN, 0, 0, 0, 0.0, true, true, null, null, 0.0, null, 0.0));
+                        false, hive.pollen, null, -1, false, Double.NaN, Double.NaN, 0, 0, Double.NaN, 0, 0, 0, 0.0, true, true, null, null, 0.0, null, 0.0, 0.0, false));
                 continue;
             }
             Pose2 from = pose;
@@ -367,6 +381,8 @@ public final class RouteAnalysis {
             double pickupSec = 0.0;
             StraightPickup straight = null;
             double preSpun = 0.0;
+            double stillWait = 0.0;
+            boolean cameraTurns = false;
 
             switch (step.kind()) {
                 case START:
@@ -469,7 +485,6 @@ public final class RouteAnalysis {
                     double approachSec = approach == null ? 0.0 : timing.moveSeconds(from, to, held > 0);
                     // the flywheel spun up during the drive and wait right before, if the robot is already at the shooting pose
                     preSpun = approach == null ? preSpunBefore(out, timing) : 0.0;
-                    double shootSec = timing.shootSeconds(sh, sh.count(), preSpun);
                     launchSec = t + approachSec;
                     // the partner's tip may happen while the robot drives; the cell must still be UP to launch (G417)
                     hive.advanceTo(launchSec);
@@ -479,6 +494,11 @@ public final class RouteAnalysis {
                         launchSec = hive.ownConfirmedSec;
                         hive.advanceTo(launchSec);
                     }
+                    // the robot stood still at this pose with the flywheel spinning: the tip waits just before and the camera wait. Not if
+                    // the pose is aimed so far off that the camera turns the robot after the wait (that closes the gate again).
+                    cameraTurns = timing.cameraTurnsAt(Math.toDegrees(RouteShotGeometry.aimError(shootPose, field.cell(targetSide))));
+                    stillWait = approach == null && preSpunAtPose(out) && !cameraTurns ? waitsBefore(out) + confirmWait : 0.0;
+                    double shootSec = timing.shootSeconds(sh, sh.count(), preSpun, stillWait);
                     targetWasUp = targetSide == hive.up;
                     // the camera must confirm when the cell is UP only because of a tip, or the partner's tip is still to come
                     tipDependent = (targetWasUp && !hive.events.isEmpty()) || (hive.partnerPending && targetSide == hive.up.opposite());
@@ -488,8 +508,8 @@ public final class RouteAnalysis {
                     if (targetWasUp) {
                         // POLLEN of this volley the cell needs (see TipModel); at least 1
                         int needed = Math.max(1, TipModel.pollenStillNeeded(hive.nectar, hive.pollen));
-                        // the tip happens when the needed POLLEN LANDS (after aim, spin-up, one shot per timePerShot and the ball flight)
-                        double wouldTipAt = launchSec + timing.shootSeconds(sh, needed, preSpun) + timing.ballFlightSec();
+                        // the tip happens when the needed POLLEN LANDS (after aim, spin-up, the gate wait, one shot per timePerShot and the ball flight)
+                        double wouldTipAt = launchSec + timing.shootSeconds(sh, needed, preSpun, stillWait) + timing.ballFlightSec();
                         boolean partnerFirst = hive.partnerPending && hive.partnerSec <= wouldTipAt;
                         if (sh.count() >= needed && !partnerFirst) {
                             tipped = true;
@@ -506,7 +526,7 @@ public final class RouteAnalysis {
                                 firedAfterTip = TipModel.launchedBeforeTheFeederStops(tipSpare, timing.timePerShotSec(), timing.ballFlightSec(),
                                         timing.tipStopLatencySec());
                                 fired = needed + firedAfterTip;
-                                shootSec = timing.shootSeconds(sh, fired, preSpun);
+                                shootSec = timing.shootSeconds(sh, fired, preSpun, stillWait);
                             }
                             hive.events.add(new TipEvent(tipSec, hive.up, hive.up.opposite(), false, i));
                             hive.ownConfirmedSec = tipSec + timing.tipSettleSec();
@@ -554,7 +574,7 @@ public final class RouteAnalysis {
             out.add(new StepInfo(i, step, from, to, path, approach, t, duration, heldBefore, held, upBefore, hive.up,
                     targetSide, targetWasUp, shootPose, nominal, tipped, hive.pollen, sourceName, sourceLeft, offLimits,
                     launchSec, tipSec, firedAfterTip, nectarBefore, tipWaitSec, pollenBeforeInCell, tipNeeded, tipSpare, confirmWait,
-                    tipDependent, false, press, choice, pickupSec, straight, preSpun));
+                    tipDependent, false, press, choice, pickupSec, straight, preSpun, stillWait, cameraTurns));
             t += duration;
             pose = to;
         }
@@ -579,6 +599,27 @@ public final class RouteAnalysis {
             sec += played.get(k).durationSec;
         }
         return sec;
+    }
+
+    /** Seconds of the WAIT_FOR_TIP steps just played (right before a volley), s. */
+    private static double waitsBefore(List<StepInfo> played) {
+        double waits = 0.0;
+        for (int k = played.size() - 1; k >= 0 && played.get(k).step instanceof Step.WaitForTip; k--) {
+            waits += played.get(k).durationSec;
+        }
+        return waits;
+    }
+
+    /**
+     * True if the runner pre-spins the flywheel right before a volley that needs no move ({@link #preSpinVolleyIndex}): the step
+     * just played is a WAIT_FOR_TIP, or a DRIVE with no wait after it.
+     */
+    private static boolean preSpunAtPose(List<StepInfo> played) {
+        if (played.isEmpty()) {
+            return false;
+        }
+        Step last = played.get(played.size() - 1).step;
+        return last instanceof Step.WaitForTip || last instanceof Step.Drive;
     }
 
     /**

@@ -989,7 +989,7 @@ public final class RobotCheck {
                 l.add(startOrSkip("to run it"));
                 break;
             case GATE:
-                l.add("The gate is the arm at the BACK between the feeder and the flywheel. It holds a POLLEN back until the flywheel is at speed.");
+                l.add("The gate is the arm at the BACK between the feeder and the flywheel. It holds a POLLEN back until the robot is ready to shoot (standing still, flywheel at speed).");
                 l.add("It swings OPEN (" + f0(cfg.gateOpenAboveLeftDeg) + " degrees up from straight left), stays open for "
                         + f1(cfg.gateHoldSec) + " seconds, then swings back CLOSED (" + f0(cfg.gateClosedAboveLeftDeg)
                         + " degrees up from straight left).");

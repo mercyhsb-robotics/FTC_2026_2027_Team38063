@@ -17,7 +17,8 @@ import org.firstinspires.ftc.teamcode.subsystems.Launcher;
 /**
  * Button rules for the shooter and intake, shared by both TeleOps. Call {@link #update} every loop; either gamepad can press.
  * The shoot button (each TeleOp passes its own; let go = flywheel brakes), right bumper = intake; jam clearing beats both. Feeder waits for MANUAL_MIN_TPS.
- * The gate arm opens once the flywheel is fast enough; the feeder waits until it is fully open; letting go closes it.
+ * The gate arm: with a speed reading it opens early once the robot stands still (it closes again if the robot moves before the first
+ * POLLEN); with none (Manual TeleOp) once the flywheel is fast enough. The feeder waits until it is fully open; letting go closes it.
  */
 final class ManualMechanisms {
     private final Launcher launcher;
@@ -62,6 +63,15 @@ final class ManualMechanisms {
      * @param shootButton the button that shoots (either gamepad)
      */
     void update(Gamepad driver, Gamepad operator, double shootTps, Button shootButton) {
+        update(driver, operator, shootTps, Double.NaN, Double.NaN, false, shootButton);
+    }
+
+    /**
+     * As above, with the robot's motion for the gate: {@code speedInPerSec} (in/s) and {@code turnDegPerSec} (deg/s) measured now
+     * (NaN = no odometry: the gate opens only at speed), {@code driveCommanded} = the sticks or an assist drive the robot.
+     */
+    void update(Gamepad driver, Gamepad operator, double shootTps, double speedInPerSec, double turnDegPerSec, boolean driveCommanded,
+                Button shootButton) {
         boolean shootAsked = held(driver, operator, shootButton);
         // Intake is a button (the right bumper) so the left hand can drive slowly (left stick + left bumper) at the same time.
         boolean intakeAsked = held(driver, operator, Controls.INTAKE_BUTTON);
@@ -71,11 +81,19 @@ final class ManualMechanisms {
                 held(driver, operator, Controls.UNJAM_SHOOTER_BUTTON),
                 held(driver, operator, Controls.REVERSE_INTAKE_BUTTON),
                 held(driver, operator, Controls.REVERSE_FEELERS_BUTTON));
-        apply(d, shootTps);
+        apply(d, shootTps, speedInPerSec, turnDegPerSec, driveCommanded);
     }
 
-    /** Carries out one decision on the flywheel, feeder, roller and corner servos. Package-private for tests. */
+    /** Carries out one decision with no speed reading (the gate opens only at speed). Package-private for tests. */
     void apply(ManualRules.Decision d, double shootTps) {
+        apply(d, shootTps, Double.NaN, Double.NaN, false);
+    }
+
+    /**
+     * Carries out one decision on the flywheel, feeder, gate, roller and corner servos. Motion as in {@link #update}: speed (in/s),
+     * turn rate (deg/s), NaN = unknown; {@code driveCommanded} = told to move. Package-private for tests.
+     */
+    void apply(ManualRules.Decision d, double shootTps, double speedInPerSec, double turnDegPerSec, boolean driveCommanded) {
         shooting = d.shoot;
         intaking = d.pullingIn();
         reversingRoller = d.rollerDirection < 0;
@@ -101,12 +119,15 @@ final class ManualMechanisms {
                 launcher.setTargetVelocity(0.0);
                 launcher.feederReverse();
             } else if (d.shoot) {
-                // Spin up; the gate opens once the flywheel is fast enough, and the feeder runs only once the gate is fully open
-                // and the flywheel is still fast enough.
+                // Spin up. The gate opens early while the robot stands still (no speed reading: once fast enough). The feeder runs
+                // only once the gate is fully open and the flywheel is fast enough; after that the gate stays open until let go.
                 launcher.setTargetVelocity(shootTps);
                 boolean fastEnough = flywheelTps > feedAboveTps(shootTps);
-                gate.update(now, true, fastEnough);
+                gate.update(now, true, fastEnough, speedInPerSec, turnDegPerSec, driveCommanded);
                 feeding = fastEnough && gate.fullyOpen();
+                if (feeding) {
+                    gate.feederRan();
+                }
                 launcher.setGateOpen(gate.commandedOpen());
                 launcher.setFeederOn(feeding);
             } else {
@@ -172,8 +193,12 @@ final class ManualMechanisms {
         clearStatus();
     }
 
-    /** Clears the screen status without touching hardware. Use when something else (auto-shoot) has the mechanisms. */
+    /**
+     * Clears the screen status without touching hardware. Use when something else (auto-shoot) has the mechanisms. The hand shoot gate
+     * is reset too (closed, nothing fed), so a later hand shot waits the full still and opening time again.
+     */
     void clearStatus() {
+        gate.update(clockSec.getAsDouble(), false, false);
         shooting = false;
         feeding = false;
         intaking = false;

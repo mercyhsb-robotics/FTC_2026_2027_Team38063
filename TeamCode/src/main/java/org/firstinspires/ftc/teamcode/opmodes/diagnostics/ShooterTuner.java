@@ -29,7 +29,7 @@ public class ShooterTuner extends OpMode {
     private FlywheelReady ready;
     // Counts balls fired by watching the speed dip when a ball is pulled through.
     private ShotCounter counter;
-    // The gate arm: B opens it, and the feeder waits until it is fully open (as in a match).
+    // The gate arm: B opens it once the flywheel is at speed, and the feeder waits until it is fully open (as in a match).
     private final BallGate gate = new BallGate();
 
     // Flywheel speed being tried, ticks per second. Starts at the manual launch speed.
@@ -128,11 +128,15 @@ public class ShooterTuner extends OpMode {
         double v = launcher.velocity();
         // "At speed" = inside the window around the target for long enough.
         boolean atSpeed = ready.update(now, running, targetTps, v);
-        // The feeder runs only while the flywheel is on AND B is held, once the gate arm has swung fully open.
+        // No odometry here, so the gate uses the at-speed rule: B held and the flywheel at speed opens it. The feeder runs only
+        // while B is held, the flywheel is at speed and the arm is fully open.
         boolean feedAsked = running && gamepad1.b;
-        gate.update(now, feedAsked, true);
+        gate.update(now, feedAsked, atSpeed);
         launcher.setGateOpen(gate.commandedOpen());
-        boolean feeding = feedAsked && gate.fullyOpen();
+        boolean feeding = feedAsked && atSpeed && gate.fullyOpen();
+        if (feeding) {
+            gate.feederRan();
+        }
         launcher.setFeederOn(feeding);
         counter.update(now, feeding, atSpeed, targetTps, v);
 

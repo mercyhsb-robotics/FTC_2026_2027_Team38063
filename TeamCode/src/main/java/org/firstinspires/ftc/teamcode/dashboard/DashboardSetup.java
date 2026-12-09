@@ -26,7 +26,7 @@ public final class DashboardSetup {
      * The Kinetic library version this code was last checked against. KineticVersionTest fails when the library copy
      * changes: work through docs/KINETIC.md "After a Kinetic update", then change this.
      */
-    public static final String CHECKED_KINETIC_VERSION = "1.8.1";
+    public static final String CHECKED_KINETIC_VERSION = "1.8.2";
 
     private static boolean registered;
 
@@ -44,9 +44,10 @@ public final class DashboardSetup {
         Kinetic.tunables(BioBuzzConstants.class, Controls.class, AutoAimSettings.class, AutoPlanning.class, DiagnosticsSettings.class,
                 GameRules.class, FieldGeometry.class, HardwareNames.class);
         try {
-            // Robot box on the Field widget (in). Kinetic centers it on the pose, but our rotation center is not the
-            // middle of the robot, so the box is drawn LENGTH_IN / 2 - REAR_EXTENT_IN (about 0.76 in) too far back.
-            Kinetic.setRobotSize(BioBuzzConstants.Robot.WIDTH_IN, BioBuzzConstants.Robot.LENGTH_IN);
+            // Robot box on the Field widget: distances (in) from the center of rotation (the pose) to the front, rear, left and
+            // right edges. That point is not the middle of the robot, so the box is drawn where the robot really is.
+            Kinetic.setRobotExtents(BioBuzzConstants.Robot.FRONT_EXTENT_IN, BioBuzzConstants.Robot.REAR_EXTENT_IN,
+                    BioBuzzConstants.Robot.LEFT_EXTENT_IN, BioBuzzConstants.Robot.RIGHT_EXTENT_IN);
         } catch (Throwable ignored) {
             // the dashboard is optional
         }

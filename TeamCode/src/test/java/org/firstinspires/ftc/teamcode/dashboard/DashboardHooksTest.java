@@ -114,6 +114,65 @@ public class DashboardHooksTest {
         assertFalse("loopTick() must not put Robot/LoopMs", body.contains("Robot/LoopMs"));
     }
 
+    // ------------------------------------------------------------------------------------------------ drive target
+
+    /**
+     * Situation: the hold target (Kinetic 1.8.2). Expected: "Field/Target" = [x, y, heading] (in, in, rad) with role targetPose (the
+     * Field widget draws a dashed outline) and no frame of its own (it follows setFieldFrame("pedro"), like Field/Robot).
+     */
+    @Test
+    public void targetIsSentAsTheKineticTargetPose() {
+        Kinetic.setFieldFrame("pedro");          // as DashboardSetup does
+        DashboardHooks.target(new Pose2(12.5, 30.25, 0.75));
+        assertArrayEquals(new double[] {12.5, 30.25, 0.75}, (double[]) value("Field/Target"), EPS);
+        assertEquals("targetPose", meta("Field/Target", "role"));
+        assertEquals("pedro", meta("Field/Target", "frame"));
+        assertEquals("Target", Kinetic.TARGET_POSE_NAME);
+    }
+
+    /**
+     * Situation: the same robot outline call as DashboardSetup, then a Target. Expected: Kinetic really sends the four distances
+     * (in) from the turning point in the Field topics' meta.robot (front, rear, left, right), with w = left + right and
+     * l = front + rear (now 17.992 x 17.972 in).
+     */
+    @Test
+    public void theRobotExtentsReachTheFieldTopics() {
+        double front = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
+        double rear = BioBuzzConstants.Robot.REAR_EXTENT_IN;
+        double left = BioBuzzConstants.Robot.LEFT_EXTENT_IN;
+        double right = BioBuzzConstants.Robot.RIGHT_EXTENT_IN;
+        Kinetic.setFieldFrame("pedro");
+        Kinetic.setRobotExtents(front, rear, left, right);
+        DashboardHooks.target(new Pose2(20.0, 40.0, 1.0));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> robot = (Map<String, Object>) meta("Field/Target", "robot");
+        assertNotNull("meta.robot was sent", robot);
+        assertEquals(front, ((Number) robot.get("front")).doubleValue(), EPS);
+        assertEquals(rear, ((Number) robot.get("rear")).doubleValue(), EPS);
+        assertEquals(left, ((Number) robot.get("left")).doubleValue(), EPS);
+        assertEquals(right, ((Number) robot.get("right")).doubleValue(), EPS);
+        assertEquals(left + right, ((Number) robot.get("w")).doubleValue(), EPS);
+        assertEquals(front + rear, ((Number) robot.get("l")).doubleValue(), EPS);
+    }
+
+    /**
+     * Situation: the robot box on the Field widget (Kinetic 1.8.2). Expected: DashboardSetup sends the four distances from the center of
+     * rotation (Robot.*_EXTENT_IN), not a box centered on the pose.
+     */
+    @Test
+    public void setupSendsTheRobotExtents() throws IOException {
+        String path = "org/firstinspires/ftc/teamcode/dashboard/DashboardSetup.java";
+        File f = new File("src/main/java/" + path);
+        if (!f.isFile()) {
+            f = new File("TeamCode/src/main/java/" + path);
+        }
+        assertTrue("Cannot find DashboardSetup.java from " + new File(".").getAbsolutePath(), f.isFile());
+        String src = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).replaceAll("\\s+", " ");
+        assertTrue(src.contains("Kinetic.setRobotExtents(BioBuzzConstants.Robot.FRONT_EXTENT_IN, BioBuzzConstants.Robot.REAR_EXTENT_IN, "
+                + "BioBuzzConstants.Robot.LEFT_EXTENT_IN, BioBuzzConstants.Robot.RIGHT_EXTENT_IN);"));
+        assertFalse("not the centered box any more", src.contains("Kinetic.setRobotSize("));
+    }
+
     // ------------------------------------------------------------------------------------------------ status
 
     /** Situation: the same status twice, then new levels. Expected: the repeat is skipped; levels map to ok/warn/error. */

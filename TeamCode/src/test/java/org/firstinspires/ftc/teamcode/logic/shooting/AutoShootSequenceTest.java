@@ -13,6 +13,7 @@ import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.CellSpec;
 import org.firstinspires.ftc.teamcode.logic.field.Side;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
+import org.firstinspires.ftc.teamcode.logic.routes.TimingModel;
 
 /**
  * Closed-loop tests of the hold-to-shoot sequence: the REAL {@link AutoShootController} runs every 20 ms tick against a simulated world.
@@ -713,34 +714,59 @@ public class AutoShootSequenceTest {
         assertEquals("Waiting: FLYWHEEL_NOT_AT_SPEED", s.last.message);
     }
 
+    /** The gate's still limits used by these tests: speed (in/s), turn rate (deg/s), time (s); never above the feeder's limits. */
+    private static double stillSpeed() {
+        return Math.min(BioBuzzConstants.Gate.STILL_SPEED_IN_PER_SEC, AutoAimSettings.AutoShoot.SHOT_MAX_SPEED_IN_S);
+    }
+
+    private static double stillTurn() {
+        return Math.min(BioBuzzConstants.Gate.STILL_TURN_DEG_PER_SEC, AutoAimSettings.AutoShoot.SHOT_MAX_OMEGA_DEG_S);
+    }
+
+    /** True if the robot's speed and turn rate (what the controller reads on the next step) are inside the gate's still limits. */
+    private static boolean stillNow(ShootWorld s) {
+        return Math.hypot(s.vx, s.vy) <= stillSpeed() && Math.toDegrees(Math.abs(s.omega)) <= stillTurn();
+    }
+
     /**
      * Situation: RED robot at the C1 start, RT held through a full volley, then let go.
-     * Expected: the gate is closed until FEED with the flywheel at speed; the feeder first runs at least Gate.OPEN_SEC after the
-     * gate opened; the gate never opens outside FEED; letting go closes it at once.
+     * Expected: the gate opens only in ALIGN or FEED, and only after the robot was inside the still limits for Gate.STILL_SEC; the
+     * feeder first runs at least Gate.OPEN_SEC after the LAST opening, with the flywheel at speed; DONE closes it; letting go closes
+     * it at once.
      */
     @Test
-    public void theGateOpensOnlyInFeedAtSpeedAndTheFeederWaitsForIt() {
+    public void theGateOpensOnlyWhileStillAndTheFeederWaitsForIt() {
         ShootWorld s = redAtC1();
         s.held = true;
-        double gateOpenedAt = Double.NaN;
+        double stillSince = Double.NaN;
+        boolean wasOpen = false;
+        double lastOpenedAt = Double.NaN;
         double firstFeedAt = Double.NaN;
         while (s.t < 25 && s.controller.state() != DONE && s.controller.state() != FAULT) {
+            boolean still = stillNow(s);
             s.step();
+            stillSince = !still ? Double.NaN : Double.isNaN(stillSince) ? s.t : stillSince;
             if (s.last.gateOpen) {
-                assertEquals("the gate opens only in FEED", FEED, s.last.state);
-                if (Double.isNaN(gateOpenedAt)) {
-                    gateOpenedAt = s.t;
-                    assertTrue("opens only at speed", s.last.flywheelAtSpeed);
+                assertTrue("the gate opens only in ALIGN or FEED: " + s.last.state,
+                        s.last.state == AutoShootController.State.ALIGN || s.last.state == FEED);
+                if (!wasOpen) {
+                    lastOpenedAt = s.t;
+                    assertTrue("opens only after standing still for STILL_SEC (t = " + s.t + ")",
+                            !Double.isNaN(stillSince) && s.t - stillSince >= BioBuzzConstants.Gate.STILL_SEC - 1e-9);
                 }
             }
             if (s.last.feederOn && Double.isNaN(firstFeedAt)) {
                 firstFeedAt = s.t;
                 assertTrue("the feeder never runs with the gate closed", s.last.gateOpen);
+                assertTrue("the feeder runs only at speed", s.last.flywheelAtSpeed);
+                assertTrue("the first feed waits OPEN_SEC after the last opening",
+                        firstFeedAt - lastOpenedAt >= BioBuzzConstants.Gate.OPEN_SEC - 1e-9);
             }
+            wasOpen = s.last.gateOpen;
         }
         assertEquals(s.last.message, DONE, s.controller.state());
         assertFalse("DONE closes the gate", s.last.gateOpen);
-        assertTrue(firstFeedAt - gateOpenedAt >= BioBuzzConstants.Gate.OPEN_SEC - 1e-9);
+        assertFalse(Double.isNaN(firstFeedAt));
         assertEquals(4, s.shotsIntoUpCell);
 
         ShootWorld t = redAtC1();
@@ -755,5 +781,170 @@ public class AutoShootSequenceTest {
         t.step();
         assertFalse("let go: the gate closes", t.last.gateOpen);
         assertFalse(t.last.feederOn);
+    }
+
+    /**
+     * Situation: TeleOp RT held from C1; once the robot reaches its shot spot (ALIGN or FEED) it keeps moving for 1.5 s (pushed
+     * back and forth at 6 in/s, as when the driver or another robot moves it), then stops.
+     * Expected: while it moves the gate stays closed and the feeder off; the gate opens only Gate.STILL_SEC or more after the push
+     * ends, and the first POLLEN goes at least Gate.OPEN_SEC after that opening.
+     */
+    @Test
+    public void aTeleOpShotWaitsWhileTheRobotStillMoves() {
+        ShootWorld s = redAtC1();
+        s.ctrlCfg.feedUntilRelease = true;
+        s.held = true;
+        while (s.t < 25 && s.controller.state() != AutoShootController.State.ALIGN && s.controller.state() != FEED) {
+            s.step();
+        }
+        double pushEnd = s.t + 1.5;
+        int tick = 0;
+        while (s.t < pushEnd) {
+            s.vx = (tick++ / 10) % 2 == 0 ? 6.0 : -6.0;    // in/s, back and forth so it stays near its spot
+            s.step();
+            assertFalse("moving: the gate stays closed (t = " + s.t + ")", s.last.gateOpen);
+            assertFalse("moving: no feed", s.last.feederOn);
+        }
+        double openedAt = Double.NaN;
+        double firstFeedAt = Double.NaN;
+        while (s.t < pushEnd + 10 && Double.isNaN(firstFeedAt)) {
+            s.step();
+            if (s.last.gateOpen && Double.isNaN(openedAt)) {
+                openedAt = s.t;
+            }
+            if (s.last.feederOn) {
+                firstFeedAt = s.t;
+            }
+        }
+        assertFalse("it shoots once it stands still", Double.isNaN(firstFeedAt));
+        assertTrue("opens STILL_SEC after the push at the earliest", openedAt - pushEnd >= BioBuzzConstants.Gate.STILL_SEC - 1e-9);
+        assertTrue("the feeder waits OPEN_SEC", firstFeedAt - openedAt >= BioBuzzConstants.Gate.OPEN_SEC - 1e-9);
+    }
+
+    /**
+     * Situation: RT held from C1; the gate has opened early (before the flywheel is at speed, no POLLEN fed yet), then the robot is
+     * pushed for 0.1 s (6 in/s).
+     * Expected: the gate closes at once; when it opens again the feeder waits the whole Gate.OPEN_SEC from that new opening.
+     */
+    @Test
+    public void aPushBeforeTheFirstPollenClosesTheGateAndTheOpeningStartsOver() {
+        ShootWorld s = redAtC1();
+        s.held = true;
+        s.step();
+        while (s.t < 25 && !s.last.gateOpen) {
+            s.step();
+        }
+        assertTrue("the gate opened early", s.last.gateOpen);
+        assertFalse("no POLLEN fed yet", s.last.feederOn);
+        assertEquals(0, s.shotsFired);
+        for (int i = 0; i < 5; i++) {
+            s.vx = 6.0;
+            s.step();
+            assertFalse("pushed before the first POLLEN: closed", s.last.gateOpen);
+            assertFalse(s.last.feederOn);
+        }
+        double reopenedAt = Double.NaN;
+        double firstFeedAt = Double.NaN;
+        double end = s.t + 15;
+        while (s.t < end && Double.isNaN(firstFeedAt)) {
+            s.step();
+            if (s.last.gateOpen && Double.isNaN(reopenedAt)) {
+                reopenedAt = s.t;
+            }
+            if (!s.last.gateOpen) {
+                reopenedAt = Double.NaN;            // closed again: the next opening counts
+            }
+            if (s.last.feederOn) {
+                firstFeedAt = s.t;
+            }
+        }
+        assertFalse(Double.isNaN(firstFeedAt));
+        assertTrue("the feeder waits OPEN_SEC after the new opening", firstFeedAt - reopenedAt >= BioBuzzConstants.Gate.OPEN_SEC - 1e-9);
+    }
+
+    /**
+     * Situation: RT held from C1; the gate opened early in ALIGN, then one loop with no trusted speed (a Pinpoint fault).
+     * Expected: the gate closes at once (aiming with no speed reading: the old rule, closed until FEED is at speed); the feeder still
+     * waits Gate.OPEN_SEC after the next opening; the volley still fires 4.
+     */
+    @Test
+    public void anOdometryFaultWhileAimingClosesAnEarlyGate() {
+        assertOneBadLoopWhileAimingClosesAnEarlyGate(false);
+    }
+
+    /**
+     * Situation: as above, but the bad loop has no speed reading at all (NaN speed and turn rate) while the odometry says it works.
+     * Expected: the same: closed at once, the feeder waits Gate.OPEN_SEC after the next opening, 4 fired.
+     */
+    @Test
+    public void noSpeedReadingWhileAimingClosesAnEarlyGate() {
+        assertOneBadLoopWhileAimingClosesAnEarlyGate(true);
+    }
+
+    /** One loop with no trusted speed in ALIGN after an early opening: {@code nan} = NaN speeds, else motionKnown false. */
+    private static void assertOneBadLoopWhileAimingClosesAnEarlyGate(boolean nan) {
+        ShootWorld s = redAtC1();
+        s.held = true;
+        s.step();
+        while (s.t < 25 && !(s.last.gateOpen && s.last.state == AutoShootController.State.ALIGN)) {
+            s.step();
+        }
+        assertTrue("the gate opened early in ALIGN", s.last.gateOpen && s.last.state == AutoShootController.State.ALIGN);
+        s.motionKnown = nan;
+        s.speedUnknown = nan;
+        s.step();
+        s.motionKnown = true;
+        s.speedUnknown = false;
+        if (s.last.state == AutoShootController.State.ALIGN) {
+            assertFalse("no speed reading while aiming: closed", s.last.gateOpen);
+        }
+        double reopenedAt = Double.NaN;
+        double firstFeedAt = Double.NaN;
+        while (s.t < 25 && s.controller.state() != DONE && s.controller.state() != FAULT) {
+            s.step();
+            if (!s.last.gateOpen) {
+                reopenedAt = Double.NaN;
+            } else if (Double.isNaN(reopenedAt)) {
+                reopenedAt = s.t;
+            }
+            if (s.last.feederOn && Double.isNaN(firstFeedAt)) {
+                firstFeedAt = s.t;
+                assertTrue("the feeder waits OPEN_SEC after the opening", firstFeedAt - reopenedAt >= BioBuzzConstants.Gate.OPEN_SEC - 1e-9);
+            }
+        }
+        assertEquals(s.last.message, DONE, s.controller.state());
+        assertEquals(4, s.shotsIntoUpCell);
+    }
+
+    /**
+     * Situation: RED from C1, RT held: the flywheel spins up during the approach and the aim, so it may be at speed when FEED starts.
+     * Expected: the gate holds the first POLLEN back no longer than the auto plan counts for it: the first feed comes by
+     * max(FEED start + TimingModel.gateWaitSeconds(fully pre-spun), the first at-speed loop) plus 2 loops (each gate timer fires on
+     * the first loop past it).
+     */
+    @Test
+    public void theGateNeverHoldsTheFirstPollenLongerThanThePlanCounts() {
+        ShootWorld s = redAtC1();
+        s.held = true;
+        double feedStart = Double.NaN;
+        double atSpeedAt = Double.NaN;
+        double firstFeedAt = Double.NaN;
+        while (s.t < 25 && Double.isNaN(firstFeedAt) && s.controller.state() != FAULT) {
+            s.step();
+            if (s.last.state == FEED && Double.isNaN(feedStart)) {
+                feedStart = s.t;
+            }
+            if (s.last.state == FEED && s.last.flywheelAtSpeed && Double.isNaN(atSpeedAt)) {
+                atSpeedAt = s.t;
+            }
+            if (s.last.feederOn) {
+                firstFeedAt = s.t;
+            }
+        }
+        assertFalse(Double.isNaN(firstFeedAt));
+        double planWait = new TimingModel().gateWaitSeconds(1e9);
+        double latest = Math.max(feedStart + planWait, atSpeedAt) + 2 * ShootWorld.DT + 1e-9;
+        assertTrue("first feed " + firstFeedAt + " s, FEED start " + feedStart + " s, at speed " + atSpeedAt + " s, plan gate wait "
+                + planWait + " s", firstFeedAt <= latest);
     }
 }

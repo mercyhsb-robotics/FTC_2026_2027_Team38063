@@ -239,8 +239,9 @@ public class Launcher {
     // ---------------------------------------------------------------------------------------- gate
 
     /**
-     * Opens (true) or closes (false) the gate arm. The shooting logic ({@code BallGate}) decides: open once the flywheel is at
-     * speed, closed when shooting ends. Safe every loop (the hub hears only changes).
+     * Opens (true) or closes (false) the gate arm. The shooting logic ({@code BallGate}) decides: open early while the robot
+     * aims or spins up standing still (no speed reading: once the flywheel is at speed), closed when shooting ends. Safe every
+     * loop (the hub hears only changes).
      */
     public void setGateOpen(boolean open) {
         gateWanted = open;

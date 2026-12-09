@@ -60,10 +60,10 @@ Gamepad 2 is optional. It can do everything in the "Either" rows, so one person 
 |---|---|---|---|
 | Left stick | 1 | Drive. Field-centric by default: stick up drives away from you (away from your alliance wall). While the robot drives itself (auto-score, FLOWER assist or park assist), a small push does nothing: a hard push takes over, and you then drive robot-centric until you let go of RT, LT or D-pad down. | `Driving.BIOBUZZROBOT_FORWARD_REVERSED`, `BIOBUZZROBOT_STRAFE_REVERSED`, `BIOBUZZROBOT_DRIVE_SCALE`, `BIOBUZZROBOT_STICK_DEADBAND` |
 | Right stick, left / right | 1 | Turn (right = clockwise). | `Driving.BIOBUZZROBOT_TURN_REVERSED`, `BIOBUZZROBOT_TURN_SCALE` |
-| **RT** (hold) | 1 | **Auto-score:** the robot drives to the closest spot in front of the UP cell, aims and shoots. The gate arm opens once the flywheel is at speed and the feeder starts when it is fully open; the flywheel and feeder keep going as long as you hold RT: no time limit. Let go: the gate closes. One buzz pattern when 4 shots are counted. Let go to stop. | `Controls.SHOOT_BUTTON` |
+| **RT** (hold) | 1 | **Auto-score:** the robot drives to the closest spot in front of the UP cell, aims and shoots. The gate arm opens while the robot aims and spins up, but only once the robot stands still (it closes again if the robot moves before the first POLLEN); the feeder starts when it is fully open and the flywheel is at speed; the flywheel and feeder keep going as long as you hold RT: no time limit. Let go: the gate closes. One buzz pattern when 4 shots are counted. Let go to stop. | `Controls.SHOOT_BUTTON` |
 | **LT** (hold) | 1 | **FLOWER assist:** drive up to a FLOWER first (its center within 36 in of the robot's center). The robot lines up on the nearest FLOWER with the wheel on the closer side (left or right), drives straight in slowly and wiggles that wheel against the bottom POLLEN, the same wiggle as AUTO, over and over until you let go. The intake runs during the wiggle. While you hold LT it steers by odometry only (camera corrections wait until you let go), and it seats on the wiggle start, stopped, before the first slide. The POLLEN fall on the field: the robot takes none. Needs `Position: KNOWN`. One rumble after the first full wiggle. | `Controls.FLOWER_BUTTON`, `AutoAimSettings.FlowerAssist.MAX_RANGE_IN` |
 | **D-pad down** (hold) | 1 | **Park assist:** the robot drives into its own LOADING ZONE and holds there. Let go to stop. | `Controls.PARK_BUTTON` |
-| **D-pad up** (hold) | Either | **SHOOT by hand.** The flywheel spins up to 1125 ticks/s (no speed trim here). The gate arm opens once the flywheel is fast enough (822 ticks/s); the feeder pushes POLLEN in when the gate is fully open. Let go: the flywheel brakes to a stop and the gate closes. | `Controls.HAND_SHOOT_BUTTON`, `Shooter.MANUAL_TARGET_TPS`, `Shooter.MANUAL_MIN_TPS` |
+| **D-pad up** (hold) | Either | **SHOOT by hand.** The flywheel spins up to 1125 ticks/s (no speed trim here). The gate arm opens once the robot stands still (sticks let go; with no odometry: once the flywheel is fast enough), and closes again if you drive before the first POLLEN; the feeder pushes POLLEN in when the gate is fully open and the flywheel is fast enough (822 ticks/s). Let go: the flywheel brakes to a stop and the gate closes. | `Controls.HAND_SHOOT_BUTTON`, `Shooter.MANUAL_TARGET_TPS`, `Shooter.MANUAL_MIN_TPS` |
 | **RB** (hold) | Either | **INTAKE.** The front roller and both corner servos pull POLLEN in. | `Controls.INTAKE_BUTTON` |
 | LB (hold) | 1 | Slow drive (40% speed), for careful aiming. | `Controls.SLOW_MODE_BUTTON`, `Driving.SLOW_MODE_SCALE` |
 | **Menu** (press) | 1 | Switch field-centric / robot-centric (one buzz = field, two blips = robot). Kept away from RT so an auto-score press cannot switch it. Press Menu alone. Menu with A or B re-assigns the gamepad. | `Controls.DRIVE_MODE_BUTTON` |
@@ -98,7 +98,7 @@ Gamepad 2 is optional. It can do everything in the "Either" rows. RB, LB, Y, B, 
 |---|---|---|---|
 | Left stick | 1 | Drive. **Field-centric**: stick up always drives away from you, however the robot is turned. If the gyro failed (the screen says IMU FAILED or IMU LOST, with a long buzz), it is robot-centric only. When IMU LOST ends, field-centric comes back by itself if the heading did not jump; if it jumped, hold View, then press Menu. | `Driving.FIELD_CENTRIC_START` |
 | Right stick, left / right | 1 | Turn (right = clockwise). | |
-| **RT** (hold) | Either | **SHOOT.** The flywheel spins up. The gate arm opens once the flywheel is fast enough (822 ticks/s at the normal 1125); the feeder pushes POLLEN in when the gate is fully open. Let go: the flywheel brakes to a stop and the gate closes. If the INIT screen warns about `Shooter.MANUAL_MIN_TPS`, the TeleOp still runs but the feeder never pushes: set it below `Shooter.MANUAL_TARGET_TPS`. | `Controls.MANUAL_SHOOT_BUTTON`, `Shooter.MANUAL_TARGET_TPS`, `Shooter.MANUAL_MIN_TPS` |
+| **RT** (hold) | Either | **SHOOT.** The flywheel spins up. The gate arm opens once the flywheel is fast enough (822 ticks/s at the normal 1125; no odometry here, so it cannot wait for the robot to stand still); the feeder pushes POLLEN in when the gate is fully open. Let go: the flywheel brakes to a stop and the gate closes. If the INIT screen warns about `Shooter.MANUAL_MIN_TPS`, the TeleOp still runs but the feeder never pushes: set it below `Shooter.MANUAL_TARGET_TPS`. | `Controls.MANUAL_SHOOT_BUTTON`, `Shooter.MANUAL_TARGET_TPS`, `Shooter.MANUAL_MIN_TPS` |
 | D-pad up / down (press) | Either | Shoot speed 25 ticks/s faster / slower (800 to 1600). | `Controls.SPEED_UP_BUTTON`, `SPEED_DOWN_BUTTON`, `Shooter.MANUAL_SPEED_*` |
 | D-pad left (press) | Either | Shoot speed back to normal (1125). | `Controls.SPEED_RESET_BUTTON` |
 | **Menu** (press) | 1 | Switch field-centric / robot-centric. One buzz = field-centric, two blips = robot-centric, one long rumble = refused (no gyro). Press Menu alone. Menu with A or B re-assigns the gamepad. | `Controls.DRIVE_MODE_BUTTON` |
@@ -130,6 +130,7 @@ Steps: 0 safety, 1 battery, 2 hardware names, 3 drive wheels, 4 Pinpoint, 5 inta
 ## "Auto Route Picker"
 
 Autonomous, group "2 Autonomous". Buttons work during INIT only, on gamepad 1. After PLAY the robot drives itself.
+The gate arm opens only while the robot stands still: during the wait for the HIVE tip (flywheel spinning for the volley) and the aim, never while moving. It closes if the robot moves (or the camera turns it) before the first POLLEN, and when no volley follows. If the plan says the camera turns the robot after the wait, it stays closed in that wait.
 
 | Control | What it does | Setting |
 |---|---|---|
@@ -147,7 +148,7 @@ TeleOp, group "AutoShoot". Gamepad 1 only.
 | D-pad right / left (press) | Range +0.5 / -0.5 in. | `Shooter.TUNER_RANGE_STEP_IN` |
 | LB (hold, with the D-pad) | Big steps: 50 ticks/s and 2 in. | `Shooter.TUNER_SPEED_BIG_STEP_TPS`, `TUNER_RANGE_BIG_STEP_IN` |
 | A (press) | Flywheel start / stop. | fixed in code |
-| B (hold) | Feed POLLEN (only while the flywheel runs). | fixed in code |
+| B (hold) | Feed POLLEN (only while the flywheel runs). No odometry here: B opens the gate arm once the flywheel is at speed; the feeder runs once the arm is fully open and the flywheel is at speed. | fixed in code |
 | Y (press) | Record a row: the range and the speed. Kinetic's "Shooter Tuner/Record row" button and its Shot table **Record row** (with **Robot record button** on) do the same. | fixed in code |
 | X (press) | Forget all recorded rows. | fixed in code |
 
@@ -163,7 +164,7 @@ TeleOp, group "AutoShoot". Gamepad 1 only, after PLAY. No motors move. INIT clos
 
 **Timing the arm (`Gate.OPEN_SEC`):** the Control Hub light turns GREEN in the same loop OPEN is sent, RED for CLOSED, BLUE for middle.
 Film the light and the arm together in slow motion (240 fps if the phone has it). Count the frames from GREEN until the arm stops, divide by the fps: that is the open time.
-Set `Gate.OPEN_SEC` a little longer (about 0.03 s). STOP gives the light back its normal blinking.
+Set `Gate.OPEN_SEC` to that time (measured 2026-12-09: about 0.25 s, used as is; if a POLLEN still hits the arm, add about 0.03 s). STOP gives the light back its normal blinking.
 
 ## "Limelight Diagnostic"
 
