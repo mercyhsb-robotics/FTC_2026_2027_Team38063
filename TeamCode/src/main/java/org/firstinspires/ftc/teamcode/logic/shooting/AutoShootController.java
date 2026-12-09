@@ -46,10 +46,11 @@ public final class AutoShootController {
     /**
      * First reason the shot gate is closed, most basic first; the feeder runs only when this is NONE.
      * TAGS_LOST: UP tags gone too long, may be tipping (G417). OUT_OF_RANGE: outside the shot table. VOLLEY_COMPLETE: shot limit (G407).
+     * GATE_OPENING: everything is ready, the gate arm is still swinging open (shown only; the feeder waits for it).
      */
     public enum Refusal {
         NONE, POSE_UNTRUSTED, HIVE_UNCONFIRMED, TAGS_LOST, OUT_OF_RANGE, ROBOT_MOVING, HEADING_ERROR,
-        FLYWHEEL_NOT_AT_SPEED, VOLLEY_COMPLETE
+        FLYWHEEL_NOT_AT_SPEED, VOLLEY_COMPLETE, GATE_OPENING
     }
 
     /**
@@ -274,8 +275,10 @@ public final class AutoShootController {
         public double cmdForward, cmdStrafe, cmdTurn;
         /** Flywheel speed to command, ticks/s. */
         public double flywheelTargetTps;
-        /** True to run the feeder; only ever true in FEED. */
+        /** True to run the feeder; only ever true in FEED, and only once the gate is fully open. */
         public boolean feederOn;
+        /** True to open the gate arm: in FEED once the flywheel was at speed; false (closed) in every other state. */
+        public boolean gateOpen;
         /** One-time driver notification this loop (or NONE). */
         public Cue cue = Cue.NONE;
         // For telemetry.
@@ -318,6 +321,8 @@ public final class AutoShootController {
     // feedUntilRelease: the DONE buzz for maxShots counted shots was already given this press.
     private boolean fullCueGiven = false;
     private final ButtonPress shootPress = new ButtonPress();
+    // The gate arm between feeder and flywheel: opens in FEED once at speed, closes when FEED ends.
+    private final BallGate gate = new BallGate();
     /** False until the button has been seen released once, so holding it through INIT cannot auto-start a volley. */
     private boolean releasedSeen = false;
     // Time of the previous update() call (NaN before the first).
@@ -1390,6 +1395,8 @@ public final class AutoShootController {
         }
 
         boolean atSpeed = ready.update(in.nowSec, true, frozenTps, in.flywheelTps);
+        // The gate opens the first time the flywheel is at speed and stays open for this FEED (the dip after each ball must not close it).
+        gate.update(in.nowSec, true, atSpeed);
         // DIP and HYBRID: feed only a ball the counter can count, or a volley could fire more than its count (G407). The counter arms
         // anywhere in the at-speed window, so this only waits out its quiet time after a ball.
         boolean countable = cfg.countMode == BioBuzzConstants.Shooter.ShotCountMode.TIMED
@@ -1413,6 +1420,13 @@ public final class AutoShootController {
             out.feederOn = feedLatched && !hardStop && refusal != Refusal.VOLLEY_COMPLETE;
         } else {
             out.feederOn = open;
+        }
+        // The feeder never pushes into a gate that is not fully open (a POLLEN would jam against the arm).
+        if (!gate.fullyOpen()) {
+            out.feederOn = false;
+            if (refusal == Refusal.NONE) {
+                out.refusal = Refusal.GATE_OPENING;
+            }
         }
 
         if (out.feederOn) {
@@ -1689,7 +1703,9 @@ public final class AutoShootController {
         }
         if (state != State.FEED) {
             out.feederOn = false;                 // extra safety: the feeder can only run in FEED
+            gate.close();                         // shooting is over (or not started): close the gate
         }
+        out.gateOpen = gate.commandedOpen();
         out.flywheelAtSpeed = state == State.FEED && gateRun ? lastAtSpeed
                 : ready.rawInWindow(out.flywheelTargetTps, in.flywheelTps);
         out.message = describe(out);

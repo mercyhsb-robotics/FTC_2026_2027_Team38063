@@ -67,6 +67,9 @@ public class ManualTeleOp extends OpMode {
     private final ButtonPress normalOn1 = new ButtonPress();
     private final ButtonPress normalOn2 = new ButtonPress();
 
+    // True if the gate servo is not in the robot configuration (INIT warns).
+    private boolean gateMissing;
+
     /** INIT: checks the constants and finds the hardware. */
     @Override
     public void init() {
@@ -92,6 +95,7 @@ public class ManualTeleOp extends OpMode {
         CRServo servoLeft = hardwareMap.get(CRServo.class, HardwareNames.LEFT_INTAKE_SERVO);
         CRServo servoRight = hardwareMap.get(CRServo.class, HardwareNames.RIGHT_INTAKE_SERVO);
         mechanisms = new ManualMechanisms(launcher, intake, servoLeft, servoRight);
+        gateMissing = !launcher.hasGate();
         // Kept local until init() works, so stop() never meets a half-built drive.
         MecanumDrive mecanum = new MecanumDrive();
         mecanum.init(hardwareMap);
@@ -119,6 +123,9 @@ public class ManualTeleOp extends OpMode {
     public void init_loop() {
         DashboardHooks.loopTick();             // laptop dashboard loop time (ms)
         telemetry.addLine("Manual TeleOp ready. Press PLAY.");
+        if (gateMissing) {
+            telemetry.addLine("NO GATE SERVO: add a \"Servo\" named \"" + HardwareNames.GATE + "\" on Control Hub servo port 4 (shooting still works).");
+        }
         if (kineticLinkOn()) {
             telemetry.addLine(DiagnosticsSettings.KINETIC_LINK_ON_LINE);
         }

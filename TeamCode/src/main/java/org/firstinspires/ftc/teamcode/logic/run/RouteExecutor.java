@@ -171,6 +171,8 @@ public final class RouteExecutor {
         public double flywheelTps;
         /** True to run the feeder (push a POLLEN into the flywheel). */
         public boolean feederOn;
+        /** True to open the gate arm (only during a volley, once the flywheel was at speed); false = closed. */
+        public boolean gateOpen;
         /** True to run the intake motor and both corner servos. */
         public boolean intakeOn;
         /** True once the route is over (every step done, or the clock stopped it); the drive then only holds. */
@@ -478,6 +480,7 @@ public final class RouteExecutor {
             out.drive = DriveCommand.hold(holdPose);
             out.flywheelTps = cfg.idleFlywheelTps;
             out.feederOn = false;
+            out.gateOpen = false;
             out.intakeOn = false;
         }
         return finish(out);
@@ -544,6 +547,7 @@ public final class RouteExecutor {
             out.drive = odometryFailed ? DriveCommand.stop(stopPose) : DriveCommand.hold(stopPose);
             out.flywheelTps = cfg.idleFlywheelTps;
             out.feederOn = false;
+            out.gateOpen = false;
             out.intakeOn = false;
         }
         int shown = Math.min(index, route.size() - 1);
@@ -1811,6 +1815,7 @@ public final class RouteExecutor {
                 spin(out, keepTps);       // a pre-spun flywheel keeps its speed while the robot aims; feeding still waits for the measured speed
             }
             out.feederOn = co.feederOn;
+            out.gateOpen = co.gateOpen;
             return false;
         }
 

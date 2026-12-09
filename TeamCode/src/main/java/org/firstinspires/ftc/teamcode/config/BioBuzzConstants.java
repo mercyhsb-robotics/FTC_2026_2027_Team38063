@@ -39,7 +39,8 @@ public final class BioBuzzConstants {
             "Auto.AIM_SPINUP_SEC",
             "Auto.AIM_AFTER_PRESPIN_SEC",
             "Auto.TIME_PER_SHOT_SEC",
-            "Auto.TIP_STOP_LATENCY_SEC"};
+            "Auto.TIP_STOP_LATENCY_SEC",
+            "Gate.OPEN_SEC"};
 
     /** ROBOT SIZE (the goBILDA StarterBot converted to mecanum). */
     public static final class Robot {
@@ -199,6 +200,51 @@ public final class BioBuzzConstants {
         public static double VOLLEY_MAX_SEC = 7.0;
         /** TUNE: AUTO only: no new ball for this long while feeding = hopper empty (s); keep above the time between balls. TeleOp feeds until RT is let go. */
         public static double EMPTY_AFTER_LAST_SHOT_SEC = 1.8;
+    }
+
+    /**
+     * GATE: a servo arm between the feeder and the flywheel (goBILDA 2000-0025-0003 dual mode servo, in SERVO mode: programmer "S").
+     * Seen from above: MIDDLE (1500 us, the programmer's "P" key) = arm straight up, toward the robot's FRONT.
+     * OPEN = the middle (arm straight up). CLOSED = arm 30 deg up from straight left, 60 deg from middle toward the left (also at INIT).
+     * It opens only once the flywheel is at speed, the feeder waits until it is fully open, and it closes when shooting ends.
+     */
+    public static final class Gate {
+        private Gate() {
+        }
+
+        /** VERIFY: the servo's pulse range (us). goBILDA dual mode servo: 500-2500 us = its full 300 deg; middle 1500 us = position 0.5. */
+        public static final double PWM_MIN_US = 500.0;
+        public static final double PWM_MAX_US = 2500.0;
+        /** VERIFY: degrees the servo turns over that whole pulse range (goBILDA dual mode servo: 300). */
+        public static final double SERVO_RANGE_DEG = 300.0;
+        /** FIXED (2026-12-08): closed = arm this far (deg) from the middle toward the LEFT: 60 = 30 deg up from straight left. */
+        @KineticTunable(units = "deg", min = 0, max = 150)
+        public static double CLOSED_FROM_MIDDLE_DEG = 60.0;
+        /** FIXED (2026-12-08): open = arm this far (deg) from the middle toward the LEFT: 0 = straight up (the middle). */
+        @KineticTunable(units = "deg", min = 0, max = 150)
+        public static double OPEN_FROM_MIDDLE_DEG = 0.0;
+        /** VERIFY: true = a LOWER servo position (shorter pulse) turns the arm toward the robot's LEFT. "Gate Servo Setup" shows it. */
+        public static boolean LEFT_IS_LOWER_POSITION = true;
+        /** ADD: time from the open command until the arm is fully open (s); the feeder waits this long. Measure, then add a little. */
+        @KineticTunable(units = "s", min = 0, max = 2)
+        public static double OPEN_SEC = 0.25;
+
+        /** Servo position (0-1) for an arm turned {@code degTowardLeft} (deg) from the middle toward the left, kept inside 0-1. */
+        public static double positionFromMiddle(double degTowardLeft) {
+            double step = degTowardLeft / SERVO_RANGE_DEG;
+            double p = 0.5 + (LEFT_IS_LOWER_POSITION ? -step : step);
+            return Math.max(0.0, Math.min(1.0, p));
+        }
+
+        /** Servo position (0-1) for CLOSED: arm 30 deg up from straight left. */
+        public static double closedPosition() {
+            return positionFromMiddle(CLOSED_FROM_MIDDLE_DEG);
+        }
+
+        /** Servo position (0-1) for OPEN: arm straight up (the middle). */
+        public static double openPosition() {
+            return positionFromMiddle(OPEN_FROM_MIDDLE_DEG);
+        }
     }
 
     /** LIMELIGHT CAMERA MOUNT (on top, facing the REAR with the shooter). Tag filters: AutoAimSettings.Tags. */

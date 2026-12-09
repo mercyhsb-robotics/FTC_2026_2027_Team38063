@@ -237,6 +237,9 @@ public class BioBuzzRobot extends OpMode {
             showAllianceColor();
         }
         updateStartChoice();
+        if (launcher != null && !launcher.hasGate()) {
+            telemetry.addLine("NO GATE SERVO: add a \"Servo\" named \"" + HardwareNames.GATE + "\" on Control Hub servo port 4 (shooting still works).");
+        }
         // The shoot button does nothing else before PLAY: a press steps through the start choices.
         if (startPress.pressed(GamepadButtons.pressed(gamepad1, Controls.SHOOT_BUTTON))) {
             startChoice.next();
@@ -355,6 +358,7 @@ public class BioBuzzRobot extends OpMode {
             RobotLog.ee("BioBuzzRobot", e, "loop failed (" + failedLoops + " in a row)");   // in the match log
             try {
                 launcher.setFeederOn(false);
+                launcher.setGateOpen(false);
                 if (drive != null) {
                     drive.update();
                     double[] sticks = readSticks();
@@ -502,7 +506,8 @@ public class BioBuzzRobot extends OpMode {
             servoLeft.setPower(0);
             servoRight.setPower(0);
             launcher.setTargetVelocity(out.flywheelTargetTps);   // ticks/s
-            launcher.setFeederOn(out.feederOn);                  // controller decides when to feed
+            launcher.setGateOpen(out.gateOpen);                  // opens once the flywheel is at speed, closes when shooting ends
+            launcher.setFeederOn(out.feederOn);                  // controller decides when to feed (after the gate is fully open)
             // Do the controller's drive command: follow a route, hold a pose, camera steering, or (FAULT) the sticks.
             drive.apply(toOdometry(out, shootTargets, fieldKnown, fieldPose), sticks[0], sticks[1], sticks[2]);
             unjamIndexerNow = false;

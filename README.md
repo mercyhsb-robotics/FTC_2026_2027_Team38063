@@ -198,6 +198,7 @@ Only problems that can happen at a match. If an auto is refused or stops, see [O
 | `OUT_OF_RANGE`, `NO_FEASIBLE_POSE` | Too far from or too close to the HIVE to shoot, or there is no safe spot to shoot from. | Drive to open floor, about 39 in from the HIVE. |
 | `ROBOT_MOVING`, `HEADING_ERROR` | Not still yet, or not pointed at the cell yet. | Wait. |
 | `FLYWHEEL_NOT_AT_SPEED` | The flywheel is not at speed yet. | Wait. If it never feeds, fresh battery. |
+| `GATE_OPENING` | The gate arm is swinging open; the feeder starts once it is fully open. | Wait (a quarter second). |
 | `4 counted: let go when empty` | 4 shots counted (one buzz pattern). The feeder keeps running while you hold RT. | Let go once the hopper is empty. |
 | `APPROACH_TIMEOUT`, `APPROACH_STALLED`, `ALIGN_TIMEOUT` | Blocked, or could not settle on the aim in time. | Clear the way. Camera check after the match. |
 | `DRIVER_OVERRIDE` | You pushed the left stick hard. | Let go of RT and press it again. |
@@ -244,9 +245,11 @@ Keep this for the day a configuration is lost (a new Control Hub, a reset). Driv
 | `intakeMotor` | the front roller | goBILDA 5202 motor | Expansion Hub motor port 0 |
 | `flywheel` | the flywheel at the back | goBILDA 5202 motor | Expansion Hub motor port 1 |
 | `feeder` | the feeder at the back | continuous-rotation servo | Expansion Hub servo port 0 |
+| `gate` | the gate arm between the feeder and the flywheel (goBILDA dual mode servo, set to **servo** mode: programmer switch "S") | **Servo** (not continuous) | Control Hub servo port 4 |
 | `limelight` | the Limelight 3A camera | Ethernet device (scan, then rename) | Control Hub **blue** USB 3 port |
 
 * **`imu` missing:** open the configuration, **Control Hub Portal**, **Control Hub**, **I2C Bus 0**, add **REV Internal IMU** (BHI260AP unless the hub says BNO055), name it `imu`. Without it "Manual TeleOp" drives robot-centric only.
+* **`gate` (the gate arm):** closed = arm 30 deg up from straight left (at INIT too), open = straight up (the servo's middle, the programmer's "P" key). It opens only once the flywheel is at speed, the feeder waits until it is fully open (`Gate.OPEN_SEC`), and it closes when you let go. Check it with "Gate Servo Setup" (group "AutoShoot"): A = open / close, Y = middle (arm straight up). If CLOSED leans right, flip `Gate.LEFT_IS_LOWER_POSITION`. Missing, the robot still shoots and INIT warns.
 * **`limelight` missing:** camera on (green light, 20 s) in the blue USB 3 port. **Control Hub Portal**, **Ethernet Devices**, scan, add **Limelight 3A**, name it `limelight`.
 
 A copy of the working configuration is `robot-config/Competition.xml`. The names are in `HardwareNames.java`. Save the configuration and make it active.

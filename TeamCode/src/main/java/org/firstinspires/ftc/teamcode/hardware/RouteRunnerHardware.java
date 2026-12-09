@@ -81,6 +81,7 @@ public final class RouteRunnerHardware {
             drive.setPose(out.setPose);       // first, so the drive command below uses the new pose
         }
         launcher.setTargetVelocity(out.flywheelTps);
+        launcher.setGateOpen(out.gateOpen);       // before the feeder: closed = the feeder never pushes into it
         launcher.setFeederOn(out.feederOn);
         setIntake(out.intakeOn);
         drive.apply(out.drive);

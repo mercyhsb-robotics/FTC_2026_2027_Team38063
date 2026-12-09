@@ -7,14 +7,16 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
+import com.qualcomm.robotcore.hardware.PwmControl;
+import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.HardwareNames;
 import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 
 /**
- * The launcher: a flywheel (closed-loop speed in ticks/s, "tps", positive = FORWARD, max near 2800) and a feeder servo (power -1..1).
- * It fires out the BACK. The angle is fixed, so flywheel speed sets the distance ({@code SHOT_TABLE}). It only commands and measures.
+ * The launcher: a flywheel (closed-loop speed in ticks/s, "tps", positive = FORWARD, max near 2800), a feeder servo (power -1..1)
+ * and the gate arm between them (closed at INIT; see {@code BioBuzzConstants.Gate}). It fires out the BACK. The angle is fixed, so flywheel speed sets the distance ({@code SHOT_TABLE}). It only commands and measures.
  */
 public class Launcher {
 
@@ -32,6 +34,12 @@ public class Launcher {
     // True while the flywheel is in plain power mode (RUN_WITHOUT_ENCODER). That is how it stops: zero power + BRAKE stops it fast.
     // The next forward speed request turns speed control back on.
     private boolean openLoop;
+    // The gate servo arm (null = not in the robot configuration: the robot still runs, the INIT screen warns).
+    private Servo gate;
+    // True while the shooting logic wants the gate open.
+    private boolean gateWanted;
+    // The gate position last sent (NaN = none sent yet).
+    private double gateSent = Double.NaN;
     // The flywheel gains last sent to the hub: P, I, D, F (NaN = none sent yet). Gains are re-sent only when one changes.
     private final double[] appliedPidf = {Double.NaN, Double.NaN, Double.NaN, Double.NaN};
 
@@ -39,6 +47,21 @@ public class Launcher {
     public void init(HardwareMap hardwareMap) {
         configure(hardwareMap.get(DcMotorEx.class, HardwareNames.FLYWHEEL),
                 hardwareMap.get(CRServo.class, HardwareNames.FEEDER));
+        configureGate(hardwareMap.tryGet(Servo.class, HardwareNames.GATE));
+    }
+
+    /**
+     * Sets up the gate servo (null = no gate) and CLOSES it: the starting configuration. Uses the goBILDA pulse range
+     * ({@code Gate.PWM_MIN_US}-{@code PWM_MAX_US}) so position 0-1 covers the servo's whole 300 deg. Public for unit tests.
+     */
+    public void configureGate(Servo gateServo) {
+        gate = gateServo;
+        gateWanted = false;
+        gateSent = Double.NaN;
+        if (gate instanceof PwmControl) {
+            ((PwmControl) gate).setPwmRange(new PwmControl.PwmRange(BioBuzzConstants.Gate.PWM_MIN_US, BioBuzzConstants.Gate.PWM_MAX_US));
+        }
+        applyGate();
     }
 
     /** The rest of init(). Public so a unit test can pass pretend motors. */
@@ -108,6 +131,14 @@ public class Launcher {
      * Power is {@code Shooter.FLYWHEEL_UNJAM_POWER}, no speed control. Safe to call every loop.
      */
     public void reverseFlywheel(boolean on) {
+        try {
+            reverseFlywheelPower(on);
+        } finally {
+            applyGate();
+        }
+    }
+
+    private void reverseFlywheelPower(boolean on) {
         if (on) {
             if (!flywheelReversing) {
                 // Forget the forward target and leave speed control: a speed controller would fight a plain reverse power.
@@ -180,24 +211,59 @@ public class Launcher {
         }
         feederPower = wanted;
         feeder.setPower(wanted);
+        applyGate();          // a jam clear just ended: the gate may close again
     }
 
     /** Runs the feeder backward at {@code Shooter.FEEDER_REVERSE_POWER} to clear a jam. */
     public void feederReverse() {
         feederPower = -BioBuzzConstants.Shooter.FEEDER_REVERSE_POWER;
         feeder.setPower(feederPower);
+        applyGate();
     }
 
     /** Stops the feeder. */
     public void feederStop() {
         feederPower = 0.0;
         feeder.setPower(0.0);
+        applyGate();
     }
 
-    /** Stops the flywheel and the feeder. */
+    /** Stops the flywheel and the feeder and closes the gate. */
     public void stop() {
+        gateWanted = false;
         reverseFlywheel(false);
         setTargetVelocity(0.0);
         feederStop();
+    }
+
+    // ---------------------------------------------------------------------------------------- gate
+
+    /**
+     * Opens (true) or closes (false) the gate arm. The shooting logic ({@code BallGate}) decides: open once the flywheel is at
+     * speed, closed when shooting ends. Safe every loop (the hub hears only changes).
+     */
+    public void setGateOpen(boolean open) {
+        gateWanted = open;
+        applyGate();
+    }
+
+    /** True if the gate servo is in the robot configuration. */
+    public boolean hasGate() {
+        return gate != null;
+    }
+
+    /** True while the arm is sent to OPEN: shooting wants it, or a jam is being cleared (the POLLEN must pass back through). */
+    public boolean gateOpen() {
+        return gateWanted || flywheelReversing || feederPower < 0.0;
+    }
+
+    // Sends the open or closed position when it changes (also when Kinetic changes the angles).
+    private void applyGate() {
+        double wanted = gateOpen() ? BioBuzzConstants.Gate.openPosition() : BioBuzzConstants.Gate.closedPosition();
+        if (gate == null || wanted == gateSent) {
+            return;
+        }
+        gateSent = wanted;
+        gate.setPosition(wanted);
     }
 }

@@ -712,4 +712,48 @@ public class AutoShootSequenceTest {
         assertEquals(0, s.shotsFired);
         assertEquals("Waiting: FLYWHEEL_NOT_AT_SPEED", s.last.message);
     }
+
+    /**
+     * Situation: RED robot at the C1 start, RT held through a full volley, then let go.
+     * Expected: the gate is closed until FEED with the flywheel at speed; the feeder first runs at least Gate.OPEN_SEC after the
+     * gate opened; the gate never opens outside FEED; letting go closes it at once.
+     */
+    @Test
+    public void theGateOpensOnlyInFeedAtSpeedAndTheFeederWaitsForIt() {
+        ShootWorld s = redAtC1();
+        s.held = true;
+        double gateOpenedAt = Double.NaN;
+        double firstFeedAt = Double.NaN;
+        while (s.t < 25 && s.controller.state() != DONE && s.controller.state() != FAULT) {
+            s.step();
+            if (s.last.gateOpen) {
+                assertEquals("the gate opens only in FEED", FEED, s.last.state);
+                if (Double.isNaN(gateOpenedAt)) {
+                    gateOpenedAt = s.t;
+                    assertTrue("opens only at speed", s.last.flywheelAtSpeed);
+                }
+            }
+            if (s.last.feederOn && Double.isNaN(firstFeedAt)) {
+                firstFeedAt = s.t;
+                assertTrue("the feeder never runs with the gate closed", s.last.gateOpen);
+            }
+        }
+        assertEquals(s.last.message, DONE, s.controller.state());
+        assertFalse("DONE closes the gate", s.last.gateOpen);
+        assertTrue(firstFeedAt - gateOpenedAt >= BioBuzzConstants.Gate.OPEN_SEC - 1e-9);
+        assertEquals(4, s.shotsIntoUpCell);
+
+        ShootWorld t = redAtC1();
+        t.ctrlCfg.feedUntilRelease = true;
+        t.held = true;
+        t.step();
+        while (t.t < 25 && !t.last.feederOn) {
+            t.step();
+        }
+        assertTrue(t.last.gateOpen);
+        t.held = false;
+        t.step();
+        assertFalse("let go: the gate closes", t.last.gateOpen);
+        assertFalse(t.last.feederOn);
+    }
 }

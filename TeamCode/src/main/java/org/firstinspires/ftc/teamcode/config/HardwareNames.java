@@ -28,6 +28,8 @@ public final class HardwareNames {
     // Launcher: one flywheel motor and one continuous-rotation feeder servo.
     public static final String FLYWHEEL = "flywheel";
     public static final String FEEDER = "feeder";
+    /** The gate servo arm between the feeder and the flywheel (a "Servo" in the configuration, not a CR servo). */
+    public static final String GATE = "gate";
 
     // Intake: one roller motor and two continuous-rotation corner servos.
     public static final String INTAKE_MOTOR = "intakeMotor";

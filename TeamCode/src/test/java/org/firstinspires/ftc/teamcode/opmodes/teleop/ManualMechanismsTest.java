@@ -12,11 +12,13 @@ import java.util.List;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.Servo;
 
 import org.junit.Before;
 import org.junit.Test;
 
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
+import org.firstinspires.ftc.teamcode.logic.shooting.BallGate;
 import org.firstinspires.ftc.teamcode.logic.shooting.ManualRules;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Launcher;
@@ -32,6 +34,8 @@ public class ManualMechanismsTest {
     private final List<String> leftLog = new ArrayList<>();
     private final List<String> rightLog = new ArrayList<>();
     private double pretendFlywheelSpeed;
+    // Pretend clock (s) for the gate.
+    private double clock;
     private ManualMechanisms mechanisms;
 
     @Before
@@ -40,7 +44,8 @@ public class ManualMechanismsTest {
         launcher.configure(pretendFlywheel(), pretendServo(feederLog));
         Intake intake = new Intake();
         intake.configure(pretendRoller());
-        mechanisms = new ManualMechanisms(launcher, intake, pretendServo(leftLog), pretendServo(rightLog));
+        // Gate that opens at once, so these tests see the feeder rules alone (the gate wait has its own test).
+        mechanisms = new ManualMechanisms(launcher, intake, pretendServo(leftLog), pretendServo(rightLog), new BallGate(0.0), () -> clock);
         clearLogs();
     }
 
@@ -152,6 +157,60 @@ public class ManualMechanismsTest {
         assertFalse(mechanisms.reversingRoller());
         assertFalse(mechanisms.reversingFeelers());
         assertTrue(flywheelLog.isEmpty() && feederLog.isEmpty() && rollerLog.isEmpty() && leftLog.isEmpty() && rightLog.isEmpty());
+    }
+
+    /**
+     * Situation: hand shooting with a real gate (0.25 s to open) on the robot; the flywheel is first too slow, then fast enough.
+     * Expected: the gate stays closed while too slow; it opens once fast enough, but the feeder waits 0.25 s for it; letting go closes it.
+     */
+    @Test
+    public void theGateOpensAtSpeedAndTheFeederWaitsUntilItIsFullyOpen() {
+        List<String> gateLog = new ArrayList<>();
+        Launcher launcher = new Launcher();
+        launcher.configure(pretendFlywheel(), pretendServo(feederLog));
+        launcher.configureGate(pretendGate(gateLog));
+        Intake intake = new Intake();
+        intake.configure(pretendRoller());
+        ManualMechanisms m = new ManualMechanisms(launcher, intake, pretendServo(leftLog), pretendServo(rightLog),
+                new BallGate(0.25), () -> clock);
+        String closed = "position " + BioBuzzConstants.Gate.closedPosition();
+        String open = "position " + BioBuzzConstants.Gate.openPosition();
+        assertEquals("closed at INIT", closed, last(gateLog));
+
+        clock = 0.0;
+        pretendFlywheelSpeed = 500.0;
+        m.apply(decide(true, false, false, false, false, false), 1200.0);
+        assertEquals("too slow: gate stays closed", closed, last(gateLog));
+        assertFalse(m.feeding());
+
+        clock = 0.1;
+        pretendFlywheelSpeed = 1200.0;
+        m.apply(decide(true, false, false, false, false, false), 1200.0);
+        assertEquals("fast enough: gate opens", open, last(gateLog));
+        assertFalse("the gate is still swinging open", m.feeding());
+
+        clock = 0.3;
+        m.apply(decide(true, false, false, false, false, false), 1200.0);
+        assertFalse("0.2 s is not long enough", m.feeding());
+
+        clock = 0.36;
+        m.apply(decide(true, false, false, false, false, false), 1200.0);
+        assertTrue("fully open after 0.25 s: feed", m.feeding());
+        assertEquals("power " + BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER, last(feederLog));
+
+        clock = 0.4;
+        m.apply(decide(false, false, false, false, false, false), 1200.0);
+        assertEquals("let go: gate closes", closed, last(gateLog));
+        assertEquals("power 0.0", last(feederLog));
+    }
+
+    private Servo pretendGate(List<String> log) {
+        return (Servo) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{Servo.class}, (proxy, method, args) -> {
+            if (method.getName().equals("setPosition")) {
+                log.add("position " + args[0]);
+            }
+            return defaultFor(method.getReturnType());
+        });
     }
 
     private static ManualRules.Decision decide(boolean shoot, boolean intake, boolean indexerJam, boolean shooterJam,

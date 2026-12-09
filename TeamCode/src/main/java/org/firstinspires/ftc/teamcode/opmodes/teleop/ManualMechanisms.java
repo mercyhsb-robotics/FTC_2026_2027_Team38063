@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmodes.teleop;
 
+import java.util.function.DoubleSupplier;
+
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.Gamepad;
 
@@ -7,6 +9,7 @@ import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.Button;
 import org.firstinspires.ftc.teamcode.config.Controls;
 import org.firstinspires.ftc.teamcode.hardware.GamepadButtons;
+import org.firstinspires.ftc.teamcode.logic.shooting.BallGate;
 import org.firstinspires.ftc.teamcode.logic.shooting.ManualRules;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Launcher;
@@ -14,6 +17,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Launcher;
 /**
  * Button rules for the shooter and intake, shared by both TeleOps. Call {@link #update} every loop; either gamepad can press.
  * The shoot button (each TeleOp passes its own; let go = flywheel brakes), right bumper = intake; jam clearing beats both. Feeder waits for MANUAL_MIN_TPS.
+ * The gate arm opens once the flywheel is fast enough; the feeder waits until it is fully open; letting go closes it.
  */
 final class ManualMechanisms {
     private final Launcher launcher;
@@ -21,6 +25,9 @@ final class ManualMechanisms {
     // Corner intake servos (continuous rotation: setPower is speed and direction).
     private final CRServo servoLeft;
     private final CRServo servoRight;
+    // The gate arm between feeder and flywheel, and the clock it uses (s).
+    private final BallGate gate;
+    private final DoubleSupplier clockSec;
 
     // What the last update() decided, for the Driver Station screen.
     private boolean shooting;
@@ -34,6 +41,13 @@ final class ManualMechanisms {
     private double flywheelTps;
 
     ManualMechanisms(Launcher launcher, Intake intake, CRServo servoLeft, CRServo servoRight) {
+        this(launcher, intake, servoLeft, servoRight, new BallGate(), () -> System.nanoTime() / 1e9);
+    }
+
+    /** For tests: a gate with its own opening time and a pretend clock (s). */
+    ManualMechanisms(Launcher launcher, Intake intake, CRServo servoLeft, CRServo servoRight, BallGate gate, DoubleSupplier clockSec) {
+        this.gate = gate;
+        this.clockSec = clockSec;
         this.launcher = launcher;
         this.intake = intake;
         this.servoLeft = servoLeft;
@@ -70,6 +84,7 @@ final class ManualMechanisms {
         unjammingShooter = d.reverseShooter;
         feeding = false;
         flywheelTps = launcher.velocity();
+        double now = clockSec.getAsDouble();
 
         if (d.reverseShooter) {
             // Flywheel slowly backward (the launcher forgets any forward speed first).
@@ -86,15 +101,25 @@ final class ManualMechanisms {
                 launcher.setTargetVelocity(0.0);
                 launcher.feederReverse();
             } else if (d.shoot) {
-                // Spin up and feed together; the feeder runs only while the flywheel is fast enough.
+                // Spin up; the gate opens once the flywheel is fast enough, and the feeder runs only once the gate is fully open
+                // and the flywheel is still fast enough.
                 launcher.setTargetVelocity(shootTps);
-                feeding = flywheelTps > feedAboveTps(shootTps);
+                boolean fastEnough = flywheelTps > feedAboveTps(shootTps);
+                gate.update(now, true, fastEnough);
+                feeding = fastEnough && gate.fullyOpen();
+                launcher.setGateOpen(gate.commandedOpen());
                 launcher.setFeederOn(feeding);
             } else {
                 // Nothing asked for: the flywheel brakes to a stop and the feeder stops.
                 launcher.setTargetVelocity(0.0);
                 launcher.setFeederOn(false);
             }
+        }
+
+        if (!d.shoot || d.reverseShooter || d.reverseIndexer) {
+            // Not shooting: close the gate (the launcher still opens it while a jam is cleared).
+            gate.update(now, false, false);
+            launcher.setGateOpen(false);
         }
 
         // Intake roller: pull in, push out, or off.
@@ -132,8 +157,14 @@ final class ManualMechanisms {
         intaking = true;
     }
 
-    /** Stops everything (the flywheel brakes). Call at the end of the OpMode. */
+    /** True while the gate arm is told to be open for shooting. */
+    boolean gateOpen() {
+        return gate.commandedOpen();
+    }
+
+    /** Stops everything (the flywheel brakes, the gate closes). Call at the end of the OpMode. */
     void stop() {
+        gate.close();
         launcher.stop();
         intake.stopIntake();
         servoLeft.setPower(0.0);
