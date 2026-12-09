@@ -107,6 +107,8 @@ public class BioBuzzRobot extends OpMode {
     private final OdomTargets shootTargets = OdomTargets.fromConstants();
     private final OdomTargets parkTargets = OdomTargets.fromConstants();
     private final OdomTargets flowerTargets = OdomTargets.fromConstants();
+    // FLOWER press: the camera correction frozen when the drive in started (null when not pressing).
+    private double[] flowerT;
     // Optional start pose, chosen at INIT. It reads the Auto Route Picker's pose again every INIT loop and at PLAY.
     private final StartChoice startChoice = new StartChoice();
     // Our alliance; RED until changed in INIT.
@@ -489,7 +491,18 @@ public class BioBuzzRobot extends OpMode {
             fin.held = GamepadButtons.pressed(gamepad1, Controls.FLOWER_BUTTON);
             fin.otherFeatureActive = FlowerAssist.otherFeatureActive(
                     GamepadButtons.pressed(gamepad1, Controls.SHOOT_BUTTON), unjamRequested, automatic, parkDriving);
-            fin.pose = pose;
+            // Freeze the camera correction for the press (drive in and wiggle): at the audience and rear FLOWERs the camera sees
+            // the HIVE tags head-on, and each update moved the wheel mid-wiggle. Odometry alone is smooth for the short press.
+            Pose2 flowerPose = pose;
+            if (fieldKnown && flowerAssist.pressing()) {
+                if (flowerT == null) {
+                    flowerT = estimator.correction();
+                }
+                flowerPose = OdomTargets.toField(odom, flowerT);
+            } else {
+                flowerT = null;
+            }
+            fin.pose = flowerPose;
             fin.speedInS = drive.speedInPerSec();
             // The FLOWERS are field places: it needs the field pose (it refuses until the camera or a start pose gives one).
             fin.poseTrusted = fieldKnown;

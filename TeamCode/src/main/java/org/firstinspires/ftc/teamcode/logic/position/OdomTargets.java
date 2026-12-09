@@ -58,6 +58,13 @@ public final class OdomTargets {
         return new Pose2(xy[0], xy[1], field.heading - t[2]);
     }
 
+    /** An odometry pose in the field frame of correction {@code t} = {tx, ty, theta}: field = R(theta) * odom + (tx, ty). */
+    public static Pose2 toField(Pose2 odom, double[] t) {
+        double c = Math.cos(t[2]);
+        double s = Math.sin(t[2]);
+        return new Pose2(c * odom.x - s * odom.y + t[0], s * odom.x + c * odom.y + t[1], odom.heading + t[2]);
+    }
+
     /** A field point {x, y} (in) in the odometry frame of correction {@code t}. */
     public static double[] toOdomXY(double x, double y, double[] t) {
         double dx = x - t[0];

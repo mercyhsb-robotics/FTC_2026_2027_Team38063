@@ -139,8 +139,11 @@ public class FlowerAssistTest {
         Bot b = new Bot(Pose2.ofDegrees(24.0, FLOWER_Y - 6.0, 150.0));
         assertTrue("lines up", b.holdUntil(FlowerAssist.State.LINE_UP, 0.1));
         assertEquals(AutoShootController.DriveMode.FOLLOW, b.last.driveMode);
+        assertFalse("lining up is not the press (the camera may still correct the pose)", b.assist.pressing());
         assertTrue("drives in: " + b.last.message, b.holdUntil(FlowerAssist.State.APPROACH, 4.0));
+        assertTrue("the drive in is the press (the TeleOp freezes the camera correction)", b.assist.pressing());
         assertTrue("wiggles: " + b.last.message, b.holdUntil(FlowerAssist.State.WIGGLE, 4.0));
+        assertTrue("the wiggle is the press", b.assist.pressing());
         boolean intake = false;
         boolean rumble = false;
         for (int i = 0; i < 20.0 / DT && b.last.wiggles < 2; i++) {
@@ -158,6 +161,7 @@ public class FlowerAssistTest {
         assertEquals(FlowerAssist.State.IDLE, o.state);
         assertEquals(AutoShootController.DriveMode.MANUAL, o.driveMode);
         assertFalse(o.intakeOn);
+        assertFalse("let go: no press", b.assist.pressing());
     }
 
     /** Situation: no trusted field pose, or no FLOWER near. Expected: refused (the driver keeps the sticks) until let go. */

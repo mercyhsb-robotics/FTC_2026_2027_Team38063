@@ -174,6 +174,11 @@ public final class FlowerAssist {
         return state == State.LINE_UP || state == State.APPROACH || state == State.WIGGLE;
     }
 
+    /** True during the press itself: the straight drive in and the wiggle (the TeleOp then freezes the camera correction). */
+    public boolean pressing() {
+        return state == State.APPROACH || state == State.WIGGLE;
+    }
+
     /** Priority rule: the FLOWER assist yields to the shoot button, a jam-clear button, a running auto-shoot and a running park. */
     public static boolean otherFeatureActive(boolean shootButtonHeld, boolean unjamHeld, boolean autoShootActive, boolean parkActive) {
         return shootButtonHeld || unjamHeld || autoShootActive || parkActive;

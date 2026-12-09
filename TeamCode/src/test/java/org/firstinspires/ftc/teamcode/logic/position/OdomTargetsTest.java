@@ -49,11 +49,9 @@ public class OdomTargetsTest {
         return o;
     }
 
-    /** field = R(theta) * odom + t, for checks. */
+    /** field = R(theta) * odom + t (the FLOWER press uses it with a frozen T). */
     private static Pose2 toField(Pose2 odom, double[] t) {
-        double c = Math.cos(t[2]);
-        double s = Math.sin(t[2]);
-        return new Pose2(c * odom.x - s * odom.y + t[0], s * odom.x + c * odom.y + t[1], odom.heading + t[2]);
+        return OdomTargets.toField(odom, t);
     }
 
     /**
@@ -79,6 +77,11 @@ public class OdomTargetsTest {
             assertEquals(f.x, back.x, 1e-9);
             assertEquals(f.y, back.y, 1e-9);
             assertEquals(0.0, Angles.distance(f.heading, back.heading), 1e-9);
+            // turning the seeded odometry pose into the field gives the start pose (what the FLOWER press does with a frozen T)
+            Pose2 seeded = OdomTargets.toField(odom, t);
+            assertEquals(start.x, seeded.x, 1e-9);
+            assertEquals(start.y, seeded.y, 1e-9);
+            assertEquals(0.0, Angles.distance(start.heading, seeded.heading), 1e-9);
             // the start pose maps onto the odometry pose it was seeded at
             Pose2 s = OdomTargets.toOdom(start, t);
             assertEquals(odom.x, s.x, 1e-9);
