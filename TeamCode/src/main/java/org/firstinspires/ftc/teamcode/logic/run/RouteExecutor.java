@@ -1389,7 +1389,9 @@ public final class RouteExecutor {
         private static final int SEAT_STAGE = 4;
         /** When the seating started (s), and the seating control. */
         private double seatStartSec;
-        private final FlowerSeat seat = new FlowerSeat();
+        private final FlowerSeat seat = FlowerSeat.seat();
+        /** The wiggle's slide control (it brakes near each slide's end and holds the wall line firmly). */
+        private final FlowerSeat slide = FlowerSeat.wiggle();
         /** Route time (s) after which the wiggle stops, so the retreat and the planned steps after it (the PARK) still fit. */
         private double wiggleEndBySec = Double.POSITIVE_INFINITY;
         private boolean wiggleCut;
@@ -1505,9 +1507,9 @@ public final class RouteExecutor {
                         startRetreat();
                         return tick(out);
                     }
-                    // Sideways slide: direct power, because a Pedro hold is too weak to start a 2 in strafe.
-                    // Forward/back only holds the wall line gently, so each slide stays side to side (no figure 8).
-                    double[] p = FlowerSlide.power(pose, c.hold, BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN);
+                    // Sideways slide: direct power, because a Pedro hold is too weak to start a 2 in strafe. It brakes near each end and
+                    // holds the wall line firmly, so every slide is the same straight side-to-side move (no overshoot, circle or square).
+                    double[] p = slide.power(now, pose, c.hold, BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN);
                     out.drive = DriveCommand.robot(pose, p[0], p[1], p[2]);
                     out.intakeOn = c.intakeOn;
                     doing = String.format(Locale.ROOT, "wiggling the %s wheel to release the FLOWER POLLEN (%d cycles done, %d POLLEN out)", press.wheel,

@@ -66,13 +66,14 @@ public class FlowerSlideTest {
     @Test
     public void errorsAlongTheFrontGetOnlyAGentlePushAndTheHeadingIsStillTurnedBack() {
         Pose2 target = press().start;
-        double kp = BioBuzzConstants.Auto.FLOWER_SLIDE_DEPTH_KP_PER_IN;
+        // the OLD rule's own frozen numbers (FlowerSlide.OLD_DEPTH_*): the Auto settings now belong to FlowerSeat
+        double kp = 0.15;
         double[] shortOf = FlowerSlide.power(off(target, -0.6, 0.0, 0.0), target, TOL);
         assertEquals("forward", kp * 0.6, shortOf[0], 1e-9);
         double[] past = FlowerSlide.power(off(target, 0.6, 0.0, 0.0), target, TOL);
         assertEquals("back", -kp * 0.6, past[0], 1e-9);
         double[] far = FlowerSlide.power(off(target, -5.0, 0.0, 0.0), target, TOL);
-        assertEquals("capped", BioBuzzConstants.Auto.FLOWER_SLIDE_DEPTH_MAX_POWER, far[0], 1e-9);
+        assertEquals("capped", 0.15, far[0], 1e-9);
         assertTrue("well under the least slide power: " + far[0], far[0] < MIN);
         double[] turned = FlowerSlide.power(off(target, 0.0, 0.0, -3.0), target, TOL);
         assertTrue("turn back toward the target heading: " + turned[2], turned[2] >= 0.1 - 1e-12);

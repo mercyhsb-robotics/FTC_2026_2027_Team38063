@@ -299,11 +299,11 @@ Play the partner: drop POLLEN into the UP cell about **10 s** after PLAY, so the
 - [ ] **A17** Route **8** `self_flower_release_park`. Place: as A3.
   Watch: at the red-wall FLOWER the robot faces the wall, drives straight in slowly and slides its **left** wheel 3.6 in sideways (toward the GARDEN) into the bottom POLLEN and back, 5 times (one spare; it never turns).
   Each slide knocks one POLLEN out toward the GARDEN; the chassis never touches the FLOWER plate; the robot does not drive over the released POLLEN. About 20.7 s.
-  Each slide is straight side to side: no loop or figure 8 toward and away from the wall (forward/back only holds the wall line, gently).
+  Each slide is straight side to side and stops at its end (it brakes near each end and holds the wall line firmly, 2026-12-09): no overshoot, loop, circle or square.
   Before the first slide it seats on the wiggle start with slow power (at most 1 s, `Run.FLOWER_SEAT_MAX_SEC`): the drive in may stop a little short, and the gentle hold would not fix that (2026-12-09: each run wiggled at another depth). Check the wheel starts in the same place each run.
   You should see: 4 POLLEN on the field, the robot parked. POLLEN out: ____ . Time: ____ s.
   The wheel misses the ball: lower `Auto.FLOWER_WHEEL_PRESS_OFFSET_IN` a little (1.8 in now, never under 1.64 in).
-  The robot drifts off the wall line during the slides: raise `Auto.FLOWER_SLIDE_DEPTH_KP_PER_IN` a little (0.15 now, at most 0.25).
+  The robot drifts off the wall line during the slides: raise `Auto.FLOWER_SLIDE_DEPTH_KP_PER_IN` a little (0.3 now). A slide still overshoots: raise `Auto.FLOWER_SLIDE_KD_PER_IN_S` a little (0.02 now; more than about 0.03 can make it chatter).
 - [ ] **A18** Route **14** `partner_shoot_flower_park`. Place: as A10. Needs an EARLY tip: drop POLLEN right after PLAY, tip by **12.8 s** (gives up at 13.6 s).
   Watch: the volley first steps out to the planner's spot (it waits 30.1 in from the cell, too close); then the left-wheel FLOWER release; the park. About 21.2 s. Time: ____ s.
 

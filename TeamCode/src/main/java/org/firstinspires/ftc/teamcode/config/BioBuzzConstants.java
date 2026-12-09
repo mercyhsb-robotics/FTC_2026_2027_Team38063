@@ -535,25 +535,42 @@ public final class BioBuzzConstants {
         public static double FLOWER_WIGGLE_POSITION_TOLERANCE_IN = 0.4;
         /**
          * TUNE: a wiggle slide is driven with direct sideways power, not a Pedro hold (a hold is too weak under 2.5 in and the
-         * robot did not move, 2026-12-04). Power per inch still to go (0-1 per in), at least SLIDE_MIN, at most SLIDE_MAX.
+         * robot did not move, 2026-12-04). Power per inch still to go (0-1 per in), at least SLIDE_MIN when stopped short, at most
+         * SLIDE_MAX; it brakes on its speed near the end (FLOWER_SLIDE_KD_PER_IN_S), so it does not overshoot.
          */
         @KineticTunable(min = 0, max = 1)
         public static double FLOWER_SLIDE_KP_PER_IN = 0.2;
-        /** TUNE: least sideways power while a slide still has more than the tolerance to go (0-1); too low = it stalls. */
+        /** TUNE: least sideways power while a slide is stopped short of its end (0-1); too low = it stalls. */
         @KineticTunable(min = 0, max = 1)
         public static double FLOWER_SLIDE_MIN_POWER = 0.25;
-        /** TUNE: most sideways power in a slide (0-1); too high = it overshoots the POLLEN. */
-        @KineticTunable(min = 0, max = 1)
-        public static double FLOWER_SLIDE_MAX_POWER = 0.45;
         /**
-         * TUNE: during the wiggle, forward/back power per inch off the wall line (0-1 per in). Gentle, with no least power: in a sim, a
-         * 0.25 push overshot the line and made the robot loop (a figure 8). In the sim 0.3 swung again. Raise if it drifts off the line.
+         * TUNE: most sideways power in a slide (0-1). 0.8 (2026-12-09, was 0.45): with the braking it stops on the spot, and the wiggle
+         * takes about its old time (5 cycles about 6.6 s on the realistic sim drive, was 6.5 s), so the routes still fit the 30 s AUTO.
          */
-        @KineticTunable(min = 0, max = 0.25)
-        public static double FLOWER_SLIDE_DEPTH_KP_PER_IN = 0.15;
-        /** TUNE: most forward/back power during the wiggle (0-1). Keep under FLOWER_SLIDE_MIN_POWER (0.25 now) so each slide stays side to side. */
-        @KineticTunable(min = 0, max = 0.2)
-        public static double FLOWER_SLIDE_DEPTH_MAX_POWER = 0.15;
+        @KineticTunable(min = 0, max = 1)
+        public static double FLOWER_SLIDE_MAX_POWER = 0.8;
+        /**
+         * TUNE: wiggle braking (power per in/s of speed toward the slide's end, and toward the wall line), 2026-12-09: the slides had
+         * overshot about 1.4 in and the wiggle went in a circle or square. Keep it at most about 0.02: on a drive that reacts very fast,
+         * more makes the power flip every loop (sim). Raise a little if it still overshoots, lower if the slides crawl.
+         */
+        @KineticTunable(min = 0, max = 0.1)
+        public static double FLOWER_SLIDE_KD_PER_IN_S = 0.02;
+        /**
+         * TUNE: during the wiggle, forward/back power per inch off the wall line (0-1 per in). 0.3 (2026-12-09, was 0.15): with the
+         * braking it holds the line firmly, so a strafe cannot drift the robot toward or away from the wall (it did, run after run).
+         */
+        @KineticTunable(min = 0, max = 0.5)
+        public static double FLOWER_SLIDE_DEPTH_KP_PER_IN = 0.3;
+        /** TUNE: most forward/back power during the wiggle (0-1). 0.3 (2026-12-09, was 0.15): the braking keeps it from looping. */
+        @KineticTunable(min = 0, max = 0.5)
+        public static double FLOWER_SLIDE_DEPTH_MAX_POWER = 0.3;
+        /** TUNE: least forward/back push during the wiggle when stopped off the wall line (0-0.5); too low = it stays off the line. */
+        @KineticTunable(min = 0, max = 0.5)
+        public static double FLOWER_SLIDE_DEPTH_MIN_POWER = 0.12;
+        /** TUNE: during the wiggle the robot stays within this far (in) of the wall line; tighter than the slide tolerance on purpose. */
+        @KineticTunable(units = "in", min = 0.05, max = 1)
+        public static double FLOWER_SLIDE_DEPTH_TOLERANCE_IN = 0.2;
         /** TUNE: seating on the FLOWER wiggle start: power per inch still to go (0-0.5); it also brakes on its speed (2026-12-09). */
         @KineticTunable(min = 0, max = 0.5)
         public static double FLOWER_SEAT_KP_PER_IN = 0.12;

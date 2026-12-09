@@ -87,6 +87,17 @@ public class RouteExecutorSimTest {
         return new RouteWorld(route.analyze());
     }
 
+    /**
+     * A world on the realistic drive (speeds that lag, as on the robot), for the whole-route timing checks: the FLOWER wiggle brakes
+     * near each slide's end, which eases in slowly on the ideal drive (speed jumps at once), so the tight routes (M^2) would only run out
+     * of time there.
+     */
+    private static RouteWorld realisticWorldFor(AutoRoute route) {
+        RouteWorld w = worldFor(route);
+        w.realisticDrive = true;
+        return w;
+    }
+
     private static String name(AutoRoute r) {
         return r.id() + "/" + r.alliance();
     }
@@ -129,7 +140,7 @@ public class RouteExecutorSimTest {
     @Test
     public void everyRunnableCatalogRouteFinishesSafelyForBothAlliances() {
         for (AutoRoute r : runnableRoutes()) {
-            RouteWorld w = worldFor(r);
+            RouteWorld w = realisticWorldFor(r);
             w.partnerTipAt = r.firstTip() == FirstTip.PARTNER ? r.partnerTipSec() : Double.POSITIVE_INFINITY;
             w.runUntilFinished(LIMIT + 1.0);
             assertSafeRun(name(r), w);
@@ -252,7 +263,7 @@ public class RouteExecutorSimTest {
             // The latest tip the plan promises still works; 4 s and 12 s (or the route's own assumed time, if earlier: a TEST route) are inside it.
             int planned = r.analyze().pollenShot();
             for (double tipAt : new double[] {4.0, Math.min(12.0, r.partnerTipSec())}) {
-                RouteWorld w = worldFor(r);
+                RouteWorld w = realisticWorldFor(r);
                 w.partnerTipAt = tipAt;
                 w.runUntilFinished(LIMIT + 1.0);
                 String what = name(r) + ", tip at " + tipAt;
@@ -1068,7 +1079,7 @@ public class RouteExecutorSimTest {
     @Test
     public void oneBadPinpointReadNowAndThenDoesNotStopTheRoute() {
         for (AutoRoute r : runnableRoutes()) {
-            RouteWorld w = worldFor(r);
+            RouteWorld w = realisticWorldFor(r);
             w.partnerTipAt = r.firstTip() == FirstTip.PARTNER ? r.partnerTipSec() : Double.POSITIVE_INFINITY;
             w.badReadEvery = 10;
             w.runUntilFinished(LIMIT + 1.0);
@@ -1125,7 +1136,7 @@ public class RouteExecutorSimTest {
     public void aSlightlySlowVolleyAfterALateTipIsNotCutByTheSafetyMargin() {
         assertFalse(partnerRoutes().isEmpty());
         for (AutoRoute r : partnerRoutes()) {
-            RouteWorld w = worldFor(r);
+            RouteWorld w = realisticWorldFor(r);
             w.partnerTipAt = r.analyze().latestPartnerTipSec() - 0.3;
             w.flyMaxFrac = 0.97;
             w.feedSecPerBall = 0.9;

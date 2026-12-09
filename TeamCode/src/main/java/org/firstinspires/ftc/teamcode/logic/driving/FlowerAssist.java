@@ -20,7 +20,6 @@ import org.firstinspires.ftc.teamcode.logic.routes.AllianceField;
 import org.firstinspires.ftc.teamcode.logic.routes.FlowerPress;
 import org.firstinspires.ftc.teamcode.logic.routes.FlowerWiggleSequence;
 import org.firstinspires.ftc.teamcode.logic.run.FlowerSeat;
-import org.firstinspires.ftc.teamcode.logic.run.FlowerSlide;
 import org.firstinspires.ftc.teamcode.logic.shooting.AutoShootController;
 
 /**
@@ -139,7 +138,9 @@ public final class FlowerAssist {
     private Fault fault = Fault.NONE;
     private final ButtonPress press = new ButtonPress();
     /** Seats the robot on the wiggle start during APPROACH (a new one for each drive in). */
-    private FlowerSeat seat = new FlowerSeat();
+    private FlowerSeat seat = FlowerSeat.seat();
+    /** The wiggle's slide control (brakes near each slide's end, holds the wall line firmly). */
+    private FlowerSeat slide = FlowerSeat.wiggle();
     /** False until the button was seen released once, so holding it through INIT or a priority feature cannot start the assist. */
     private boolean releasedSeen = false;
     /** True while the button is held but a priority feature has stopped the assist (shown on screen). */
@@ -347,7 +348,8 @@ public final class FlowerAssist {
     }
 
     private void startApproach(double now) {
-        seat = new FlowerSeat();
+        seat = FlowerSeat.seat();
+        slide = FlowerSeat.wiggle();
         double slowInS = Math.max(1e-6, cfg.timeoutSpeedInS * cfg.approachSpeedFraction);
         timeoutSec = work.approachLengthIn / slowInS + cfg.timeoutExtraSec;
         enter(State.APPROACH, now);
@@ -422,8 +424,8 @@ public final class FlowerAssist {
             seq = new FlowerWiggleSequence(work, in.nowSec);   // the next wiggle starts from the start pose
             c = seq.update(in.nowSec, in.pose);
         }
-        // the same slide control as AUTO: sideways slide, only a gentle hold of the wall line
-        robotPower(out, FlowerSlide.power(in.pose, c.hold, BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN), c.hold);
+        // the same slide control as AUTO: it brakes near each slide's end and holds the wall line firmly
+        robotPower(out, slide.power(in.nowSec, in.pose, c.hold, BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN), c.hold);
         out.intakeOn = c.intakeOn;
     }
 

@@ -110,6 +110,16 @@ public class PartnerTeamRoutesSimTest {
         }
     }
 
+    /**
+     * A simulated world on the realistic drive (speeds that lag, as on the robot): the FLOWER wiggle brakes near each slide's end,
+     * and on the ideal drive (speed jumps at once) that eases in slowly, so these timing checks would run out of time there only.
+     */
+    private static RouteWorld world(RouteAnalysis plan) {
+        RouteWorld w = new RouteWorld(plan);
+        w.realisticDrive = true;
+        return w;
+    }
+
     /** What every run needs: done in time, no clip, every FLOWER released, no POLLEN taken, parked in the zone off every wall. */
     private static void assertFinishedAndParked(String what, AutoRoute r, RouteWorld w) {
         assertTrue(what + ": finished at " + w.t + " s: " + w.lastOut.status.line(), w.executor.finished());
@@ -135,7 +145,7 @@ public class PartnerTeamRoutesSimTest {
                 AutoRoute r = red.forAlliance(a);
                 double tipAt = r.partnerTipSec();
                 String what = r.id() + "/" + a + ", tip at " + tipAt;
-                RouteWorld w = new RouteWorld(r.analyze());
+                RouteWorld w = world(r.analyze());
                 run(w, r, tipAt, what);
                 assertFinishedAndParked(what, r, w);
                 assertEquals(what + ": the volley was fired", volley(r), w.shotTimes.size());
@@ -155,7 +165,7 @@ public class PartnerTeamRoutesSimTest {
             for (Alliance a : Alliance.values()) {
                 AutoRoute r = red.forAlliance(a);
                 String what = r.id() + "/" + a + ", no tip";
-                RouteWorld w = new RouteWorld(r.analyze());
+                RouteWorld w = world(r.analyze());
                 run(w, r, Double.POSITIVE_INFINITY, what);
                 assertFinishedAndParked(what, r, w);
                 assertEquals(what + ": no POLLEN left the robot", 0, w.shotTimes.size());
@@ -168,7 +178,7 @@ public class PartnerTeamRoutesSimTest {
 
     /** Route time (s) when the simulated robot starts its WAIT_FOR_TIP (the partner tips on time). */
     private static double simulatedWaitStart(AutoRoute r) {
-        RouteWorld w = new RouteWorld(r.analyze());
+        RouteWorld w = world(r.analyze());
         w.partnerTipAt = r.partnerTipSec();
         while (w.t < LIMIT && (w.lastOut == null || w.lastOut.status.phase != RouteExecutor.Phase.WAITING_FOR_TIP)) {
             w.tick();
@@ -188,7 +198,7 @@ public class PartnerTeamRoutesSimTest {
                 AutoRoute r = red.forAlliance(a);
                 double planned = PartnerTeamRoutes.waitStart(r.analyze());
                 double delay = Math.max(0.0, planned - simulatedWaitStart(r)) + 0.2;
-                RouteWorld w = new RouteWorld(r.analyze());
+                RouteWorld w = world(r.analyze());
                 w.partnerTipAt = r.partnerTipSec();
                 w.frozen = true;
                 w.runFor(delay);
@@ -209,7 +219,7 @@ public class PartnerTeamRoutesSimTest {
                 AutoRoute r = red.forAlliance(a);
                 double tipAt = PartnerTeamRoutes.quotedLatestTip(r.analyze());      // the latest tip the text promises (with its margin)
                 String what = r.id() + "/" + a + ", late tip at " + tipAt;
-                RouteWorld w = new RouteWorld(r.analyze());
+                RouteWorld w = world(r.analyze());
                 run(w, r, tipAt, what);
                 assertFinishedAndParked(what, r, w);
                 assertEquals(what + ": the volley was fired", volley(r), w.shotTimes.size());
@@ -225,7 +235,7 @@ public class PartnerTeamRoutesSimTest {
     public void waterBearsLeavesTheHoldOnlyAtTheClockTime() {
         for (Alliance a : Alliance.values()) {
             AutoRoute r = PartnerTeamRoutes.routes().get(1).forAlliance(a);
-            RouteWorld w = new RouteWorld(r.analyze());
+            RouteWorld w = world(r.analyze());
             w.partnerTipAt = r.partnerTipSec();
             double holdStart = Double.NaN;
             double holdEnd = Double.NaN;
@@ -259,7 +269,7 @@ public class PartnerTeamRoutesSimTest {
             RouteAnalysis plan = r.analyze();
             Pose2 spot = plan.step(3).shootPose;
             double settle = r.startPose().distanceTo(spot);
-            RouteWorld w = new RouteWorld(plan);
+            RouteWorld w = world(plan);
             w.partnerTipAt = r.partnerTipSec();
             Pose2 atWait = null;
             Pose2 atShot = null;
@@ -313,7 +323,7 @@ public class PartnerTeamRoutesSimTest {
                         driveStep = info.index - 1;       // the drive past Coastside ends at the wait
                     }
                 }
-                RouteWorld w = new RouteWorld(plan);
+                RouteWorld w = world(plan);
                 w.partnerTipAt = r.partnerTipSec();
                 double stallFrom = Double.NaN;
                 while (w.t < LIMIT + 1.0 && !w.executor.finished()) {
@@ -346,7 +356,7 @@ public class PartnerTeamRoutesSimTest {
         double endBy = ((Step.Shoot) r.step(3)).endBySec();
         for (double frac : new double[] {1.0, 0.96, 0.95, 0.94, 0.935, 0.93, 0.92, 0.90}) {
             for (double tipAt : new double[] {r.partnerTipSec(), PartnerTeamRoutes.quotedLatestTip(plan)}) {
-                RouteWorld w = new RouteWorld(plan);
+                RouteWorld w = world(plan);
                 w.partnerTipAt = tipAt;
                 w.flyMaxFrac = frac;
                 double volleyOver = Double.NaN;
@@ -374,7 +384,7 @@ public class PartnerTeamRoutesSimTest {
         for (Alliance a : Alliance.values()) {
             AutoRoute r = PartnerTeamRoutes.routes().get(1).forAlliance(a);
             RouteAnalysis plan = r.analyze();
-            RouteWorld w = new RouteWorld(plan);
+            RouteWorld w = world(plan);
             w.flyMaxFrac = 0.95;
             w.partnerTipAt = PartnerTeamRoutes.quotedLatestTip(plan);
             w.runUntilFinished(LIMIT + 1.0);
@@ -409,7 +419,7 @@ public class PartnerTeamRoutesSimTest {
                         break;
                     }
                 }
-                RouteWorld w = new RouteWorld(plan);
+                RouteWorld w = world(plan);
                 w.partnerTipAt = r.partnerTipSec();
                 BioBuzzConstants.Auto.FLOWER_WIGGLE_PUSH_HOLD_SEC = push + 0.1;          // 5 cycles x 0.2 s = 1.0 s slower holds
                 BioBuzzConstants.Auto.FLOWER_WIGGLE_RELEASE_HOLD_SEC = release + 0.1;
@@ -448,7 +458,7 @@ public class PartnerTeamRoutesSimTest {
             for (Alliance a : Alliance.values()) {
                 AutoRoute r = PartnerTeamRoutes.routes().get(0).forAlliance(a);
                 String what = r.id() + "/" + a + ", AIM_AFTER_PRESPIN_SEC " + BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC;
-                RouteWorld w = new RouteWorld(r.analyze());
+                RouteWorld w = world(r.analyze());
                 run(w, r, r.partnerTipSec(), what);
                 assertTrue(what + ": the volley was fired; " + w.executor.failures(), w.shotTimes.size() >= 1);
                 assertTrue(what + ": never more than " + PartnerTeamRoutes.M2_VOLLEY, w.shotTimes.size() <= PartnerTeamRoutes.M2_VOLLEY);

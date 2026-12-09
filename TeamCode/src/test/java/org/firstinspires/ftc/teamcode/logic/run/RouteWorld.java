@@ -63,7 +63,8 @@ public final class RouteWorld extends ShootWorld {
     /**
      * True = a drive like the real one for robot-power commands (the FLOWER seating and wiggle, camera steering): it speeds up and
      * slows down (time constant REAL_TAU_SEC), small wheel powers do nothing, a strafe turns it a little, and the odometry pose is
-     * REAL_LAG_TICKS loops old (also for paths and holds). The same numbers as FlowerSlideLoopSimTest. False = the old ideal drive.
+     * REAL_LAG_TICKS loops old (also for paths and holds). The same numbers as FlowerSlideLoopSimTest. False = the old ideal drive
+     * (speed jumps to the command at once; braking controls ease in slowly there, so timing tests of FLOWER routes use the realistic one).
      */
     public boolean realisticDrive;
     private static final double REAL_TAU_SEC = 0.15;
