@@ -165,7 +165,7 @@ public final class ControlLabels {
     static Sheet robotCheck() {
         Sheet s = new Sheet(ROBOT_CHECK);
         s.driver(id(Controls.ROBOT_CHECK_YES_BUTTON), "Yes / continue / start this step", KineticControls.PRESS, null);
-        s.driver(id(Controls.ROBOT_CHECK_NO_BUTTON), "No, there is a problem (also stops a motor)", KineticControls.PRESS, null);
+        s.driver(id(Controls.ROBOT_CHECK_NO_BUTTON), "No, there is a problem (also stops a motor, closes the gate arm)", KineticControls.PRESS, null);
         s.driver(id(Controls.ROBOT_CHECK_SKIP_BUTTON), "Skip this step (not the safety step)", KineticControls.PRESS, null);
         s.driver(id(Controls.ROBOT_CHECK_REPEAT_BUTTON), "Do this step again", KineticControls.PRESS, null);
         s.driver(id(Controls.ROBOT_CHECK_GAMEPAD_FINISH_BUTTON), "Finish the gamepad step early", KineticControls.PRESS, null);

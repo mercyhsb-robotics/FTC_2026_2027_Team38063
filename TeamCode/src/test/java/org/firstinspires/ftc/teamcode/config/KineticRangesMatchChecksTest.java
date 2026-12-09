@@ -225,6 +225,8 @@ public class KineticRangesMatchChecksTest {
             new Rule(ROBOT_CHECK, "INTAKE_RUN_SEC", Check.ROBOT_CHECK, "every time (seconds)").minIsAFloor(),
             new Rule(ROBOT_CHECK, "FEEDER_FORWARD_SEC", Check.ROBOT_CHECK, "every time (seconds)"),
             new Rule(ROBOT_CHECK, "FEEDER_REVERSE_SEC", Check.ROBOT_CHECK, "every time (seconds)"),
+            new Rule(ROBOT_CHECK, "GATE_OPEN_HOLD_SEC", Check.ROBOT_CHECK, "every time (seconds)"),
+            new Rule(ROBOT_CHECK, "GATE_CLOSED_SEC", Check.ROBOT_CHECK, "every time (seconds)"),
             new Rule(ROBOT_CHECK, "LIMELIGHT_CHECK_SEC", Check.ROBOT_CHECK, "every time (seconds)"),
             new Rule(ROBOT_CHECK, "LIMELIGHT_TAG_TIMEOUT_SEC", Check.ROBOT_CHECK, "every time (seconds)"),
             new Rule(ROBOT_CHECK, "GAMEPAD_TIMEOUT_SEC", Check.ROBOT_CHECK, "every time (seconds)"),

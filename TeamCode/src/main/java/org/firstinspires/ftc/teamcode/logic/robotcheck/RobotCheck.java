@@ -13,12 +13,13 @@ import java.util.Set;
 import org.firstinspires.ftc.teamcode.config.Button;
 import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
 import org.firstinspires.ftc.teamcode.logic.robotcheck.RobotCheckJudge.Judgement;
+import org.firstinspires.ftc.teamcode.logic.shooting.BallGate;
 import org.firstinspires.ftc.teamcode.logic.shooting.FlywheelReady;
 import org.firstinspires.ftc.teamcode.logic.vision.TagObservation;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
 /**
- * The guided robot check (steps 0 safety to 10 summary). The OpMode passes readings to {@link #update} and applies the motor commands.
+ * The guided robot check (steps 0 safety to 11 summary). The OpMode passes readings to {@link #update} and applies the motor commands.
  * Fail safe: motors run only while a step runs (NO button stops it); power is clamped to
  * {@code DiagnosticsSettings.RobotCheck.POWER_LIMIT}.
  */
@@ -44,6 +45,7 @@ public final class RobotCheck {
         INTAKE("Intake"),
         FLYWHEEL("Flywheel"),
         FEEDER("Feeder"),
+        GATE("Gate arm"),
         LIMELIGHT("Limelight camera"),
         GAMEPAD("Gamepad"),
         SUMMARY("Summary");
@@ -114,10 +116,12 @@ public final class RobotCheck {
         public double flywheelTps;
         /** Feeder servo power; positive = forward (toward the flywheel). */
         public double feederPower;
+        /** True = gate arm OPEN; false = CLOSED (its INIT and safe place). */
+        public boolean gateOpen;
 
         public boolean anyOn() {
             return wheel != NO_WHEEL || intakeMotorPower != 0.0 || leftServoPower != 0.0 || rightServoPower != 0.0
-                    || flywheelTps != 0.0 || feederPower != 0.0;
+                    || flywheelTps != 0.0 || feederPower != 0.0 || gateOpen;
         }
 
         private static double clamp(double v, double limit) {
@@ -136,7 +140,7 @@ public final class RobotCheck {
     /** What to show and what to do after one {@link #update}. */
     public static final class Outputs {
         public final StepId step;
-        /** For example "Step 3 of 10: Drive wheels". */
+        /** For example "Step 3 of 11: Drive wheels". */
         public final String title;
         /** Text for the Driver Station, one short plain sentence per line. */
         public final List<String> lines;
@@ -180,6 +184,8 @@ public final class RobotCheck {
     private final RobotCheckConfig cfg;
     private final RobotCheckJudge judge;
     private final FlywheelReady flywheelReady;
+    // Gate step: the shooting logic's own gate (opens at once, fully open after Gate.OPEN_SEC).
+    private final BallGate gateArm;
 
     private StepId step = StepId.SAFETY;
     private Phase phase = Phase.READY;
@@ -233,6 +239,7 @@ public final class RobotCheck {
         this.judge = new RobotCheckJudge(cfg);
         this.flywheelReady = new FlywheelReady(cfg.atSpeedBelowFrac, cfg.atSpeedAboveFrac, cfg.atSpeedFloorTps,
                 cfg.atSpeedRiseSec, cfg.atSpeedFallSec);
+        this.gateArm = new BallGate(cfg.gateOpenSec);
         Arrays.fill(tested, true);
     }
 
@@ -262,7 +269,7 @@ public final class RobotCheck {
         return step == StepId.SUMMARY;
     }
 
-    /** How many of the real steps (0 to 9) have this verdict. */
+    /** How many of the real steps (0 to 10) have this verdict. */
     public int count(Verdict v) {
         int n = 0;
         for (StepId id : StepId.values()) {
@@ -344,6 +351,7 @@ public final class RobotCheck {
             case DRIVE_WHEELS:
             case INTAKE:
             case FEEDER:
+            case GATE:
                 tickTrials(in, e, now);
                 break;
             case PINPOINT:
@@ -391,6 +399,11 @@ public final class RobotCheck {
                 skipMissingIntakeParts(in);
                 if (trial >= INTAKE_PARTS) {
                     finish(judge.intake(answers, tested), now);
+                }
+                break;
+            case GATE:
+                if (!in.present.contains(RobotCheckDevice.GATE)) {
+                    finish(judge.gateMissing(), now);
                 }
                 break;
             case SUMMARY:
@@ -475,9 +488,16 @@ public final class RobotCheck {
                 return cfg.driveSec;
             case INTAKE:
                 return cfg.intakeSec;
+            case GATE:
+                return gateOpenPhaseSec() + cfg.gateClosedSec;
             default:
                 return cfg.feederForwardSec + cfg.feederReverseSec;
         }
+    }
+
+    /** Gate step: time (s) from the start until the arm closes again: its opening time, then the hold fully open. */
+    private double gateOpenPhaseSec() {
+        return cfg.gateOpenSec + cfg.gateHoldSec;
     }
 
     /** Intake parts whose device is missing cannot be tested: they are marked "not tested" and skipped. */
@@ -488,7 +508,7 @@ public final class RobotCheck {
         }
     }
 
-    /** Wheels, intake parts and the feeder: ready, run, ask, then the next one. */
+    /** Wheels, intake parts, the feeder and the gate arm: ready, run, ask, then the next one. */
     private void tickTrials(Inputs in, Edges e, double now) {
         switch (phase) {
             case READY:
@@ -543,6 +563,8 @@ public final class RobotCheck {
             case INTAKE:
                 return judge.withSilentEncoders(judge.intake(Arrays.copyOf(answers, INTAKE_PARTS), Arrays.copyOf(tested, INTAKE_PARTS)),
                         silentEncoders());
+            case GATE:
+                return judge.gate(answers[0]);
             default:
                 return judge.feeder(answers[0]);
         }
@@ -829,6 +851,7 @@ public final class RobotCheck {
     private Commands commandsNow(double now) {
         Commands c = new Commands();
         if (phase != Phase.RUNNING) {
+            gateArm.close();                      // no step runs: the arm goes back CLOSED
             return c;
         }
         switch (step) {
@@ -848,6 +871,11 @@ public final class RobotCheck {
                 break;
             case FEEDER:
                 c.feederPower = now - runStart < cfg.feederForwardSec ? cfg.feederPower : -cfg.feederPower;
+                break;
+            case GATE:
+                // Open as for a shot (ready at once), hold it open, then close it for the rest of the run.
+                gateArm.update(now, now - runStart < gateOpenPhaseSec(), true);
+                c.gateOpen = gateArm.commandedOpen();
                 break;
             case FLYWHEEL:
                 c.flywheelTps = cfg.flywheelTargetTps;
@@ -907,7 +935,7 @@ public final class RobotCheck {
         switch (step) {
             case SAFETY:
                 l.add("1. Put the robot on blocks so all 4 wheels hang in the air.");
-                l.add("2. Keep hands, hair and loose clothes away from the wheels, the front rollers and the back flywheel.");
+                l.add("2. Keep hands, hair and loose clothes away from the wheels, the front rollers, the back flywheel and the gate arm.");
                 l.add("3. Take every POLLEN (ball) out of the robot.");
                 l.add("4. One person watches the robot, ready to press STOP on the Driver Station.");
                 l.add("Motors only turn after you press a button, and every test is short and gentle.");
@@ -960,6 +988,14 @@ public final class RobotCheck {
                 l.add("You say if it turned the right way.");
                 l.add(startOrSkip("to run it"));
                 break;
+            case GATE:
+                l.add("The gate is the arm at the BACK between the feeder and the flywheel. It holds a POLLEN back until the flywheel is at speed.");
+                l.add("It swings OPEN (" + f0(cfg.gateOpenAboveLeftDeg) + " degrees up from straight left), stays open for "
+                        + f1(cfg.gateHoldSec) + " seconds, then swings back CLOSED (" + f0(cfg.gateClosedAboveLeftDeg)
+                        + " degrees up from straight left).");
+                l.add("Keep fingers away from the arm. You say if it opened and closed.");
+                l.add(startOrSkip("to move it"));
+                break;
             case PINPOINT:
                 l.add("The Pinpoint works out where the robot is (its pose) from two small tracking wheels and a gyro.");
                 l.add("Take the robot OFF the blocks and put it on the floor with room in front of it. The motors will not move:"
@@ -1008,6 +1044,16 @@ public final class RobotCheck {
                         : "The feeder is turning BACKWARD.");
                 l.add(stop);
                 break;
+            case GATE:
+                if (!gateArm.commandedOpen()) {
+                    l.add("The gate arm is CLOSED again (" + f0(cfg.gateClosedAboveLeftDeg) + " degrees up from straight left).");
+                } else if (gateArm.fullyOpen()) {
+                    l.add("The gate arm is OPEN (" + f0(cfg.gateOpenAboveLeftDeg) + " degrees up from straight left).");
+                } else {
+                    l.add("The gate arm is swinging OPEN.");
+                }
+                l.add(stop);
+                break;
             case FLYWHEEL:
                 l.add("The flywheel is spinning up. Speed now: " + f0(flyLast) + " ticks per second.");
                 l.add("Goal: between " + f0(judge.flywheelLowerTps()) + " and " + f0(judge.flywheelUpperTps()) + " ticks per second.");
@@ -1026,6 +1072,9 @@ public final class RobotCheck {
                 break;
             case INTAKE:
                 l.add("Did the " + RobotCheckJudge.intakePartName(trial) + " pull INWARD, toward the inside of the robot?");
+                break;
+            case GATE:
+                l.add("Did the gate arm swing OPEN and then back CLOSED?");
                 break;
             default:
                 l.add("Did the feeder turn forward (pushing toward the flywheel) and then turn back?");

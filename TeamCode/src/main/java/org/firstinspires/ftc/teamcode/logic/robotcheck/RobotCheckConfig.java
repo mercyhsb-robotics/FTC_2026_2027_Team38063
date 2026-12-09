@@ -86,6 +86,16 @@ public final class RobotCheckConfig {
     /** Current {@code Shooter.FEEDER_INVERTED}, so the advice can say what to change it to. */
     public boolean feederInverted;
 
+    // ---- gate arm (s; deg up from straight left)
+    /** Time the arm needs to swing fully open ({@code Gate.OPEN_SEC}): the shooting logic waits this long too. */
+    public double gateOpenSec;
+    /** Time it stays fully open, then time it stays closed before the question. */
+    public double gateHoldSec;
+    public double gateClosedSec;
+    /** Where the arm should be, for the screen: OPEN and CLOSED, in deg up from straight left. */
+    public double gateOpenAboveLeftDeg;
+    public double gateClosedAboveLeftDeg;
+
     // ---- Limelight
     public double limelightCheckSec;
     public int limelightMinNewFrames;
@@ -142,6 +152,11 @@ public final class RobotCheckConfig {
         c.feederForwardSec = DiagnosticsSettings.RobotCheck.FEEDER_FORWARD_SEC;
         c.feederReverseSec = DiagnosticsSettings.RobotCheck.FEEDER_REVERSE_SEC;
         c.feederInverted = BioBuzzConstants.Shooter.FEEDER_INVERTED;
+        c.gateOpenSec = Math.max(0.0, BioBuzzConstants.Gate.OPEN_SEC);
+        c.gateHoldSec = DiagnosticsSettings.RobotCheck.GATE_OPEN_HOLD_SEC;
+        c.gateClosedSec = DiagnosticsSettings.RobotCheck.GATE_CLOSED_SEC;
+        c.gateOpenAboveLeftDeg = BioBuzzConstants.Gate.openAboveLeftDeg();
+        c.gateClosedAboveLeftDeg = BioBuzzConstants.Gate.closedAboveLeftDeg();
         c.limelightCheckSec = DiagnosticsSettings.RobotCheck.LIMELIGHT_CHECK_SEC;
         c.limelightMinNewFrames = DiagnosticsSettings.RobotCheck.LIMELIGHT_MIN_NEW_FRAMES;
         c.limelightTagTimeoutSec = DiagnosticsSettings.RobotCheck.LIMELIGHT_TAG_TIMEOUT_SEC;
@@ -202,7 +217,7 @@ public final class RobotCheckConfig {
             p.add("RobotCheck: IntakePower.LEFT_SERVO_POWER and RIGHT_SERVO_POWER must not be 0 (their signs say which way pulls POLLEN in).");
         }
         if (driveSec <= 0 || intakeSec <= 0 || feederForwardSec <= 0 || feederReverseSec <= 0
-                || limelightCheckSec <= 0 || limelightTagTimeoutSec <= 0 || flywheelTimeoutSec <= 0
+                || gateHoldSec <= 0 || gateClosedSec <= 0 || limelightCheckSec <= 0 || limelightTagTimeoutSec <= 0 || flywheelTimeoutSec <= 0
                 || gamepadTimeoutSec <= 0) {
             p.add("RobotCheck: every time (seconds) must be above 0.");
         }

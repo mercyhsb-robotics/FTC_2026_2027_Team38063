@@ -1,7 +1,7 @@
 # Controller map
 
 Every button of every OpMode, in one place. The buttons are set in
-[`config/Controls.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/config/Controls.java) (Shooter Tuner's buttons are fixed in its code).
+[`config/Controls.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/config/Controls.java) (Shooter Tuner's and Gate Servo Setup's buttons are fixed in their code).
 How the robot drives (slow speed, stick signs) is the `Driving` group of `BioBuzzConstants`; intake and reverse powers are `IntakePower`.
 
 **Printed sheet:** the Kinetic laptop app's **Controllers** page shows the same labels (badge **From robot**) and prints them (**Export PNG**): see [`KINETIC.md`](KINETIC.md#printed-controller-sheet).
@@ -112,12 +112,13 @@ Gamepad 2 is optional. It can do everything in the "Either" rows. RB, LB, Y, B, 
 
 ## "00 Robot Check"
 
-TeleOp, group "1 Start here". Gamepad 1 only.
+TeleOp, group "1 Start here". Gamepad 1 only. Robot on blocks (step 4 Pinpoint: on the floor), no POLLEN inside.
+Steps: 0 safety, 1 battery, 2 hardware names, 3 drive wheels, 4 Pinpoint, 5 intake, 6 flywheel, 7 feeder, 8 gate arm (it swings OPEN, stays open 1 s, then swings back CLOSED: keep fingers away), 9 Limelight, 10 gamepad, 11 summary.
 
 | Control | What it does | Setting |
 |---|---|---|
 | A | Yes. Continue. Start the check you are on. | `Controls.ROBOT_CHECK_YES_BUTTON` |
-| B | No, there is a problem. Also stops a running motor at once. | `Controls.ROBOT_CHECK_NO_BUTTON` |
+| B | No, there is a problem. Also stops a running motor at once (and closes the gate arm). | `Controls.ROBOT_CHECK_NO_BUTTON` |
 | Y | Skip this check (the safety check cannot be skipped). | `Controls.ROBOT_CHECK_SKIP_BUTTON` |
 | X | Do the check again. | `Controls.ROBOT_CHECK_REPEAT_BUTTON` |
 | RS (push) | Finish the gamepad check early. | `Controls.ROBOT_CHECK_GAMEPAD_FINISH_BUTTON` |
@@ -149,6 +150,15 @@ TeleOp, group "AutoShoot". Gamepad 1 only.
 | B (hold) | Feed POLLEN (only while the flywheel runs). | fixed in code |
 | Y (press) | Record a row: the range and the speed. Kinetic's "Shooter Tuner/Record row" button and its Shot table **Record row** (with **Robot record button** on) do the same. | fixed in code |
 | X (press) | Forget all recorded rows. | fixed in code |
+
+## "Gate Servo Setup"
+
+TeleOp, group "AutoShoot". Gamepad 1 only, after PLAY. No motors move. INIT closes the arm (20 deg up from straight left).
+
+| Control | What it does | Setting |
+|---|---|---|
+| A (press) | Open / close the gate arm: OPEN = 60 deg up from straight left, CLOSED = 20 deg up from straight left. | fixed in code; angles `Gate.OPEN_FROM_MIDDLE_DEG`, `CLOSED_FROM_MIDDLE_DEG` |
+| Y (press) | Middle: arm straight up. | fixed in code |
 
 ## "Limelight Diagnostic"
 

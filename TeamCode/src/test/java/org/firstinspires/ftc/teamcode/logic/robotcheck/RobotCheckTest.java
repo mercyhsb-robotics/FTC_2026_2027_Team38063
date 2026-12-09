@@ -201,6 +201,11 @@ public class RobotCheckTest {
         }
     }
 
+    /** Opens and closes the gate arm and answers yes. */
+    private static void passGate(Run r) {
+        trial(r, r.cfg.gateOpenSec + r.cfg.gateHoldSec + r.cfg.gateClosedSec, true);
+    }
+
     private static void passFlywheel(Run r) {
         r.yes();
         r.in.flywheelTps = r.cfg.flywheelTargetTps;
@@ -262,6 +267,8 @@ public class RobotCheckTest {
         passFlywheel(r);
         r.yes();                                  // next -> feeder
         trial(r, r.cfg.feederForwardSec + r.cfg.feederReverseSec, true);
+        r.yes();                                  // next -> gate arm
+        passGate(r);
         r.yes();                                  // next -> Limelight
         passLimelight(r);
         r.yes();                                  // next -> gamepad
@@ -272,12 +279,12 @@ public class RobotCheckTest {
 
     // ============================================================================ the safety screen and buttons
 
-    /** Situation: the check just started. Expected: the safety screen (step 0 of 10) shows the four rules; no motor runs. */
+    /** Situation: the check just started. Expected: the safety screen (step 0 of 11) shows the four rules; no motor runs. */
     @Test
     public void startsOnTheSafetyScreenWithEverythingOff() {
         Run r = new Run();
         assertEquals(StepId.SAFETY, r.step());
-        assertEquals("Step 0 of 10: Safety first", r.last.title);
+        assertEquals("Step 0 of 11: Safety first", r.last.title);
         assertShows(r, "Put the robot on blocks");
         assertShows(r, "POLLEN");
         assertShows(r, "STOP");
@@ -363,7 +370,7 @@ public class RobotCheckTest {
     public void theBatteryStepFlowsFromReadyToResultAndCanBeRepeated() {
         Run r = new Run();
         r.yes();
-        assertEquals("Step 1 of 10: Battery", r.last.title);
+        assertEquals("Step 1 of 11: Battery", r.last.title);
         assertShows(r, "The robot will not move.");
         assertShows(r, "Press A to read it, or Y to skip this step.");
         r.yes();
@@ -399,7 +406,7 @@ public class RobotCheckTest {
         r.toStep(StepId.HARDWARE_NAMES);
         r.yes();
         assertShows(r, "Result: PASS.");
-        assertShows(r, "All 12 names from HardwareNames");
+        assertShows(r, "All 13 names from HardwareNames");
     }
 
     /**
@@ -428,13 +435,13 @@ public class RobotCheckTest {
     @Test
     public void missingOptionalDevicesWarnAndMissingRequiredOnesFail() {
         RobotCheckJudge j = new RobotCheckJudge(RobotCheckConfig.fromConstants());
-        RobotCheckJudge.Judgement noImu = j.names(12, Arrays.asList(RobotCheckDevice.IMU));
+        RobotCheckJudge.Judgement noImu = j.names(13, Arrays.asList(RobotCheckDevice.IMU));
         assertEquals(Verdict.WARN, noImu.verdict);
         assertContains("detail", noImu.detail, "Manual TeleOp field-centric drive");
         assertContains("advice", noImu.advice, "Manual TeleOp drives robot-centric only");
         assertContains("advice", noImu.advice, "README, \"Robot configuration\"");   // the README section that says how to add it
-        assertEquals(Verdict.WARN, j.names(12, Arrays.asList(RobotCheckDevice.LIMELIGHT)).verdict);
-        RobotCheckJudge.Judgement two = j.names(12, Arrays.asList(RobotCheckDevice.FLYWHEEL, RobotCheckDevice.LIMELIGHT));
+        assertEquals(Verdict.WARN, j.names(13, Arrays.asList(RobotCheckDevice.LIMELIGHT)).verdict);
+        RobotCheckJudge.Judgement two = j.names(13, Arrays.asList(RobotCheckDevice.FLYWHEEL, RobotCheckDevice.LIMELIGHT));
         assertEquals(Verdict.FAIL, two.verdict);
         assertContains("detail", two.detail, "'flywheel'");
         assertContains("detail", two.detail, "'limelight'");
@@ -452,7 +459,7 @@ public class RobotCheckTest {
     public void eachWheelSpinsAloneInOrderAndStopsByItself() {
         Run r = new Run();
         r.toStep(StepId.DRIVE_WHEELS);
-        assertEquals("Step 3 of 10: Drive wheels", r.last.title);
+        assertEquals("Step 3 of 11: Drive wheels", r.last.title);
         assertShows(r, "Drive in use: Pedro with the Pinpoint");
         assertShows(r, "Next: the front-left wheel (the wheel at the FRONT on the robot's LEFT side)");
         r.wait(2.0);
@@ -464,6 +471,7 @@ public class RobotCheckTest {
             r.press(r.cfg.yes);
             assertEquals(wheel, r.last.commands.wheel);
             assertEquals(r.cfg.drivePower, r.last.commands.wheelPower, 1e-9);
+            assertFalse("the gate arm stays closed", r.last.commands.gateOpen);
             assertShows(r, "Spinning the " + RobotCheckText.wheel(wheel) + " wheel now");
             r.wait(r.cfg.driveSec + 0.1);
             assertEquals(RobotCheck.NO_WHEEL, r.last.commands.wheel);
@@ -882,7 +890,7 @@ public class RobotCheckTest {
     public void intakePartsRunOneAtATimeWithTheTeleOpSigns() {
         Run r = new Run();
         r.toStep(StepId.INTAKE);
-        assertEquals("Step 5 of 10: Intake", r.last.title);
+        assertEquals("Step 5 of 11: Intake", r.last.title);
         assertShows(r, "front roller motor");
         r.wait(1.0);
         assertFalse(r.last.commands.anyOn());
@@ -891,6 +899,7 @@ public class RobotCheckTest {
         assertEquals(r.cfg.intakeMotorPower, r.last.commands.intakeMotorPower, 1e-9);
         assertEquals(0.0, r.last.commands.leftServoPower, 1e-9);
         assertEquals(0.0, r.last.commands.rightServoPower, 1e-9);
+        assertFalse("the gate arm stays closed", r.last.commands.gateOpen);
         r.wait(r.cfg.intakeSec + 0.1);
         assertFalse(r.last.commands.anyOn());
         assertShows(r, "Did the front roller motor");
@@ -988,7 +997,7 @@ public class RobotCheckTest {
     public void flywheelPassesWhenItReachesTheWindowAndThenStops() {
         Run r = new Run();
         r.toStep(StepId.FLYWHEEL);
-        assertEquals("Step 6 of 10: Flywheel", r.last.title);
+        assertEquals("Step 6 of 11: Flywheel", r.last.title);
         double target = r.cfg.flywheelTargetTps;   // the shoot speed (changes with the flywheel), ticks/s
         assertShows(r, String.format(java.util.Locale.ROOT, "spins up to %.0f ticks per second", target));
         java.util.regex.Matcher w = Pattern.compile("([0-9]+) to ([0-9]+) ticks per second").matcher(r.text());
@@ -1002,6 +1011,7 @@ public class RobotCheckTest {
         r.wait(0.3);
         assertShows(r, "Speed now: 600 ticks per second.");
         assertEquals(target, r.last.commands.flywheelTps, 1e-9);
+        assertFalse("the gate arm stays closed", r.last.commands.gateOpen);
         r.in.flywheelTps = target - 10.0;
         r.wait(0.3);
         assertEquals(Verdict.PASS, r.verdict(StepId.FLYWHEEL));
@@ -1111,15 +1121,17 @@ public class RobotCheckTest {
     public void feederRunsForwardThenBackwardThenStops() {
         Run r = new Run();
         r.toStep(StepId.FEEDER);
-        assertEquals("Step 7 of 10: Feeder", r.last.title);
+        assertEquals("Step 7 of 11: Feeder", r.last.title);
         r.wait(1.0);
         assertFalse(r.last.commands.anyOn());
         r.yes();
         r.wait(0.5);
         assertEquals(r.cfg.feederPower, r.last.commands.feederPower, 1e-9);
+        assertFalse("the gate arm stays closed", r.last.commands.gateOpen);
         assertShows(r, "turning FORWARD");
         r.wait(r.cfg.feederForwardSec - 0.4);
         assertEquals(-r.cfg.feederPower, r.last.commands.feederPower, 1e-9);
+        assertFalse("the gate arm stays closed", r.last.commands.gateOpen);
         assertShows(r, "turning BACKWARD");
         r.wait(r.cfg.feederReverseSec + 0.1);
         assertFalse(r.last.commands.anyOn());
@@ -1162,7 +1174,97 @@ public class RobotCheckTest {
         assertEquals(Verdict.SKIPPED, s.verdict(StepId.FEEDER));
     }
 
-    // ======================================================================================= 8. Limelight
+    // ======================================================================================== 8. gate arm
+
+    /**
+     * Situation: the gate step runs.
+     * Expected: nothing moves before A; then the arm opens (swinging, then fully open after Gate.OPEN_SEC), stays open, closes,
+     * and the step asks. No motor or other servo runs.
+     */
+    @Test
+    public void gateOpensThenClosesThenAsks() {
+        Run r = new Run();
+        r.toStep(StepId.GATE);
+        assertEquals("Step 8 of 11: Gate arm", r.last.title);
+        assertShows(r, "OPEN (60 degrees up from straight left)");
+        assertShows(r, "CLOSED (20 degrees up from straight left)");
+        assertShows(r, "Keep fingers away from the arm");
+        r.wait(1.0);
+        assertFalse(r.last.commands.anyOn());
+        r.yes();
+        assertTrue(r.last.commands.gateOpen);
+        assertShows(r, "swinging OPEN");
+        r.wait(r.cfg.gateOpenSec);
+        assertTrue(r.last.commands.gateOpen);
+        assertShows(r, "The gate arm is OPEN");
+        r.wait(r.cfg.gateHoldSec);
+        assertFalse(r.last.commands.gateOpen);
+        assertShows(r, "CLOSED again");
+        r.wait(r.cfg.gateClosedSec);
+        assertFalse(r.last.commands.anyOn());
+        assertShows(r, "Did the gate arm swing OPEN and then back CLOSED?");
+        r.yes();
+        assertEquals(Verdict.PASS, r.verdict(StepId.GATE));
+        assertEquals(0.0, r.maxPower, 1e-9);
+    }
+
+    /** Situation: the arm is open and NO is pressed. Expected: it closes at once and the step asks. */
+    @Test
+    public void noClosesTheGateAtOnce() {
+        Run r = new Run();
+        r.toStep(StepId.GATE);
+        r.yes();
+        r.wait(0.1);
+        assertTrue(r.last.commands.gateOpen);
+        r.press(r.cfg.no);
+        assertFalse(r.last.commands.gateOpen);
+        assertShows(r, "Did the gate arm swing OPEN");
+    }
+
+    /** Situation: answer no. Expected: FAIL; the advice names the cable, the 'gate' Servo, Gate Servo Setup and the Gate settings. */
+    @Test
+    public void gateNoGivesSetupAdvice() {
+        Run r = new Run();
+        r.toStep(StepId.GATE);
+        trial(r, r.cfg.gateOpenSec + r.cfg.gateHoldSec + r.cfg.gateClosedSec, false);
+        assertEquals(Verdict.FAIL, r.verdict(StepId.GATE));
+        String advice = r.check.advice(StepId.GATE);
+        assertContains("advice", advice, "servo port 4");
+        assertContains("advice", advice, "'gate' is a Servo");
+        assertContains("advice", advice, "Gate Servo Setup");
+        assertContains("advice", advice, "LEFT_IS_LOWER_POSITION");
+    }
+
+    /**
+     * Situation: the gate servo is missing; in another run the step is skipped.
+     * Expected: names step WARN (optional, like INIT); gate step WARN without moving anything; SKIPPED.
+     */
+    @Test
+    public void gateMissingWarnsAndGateCanBeSkipped() {
+        Run n = new Run();
+        n.in.present.remove(RobotCheckDevice.GATE);
+        n.toStep(StepId.HARDWARE_NAMES);
+        n.yes();
+        assertEquals(Verdict.WARN, n.verdict(StepId.HARDWARE_NAMES));
+        assertShows(n, "no device called 'gate'");
+        assertShows(n, "servo (a normal Servo, not continuous rotation)");
+
+        Run r = new Run();
+        r.in.present.remove(RobotCheckDevice.GATE);
+        r.toStep(StepId.GATE);
+        assertEquals(Verdict.WARN, r.verdict(StepId.GATE));
+        assertContains("advice", r.check.advice(StepId.GATE), "servo port 4");
+        r.wait(1.0);
+        assertFalse(r.last.commands.anyOn());
+
+        Run s = new Run();
+        s.toStep(StepId.GATE);
+        s.skip();
+        assertEquals(Verdict.SKIPPED, s.verdict(StepId.GATE));
+        assertEquals(StepId.LIMELIGHT, s.step());
+    }
+
+    // ======================================================================================= 9. Limelight
 
     private static Run limelightRun() {
         Run r = new Run();
@@ -1179,7 +1281,7 @@ public class RobotCheckTest {
     @Test
     public void limelightPassesWhenAHiveTagIsSeen() {
         Run r = limelightRun();
-        assertEquals("Step 8 of 10: Limelight camera", r.last.title);
+        assertEquals("Step 9 of 11: Limelight camera", r.last.title);
         r.yes();
         assertShows(r, "Checking the camera");
         r.wait(r.cfg.limelightCheckSec + 0.2);
@@ -1347,7 +1449,7 @@ public class RobotCheckTest {
         assertEquals(Verdict.SKIPPED, s.verdict(StepId.LIMELIGHT));
     }
 
-    // ======================================================================================== 9. gamepad
+    // ======================================================================================= 10. gamepad
 
     /**
      * Situation: every button and both triggers are pressed once.
@@ -1357,7 +1459,7 @@ public class RobotCheckTest {
     public void gamepadPassesWhenEveryControlWasSeen() {
         Run r = new Run();
         r.toStep(StepId.GAMEPAD);
-        assertEquals("Step 9 of 10: Gamepad", r.last.title);
+        assertEquals("Step 10 of 11: Gamepad", r.last.title);
         r.in.gamepadType = "SONY_PS4";
         r.yes();
         assertShows(r, "SEEN 0 of 14.");
@@ -1453,19 +1555,19 @@ public class RobotCheckTest {
         assertEquals(StepId.SUMMARY, r.step());
     }
 
-    // ======================================================================================== 10. summary
+    // ======================================================================================= 11. summary
 
     /**
      * Situation: every step passes.
-     * Expected: ten PASS and "All clear: you can run the TeleOp" until STOP; allClear() and finished() are true.
+     * Expected: eleven PASS and "All clear: you can run the TeleOp" until STOP; allClear() and finished() are true.
      */
     @Test
     public void aCleanRunEndsWithAllClear() {
         Run r = passingRun();
         assertEquals(StepId.SUMMARY, r.step());
-        assertEquals("Step 10 of 10: Summary", r.last.title);
+        assertEquals("Step 11 of 11: Summary", r.last.title);
         assertTrue(r.last.finished);
-        assertShows(r, "RESULT: 10 PASS, 0 WARN, 0 FAIL, 0 SKIPPED.");
+        assertShows(r, "RESULT: 11 PASS, 0 WARN, 0 FAIL, 0 SKIPPED.");
         assertShows(r, "PASS  Safety first");
         assertShows(r, "PASS  Gamepad");
         assertShows(r, "All clear: you can run the TeleOp");
@@ -1528,12 +1630,14 @@ public class RobotCheckTest {
         r.yes();
         trial(r, r.cfg.feederForwardSec + r.cfg.feederReverseSec, true);
         r.yes();
+        passGate(r);
+        r.yes();
         r.yes();
         r.yes();
         passGamepad(r);
         r.yes();
         assertEquals(StepId.SUMMARY, r.step());
-        assertShows(r, "8 PASS, 2 WARN, 0 FAIL, 0 SKIPPED");
+        assertShows(r, "9 PASS, 2 WARN, 0 FAIL, 0 SKIPPED");
         assertShows(r, "WARN  Hardware names");
         assertShows(r, "WARN  Limelight camera");
         assertShows(r, "To do: To use the camera");
@@ -1544,14 +1648,14 @@ public class RobotCheckTest {
 
     /**
      * Situation: every step after safety is skipped.
-     * Expected: nine SKIPPED, no all-clear, "NOT FULLY CHECKED".
+     * Expected: ten SKIPPED, no all-clear, "NOT FULLY CHECKED".
      */
     @Test
     public void skippedStepsAreNotAllClear() {
         Run r = new Run();
         r.toStep(StepId.SUMMARY);
-        assertShows(r, "9 SKIPPED");
-        assertShows(r, "NOT FULLY CHECKED: you skipped 9 step(s)");
+        assertShows(r, "10 SKIPPED");
+        assertShows(r, "NOT FULLY CHECKED: you skipped 10 step(s)");
         assertNotShows(r, "All clear");
         assertFalse(r.check.allClear());
     }

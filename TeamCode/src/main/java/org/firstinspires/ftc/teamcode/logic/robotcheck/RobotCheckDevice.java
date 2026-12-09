@@ -15,6 +15,8 @@ public enum RobotCheckDevice {
     IMU(HardwareNames.IMU, Kind.IMU, "the Control Hub's built-in gyro (Manual TeleOp field-centric drive and the BioBuzzRobot gyro cross-check need it)", false),
     FLYWHEEL(HardwareNames.FLYWHEEL, Kind.MOTOR, "the flywheel motor at the back", true),
     FEEDER(HardwareNames.FEEDER, Kind.CONTINUOUS_SERVO, "the feeder servo at the back", true),
+    // Optional like INIT: without it the robot still shoots (INIT warns).
+    GATE(HardwareNames.GATE, Kind.SERVO, "the gate arm servo between the feeder and the flywheel (Control Hub servo port 4)", false),
     INTAKE_MOTOR(HardwareNames.INTAKE_MOTOR, Kind.MOTOR, "the front intake roller motor", true),
     LEFT_INTAKE_SERVO(HardwareNames.LEFT_INTAKE_SERVO, Kind.CONTINUOUS_SERVO, "the left corner intake servo at the front", true),
     RIGHT_INTAKE_SERVO(HardwareNames.RIGHT_INTAKE_SERVO, Kind.CONTINUOUS_SERVO, "the right corner intake servo at the front", true),
@@ -25,6 +27,7 @@ public enum RobotCheckDevice {
     public enum Kind {
         MOTOR("motor"),
         CONTINUOUS_SERVO("continuous-rotation servo"),
+        SERVO("servo (a normal Servo, not continuous rotation)"),
         ODOMETRY_COMPUTER("goBILDA Pinpoint odometry computer"),
         IMU("IMU"),
         CAMERA("Limelight 3A camera");

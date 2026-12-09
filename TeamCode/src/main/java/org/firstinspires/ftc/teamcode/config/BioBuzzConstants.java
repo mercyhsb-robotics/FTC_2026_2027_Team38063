@@ -6,7 +6,8 @@ import com.kinetic.KineticTunable;
 
 /**
  * Robot-day settings (RED frame; BLUE = RED turned 180 degrees). Units: _IN in, _DEG deg, _SEC s, _TPS ticks/s, _FRAC 0-1.
- * Markers: FIXED (manual or drawing), ADD (measure it), VERIFY (check once), TUNE (adjust), MEASURED (done). Non-final = live on Kinetic.
+ * Markers: FIXED (manual or drawing), ADD (measure it), VERIFY (check once), TUNE (adjust), MEASURED (done), CAD (from the
+ * robot CAD), DRAWING (from the robot drawing). Non-final = live on Kinetic.
  * A {@code @KineticTunable} line gives Kinetic the units and the allowed range; Kinetic refuses an edit outside that range.
  * Each range is the same as the INIT check's rule for that one setting (min 0.01 = "above 0"), so Kinetic cannot save a value
  * that rule refuses. A rule between two settings (edges vs LENGTH_IN, tag min vs max range) can still refuse an auto at INIT.
@@ -128,7 +129,7 @@ public final class BioBuzzConstants {
          * squishy flywheel + weight 1125 (now, 2026-12-04). Change the flywheel = re-check this table and MANUAL_TARGET_TPS.
          * The 39.0 in anchor is computed: re-measure the distance from the ball exit to the cell opening center with a tape.
          */
-        @KineticTunable(units = "in, ticks/s", min = 0, max = FLYWHEEL_MAX_TPS)  // checks every number in the table
+        @KineticTunable(units = "in, ticks/s", min = 0.01, max = FLYWHEEL_MAX_TPS)  // checks every number in the table
         public static double[][] SHOT_TABLE = {
                 {30.0, 1125.0},
                 {37.0, 1125.0},
@@ -439,7 +440,7 @@ public final class BioBuzzConstants {
         public static double INTAKE_DWELL_GARDEN_SEC = 3.0;
         // GARDEN and floor pick-up: line up IN FRONT of the POLLEN, drive straight in slowly with the intake on, back straight out.
         // Never sideways into the row: that knocks the POLLEN away.
-        /** TUNE: the line-up pose is this far behind the pick-up pose, along the heading (in). 7 = front edge 5 in above the 2.8 in POLLEN. */
+        /** TUNE: the line-up pose is this far behind the pick-up pose, along the heading (in). 7 = front edge 4.4 in from the 2.8 in POLLEN at the GARDEN (7.0 + 0.2 gap - 2.8). */
         public static final double INTAKE_LINEUP_STANDOFF_IN = 7.0;
         /** TUNE: share of cruise speed for the straight drive in (intake on) and the straight back-out (0-1). */
         public static final double INTAKE_APPROACH_SPEED_FRACTION = 0.3;
@@ -562,7 +563,7 @@ public final class BioBuzzConstants {
         /**
          * TUNE: wiggle braking (power per in/s of speed toward the slide's end, and toward the wall line), 2026-12-09: the slides had
          * overshot about 1.4 in and the wiggle went in a circle or square. Keep it at most about 0.02: on a drive that reacts very fast,
-         * more makes the power flip every loop (sim). Raise a little if it still overshoots, lower if the slides crawl.
+         * more makes the power flip every loop (sim). Lower it if the slides crawl.
          */
         @KineticTunable(min = 0, max = 0.1)
         public static double FLOWER_SLIDE_KD_PER_IN_S = 0.02;

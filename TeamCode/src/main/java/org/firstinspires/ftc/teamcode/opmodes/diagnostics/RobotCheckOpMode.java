@@ -16,6 +16,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
@@ -63,6 +64,8 @@ public class RobotCheckOpMode extends OpMode {
     // The real shooter class: sets up the flywheel speed control and the feeder direction; null if the flywheel or feeder is missing.
     private Launcher launcher;
     private CRServo feederServo;
+    // Moves the gate arm with the Launcher's own open / close positions (Gate settings); null if there is no gate servo.
+    private Launcher gateMover;
 
     // ---- camera
     private LimelightVision vision;
@@ -110,6 +113,8 @@ public class RobotCheckOpMode extends OpMode {
                     return hardwareMap.tryGet(DcMotor.class, d.configName) != null;
                 case CONTINUOUS_SERVO:
                     return hardwareMap.tryGet(CRServo.class, d.configName) != null;
+                case SERVO:
+                    return hardwareMap.tryGet(Servo.class, d.configName) != null;
                 case ODOMETRY_COMPUTER:
                     return hardwareMap.tryGet(GoBildaPinpointDriver.class, d.configName) != null;
                 case IMU:
@@ -176,7 +181,7 @@ public class RobotCheckOpMode extends OpMode {
         }
     }
 
-    /** Sets up the shooter with the real Launcher class, and finds the intake motor and the corner servos. */
+    /** Sets up the shooter and the gate arm with the real Launcher class, and finds the intake motor and the corner servos. */
     private void setUpMechanisms() {
         if (in.present.contains(RobotCheckDevice.FLYWHEEL) && in.present.contains(RobotCheckDevice.FEEDER)) {
             try {
@@ -203,6 +208,25 @@ public class RobotCheckOpMode extends OpMode {
         }
         leftServo = tryServo(RobotCheckDevice.LEFT_INTAKE_SERVO);
         rightServo = tryServo(RobotCheckDevice.RIGHT_INTAKE_SERVO);
+        setUpGate();
+    }
+
+    /** The gate arm: the Launcher already has it (closed at INIT); without a Launcher, one that only sets up the gate. */
+    private void setUpGate() {
+        if (!in.present.contains(RobotCheckDevice.GATE)) {
+            return;
+        }
+        if (launcher != null && launcher.hasGate()) {
+            gateMover = launcher;
+            return;
+        }
+        try {
+            Launcher gateOnly = new Launcher();
+            gateOnly.configureGate(hardwareMap.tryGet(Servo.class, RobotCheckDevice.GATE.configName));   // closes it
+            gateMover = gateOnly.hasGate() ? gateOnly : null;
+        } catch (RuntimeException e) {
+            gateMover = null;
+        }
     }
 
     private CRServo tryServo(RobotCheckDevice d) {
@@ -405,6 +429,9 @@ public class RobotCheckOpMode extends OpMode {
         if (feederServo != null) {
             feederServo.setPower(c.feederPower);
         }
+        if (gateMover != null) {
+            gateMover.setGateOpen(c.gateOpen);
+        }
     }
 
     // ------------------------------------------------------------------------------------------ STOP
@@ -418,7 +445,7 @@ public class RobotCheckOpMode extends OpMode {
         }
     }
 
-    /** Switches off every motor and servo, each on its own so one problem never leaves another running. Never throws. */
+    /** Switches off every motor and servo and closes the gate arm, each on its own so one problem never leaves another running. Never throws. */
     private void stopEverything() {
         for (DcMotor wheel : wheels) {
             switchOff(wheel);
@@ -434,6 +461,13 @@ public class RobotCheckOpMode extends OpMode {
             // keep switching the others off
         }
         switchOff(feederServo);
+        try {
+            if (gateMover != null) {
+                gateMover.setGateOpen(false);   // CLOSED, as at INIT
+            }
+        } catch (RuntimeException ignored) {
+            // nothing else left to switch off
+        }
     }
 
     /** Sets one motor or servo to zero power; a missing one or an error is skipped. */

@@ -99,7 +99,7 @@ public final class RobotCheckJudge {
                         + " and the robot may restart.");
     }
 
-    /** Step 2: FAIL if a needed device is missing, WARN if only optional ones (IMU, Limelight), PASS if none. */
+    /** Step 2: FAIL if a needed device is missing, WARN if only optional ones (IMU, gate, Limelight), PASS if none. */
     public Judgement names(int total, List<RobotCheckDevice> missing) {
         if (missing.isEmpty()) {
             return pass("All " + total + " names from HardwareNames are in the robot configuration.");
@@ -441,6 +441,25 @@ public final class RobotCheckJudge {
                         + cfg.feederInverted + " to " + !cfg.feederInverted + ".");
     }
 
+    /** Step 8: the student's answer to "did the gate arm swing open and then back closed?". */
+    public Judgement gate(boolean openedAndClosed) {
+        if (openedAndClosed) {
+            return pass("The gate arm swung open and then back closed.");
+        }
+        return fail("The gate arm did not swing open and back closed.",
+                "Did it not move at all? Check its cable (Control Hub servo port 4) and that '" + RobotCheckDevice.GATE.configName
+                        + "' is a Servo in Configure Robot. Did it go to the wrong places? Run \"Gate Servo Setup\" (group AutoShoot)"
+                        + " and check BioBuzzConstants.Gate: LEFT_IS_LOWER_POSITION, CLOSED_FROM_MIDDLE_DEG and OPEN_FROM_MIDDLE_DEG.");
+    }
+
+    /** The gate servo is not in the robot configuration. WARN, like INIT: the robot still shoots without it. */
+    public Judgement gateMissing() {
+        return warn("The robot configuration has no servo called '" + RobotCheckDevice.GATE.configName
+                        + "'. The robot still shoots without it, but the arm is not moved.",
+                "Driver Station > Configure Robot: add a Servo named exactly '" + RobotCheckDevice.GATE.configName
+                        + "' on Control Hub servo port 4 (HardwareNames.GATE), then run this step again.");
+    }
+
     /** The Limelight is not in the robot configuration, or the hub cannot reach it. WARN: the robot works without it. */
     public Judgement limelightMissing(boolean inConfiguration) {
         if (!inConfiguration) {
@@ -509,7 +528,7 @@ public final class RobotCheckJudge {
                         + range + ", family 36h11, and the exposure.");
     }
 
-    /** Step 9: PASS if every control was seen; otherwise FAIL naming the missing ones. */
+    /** Step 10: PASS if every control was seen; otherwise FAIL naming the missing ones. */
     public Judgement gamepad(List<String> notSeen, int total) {
         if (notSeen.isEmpty()) {
             return pass("All " + total + " controls (buttons and triggers) were seen.");

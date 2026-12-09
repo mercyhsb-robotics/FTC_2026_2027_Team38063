@@ -7,7 +7,7 @@ The intake is at the front. The shooter (a flywheel, a feeder servo and a gate a
 The other guides:
 
 * [`docs/CONTROLS.md`](docs/CONTROLS.md): every button of every OpMode.
-* [`docs/AUTOS.md`](docs/AUTOS.md): the 36 autonomous routes, how to pick one, the partner-team routes, and the test checklist for the new autos. Pictures: [`docs/autos/index.html`](docs/autos/index.html).
+* [`docs/AUTOS.md`](docs/AUTOS.md): the 31 autonomous routes, how to pick one, the partner-team routes, and the test checklist for the new autos. Pictures: [`docs/autos/index.html`](docs/autos/index.html).
 * [`docs/KINETIC.md`](docs/KINETIC.md): the Kinetic laptop app (what the robot sends, tuning, competition mode, updates).
 * [`docs/booklet/BIOBUZZ-drive-team-booklet.pdf`](docs/booklet/BIOBUZZ-drive-team-booklet.pdf): the drive team booklet to print ([Print the drive team booklet](#print-the-drive-team-booklet)).
 
@@ -251,7 +251,7 @@ Keep this for the day a configuration is lost (a new Control Hub, a reset). Driv
 | `limelight` | the Limelight 3A camera | Ethernet device (scan, then rename) | Control Hub **blue** USB 3 port |
 
 * **`imu` missing:** open the configuration, **Control Hub Portal**, **Control Hub**, **I2C Bus 0**, add **REV Internal IMU** (BHI260AP unless the hub says BNO055), name it `imu`. Without it "Manual TeleOp" drives robot-centric only.
-* **`gate` (the gate arm):** closed = arm 20 deg up from straight left (at INIT too), open = 60 deg up from straight left. The servo's middle (the programmer's "P" key) = arm straight up. It opens only once the flywheel is at speed, the feeder waits until it is fully open (`Gate.OPEN_SEC`), and it closes when you let go. Check it with "Gate Servo Setup" (group "AutoShoot"): A = open / close, Y = middle (arm straight up). If CLOSED leans right, flip `Gate.LEFT_IS_LOWER_POSITION`. Missing, the robot still shoots and INIT warns.
+* **`gate` (the gate arm):** closed = arm 20 deg up from straight left (at INIT too), open = 60 deg up from straight left. The servo's middle (the programmer's "P" key) = arm straight up. It opens only once the flywheel is at speed, the feeder waits until it is fully open (`Gate.OPEN_SEC`), and it closes when you let go. Check it with "Gate Servo Setup" (group "AutoShoot"): A = open / close, Y = middle (arm straight up). "00 Robot Check" step 8 opens and closes it too. If CLOSED leans right, flip `Gate.LEFT_IS_LOWER_POSITION`. Missing, the robot still shoots and INIT warns.
 * **`limelight` missing:** camera on (green light, 20 s) in the blue USB 3 port. **Control Hub Portal**, **Ethernet Devices**, scan, add **Limelight 3A**, name it `limelight`.
 
 A copy of the working configuration is `robot-config/Competition.xml`. The names are in `HardwareNames.java`. Save the configuration and make it active.

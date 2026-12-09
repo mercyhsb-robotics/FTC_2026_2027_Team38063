@@ -85,7 +85,14 @@ public final class DiagnosticsSettings {
         @KineticTunable(units = "s", min = 0.01)
         public static double FEEDER_REVERSE_SEC = 0.5;
 
-        // ---- step 8: Limelight, step 9: gamepad, step 10: summary ----
+        // ---- step 8: gate arm (it opens like a shot: Gate settings, waits Gate.OPEN_SEC to be fully open) ----
+        /** TUNE: time (s) the arm stays fully open, then time (s) it stays closed before the question. */
+        @KineticTunable(units = "s", min = 0.01)
+        public static double GATE_OPEN_HOLD_SEC = 1.0;
+        @KineticTunable(units = "s", min = 0.01)
+        public static double GATE_CLOSED_SEC = 1.0;
+
+        // ---- step 9: Limelight, step 10: gamepad, step 11: summary ----
         /** TUNE: watch the camera this long (s) for at least LIMELIGHT_MIN_NEW_FRAMES new pictures. */
         @KineticTunable(units = "s", min = 0.01)
         public static double LIMELIGHT_CHECK_SEC = 1.0;
@@ -100,9 +107,9 @@ public final class DiagnosticsSettings {
         /** TUNE: the gamepad step ends by itself after this (s). */
         @KineticTunable(units = "s", min = 0.01)
         public static double GAMEPAD_TIMEOUT_SEC = 90.0;
-        /** TUNE: summary lines shown at once (at least 4). */
+        /** TUNE: summary lines shown at once (at least 4). 13 = a clean run (2 lines + 11 steps) fits on one screen. */
         @KineticTunable(min = 4)
-        public static int SUMMARY_LINES_PER_PAGE = 12;
+        public static int SUMMARY_LINES_PER_PAGE = 13;
     }
 
     /** PINPOINT LIVE (shows what the two odometry pods count while the robot is pushed by hand). */
