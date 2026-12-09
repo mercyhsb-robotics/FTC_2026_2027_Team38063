@@ -4,8 +4,8 @@ Kinetic is a laptop app that shows what the robot is doing, live, over the robot
 **Never during a match** (rules R704 and R904): see [Competition mode](#competition-mode).
 The robot behaves the same with or without the laptop. The Driver Station is always the emergency stop.
 
-Our code is checked against Kinetic **1.8.0** (`DashboardSetup.CHECKED_KINETIC_VERSION`). The Kinetic guides are in its **Help** menu.
-Nothing on this page has been checked on our robot with 1.8.0 yet: see [Kinetic checks to do later](#kinetic-checks-to-do-later). Treat every hub warning as advice until then.
+Our code is checked against Kinetic **1.8.1** (`DashboardSetup.CHECKED_KINETIC_VERSION`). The Kinetic guides are in its **Help** menu.
+Nothing on this page has been checked on our robot with 1.8.1 yet: see [Kinetic checks to do later](#kinetic-checks-to-do-later). Treat every hub warning as advice until then.
 
 **Contents**
 
@@ -149,6 +149,8 @@ Keep tuning with the **Flywheel tuner** ([Flywheel PIDF](#flywheel-pidf)).
 
 What 1.8.0 adds and how our robot uses it. Practice and pit only, like all of Kinetic.
 
+**1.8.1** (fix): the **Hardware** page lists our devices and hub voltages right after the robot app starts. With 1.8.0 it stayed empty until an OpMode's INIT.
+
 * **Marks:** route steps and counted shots show as labeled ticks on the graphs ([What the robot sends](#what-the-robot-sends)). Use them to line up a flywheel dip with its shot, or a slow step with the route.
 * **Vision page** (Tune section): the **Limelight** card shows temperature, CPU, fps and pipeline. **Never press Switch.** Our code uses pipeline 0 (`HardwareNames.PIPELINE_INDEX`): on any other pipeline the camera status reads `WRONG_PIPELINE` and the camera gives no aim until the next INIT selects pipeline 0 again.
   The **MegaTag** card stays empty: our robot steers by the camera and sends no camera pose.
@@ -241,7 +243,7 @@ The steps before and after an event are in [`README.md`](../README.md#before-an-
 Robot on blocks, no POLLEN unless a box says so. One person at the Driver Station **STOP**. Write down the numbers the boxes ask for.
 
 - [ ] **K1** Laptop on the robot's Wi-Fi. Open Kinetic, then **File**, **Download from robot…**, **Full reload** ([Team layout](#team-layout)).
-  You should see: the robot connected (`192.168.43.1:5810`, or `:5812`), live telemetry, the 8 tabs Pit, Auto, TeleOp, Shooter, Vision, Drive, Health, Testing, and **Settings**, **About** shows Kinetic 1.8.0 or newer.
+  You should see: the robot connected (`192.168.43.1:5810`, or `:5812`), live telemetry, the 8 tabs Pit, Auto, TeleOp, Shooter, Vision, Drive, Health, Testing, and **Settings**, **About** shows Kinetic 1.8.1 or newer.
 - [ ] **K2** **Code & Deploy**: the **Project** card shows the tabs Overview, History, Folder, GitHub, Robot, and the **Build & Deploy** card. **Build & Deploy** once.
   You should see: every step ✓ and "the robot runs your current commit".
 - [ ] **K3** **"Manual TeleOp"**: INIT, PLAY, move the left stick. Kinetic opens the **TeleOp** tab by itself.
