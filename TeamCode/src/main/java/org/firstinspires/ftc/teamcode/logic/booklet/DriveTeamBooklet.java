@@ -280,9 +280,9 @@ public final class DriveTeamBooklet {
         String jam = ControllerBindings.jamButtons();
         StringBuilder b = new StringBuilder("<div class=\"cols3\">\n");
         b.append(card("Before the Match", true,
-                "Pit test, POLLEN out: drive, **Y B A X**, flywheel stops when you let go of **" + buttonName(Controls.HAND_SHOOT_BUTTON) + "**",
+                "Pit test, POLLEN out: drive, **Y B A X**, hold **" + buttonName(Controls.HAND_SHOOT_BUTTON) + "**: gate opens at speed; let go: flywheel stops, gate closes",
                 "Fresh battery",
-                "INIT **\"BioBuzzRobot\"**: no error, no `WARNINGS` line",
+                "INIT **\"BioBuzzRobot\"**: no error, no `WARNINGS` or `NO GATE SERVO` line",
                 "`Drive: Pedro + Pinpoint` is shown",
                 "Exactly **" + GameRules.PRELOAD_POLLEN + " POLLEN** loaded",
                 "Gamepad 1: **Menu + A**. Gamepad 2: **Menu + B**",
@@ -299,7 +299,7 @@ public final class DriveTeamBooklet {
         tick(b, "`heading NOT known yet`: face the robot away, hold **View** 0.5 s");
         b.append("</ul>\n</div>\n");
         b.append("<div class=\"card\"><h2>TeleOp</h2>\n<ul class=\"keys\">\n");
-        key(b, shoot, "hold: auto-score");
+        key(b, shoot, "hold: auto-score until you let go");
         key(b, buttonName(Controls.FLOWER_BUTTON), "hold at a FLOWER: wiggle it empty");
         key(b, park, "hold: park");
         key(b, jam.replace(" or ", " / "), "cancel auto-score, clear a jam");
@@ -307,7 +307,7 @@ public final class DriveTeamBooklet {
         b.append("</ul>\n<h2>After the Match</h2>\n<ul class=\"ticks\">\n");
         tick(b, "Robot off, battery on the charger");
         tick(b, "Fill in the match log (the last page of the drive team booklet)");
-        tick(b, "Look over wheels, roller, flywheel, camera cable");
+        tick(b, "Look over wheels, roller, flywheel, gate arm, camera cable");
         b.append("</ul>\n</div>\n</div>\n");
         b.append("<p class=\"if\"><b>Backup:</b> <span class=\"ds\">LEGACY drive</span> or no camera? Use <b>\"Manual TeleOp\"</b> for this match.</p>\n");
         return new Page("checklist-match", "Match Checklist", "Checklist", b.toString());
@@ -855,6 +855,7 @@ public final class DriveTeamBooklet {
         msg(b, "Camera sees no tags", "Redo the exposure under the field lights, then the camera check.");
         msg(b, "Will not shoot", "Read the `Waiting:` or `Stopped:` line.");
         msg(b, "Flywheel slow", "Fresh battery. Check the flywheel encoder cable.");
+        msg(b, "`NO GATE SERVO`, gate arm still", "Servo `gate`, Control Hub servo port 4, servo mode. Run \"Gate Servo Setup\".");
         msg(b, "POLLEN jammed", "Hold **" + jam.replace(" or ", "** or **") + "**. At the intake: **A** or **X**.");
         msg(b, "Shots high or short (Manual)", "**D-pad up / down** until it scores. Write the speed down.");
         msg(b, "`IMU LOST` (long buzz)", "Robot-relative drive until the gyro is back. Tell a mentor.");
@@ -888,7 +889,8 @@ public final class DriveTeamBooklet {
         b.append(card("Sensors", false,
                 "**Limelight 3A** reads the HIVE AprilTags: where we are, which cell is UP, when it tips",
                 "**goBILDA Pinpoint** odometry and **Pedro Pathing** follow the planned paths",
-                "**Gyro** for field-centric driving, **flywheel encoder** for the shot"));
+                "**Gyro** for field-centric driving, **flywheel encoder** for the shot",
+                "A **gate arm** holds the POLLEN until the flywheel is at speed"));
         b.append(card("AUTO", false,
                 "We pick the auto with our partner before each match",
                 "Each auto is one entry in the code: simulated, timed, drawn and checked against the rules",

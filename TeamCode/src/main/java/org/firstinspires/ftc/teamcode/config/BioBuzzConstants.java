@@ -236,6 +236,11 @@ public final class BioBuzzConstants {
             return Math.max(0.0, Math.min(1.0, p));
         }
 
+        /** How far (deg) the closed arm is up from straight left: 90 minus CLOSED_FROM_MIDDLE_DEG (30 shipped). */
+        public static double closedAboveLeftDeg() {
+            return 90.0 - CLOSED_FROM_MIDDLE_DEG;
+        }
+
         /** Servo position (0-1) for CLOSED: arm 30 deg up from straight left. */
         public static double closedPosition() {
             return positionFromMiddle(CLOSED_FROM_MIDDLE_DEG);

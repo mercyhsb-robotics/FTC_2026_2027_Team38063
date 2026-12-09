@@ -110,6 +110,7 @@ Every non-final value in the 8 `config/` classes can be changed live on the **Tu
   Check `TIP_SPILL_REACH_IN` and `TIP_SPILL_MARGIN_IN` on the same video: the NECTAR (3.6 in) may land farther out than the POLLEN (2.8 in). Then redraw the routes (`tools/render-autos.sh`).
 * Hidden: fixed field arrays and lists (`FieldGeometry`, `PLACEHOLDERS`). Read-only: `Shooter.FLYWHEEL_BRAKE_ON_STOP` (the flywheel always brakes).
 * A value read at INIT changes at the next INIT. A value read every loop changes at once.
+* **Gate arm** (`Gate`, live): `CLOSED_FROM_MIDDLE_DEG` (60 = 30 deg up from straight left), `OPEN_FROM_MIDDLE_DEG` (0 = straight up), `LEFT_IS_LOWER_POSITION` (which way is left) and `OPEN_SEC` (s the feeder waits for the arm). "Gate Servo Setup" shows each change at once.
 
 **Save on robot** keeps values on the robot. They apply at every start, **even in competition mode**, until reverted. Keep the code the truth:
 

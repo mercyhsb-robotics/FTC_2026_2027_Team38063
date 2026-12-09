@@ -47,14 +47,14 @@ public class GateServoSetup extends OpMode {
     // Sends the chosen position (every loop, so a Kinetic change shows at once) and shows it.
     private void send() {
         double p = where.equals("OPEN") ? BioBuzzConstants.Gate.openPosition()
-                : where.equals("MIDDLE") ? 0.5 : BioBuzzConstants.Gate.closedPosition();
+                : where.equals("MIDDLE") ? BioBuzzConstants.Gate.positionFromMiddle(0.0) : BioBuzzConstants.Gate.closedPosition();
         if (gate == null) {
             telemetry.addLine("NO GATE SERVO: add a \"Servo\" named \"" + HardwareNames.GATE + "\" on Control Hub servo port 4.");
         } else {
             gate.setPosition(p);
         }
         telemetry.addData("Arm", String.format(Locale.US, "%s  (servo position %.3f)", where, p));
-        telemetry.addLine("Should be: CLOSED = " + num(90.0 - BioBuzzConstants.Gate.CLOSED_FROM_MIDDLE_DEG)
+        telemetry.addLine("Should be: CLOSED = " + num(BioBuzzConstants.Gate.closedAboveLeftDeg())
                 + " deg up from straight left, OPEN and MIDDLE = straight up (front).");
         telemetry.addLine("A = open / close, Y = middle. CLOSED leans RIGHT? Flip Gate.LEFT_IS_LOWER_POSITION (Kinetic, live).");
     }

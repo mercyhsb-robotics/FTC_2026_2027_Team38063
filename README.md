@@ -2,7 +2,7 @@
 
 Robot code for our goBILDA StarterBot (converted to mecanum wheels) in the FIRST Tech Challenge game **BIOBUZZ**.
 It uses the FTC SDK, Pedro Pathing with a goBILDA Pinpoint for odometry, and a Limelight 3A camera.
-The intake is at the front. The shooter (a flywheel and a feeder servo) and the camera face the back.
+The intake is at the front. The shooter (a flywheel, a feeder servo and a gate arm between them) and the camera face the back. The gate arm holds the POLLEN back until the flywheel is at speed.
 
 The other guides:
 
@@ -32,7 +32,7 @@ The other guides:
 | Pinpoint Live, Pedro Pose Live | 1 Start here | Show what the odometry counts while you push the robot. Motors stay off. |
 | Auto Route Picker | 2 Autonomous | **The way to run an auto.** Pick one of the 31 routes and the alliance at INIT ([`docs/AUTOS.md`](docs/AUTOS.md)). |
 | Manual TeleOp | 3 Backup | The backup TeleOp: drive, aim and shoot by hand (no camera, no odometry). Only when BioBuzzRobot cannot run. |
-| Limelight Diagnostic, Shooter Tuner | AutoShoot | Check the camera; build the shot table. |
+| Limelight Diagnostic, Shooter Tuner, Gate Servo Setup | AutoShoot | Check the camera; build the shot table; check the gate arm's closed and open positions. |
 | PedroPathingAuto_Forward, _Strafe | Autonomous | Pedro path tests. They stop if a leg takes over 6 s or the robot gets 60 in from its start. |
 | Kinetic Competition Mode | Kinetic | Turns the Kinetic laptop link off (or on) for an event: PLAY switches it. Run it before every event ([Before an event](#before-an-event)). |
 | Kinetic Device Tester, Kinetic Drive Tuning, Kinetic Mechanism Tuning | Kinetic | Run only by the Kinetic laptop app. Practice only. Never **Save** a Kinetic flywheel class ([`docs/KINETIC.md`](docs/KINETIC.md#mechanism-tuning)). |
@@ -73,7 +73,7 @@ Values saved on the robot from Kinetic still apply in competition mode, so write
 
 Step 1 in the pit, with no POLLEN in the robot. Steps 2 to 8 at the field, about 60 seconds:
 
-1. In the pit, before you queue, POLLEN out: INIT "BioBuzzRobot", connect gamepad 1 (**Menu and A**), PLAY, drive once (stick forward, stick right, turn right), press Y, B, A, X, check that the flywheel stops when you let go of D-pad up, then STOP.
+1. In the pit, before you queue, POLLEN out: INIT "BioBuzzRobot", connect gamepad 1 (**Menu and A**), PLAY, drive once (stick forward, stick right, turn right), press Y, B, A, X, hold D-pad up: the gate arm opens once the flywheel is up to speed; let go: the flywheel stops and the gate closes. Then STOP.
 2. Put in a fresh battery.
 3. Check that the Driver Station shows the configuration name.
 4. TeleOp, group "0 Competition", **"BioBuzzRobot"**. INIT. Check each line:
@@ -81,6 +81,7 @@ Step 1 in the pit, with no POLLEN in the robot. Steps 2 to 8 at the field, about
    - [ ] The Drive line says `Drive: Pedro + Pinpoint`.
    - [ ] No `Constants WARNINGS` line (it names a setting: fix it first). A list of numbers still to measure is normal (auto times nobody has measured yet).
    - [ ] No `Kinetic laptop link ON` line on either TeleOp (else run "Kinetic Competition Mode").
+   - [ ] No `NO GATE SERVO` line, and the gate arm is closed (30 deg up from straight left).
    If you see `LEGACY drive`, or the camera does not work: use the backup "Manual TeleOp" (group "3 Backup") for this match. Its INIT must show no `Manual TeleOp WARNINGS` line.
 5. Load exactly 4 POLLEN pre-loads, in the robot or on our tiles touching it (rule G304.G). Not 3, not 5.
 6. Connect gamepad 1: press **Menu and A** together.
@@ -224,6 +225,7 @@ Everything here has passed on the robot. Redo a step only after the change it na
 * **Wheels, odometry pods or weight:** the Pedro tuners (`http://192.168.43.1:10158`): Mecanum Tuner, Pinpoint Tuner (3 runs, use the average), Foresight Tuner, then "PedroPathingAuto_Forward" and "PedroPathingAuto_Strafe" (each ends within about 1 to 2 in of its start).
 * **The Control Hub's mounting:** the heading test in "Manual TeleOp" (a quarter turn counter-clockwise reads about +90). Ours: `HardwareNames.HUB_LOGO_FACING = LEFT`, `HUB_USB_FACING = BACKWARD`.
 * **The camera mount or Limelight software:** upload `docs/limelight/AprilTagsFTC_pipeline0.vpr` to pipeline 0, type the ID filter (above), redo the exposure, then the [camera check](#camera-check).
+* **The gate arm or its servo:** "Gate Servo Setup" (group "AutoShoot"): CLOSED = 30 deg up from straight left, OPEN = straight up. Wrong side: flip `Gate.LEFT_IS_LOWER_POSITION`. Time the open swing and set `Gate.OPEN_SEC` a little longer.
 * **The flywheel or the shooter:** "Shooter Tuner" ([`docs/KINETIC.md`](docs/KINETIC.md#shot-table-with-the-shooter-tuner)): rows into `Shooter.SHOT_TABLE`, speed into `Shooter.MANUAL_TARGET_TPS`.
   Then re-measure the distance from the ball exit to the cell opening center with a tape (should be 39.0 in; else tell a mentor).
 * **Something that sticks out of the robot:** measure from the center of rotation to each edge: `Robot.FRONT_EXTENT_IN`, `REAR_EXTENT_IN`, `LEFT_EXTENT_IN`, `RIGHT_EXTENT_IN`.

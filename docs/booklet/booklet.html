@@ -215,9 +215,9 @@ table.timeline .bcol { width: 19pt; }
 <div class="cols3">
 <div class="card"><h2>Before the Match</h2>
 <ul class="ticks">
-<li><span class="box"></span>Pit test, POLLEN out: drive, <b>Y B A X</b>, flywheel stops when you let go of <b>D-pad up</b></li>
+<li><span class="box"></span>Pit test, POLLEN out: drive, <b>Y B A X</b>, hold <b>D-pad up</b>: gate opens at speed; let go: flywheel stops, gate closes</li>
 <li><span class="box"></span>Fresh battery</li>
-<li><span class="box"></span>INIT <b>&quot;BioBuzzRobot&quot;</b>: no error, no <span class="ds">WARNINGS</span> line</li>
+<li><span class="box"></span>INIT <b>&quot;BioBuzzRobot&quot;</b>: no error, no <span class="ds">WARNINGS</span> or <span class="ds">NO GATE SERVO</span> line</li>
 <li><span class="box"></span><span class="ds">Drive: Pedro + Pinpoint</span> is shown</li>
 <li><span class="box"></span>Exactly <b>4 POLLEN</b> loaded</li>
 <li><span class="box"></span>Gamepad 1: <b>Menu + A</b>. Gamepad 2: <b>Menu + B</b></li>
@@ -241,7 +241,7 @@ table.timeline .bcol { width: 19pt; }
 </div>
 <div class="card"><h2>TeleOp</h2>
 <ul class="keys">
-<li><span class="cap">RT</span>hold: auto-score</li>
+<li><span class="cap">RT</span>hold: auto-score until you let go</li>
 <li><span class="cap">LT</span>hold at a FLOWER: wiggle it empty</li>
 <li><span class="cap">D-pad down</span>hold: park</li>
 <li><span class="cap">Y / B</span>cancel auto-score, clear a jam</li>
@@ -251,7 +251,7 @@ table.timeline .bcol { width: 19pt; }
 <ul class="ticks">
 <li><span class="box"></span>Robot off, battery on the charger</li>
 <li><span class="box"></span>Fill in the match log (page 46)</li>
-<li><span class="box"></span>Look over wheels, roller, flywheel, camera cable</li>
+<li><span class="box"></span>Look over wheels, roller, flywheel, gate arm, camera cable</li>
 </ul>
 </div>
 </div>
@@ -18757,6 +18757,7 @@ table.timeline .bcol { width: 19pt; }
 <tr><td>Camera sees no tags</td><td>Redo the exposure under the field lights, then the camera check.</td></tr>
 <tr><td>Will not shoot</td><td>Read the <span class="ds">Waiting:</span> or <span class="ds">Stopped:</span> line (page 43).</td></tr>
 <tr><td>Flywheel slow</td><td>Fresh battery. Check the flywheel encoder cable.</td></tr>
+<tr><td><span class="ds">NO GATE SERVO</span>, gate arm still</td><td>Servo <span class="ds">gate</span>, Control Hub servo port 4, servo mode. Run &quot;Gate Servo Setup&quot;.</td></tr>
 <tr><td>POLLEN jammed</td><td>Hold <b>Y</b> or <b>B</b>. At the intake: <b>A</b> or <b>X</b>.</td></tr>
 <tr><td>Shots high or short (Manual)</td><td><b>D-pad up / down</b> until it scores. Write the speed down.</td></tr>
 <tr><td><span class="ds">IMU LOST</span> (long buzz)</td><td>Robot-relative drive until the gyro is back. Tell a mentor.</td></tr>
@@ -18794,6 +18795,7 @@ table.timeline .bcol { width: 19pt; }
 <li><b>Limelight 3A</b> reads the HIVE AprilTags: where we are, which cell is UP, when it tips</li>
 <li><b>goBILDA Pinpoint</b> odometry and <b>Pedro Pathing</b> follow the planned paths</li>
 <li><b>Gyro</b> for field-centric driving, <b>flywheel encoder</b> for the shot</li>
+<li>A <b>gate arm</b> holds the POLLEN until the flywheel is at speed</li>
 </ul>
 </div>
 <div class="card"><h2>AUTO</h2>
