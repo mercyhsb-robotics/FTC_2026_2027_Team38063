@@ -300,6 +300,7 @@ Play the partner: drop POLLEN into the UP cell about **10 s** after PLAY, so the
   Watch: at the red-wall FLOWER the robot faces the wall, drives straight in slowly and slides its **left** wheel 3.6 in sideways (toward the GARDEN) into the bottom POLLEN and back, 5 times (one spare; it never turns).
   Each slide knocks one POLLEN out toward the GARDEN; the chassis never touches the FLOWER plate; the robot does not drive over the released POLLEN. About 20.7 s.
   Each slide is straight side to side: no loop or figure 8 toward and away from the wall (forward/back only holds the wall line, gently).
+  Before the first slide it seats on the wiggle start with slow power (at most 1 s, `Run.FLOWER_SEAT_MAX_SEC`): the drive in may stop a little short, and the gentle hold would not fix that (2026-12-09: each run wiggled at another depth). Check the wheel starts in the same place each run.
   You should see: 4 POLLEN on the field, the robot parked. POLLEN out: ____ . Time: ____ s.
   The wheel misses the ball: lower `Auto.FLOWER_WHEEL_PRESS_OFFSET_IN` a little (1.8 in now, never under 1.64 in).
   The robot drifts off the wall line during the slides: raise `Auto.FLOWER_SLIDE_DEPTH_KP_PER_IN` a little (0.15 now, at most 0.25).

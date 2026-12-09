@@ -131,6 +131,13 @@ public final class AutoPlanning {
         public static double FLOWER_LINEUP_TOL_IN = 1.0;
         @KineticTunable(units = "in", min = 0.01)
         public static double FLOWER_START_TOL_IN = 1.0;
+        /**
+         * TUNE: after the FLOWER drive in, at most this long (s) to seat the robot on the wiggle start with slow robot power, within
+         * Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN (2026-12-09: the drive in could stop up to 4 in short, so each run wiggled at another
+         * depth). Then the wiggle starts anyway. 0 = no seating.
+         */
+        @KineticTunable(units = "s", min = 0, max = 3)
+        public static double FLOWER_SEAT_MAX_SEC = 1.0;
         /** TUNE: GARDEN or floor pick-up: lined up within this distance (in) of the straight line in. Up to ARRIVE_POS_TOL_IN off it drives in on a parallel line; farther, no pick-up. */
         public static final double INTAKE_LINEUP_TOL_IN = 1.0;
         /** TUNE: one SHOOT step (drive, wait, aim, volley) gives up after this (s). 14.5 (2026-12-07, was 12.5): longer spin-up and volley. */

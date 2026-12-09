@@ -85,6 +85,8 @@ public final class RouteExecutor {
         public double flowerLineUpTolIn;
         public double flowerStartTolIn;
         public double flowerSpeedFraction;
+        /** FLOWER: most time (s) to seat on the wiggle start after the drive in. */
+        public double flowerSeatMaxSec;
         /** GARDEN or floor pick-up: lined up within this (in) of the straight line in, and the fraction of cruise speed in and out. */
         public double intakeLineUpTolIn;
         public double intakeSpeedFraction;
@@ -129,6 +131,7 @@ public final class RouteExecutor {
             c.handoffSpeedInS = AutoAimSettings.AutoShoot.APPROACH_HANDOFF_SPEED_IN_S;
             c.flowerLineUpTolIn = AutoPlanning.Run.FLOWER_LINEUP_TOL_IN;
             c.flowerStartTolIn = AutoPlanning.Run.FLOWER_START_TOL_IN;
+            c.flowerSeatMaxSec = AutoPlanning.Run.FLOWER_SEAT_MAX_SEC;
             c.flowerSpeedFraction = BioBuzzConstants.Auto.FLOWER_APPROACH_SPEED_FRACTION;
             c.intakeLineUpTolIn = AutoPlanning.Run.INTAKE_LINEUP_TOL_IN;
             c.intakeSpeedFraction = BioBuzzConstants.Auto.INTAKE_APPROACH_SPEED_FRACTION;
@@ -1381,7 +1384,11 @@ public final class RouteExecutor {
         private LegDrive approach;
         private FlowerWiggleSequence seq;
         private LegDrive retreat;
-        private int stage;                // 0 line up, 1 approach, 2 wiggle, 3 retreat
+        private int stage;                // 0 line up, 1 approach, 4 seat on the wiggle start, 2 wiggle, 3 retreat
+        /** The stage number of the seating on the wiggle start. */
+        private static final int SEAT_STAGE = 4;
+        /** When the seating started (s). */
+        private double seatStartSec;
         /** Route time (s) after which the wiggle stops, so the retreat and the planned steps after it (the PARK) still fit. */
         private double wiggleEndBySec = Double.POSITIVE_INFINITY;
         private boolean wiggleCut;
@@ -1467,6 +1474,18 @@ public final class RouteExecutor {
                         startRetreat();
                         return tick(out);
                     }
+                    // the drive in may stop a little short (it counts as arrived within 4 in): seat on the wiggle start first
+                    seatStartSec = now;
+                    stage = SEAT_STAGE;
+                    doing = "seating on the wiggle start, slowly";
+                    return tick(out);
+                case SEAT_STAGE:
+                    if (!seated() && now - seatStartSec < cfg.flowerSeatMaxSec) {
+                        // the same slow robot power as the TeleOp FLOWER assist's drive in: at least the least power until there
+                        double[] a = FlowerSlide.approachPower(pose, press.start, BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN);
+                        out.drive = DriveCommand.robot(pose, a[0], a[1], a[2]);
+                        return false;
+                    }
                     seq = new FlowerWiggleSequence(press, now);
                     stage = 2;
                     phase = Phase.FLOWER_WIGGLE;
@@ -1517,6 +1536,14 @@ public final class RouteExecutor {
                     }
                     return true;
             }
+        }
+
+        /** True when the robot stands on the wiggle start: ahead, sideways and heading all within the wiggle's tolerances. */
+        private boolean seated() {
+            double tol = BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN;
+            return Math.abs(pose.forwardOf(press.start.x, press.start.y)) <= tol
+                    && Math.abs(FlowerWiggleSequence.sidewaysErrorIn(pose, press.start)) <= tol
+                    && Math.toDegrees(Angles.distance(pose.heading, press.start.heading)) <= BioBuzzConstants.Auto.FLOWER_WIGGLE_HEADING_TOLERANCE_DEG;
         }
 
         private void startRetreat() {
