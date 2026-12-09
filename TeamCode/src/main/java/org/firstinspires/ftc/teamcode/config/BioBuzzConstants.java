@@ -51,21 +51,17 @@ public final class BioBuzzConstants {
         /** DRAWING (2026-12-09): intake wheel tips to the back bumper (in), 456.5 mm; FRONT + REAR add up to it. Start cube 18 in (R102). */
         public static final double LENGTH_IN = 17.972;
         /** DRAWING (2026-12-09): width over the side bumpers and hubcaps (in), 457.0 mm; LEFT + RIGHT add up to it. Start cube 18 in. */
-        @KineticTunable(units = "in", min = 0.01)
-        public static double WIDTH_IN = 17.992;
+        public static final double WIDTH_IN = 17.992;
 
         // Distances from the center of rotation (the robot's POSITION) to each edge; it is NOT the middle of the robot.
+        // Final (code only): DashboardSetup sends them to Kinetic once when the robot app starts.
         /** DRAWING (2026-12-09): center of rotation (middle of the 4 mecanum wheels) to the FRONT edge, the flat wheels' tips (in), 247.5 mm. */
-        @KineticTunable(units = "in", min = 0.01)
-        public static double FRONT_EXTENT_IN = 9.744;
+        public static final double FRONT_EXTENT_IN = 9.744;
         /** DRAWING (2026-12-09): center of rotation to the REAR, the back bumper (in), 209.0 mm (the back bumper is 421.0 mm from the intake wheel axle). */
-        @KineticTunable(units = "in", min = 0.01)
-        public static double REAR_EXTENT_IN = 8.228;
+        public static final double REAR_EXTENT_IN = 8.228;
         /** DRAWING (2026-12-09): center of rotation to the LEFT and RIGHT edges, the side bumpers and hubcaps (in), 228.5 mm. */
-        @KineticTunable(units = "in", min = 0.01)
-        public static double LEFT_EXTENT_IN = 8.996;
-        @KineticTunable(units = "in", min = 0.01)
-        public static double RIGHT_EXTENT_IN = 8.996;
+        public static final double LEFT_EXTENT_IN = 8.996;
+        public static final double RIGHT_EXTENT_IN = 8.996;
         /** CAD (2026-12-07): height of the tallest part, the Limelight's top screw heads (in). */
         public static double HEIGHT_IN = 15.10;
         /** MEASURED: ball exit forward of the center of rotation (in), 2.65 in from the frame back (2.85 in from the bumper); negative = behind. */

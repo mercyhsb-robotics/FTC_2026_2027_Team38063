@@ -229,7 +229,7 @@ Everything here has passed on the robot. Redo a step only after the change it na
 * **The flywheel or the shooter:** "Shooter Tuner" ([`docs/KINETIC.md`](docs/KINETIC.md#shot-table-with-the-shooter-tuner)): rows into `Shooter.SHOT_TABLE`, speed into `Shooter.MANUAL_TARGET_TPS`.
   Then re-measure the distance from the ball exit to the cell opening center with a tape (should be 39.0 in; else tell a mentor).
 * **Something that sticks out of the robot:** measure from the center of rotation to each edge: `Robot.FRONT_EXTENT_IN`, `REAR_EXTENT_IN`, `LEFT_EXTENT_IN`, `RIGHT_EXTENT_IN`.
-  Also set the new outside size: `Robot.LENGTH_IN` (only in the code, then [build and deploy](#build-and-deploy)) and `Robot.WIDTH_IN`.
+  Also set the new outside size: `Robot.LENGTH_IN` and `Robot.WIDTH_IN`. All six are set only in the code, then [build and deploy](#build-and-deploy).
   FRONT + REAR must equal LENGTH_IN and LEFT + RIGHT must equal WIDTH_IN, or "BioBuzzRobot" and every auto refuse at INIT.
 * **A lost robot configuration:** rebuild it from [Robot configuration](#robot-configuration).
 

@@ -99,11 +99,6 @@ public class KineticRangesMatchChecksTest {
             new Rule(GATE, "STILL_TURN_DEG_PER_SEC", Check.RUN, "deg/s: below it the robot counts as not turning"),
             new Rule(GATE, "STILL_SEC", Check.RUN, "how long the robot stands still before the gate opens early"),
             // ---- run(): robot size, camera mount, Limelight
-            new Rule(ROBOT, "WIDTH_IN", Check.RUN, "WIDTH_IN must be positive"),
-            new Rule(ROBOT, "FRONT_EXTENT_IN", Check.RUN, "RIGHT_EXTENT_IN (how far each edge"),
-            new Rule(ROBOT, "REAR_EXTENT_IN", Check.RUN, "RIGHT_EXTENT_IN (how far each edge"),
-            new Rule(ROBOT, "LEFT_EXTENT_IN", Check.RUN, "RIGHT_EXTENT_IN (how far each edge"),
-            new Rule(ROBOT, "RIGHT_EXTENT_IN", Check.RUN, "RIGHT_EXTENT_IN (how far each edge"),
             new Rule(ROBOT, "INTAKE_REACH_IN", Check.RUN, "Robot.INTAKE_REACH_IN ("),
             new Rule(VISION, "CAMERA_PITCH_UP_DEG", Check.RUN, "CAMERA_PITCH_UP_DEG is outside"),
             new Rule(VISION, "CAMERA_HEIGHT_IN", Check.RUN, "CAMERA_HEIGHT_IN must be positive"),
