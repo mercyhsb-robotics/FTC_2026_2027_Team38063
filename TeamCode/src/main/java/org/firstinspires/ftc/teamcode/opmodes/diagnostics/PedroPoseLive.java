@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
+import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /**
@@ -42,6 +43,8 @@ public class PedroPoseLive extends OpMode {
         telemetry.addData("x forward (in)", String.format("%.1f", p.x()));
         telemetry.addData("y left (in)", String.format("%.1f", p.y()));
         telemetry.addData("heading (deg, left = up)", String.format("%.1f", Math.toDegrees(p.heading())));
+        // Kinetic laptop: the robot outline on the Drive tab's field (speed unknown here: NaN).
+        DashboardHooks.pose(new Pose2(p.x(), p.y(), p.heading()), Double.NaN, Double.NaN, Double.NaN, 0);
         telemetry.addLine("Push forward 24 in: x about +24. Push left 24 in: y about +24. Wrong sign = flip that pod direction.");
         telemetry.update();
     }

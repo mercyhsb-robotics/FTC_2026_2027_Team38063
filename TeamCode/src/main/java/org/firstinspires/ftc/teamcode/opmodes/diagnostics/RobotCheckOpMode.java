@@ -253,6 +253,7 @@ public class RobotCheckOpMode extends OpMode {
     /** INIT loop: tells the team what to do first. */
     @Override
     public void init_loop() {
+        DashboardHooks.loopTick();            // laptop dashboard loop time (ms) and the tab resend
         if (vision != null) {
             // Ask again for the AprilTag pipeline: the first ask fails while the Limelight is still starting (about 20 s).
             vision.maintainPipeline();
@@ -280,6 +281,7 @@ public class RobotCheckOpMode extends OpMode {
     /** PLAY loop: read the hardware, ask the logic, apply the motor commands, show the text. */
     @Override
     public void loop() {
+        DashboardHooks.loopTick();            // laptop dashboard loop time (ms) and the tab resend
         boolean completed = false;
         try {
             if (!configProblems.isEmpty()) {

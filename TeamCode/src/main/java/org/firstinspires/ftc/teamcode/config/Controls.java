@@ -4,9 +4,9 @@ package org.firstinspires.ftc.teamcode.config;
 import com.kinetic.KineticTunable;
 
 /**
- * Gamepad buttons of every OpMode except Shooter Tuner, plus rumble and light feedback. The full map is docs/CONTROLS.md.
- * Hard-wired in code: the sticks = drive and turn, Robot Check triggers, all Shooter Tuner buttons. A trigger counts as a button
- * past Driving.TRIGGER_THRESHOLD.
+ * Gamepad buttons of every OpMode except Shooter Tuner and Gate Servo Setup, plus rumble and light feedback. The full map is
+ * docs/CONTROLS.md. Hard-wired in code: the sticks = drive and turn, Robot Check triggers, all Shooter Tuner and Gate Servo Setup
+ * buttons. A trigger counts as a button past Driving.TRIGGER_THRESHOLD.
  */
 public final class Controls {
     private Controls() {

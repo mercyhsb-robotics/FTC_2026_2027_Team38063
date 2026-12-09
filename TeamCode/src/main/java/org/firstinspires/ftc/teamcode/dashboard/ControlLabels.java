@@ -30,6 +30,7 @@ public final class ControlLabels {
     static final String SHOOTER_TUNER = "Shooter Tuner";
     static final String ROBOT_CHECK = "00 Robot Check";
     static final String LIMELIGHT_DIAGNOSTIC = "Limelight Diagnostic";
+    static final String GATE_SERVO_SETUP = "Gate Servo Setup";
 
     private static boolean sent; // true once the maps were sent (or tried) outside competition mode
 
@@ -68,6 +69,7 @@ public final class ControlLabels {
         list.add(shooterTuner());
         list.add(robotCheck());
         list.add(limelightDiagnostic());
+        list.add(gateServoSetup());
         return list;
     }
 
@@ -158,6 +160,15 @@ public final class ControlLabels {
         s.driver("b", "Feed POLLEN (only while the flywheel runs)", KineticControls.HOLD, null);
         s.driver("y", "Record a shot table row (range, speed)", KineticControls.PRESS, null);
         s.driver("x", "Forget all recorded rows", KineticControls.PRESS, null);
+        return s;
+    }
+
+    /** "Gate Servo Setup": gamepad 1 after PLAY; its buttons are fixed in GateServoSetup.java. No motors move. */
+    static Sheet gateServoSetup() {
+        Sheet s = new Sheet(GATE_SERVO_SETUP);
+        s.driver("a", "Gate arm open / close", KineticControls.PRESS, null);
+        s.driver("y", "Gate arm middle (straight up)", KineticControls.PRESS, null);
+        s.driver("b", "3 open / close swings, 1 s apart (video)", KineticControls.PRESS, null);
         return s;
     }
 

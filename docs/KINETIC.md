@@ -84,10 +84,10 @@ Our layout ships in the APK (`TeamCode/src/main/assets/kinetic/layout.json`). Th
 |---|---|---|
 | **Pit** | no OpMode running | Robot status, battery, hubs, OpMode, the route and alliance picker with the INIT route check, the route on the field, camera and pose, alerts, log. |
 | **Auto** | an Autonomous OpMode | Big field with the route and a 30 s trail, AUTO time, flywheel at speed, tag in view, route step and shots, flywheel graph, telemetry, alerts. |
-| **TeleOp** | a TeleOp OpMode | Field, time, battery, flywheel at speed, tag in view, range to tag (anchor 39 in), shots, heading, speed, Limelight aim, wheels (Manual TeleOp), Shooter dial, telemetry. |
+| **TeleOp** | a TeleOp OpMode | Field, time, battery, flywheel at speed, tag in view, range to tag (robot center to nearest tag), shots, heading, speed, Limelight aim, wheels (Manual TeleOp), Shooter dial, telemetry. |
 | **Shooter** | "Shooter Tuner" | Flywheel tuner, shot table, the tuner's sliders and buttons, shots and range, trajectory (estimate only), at speed, battery. |
 | **Vision** | "Limelight Diagnostic" | Camera stream, target card, every tag number, tx/ty and range graphs, pose. |
-| **Drive** | "Pedro Pose Live", "Pinpoint Live", the 2 path tests | Field with trail, odometry (48 in push check), heading, speed, wheel vectors, wheels, battery, telemetry. |
+| **Drive** | "Pedro Pose Live", "Pinpoint Live", the 2 path tests | Field with trail, odometry (48 in push check), heading, speed, wheel vectors, wheels, battery, telemetry. Pedro Pose Live (after PLAY) and the path tests draw the robot; Pinpoint Live shows raw pod ticks only (its field stays empty). No speed is sent, and the wheel cards stay empty. |
 | **Health** | "00 Robot Check" | Hubs with motor currents, link and power, battery, loop rate and loop time graph, motors and servos, warnings and errors. |
 | **Testing** | any other test OpMode (Kinetic tools, Device Tester) | OpMode, telemetry, tunables, robot buttons and sliders, log, flywheel graph. |
 
@@ -110,7 +110,7 @@ Every non-final value in the 8 `config/` classes can be changed live on the **Tu
   Check `TIP_SPILL_REACH_IN` and `TIP_SPILL_MARGIN_IN` on the same video: the NECTAR (3.6 in) may land farther out than the POLLEN (2.8 in). Then redraw the routes (`tools/render-autos.sh`).
 * Hidden: fixed field arrays and lists (`FieldGeometry`, `PLACEHOLDERS`). Read-only: `Shooter.FLYWHEEL_BRAKE_ON_STOP` (the flywheel always brakes).
 * A value read at INIT changes at the next INIT. A value read every loop changes at once.
-* **Gate arm** (`Gate`, live): `CLOSED_FROM_MIDDLE_DEG` (70 = 20 deg up from straight left), `OPEN_FROM_MIDDLE_DEG` (30 = 60 deg up from straight left), `LEFT_IS_LOWER_POSITION` (which way is left), `OPEN_SEC` (s the feeder waits for the arm; measured 0.25 s), and `STILL_SPEED_IN_PER_SEC` (in/s, at most 3), `STILL_TURN_DEG_PER_SEC` (deg/s, at most 15), `STILL_SEC` (s, 0.05 to 1): below these the robot counts as standing still. The gate opens only while the robot stands still: during the tip wait and the aim, never while moving. "Gate Servo Setup" shows the angle changes at once. `OPEN_SEC` and `STILL_*` change the auto times: redraw the routes (`tools/render-autos.sh`).
+* **Gate arm** (`Gate`, live): `CLOSED_FROM_MIDDLE_DEG` (70 = 20 deg up from straight left), `OPEN_FROM_MIDDLE_DEG` (30 = 60 deg up from straight left), `LEFT_IS_LOWER_POSITION` (which way is left), `OPEN_SEC` (s the feeder waits for the arm; measured 0.25 s), and `STILL_SPEED_IN_PER_SEC` (in/s, at most 3), `STILL_TURN_DEG_PER_SEC` (deg/s, at most 15), `STILL_SEC` (s, 0.05 to 1): below these the robot counts as standing still. With odometry (BioBuzzRobot, auto-score, AUTO) the gate opens early only while the robot stands still: during the tip wait and the aim, never while moving; it closes again if the robot moves before the first POLLEN. Manual TeleOp (once the flywheel is fast enough, 822 ticks/s) and Shooter Tuner (once at speed) have no speed reading. "Gate Servo Setup" shows the angle changes at once. `OPEN_SEC` and `STILL_*` change the auto times: redraw the routes (`tools/render-autos.sh`).
 
 **Save on robot** keeps values on the robot. They apply at every start, **even in competition mode**, until reverted. Keep the code the truth:
 
@@ -274,4 +274,4 @@ Robot on blocks, no POLLEN unless a box says so. One person at the Driver Statio
 - [ ] **K14** No OpMode running, then INIT each of "Auto Route Picker", "BioBuzzRobot", "Shooter Tuner", "Limelight Diagnostic", "Pedro Pose Live" and "00 Robot Check" (STOP after each).
   You should see: Pit, then Auto, TeleOp, Shooter, Vision, Drive and Health open by themselves. Write down any that did not ____ .
 - [ ] **K15** Every tab at the laptop's normal window size.
-  You should see: no card says **Waiting** after its OpMode ran (except **Wheels** outside Manual TeleOp, and **Wheel vectors**). Cards that did not fit are below (scroll). Write down any card that is empty or too small ____ .
+  You should see: no card says **Waiting** after its OpMode ran (except **Wheels** outside Manual TeleOp, **Wheel vectors**, and the Drive tab's speed and wheel cards: its OpModes send no speed). Cards that did not fit are below (scroll). Write down any card that is empty or too small ____ .

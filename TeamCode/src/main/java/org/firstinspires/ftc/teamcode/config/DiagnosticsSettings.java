@@ -1,4 +1,4 @@
-// RARELY changed: settings of the 00 Robot Check, Pinpoint Live and Shooter Tuner test OpModes (their buttons are in Controls).
+// RARELY changed: settings of the 00 Robot Check, Pinpoint Live and Shooter Tuner test OpModes (Robot Check buttons are in Controls; Shooter Tuner buttons are hard-wired in ShooterTuner).
 package org.firstinspires.ftc.teamcode.config;
 
 import com.kinetic.KineticTunable;

@@ -110,12 +110,14 @@ public final class DashboardHooks {
     public static final String TAB_SHOOTER = "Shooter";
     /** Tab for "Limelight Diagnostic": camera stream and tag numbers. */
     public static final String TAB_VISION = "Vision";
-    /** Tab for "Pedro Pose Live", "Pinpoint Live" and the 2 path tests: odometry and wheels. */
+    /** Tab for "Pedro Pose Live", "Pinpoint Live" and the 2 path tests: field and pose (not Pinpoint Live: raw pod ticks only). */
     public static final String TAB_DRIVE = "Drive";
     /** Tab for "00 Robot Check": hubs, power, loop time, devices. */
     public static final String TAB_HEALTH = "Health";
     /** Kinetic picks its own tab at INIT too, so the tab is sent again this long after INIT (ms). */
     private static final long TAB_RESEND_MS = 1000;
+    /** A tab still waiting this long (ms) is dropped, not sent: its OpMode never called loopTick(). */
+    private static final long TAB_FORGET_MS = 5000;
 
     private static String pendingTab;
     private static long tabSentMs;
@@ -140,10 +142,16 @@ public final class DashboardHooks {
         }
     }
 
-    /** Sends the INIT tab once more, TAB_RESEND_MS after tab(). */
+    /** Sends the INIT tab once more, TAB_RESEND_MS after tab(). Older than TAB_FORGET_MS: dropped (it was another OpMode's tab). */
     private static void resendTab() {
-        if (pendingTab != null && System.currentTimeMillis() - tabSentMs >= TAB_RESEND_MS) {
+        if (pendingTab == null) {
+            return;
+        }
+        long age = System.currentTimeMillis() - tabSentMs;
+        if (age >= TAB_RESEND_MS && age < TAB_FORGET_MS) {
             Kinetic.selectTab(pendingTab);
+        }
+        if (age >= TAB_RESEND_MS) {
             pendingTab = null;
         }
     }

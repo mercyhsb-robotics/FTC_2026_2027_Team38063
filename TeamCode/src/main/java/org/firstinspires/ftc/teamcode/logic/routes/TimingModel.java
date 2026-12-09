@@ -368,8 +368,8 @@ public final class TimingModel {
     /**
      * As {@link #gateWaitSeconds(double)}, plus a still wait (s) at the shooting pose right before the volley with the flywheel
      * pre-spinning (tip wait, camera wait): the gate may already open there, so that wait hides opening time too. Only a wait the plan
-     * really has: 0 (an on-time tip with no wait, or a move or turn after the wait) adds nothing. If the camera must turn the robot
-     * after the wait, the gate closes and opens again (not planned: rare, and the robot pays that time).
+     * really has: 0 (an on-time tip with no wait, or a move or turn after the wait) adds nothing. If the plan says the camera turns the robot
+     * after the wait (RouteAnalysis: timing.cameraTurnsAt), the caller passes 0, because the turn closes the gate again.
      */
     public double gateWaitSeconds(double preSpunSec, double stillWaitSec) {
         double wait = p.gateOpensInWait ? Math.max(0.0, stillWaitSec) : 0.0;

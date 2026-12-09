@@ -123,7 +123,7 @@ public final class AutoAimSettings {
         public static double SHOT_HEADING_TOL_DEG = 4.0;
         /** TUNE: after an alignment time-out, still shoot within this distance of the pose (in). */
         public static double SHOT_RELAXED_POS_TOL_IN = 3.0;
-        /** TUNE: AUTO only: the flywheel must reach speed this soon once in place, or the volley is dropped (s); TeleOp waits while RT is held. 5.0 (2026-12-07, was 4.0): the robot needed longer. */
+        /** TUNE: AUTO (and the 00 Robot Check flywheel step time-out): the flywheel must reach speed this soon once in place, or the volley is dropped (s); TeleOp waits while RT is held. 5.0 (2026-12-07, was 4.0): the robot needed longer. */
         public static double SPINUP_TIMEOUT_SEC = 5.0;
         /** TUNE: feeder pause when the UP cell's tags vanish (it may be tipping) (s). */
         public static double VISION_LOSS_PAUSE_SEC = 0.15;

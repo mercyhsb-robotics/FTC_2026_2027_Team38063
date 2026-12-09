@@ -509,7 +509,7 @@
     {
      "id": "w-38063-teleop-range",
      "type": "number",
-     "title": "Range to tag (anchor 39 in)",
+     "title": "Range to tag (robot center)",
      "x": 7,
      "y": 2,
      "w": 3,

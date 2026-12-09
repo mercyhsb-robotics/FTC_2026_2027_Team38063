@@ -30,6 +30,7 @@ public class PinpointLive extends OpMode {
 
     @Override
     public void init_loop() {
+        DashboardHooks.loopTick();            // laptop dashboard loop time (ms) and the tab resend
         pinpoint.update();
         telemetry.addData("Pinpoint status", pinpoint.getDeviceStatus());
         telemetry.addLine("Wait for READY (a fault means a pod cable is not plugged in), then press PLAY.");
@@ -44,6 +45,7 @@ public class PinpointLive extends OpMode {
 
     @Override
     public void loop() {
+        DashboardHooks.loopTick();            // laptop dashboard loop time (ms) and the tab resend
         pinpoint.update();
         int forwardTicks = pinpoint.getEncoderX() - zeroX;
         int sidewaysTicks = pinpoint.getEncoderY() - zeroY;

@@ -178,7 +178,7 @@ public final class ControllerBindings {
                 "Works only when the screen shows `Position: KNOWN`. Let go to stop.");
         t.play("HAND_SHOOT_BUTTON", Controls.HAND_SHOOT_BUTTON, Pad.EITHER, Mode.HOLD, "SHOOT by hand at " + BioBuzzConstants.Shooter.MANUAL_TARGET_TPS + " ticks/s",
                 "The flywheel spins up to " + BioBuzzConstants.Shooter.MANUAL_TARGET_TPS + " ticks/s; the POLLEN feeds once it passes "
-                        + BioBuzzConstants.Shooter.MANUAL_MIN_TPS + " ticks/s. Let go: the flywheel brakes.");
+                        + BioBuzzConstants.Shooter.MANUAL_MIN_TPS + " ticks/s and the robot stands still. Let go: the flywheel brakes.");
         t.play("INTAKE_BUTTON", Controls.INTAKE_BUTTON, Pad.EITHER, Mode.HOLD, "INTAKE: roller and corner servos pull POLLEN in", "");
         t.play("SLOW_MODE_BUTTON", Controls.SLOW_MODE_BUTTON, Pad.ONE, Mode.HOLD,
                 "Slow drive (" + Math.round(BioBuzzConstants.Driving.SLOW_MODE_SCALE * 100.0) + "% speed)", "");

@@ -12,6 +12,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
+import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /**
@@ -69,6 +70,8 @@ public class Test_Strafe extends OpMode {
         follower.update();
         // Safety: stop at once if a leg runs too long or the robot is far past the turn-around point.
         Pose current = follower.pose();
+        // Kinetic laptop: the robot outline on the Drive tab's field (speed not sent: NaN).
+        DashboardHooks.pose(new Pose2(current.x(), current.y(), current.heading()), Double.NaN, Double.NaN, Double.NaN, 0);
         double movedIn = Math.hypot(current.x() - pose1.x(), current.y() - pose1.y());
         double legSec = (System.nanoTime() - legStartNanos) / 1.0e9;
         if ((pathState == 1 || pathState == 2) && follower.isBusy() && (legSec > LEG_TIMEOUT_SEC || movedIn > MAX_FROM_START_IN)) {

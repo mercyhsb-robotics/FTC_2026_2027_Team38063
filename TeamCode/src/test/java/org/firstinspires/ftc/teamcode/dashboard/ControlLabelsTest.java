@@ -121,6 +121,7 @@ public class ControlLabelsTest {
         files.put(ControlLabels.SHOOTER_TUNER, "opmodes/diagnostics/ShooterTuner.java");
         files.put(ControlLabels.ROBOT_CHECK, "opmodes/diagnostics/RobotCheckOpMode.java");
         files.put(ControlLabels.LIMELIGHT_DIAGNOSTIC, "opmodes/diagnostics/LimelightDiagnostic.java");
+        files.put(ControlLabels.GATE_SERVO_SETUP, "opmodes/diagnostics/GateServoSetup.java");
         Pattern name = Pattern.compile("@(?:TeleOp|Autonomous)\\(name\\s*=\\s*\"([^\"]+)\"");
         assertEquals(files.size(), ControlLabels.all().size());
         for (ControlLabels.Sheet s : ControlLabels.all()) {

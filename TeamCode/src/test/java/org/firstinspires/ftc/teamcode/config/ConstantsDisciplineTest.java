@@ -23,8 +23,9 @@ import org.junit.Test;
 
 /**
  * Keeps the config/ rules honest: the shipped values pass ConstantsCheck, PLACEHOLDERS match the ADD markers, and logic classes hide no
- * tunable numbers. Marker = first word of a constant's Javadoc: FIXED (manual or CAD), MEASURED, ADD (waiting for a measurement),
- * VERIFY (check once), TUNE (adjust), Derived (computed from other constants).
+ * tunable numbers. Marker = first word of a constant's Javadoc: FIXED (manual, field CAD or team rule: do not change), ADD (waiting
+ * for a measurement), VERIFY (check once), TUNE (adjust), MEASURED (done), CAD (from the robot CAD), DRAWING (from the robot
+ * drawing), Derived (computed from other constants).
  */
 public class ConstantsDisciplineTest {
     /** The robot code's folder, below src/main/java. */

@@ -59,6 +59,7 @@ public class LimelightDiagnostic extends OpMode {
     // INIT loop: pick the alliance and watch the camera status.
     @Override
     public void init_loop() {
+        DashboardHooks.loopTick();            // laptop dashboard loop time (ms) and the tab resend
         if (GamepadButtons.pressed(gamepad1, Controls.ALLIANCE_RED_BUTTON)) {
             alliance = Alliance.RED;
         } else if (GamepadButtons.pressed(gamepad1, Controls.ALLIANCE_BLUE_BUTTON)) {
@@ -84,6 +85,7 @@ public class LimelightDiagnostic extends OpMode {
     // PLAY loop: read the camera and show what it sees.
     @Override
     public void loop() {
+        DashboardHooks.loopTick();            // laptop dashboard loop time (ms) and the tab resend
         double now = (System.nanoTime() - startNanos) / 1.0e9;
         // The pose we TELL the code the robot has (default start pose, turned for BLUE). The robot must really stand there.
         Pose2 stated = alliance.fromRed(Pose2.ofDegrees(AutoAimSettings.Positioning.DEFAULT_START_X_IN,

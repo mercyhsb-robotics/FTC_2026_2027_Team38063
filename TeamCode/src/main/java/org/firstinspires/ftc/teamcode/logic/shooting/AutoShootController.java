@@ -1458,6 +1458,7 @@ public final class AutoShootController {
             out.feederOn = false;
             if (refusal == Refusal.NONE) {
                 out.refusal = Refusal.GATE_OPENING;
+                lastRefusal = Refusal.GATE_OPENING;   // kept for the SPINUP_TIMEOUT text
             }
         }
 

@@ -6,8 +6,9 @@ import com.kinetic.KineticTunable;
 
 /**
  * Robot-day settings (RED frame; BLUE = RED turned 180 degrees). Units: _IN in, _DEG deg, _SEC s, _TPS ticks/s, _FRAC 0-1.
- * Markers: FIXED (manual or drawing), ADD (measure it), VERIFY (check once), TUNE (adjust), MEASURED (done), CAD (from the
- * robot CAD), DRAWING (from the robot drawing). Non-final = live on Kinetic.
+ * Markers: FIXED (manual, field CAD or team rule: do not change), ADD (measure it), VERIFY (check once), TUNE (adjust),
+ * MEASURED (done), CAD (from the robot CAD), DRAWING (from the robot drawing), Derived (made from other numbers).
+ * Non-final = live on Kinetic.
  * A {@code @KineticTunable} line gives Kinetic the units and the allowed range; Kinetic refuses an edit outside that range.
  * Each range is the same as the INIT check's rule for that one setting (min 0.01 = "above 0"), so Kinetic cannot save a value
  * that rule refuses. A rule between two settings (edges vs LENGTH_IN, tag min vs max range) can still refuse an auto at INIT.
@@ -218,10 +219,10 @@ public final class BioBuzzConstants {
         public static final double PWM_MAX_US = 2500.0;
         /** VERIFY: degrees the servo turns over that whole pulse range (goBILDA dual mode servo: 300). */
         public static final double SERVO_RANGE_DEG = 300.0;
-        /** FIXED (2026-12-09): closed = arm this far (deg) from the middle toward the LEFT: 70 = 20 deg up from straight left. */
+        /** MEASURED (2026-12-09, set on the robot): closed = arm this far (deg) from the middle toward the LEFT: 70 = 20 deg up from straight left. */
         @KineticTunable(units = "deg", min = 0, max = 150)
         public static double CLOSED_FROM_MIDDLE_DEG = 70.0;
-        /** FIXED (2026-12-09): open = arm this far (deg) from the middle toward the LEFT: 30 = 60 deg up from straight left. */
+        /** MEASURED (2026-12-09, set on the robot): open = arm this far (deg) from the middle toward the LEFT: 30 = 60 deg up from straight left. */
         @KineticTunable(units = "deg", min = 0, max = 150)
         public static double OPEN_FROM_MIDDLE_DEG = 30.0;
         /** VERIFY: true = a LOWER servo position (shorter pulse) turns the arm toward the robot's LEFT. "Gate Servo Setup" shows it. */
@@ -233,7 +234,8 @@ public final class BioBuzzConstants {
          * TUNE: the robot counts as NOT MOVING at or below this speed (in/s) and turn rate (deg/s), with no drive command. Only then may
          * the gate open early (while aiming and spinning up), so a POLLEN cannot roll into the flywheel. Never above
          * AutoShoot.SHOT_MAX_SPEED_IN_S and SHOT_MAX_OMEGA_DEG_S (3 in/s, 15 deg/s), the feeder's own limits: the gate uses the
-         * lower one. Lower than the ALIGN limits (1.5 in/s, 8 deg/s) makes every auto volley wait the whole OPEN_SEC.
+         * lower one. Lower than the ALIGN limits (1.5 in/s, 8 deg/s) makes every pre-spun auto volley wait the whole OPEN_SEC
+         * (a volley from a stop still hides it in the spin-up).
          */
         @KineticTunable(units = "in/s", min = 0.01, max = 3)
         public static double STILL_SPEED_IN_PER_SEC = 3.0;
