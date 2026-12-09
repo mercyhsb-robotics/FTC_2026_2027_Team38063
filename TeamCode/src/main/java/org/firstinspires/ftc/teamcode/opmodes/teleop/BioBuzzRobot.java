@@ -107,8 +107,10 @@ public class BioBuzzRobot extends OpMode {
     private final OdomTargets shootTargets = OdomTargets.fromConstants();
     private final OdomTargets parkTargets = OdomTargets.fromConstants();
     private final OdomTargets flowerTargets = OdomTargets.fromConstants();
-    // FLOWER press: the camera correction frozen when the drive in started (null when not pressing).
+    // FLOWER assist: the camera correction frozen when the button was pressed (null while it is not held).
     private double[] flowerT;
+    // Park assist: the same, frozen while the park button is held.
+    private double[] parkT;
     // Optional start pose, chosen at INIT. It reads the Auto Route Picker's pose again every INIT loop and at PLAY.
     private final StartChoice startChoice = new StartChoice();
     // Our alliance; RED until changed in INIT.
@@ -464,15 +466,22 @@ public class BioBuzzRobot extends OpMode {
         // Park assist (hold the park button). Shoot, jam buttons and a running auto-shoot take priority and stop it.
         ParkAssist.Outputs park = null;
         if (drive != null) {
-            if (fieldKnown && parkTargets.routeShifted(correction)) {
-                parkAssist.replan();
+            // Freeze the camera correction while the park button is held: when the camera sees HIVE tags, each jump re-planned the
+            // park (or moved its target), so the robot wandered near where it was. Odometry alone is smooth for the drive.
+            boolean parkHeld = GamepadButtons.pressed(gamepad1, Controls.PARK_BUTTON);
+            if (fieldKnown && parkHeld) {
+                if (parkT == null) {
+                    parkT = estimator.correction();
+                }
+            } else {
+                parkT = null;
             }
             ParkAssist.Inputs pin = new ParkAssist.Inputs();
             pin.nowSec = now;
-            pin.parkHeld = GamepadButtons.pressed(gamepad1, Controls.PARK_BUTTON);
+            pin.parkHeld = parkHeld;
             pin.otherFeatureActive = ParkAssist.otherFeatureActive(
                     GamepadButtons.pressed(gamepad1, Controls.SHOOT_BUTTON), unjamRequested, automatic || flowerAssist.driving());
-            pin.pose = pose;
+            pin.pose = parkT != null ? OdomTargets.toField(odom, parkT) : pose;
             pin.speedInS = drive.speedInPerSec();
             // Park assist drives a field route, so it needs the field pose (it refuses until the camera or a start pose gives one).
             pin.poseTrusted = fieldKnown;
@@ -491,10 +500,10 @@ public class BioBuzzRobot extends OpMode {
             fin.held = GamepadButtons.pressed(gamepad1, Controls.FLOWER_BUTTON);
             fin.otherFeatureActive = FlowerAssist.otherFeatureActive(
                     GamepadButtons.pressed(gamepad1, Controls.SHOOT_BUTTON), unjamRequested, automatic, parkDriving);
-            // Freeze the camera correction for the press (drive in and wiggle): at the audience and rear FLOWERs the camera sees
-            // the HIVE tags head-on, and each update moved the wheel mid-wiggle. Odometry alone is smooth for the short press.
+            // Freeze the camera correction while the button is held (line-up, drive in and wiggle): when the camera sees HIVE tags,
+            // each update moved the target, so the robot rocked and the wiggle looped. Odometry alone is smooth for the short press.
             Pose2 flowerPose = pose;
-            if (fieldKnown && flowerAssist.pressing()) {
+            if (fieldKnown && fin.held) {
                 if (flowerT == null) {
                     flowerT = estimator.correction();
                 }
@@ -532,8 +541,8 @@ public class BioBuzzRobot extends OpMode {
             }
             if (drive != null) {
                 // Parking and the FLOWER assist use the same drive code as shooting; the mechanisms stay manual.
-                AutoShootController.Outputs cmd = parkDriving ? toOdometry(park.toDriveCommand(), parkTargets, fieldKnown, fieldPose)
-                        : flowerDriving ? toOdometry(flower.toDriveCommand(), flowerTargets, fieldKnown, fieldPose) : out;
+                AutoShootController.Outputs cmd = parkDriving ? toOdometry(park.toDriveCommand(), parkTargets, fieldKnown, fieldPose, parkT)
+                        : flowerDriving ? toOdometry(flower.toDriveCommand(), flowerTargets, fieldKnown, fieldPose, flowerT) : out;
                 drive.apply(cmd, sticks[0], sticks[1], sticks[2]);
             } else {
                 // Legacy drive takes raw stick values (signs: see MecanumDrive.drive). Robot-centric only; slow mode still works.
@@ -568,10 +577,16 @@ public class BioBuzzRobot extends OpMode {
      */
     private AutoShootController.Outputs toOdometry(AutoShootController.Outputs cmd, OdomTargets targets, boolean fieldKnown,
                                                    Pose2 fieldPose) {
+        return toOdometry(cmd, targets, fieldKnown, fieldPose, null);
+    }
+
+    /** As above with a frozen correction {@code frozenT} (null = the estimator's correction now). */
+    private AutoShootController.Outputs toOdometry(AutoShootController.Outputs cmd, OdomTargets targets, boolean fieldKnown,
+                                                   Pose2 fieldPose, double[] frozenT) {
         if (!fieldKnown) {
             return cmd;
         }
-        AutoShootController.Outputs odomCmd = targets.convert(cmd, estimator.correction());
+        AutoShootController.Outputs odomCmd = targets.convert(cmd, frozenT != null ? frozenT : estimator.correction());
         if (targets.changed() && cmd.holdPose != null) {
             if (cmd.driveMode == AutoShootController.DriveMode.FOLLOW) {
                 DashboardHooks.route(fieldPose, cmd.waypoints);

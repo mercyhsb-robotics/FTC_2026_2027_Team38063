@@ -1387,8 +1387,9 @@ public final class RouteExecutor {
         private int stage;                // 0 line up, 1 approach, 4 seat on the wiggle start, 2 wiggle, 3 retreat
         /** The stage number of the seating on the wiggle start. */
         private static final int SEAT_STAGE = 4;
-        /** When the seating started (s). */
+        /** When the seating started (s), and the seating control. */
         private double seatStartSec;
+        private final FlowerSeat seat = new FlowerSeat();
         /** Route time (s) after which the wiggle stops, so the retreat and the planned steps after it (the PARK) still fit. */
         private double wiggleEndBySec = Double.POSITIVE_INFINITY;
         private boolean wiggleCut;
@@ -1479,10 +1480,11 @@ public final class RouteExecutor {
                     stage = SEAT_STAGE;
                     doing = "seating on the wiggle start, slowly";
                     return tick(out);
-                case SEAT_STAGE:
-                    if (!seated() && now - seatStartSec < cfg.flowerSeatMaxSec) {
-                        // the same slow robot power as the TeleOp FLOWER assist's drive in: at least the least power until there
-                        double[] a = FlowerSlide.approachPower(pose, press.start, BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN);
+                case SEAT_STAGE: {
+                    double tol = BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN;
+                    // slows down near the spot and brakes, so the wiggle starts on it and from rest (the same control as the TeleOp assist)
+                    double[] a = seat.power(now, pose, press.start, tol);
+                    if (!seat.seated() && now - seatStartSec < cfg.flowerSeatMaxSec) {
                         out.drive = DriveCommand.robot(pose, a[0], a[1], a[2]);
                         return false;
                     }
@@ -1490,6 +1492,7 @@ public final class RouteExecutor {
                     stage = 2;
                     phase = Phase.FLOWER_WIGGLE;
                     return tick(out);
+                }
                 case 2: {
                     FlowerWiggleSequence.Command c = seq.update(now, pose);
                     if (seq.finished()) {
@@ -1536,14 +1539,6 @@ public final class RouteExecutor {
                     }
                     return true;
             }
-        }
-
-        /** True when the robot stands on the wiggle start: ahead, sideways and heading all within the wiggle's tolerances. */
-        private boolean seated() {
-            double tol = BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN;
-            return Math.abs(pose.forwardOf(press.start.x, press.start.y)) <= tol
-                    && Math.abs(FlowerWiggleSequence.sidewaysErrorIn(pose, press.start)) <= tol
-                    && Math.toDegrees(Angles.distance(pose.heading, press.start.heading)) <= BioBuzzConstants.Auto.FLOWER_WIGGLE_HEADING_TOLERANCE_DEG;
         }
 
         private void startRetreat() {

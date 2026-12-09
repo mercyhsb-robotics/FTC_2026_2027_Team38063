@@ -30,13 +30,13 @@ public final class FlowerSlide {
     public static double[] power(Pose2 pose, Pose2 target, double toleranceIn) {
         double ahead = pose.forwardOf(target.x, target.y);                          // inches to go along the robot's front
         double forward = clamp(BioBuzzConstants.Auto.FLOWER_SLIDE_DEPTH_KP_PER_IN * ahead, BioBuzzConstants.Auto.FLOWER_SLIDE_DEPTH_MAX_POWER);
-        return new double[] {forward, strafe(pose, target, toleranceIn), turn(pose, target)};
+        return new double[] {forward, strafe(pose, target, toleranceIn), turnPower(pose, target)};
     }
 
     /**
-     * Power for the slow straight drive in to the wiggle start (the TeleOp FLOWER assist): {forward, strafe, turn}, each -1..1.
-     * Here forward is the main move, so more than {@code toleranceIn} off along the front gets at least
-     * {@code Auto.FLOWER_SLIDE_MIN_POWER} forward or back. Sideways and turn as in {@link #power}.
+     * The OLD drive in to the wiggle start: {forward, strafe, turn}, each -1..1, at least {@code Auto.FLOWER_SLIDE_MIN_POWER} forward
+     * until within {@code toleranceIn}. It arrived fast and rocked back and forth; {@link FlowerSeat} replaced it (2026-12-09). Kept
+     * only so a test can show the old problem on a laggy drive.
      */
     public static double[] approachPower(Pose2 pose, Pose2 target, double toleranceIn) {
         double ahead = pose.forwardOf(target.x, target.y);
@@ -44,7 +44,7 @@ public final class FlowerSlide {
         if (Math.abs(ahead) > toleranceIn) {
             forward = Math.copySign(Math.max(Math.abs(forward), BioBuzzConstants.Auto.FLOWER_SLIDE_MIN_POWER), ahead);
         }
-        return new double[] {forward, strafe(pose, target, toleranceIn), turn(pose, target)};
+        return new double[] {forward, strafe(pose, target, toleranceIn), turnPower(pose, target)};
     }
 
     /** Sideways power (0-1, + = left): zero within {@code toleranceIn}, else per inch to go, between SLIDE_MIN and SLIDE_MAX. */
@@ -59,7 +59,7 @@ public final class FlowerSlide {
     }
 
     /** Turn power (0-1, + = counter-clockwise) back to the target heading. */
-    private static double turn(Pose2 pose, Pose2 target) {
+    static double turnPower(Pose2 pose, Pose2 target) {
         double headingError = Angles.error(pose.heading, target.heading);
         double turn = clamp(TURN_KP_PER_RAD * headingError, MAX_TURN);
         if (Math.abs(headingError) > Math.toRadians(BioBuzzConstants.Auto.FLOWER_WIGGLE_HEADING_TOLERANCE_DEG)) {

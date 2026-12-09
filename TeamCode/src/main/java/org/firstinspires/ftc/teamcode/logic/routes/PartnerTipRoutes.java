@@ -127,11 +127,15 @@ public final class PartnerTipRoutes {
     /** Y (in) where the drive away from the rear wall ends: low enough that the straight leg to the zone or the corner passes clear of the rear FLOWER. */
     static final double EXIT_Y = 120.0;
 
+    /** Gap (in) from the front edge to the rear wall at shooting pose 1, room for the camera's aim turn. */
+    private static final double SHOOT_1_WALL_GAP_IN = 1.5;
     /**
-     * Shooting pose 1 (x in, y in, heading deg): rear wall right of the FLOWER, 38.5 in from the aim point (band 30 to 43 in).
-     * Left edge 0.9 in past the FLOWER keep-out, right edge 1.3 in short of the center line.
+     * Shooting pose 1 (x in, y in, heading deg): rear wall right of the FLOWER, 37.6 in from the aim point (band 30 to 43 in).
+     * Left edge 0.9 in past the FLOWER keep-out, right edge 1.3 in short of the center line. Front edge 1.5 in off the wall
+     * (2026-12-09, was 0.6): the camera turns the robot a few degrees onto the cell, and at 0.6 in a front corner touched the wall
+     * (realistic-drive sim); 1.5 in leaves room for an 8 degree turn.
      */
-    private static final double[] SHOOT_1 = {60.5, REAR_WALL_FRONT_ON_Y - 0.6, 90.0};
+    private static final double[] SHOOT_1 = {60.5, REAR_WALL_FRONT_ON_Y - SHOOT_1_WALL_GAP_IN, 90.0};
     /** Shooting pose 2: in line with the cell, 32.8 in from the aim point (band 30 to 43 in), well below the FLOWER plate. */
     private static final double[] SHOOT_2 = {AXIS_X, 125.4, 90.0};
     /** Back edge on a row seam (in): y of a robot facing the rear wall whose back edge is on seam {@code k}. */
@@ -268,7 +272,7 @@ public final class PartnerTipRoutes {
         return finish(b.driveConstant(cornerX, cornerY, 90.0).label("past the FLOWER")
                     .note(past)
                 .driveConstant(SHOOT_1[0], SHOOT_1[1], 90.0).label("to the shooting pose")
-                    .note("Up beside the FLOWER to the wall: the robot's left edge is " + oneDecimal(keepOutGap1()) + " in clear of the FLOWER keep-out and its right edge "
+                    .note("Up beside the FLOWER to " + oneDecimal(SHOOT_1_WALL_GAP_IN) + " in off the wall (room for the camera to turn it a few degrees onto the cell): the robot's left edge is " + oneDecimal(keepOutGap1()) + " in clear of the FLOWER keep-out and its right edge "
                             + oneDecimal(centerGap1()) + " in short of the center line. The ball leaves " + standoffText(SHOOT_1[0], SHOOT_1[1], SHOOT_1[2])
                             + " in from the aim point, close to the anchor range.")
                 .waitForTip(g).note(waitNote(g))

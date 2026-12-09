@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.logic.input.ButtonPress;
 import org.firstinspires.ftc.teamcode.logic.routes.AllianceField;
 import org.firstinspires.ftc.teamcode.logic.routes.FlowerPress;
 import org.firstinspires.ftc.teamcode.logic.routes.FlowerWiggleSequence;
+import org.firstinspires.ftc.teamcode.logic.run.FlowerSeat;
 import org.firstinspires.ftc.teamcode.logic.run.FlowerSlide;
 import org.firstinspires.ftc.teamcode.logic.shooting.AutoShootController;
 
@@ -53,8 +54,6 @@ public final class FlowerAssist {
         public double maxRangeIn;
         /** Lined up = within lineUpTolIn (in), lineUpDeg (deg) and arriveSpeedInS (in/s) of the spot in front of the FLOWER. */
         public double lineUpTolIn, lineUpDeg, arriveSpeedInS;
-        /** At the wiggle start = within startTolIn (in) of it. */
-        public double startTolIn;
         /** Line-up time allowed = distance / timeoutSpeedInS + timeoutExtraSec (s). The drive in gets its own slow share. */
         public double timeoutSpeedInS, timeoutExtraSec, approachSpeedFraction;
         /** Pushed more than reapproachIn (in) off the wiggle start: line up again. */
@@ -68,7 +67,6 @@ public final class FlowerAssist {
             c.lineUpTolIn = AutoPlanning.Run.FLOWER_LINEUP_TOL_IN;
             c.lineUpDeg = AutoPlanning.Run.TURN_DONE_DEG;
             c.arriveSpeedInS = AutoPlanning.Run.ARRIVE_SPEED_IN_S;
-            c.startTolIn = AutoPlanning.Run.FLOWER_START_TOL_IN;
             c.timeoutSpeedInS = AutoAimSettings.AutoShoot.APPROACH_TIMEOUT_SPEED_IN_S;
             c.timeoutExtraSec = AutoAimSettings.AutoShoot.APPROACH_TIMEOUT_EXTRA_SEC;
             c.approachSpeedFraction = BioBuzzConstants.Auto.FLOWER_APPROACH_SPEED_FRACTION;
@@ -140,6 +138,8 @@ public final class FlowerAssist {
     private State state = State.IDLE;
     private Fault fault = Fault.NONE;
     private final ButtonPress press = new ButtonPress();
+    /** Seats the robot on the wiggle start during APPROACH (a new one for each drive in). */
+    private FlowerSeat seat = new FlowerSeat();
     /** False until the button was seen released once, so holding it through INIT or a priority feature cannot start the assist. */
     private boolean releasedSeen = false;
     /** True while the button is held but a priority feature has stopped the assist (shown on screen). */
@@ -174,7 +174,7 @@ public final class FlowerAssist {
         return state == State.LINE_UP || state == State.APPROACH || state == State.WIGGLE;
     }
 
-    /** True during the press itself: the straight drive in and the wiggle (the TeleOp then freezes the camera correction). */
+    /** True during the press itself: the straight drive in and the wiggle. */
     public boolean pressing() {
         return state == State.APPROACH || state == State.WIGGLE;
     }
@@ -347,6 +347,7 @@ public final class FlowerAssist {
     }
 
     private void startApproach(double now) {
+        seat = new FlowerSeat();
         double slowInS = Math.max(1e-6, cfg.timeoutSpeedInS * cfg.approachSpeedFraction);
         timeoutSec = work.approachLengthIn / slowInS + cfg.timeoutExtraSec;
         enter(State.APPROACH, now);
@@ -368,13 +369,15 @@ public final class FlowerAssist {
         }
     }
 
-    /** APPROACH: straight in to the wiggle start with slow robot power. */
+    /**
+     * APPROACH: straight in to the wiggle start with robot power that slows down near it and brakes ({@link FlowerSeat}); the wiggle
+     * starts only on the spot and stopped (the old fast arrival rocked back and forth and made the wiggle loop).
+     */
     private void approach(Inputs in, Outputs out) {
         Pose2 target = work.start;
-        boolean there = Math.abs(in.pose.forwardOf(target.x, target.y)) <= cfg.startTolIn
-                && Math.abs(in.pose.leftOf(target.x, target.y)) <= cfg.startTolIn
-                && Math.toDegrees(Angles.distance(in.pose.heading, target.heading)) <= cfg.lineUpDeg;
-        if (there) {
+        double tol = BioBuzzConstants.Auto.FLOWER_WIGGLE_POSITION_TOLERANCE_IN;
+        double[] p = seat.power(in.nowSec, in.pose, target, tol);
+        if (seat.seated()) {
             seq = new FlowerWiggleSequence(work, in.nowSec);
             enter(State.WIGGLE, in.nowSec);
             wiggle(in, out);
@@ -384,8 +387,7 @@ public final class FlowerAssist {
             fail(Fault.TIMEOUT, in.nowSec, out);
             return;
         }
-        // driving in, forward is the main move: it keeps its least power (the wiggle's slides do not)
-        robotPower(out, FlowerSlide.approachPower(in.pose, target, cfg.startTolIn), target);
+        robotPower(out, p, target);
     }
 
     /** WIGGLE: one wiggle after another until the button is let go; two failed wiggles in a row = stuck. */

@@ -554,6 +554,12 @@ public final class BioBuzzConstants {
         /** TUNE: most forward/back power during the wiggle (0-1). Keep under FLOWER_SLIDE_MIN_POWER (0.25 now) so each slide stays side to side. */
         @KineticTunable(min = 0, max = 0.2)
         public static double FLOWER_SLIDE_DEPTH_MAX_POWER = 0.15;
+        /** TUNE: seating on the FLOWER wiggle start: power per inch still to go (0-0.5); it also brakes on its speed (2026-12-09). */
+        @KineticTunable(min = 0, max = 0.5)
+        public static double FLOWER_SEAT_KP_PER_IN = 0.12;
+        /** TUNE: seating: least push (0-0.5) when stopped short; it grows to FLOWER_SLIDE_MIN_POWER if the robot stays stuck. */
+        @KineticTunable(min = 0, max = 0.5)
+        public static double FLOWER_SEAT_MIN_POWER = 0.1;
         /** ADD: straight, slow final approach to the wiggle start (in). */
         @KineticTunable(units = "in", min = 0.01)
         public static double FLOWER_APPROACH_LENGTH_IN = 6.0;

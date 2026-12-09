@@ -60,6 +60,25 @@ public final class RouteWorld extends ShootWorld {
     public String deadOdometryFault = "Pinpoint FAULT_BAD_READ";
     /** Every this many ticks one Pinpoint read is bad (0 = never); a healthy Pinpoint does this now and then. */
     public int badReadEvery;
+    /**
+     * True = a drive like the real one for robot-power commands (the FLOWER seating and wiggle, camera steering): it speeds up and
+     * slows down (time constant REAL_TAU_SEC), small wheel powers do nothing, a strafe turns it a little, and the odometry pose is
+     * REAL_LAG_TICKS loops old (also for paths and holds). The same numbers as FlowerSlideLoopSimTest. False = the old ideal drive.
+     */
+    public boolean realisticDrive;
+    private static final double REAL_TAU_SEC = 0.15;
+    private static final int REAL_LAG_TICKS = 3;
+    private static final double REAL_TOP_FORWARD_IN_S = 50.0;
+    private static final double REAL_TOP_STRAFE_IN_S = 40.0;
+    private static final double REAL_TOP_TURN_RAD_S = 5.0;
+    private static final double REAL_WHEEL_DEADZONE = 0.06;
+    private static final double REAL_STRAFE_YAW = 0.01;
+    // realisticDrive: robot-frame speeds (in/s, rad/s) and the recent true poses (oldest first).
+    private double realForward;
+    private double realLeft;
+    private double realTurn;
+    private boolean realInRobotMode;
+    private final java.util.ArrayDeque<Pose2> realHistory = new java.util.ArrayDeque<Pose2>();
     /** Drive commands waiting for the command delay ({@code commandDelayTicks}), oldest first. */
     private final List<DriveCommand> pendingCommands = new ArrayList<DriveCommand>();
     /** The odometry's last reading; a Pinpoint never read says (0, 0, 0). */
@@ -266,6 +285,9 @@ public final class RouteWorld extends ShootWorld {
     // ---- the robot follows the command ----
 
     private void drive(DriveCommand cmd) {
+        if (cmd.kind != DriveCommand.Kind.ROBOT) {
+            realInRobotMode = false;
+        }
         switch (cmd.kind) {
             case WAYPOINTS:
                 if (activeCommand != cmd.waypoints) {
@@ -301,6 +323,10 @@ public final class RouteWorld extends ShootWorld {
             case ROBOT:
                 // The camera steers: robot-centric power, turned into the field frame by the heading.
                 activeCommand = null;
+                if (realisticDrive) {
+                    driveRealistic(cmd);
+                    break;
+                }
                 double vf = Math.abs(cmd.forward) < minDrivePower ? 0.0 : cmd.forward * TOP_SPEED;   // stiction: too little power to move
                 double vl = Math.abs(cmd.strafe) < minDrivePower ? 0.0 : cmd.strafe * TOP_SPEED;
                 vx = vf * Math.cos(heading) - vl * Math.sin(heading);
@@ -320,6 +346,41 @@ public final class RouteWorld extends ShootWorld {
                 hold(cmd.pose);
                 break;
         }
+    }
+
+    /** realisticDrive: robot power through mecanum wheels with a dead zone, speeds that lag, a strafe that turns the robot a little. */
+    private void driveRealistic(DriveCommand cmd) {
+        if (!realInRobotMode) {
+            // carry the speed it had into robot-frame speeds
+            realForward = vx * Math.cos(heading) + vy * Math.sin(heading);
+            realLeft = -vx * Math.sin(heading) + vy * Math.cos(heading);
+            realTurn = omega;
+            realInRobotMode = true;
+        }
+        double f = cmd.forward;
+        double l = cmd.strafe;
+        double tn = headingFrozen ? 0.0 : cmd.turn;
+        double[] wheel = {f - l - tn, f + l - tn, f + l + tn, f - l + tn};
+        double most = 1.0;
+        for (double v : wheel) {
+            most = Math.max(most, Math.abs(v));
+        }
+        for (int k = 0; k < wheel.length; k++) {
+            wheel[k] = Math.abs(wheel[k] / most) < REAL_WHEEL_DEADZONE ? 0.0 : wheel[k] / most;
+        }
+        double fe = (wheel[0] + wheel[1] + wheel[2] + wheel[3]) / 4.0;
+        double le = (-wheel[0] + wheel[1] + wheel[2] - wheel[3]) / 4.0;
+        double te = (-wheel[0] - wheel[1] + wheel[2] + wheel[3]) / 4.0;
+        realForward += (fe * REAL_TOP_FORWARD_IN_S - realForward) * DT / REAL_TAU_SEC;
+        realLeft += (le * REAL_TOP_STRAFE_IN_S - realLeft) * DT / REAL_TAU_SEC;
+        realTurn += (te * REAL_TOP_TURN_RAD_S + REAL_STRAFE_YAW * realLeft - realTurn) * DT / REAL_TAU_SEC;
+        cameraSteered |= Math.abs(cmd.turn) > 1e-6;
+        vx = realForward * Math.cos(heading) - realLeft * Math.sin(heading);
+        vy = realForward * Math.sin(heading) + realLeft * Math.cos(heading);
+        omega = realTurn;
+        x += vx * DT;
+        y += vy * DT;
+        heading = Angles.normalize(heading + omega * DT);
     }
 
     /**
@@ -389,7 +450,15 @@ public final class RouteWorld extends ShootWorld {
         if (odometryDead()) {
             return lastOdometry;
         }
-        lastOdometry = new Pose2(x, y, odometryHeading());
+        Pose2 now = new Pose2(x, y, odometryHeading());
+        if (realisticDrive) {
+            realHistory.addLast(now);
+            while (realHistory.size() > REAL_LAG_TICKS + 1) {
+                realHistory.pollFirst();
+            }
+            now = realHistory.peekFirst();
+        }
+        lastOdometry = now;
         return lastOdometry;
     }
 
