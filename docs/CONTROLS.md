@@ -159,6 +159,11 @@ TeleOp, group "AutoShoot". Gamepad 1 only, after PLAY. No motors move. INIT clos
 |---|---|---|
 | A (press) | Open / close the gate arm: OPEN = 60 deg up from straight left, CLOSED = 20 deg up from straight left. | fixed in code; angles `Gate.OPEN_FROM_MIDDLE_DEG`, `CLOSED_FROM_MIDDLE_DEG` |
 | Y (press) | Middle: arm straight up. | fixed in code |
+| B (press) | 3 open / close swings, 1 s apart, for a slow-motion video. | fixed in code |
+
+**Timing the arm (`Gate.OPEN_SEC`):** the Control Hub light turns GREEN in the same loop OPEN is sent, RED for CLOSED, BLUE for middle.
+Film the light and the arm together in slow motion (240 fps if the phone has it). Count the frames from GREEN until the arm stops, divide by the fps: that is the open time.
+Set `Gate.OPEN_SEC` a little longer (about 0.03 s). STOP gives the light back its normal blinking.
 
 ## "Limelight Diagnostic"
 
