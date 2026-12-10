@@ -362,8 +362,8 @@ public final class BioBuzzConstants {
         private Driving() {
         }
 
-        /** TUNE: both TeleOps start field-centric (stick up = away from the driver); false = robot-centric. */
-        public static boolean FIELD_CENTRIC_START = true;
+        /** TUNE: true = both TeleOps start field-centric (stick up = away from the driver); false = robot-centric (Menu switches). */
+        public static boolean FIELD_CENTRIC_START = false;
         /**
          * FIXED (field): field direction of stick UP (deg, RED frame). The drive teams stand at the red and blue walls, so 0 = away
          * from the red wall (toward blue); BLUE adds 180 (away from the blue wall). 90 would be away from the AUDIENCE: wrong, the

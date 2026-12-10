@@ -61,8 +61,8 @@
 </g>
 <g class="callout" data-group="left_stick">
 <rect x="12" y="264.1" width="326" height="55" rx="8" fill="#F4F5F7"/>
-<text x="20" y="285.9" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan font-weight="bold" fill="#15181D">Left stick (move): </tspan><tspan>Drive (field-centric;</tspan></text>
-<text x="32" y="305.4" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan>robot-centric if the gyro failed)</tspan></text>
+<text x="20" y="285.9" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan font-weight="bold" fill="#15181D">Left stick (move): </tspan><tspan>Drive (robot-centric by</tspan></text>
+<text x="32" y="305.4" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#15181D"><tspan>default; field-centric needs the gyro)</tspan></text>
 </g>
 <g class="callout" data-group="dpad">
 <rect x="12" y="338.8" width="326" height="143" rx="8" fill="#F4F5F7"/>

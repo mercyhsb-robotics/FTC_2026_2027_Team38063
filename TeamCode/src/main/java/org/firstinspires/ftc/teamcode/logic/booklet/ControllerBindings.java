@@ -161,10 +161,15 @@ public final class ControllerBindings {
         return out;
     }
 
+    /** The drive mode both TeleOps start in (Driving.FIELD_CENTRIC_START). */
+    private static String startMode() {
+        return BioBuzzConstants.Driving.FIELD_CENTRIC_START ? "field-centric" : "robot-centric";
+    }
+
     /** "BioBuzzRobot": gamepad 1 drives, auto-scores, works FLOWERS and parks; hand shoot, intake and the jam buttons work on either gamepad. */
     public static List<Binding> bioBuzzRobot() {
         Table t = new Table(OpMode.BIOBUZZ_ROBOT);
-        t.fixed(Control.LEFT_STICK, Pad.ONE, Mode.AXIS, "Drive (field-centric by default)",
+        t.fixed(Control.LEFT_STICK, Pad.ONE, Mode.AXIS, "Drive (" + startMode() + " by default)",
                 "While the robot drives itself, a hard push takes over; you then drive robot-centric until you let go of "
                         + Control.of(Controls.SHOOT_BUTTON).shortName + ", " + Control.of(Controls.FLOWER_BUTTON).shortName + " or "
                         + Control.of(Controls.PARK_BUTTON).shortName + ".");
@@ -198,7 +203,9 @@ public final class ControllerBindings {
     /** "Manual TeleOp": gamepad 1 drives; every mechanism button and the shoot speed work on either gamepad. */
     public static List<Binding> manualTeleOp() {
         Table t = new Table(OpMode.MANUAL_TELEOP);
-        t.fixed(Control.LEFT_STICK, Pad.ONE, Mode.AXIS, "Drive (field-centric; robot-centric if the gyro failed)", "");
+        t.fixed(Control.LEFT_STICK, Pad.ONE, Mode.AXIS, BioBuzzConstants.Driving.FIELD_CENTRIC_START
+                ? "Drive (field-centric by default; robot-centric if the gyro failed)"
+                : "Drive (robot-centric by default; field-centric needs the gyro)", "");
         t.fixed(Control.RIGHT_STICK_X, Pad.ONE, Mode.AXIS, "Turn (right = clockwise)", "");
         t.play("MANUAL_SHOOT_BUTTON", Controls.MANUAL_SHOOT_BUTTON, Pad.EITHER, Mode.HOLD, "SHOOT: flywheel spins up, feeds when fast enough",
                 "Let go: the flywheel brakes. " + jamButtons() + " (clear a jam) beats it.");

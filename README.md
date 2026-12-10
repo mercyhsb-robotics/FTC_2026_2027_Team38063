@@ -112,9 +112,9 @@ When AUTO ends, the Driver Station has already picked **"BioBuzzRobot"**. Press 
 `START POSE` should say AUTO (where the auto ended): if an autonomous ended (or was stopped) less than 30 s ago, AUTO is already chosen.
 RT steps through the choices (the order is NONE, AUTO, START PLACE; the `START POSE` line shows the choice).
 `START PLACE` = the robot in the middle of tile C1, front on the audience wall (BLUE: tile D6, front on the rear wall). If the robot was moved after the auto, choose NONE: the camera finds the position. Then PLAY.
-After PLAY, if the `Sticks` line says `heading NOT known yet`, face the robot away from you and hold **View** 0.5 s (two blips).
+Both TeleOps start robot-centric (`Driving.FIELD_CENTRIC_START`). After a Menu press to field-centric, if the `Sticks` line says `heading NOT known yet`, face the robot away from you and hold **View** 0.5 s (two blips).
 
-With the backup "Manual TeleOp": face the robot away from you (toward the other alliance's wall) and hold **View** 0.5 s until `HEADING NOT ZEROED` is gone. Or press Menu for robot-centric drive.
+With the backup "Manual TeleOp", only for field-centric (Menu): face the robot away from you (toward the other alliance's wall) and hold **View** 0.5 s until `HEADING NOT ZEROED` is gone.
 
 ### During TeleOp
 
