@@ -221,7 +221,7 @@ public final class LimelightVision {
         }
         // Undo the sensor roll (an upside-down sensor reports right and down backwards).
         double[] upright = CameraSignFix.space(right, down, forward, BioBuzzConstants.Vision.CAMERA_RESULTS_ROLLED_180);
-        // Scale the Limelight's 3D point by Vision.CAMERA_DISTANCE_SCALE (1.0 = as reported; the old mount needed 0.96)
+        // Scale the Limelight's 3D point by Vision.CAMERA_DISTANCE_SCALE (1.0 = as reported; this camera reads about 4% long, so 0.96)
         right = upright[0] * BioBuzzConstants.Vision.CAMERA_DISTANCE_SCALE;
         down = upright[1] * BioBuzzConstants.Vision.CAMERA_DISTANCE_SCALE;
         forward = upright[2] * BioBuzzConstants.Vision.CAMERA_DISTANCE_SCALE;
