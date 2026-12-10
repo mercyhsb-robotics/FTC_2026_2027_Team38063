@@ -1,15 +1,12 @@
 @echo off
-rem Regenerates the autonomous route diagrams in docs\autos: index.html plus one SVG per route and alliance.
-rem
-rem It compiles ONLY the pure-Java sources (BioBuzzConstants and the autoshoot core, routes and render
-rem packages) with plain javac into a temporary folder, runs RenderRoutesMain and deletes the folder again.
-rem javac follows the imports from the entry point, so nothing else is read. No Gradle, no Android SDK
-rem and no robot are needed; any JDK 8 or newer will do.
-rem
-rem Usage:  tools\render-autos.bat [output directory]      (default: docs\autos)
+rem Redraws docs\autos (index.html plus one SVG per route and alliance) from the route code.
+rem Compiles only the plain-Java config/ and logic/ sources with javac into a temp folder and runs RenderRoutesMain.
+rem Needs only a JDK 8 or newer: no Gradle, Android SDK or robot.
+rem Usage: tools\render-autos.bat [output folder]           print style (default: docs\autos)
+rem        tools\render-autos.bat --debug [output folder]   programmer pictures with findings (default: build\autos-debug, not committed)
 setlocal EnableExtensions
 
-rem always work from the repository root, wherever the script is started from
+rem Work from the repo root, wherever the script is started from.
 cd /d "%~dp0.."
 if errorlevel 1 (
     echo Cannot change to the repository root.
@@ -17,12 +14,10 @@ if errorlevel 1 (
 )
 
 set "SRC=TeamCode\src\main\java"
-set "MAIN_CLASS=org.firstinspires.ftc.teamcode.autoshoot.render.RenderRoutesMain"
-set "MAIN_FILE=%SRC%\org\firstinspires\ftc\teamcode\autoshoot\render\RenderRoutesMain.java"
-set "OUT_DIR=%~1"
-if "%OUT_DIR%"=="" set "OUT_DIR=docs\autos"
+set "MAIN_CLASS=org.firstinspires.ftc.teamcode.logic.render.RenderRoutesMain"
+set "MAIN_FILE=%SRC%\org\firstinspires\ftc\teamcode\logic\render\RenderRoutesMain.java"
 
-rem javac: JAVA_HOME if it has one, otherwise whatever is on the PATH
+rem javac: from JAVA_HOME if it has one, else from the PATH.
 set "JAVAC=javac"
 set "JAVA=java"
 if defined JAVA_HOME (
@@ -46,7 +41,7 @@ if errorlevel 1 (
 
 "%JAVAC%" -encoding UTF-8 -nowarn -sourcepath "%SRC%" -d "%BUILD%" "%MAIN_FILE%"
 if errorlevel 1 goto failed
-"%JAVA%" -cp "%BUILD%" %MAIN_CLASS% "%OUT_DIR%"
+"%JAVA%" -cp "%BUILD%" %MAIN_CLASS% %*
 if errorlevel 1 goto failed
 
 rmdir /s /q "%BUILD%"

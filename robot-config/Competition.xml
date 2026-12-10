@@ -13,8 +13,10 @@
             <goBILDA5202SeriesMotor name="backRight" port="3" />
             <ContinuousRotationServo name="servoLeft" port="0" />
             <ContinuousRotationServo name="servoRight" port="1" />
+            <Servo name="gate" port="4" />
             <goBILDAPinpoint name="pinpoint" port="0" bus="3" />
+            <ControlHubImuBHI260AP name="imu" port="0" bus="0" />
         </LynxModule>
     </LynxUsbDevice>
-    <EthernetDevice name="Ethernet Device" serialNumber="EthernetOverUsb:eth0:172.29.0.29" name="Ethernet Device" port="-1" ipAddress="172.29.0.1" />
+    <EthernetDevice name="limelight" serialNumber="EthernetOverUsb:eth0:172.29.0.29" name="limelight" port="-1" ipAddress="172.29.0.1" />
 </Robot>

@@ -1,0 +1,45 @@
+package org.firstinspires.ftc.teamcode.config;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+/**
+ * Tests {@link ConstantsCheck#checkTipStop}: the numbers that decide if the spare POLLEN of a volley is kept or spent (ball flight, feeder
+ * stop latency, time between POLLEN). A flight or time that is not positive, or a negative latency, is an error; a latency of 0 is allowed.
+ */
+public class ConstantsCheckTipStopTest {
+    private static ConstantsCheck.Report check(double flight, double latency, double perShot) {
+        ConstantsCheck.Report r = new ConstantsCheck.Report();
+        ConstantsCheck.checkTipStop(r, flight, latency, perShot);
+        return r;
+    }
+
+    /** Situation: the shipped numbers, and a latency of exactly 0. Expected: no error, in the single check and in the whole INIT check. */
+    @Test
+    public void theShippedNumbersAndAFeederThatStopsAtOnceAreAccepted() {
+        double flight = BioBuzzConstants.Auto.BALL_FLIGHT_SEC;
+        double perShot = BioBuzzConstants.Auto.TIME_PER_SHOT_SEC;
+        assertTrue(check(flight, BioBuzzConstants.Auto.TIP_STOP_LATENCY_SEC, perShot).errors.isEmpty());
+        assertTrue(check(flight, 0.0, perShot).errors.isEmpty());
+        for (String e : ConstantsCheck.run().errors) {
+            assertFalse(e, e.contains("TIP_STOP_LATENCY_SEC") || e.contains("BALL_FLIGHT_SEC"));
+        }
+    }
+
+    /** Situation: a flight of 0, a time between POLLEN of 0 or a negative latency. Expected: an ERROR naming the constants. */
+    @Test
+    public void numbersThatCannotBeRightAreErrors() {
+        ConstantsCheck.Report noFlight = check(0.0, 0.85, 0.9);
+        assertEquals(noFlight.errors.toString(), 1, noFlight.errors.size());
+        assertTrue(noFlight.errors.get(0), noFlight.errors.get(0).contains("BALL_FLIGHT_SEC"));
+        ConstantsCheck.Report noPace = check(0.5, 0.85, 0.0);
+        assertEquals(noPace.errors.toString(), 1, noPace.errors.size());
+        assertTrue(noPace.errors.get(0), noPace.errors.get(0).contains("TIME_PER_SHOT_SEC"));
+        ConstantsCheck.Report negative = check(0.5, -0.1, 0.9);
+        assertEquals(negative.errors.toString(), 1, negative.errors.size());
+        assertTrue(negative.errors.get(0), negative.errors.get(0).contains("TIP_STOP_LATENCY_SEC"));
+    }
+}
