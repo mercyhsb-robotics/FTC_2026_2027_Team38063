@@ -426,11 +426,13 @@ public final class DriveTeamBooklet {
         String[] noShot = group(routes, RouteSet.NO_TIP.title);
         int m2 = RouteCatalog.menuNumber(PartnerTeamRoutes.M2);
         int wb = RouteCatalog.menuNumber(PartnerTeamRoutes.WATER_BEARS);
+        int mm = RouteCatalog.menuNumber(PartnerTeamRoutes.M_AND_MS);
         int basic = RouteCatalog.menuNumber(SelfTipRoutes.ANCHOR_SHOOT_PARK);
         double[] tipBy = tipByRange(routes, timing, tip2);
         StringBuilder b = new StringBuilder("<div class=\"cols2 wide-left\">\n<div>\n<h2>Pick the First Row That Is True</h2>\n<ol class=\"pick\">\n");
         pick(b, "Partner is <b>TEAM M</b>", "Route " + m2, "");
         pick(b, "Partner is <b>COASTSIDE CIRCUITS</b>", "Route " + wb, "");
+        pick(b, "Partner is <b>TEAM 18233</b>", "Route " + mm, "");
         pick(b, "Our shooter is broken", esc(RouteSet.NO_TIP.title), shortRange(noShot));
         pick(b, "Partner tips our HIVE first, by " + sec(tipBy[0]) + "\u2013" + sec(tipBy[1]) + " s", esc(RouteSet.PARTNER_TIP.title), shortRange(tip2));
         pick(b, "Anything else", esc(RouteSet.SELF_TIP.title), shortRange(tip1) + " \u00b7 basic: " + basic);
@@ -569,7 +571,7 @@ public final class DriveTeamBooklet {
         b.append("<tr><td><b>").append(esc(RouteSet.NO_TIP.title)).append("</b> ").append(shortRange(noShot))
                 .append("</td><td>Leaves the wall, parks or hides</td><td>Nothing</td></tr>\n");
         b.append("<tr><td><b>").append(esc(RouteSet.TEAM_ROUTES.title)).append("</b> ").append(shortRange(teams))
-                .append("</td><td>For TEAM M and COASTSIDE CIRCUITS</td><td>See their page</td></tr>\n</table>\n");
+                .append("</td><td>For TEAM M, COASTSIDE CIRCUITS and TEAM 18233</td><td>See their page (18233: park in the zone's corner end)</td></tr>\n</table>\n");
         b.append("<h2>Where We End</h2>\n<ul class=\"plain\">\n");
         b.append("<li><b>PARK</b>: HIVE end of our LOADING ZONE, ").append(oneDecimal(parkDepth)).append(" in deep. ")
                 .append(oneDecimal(zoneFree)).append(" in stay free for you.</li>\n");
@@ -812,6 +814,10 @@ public final class DriveTeamBooklet {
         if (route.id().equals(PartnerTeamRoutes.WATER_BEARS)) {
             PartnerTeamRoutes.Facts f = PartnerTeamRoutes.facts(PartnerTeamRoutes.WATER_BEARS);
             return " COASTSIDE CIRCUITS: parked by " + sec(f.partnerParkedBySec) + " s (page " + wbPage + ").";
+        }
+        if (route.id().equals(PartnerTeamRoutes.M_AND_MS)) {
+            // we tip, so no partner times: only where 18233 parks
+            return " TEAM 18233: park in the zone's corner end; we use the GARDEN, our side-wall FLOWER and the zone's HIVE end.";
         }
         return "";
     }
