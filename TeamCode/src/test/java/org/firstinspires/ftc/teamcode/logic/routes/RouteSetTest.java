@@ -16,7 +16,7 @@ public class RouteSetTest {
     @Test
     public void theSetsAreBlocksOfTheMenuInOrder() {
         List<AutoRoute> all = RouteCatalog.all();
-        int[][] expected = {{1, 11}, {12, 25}, {26, 29}, {30, 31}};
+        int[][] expected = {{1, 11}, {12, 25}, {26, 29}, {30, 32}};
         for (RouteSet s : RouteSet.values()) {
             List<Integer> numbers = new ArrayList<Integer>();
             for (int i = 0; i < all.size(); i++) {
@@ -38,7 +38,7 @@ public class RouteSetTest {
         for (AutoRoute r : RouteCatalog.all()) {
             RouteSet s = RouteSet.of(r);
             if (s == RouteSet.TEAM_ROUTES) {
-                assertTrue(r.id(), Arrays.asList(PartnerTeamRoutes.M2, PartnerTeamRoutes.WATER_BEARS).contains(r.id()));
+                assertTrue(r.id(), Arrays.asList(PartnerTeamRoutes.M2, PartnerTeamRoutes.WATER_BEARS, PartnerTeamRoutes.M_AND_MS).contains(r.id()));
             } else if (s == RouteSet.NO_TIP) {
                 assertTrue(r.id() + " never shoots", !r.shoots());
             } else {

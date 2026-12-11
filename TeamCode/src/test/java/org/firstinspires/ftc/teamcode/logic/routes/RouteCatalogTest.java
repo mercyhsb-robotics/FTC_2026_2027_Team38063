@@ -68,7 +68,7 @@ public class RouteCatalogTest {
         assertEquals("the two routes of the catalog itself plus whatever the two family files, the FLOWER file and the PARTNER TEAMS file hold",
                 2 + SelfTipRoutes.routes().size() + PartnerTipRoutes.routes().size() + FlowerRoutes.routes().size() + PartnerTeamRoutes.routes().size(),
                 RouteCatalog.all().size());
-        assertEquals("31 routes in the menu (Route 31/31)", 31, RouteCatalog.all().size());
+        assertEquals("32 routes in the menu (Route 32/32)", 32, RouteCatalog.all().size());
     }
 
     /** Situation: the menu. Expected: exactly the routes of the five places, each once, in RouteCatalog.MENU_ORDER (Route 1 = shoot only). */
@@ -129,8 +129,17 @@ public class RouteCatalogTest {
                 RouteCatalog.familyProblems("SelfTipRoutes", SelfTipRoutes.routes(), FirstTip.SELF));
         assertEquals(Collections.<String>emptyList(),
                 RouteCatalog.familyProblems("PartnerTipRoutes", PartnerTipRoutes.routes(), FirstTip.PARTNER));
+        // PartnerTeamRoutes: the partner tips first, except M&Ms (we tip first)
+        List<AutoRoute> partnerTips = new ArrayList<AutoRoute>();
+        for (AutoRoute r : PartnerTeamRoutes.routes()) {
+            if (r.id().equals(PartnerTeamRoutes.M_AND_MS)) {
+                assertEquals(r.id(), FirstTip.SELF, r.firstTip());
+            } else {
+                partnerTips.add(r);
+            }
+        }
         assertEquals(Collections.<String>emptyList(),
-                RouteCatalog.familyProblems("PartnerTeamRoutes", PartnerTeamRoutes.routes(), FirstTip.PARTNER));
+                RouteCatalog.familyProblems("PartnerTeamRoutes", partnerTips, FirstTip.PARTNER));
     }
 
     @Test

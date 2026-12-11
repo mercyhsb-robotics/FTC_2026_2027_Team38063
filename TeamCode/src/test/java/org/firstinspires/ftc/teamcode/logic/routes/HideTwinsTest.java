@@ -167,7 +167,8 @@ public class HideTwinsTest {
             assertTrue(r.id() + " (group " + g + ") comes after a route of group " + last, g >= last);
             last = g;
             if (g == 4) {
-                assertEquals(r.id() + ": the partner tips first", FirstTip.PARTNER, r.firstTip());
+                // M&Ms is the one team route where we tip first
+                assertEquals(r.id() + ": who tips first", r.id().equals(PartnerTeamRoutes.M_AND_MS) ? FirstTip.SELF : FirstTip.PARTNER, r.firstTip());
                 String team = RouteMenuNames.of(r).substring(0, RouteMenuNames.of(r).indexOf(':') + 1);
                 assertTrue(r.id() + ": the menu name starts with the team's name", team.length() > 1 && !team.startsWith("TIP") && !team.startsWith("NO SHOT"));
                 assertTrue(r.id() + ": title '" + r.title() + "' starts with " + team, r.title().startsWith(team));

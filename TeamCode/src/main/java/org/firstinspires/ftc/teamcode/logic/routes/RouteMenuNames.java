@@ -14,7 +14,7 @@ import java.util.Map;
  * alliance. Say "BEHIND CELL" or "BY SIDE FLOWER" instead; the menu shows the start tile and walls on their own line.
  */
 public final class RouteMenuNames {
-    /** The longest name allowed (characters), so it fits on one Driver Station line with "Route 31/31: ". */
+    /** The longest name allowed (characters), so it fits on one Driver Station line with "Route 32/32: ". */
     public static final int MAX_LENGTH = 40;
 
     private static final Map<String, String> NAMES = new HashMap<String, String>();
@@ -55,6 +55,7 @@ public final class RouteMenuNames {
         // TEAM ROUTES
         NAMES.put(PartnerTeamRoutes.M2, "M^2: WAIT, SHOOT 2, FLOWER, PARK");
         NAMES.put(PartnerTeamRoutes.WATER_BEARS, "WATER BEARS: FLOWER, SHOOT, FLOWER, PARK");
+        NAMES.put(PartnerTeamRoutes.M_AND_MS, "M&Ms: SHOOT 4, GARDEN 3, FLOWER, PARK");
     }
 
     private RouteMenuNames() {

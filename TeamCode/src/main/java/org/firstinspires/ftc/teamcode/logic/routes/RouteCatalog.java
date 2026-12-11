@@ -56,7 +56,7 @@ public final class RouteCatalog {
             RED_LEAVE_PARK, RED_LEAVE_HIDE,
             SelfTipRoutes.LEAVE_PARK, SelfTipRoutes.LEAVE_HIDE,
             // TEAM ROUTES (one route per partner team, named for it)
-            PartnerTeamRoutes.M2, PartnerTeamRoutes.WATER_BEARS,
+            PartnerTeamRoutes.M2, PartnerTeamRoutes.WATER_BEARS, PartnerTeamRoutes.M_AND_MS,
     };
 
     private static final List<AutoRoute> ALL = Collections.unmodifiableList(build());

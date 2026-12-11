@@ -35,7 +35,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteValidator;
 import org.firstinspires.ftc.teamcode.logic.routes.TimingModel;
 
 /**
- * The printed drive team booklet ({@link DriveTeamBooklet}): every page in the planned order with its title and number, all 31
+ * The printed drive team booklet ({@link DriveTeamBooklet}): every page in the planned order with its title and number, all 32
  * routes in menu order, no rule codes or validator words, controller callouts equal to the controller table, working doc links,
  * and the committed docs/booklet copy equal to what the code makes now.
  */
@@ -181,11 +181,11 @@ public class DriveTeamBookletTest {
         assertTrue(sizes > 0);
     }
 
-    /** Situation: the route pages. Expected: all 31, in menu order, each titled with its menu number and Driver Station name. */
+    /** Situation: the route pages. Expected: all 32, in menu order, each titled with its menu number and Driver Station name. */
     @Test
     public void allRoutesArePrintedInMenuOrder() {
         List<AutoRoute> routes = RouteCatalog.all();
-        assertEquals(31, routes.size());
+        assertEquals(32, routes.size());
         int first = -1;
         for (int i = 0; i < pages.size(); i++) {
             if (pages.get(i).id.equals("route-1")) {

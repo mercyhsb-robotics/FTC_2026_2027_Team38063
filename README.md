@@ -96,7 +96,7 @@ Step 1 in the pit, with no POLLEN in the robot. Steps 2 to 8 at the field, about
    Partner is TEAM M: route 30 (M²; the Driver Station writes M^2). Partner is COASTSIDE CIRCUITS: route 31 (WATER BEARS). See [TEAM ROUTES](docs/AUTOS.md#team-routes-routes-30-and-31).
    Shooter broken: route 28 `self_leave_park` (no shooting, no camera).
 2. Autonomous, group "2 Autonomous", **"Auto Route Picker"**. Check that the 30 s timer next to the OpMode name is ON (rule G305). INIT. Gamepad 1: **Menu and A** together.
-   The routes come in 4 sets: SELF TIP (routes 1–11), PARTNER TIP (12–25), NO TIP (26–29), TEAM ROUTES (30–31).
+   The routes come in 4 sets: SELF TIP (routes 1–11), PARTNER TIP (12–25), NO TIP (26–29), TEAM ROUTES (30–32).
    **LB / RB** = previous / next set. **D-pad down / up** = next / previous route in that set (it wraps inside the set).
    It opens on `Set 1/4: SELF TIP` and route 1 (`Route 1/31: SHOOT 4, DO NOT MOVE`). **D-pad left** = RED, **D-pad right** = BLUE.
 3. **Place the robot** in the tile the `Start` line names, for example `Start C1: front on audience wall, centered on C1`.

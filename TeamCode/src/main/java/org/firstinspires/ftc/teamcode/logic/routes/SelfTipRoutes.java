@@ -216,7 +216,7 @@ public final class SelfTipRoutes {
     }
 
     /** Lines up in front of the GARDEN, drives straight in and takes the 3 POLLEN it can reach (the corner one cannot be reached). */
-    private static AutoRoute.Builder takeTheGarden(AutoRoute.Builder b) {
+    static AutoRoute.Builder takeTheGarden(AutoRoute.Builder b) {
         return b.driveConstant(GARDEN_ROBOT_X, GARDEN_LINEUP_Y, -90.0).label("line up in front of the GARDEN")
                 .note("Drives to the spot IN FRONT of the GARDEN, facing the wall with the intake toward it: the front edge stops " + oneDecimal(GARDEN_LINEUP_Y - FRONT)
                         + " in off the wall, well above the 2.8 in POLLEN, so nothing touches them yet.")

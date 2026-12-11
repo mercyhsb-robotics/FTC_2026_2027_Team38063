@@ -21,8 +21,8 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 
 /**
- * Routes made for one partner team each (menu group PARTNER TEAMS, at the end of the menu). The partner tips the HIVE first,
- * we shoot into the cell that comes up and release our FLOWERs (the robot takes no POLLEN). No HIDE twins: the user gave the exact
+ * Routes made for one partner team each (menu group PARTNER TEAMS, at the end of the menu). In M^2 and WATER BEARS the partner tips
+ * the HIVE first, we shoot into the cell that comes up and release our FLOWERs (the robot takes no POLLEN). In M&Ms we tip first. No HIDE twins: the user gave the exact
  * endings. Partner times come from the user's match videos (2026-12-05; match clock 2:30 counts down, AUTO time = 150 s - clock).
  * RED frame (BLUE is the half turn). Run {@code tools/render-autos.sh} after a change.
  */
@@ -31,10 +31,12 @@ public final class PartnerTeamRoutes {
     public static final String M2 = "team_m2";
     /** WATER BEARS (for COASTSIDE CIRCUITS): red-wall FLOWER, outside the HIVE, wait, shoot 4, rear FLOWER, park at the zone's corner end. */
     public static final String WATER_BEARS = "team_water_bears";
+    /** M&Ms (for TEAM 18233): we tip, shoot 4, GARDEN 3, red-wall FLOWER, park at the zone's FLOWER end. */
+    public static final String M_AND_MS = "team_m_and_ms";
 
     /** True for a route made for one partner team (the TEAM ROUTES set). */
     public static boolean isTeamRoute(String routeId) {
-        return M2.equals(routeId) || WATER_BEARS.equals(routeId);
+        return M2.equals(routeId) || WATER_BEARS.equals(routeId) || M_AND_MS.equals(routeId);
     }
 
     // ---- partner timelines (s of AUTO, from the user's match videos) ----
@@ -270,12 +272,52 @@ public final class PartnerTeamRoutes {
         return p;
     }
 
-    /** Both routes, written for RED (BLUE is the half turn), M^2 first. */
+    /** The team routes, written for RED (BLUE is the half turn), M^2 first. */
     public static List<AutoRoute> routes() {
         List<AutoRoute> routes = new ArrayList<AutoRoute>();
         routes.add(m2());
         routes.add(waterBears());
+        routes.add(mAndMs());
         return routes;
+    }
+
+    // ---- M&Ms (TEAM 18233) ----
+
+    /** Built twice: once to plan its end time, then with the text quoting it. */
+    private static AutoRoute mAndMs() {
+        double sec = mAndMs("").analyze().totalSeconds();
+        return mAndMs(String.format(Locale.ROOT, "MADE FOR TEAM 18233. WE TIP: from the anchor start (front on the audience wall, centered on tile C1) "
+                + "the robot fires the 4 pre-loads (the first tip), takes the %d GARDEN POLLEN it can reach, releases the 4 POLLEN of our side-wall "
+                + "FLOWER toward the GARDEN (LEFT wheel, the robot takes none), and parks in the LOADING ZONE's FLOWER end (the end away from the "
+                + "corner: the RIGHT end seen by the drive team), front toward the side wall, holding the GARDEN POLLEN for TELEOP. It ends at %.1f s. "
+                + "POINTS: LEAVE 3 + PARK 5 + the tip 20 if the volley tips the HIVE = 28. TELL 18233: we use the GARDEN, our side-wall FLOWER and the "
+                + "zone's FLOWER end; park in the zone's corner end. WHAT TO WATCH: the FLOWER wiggle with 3 POLLEN held (none may come out), and the park gap to 18233.",
+                BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN, sec));
+    }
+
+    private static AutoRoute mAndMs(String description) {
+        double[] flower = FieldGeometry.FLOWER_CENTERS_IN[RED_WALL_FLOWER];
+        Pose2 s = SelfTipRoutes.ANCHOR_START;
+        Pose2 park = ParkPoses.LOW_FACING_WALL;
+        double lane = HidePoses.laneX(park.headingDegrees());
+        AutoRoute.Builder b = SelfTipRoutes.takeTheGarden(SelfTipRoutes.firstVolley(SelfTipRoutes.opening(M_AND_MS, s,
+                "M&Ms: shoot 4 (first tip), take the GARDEN, release our side-wall FLOWER, park at the FLOWER end of the zone (for TEAM 18233)",
+                description,
+                "Front edge ON the audience wall, facing it, centered on tile C1: the anchor shooting pose, so the first volley needs no drive."), s));
+        return b.driveConstant(SelfTipRoutes.CORRIDOR_X, SelfTipRoutes.SLIDE_Y, -90.0).label("along the wall")
+                .note("Slides sideways along the audience wall, front still toward it, out to the left corridor (clear of the red-wall FLOWER).")
+                .intakeFlower(flower[0], flower[1], FlowerRoutes.RED_FLOWER_WHEEL, GameRules.FLOWER_POLLEN)
+                .note("The red-wall FLOWER: lines up facing the red wall on the LOADING ZONE side, drives in slowly, slides the LEFT wheel into the "
+                        + "bottom POLLEN and back " + FlowerRoutes.wiggleTimes() + " to release them toward the GARDEN, then backs straight out.")
+                .driveConstant(lane, park.y, park.headingDegrees()).label("up, wide of the POLLEN")
+                .note("Up the field and a little off the red wall, still facing it, wide of the FLOWER and the POLLEN it knocked out.")
+                .driveConstant(park.x, park.y, park.headingDegrees()).label("into the zone")
+                .note("Straight toward the red wall into the FLOWER end of the LOADING ZONE.")
+                .park(park.x, park.y, park.headingDegrees())
+                .note("Parks in the FLOWER end of the LOADING ZONE (away from the corner), front toward the red wall, "
+                        + PartnerTipRoutes.oneDecimal(park.x - BioBuzzConstants.Robot.FRONT_EXTENT_IN)
+                        + " in off it so the LEAVE is kept (QA21). The corner end stays free for 18233.")
+                .build();
     }
 
     // ---- M^2 (TEAM M) ----

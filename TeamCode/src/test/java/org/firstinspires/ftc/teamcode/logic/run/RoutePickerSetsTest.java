@@ -165,7 +165,7 @@ public class RoutePickerSetsTest {
         String buttons = Controls.MENU_PREVIOUS_SET_BUTTON.shortLabel() + "/" + Controls.MENU_NEXT_SET_BUTTON.shortLabel() + ": set";
         assertEquals("LB/RB: set", buttons);
         String[] lines = {"Set 1/4: SELF TIP (routes 1-11); " + buttons, "Set 2/4: PARTNER TIP (routes 12-25); " + buttons,
-                "Set 3/4: NO TIP (routes 26-29); " + buttons, "Set 4/4: TEAM ROUTES (routes 30-31); " + buttons};
+                "Set 3/4: NO TIP (routes 26-29); " + buttons, "Set 4/4: TEAM ROUTES (routes 30-32); " + buttons};
         for (String line : lines) {
             assertEquals(line, p.setLine());
             assertEquals(line, p.screen(VisionFrame.Status.OK).get(2));

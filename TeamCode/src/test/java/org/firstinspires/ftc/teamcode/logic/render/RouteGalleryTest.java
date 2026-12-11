@@ -152,6 +152,11 @@ public class RouteGalleryTest {
         return RouteGallery.svgFileName(RouteCatalog.menuNumber(r.id()), r, a);
     }
 
+    /** Text as written in HTML or SVG ("&" as "&amp;"). */
+    private static String xml(String text) {
+        return text.replace("&", "&amp;");
+    }
+
     /** Situation: each diagram and its section on the page. Expected: the heading says "Route N: <menu name>", the full title is shown too. */
     @Test
     public void theHeadingsShowTheMenuNumberAndName() {
@@ -160,9 +165,10 @@ public class RouteGalleryTest {
         for (AutoRoute r : RouteCatalog.all()) {
             int n = RouteCatalog.menuNumber(r.id());
             String heading = "Route " + n + ": " + org.firstinspires.ftc.teamcode.logic.routes.RouteMenuNames.of(r);
-            assertTrue(r.id(), page.contains("<h2>" + heading + "</h2>"));
+            // the page and the picture are HTML/SVG: "&" (M&Ms) is written "&amp;"
+            assertTrue(r.id(), page.contains("<h2>" + xml(heading) + "</h2>"));
             String svg = files.get(RouteGallery.svgFileName(n, r, Alliance.RED));
-            assertTrue(r.id(), svg.contains(heading + " | " + r.title()));
+            assertTrue(r.id(), svg.contains(xml(heading + " | " + r.title())));
         }
     }
 

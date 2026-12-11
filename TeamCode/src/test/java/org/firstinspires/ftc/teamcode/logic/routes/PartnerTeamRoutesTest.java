@@ -100,8 +100,14 @@ public class PartnerTeamRoutesTest {
     @Test
     public void bothRoutesAreTheLastTwoOfTheMenuAndNamedForTheirTeam() {
         int n = RouteCatalog.all().size();
-        assertEquals(n - 1, RouteCatalog.menuNumber(PartnerTeamRoutes.M2));
-        assertEquals(n, RouteCatalog.menuNumber(PartnerTeamRoutes.WATER_BEARS));
+        assertEquals(n - 2, RouteCatalog.menuNumber(PartnerTeamRoutes.M2));
+        assertEquals(n - 1, RouteCatalog.menuNumber(PartnerTeamRoutes.WATER_BEARS));
+        assertEquals(n, RouteCatalog.menuNumber(PartnerTeamRoutes.M_AND_MS));
+        AutoRoute mm = RouteCatalog.byId(PartnerTeamRoutes.M_AND_MS);
+        assertTrue(RouteMenuNames.of(mm).startsWith("M&Ms:"));
+        assertTrue(mm.title().startsWith("M&Ms:"));
+        assertTrue(RouteMenuNames.of(mm).length() <= RouteMenuNames.MAX_LENGTH);
+        assertEquals(FirstTip.SELF, mm.firstTip());
         assertTrue(RouteMenuNames.of(m2()).startsWith("M^2:"));
         assertTrue(RouteMenuNames.of(waterBears()).startsWith("WATER BEARS:"));
         assertTrue(m2().title().startsWith("M^2:"));

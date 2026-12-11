@@ -5,6 +5,9 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.After;
 import org.junit.Test;
 
@@ -138,9 +141,20 @@ public class PartnerTeamRoutesSimTest {
         assertTrue(what + ": off every wall (LEAVE) at " + w.pose(), b.minX >= m && b.minY >= m && b.maxX <= s - m && b.maxY <= s - m);
     }
 
+    /** The team routes where the partner tips first (M&Ms is ours to tip: the all-routes sim tests cover it). */
+    private static List<AutoRoute> partnerTipRoutes() {
+        List<AutoRoute> out = new ArrayList<AutoRoute>();
+        for (AutoRoute r : PartnerTeamRoutes.routes()) {
+            if (!r.id().equals(PartnerTeamRoutes.M_AND_MS)) {
+                out.add(r);
+            }
+        }
+        return out;
+    }
+
     @Test
     public void withThePartnerTippingOnTimeBothRoutesShootReleaseEveryFlowerAndPark() {
-        for (AutoRoute red : PartnerTeamRoutes.routes()) {
+        for (AutoRoute red : partnerTipRoutes()) {
             for (Alliance a : Alliance.values()) {
                 AutoRoute r = red.forAlliance(a);
                 double tipAt = r.partnerTipSec();
@@ -161,7 +175,7 @@ public class PartnerTeamRoutesSimTest {
 
     @Test
     public void withNoTipBothRoutesSkipTheVolleyButStillReleaseEveryFlowerAndPark() {
-        for (AutoRoute red : PartnerTeamRoutes.routes()) {
+        for (AutoRoute red : partnerTipRoutes()) {
             for (Alliance a : Alliance.values()) {
                 AutoRoute r = red.forAlliance(a);
                 String what = r.id() + "/" + a + ", no tip";
@@ -193,7 +207,7 @@ public class PartnerTeamRoutesSimTest {
      */
     @Test
     public void aRobotSlowerThanThePlanStillGetsTheVolley() {
-        for (AutoRoute red : PartnerTeamRoutes.routes()) {
+        for (AutoRoute red : partnerTipRoutes()) {
             for (Alliance a : Alliance.values()) {
                 AutoRoute r = red.forAlliance(a);
                 double planned = PartnerTeamRoutes.waitStart(r.analyze());
@@ -214,7 +228,7 @@ public class PartnerTeamRoutesSimTest {
 
     @Test
     public void aTipAtTheLatestTimeTheTextPromisesStillGetsTheVolley() {
-        for (AutoRoute red : PartnerTeamRoutes.routes()) {
+        for (AutoRoute red : partnerTipRoutes()) {
             for (Alliance a : Alliance.values()) {
                 AutoRoute r = red.forAlliance(a);
                 double tipAt = PartnerTeamRoutes.quotedLatestTip(r.analyze());      // the latest tip the text promises (with its margin)
