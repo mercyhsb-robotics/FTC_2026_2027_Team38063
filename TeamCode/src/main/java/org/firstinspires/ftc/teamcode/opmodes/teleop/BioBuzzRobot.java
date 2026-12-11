@@ -28,6 +28,8 @@ import org.firstinspires.ftc.teamcode.hardware.LimelightVision;
 import org.firstinspires.ftc.teamcode.hardware.PedroDrive;
 import org.firstinspires.ftc.teamcode.logic.driving.FieldCentric;
 import org.firstinspires.ftc.teamcode.logic.driving.FlowerAssist;
+import org.firstinspires.ftc.teamcode.logic.light.LightPattern;
+import org.firstinspires.ftc.teamcode.hardware.IndicatorLight;
 import org.firstinspires.ftc.teamcode.logic.driving.ParkAssist;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
@@ -125,6 +127,8 @@ public class BioBuzzRobot extends OpMode {
     private ParkAssist parkAssist;
     // Hold the FLOWER button: line up on the nearest FLOWER and wiggle its POLLEN out until let go.
     private FlowerAssist flowerAssist;
+    // goBILDA RGB indicator light (optional)
+    private IndicatorLight light;
 
     // ---- state
     // System.nanoTime() (ns) at PLAY; nowSec() counts from it.
@@ -195,6 +199,7 @@ public class BioBuzzRobot extends OpMode {
         }
         // Second gyro; it never throws (missing = NaN). The fallback MecanumDrive sets up the same IMU for itself.
         imu = new HubImu(hardwareMap);
+        light = new IndicatorLight(hardwareMap);
 
         // The camera is optional: without it the robot cannot find its field position or confirm which cell is up.
         try {
@@ -245,6 +250,7 @@ public class BioBuzzRobot extends OpMode {
             showAllianceColor();
         }
         updateStartChoice();
+        light.show(LightPattern.init(alliance, true), System.nanoTime() / 1.0e9);
         if (launcher != null && !launcher.hasGate()) {
             telemetry.addLine("NO GATE SERVO: add a \"Servo\" named \"" + HardwareNames.GATE + "\" on Control Hub servo port 4 (shooting still works).");
         }
@@ -577,6 +583,15 @@ public class BioBuzzRobot extends OpMode {
         }
 
         // 5. Report.
+        LightPattern.TeleOpState ls = new LightPattern.TeleOpState();
+        ls.nowSec = now;
+        ls.alliance = alliance;
+        ls.fieldKnown = fieldKnown;
+        ls.shoot = out != null ? out.state : null;
+        ls.flower = flower != null ? flowerAssist.state() : null;
+        ls.park = park != null ? park.state : null;
+        light.show(LightPattern.teleOp(ls), now);
+        telemetry.addData("Light", light.status());
         report(out, now);
     }
 

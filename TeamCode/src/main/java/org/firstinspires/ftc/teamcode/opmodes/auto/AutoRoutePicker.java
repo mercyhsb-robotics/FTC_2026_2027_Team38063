@@ -17,10 +17,12 @@ import org.firstinspires.ftc.teamcode.config.HardwareNames;
 import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 import org.firstinspires.ftc.teamcode.dashboard.RouteMenuSync;
 import org.firstinspires.ftc.teamcode.hardware.GamepadButtons;
+import org.firstinspires.ftc.teamcode.hardware.IndicatorLight;
 import org.firstinspires.ftc.teamcode.hardware.LimelightVision;
 import org.firstinspires.ftc.teamcode.hardware.PedroDrive;
 import org.firstinspires.ftc.teamcode.hardware.RouteRunnerHardware;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
+import org.firstinspires.ftc.teamcode.logic.light.LightPattern;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.logic.run.RouteExecutor;
 import org.firstinspires.ftc.teamcode.logic.run.RoutePicker;
@@ -61,6 +63,8 @@ public class AutoRoutePicker extends OpMode {
     /** True once the camera range note went to the Kinetic event log (once per run). */
     private boolean rangeNoteLogged;
     private String refusedBecause = "";
+    // goBILDA RGB indicator light (optional)
+    private IndicatorLight light;
     /** INIT clock times (s) the camera was last OK and the Pinpoint last READY; NaN = never. */
     private double lastCameraOkSec = Double.NaN;
     private double lastPinpointReadySec = Double.NaN;
@@ -89,6 +93,7 @@ public class AutoRoutePicker extends OpMode {
         }
         constantsReport.warnings.addAll(runReport.warnings);
         initNanos = System.nanoTime();
+        light = new IndicatorLight(hardwareMap);
 
         for (LynxModule hub : hardwareMap.getAll(LynxModule.class)) {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
@@ -154,6 +159,8 @@ public class AutoRoutePicker extends OpMode {
             lastPinpointReadySec = secondsSince(initNanos);
         }
         menuStatus(camera, odometry == null);
+        // Light: alliance color when READY, orange flashing when REFUSED.
+        light.show(LightPattern.init(picker.alliance(), odometry == null && picker.readiness(camera).canStart()), secondsSince(initNanos));
         // First line: READY or REFUSED (no odometry = every route refused). The drive and camera only when they failed.
         for (String line : picker.screen(camera, odometry)) {
             telemetry.addLine(line);
@@ -257,6 +264,7 @@ public class AutoRoutePicker extends OpMode {
     public void loop() {
         DashboardHooks.loopTick();            // laptop dashboard loop time (ms)
         if (!running) {
+            light.show(LightPattern.auto(picker.alliance(), RouteExecutor.Phase.STOPPED), secondsSince(initNanos));
             telemetry.addLine(">>> REFUSED, THE ROBOT STAYS STILL: " + refusedBecause);
             if (!lastLoopError.isEmpty()) {
                 telemetry.addData("Error", lastLoopError);
@@ -292,6 +300,7 @@ public class AutoRoutePicker extends OpMode {
         }
         DashboardHooks.routeProgress(executor);   // the plan step running now (sent only when it changes)
         routeStatus(out.status);
+        light.show(LightPattern.auto(picker.alliance(), out.status.phase), secondsSince(initNanos));
 
         if (out.finished && !savedAtEnd) {
             executor.saveForTeleOp(System.nanoTime());

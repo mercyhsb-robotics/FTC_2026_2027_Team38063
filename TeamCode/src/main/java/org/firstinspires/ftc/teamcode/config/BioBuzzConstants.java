@@ -206,6 +206,35 @@ public final class BioBuzzConstants {
      * It may open while the robot aims and spins up, but only while the robot stands still (STILL_*); with no speed reading
      * (no odometry) only once the flywheel is at speed. The feeder waits until it is fully open; it closes when shooting ends.
      */
+    /** goBILDA RGB INDICATOR LIGHT (3118-0808-0002) on a servo port: the servo position picks the color. */
+    public static final class Light {
+        private Light() {
+        }
+
+        /** FIXED (goBILDA): servo positions of each color (hub default pulse range; 0 = off). */
+        public static final double OFF = 0.0;
+        public static final double RED = 0.277;
+        public static final double ORANGE = 0.333;
+        public static final double YELLOW = 0.388;
+        public static final double SAGE = 0.444;
+        public static final double GREEN = 0.5;
+        public static final double AZURE = 0.555;
+        public static final double BLUE = 0.611;
+        public static final double INDIGO = 0.666;
+        public static final double VIOLET = 0.722;
+        public static final double WHITE = 1.0;
+        /** TUNE: false = light always off (the code still runs). */
+        public static boolean ENABLED = true;
+        /** TUNE: fast flash (faults, shooting) and slow flash (busy, end game), flashes per second. */
+        @KineticTunable(units = "Hz", min = 0.5, max = 10)
+        public static double FAST_FLASH_HZ = 5.0;
+        @KineticTunable(units = "Hz", min = 0.5, max = 10)
+        public static double SLOW_FLASH_HZ = 2.0;
+        /** TUNE: TELEOP time (s after PLAY) from which the light flashes the end-game warning: 100 = last 20 s of the 2:00. */
+        @KineticTunable(units = "s", min = 0, max = 120)
+        public static double END_GAME_FROM_SEC = 100.0;
+    }
+
     public static final class Gate {
         private Gate() {
         }

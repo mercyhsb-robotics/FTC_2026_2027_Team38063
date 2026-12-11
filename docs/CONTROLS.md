@@ -179,3 +179,21 @@ No other buttons. The robot does not drive.
 - "Kinetic Drive Tuning" (group "Kinetic"): the Kinetic laptop app's **Drive Tuning** page runs it ([`KINETIC.md`](KINETIC.md#kinetic-drive-tuning)).
 - "Kinetic Mechanism Tuning" (group "Kinetic"): the Kinetic laptop app's **Mechanisms** page runs it ([`KINETIC.md`](KINETIC.md#mechanism-tuning)).
 - "Kinetic Competition Mode" (group "Kinetic"): INIT shows whether the Kinetic laptop link is off for competition and any tuned values that differ from the code; PLAY switches it. Run it before an event ([`README.md`](../README.md#before-an-event)).
+
+## Indicator light (goBILDA RGB light 3118-0808-0002)
+
+Plug it into any free servo port and add a **Servo** named `light` to the robot configuration. Without it the robot runs as before.
+The most important state wins (settings: `BioBuzzConstants.Light`).
+
+| Light | TELEOP | AUTO |
+|---|---|---|
+| red or blue, solid | ready, nothing running (our alliance color) | driving the route; ready in INIT |
+| orange | field position not known yet (let the camera see HIVE tags) | orange, fast flash in INIT: REFUSED |
+| yellow, flashing | auto-score aiming and spinning up | waiting for the partner's tip |
+| green, fast flash | shooting | shooting |
+| green, solid | | route done |
+| violet | FLOWER assist | FLOWER release |
+| sage | | taking GARDEN POLLEN |
+| azure | park assist: flashing while driving, solid when parked | parking (flashing) |
+| white, flashing | last 20 s of TELEOP: go park | |
+| red, fast flash | an assist gave up (let go of the button) | the route stopped |
