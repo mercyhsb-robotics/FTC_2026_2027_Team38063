@@ -30,7 +30,7 @@ public final class HardwareNames {
     public static final String FEEDER = "feeder";
     /** The gate servo arm between the feeder and the flywheel (a "Servo" in the configuration, not a CR servo). */
     public static final String GATE = "gate";
-    /** goBILDA RGB indicator light (a "Servo" in the configuration, any free servo port). Optional: missing = no light. */
+    /** goBILDA RGB indicator light (a "Servo" in the configuration, Control Hub servo port 5). Optional: missing = no light. */
     public static final String LIGHT = "light";
 
     // Intake: one roller motor and two continuous-rotation corner servos.

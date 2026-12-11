@@ -64,6 +64,8 @@ table.tight td, table.tight th { padding: 1.5pt 0.08in 1.5pt 0; }
 td.n, th.n { text-align: right; }
 table.autos td:first-child { white-space: nowrap; }
 table.msg td:first-child { width: 42%; padding-right: 10pt; }
+table.light td:first-child { width: 28%; white-space: nowrap; }
+.dot { display: inline-block; width: 9pt; height: 9pt; border-radius: 50%; border: 0.75pt solid #6B7280; vertical-align: -1pt; margin-right: 4pt; }
 #cover { width: 11in; height: 8.5in; background: #FFFFFF; }
 #cover .content { top: 0; bottom: 0; }
 .cover-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0.32in; background: #1D6FE0; }
@@ -203,8 +205,9 @@ table.timeline .bcol { width: 19pt; }
 <tr><td class="pg">41–43</td><td><span class="sub">TEAM ROUTES</span></td></tr>
 <tr><td class="pg">44</td><td>Driver Station Messages</td></tr>
 <tr><td class="pg">45</td><td>Quick Troubleshooting</td></tr>
-<tr><td class="pg">46</td><td>Robot at a Glance for Judges</td></tr>
-<tr><td class="pg">47</td><td>Match Log</td></tr>
+<tr><td class="pg">46</td><td>Indicator Light</td></tr>
+<tr><td class="pg">47</td><td>Robot at a Glance for Judges</td></tr>
+<tr><td class="pg">48</td><td>Match Log</td></tr>
 </table>
 </div>
 </div>
@@ -250,7 +253,7 @@ table.timeline .bcol { width: 19pt; }
 <h2>After the Match</h2>
 <ul class="ticks">
 <li><span class="box"></span>Robot off, battery on the charger</li>
-<li><span class="box"></span>Fill in the match log (page 47)</li>
+<li><span class="box"></span>Fill in the match log (page 48)</li>
 <li><span class="box"></span>Look over wheels, roller, flywheel, gate arm, camera cable</li>
 </ul>
 </div>
@@ -19384,6 +19387,7 @@ table.timeline .bcol { width: 19pt; }
 <tr><td>Camera sees no tags</td><td>Redo the exposure under the field lights, then the camera check.</td></tr>
 <tr><td>Will not shoot</td><td>Read the <span class="ds">Waiting:</span> or <span class="ds">Stopped:</span> line (page 44).</td></tr>
 <tr><td>Flywheel slow</td><td>Fresh battery. Check the flywheel encoder cable.</td></tr>
+<tr><td>Light dark, or <span class="ds">Light: not in the configuration</span></td><td>Servo <span class="ds">light</span>, Control Hub servo port 5.</td></tr>
 <tr><td><span class="ds">NO GATE SERVO</span>, gate arm still</td><td>Servo <span class="ds">gate</span>, Control Hub servo port 4, servo mode. Run &quot;Gate Servo Setup&quot;.</td></tr>
 <tr><td>POLLEN jammed</td><td>Hold <b>Y</b> or <b>B</b>. At the intake: <b>A</b> or <b>X</b>.</td></tr>
 <tr><td>Shots high or short (Manual)</td><td><b>D-pad up / down</b> until it scores. Write the speed down.</td></tr>
@@ -19407,7 +19411,30 @@ table.timeline .bcol { width: 19pt; }
 </div>
 <footer><span class="ft">Mercy Bears 38063  ·  Drive Team Booklet</span><span class="pg">45</span></footer>
 </section>
-<section class="page" id="judges" data-page="46" data-title="Robot at a Glance for Judges">
+<section class="page" id="light" data-page="46" data-title="Indicator Light">
+<header><span class="kicker">AT THE FIELD</span><h1>Indicator Light</h1></header>
+<div class="content">
+<h2>Read the Light</h2>
+<div class="legend light-key">
+<table class="md light">
+<tr><th>Light</th><th>TELEOP</th><th>AUTO</th></tr>
+<tr><td><span class="dot" style="background:#d32f2f"></span> Red, fast flash</td><td>An assist gave up: let go of the button. Or a loop error: sticks only.</td><td>The route stopped.</td></tr>
+<tr><td><span class="dot" style="background:#43a047"></span> Green, fast flash</td><td>Shooting.</td><td>Shooting.</td></tr>
+<tr><td><span class="dot" style="background:#fdd835"></span> Yellow, flashing</td><td>Auto-score aiming and spinning up.</td><td>Waiting for the partner's tip.</td></tr>
+<tr><td><span class="dot" style="background:#8e24aa"></span> Violet</td><td>FLOWER assist.</td><td>FLOWER release.</td></tr>
+<tr><td><span class="dot" style="background:#9ccc65"></span> Sage</td><td></td><td>Taking GARDEN POLLEN.</td></tr>
+<tr><td><span class="dot" style="background:#29b6f6"></span> Azure</td><td>Park assist: flashing while driving, solid when parked.</td><td>Parking (flashing).</td></tr>
+<tr><td><span class="dot" style="background:#ffffff"></span> White, flashing</td><td>Last 20 s: go park.</td><td></td></tr>
+<tr><td><span class="dot" style="background:#fb8c00"></span> Orange</td><td>Position not known: assists refuse. Let the camera see HIVE tags.</td><td>Fast flash in INIT: REFUSED, read the screen.</td></tr>
+<tr><td><span class="dot" style="background:#43a047"></span> Green, solid</td><td></td><td>Route done.</td></tr>
+<tr><td><span class="dot" style="background:#1e88e5"></span> Red or blue, solid</td><td>Our alliance color: ready, nothing running.</td><td>Ready in INIT; driving the route.</td></tr>
+</table>
+</div>
+<p class="if">The most important state wins (top of the table first). Dark light: see Quick Troubleshooting.</p>
+</div>
+<footer><span class="ft">Mercy Bears 38063  ·  Drive Team Booklet</span><span class="pg">46</span></footer>
+</section>
+<section class="page" id="judges" data-page="47" data-title="Robot at a Glance for Judges">
 <header><span class="kicker">JUDGES</span><h1>Robot at a Glance for Judges</h1></header>
 <div class="content">
 <div class="stats wide">
@@ -19443,9 +19470,9 @@ table.timeline .bcol { width: 19pt; }
 </div>
 </div>
 </div>
-<footer><span class="ft">Mercy Bears 38063  ·  Drive Team Booklet</span><span class="pg">46</span></footer>
+<footer><span class="ft">Mercy Bears 38063  ·  Drive Team Booklet</span><span class="pg">47</span></footer>
 </section>
-<section class="page" id="match-log" data-page="47" data-title="Match Log">
+<section class="page" id="match-log" data-page="48" data-title="Match Log">
 <header><span class="kicker">NOTES</span><h1>Match Log</h1></header>
 <div class="content">
 <table class="log">
@@ -19470,7 +19497,7 @@ table.timeline .bcol { width: 19pt; }
 </table>
 <p class="caption">Write every PROBLEM line word for word. Give this page to the programmers.</p>
 </div>
-<footer><span class="ft">Mercy Bears 38063  ·  Drive Team Booklet</span><span class="pg">47</span></footer>
+<footer><span class="ft">Mercy Bears 38063  ·  Drive Team Booklet</span><span class="pg">48</span></footer>
 </section>
 <script>
 window.addEventListener('load', function () {

@@ -182,7 +182,7 @@ No other buttons. The robot does not drive.
 
 ## Indicator light (goBILDA RGB light 3118-0808-0002)
 
-Plug it into any free servo port and add a **Servo** named `light` to the robot configuration. Without it the robot runs as before.
+It is on Control Hub servo port 5: a **Servo** named `light` to the robot configuration. Without it the robot runs as before.
 The most important state wins (settings: `BioBuzzConstants.Light`).
 
 | Light | TELEOP | AUTO |

@@ -12,6 +12,8 @@ public final class GameRules {
 
     /** FIXED (manual 10.1/10.4): AUTO lasts 30 s; the route runner stops everything then. */
     public static final double AUTO_DURATION_SEC = 30.0;
+    /** FIXED (manual Table 9-1): TELEOP lasts 2:00 (s). */
+    public static final double TELEOP_DURATION_SEC = 120.0;
     /** FIXED (manual Table 9-1): 8 s pause between AUTO and TELEOP; no powered moves (G403). */
     public static final double TRANSITION_SEC = 8.0;
     /**

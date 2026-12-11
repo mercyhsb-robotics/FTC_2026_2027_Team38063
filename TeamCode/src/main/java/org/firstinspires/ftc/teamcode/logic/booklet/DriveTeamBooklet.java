@@ -144,6 +144,7 @@ public final class DriveTeamBooklet {
         }
         pages.add(driverStationPage(src));
         pages.add(troubleshootingPage(src));
+        pages.add(lightPage());
         pages.add(judgesPage(src, routes, timing));
         pages.add(matchLogPage());
         for (int i = 0; i < pages.size(); i++) {
@@ -861,6 +862,7 @@ public final class DriveTeamBooklet {
         msg(b, "Camera sees no tags", "Redo the exposure under the field lights, then the camera check.");
         msg(b, "Will not shoot", "Read the `Waiting:` or `Stopped:` line.");
         msg(b, "Flywheel slow", "Fresh battery. Check the flywheel encoder cable.");
+        msg(b, "Light dark, or `Light: not in the configuration`", "Servo `light`, Control Hub servo port 5.");
         msg(b, "`NO GATE SERVO`, gate arm still", "Servo `gate`, Control Hub servo port 4, servo mode. Run \"Gate Servo Setup\".");
         msg(b, "POLLEN jammed", "Hold **" + jam.replace(" or ", "** or **") + "**. At the intake: **A** or **X**.");
         msg(b, "Shots high or short (Manual)", "**D-pad up / down** until it scores. Write the speed down.");
@@ -875,6 +877,30 @@ public final class DriveTeamBooklet {
         flow(b, "Position error within about 1 in. Range = tape to the HIVE foot line + 3 in.");
         b.append("</ol>\n<p class=\"if\">Still wrong? Tell a mentor.</p>\n</div>\n</div>\n");
         return new Page("troubleshooting", "Quick Troubleshooting", "At the field", b.toString());
+    }
+
+    /** One row of the light page: a color dot, how it shows, what it means in TELEOP and in AUTO. */
+    private static void lightRow(StringBuilder b, String css, String look, String teleOp, String auto) {
+        b.append("<tr><td><span class=\"dot\" style=\"background:").append(css).append("\"></span> ").append(esc(look))
+                .append("</td><td>").append(esc(teleOp)).append("</td><td>").append(esc(auto)).append("</td></tr>\n");
+    }
+
+    /** The goBILDA RGB indicator light: what each color means (LightPattern picks them; the most important state wins). */
+    private static Page lightPage() {
+        // a legend: the dots keep the light's real colors (like the route legends keep the game's)
+        StringBuilder b = new StringBuilder("<h2>Read the Light</h2>\n<div class=\"legend light-key\">\n<table class=\"md light\">\n<tr><th>Light</th><th>TELEOP</th><th>AUTO</th></tr>\n");
+        lightRow(b, "#d32f2f", "Red, fast flash", "An assist gave up: let go of the button. Or a loop error: sticks only.", "The route stopped.");
+        lightRow(b, "#43a047", "Green, fast flash", "Shooting.", "Shooting.");
+        lightRow(b, "#fdd835", "Yellow, flashing", "Auto-score aiming and spinning up.", "Waiting for the partner's tip.");
+        lightRow(b, "#8e24aa", "Violet", "FLOWER assist.", "FLOWER release.");
+        lightRow(b, "#9ccc65", "Sage", "", "Taking GARDEN POLLEN.");
+        lightRow(b, "#29b6f6", "Azure", "Park assist: flashing while driving, solid when parked.", "Parking (flashing).");
+        lightRow(b, "#ffffff", "White, flashing", "Last " + Math.round(GameRules.TELEOP_DURATION_SEC - BioBuzzConstants.Light.END_GAME_FROM_SEC) + " s: go park.", "");
+        lightRow(b, "#fb8c00", "Orange", "Position not known: assists refuse. Let the camera see HIVE tags.", "Fast flash in INIT: REFUSED, read the screen.");
+        lightRow(b, "#43a047", "Green, solid", "", "Route done.");
+        lightRow(b, "#1e88e5", "Red or blue, solid", "Our alliance color: ready, nothing running.", "Ready in INIT; driving the route.");
+        b.append("</table>\n</div>\n<p class=\"if\">The most important state wins (top of the table first). Dark light: see Quick Troubleshooting.</p>\n");
+        return new Page("light", "Indicator Light", "At the field", b.toString());
     }
 
     private static Page judgesPage(Sources src, List<AutoRoute> routes, TimingModel timing) {
@@ -1084,6 +1110,8 @@ public final class DriveTeamBooklet {
             + "td.n, th.n { text-align: right; }\n"
             + "table.autos td:first-child { white-space: nowrap; }\n"
             + "table.msg td:first-child { width: 42%; padding-right: 10pt; }\n"
+            + "table.light td:first-child { width: 28%; white-space: nowrap; }\n"
+            + ".dot { display: inline-block; width: 9pt; height: 9pt; border-radius: 50%; border: 0.75pt solid " + MUTED + "; vertical-align: -1pt; margin-right: 4pt; }\n"
             + "#cover { width: 11in; height: 8.5in; background: #FFFFFF; }\n"
             + "#cover .content { top: 0; bottom: 0; }\n"
             + ".cover-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0.32in; background: " + ACCENT + "; }\n"

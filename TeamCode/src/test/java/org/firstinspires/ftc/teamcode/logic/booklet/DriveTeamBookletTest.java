@@ -73,7 +73,7 @@ public class DriveTeamBookletTest {
         for (int n = 1; n <= RouteCatalog.all().size(); n++) {
             expected.add("route-" + n);
         }
-        expected.addAll(Arrays.asList("driver-station", "troubleshooting", "judges", "match-log"));
+        expected.addAll(Arrays.asList("driver-station", "troubleshooting", "light", "judges", "match-log"));
         List<String> ids = new ArrayList<String>();
         for (DriveTeamBooklet.Page p : pages) {
             ids.add(p.id);
