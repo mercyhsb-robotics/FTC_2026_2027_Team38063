@@ -39,7 +39,7 @@ public final class LightPattern {
         public ParkAssist.State park;
     }
 
-    /** The TELEOP light. Order: fault, shooting, aiming, FLOWER, park, position unknown, end game, alliance color. */
+    /** The TELEOP light. Order: fault, shooting, aiming, FLOWER, park, end game, position unknown, alliance color. */
     public static LightPattern teleOp(TeleOpState s) {
         if (s.shoot == AutoShootController.State.FAULT || s.flower == FlowerAssist.State.FAULT || s.park == ParkAssist.State.FAULT) {
             return new LightPattern(LightColor.RED, Flash.FAST, "red, fast flash: an assist gave up (let go of the button)");
@@ -60,13 +60,18 @@ public final class LightPattern {
         if (s.park == ParkAssist.State.PLAN || s.park == ParkAssist.State.DRIVING) {
             return new LightPattern(LightColor.AZURE, Flash.SLOW, "azure, flashing: driving to park");
         }
-        if (!s.fieldKnown) {
-            return new LightPattern(LightColor.ORANGE, Flash.SOLID, "orange: field position not known (let the camera see HIVE tags)");
-        }
         if (s.nowSec >= BioBuzzConstants.Light.END_GAME_FROM_SEC) {
             return new LightPattern(LightColor.WHITE, Flash.SLOW, "white, flashing: end game, go park");
         }
+        if (!s.fieldKnown) {
+            return new LightPattern(LightColor.ORANGE, Flash.SOLID, "orange: field position not known (assists refuse)");
+        }
         return allianceColor(s.alliance, "ready");
+    }
+
+    /** The TELEOP light after a loop error (sticks only): red, fast flash. */
+    public static LightPattern loopError() {
+        return new LightPattern(LightColor.RED, Flash.FAST, "red, fast flash: loop error, sticks only");
     }
 
     /** The light before PLAY in TELEOP (and AUTO): the alliance color, or orange while the position is not known. */

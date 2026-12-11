@@ -63,15 +63,15 @@ public class LightPatternTest {
         assertEquals(LightPattern.Flash.FAST, p.flash);
     }
 
-    /** Situation: field position unknown, then the end game. Expected: orange, then white flashing once known in the last 20 s. */
+    /** Situation: field position unknown, then the end game. Expected: orange, then white flashing in the last 20 s (known or not). */
     @Test
     public void unknownPositionAndEndGame() {
         LightPattern.TeleOpState s = idle();
         s.fieldKnown = false;
         assertEquals(LightColor.ORANGE, LightPattern.teleOp(s).color);
-        s.fieldKnown = true;
         s.nowSec = BioBuzzConstants.Light.END_GAME_FROM_SEC;
-        assertEquals(LightColor.WHITE, LightPattern.teleOp(s).color);
+        assertEquals("the end game shows even with the position unknown", LightColor.WHITE, LightPattern.teleOp(s).color);
+        assertEquals(LightColor.RED, LightPattern.loopError().color);
     }
 
     /** Situation: the AUTO phases. Expected: shooting green flashing, FLOWER violet, done green, stopped red flashing. */

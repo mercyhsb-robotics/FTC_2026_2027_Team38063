@@ -381,6 +381,11 @@ public class BioBuzzRobot extends OpMode {
             } catch (RuntimeException ignored) {
                 // nothing more to do this loop
             }
+            try {
+                light.show(LightPattern.loopError(), nowSec());   // never a stale "shooting" light
+            } catch (RuntimeException ignored) {
+                // the light is optional
+            }
             telemetry.addData("Loop error", failedLoops + " in a row, sticks only: " + e);
             telemetry.update();
         }

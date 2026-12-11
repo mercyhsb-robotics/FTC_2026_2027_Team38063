@@ -195,5 +195,5 @@ The most important state wins (settings: `BioBuzzConstants.Light`).
 | violet | FLOWER assist | FLOWER release |
 | sage | | taking GARDEN POLLEN |
 | azure | park assist: flashing while driving, solid when parked | parking (flashing) |
-| white, flashing | last 20 s of TELEOP: go park | |
-| red, fast flash | an assist gave up (let go of the button) | the route stopped |
+| white, flashing | last 20 s of TELEOP: go park (shown even if the position is not known) | |
+| red, fast flash | an assist gave up (let go of the button), or a loop error (sticks only) | the route stopped |

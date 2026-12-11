@@ -199,13 +199,6 @@ public final class BioBuzzConstants {
         public static double EMPTY_AFTER_LAST_SHOT_SEC = 1.8;
     }
 
-    /**
-     * GATE: a servo arm between the feeder and the flywheel (goBILDA 2000-0025-0003 dual mode servo, in SERVO mode: programmer "S").
-     * Seen from above: MIDDLE (1500 us, the programmer's "P" key) = arm straight up, toward the robot's FRONT.
-     * CLOSED = arm 20 deg up from straight left (70 deg from middle, also at INIT). OPEN = arm 60 deg up from straight left (30 deg from middle).
-     * It may open while the robot aims and spins up, but only while the robot stands still (STILL_*); with no speed reading
-     * (no odometry) only once the flywheel is at speed. The feeder waits until it is fully open; it closes when shooting ends.
-     */
     /** goBILDA RGB INDICATOR LIGHT (3118-0808-0002) on a servo port: the servo position picks the color. */
     public static final class Light {
         private Light() {
@@ -235,6 +228,13 @@ public final class BioBuzzConstants {
         public static double END_GAME_FROM_SEC = 100.0;
     }
 
+    /**
+     * GATE: a servo arm between the feeder and the flywheel (goBILDA 2000-0025-0003 dual mode servo, in SERVO mode: programmer "S").
+     * Seen from above: MIDDLE (1500 us, the programmer's "P" key) = arm straight up, toward the robot's FRONT.
+     * CLOSED = arm 20 deg up from straight left (70 deg from middle, also at INIT). OPEN = arm 60 deg up from straight left (30 deg from middle).
+     * It may open while the robot aims and spins up, but only while the robot stands still (STILL_*); with no speed reading
+     * (no odometry) only once the flywheel is at speed. The feeder waits until it is fully open; it closes when shooting ends.
+     */
     public static final class Gate {
         private Gate() {
         }
