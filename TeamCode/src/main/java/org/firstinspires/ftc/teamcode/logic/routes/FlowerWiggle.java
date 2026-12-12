@@ -90,7 +90,9 @@ public final class FlowerWiggle {
             return new Spec(BioBuzzConstants.Robot.INTAKE_REACH_IN, BioBuzzConstants.Auto.FLOWER_CHASSIS_CLEARANCE_IN,
                     BioBuzzConstants.Auto.FLOWER_WHEEL_START_OFFSET_IN, BioBuzzConstants.Auto.FLOWER_WHEEL_PRESS_OFFSET_IN,
                     BioBuzzConstants.Auto.FLOWER_WHEEL_BALL_INBOARD, BioBuzzConstants.Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN, BioBuzzConstants.Auto.FLOWER_WIGGLE_MAX_CYCLES,
-                    BioBuzzConstants.Auto.FLOWER_WIGGLE_SPARE_CYCLES, BioBuzzConstants.Auto.FLOWER_WHEEL_TIP_FROM_WALL_IN,
+                    BioBuzzConstants.Auto.FLOWER_WIGGLE_SPARE_CYCLES,
+                    // NaN = the old derived spot (the default)
+                    BioBuzzConstants.Auto.FLOWER_USE_RELEASE_SPOT ? BioBuzzConstants.Auto.FLOWER_WHEEL_TIP_FROM_WALL_IN : Double.NaN,
                     BioBuzzConstants.Auto.FLOWER_WHEEL_EDGE_PAST_MIDLINE_IN);
         }
 

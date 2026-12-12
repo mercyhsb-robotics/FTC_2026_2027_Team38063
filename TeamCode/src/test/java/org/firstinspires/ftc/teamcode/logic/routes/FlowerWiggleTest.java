@@ -23,19 +23,6 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
  */
 public class FlowerWiggleTest {
 
-    // These tests check the derived release spot (smallest safe standoff); the measured spot is tested in FlowerWiggleTest.
-    private double savedTip;
-
-    @org.junit.Before
-    public void derivedSpot() {
-        savedTip = org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Auto.FLOWER_WHEEL_TIP_FROM_WALL_IN;
-        org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Auto.FLOWER_WHEEL_TIP_FROM_WALL_IN = Double.NaN;
-    }
-
-    @org.junit.After
-    public void measuredSpotBack() {
-        org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Auto.FLOWER_WHEEL_TIP_FROM_WALL_IN = savedTip;
-    }
     private static final double EPS = 1e-6;
     private static final FlowerWiggle.Spec LONG = WiggleTestRobot.spec();
     private static final FlowerWiggle.Spec REAL = FlowerWiggle.Spec.fromConstants().withRelease(Double.NaN, 0.0);

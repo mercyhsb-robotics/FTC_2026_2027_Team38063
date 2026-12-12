@@ -564,9 +564,16 @@ public final class BioBuzzConstants {
         @KineticTunable(units = "in", min = 0.01)
         public static double FLOWER_WHEEL_PRESS_OFFSET_IN = 1.8;
         /**
-         * MEASURED (2026-12-11, drive team): the release spot, the end of each slide (AUTO and TeleOp). The flat wheels' front edge
+         * TUNE: false (default) = the old derived release spot, chassis 0.5 in off the FLOWER plate (wheel fronts about 2.9 in from
+         * the wall). true = the spot below. 2026-12-11 robot test: with the wheel fronts 2 in from the wall the chassis hits the
+         * FLOWER plate, the slides stall and the last POLLEN stay in. TeleOp reads it on each LT press; AUTO at app start.
+         */
+        @KineticTunable
+        public static boolean FLOWER_USE_RELEASE_SPOT = false;
+        /**
+         * Used only when FLOWER_USE_RELEASE_SPOT is true: the end of each slide (AUTO and TeleOp). The flat wheels' front edge
          * this far from the wall (in), and the pressing wheel's outer edge on the FLOWER's middle line (0 = on it, + = past it).
-         * NaN = the old derived spot (smallest safe standoff, PRESS_OFFSET). The start is the same distance from the wall.
+         * Under about 2.9 in the chassis is over the plate. The start is the same distance from the wall.
          */
         @KineticTunable(units = "in", min = 0, max = 10)
         public static double FLOWER_WHEEL_TIP_FROM_WALL_IN = 2.0;
