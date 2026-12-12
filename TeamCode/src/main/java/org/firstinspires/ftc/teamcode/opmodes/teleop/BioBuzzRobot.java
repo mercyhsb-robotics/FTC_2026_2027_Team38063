@@ -861,7 +861,7 @@ public class BioBuzzRobot extends OpMode {
                     + Controls.HEADING_RESET_BUTTON.label() + " half a second.");
         }
         telemetry.addData("Auto-aim", "the camera steers when it sees the UP cell; otherwise the robot drives to the "
-                + RobotCheckText.f1(arcPlanner.config().rangeMinIn) + " in arc by its field position (needs Position KNOWN)");
+                + RobotCheckText.f1(arcPlanner.config().rangeMaxIn) + " in arc by its field position (needs Position KNOWN)");
         if (unjamIndexerNow || unjamShooterNow) {
             telemetry.addData("CLEARING A JAM", (unjamIndexerNow ? "indexer BACKWARD (slow)  " : "")
                     + (unjamShooterNow ? "shooter wheel BACKWARD (slow)" : ""));

@@ -412,4 +412,63 @@ public class ScoringPlannerTest {
         assertFalse(planner.inBand(cfg.rangeMaxIn + 0.01));
         assertFalse("the table's own end is outside the band", planner.inBand(table.minRange() + 0.14));
     }
+
+    /**
+     * Situation: TeleOp scoring arc, match-start UP cell, robot 20/30/40 in out facing the shot heading: on the center line, and
+     * 6/12/18 in to each side. Expected: on the line it shoots straight on; each side start stays on its own side; mirrored starts
+     * get mirrored choices (within 7.5 deg: a FLOWER blocks +27.5/+30).
+     */
+    @Test
+    public void scoringArcPicksStraightOnAndTheNearSide() {
+        FieldModel field = new FieldModel();
+        ScoringPlanner planner = new ScoringPlanner(field, ScoringPlanner.Config.scoringArc(ShotTable.fromConstants()));
+        for (Alliance al : Alliance.values()) {
+            CellSpec cell = field.cell(al, field.initialUpSide(al));
+            double fh = cell.facingHeading;
+            double ux = Math.cos(fh);
+            double uy = Math.sin(fh);
+            double vx = -uy;
+            double vy = ux;
+            for (double d : new double[]{20, 30, 40}) {
+                ScoringPlanner.Solution mid = planner.solve(new Pose2(cell.originX + d * ux, cell.originY + d * uy, fh), cell);
+                assertTrue(mid.ok());
+                assertEquals(al + " d" + d, 0.0, mid.azimuthDeg, 2.5 + 1e-9);
+                for (double l : new double[]{6, 12, 18}) {
+                    ScoringPlanner.Solution right = planner.solve(new Pose2(cell.originX + d * ux + l * vx, cell.originY + d * uy + l * vy, fh), cell);
+                    ScoringPlanner.Solution left = planner.solve(new Pose2(cell.originX + d * ux - l * vx, cell.originY + d * uy - l * vy, fh), cell);
+                    assertTrue(right.ok() && left.ok());
+                    assertTrue(al + " +" + l + ": " + right.azimuthDeg, right.azimuthDeg >= -1e-9);
+                    assertTrue(al + " -" + l + ": " + left.azimuthDeg, left.azimuthDeg <= 1e-9);
+                    assertEquals(al + " mirror", -left.azimuthDeg, right.azimuthDeg, 7.5 + 1e-9);
+                }
+            }
+        }
+    }
+
+    /**
+     * Situation: the cell UP after a tip (RED REAR, BLUE AUDIENCE). Expected: every straight-on or right spot on the arc really is
+     * blocked (FLOWER and wall), so going left there is the field; from the center line it moves at most 15 deg sideways.
+     */
+    @Test
+    public void scoringArcGoesLeftOnlyWhereTheFlowerBlocksTheRight() {
+        FieldModel field = new FieldModel();
+        ScoringPlanner.Config c = ScoringPlanner.Config.scoringArc(ShotTable.fromConstants());
+        ScoringPlanner planner = new ScoringPlanner(field, c);
+        for (Alliance al : Alliance.values()) {
+            Side other = field.initialUpSide(al) == Side.AUDIENCE ? Side.REAR : Side.AUDIENCE;
+            CellSpec cell = field.cell(al, other);
+            double fh = cell.facingHeading;
+            for (double r = c.rangeMinIn; r <= c.rangeMaxIn + 1e-9; r += c.rangeStepIn) {
+                for (double az = -2.5; az <= 30.0 + 1e-9; az += 2.5) {
+                    double dir = fh + Math.toRadians(az);
+                    Pose2 p = ShotGeometry.poseForLaunchPoint(cell.originX + r * Math.cos(dir), cell.originY + r * Math.sin(dir),
+                            cell.originX, cell.originY, c.launchForwardIn, c.launchLeftIn);
+                    assertFalse(al + " " + other + " r" + r + " az" + az, planner.standingPoseFree(p));
+                }
+            }
+            ScoringPlanner.Solution mid = planner.solve(new Pose2(cell.originX + 30 * Math.cos(fh), cell.originY + 30 * Math.sin(fh), fh), cell);
+            assertTrue(mid.ok());
+            assertTrue(al + " drift " + mid.azimuthDeg, mid.azimuthDeg >= -15.0 - 1e-9);
+        }
+    }
 }

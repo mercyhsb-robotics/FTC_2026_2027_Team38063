@@ -117,15 +117,18 @@ public final class ScoringPlanner {
         }
 
         /**
-         * TeleOp auto-aim (BioBuzzRobot): only the scoring arc. One range, AutoShoot.PREFERRED_RANGE_IN kept inside the band above,
-         * within Positioning.ARC_HALF_ANGLE_DEG of the opening's center line, no cost for standing off it: the answer is the closest
-         * safe point on the arc.
+         * TeleOp auto-aim (BioBuzzRobot): only the scoring arc. AutoShoot.PREFERRED_RANGE_IN (kept inside the band above), or up to
+         * Positioning.ARC_RANGE_BAND_IN closer at a small cost (at exactly 39 in a straight-on spot does not clear the wall), within
+         * Positioning.ARC_HALF_ANGLE_DEG of the opening's center line, no cost for standing off it: the closest safe point on the arc.
          */
         public static Config scoringArc(ShotTable table) {
             Config c = fromConstants(table);
             double arc = Math.max(c.rangeMinIn, Math.min(c.rangeMaxIn, AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN));
-            c.rangeMinIn = arc;
+            c.rangeMinIn = Math.max(c.rangeMinIn, arc - AutoAimSettings.Positioning.ARC_RANGE_BAND_IN);
             c.rangeMaxIn = arc;
+            c.rangeStepIn = AutoAimSettings.Positioning.ARC_RANGE_STEP_IN;
+            c.rangeCostPerIn = AutoAimSettings.Positioning.ARC_RANGE_COST_IN_PER_IN;
+            c.preferredRangeIn = arc;
             c.coneHalfAngleDeg = AutoAimSettings.Positioning.ARC_HALF_ANGLE_DEG;
             c.azimuthCostPerDeg = 0.0;
             return c;

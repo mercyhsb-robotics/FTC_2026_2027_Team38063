@@ -35,6 +35,9 @@ public class ReplanTest {
         ScoringPlanner.Config arc = ScoringPlanner.Config.scoringArc(s.table);
         s.plannerCfg.rangeMinIn = arc.rangeMinIn;
         s.plannerCfg.rangeMaxIn = arc.rangeMaxIn;
+        s.plannerCfg.rangeStepIn = arc.rangeStepIn;
+        s.plannerCfg.rangeCostPerIn = arc.rangeCostPerIn;
+        s.plannerCfg.preferredRangeIn = arc.preferredRangeIn;
         s.plannerCfg.coneHalfAngleDeg = arc.coneHalfAngleDeg;
         s.plannerCfg.azimuthCostPerDeg = arc.azimuthCostPerDeg;
         s.poseTrusted = true;
@@ -144,8 +147,8 @@ public class ReplanTest {
         ScoringPlanner.Config arc = ScoringPlanner.Config.scoringArc(table);
         double margin = BioBuzzConstants.Shooter.RANGE_MARGIN_IN;
         double want = Math.max(table.minRange() + margin, Math.min(table.maxRange() - margin, AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN));
-        assertEquals(want, arc.rangeMinIn, 0.0);
         assertEquals(want, arc.rangeMaxIn, 0.0);
+        assertEquals(want - AutoAimSettings.Positioning.ARC_RANGE_BAND_IN, arc.rangeMinIn, 1e-9);
         assertEquals(AutoAimSettings.Positioning.ARC_HALF_ANGLE_DEG, arc.coneHalfAngleDeg, 0.0);
         assertEquals(0.0, arc.azimuthCostPerDeg, 0.0);
         assertEquals(base.rotationCostPerDeg, arc.rotationCostPerDeg, 0.0);
@@ -157,7 +160,7 @@ public class ReplanTest {
         for (double[] p : new double[][]{{40.0, 20.0, 0.0}, {80.0, 25.0, 90.0}, {60.0, 45.0, -90.0}}) {
             ScoringPlanner.Solution sol = planner.solve(Pose2.ofDegrees(p[0], p[1], p[2]), up);
             assertTrue(sol.ok());
-            assertEquals(want, sol.rangeIn, 1e-6);
+            assertTrue("range " + sol.rangeIn, sol.rangeIn >= arc.rangeMinIn - 1e-6 && sol.rangeIn <= want + 1e-6);
         }
     }
 }

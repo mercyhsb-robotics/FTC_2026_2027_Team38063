@@ -77,6 +77,9 @@ public class TeleOpPositioningSimTest {
             ScoringPlanner.Config arc = ScoringPlanner.Config.scoringArc(s.table);
             s.plannerCfg.rangeMinIn = arc.rangeMinIn;
             s.plannerCfg.rangeMaxIn = arc.rangeMaxIn;
+            s.plannerCfg.rangeStepIn = arc.rangeStepIn;
+            s.plannerCfg.rangeCostPerIn = arc.rangeCostPerIn;
+            s.plannerCfg.preferredRangeIn = arc.preferredRangeIn;
             s.plannerCfg.coneHalfAngleDeg = arc.coneHalfAngleDeg;
             s.plannerCfg.azimuthCostPerDeg = arc.azimuthCostPerDeg;
             double th = Angles.normalize(truth.heading - odomStart.heading);
@@ -273,7 +276,7 @@ public class TeleOpPositioningSimTest {
     }
 
     private static double arc(ShootWorld s) {
-        return s.plannerCfg.rangeMinIn;
+        return s.plannerCfg.rangeMaxIn;
     }
 
     /**
