@@ -74,6 +74,22 @@ public class LightPatternTest {
         assertEquals(LightColor.RED, LightPattern.loopError().color);
     }
 
+    /** Situation: shooting as the end game starts, then later. Expected: white first (only a fault beats it), then green again. */
+    @Test
+    public void endGameStartShowsOverEverythingButAFault() {
+        LightPattern.TeleOpState s = idle();
+        s.shoot = AutoShootController.State.FEED;
+        s.nowSec = BioBuzzConstants.Light.END_GAME_FROM_SEC + 0.1;
+        assertEquals(LightColor.WHITE, LightPattern.teleOp(s).color);
+        s.nowSec = BioBuzzConstants.Light.END_GAME_FROM_SEC - 0.1;
+        assertEquals("before the end game", LightColor.GREEN, LightPattern.teleOp(s).color);
+        s.nowSec = BioBuzzConstants.Light.END_GAME_FROM_SEC + BioBuzzConstants.Light.END_GAME_ALERT_SEC + 0.1;
+        assertEquals("after the alert", LightColor.GREEN, LightPattern.teleOp(s).color);
+        s.nowSec = BioBuzzConstants.Light.END_GAME_FROM_SEC + 0.1;
+        s.park = ParkAssist.State.FAULT;
+        assertEquals("a fault still wins", LightColor.RED, LightPattern.teleOp(s).color);
+    }
+
     /** Situation: the AUTO phases. Expected: shooting green flashing, FLOWER violet, done green, stopped red flashing. */
     @Test
     public void autoPhases() {

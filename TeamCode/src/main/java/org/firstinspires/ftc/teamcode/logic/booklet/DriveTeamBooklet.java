@@ -895,7 +895,8 @@ public final class DriveTeamBooklet {
         lightRow(b, "#8e24aa", "Violet", "FLOWER assist.", "FLOWER release.");
         lightRow(b, "#9ccc65", "Sage", "", "Taking GARDEN POLLEN.");
         lightRow(b, "#29b6f6", "Azure", "Park assist: flashing while driving, solid when parked.", "Parking (flashing).");
-        lightRow(b, "#ffffff", "White, flashing", "Last " + Math.round(GameRules.TELEOP_DURATION_SEC - BioBuzzConstants.Light.END_GAME_FROM_SEC) + " s: go park.", "");
+        lightRow(b, "#ffffff", "White, flashing", "Last " + Math.round(GameRules.TELEOP_DURATION_SEC - BioBuzzConstants.Light.END_GAME_FROM_SEC) + " s: go park (shown over everything for its first "
+                + Math.round(BioBuzzConstants.Light.END_GAME_ALERT_SEC) + " s).", "");
         lightRow(b, "#fb8c00", "Orange", "Position not known: assists refuse. Let the camera see HIVE tags.", "Fast flash in INIT: REFUSED, read the screen.");
         lightRow(b, "#43a047", "Green, solid", "", "Route done.");
         lightRow(b, "#1e88e5", "Red or blue, solid", "Our alliance color: ready, nothing running.", "Ready in INIT; driving the route.");

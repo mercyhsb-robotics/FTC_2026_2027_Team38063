@@ -39,10 +39,15 @@ public final class LightPattern {
         public ParkAssist.State park;
     }
 
-    /** The TELEOP light. Order: fault, shooting, aiming, FLOWER, park, end game, position unknown, alliance color. */
+    /** The TELEOP light. Order: fault, end-game start (its first seconds), shooting, aiming, FLOWER, park, end game, position unknown, alliance color. */
     public static LightPattern teleOp(TeleOpState s) {
         if (s.shoot == AutoShootController.State.FAULT || s.flower == FlowerAssist.State.FAULT || s.park == ParkAssist.State.FAULT) {
             return new LightPattern(LightColor.RED, Flash.FAST, "red, fast flash: an assist gave up (let go of the button)");
+        }
+        // The end game starts: white over everything but a fault for a few seconds, so the drivers always see it.
+        double intoEndGame = s.nowSec - BioBuzzConstants.Light.END_GAME_FROM_SEC;
+        if (intoEndGame >= 0.0 && intoEndGame < BioBuzzConstants.Light.END_GAME_ALERT_SEC) {
+            return endGame();
         }
         if (s.shoot == AutoShootController.State.FEED) {
             return new LightPattern(LightColor.GREEN, Flash.FAST, "green, fast flash: shooting");
@@ -60,13 +65,17 @@ public final class LightPattern {
         if (s.park == ParkAssist.State.PLAN || s.park == ParkAssist.State.DRIVING) {
             return new LightPattern(LightColor.AZURE, Flash.SLOW, "azure, flashing: driving to park");
         }
-        if (s.nowSec >= BioBuzzConstants.Light.END_GAME_FROM_SEC) {
-            return new LightPattern(LightColor.WHITE, Flash.SLOW, "white, flashing: end game, go park");
+        if (intoEndGame >= 0.0) {
+            return endGame();
         }
         if (!s.fieldKnown) {
             return new LightPattern(LightColor.ORANGE, Flash.SOLID, "orange: field position not known (assists refuse)");
         }
         return allianceColor(s.alliance, "ready");
+    }
+
+    private static LightPattern endGame() {
+        return new LightPattern(LightColor.WHITE, Flash.SLOW, "white, flashing: end game, go park");
     }
 
     /** The TELEOP light after a loop error (sticks only): red, fast flash. */
