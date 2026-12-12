@@ -55,6 +55,10 @@ public final class FlowerWiggle {
         public final int maxCycles;
         /** Extra cycles after one per POLLEN, so the last POLLEN surely comes out: {@code Auto.FLOWER_WIGGLE_SPARE_CYCLES}. */
         public final int spareCycles;
+        /** Measured release: wheel front edge from the wall (in), NaN = derive the spot. {@code Auto.FLOWER_WHEEL_TIP_FROM_WALL_IN}. */
+        public final double releaseTipFromWallIn;
+        /** Measured release: wheel outer edge past the FLOWER middle line (in). {@code Auto.FLOWER_WHEEL_EDGE_PAST_MIDLINE_IN}. */
+        public final double releaseEdgePastMidlineIn;
 
         private Spec(double intakeReachIn, double chassisClearanceIn, double startOffsetIn, double pressOffsetIn, boolean ballInboard,
                      int cyclesPerPollen, int maxCycles) {
@@ -63,6 +67,14 @@ public final class FlowerWiggle {
 
         private Spec(double intakeReachIn, double chassisClearanceIn, double startOffsetIn, double pressOffsetIn, boolean ballInboard,
                      int cyclesPerPollen, int maxCycles, int spareCycles) {
+            this(intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn, ballInboard, cyclesPerPollen, maxCycles, spareCycles,
+                    Double.NaN, 0.0);
+        }
+
+        private Spec(double intakeReachIn, double chassisClearanceIn, double startOffsetIn, double pressOffsetIn, boolean ballInboard,
+                     int cyclesPerPollen, int maxCycles, int spareCycles, double releaseTipFromWallIn, double releaseEdgePastMidlineIn) {
+            this.releaseTipFromWallIn = releaseTipFromWallIn;
+            this.releaseEdgePastMidlineIn = releaseEdgePastMidlineIn;
             this.intakeReachIn = intakeReachIn;
             this.chassisClearanceIn = chassisClearanceIn;
             this.startOffsetIn = startOffsetIn;
@@ -78,28 +90,40 @@ public final class FlowerWiggle {
             return new Spec(BioBuzzConstants.Robot.INTAKE_REACH_IN, BioBuzzConstants.Auto.FLOWER_CHASSIS_CLEARANCE_IN,
                     BioBuzzConstants.Auto.FLOWER_WHEEL_START_OFFSET_IN, BioBuzzConstants.Auto.FLOWER_WHEEL_PRESS_OFFSET_IN,
                     BioBuzzConstants.Auto.FLOWER_WHEEL_BALL_INBOARD, BioBuzzConstants.Auto.FLOWER_WIGGLE_CYCLES_PER_POLLEN, BioBuzzConstants.Auto.FLOWER_WIGGLE_MAX_CYCLES,
-                    BioBuzzConstants.Auto.FLOWER_WIGGLE_SPARE_CYCLES);
+                    BioBuzzConstants.Auto.FLOWER_WIGGLE_SPARE_CYCLES, BioBuzzConstants.Auto.FLOWER_WHEEL_TIP_FROM_WALL_IN,
+                    BioBuzzConstants.Auto.FLOWER_WHEEL_EDGE_PAST_MIDLINE_IN);
+        }
+
+        /** The same numbers with the measured release spot (wheel front edge {@code tipIn} from the wall; NaN = derive it). */
+        public Spec withRelease(double tipIn, double edgePastMidlineIn) {
+            return new Spec(intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn, ballInboard, cyclesPerPollen, maxCycles,
+                    spareCycles, tipIn, edgePastMidlineIn);
         }
 
         public Spec withIntakeReach(double inches) {
-            return new Spec(inches, chassisClearanceIn, startOffsetIn, pressOffsetIn, ballInboard, cyclesPerPollen, maxCycles, spareCycles);
+            return new Spec(inches, chassisClearanceIn, startOffsetIn, pressOffsetIn, ballInboard, cyclesPerPollen, maxCycles, spareCycles,
+                    releaseTipFromWallIn, releaseEdgePastMidlineIn);
         }
 
         public Spec withChassisClearance(double inches) {
-            return new Spec(intakeReachIn, inches, startOffsetIn, pressOffsetIn, ballInboard, cyclesPerPollen, maxCycles, spareCycles);
+            return new Spec(intakeReachIn, inches, startOffsetIn, pressOffsetIn, ballInboard, cyclesPerPollen, maxCycles, spareCycles,
+                    releaseTipFromWallIn, releaseEdgePastMidlineIn);
         }
 
         public Spec withBallInboard(boolean inboard) {
-            return new Spec(intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn, inboard, cyclesPerPollen, maxCycles, spareCycles);
+            return new Spec(intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn, inboard, cyclesPerPollen, maxCycles, spareCycles,
+                    releaseTipFromWallIn, releaseEdgePastMidlineIn);
         }
 
         public Spec withCycles(int perPollen, int max) {
-            return new Spec(intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn, ballInboard, perPollen, max, spareCycles);
+            return new Spec(intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn, ballInboard, perPollen, max, spareCycles,
+                    releaseTipFromWallIn, releaseEdgePastMidlineIn);
         }
 
         /** The same numbers with {@code n} spare cycles per release (0 = one cycle per POLLEN only). */
         public Spec withSpareCycles(int n) {
-            return new Spec(intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn, ballInboard, cyclesPerPollen, maxCycles, n);
+            return new Spec(intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn, ballInboard, cyclesPerPollen, maxCycles, n,
+                    releaseTipFromWallIn, releaseEdgePastMidlineIn);
         }
 
         @Override
@@ -110,13 +134,15 @@ public final class FlowerWiggle {
             Spec s = (Spec) o;
             return intakeReachIn == s.intakeReachIn && chassisClearanceIn == s.chassisClearanceIn && startOffsetIn == s.startOffsetIn
                     && pressOffsetIn == s.pressOffsetIn && ballInboard == s.ballInboard
-                    && cyclesPerPollen == s.cyclesPerPollen && maxCycles == s.maxCycles && spareCycles == s.spareCycles;
+                    && cyclesPerPollen == s.cyclesPerPollen && maxCycles == s.maxCycles && spareCycles == s.spareCycles
+                    && Double.compare(releaseTipFromWallIn, s.releaseTipFromWallIn) == 0
+                    && Double.compare(releaseEdgePastMidlineIn, s.releaseEdgePastMidlineIn) == 0;
         }
 
         @Override
         public int hashCode() {
             return Arrays.hashCode(new double[] {intakeReachIn, chassisClearanceIn, startOffsetIn, pressOffsetIn,
-                    ballInboard ? 1.0 : 0.0, cyclesPerPollen, maxCycles, spareCycles});
+                    ballInboard ? 1.0 : 0.0, cyclesPerPollen, maxCycles, spareCycles, releaseTipFromWallIn, releaseEdgePastMidlineIn});
         }
     }
 
@@ -301,6 +327,9 @@ public final class FlowerWiggle {
 
     private static Solution derive(IntakeWheel wheel, Spec spec) {
         double yPose = lateralOfPose(wheel, spec);
+        if (!Double.isNaN(spec.releaseTipFromWallIn)) {
+            return measured(wheel, spec, yPose);
+        }
         Frame frame = new Frame(spec);
         double[] exact = findStandoff(frame, spec, wheel, yPose, true, true);
         double noSwing = noSwingStandoff(spec);
@@ -313,6 +342,20 @@ public final class FlowerWiggle {
         double depth = closest != null ? closest[0] : scanEnd(spec);
         Push t = pushFor(spec, wheel, depth, yPose);
         return new Solution(wheel, spec, depth, yPose, t.slide, false, t.closest, missingReach(spec, wheel, yPose), noSwing);
+    }
+
+    /**
+     * The measured release (drive team, 2026-12-11): wheel front edge releaseTipFromWallIn from the wall, and at the end of the slide
+     * the pressing wheel's outer edge (the one toward the POLLEN) releaseEdgePastMidlineIn past the FLOWER's middle line. The start is
+     * the same distance from the wall, with the wheel startOffsetIn from the middle line (as before).
+     */
+    private static Solution measured(IntakeWheel wheel, Spec spec, double yPose) {
+        double depth = Footprint.frontExtentIn() + spec.releaseTipFromWallIn;
+        double wheelStartY = yPose - wheel.sign() * BioBuzzConstants.Robot.INTAKE_WHEEL_OFFSET_IN;
+        double radius = BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN / 2.0;
+        double wheelEndY = Math.copySign(radius - spec.releaseEdgePastMidlineIn, wheelStartY);
+        double closest = Math.hypot(depth - wheelForwardIn() - ballDepthIn(), wheelEndY);
+        return new Solution(wheel, spec, depth, yPose, wheelEndY - wheelStartY, true, closest, 0.0, noSwingStandoff(spec));
     }
 
     /** Standoff (in) of a straight press: chassis on its clearance line or wheel on the stop line, whichever is farther. */

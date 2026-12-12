@@ -276,7 +276,7 @@ public class TeleOpPositioningSimTest {
     }
 
     private static double arc(ShootWorld s) {
-        return s.plannerCfg.rangeMaxIn;
+        return s.plannerCfg.preferredRangeIn;
     }
 
     /**

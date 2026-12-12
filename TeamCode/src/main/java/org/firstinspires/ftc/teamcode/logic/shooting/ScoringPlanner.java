@@ -118,15 +118,20 @@ public final class ScoringPlanner {
 
         /**
          * TeleOp auto-aim (BioBuzzRobot): only the scoring arc. AutoShoot.PREFERRED_RANGE_IN (kept inside the band above), or up to
-         * Positioning.ARC_RANGE_BAND_IN closer at a small cost (at exactly 39 in a straight-on spot does not clear the wall), within
+         * Positioning.ARC_RANGE_BAND_IN closer or farther (inside the shot table) at a small cost per inch, within
          * Positioning.ARC_HALF_ANGLE_DEG of the opening's center line, no cost for standing off it: the closest safe point on the arc.
          */
         public static Config scoringArc(ShotTable table) {
             Config c = fromConstants(table);
             double arc = Math.max(c.rangeMinIn, Math.min(c.rangeMaxIn, AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN));
-            c.rangeMinIn = Math.max(c.rangeMinIn, arc - AutoAimSettings.Positioning.ARC_RANGE_BAND_IN);
-            c.rangeMaxIn = arc;
-            c.rangeStepIn = AutoAimSettings.Positioning.ARC_RANGE_STEP_IN;
+            double step = AutoAimSettings.Positioning.ARC_RANGE_STEP_IN;
+            double band = AutoAimSettings.Positioning.ARC_RANGE_BAND_IN;
+            // whole steps from the anchor, so the anchor itself is one of the ranges tried
+            int below = (int) Math.floor(Math.min(band, arc - c.rangeMinIn) / step + 1e-9);
+            int above = (int) Math.floor(Math.min(band, c.rangeMaxIn - arc) / step + 1e-9);
+            c.rangeMinIn = arc - below * step;
+            c.rangeMaxIn = arc + above * step;
+            c.rangeStepIn = step;
             c.rangeCostPerIn = AutoAimSettings.Positioning.ARC_RANGE_COST_IN_PER_IN;
             c.preferredRangeIn = arc;
             c.coneHalfAngleDeg = AutoAimSettings.Positioning.ARC_HALF_ANGLE_DEG;

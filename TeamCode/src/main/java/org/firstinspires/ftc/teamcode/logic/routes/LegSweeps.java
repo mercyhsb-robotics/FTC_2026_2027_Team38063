@@ -99,10 +99,15 @@ final class LegSweeps {
         Sweep.Result pressing = new Sweep.Result();
         Sweep.Result otherWheel = new Sweep.Result();
         if (press != null) {
-            // I2: the body stays off the plate and its clearance, even while turning
-            chassis = Sweep.run(leg, PressRules.chassisOffPlate(f.flowerChassisKeepOut(press.flower), press.spec.intakeReachIn, 0.0));
-            // I3: the pressing wheel may enter the plate, never past the POLLEN center line
-            pressing = Sweep.run(leg, PressRules.wheelShortOfStopLine(press.wheel, f.flowerPressZone(press.flower), 0.0));
+            // I2: the body stays off the plate and its clearance, even while turning. Not with the release spot the drive team
+            // measured on the field (2026-12-11): there the chassis edge reaches over the CAD plate; G418 allows touching a FLOWER
+            // while taking POLLEN, so this keep-out is only our own margin.
+            // I3 (stop line): the pressing wheel may enter the plate, never past the POLLEN center line. The measured spot puts the
+            // wheel front 2 in from the wall, past that line on purpose, so it skips this check too.
+            if (Double.isNaN(press.spec.releaseTipFromWallIn)) {
+                chassis = Sweep.run(leg, PressRules.chassisOffPlate(f.flowerChassisKeepOut(press.flower), press.spec.intakeReachIn, 0.0));
+                pressing = Sweep.run(leg, PressRules.wheelShortOfStopLine(press.wheel, f.flowerPressZone(press.flower), 0.0));
+            }
             // I3: the other wheel never enters the plate
             otherWheel = Sweep.run(leg, PressRules.wheelOffPlate(press.wheel.other(), f.flowerKeepOut(press.flower), 0.0));
         }

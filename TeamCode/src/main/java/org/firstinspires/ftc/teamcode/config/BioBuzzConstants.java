@@ -563,6 +563,15 @@ public final class BioBuzzConstants {
         /** ADD: wheel middle to POLLEN middle at the end of the push (in); smaller = presses deeper, closer jams the ball (at least 1.64 can be reached). */
         @KineticTunable(units = "in", min = 0.01)
         public static double FLOWER_WHEEL_PRESS_OFFSET_IN = 1.8;
+        /**
+         * MEASURED (2026-12-11, drive team): the release spot, the end of each slide (AUTO and TeleOp). The flat wheels' front edge
+         * this far from the wall (in), and the pressing wheel's outer edge on the FLOWER's middle line (0 = on it, + = past it).
+         * NaN = the old derived spot (smallest safe standoff, PRESS_OFFSET). The start is the same distance from the wall.
+         */
+        @KineticTunable(units = "in", min = 0, max = 10)
+        public static double FLOWER_WHEEL_TIP_FROM_WALL_IN = 2.0;
+        @KineticTunable(units = "in", min = -3, max = 3)
+        public static double FLOWER_WHEEL_EDGE_PAST_MIDLINE_IN = 0.0;
         /** MEASURED (2026-12-02): false = the POLLEN starts OUTBOARD of the pressing wheel (easier); true = inboard (toward the center). */
         public static boolean FLOWER_WHEEL_BALL_INBOARD = false;
         /** ADD: time slid in with the wheel pressing the ball (s). */
@@ -596,16 +605,16 @@ public final class BioBuzzConstants {
          * SLIDE_MAX; it brakes on its speed near the end (FLOWER_SLIDE_KD_PER_IN_S), so it does not overshoot.
          */
         @KineticTunable(min = 0, max = 1)
-        public static double FLOWER_SLIDE_KP_PER_IN = 0.2;
+        public static double FLOWER_SLIDE_KP_PER_IN = 0.15;
         /** TUNE: least sideways power while a slide is stopped short of its end (0-1); too low = it stalls. */
         @KineticTunable(min = 0, max = 1)
         public static double FLOWER_SLIDE_MIN_POWER = 0.25;
         /**
-         * TUNE: most sideways power in a slide (0-1). 0.8 (2026-12-09, was 0.45): with the braking it stops on the spot, and the wiggle
-         * takes about its old time (5 cycles about 6.6 s on the realistic sim drive, was 6.5 s), so the routes still fit the 30 s AUTO.
+         * TUNE: most sideways power in a slide (0-1). 0.6 (2026-12-11, was 0.8; KP 0.15, was 0.2): the drive team saw the robot wobble
+         * and hit the side of the FLOWER hard; slower slides stay straight left-right and touch it softer.
          */
         @KineticTunable(min = 0, max = 1)
-        public static double FLOWER_SLIDE_MAX_POWER = 0.8;
+        public static double FLOWER_SLIDE_MAX_POWER = 0.6;
         /**
          * TUNE: wiggle braking (power per in/s of speed toward the slide's end, and toward the wall line), 2026-12-09: the slides had
          * overshot about 1.4 in and the wiggle went in a circle or square. Keep it at most about 0.02: on a drive that reacts very fast,

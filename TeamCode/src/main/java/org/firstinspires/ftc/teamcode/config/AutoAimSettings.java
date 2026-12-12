@@ -270,12 +270,13 @@ public final class AutoAimSettings {
         /** TUNE: auto-aim stands on the PREFERRED_RANGE_IN arc within this angle of the cell's center line (deg). */
         public static double ARC_HALF_ANGLE_DEG = 30.0;
         /**
-         * TUNE: auto-aim may stand up to this much closer than PREFERRED_RANGE_IN (in). At exactly 39 in a straight-on spot is 0.03 in
-         * from the wall (it needs 0.25), so auto-aim always went to the side; 38.5 in fits straight on.
+         * TUNE: auto-aim may stand up to this much closer or farther than PREFERRED_RANGE_IN (in), inside the shot table's range. At
+         * exactly 39 in a straight-on spot does not clear the wall, and after a tip the FLOWER blocks the right side at 38-39 in; the
+         * shot table scores 30-43 in, so the whole band lets it shoot from the left, the right and straight on.
          */
-        @KineticTunable(units = "in", min = 0, max = 5)
-        public static double ARC_RANGE_BAND_IN = 1.0;
-        /** TUNE: range step inside that band (in). */
+        @KineticTunable(units = "in", min = 0, max = 15)
+        public static double ARC_RANGE_BAND_IN = 10.0;
+        /** TUNE: range step inside that band (in); PREFERRED_RANGE_IN is always one of the ranges tried. */
         @KineticTunable(units = "in", min = 0.1, max = 2)
         public static double ARC_RANGE_STEP_IN = 0.5;
         /** TUNE: cost of each inch closer than PREFERRED_RANGE_IN, in inches of driving (keeps 39 whenever it fits nearby). */
