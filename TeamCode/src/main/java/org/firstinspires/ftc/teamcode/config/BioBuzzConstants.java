@@ -223,9 +223,9 @@ public final class BioBuzzConstants {
         public static double FAST_FLASH_HZ = 5.0;
         @KineticTunable(units = "Hz", min = 0.5, max = 10)
         public static double SLOW_FLASH_HZ = 2.0;
-        /** TUNE: TELEOP time (s after PLAY) from which the light flashes the end-game warning: 90 = last 30 s of the 2:00. */
+        /** TUNE: TELEOP time (s after PLAY) from which the light flashes the end-game warning: 100 = the END GAME, the last 20 s of the 2:00. */
         @KineticTunable(units = "s", min = 0, max = 120)
-        public static double END_GAME_FROM_SEC = 90.0;
+        public static double END_GAME_FROM_SEC = 100.0;
         /** TUNE: the first this many seconds of the end game, the white flash shows over everything but a fault (s). */
         @KineticTunable(units = "s", min = 0, max = 30)
         public static double END_GAME_ALERT_SEC = 5.0;
