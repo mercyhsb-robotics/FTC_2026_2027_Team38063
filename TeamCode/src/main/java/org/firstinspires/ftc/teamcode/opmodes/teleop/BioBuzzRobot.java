@@ -524,6 +524,11 @@ public class BioBuzzRobot extends OpMode {
             if (fieldKnown && fin.held) {
                 if (flowerT == null) {
                     flowerT = estimator.correction();
+                    // In the match log: the frozen correction and how fresh the camera was (to check a FLOWER line-up later).
+                    RobotLog.ii("FlowerAssist", String.format(Locale.US,
+                            "press: T=(%.2f in, %.2f in, %.2f deg) camera %.1f s ago, %d tags, pose %s",
+                            flowerT[0], flowerT[1], Math.toDegrees(flowerT[2]), estimator.secondsSinceCamera(now),
+                            estimator.lastTagCount(), pose));
                 }
                 flowerPose = OdomTargets.toField(odom, flowerT);
             } else {

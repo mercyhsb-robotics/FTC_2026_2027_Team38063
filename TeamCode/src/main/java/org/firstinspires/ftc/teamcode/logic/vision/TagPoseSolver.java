@@ -63,6 +63,8 @@ public final class TagPoseSolver {
         public final double residualIn;
         /** Horizontal distance (in) from the robot center to the nearest tag used. */
         public final double rangeIn;
+        /** How far apart (in, along the row) the outermost tags used are: a short span gives a shaky heading. */
+        public final double spanIn;
 
         // Middle of the used tags: robot frame (forward, left) and field (x, y), in inches. Used by atHeading.
         private final double tagsForwardIn;
@@ -72,6 +74,13 @@ public final class TagPoseSolver {
 
         Fix(CellSpec cell, boolean down, int tagCount, boolean hasHeading, double headingRad, double residualIn, double rangeIn,
             double tagsForwardIn, double tagsLeftIn, double tagsFieldX, double tagsFieldY) {
+            this(cell, down, tagCount, hasHeading, headingRad, residualIn, rangeIn, tagsForwardIn, tagsLeftIn, tagsFieldX, tagsFieldY,
+                    Double.POSITIVE_INFINITY);
+        }
+
+        Fix(CellSpec cell, boolean down, int tagCount, boolean hasHeading, double headingRad, double residualIn, double rangeIn,
+            double tagsForwardIn, double tagsLeftIn, double tagsFieldX, double tagsFieldY, double spanIn) {
+            this.spanIn = spanIn;
             this.cell = cell;
             this.down = down;
             this.tagCount = tagCount;
@@ -208,7 +217,12 @@ public final class TagPoseSolver {
         double cl = 0.0;
         double cx = 0.0;
         double nearest = Double.POSITIVE_INFINITY;
+        double minX = Double.POSITIVE_INFINITY;
+        double maxX = Double.NEGATIVE_INFINITY;
         for (TagObservation t : group) {
+            double tagX = cell.tagFieldX(cell.tagIndex(t.id));
+            minX = Math.min(minX, tagX);
+            maxX = Math.max(maxX, tagX);
             cf += t.forwardIn;
             cl += t.leftIn;
             cx += cell.tagFieldX(cell.tagIndex(t.id));
@@ -258,7 +272,7 @@ public final class TagPoseSolver {
             return null;
         }
 
-        Fix fix = new Fix(cell, down, n, measured, heading, residual, nearest, cf, cl, cx, rowY);
+        Fix fix = new Fix(cell, down, n, measured, heading, residual, nearest, cf, cl, cx, rowY, maxX - minX);
         if (!insideField(fix.robot)) {
             lastSkip = cell + ": robot would be outside the field " + fix.robot;
             return null;

@@ -395,7 +395,7 @@ public final class FlowerAssist {
     /** WIGGLE: one wiggle after another until the button is let go; two failed wiggles in a row = stuck. */
     private void wiggle(Inputs in, Outputs out) {
         // Shoved far off the start (a robot hit us): line up again.
-        if (in.pose.distanceTo(work.start) > cfg.reapproachIn + work.solution.slideIn) {
+        if (in.pose.distanceTo(work.start) > cfg.reapproachIn + Math.abs(work.solution.slideIn)) {
             if (!plan(in, out)) {
                 return;
             }

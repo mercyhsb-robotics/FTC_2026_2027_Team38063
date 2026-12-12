@@ -63,6 +63,8 @@ public final class FieldPoseEstimator {
         public double firstLockAgreeIn;
         /** ... and this many degrees. */
         public double firstLockAgreeDeg;
+        /** Once locked, a fix's own heading counts only if its tags span at least this far (in) along the row; 0 = always. */
+        public double minHeadingSpanIn;
 
         /** The values from {@code AutoAimSettings.Positioning}. */
         public static Config fromConstants() {
@@ -83,6 +85,7 @@ public final class FieldPoseEstimator {
             c.firstLockFrames = AutoAimSettings.Positioning.FIRST_LOCK_FRAMES;
             c.firstLockAgreeIn = AutoAimSettings.Positioning.FIRST_LOCK_AGREE_IN;
             c.firstLockAgreeDeg = AutoAimSettings.Positioning.FIRST_LOCK_AGREE_DEG;
+            c.minHeadingSpanIn = AutoAimSettings.Positioning.MIN_HEADING_SPAN_IN;
             return c;
         }
     }
@@ -456,7 +459,7 @@ public final class FieldPoseEstimator {
             note = "one tag needs a camera-checked heading: let the camera see 2+ tags of a cell";
             return;
         }
-        if (fix.hasHeading) {
+        if (headingUsable(fix)) {
             headingStep(nowSec, fix, odomCap);
         }
         positionStep(nowSec, fix, odomCap);
@@ -498,6 +501,15 @@ public final class FieldPoseEstimator {
         cameraUsed(nowSec, "camera locked");
     }
 
+    /**
+     * True if a fix's own heading may steer the estimate: measured from 2+ tags spread at least MIN_HEADING_SPAN_IN apart.
+     * Robot check 2026-12-11: two tags 3.75 in apart seen face-on from about 45 in gave a few degrees of heading error, and the
+     * position (placed at that heading around the tags) moved about 0.8 in sideways per degree.
+     */
+    private boolean headingUsable(TagPoseSolver.Fix fix) {
+        return fix.hasHeading && fix.spanIn >= cfg.minHeadingSpanIn;
+    }
+
     /** Heading known: small differences are smoothed in; big ones only after HEADING_OUTLIER_FRAMES agreeing images. */
     private void headingStep(double nowSec, TagPoseSolver.Fix fix, Pose2 odomCap) {
         double thC = Angles.normalize(fix.robot.heading - odomCap.heading);
@@ -534,13 +546,19 @@ public final class FieldPoseEstimator {
      */
     private void positionStep(double nowSec, TagPoseSolver.Fix fix, Pose2 odomCap) {
         double heading = odomCap.heading + theta;
-        double off = fix.hasHeading ? Angles.distance(fix.robot.heading, heading) : 0.0;
+        boolean ownHeading = headingUsable(fix);
+        double off = ownHeading ? Angles.distance(fix.robot.heading, heading) : 0.0;
         if (off > Math.toRadians(cfg.headingOutlierDeg)) {
+            return;
+        }
+        // Locked, and this image's heading is far from the estimate: skip it (its own pose would move the position by
+        // its heading error times the range).
+        if (positionLocked && off > Math.toRadians(cfg.firstLockAgreeDeg)) {
             return;
         }
         // Once locked, and if the image agrees with the estimated heading, use the tags at the ESTIMATED heading: it is smoother
         // than one image's heading, whose error times the range is most of a fix's position error. Else the image's own pose.
-        boolean atEstimate = !fix.hasHeading || (positionLocked && off <= Math.toRadians(cfg.firstLockAgreeDeg));
+        boolean atEstimate = !ownHeading || positionLocked;
         Pose2 cam = atEstimate ? fix.atHeading(heading) : fix.robot;
         double ex = cam.x - fieldX(odomCap.x, odomCap.y);
         double ey = cam.y - fieldY(odomCap.x, odomCap.y);

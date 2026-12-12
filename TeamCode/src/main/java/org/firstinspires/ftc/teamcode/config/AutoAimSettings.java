@@ -255,6 +255,12 @@ public final class AutoAimSettings {
         public static double FIRST_LOCK_AGREE_IN = 4.0;
         @KineticTunable(units = "deg", min = 0.01)
         public static double FIRST_LOCK_AGREE_DEG = 6.0;
+        /**
+         * TUNE: TELEOP, once locked: a camera heading counts only from tags at least this far apart along the row (in). Two
+         * neighbours (3.75 in) seen face-on gave a shaky heading that moved the FLOWER line-up several inches sideways.
+         */
+        @KineticTunable(units = "in", min = 0, max = 20)
+        public static double MIN_HEADING_SPAN_IN = 9.0;
         /** TUNE: re-plan a route when the correction moved it more than this (in) or turned it (deg). */
         public static double ROUTE_REBUILD_SHIFT_IN = 3.0;
         public static double ROUTE_REBUILD_SHIFT_DEG = 3.0;
