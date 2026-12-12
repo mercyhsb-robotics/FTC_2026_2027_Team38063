@@ -27,6 +27,20 @@ import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
  * Rules: no wall hit, chassis clear of the plate, only one wheel over it, unreachable ball = ERROR. {@link WiggleTestRobot}: 4 in wheels.
  */
 public class FlowerPressTest {
+
+    // These tests check the derived release spot (smallest safe standoff); the measured spot is tested in FlowerWiggleTest.
+    private double savedTip;
+
+    @org.junit.Before
+    public void derivedSpot() {
+        savedTip = org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Auto.FLOWER_WHEEL_TIP_FROM_WALL_IN;
+        org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Auto.FLOWER_WHEEL_TIP_FROM_WALL_IN = Double.NaN;
+    }
+
+    @org.junit.After
+    public void measuredSpotBack() {
+        org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Auto.FLOWER_WHEEL_TIP_FROM_WALL_IN = savedTip;
+    }
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double EPS = 1e-6;
     private static final AllianceField RED = new AllianceField(new FieldModel(), Alliance.RED);
@@ -242,7 +256,7 @@ public class FlowerPressTest {
         assertEquals(l.toString(), 0, count(l, Rule.FLOWER_PRESS, Severity.ERROR));
         // wheels that stick out only 2.0 in: the error gives the missing reach
         double shortReach = 2.0;
-        TimingModel shortWheels = new TimingModel().withFlowerSpec(FlowerWiggle.Spec.fromConstants().withIntakeReach(shortReach));
+        TimingModel shortWheels = new TimingModel().withFlowerSpec(FlowerWiggle.Spec.fromConstants().withRelease(Double.NaN, 0.0).withIntakeReach(shortReach));
         RouteValidator shortRobot = new RouteValidator(new FieldModel(), shortWheels);
         Issue shortReachIssue = first(onStep(shortRobot.validate(forced), INTAKE), Rule.FLOWER_PRESS, Severity.ERROR);
         assertTrue(shortReachIssue.message, shortReachIssue.message.contains("0.5 in more than they do"));
@@ -288,7 +302,7 @@ public class FlowerPressTest {
      */
     @Test
     public void aSlideThatGoesTooFarIsCaughtOnTheSwingLegAndTheDerivedOneIsNot() {
-        FlowerWiggle.Spec real = FlowerWiggle.Spec.fromConstants();
+        FlowerWiggle.Spec real = FlowerWiggle.Spec.fromConstants().withRelease(Double.NaN, 0.0);
         FlowerWiggle.Solution derived = FlowerWiggle.solve(IntakeWheel.LEFT, real);
         FlowerPress good = FlowerPress.plan(RED, real, 0, IntakeWheel.LEFT, IntakeWheel.LEFT, 3, RETREAT);
         LegSweeps clean = LegSweeps.run(RED, good.swing, good, false);

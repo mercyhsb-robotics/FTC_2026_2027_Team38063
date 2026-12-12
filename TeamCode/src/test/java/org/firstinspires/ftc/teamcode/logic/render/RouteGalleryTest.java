@@ -746,7 +746,7 @@ public class RouteGalleryTest {
     @Test
     public void withShortWheelsThePageSaysTheWheelsFallShortAndByHowMuch() throws Exception {
         // wheels that stick out only 2.0 in: they fall short once the chassis keeps clear of the plate
-        TimingModel shortWheels = new TimingModel().withFlowerSpec(FlowerWiggle.Spec.fromConstants().withIntakeReach(2.0));
+        TimingModel shortWheels = new TimingModel().withFlowerSpec(FlowerWiggle.Spec.fromConstants().withRelease(Double.NaN, 0.0).withIntakeReach(2.0));
         String html = RouteGallery.debugIndexHtml(Collections.singletonList(flowerRoute()), shortWheels);
         assertTrue(html, html.contains("THE WHEEL CANNOT REACH"));
         assertTrue(html, html.contains("in more than they do"));

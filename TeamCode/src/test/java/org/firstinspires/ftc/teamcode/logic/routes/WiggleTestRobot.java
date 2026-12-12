@@ -17,7 +17,7 @@ public final class WiggleTestRobot {
 
     /** The real wiggle numbers with wheels that reach {@link #REACH_IN} and the ball inboard. */
     public static FlowerWiggle.Spec spec() {
-        return FlowerWiggle.Spec.fromConstants().withIntakeReach(REACH_IN).withBallInboard(true);
+        return FlowerWiggle.Spec.fromConstants().withRelease(Double.NaN, 0.0).withIntakeReach(REACH_IN).withBallInboard(true);
     }
 
     /** The default timing numbers with {@link #spec()}. */

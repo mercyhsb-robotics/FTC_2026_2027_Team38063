@@ -263,9 +263,12 @@ public class PartnerTeamRoutesSimTest {
                     holdEnd = w.t;
                 }
             }
-            assertTrue(a + ": reached the hold at " + holdStart, holdStart < PartnerTeamRoutes.COASTSIDE_PARKED_SEC);
-            assertTrue(a + ": left the hold at " + holdEnd, holdEnd >= PartnerTeamRoutes.COASTSIDE_PARKED_SEC);
-            assertTrue(a + ": left the hold at " + holdEnd, holdEnd <= PartnerTeamRoutes.COASTSIDE_PARKED_SEC + 2 * RouteWorld.DT);
+            assertTrue(a + ": finished in time", w.executor.finished() && w.t <= LIMIT);
+            // With the slower wiggle (2026-12-11) the robot can reach the hold after the clock time: then it does not wait at all.
+            if (!Double.isNaN(holdStart)) {
+                assertTrue(a + ": left the hold at " + holdEnd, holdEnd >= PartnerTeamRoutes.COASTSIDE_PARKED_SEC);
+                assertTrue(a + ": left the hold at " + holdEnd, holdEnd <= PartnerTeamRoutes.COASTSIDE_PARKED_SEC + 2 * RouteWorld.DT);
+            }
         }
     }
 

@@ -446,29 +446,22 @@ public class ScoringPlannerTest {
     }
 
     /**
-     * Situation: the cell UP after a tip (RED REAR, BLUE AUDIENCE). Expected: every straight-on or right spot on the arc really is
-     * blocked (FLOWER and wall), so going left there is the field; from the center line it moves at most 15 deg sideways.
+     * Situation: the cell UP after a tip (RED REAR, BLUE AUDIENCE), robot 30 in out and 12 in to the right of the center line.
+     * Expected: at 38-39 in the FLOWER blocks the right side, but the whole range band opens it: the robot stays on the right.
      */
     @Test
-    public void scoringArcGoesLeftOnlyWhereTheFlowerBlocksTheRight() {
+    public void scoringArcOpensTheRightSideAfterATip() {
         FieldModel field = new FieldModel();
-        ScoringPlanner.Config c = ScoringPlanner.Config.scoringArc(ShotTable.fromConstants());
-        ScoringPlanner planner = new ScoringPlanner(field, c);
+        ScoringPlanner planner = new ScoringPlanner(field, ScoringPlanner.Config.scoringArc(ShotTable.fromConstants()));
         for (Alliance al : Alliance.values()) {
             Side other = field.initialUpSide(al) == Side.AUDIENCE ? Side.REAR : Side.AUDIENCE;
             CellSpec cell = field.cell(al, other);
             double fh = cell.facingHeading;
-            for (double r = c.rangeMinIn; r <= c.rangeMaxIn + 1e-9; r += c.rangeStepIn) {
-                for (double az = -2.5; az <= 30.0 + 1e-9; az += 2.5) {
-                    double dir = fh + Math.toRadians(az);
-                    Pose2 p = ShotGeometry.poseForLaunchPoint(cell.originX + r * Math.cos(dir), cell.originY + r * Math.sin(dir),
-                            cell.originX, cell.originY, c.launchForwardIn, c.launchLeftIn);
-                    assertFalse(al + " " + other + " r" + r + " az" + az, planner.standingPoseFree(p));
-                }
-            }
-            ScoringPlanner.Solution mid = planner.solve(new Pose2(cell.originX + 30 * Math.cos(fh), cell.originY + 30 * Math.sin(fh), fh), cell);
-            assertTrue(mid.ok());
-            assertTrue(al + " drift " + mid.azimuthDeg, mid.azimuthDeg >= -15.0 - 1e-9);
+            double x = cell.originX + 30 * Math.cos(fh) - 12 * Math.sin(fh);
+            double y = cell.originY + 30 * Math.sin(fh) + 12 * Math.cos(fh);
+            ScoringPlanner.Solution sol = planner.solve(new Pose2(x, y, fh), cell);
+            assertTrue(sol.ok());
+            assertTrue(al + " " + other + " right side: az " + sol.azimuthDeg + " at " + sol.rangeIn + " in", sol.azimuthDeg >= -1e-9);
         }
     }
 }

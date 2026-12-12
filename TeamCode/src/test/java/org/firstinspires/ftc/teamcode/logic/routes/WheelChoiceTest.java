@@ -26,6 +26,7 @@ import org.junit.Test;
  * FLOWER 1 is on the red wall at (2.634, 47.281) in. A robot from low y finds the RIGHT wheel nearer, from high y the LEFT.
  */
 public class WheelChoiceTest {
+
     private static final AllianceField RED = new AllianceField(new FieldModel(), Alliance.RED);
     private static final TimingModel TIMING = WiggleTestRobot.timing();
     private static final double[] FLOWER = {FieldGeometry.FLOWER_CENTERS_IN[0][0], FieldGeometry.FLOWER_CENTERS_IN[0][1]};
@@ -155,7 +156,7 @@ public class WheelChoiceTest {
     public void whenNeitherWheelIsLegalTheCheapestIsReturnedMarkedNotLegalWithTheReason() {
         // Wheels that stick out only 2.0 in fall short, so neither wheel is legal.
         Step.Intake auto = step(IntakeWheel.AUTO);
-        TimingModel shortWheels = new TimingModel().withFlowerSpec(FlowerWiggle.Spec.fromConstants().withIntakeReach(2.0));
+        TimingModel shortWheels = new TimingModel().withFlowerSpec(FlowerWiggle.Spec.fromConstants().withRelease(Double.NaN, 0.0).withIntakeReach(2.0));
         WheelChoice.Choice c = WheelChoice.choose(RED, shortWheels, auto, 0, new Pose2(30, 30, Math.PI), WheelChoice.Lookahead.none());
         assertFalse(c.anyLegal());
         assertFalse(c.chosen().legal);

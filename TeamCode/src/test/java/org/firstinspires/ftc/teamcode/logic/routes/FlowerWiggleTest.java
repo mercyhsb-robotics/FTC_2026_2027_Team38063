@@ -22,9 +22,23 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
  * {@link #REAL}: the shipped robot (ball outboard). {@link #LONG}: 4 in wheels, ball inboard ({@link WiggleTestRobot}).
  */
 public class FlowerWiggleTest {
+
+    // These tests check the derived release spot (smallest safe standoff); the measured spot is tested in FlowerWiggleTest.
+    private double savedTip;
+
+    @org.junit.Before
+    public void derivedSpot() {
+        savedTip = org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Auto.FLOWER_WHEEL_TIP_FROM_WALL_IN;
+        org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Auto.FLOWER_WHEEL_TIP_FROM_WALL_IN = Double.NaN;
+    }
+
+    @org.junit.After
+    public void measuredSpotBack() {
+        org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Auto.FLOWER_WHEEL_TIP_FROM_WALL_IN = savedTip;
+    }
     private static final double EPS = 1e-6;
     private static final FlowerWiggle.Spec LONG = WiggleTestRobot.spec();
-    private static final FlowerWiggle.Spec REAL = FlowerWiggle.Spec.fromConstants();
+    private static final FlowerWiggle.Spec REAL = FlowerWiggle.Spec.fromConstants().withRelease(Double.NaN, 0.0);
     private static final FlowerWiggle.Spec INBOARD = REAL.withBallInboard(true);
     /** Wheels that stick out only 2.0 in (ball outboard): the chassis keeps the wheel too far from the ball. */
     private static final FlowerWiggle.Spec SHORT = REAL.withIntakeReach(2.0);
@@ -326,6 +340,29 @@ public class FlowerWiggleTest {
             fail("AUTO is not a wheel");
         } catch (IllegalArgumentException expected) {
             assertTrue(expected.getMessage(), expected.getMessage().contains("WheelChoice"));
+        }
+    }
+
+    /**
+     * Situation: the measured release spot (drive team, 2026-12-11), both wheels. Expected: the flat wheels' front 2 in from the wall;
+     * at the end of the slide the pressing wheel's outer edge on the FLOWER's middle line; the start the same distance from the wall,
+     * with the wheel FLOWER_WHEEL_START_OFFSET_IN from the middle line.
+     */
+    @Test
+    public void theMeasuredReleaseSpotPutsTheWheelEdgeOnTheMiddleLine() {
+        FlowerWiggle.Spec spec = FlowerWiggle.Spec.fromConstants().withRelease(2.0, 0.0);
+        double radius = org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Robot.INTAKE_WHEEL_DIAMETER_IN / 2.0;
+        double offset = org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Robot.INTAKE_WHEEL_OFFSET_IN;
+        for (IntakeWheel w : IntakeWheel.physical()) {
+            FlowerWiggle.Solution s = FlowerWiggle.solve(w, spec);
+            assertTrue(s.reaches);
+            assertEquals(w + " wheel front from the wall", 2.0, s.standoffIn - Footprint.frontExtentIn(), 1e-9);
+            double wheelStart = s.lateralIn - w.sign() * offset;
+            double wheelEnd = s.lateralIn + s.slideIn - w.sign() * offset;
+            assertEquals(w + " wheel start from the middle line", org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Auto.FLOWER_WHEEL_START_OFFSET_IN,
+                    Math.abs(wheelStart), 1e-9);
+            assertEquals(w + " outer edge on the middle line", 0.0, Math.abs(wheelEnd) - radius, 1e-9);
+            assertTrue(w + " slides toward the middle line", Math.abs(wheelEnd) < Math.abs(wheelStart));
         }
     }
 }

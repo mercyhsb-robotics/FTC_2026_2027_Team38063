@@ -275,6 +275,12 @@ public class TeleOpPositioningSimTest {
         return Pose2.ofDegrees(redAxisX() + 20.0, 30.0, 90.0);
     }
 
+    /** The final range is anywhere on the arc's range band (the planner may stand closer or farther than the anchor). */
+    private static void assertInArc(String what, ShootWorld s, double range) {
+        assertTrue(what + " " + range + " in, band " + s.plannerCfg.rangeMinIn + "-" + s.plannerCfg.rangeMaxIn,
+                range >= s.plannerCfg.rangeMinIn - RANGE_TOL_IN && range <= s.plannerCfg.rangeMaxIn + RANGE_TOL_IN);
+    }
+
     private static double arc(ShootWorld s) {
         return s.plannerCfg.preferredRangeIn;
     }
@@ -305,7 +311,7 @@ public class TeleOpPositioningSimTest {
             assertEquals(a + "", 4, r.s.shotsIntoUpCell);
             assertEquals(a + "", 0, r.s.badShots);
             assertEquals(a + "", 0, r.s.shotsAtDownCell);
-            assertEquals(a + ": final range", arc(r.s), r.trueRange(), RANGE_TOL_IN);
+            assertInArc(a + ": final range", r.s, r.trueRange());
         }
     }
 
@@ -333,7 +339,7 @@ public class TeleOpPositioningSimTest {
                 assertEquals(name + ": " + r.s.last.message, DONE, r.s.controller.state());
                 assertEquals(name, 4, r.s.shotsIntoUpCell);
                 assertEquals(name, 0, r.s.shotsAtDownCell);
-                assertEquals(name + ": final range", arc(r.s), r.trueRange(), RANGE_TOL_IN);
+                assertInArc(name + ": final range", r.s, r.trueRange());
             }
         }
     }
@@ -361,7 +367,7 @@ public class TeleOpPositioningSimTest {
         assertNull(r.firstClip, r.firstClip);
         assertEquals(r.s.last.message, DONE, r.s.controller.state());
         assertEquals(4, r.s.shotsIntoUpCell);
-        assertEquals(arc(r.s), r.trueRange(), RANGE_TOL_IN);
+        assertInArc("final range", r.s, r.trueRange());
     }
 
     /**
@@ -383,7 +389,7 @@ public class TeleOpPositioningSimTest {
         assertEquals(r.s.last.message + " (replans " + r.replans + ")", DONE, r.s.controller.state());
         assertEquals(4, r.s.shotsIntoUpCell);
         assertEquals(0, r.s.badShots);
-        assertEquals(arc(r.s), r.trueRange(), RANGE_TOL_IN);
+        assertInArc("final range", r.s, r.trueRange());
     }
 
     /**
@@ -424,7 +430,7 @@ public class TeleOpPositioningSimTest {
         assertFalse("no route", r.s.visited.contains(APPROACH));
         assertEquals(4, r.s.shotsIntoUpCell);
         assertEquals(0, r.s.badShots);
-        assertEquals(arc(r.s), r.trueRange(), RANGE_TOL_IN);
+        assertInArc("final range", r.s, r.trueRange());
         assertTrue("ended " + r.s.pose().distanceTo(camOnly.pose()) + " in from camera-only",
                 r.s.pose().distanceTo(camOnly.pose()) < 1.5);
     }

@@ -22,17 +22,31 @@ import org.firstinspires.ftc.teamcode.logic.routes.FlowerWiggleSequence.Phase;
  * The wiggle RELEASES the FLOWER POLLEN onto the field: the script counts what it knocks out, the robot takes none.
  */
 public class FlowerWiggleSequenceTest {
+
+    // These tests check the derived release spot (smallest safe standoff); the measured spot is tested in FlowerWiggleTest.
+    private double savedTip;
+
+    @org.junit.Before
+    public void derivedSpot() {
+        savedTip = org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Auto.FLOWER_WHEEL_TIP_FROM_WALL_IN;
+        org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Auto.FLOWER_WHEEL_TIP_FROM_WALL_IN = Double.NaN;
+    }
+
+    @org.junit.After
+    public void measuredSpotBack() {
+        org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Auto.FLOWER_WHEEL_TIP_FROM_WALL_IN = savedTip;
+    }
     private static final double DT = WiggleSim.DT;
     private static final AllianceField RED = new AllianceField(new FieldModel(), Alliance.RED);
     /** The real robot (ball outboard) and the long-wheel test robot (ball inboard): both slide. */
-    private static final FlowerWiggle.Spec[] SPECS = {FlowerWiggle.Spec.fromConstants(), WiggleTestRobot.spec()};
+    private static final FlowerWiggle.Spec[] SPECS = {FlowerWiggle.Spec.fromConstants().withRelease(Double.NaN, 0.0), WiggleTestRobot.spec()};
 
     private static FlowerPress press(FlowerWiggle.Spec spec, IntakeWheel wheel, int count) {
         return FlowerPress.plan(RED, spec, 0, wheel, wheel, count, BioBuzzConstants.Auto.FLOWER_RETREAT_LENGTH_IN);
     }
 
     private static FlowerPress press(IntakeWheel wheel, int count) {
-        return press(FlowerWiggle.Spec.fromConstants(), wheel, count);
+        return press(FlowerWiggle.Spec.fromConstants().withRelease(Double.NaN, 0.0), wheel, count);
     }
 
     /** What happened in one simulated run. */

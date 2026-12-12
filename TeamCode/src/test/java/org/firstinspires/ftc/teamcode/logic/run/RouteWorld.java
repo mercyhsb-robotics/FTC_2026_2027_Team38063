@@ -568,7 +568,10 @@ public final class RouteWorld extends ShootWorld {
         } else if (inHive(p)) {
             what = underHiveLane() ? "on a foot bar or leg of the HIVE (in its lane)" : "inside the HIVE frame";
         } else {
-            for (int f = 0; f < flowerBalls.length && what == null; f++) {
+            // The measured release spot (2026-12-11) puts the chassis edge a little over the CAD plate while it works a FLOWER.
+            boolean measuredPress = !Double.isNaN(org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Auto.FLOWER_WHEEL_TIP_FROM_WALL_IN)
+                    && executor.phase().name().startsWith("FLOWER_");
+            for (int f = 0; f < flowerBalls.length && what == null && !measuredPress; f++) {
                 if (BruteForceFootprint.overlaps(p, chassis, allianceField.flowerPlate(f), AutoPlanning.Checker.FIELD_BOUNDS_TOLERANCE_IN)) {
                     what = "the chassis is over the plate of FLOWER " + (f + 1);
                 }
