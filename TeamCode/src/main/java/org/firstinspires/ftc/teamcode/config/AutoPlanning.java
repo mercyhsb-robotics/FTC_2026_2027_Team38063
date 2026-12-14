@@ -164,11 +164,37 @@ public final class AutoPlanning {
         /** TUNE: after this many loops in a row without a READY Pinpoint the route stops for good, zero drive power (one bad read is normal). */
         @KineticTunable(min = 1, max = ODOMETRY_FAULT_LOOPS_MAX)
         public static int ODOMETRY_FAULT_LOOPS = 5;
+        /**
+         * Fixed: also stop once this many of the last ODOMETRY_FAULT_WINDOW_LOOPS loops were not READY. A loose cable that fails
+         * every 2nd or 3rd read never makes 5 in a row, but each bad read can jerk the robot toward heading 0 (2026-12-13 auto-spin
+         * notes). 6 of 20 still lets the normal one bad read in 10 go on.
+         */
+        public static final int ODOMETRY_FAULT_WINDOW_LOOPS = 20;
+        public static final int ODOMETRY_FAULT_WINDOW_MAX = 6;
+        /**
+         * Fixed: the route stops (zero power) once the Pinpoint heading and the Control Hub IMU heading have changed by more than this
+         * (deg) apart since the start, for HEADING_CROSS_CHECK_LOOPS loops in a row. 0 = off. A drifting Pinpoint gyro turns the robot
+         * in place while its own reading looks still; only a second gyro sees it.
+         */
+        public static final double HEADING_CROSS_CHECK_DEG = 10.0;
+        public static final int HEADING_CROSS_CHECK_LOOPS = 3;
+        /** Fixed: a hub IMU reading that jumps more than this in one loop (deg) is a hub IMU reset: the cross-check turns off. */
+        public static final double HEADING_CROSS_CHECK_IMU_JUMP_DEG = 45.0;
         /** Fixed safety cap (not tunable): a longer grace would accept a camera or Pinpoint that failed long before PLAY (s). */
         public static final double PLAY_GRACE_SEC_MAX = 2.0;
         /** TUNE: at PLAY a camera or Pinpoint that was OK this recently still counts as OK (s); one bad read must not refuse the route. */
         @KineticTunable(units = "s", min = 0, max = PLAY_GRACE_SEC_MAX)
         public static double PLAY_GRACE_SEC = 1.0;
+
+        // ---- Pinpoint gyro zero check in INIT (a gyro zeroed while the robot moved turns the robot in place for the whole AUTO) ----
+        /** Fixed: the robot counts as still while both pod counts stay within this many ticks (8 ticks = 0.4 mm on 4-bar pods). */
+        public static final int GYRO_STILL_TICKS = 8;
+        /** Fixed: after this long still (s) the Pinpoint gyro is zeroed again; its drift is then measured over the same time. */
+        public static final double GYRO_STILL_SEC = 1.0;
+        /** Fixed: heading drift while still above this (deg/s) means a bad gyro zero, so it is zeroed again. */
+        public static final double GYRO_DRIFT_MAX_DEG_S = 0.3;
+        /** Fixed: this many zeros in a row that all drift: REFUSED (the robot is shaking, or the gyro is faulty). */
+        public static final int GYRO_ZERO_ATTEMPTS_MAX = 3;
     }
 
     /** ROUTE DIAGRAMS (logic.render; SVG top view, audience at the bottom; PC only). */

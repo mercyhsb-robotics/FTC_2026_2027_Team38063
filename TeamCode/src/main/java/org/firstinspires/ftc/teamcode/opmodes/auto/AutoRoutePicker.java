@@ -17,9 +17,12 @@ import org.firstinspires.ftc.teamcode.config.HardwareNames;
 import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 import org.firstinspires.ftc.teamcode.dashboard.RouteMenuSync;
 import org.firstinspires.ftc.teamcode.hardware.GamepadButtons;
+import org.firstinspires.ftc.teamcode.hardware.GuardedPinpointLocalizer;
+import org.firstinspires.ftc.teamcode.hardware.HubImu;
 import org.firstinspires.ftc.teamcode.hardware.IndicatorLight;
 import org.firstinspires.ftc.teamcode.hardware.LimelightVision;
 import org.firstinspires.ftc.teamcode.hardware.PedroDrive;
+import org.firstinspires.ftc.teamcode.hardware.PinpointInit;
 import org.firstinspires.ftc.teamcode.hardware.RouteRunnerHardware;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.light.LightPattern;
@@ -44,6 +47,12 @@ public class AutoRoutePicker extends OpMode {
     private PedroDrive drive;
     private String driveNote = "";
     private GoBildaPinpointDriver pinpoint;
+    /** Gyro zero check and restart check of the Pinpoint in INIT (null without a drive). */
+    private PinpointInit pinpointInit;
+    /** Pedro's localizer: refuses a bad Pinpoint reading before Pedro drives on it (null without a drive). */
+    private GuardedPinpointLocalizer localizer;
+    /** The Control Hub IMU: a second gyro the route runner compares the Pinpoint heading with. */
+    private HubImu hubImu;
     private LimelightVision vision;
     private String visionNote = "";
     private RouteRunnerHardware hardware;
@@ -72,6 +81,10 @@ public class AutoRoutePicker extends OpMode {
     // Clock start times, in nanoseconds (System.nanoTime()).
     private long initNanos;
     private long startNanos;
+    /** AUTO trace for the match log (tag PinpointInit.TAG): when the last loop ran and the last trace line was written (ns). */
+    private long lastLoopNanos;
+    private long lastTraceNanos;
+    private boolean stopLogged;
 
     // What the laptop dashboard status line was last built from; a new line is built only when one of these changes.
     private int statusRouteIndex = -1;
@@ -107,11 +120,14 @@ public class AutoRoutePicker extends OpMode {
 
         // Odometry is required: no route can run without it.
         try {
-            drive = new PedroDrive(Constants.create(hardwareMap)).withAutoLimits(Constants.foresightConfig.maxVelocityConstraint);
+            localizer = Constants.guardedLocalizer(hardwareMap);
+            drive = new PedroDrive(Constants.create(hardwareMap, localizer)).withAutoLimits(Constants.foresightConfig.maxVelocityConstraint);
             pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, HardwareNames.PINPOINT);   // the same device Pedro reads
+            pinpointInit = new PinpointInit(pinpoint, Constants.localizerConfig);
             driveNote = "Pedro + Pinpoint";
         } catch (RuntimeException e) {
             drive = null;
+            localizer = null;
             driveNote = "NO DRIVE (Pedro/Pinpoint failed: " + e.getMessage() + ")";
         }
         try {
@@ -122,8 +138,9 @@ public class AutoRoutePicker extends OpMode {
             vision = null;
             visionNote = "NO Limelight (" + e.getMessage() + ")";
         }
+        hubImu = new HubImu(hardwareMap);     // never throws; without it the heading cross-check is off
         if (drive != null) {
-            hardware = new RouteRunnerHardware(drive, launcher, intake, servoLeft, servoRight, vision, pinpoint);
+            hardware = new RouteRunnerHardware(drive, launcher, intake, servoLeft, servoRight, vision, pinpoint, localizer, hubImu);
         }
         picker = new RoutePicker(RouteCatalog.all(), Alliance.RED);
         menuSync = new RouteMenuSync(RouteCatalog.all());
@@ -155,6 +172,12 @@ public class AutoRoutePicker extends OpMode {
             lastCameraOkSec = secondsSince(initNanos);
         }
         String odometry = odometryProblem();
+        if (pinpointInit != null) {
+            pinpointInit.loop(secondsSince(initNanos));   // zeroes the gyro again once the robot is still (odometryProblem just read it)
+            if (odometry == null) {
+                odometry = pinpointInit.refusal();
+            }
+        }
         if (odometry == null) {
             lastPinpointReadySec = secondsSince(initNanos);
         }
@@ -165,11 +188,18 @@ public class AutoRoutePicker extends OpMode {
         for (String line : picker.screen(camera, odometry)) {
             telemetry.addLine(line);
         }
+        if (pinpointInit != null) {
+            telemetry.addLine(pinpointInit.screenLine() + "   (Pinpoint firmware " + localizer.firmware()
+                    + (localizer.firmware() >= 3 ? ", CRC check)" : ")"));
+        }
         if (drive == null) {
             telemetry.addData("Drive", driveNote);
         }
         if (vision == null) {
             telemetry.addData("Vision", visionNote);
+        }
+        if (!hubImu.ok()) {
+            telemetry.addData("Hub IMU", hubImu.note() + " (heading cross-check off)");
         }
         for (String w : constantsReport.warnings) {
             telemetry.addLine("Constants WARNING: " + w);
@@ -221,6 +251,9 @@ public class AutoRoutePicker extends OpMode {
         if (odometry != null && drive != null && RoutePicker.okRecently(initSec, lastPinpointReadySec, AutoPlanning.Run.PLAY_GRACE_SEC)) {
             odometry = null;
         }
+        if (odometry == null && pinpointInit != null) {
+            odometry = pinpointInit.refusal();       // a gyro that kept drifting after every zero
+        }
         if (odometry != null) {
             refusedBecause = "there is no working odometry: " + odometry;
         } else if (!ready.canStart()) {
@@ -237,6 +270,11 @@ public class AutoRoutePicker extends OpMode {
                 refusedBecause = "a setting edited after INIT is invalid: " + e.getMessage();
             }
         }
+        // One line in the match log: what was chosen and how the odometry looked at PLAY (to compare with a bad run).
+        RobotLog.ii(PinpointInit.TAG, "PLAY route=%s alliance=%s initSec=%.1f odometry=%s gyro=[%s] hubImu=%s refused=%s",
+                picker.choice().menuName, picker.alliance(), initSec, odometry == null ? "ok" : odometry,
+                pinpointInit != null ? pinpointInit.screenLine() : "none", hubImu != null ? hubImu.note() : "none",
+                refusedBecause.isEmpty() ? "no" : refusedBecause);
         if (!refusedBecause.isEmpty()) {
             running = false;
             DashboardHooks.routeStep(-1);
@@ -298,6 +336,7 @@ public class AutoRoutePicker extends OpMode {
             telemetry.update();
             return;
         }
+        trace(in, out);
         DashboardHooks.routeProgress(executor);   // the plan step running now (sent only when it changes)
         routeStatus(out.status);
         light.show(LightPattern.auto(picker.alliance(), out.status.phase), secondsSince(initNanos));
@@ -388,6 +427,32 @@ public class AutoRoutePicker extends OpMode {
             }
         } catch (Throwable ignored) {
             // the dashboard is optional
+        }
+    }
+
+    /**
+     * Match log trace, 10 lines a second (also in competition mode): route time, loop time, pose, hub IMU yaw, turn rate, odometry
+     * fault and the drive command. A robot that turns in place shows here as a heading that stays put while the IMU yaw runs away
+     * (gyro drift), or as faults and refused readings. Never throws.
+     */
+    private void trace(RouteExecutor.Inputs in, RouteExecutor.Outputs out) {
+        try {
+            long now = System.nanoTime();
+            double loopMs = lastLoopNanos == 0 ? 0.0 : (now - lastLoopNanos) / 1.0e6;
+            lastLoopNanos = now;
+            if (!out.status.stoppedBy.isEmpty() && !stopLogged) {
+                stopLogged = true;
+                RobotLog.ww(PinpointInit.TAG, "STOPPED at %.2f s: %s", in.nowSec, out.status.stoppedBy);
+            }
+            if (now - lastTraceNanos < 100_000_000L) {
+                return;
+            }
+            lastTraceNanos = now;
+            RobotLog.ii(PinpointInit.TAG, "trace t=%.2f loopMs=%.0f step=%d %s x=%.1f y=%.1f h=%.1f imu=%.1f w=%.0f fault=%s drive=%s",
+                    in.nowSec, loopMs, out.status.stepNumber, out.status.phase, in.pose.x, in.pose.y, Math.toDegrees(in.pose.heading),
+                    Math.toDegrees(in.imuYawRad), Math.toDegrees(in.omegaRadS), in.odometryFault.isEmpty() ? "-" : in.odometryFault, out.drive);
+        } catch (RuntimeException ignored) {
+            // the trace is optional
         }
     }
 

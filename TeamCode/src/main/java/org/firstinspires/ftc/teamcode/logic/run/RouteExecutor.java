@@ -15,6 +15,7 @@ import org.firstinspires.ftc.teamcode.logic.field.Side;
 import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
 import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
+import org.firstinspires.ftc.teamcode.logic.position.HeadingCrossCheck;
 import org.firstinspires.ftc.teamcode.logic.position.PoseStore;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.DrivePath;
@@ -108,6 +109,12 @@ public final class RouteExecutor {
         public double startPoseConfirmSec;
         /** Loops in a row without a READY Pinpoint that stop the route for good with zero drive power (fewer are ignored). */
         public int odometryFaultLoops;
+        /** Also stop for good once {@link #odometryFaultWindowMax} of the last {@link #odometryFaultWindowLoops} loops were not READY. */
+        public int odometryFaultWindowLoops;
+        public int odometryFaultWindowMax;
+        /** Stop once the Pinpoint and hub IMU heading changes differ by more than this (deg) for that many loops; 0 = off. */
+        public double headingCrossCheckDeg;
+        public int headingCrossCheckLoops = 1;
         /** True = the flywheel spins up during the drive and wait right before a volley (false only for tests that measure the saving). */
         public boolean preSpin = true;
         /**
@@ -152,6 +159,10 @@ public final class RouteExecutor {
             c.startPoseTolDeg = AutoPlanning.Run.START_POSE_TOL_DEG;
             c.startPoseConfirmSec = AutoPlanning.Run.START_POSE_CONFIRM_SEC;
             c.odometryFaultLoops = AutoPlanning.Run.ODOMETRY_FAULT_LOOPS;
+            c.odometryFaultWindowLoops = AutoPlanning.Run.ODOMETRY_FAULT_WINDOW_LOOPS;
+            c.odometryFaultWindowMax = AutoPlanning.Run.ODOMETRY_FAULT_WINDOW_MAX;
+            c.headingCrossCheckDeg = AutoPlanning.Run.HEADING_CROSS_CHECK_DEG;
+            c.headingCrossCheckLoops = AutoPlanning.Run.HEADING_CROSS_CHECK_LOOPS;
             c.gateHoldPosTolIn = AutoAimSettings.AutoShoot.ALIGN_POS_TOL_IN;
             c.gateHoldHeadingTolDeg = AutoAimSettings.AutoShoot.ALIGN_HEADING_TOL_DEG;
             return c;
@@ -170,6 +181,8 @@ public final class RouteExecutor {
         public double speedInS;
         /** Turn rate, radians per second. */
         public double omegaRadS;
+        /** The Control Hub IMU yaw (rad, any zero; only its changes are used), NaN if there is none or the read failed. */
+        public double imuYawRad = Double.NaN;
         /** Measured flywheel speed, ticks per second. */
         public double flywheelTps;
         /** This loop's camera snapshot; the default means "no camera". */
@@ -309,6 +322,13 @@ public final class RouteExecutor {
     private double startLoopSec;
     /** Loops in a row without a READY Pinpoint (0 = the last loop was READY). */
     private int faultLoopCount;
+    /** The last odometryFaultWindowLoops loops after the start pose was seen: true = not READY (a ring), and how many are true. */
+    private boolean[] faultWindow;
+    private int faultWindowNext;
+    private int faultWindowCount;
+    /** Pinpoint heading against the hub IMU, armed once the start pose is seen; null when off. */
+    private HeadingCrossCheck crossCheck;
+    private boolean crossCheckNoteLogged;
     /**
      * True once the odometry failed (a check stopped the run, or it went bad after a stop). The drive then gets zero power,
      * never a hold on the bad pose, and no pose is handed to the TeleOp.
@@ -528,28 +548,77 @@ public final class RouteExecutor {
         String fault = in.odometryFault == null ? "" : in.odometryFault;
         if (!fault.isEmpty()) {
             faultLoopCount++;
+        } else {
+            faultLoopCount = 0;
+        }
+        if (startPoseSeen) {
             if (faultLoopCount >= cfg.odometryFaultLoops) {
                 odometryFailed = true;
                 stopEverything(String.format(Locale.ROOT, "the odometry reports a fault (%s) for %d loops in a row: check the Pinpoint I2C and pod cables",
                         fault, faultLoopCount));
                 return false;
             }
-            // One bad read now and then is normal: go on (the Pinpoint keeps the pose of its last good read).
-        } else {
-            faultLoopCount = 0;
-        }
-        if (!startPoseSeen) {
-            Pose2 start = route.startPose();
-            startPoseSeen = pose.distanceTo(start) <= cfg.startPoseTolIn
-                    && Angles.distance(pose.heading, start.heading) <= Math.toRadians(cfg.startPoseTolDeg);
-            if (!startPoseSeen && now - startLoopSec > cfg.startPoseConfirmSec) {
+            if (cfg.odometryFaultWindowMax > 0 && countFaultInWindow(!fault.isEmpty()) >= cfg.odometryFaultWindowMax) {
                 odometryFailed = true;
-                stopEverything("the odometry never showed the start pose " + start + " (it says " + pose
-                        + "): the Pinpoint did not take it, check its I2C cable");
+                stopEverything(String.format(Locale.ROOT, "the odometry reports a fault in %d of the last %d loops (last: %s): check the Pinpoint I2C and pod cables",
+                        faultWindowCount, faultWindow.length, fault.isEmpty() ? "READY" : fault));
                 return false;
             }
+            if (fault.isEmpty() && headingsDisagree(in)) {
+                odometryFailed = true;
+                stopEverything(String.format(Locale.ROOT, "the Pinpoint heading and the hub IMU disagree by %.0f deg: the Pinpoint gyro drifts"
+                        + " (moved while it zeroed?) or it restarted; keep hands off after INIT and check the Pinpoint cable",
+                        Math.toDegrees(Math.abs(crossCheck.lastDiffRad()))));
+                return false;
+            }
+            // One bad read now and then is normal: go on.
+            return true;
+        }
+        // Before the start pose is seen the robot gets zero power anyway; only a clean READY read may confirm the start pose
+        // (a bad read must not), and the start pose time limit below stops a Pinpoint that never gets there.
+        Pose2 start = route.startPose();
+        startPoseSeen = fault.isEmpty() && pose.distanceTo(start) <= cfg.startPoseTolIn
+                && Angles.distance(pose.heading, start.heading) <= Math.toRadians(cfg.startPoseTolDeg);
+        if (!startPoseSeen && now - startLoopSec > cfg.startPoseConfirmSec) {
+            odometryFailed = true;
+            stopEverything("the odometry never showed the start pose " + start + " (it says " + pose
+                    + (fault.isEmpty() ? "" : ", " + fault) + "): the Pinpoint did not take it, check its I2C cable");
+            return false;
         }
         return true;
+    }
+
+    /** True if the Pinpoint and hub IMU heading changes since the start pose disagree (the cross-check is off without an IMU). */
+    private boolean headingsDisagree(Inputs in) {
+        if (cfg.headingCrossCheckDeg <= 0) {
+            return false;
+        }
+        if (crossCheck == null) {
+            crossCheck = new HeadingCrossCheck(cfg.headingCrossCheckDeg, Math.max(1, cfg.headingCrossCheckLoops),
+                    Math.max(AutoPlanning.Run.HEADING_CROSS_CHECK_IMU_JUMP_DEG, 2 * cfg.headingCrossCheckDeg));
+        }
+        boolean disagree = crossCheck.update(pose.heading, in.imuYawRad);
+        if (!crossCheck.note().isEmpty() && !crossCheckNoteLogged) {
+            crossCheckNoteLogged = true;
+            event(Math.min(index, route.size()), crossCheck.note());
+        }
+        return disagree;
+    }
+
+    /** Adds this loop to the fault window; returns how many of the last loops in it were faults. */
+    private int countFaultInWindow(boolean faulted) {
+        if (faultWindow == null) {
+            faultWindow = new boolean[Math.max(1, cfg.odometryFaultWindowLoops)];
+        }
+        if (faultWindow[faultWindowNext]) {
+            faultWindowCount--;
+        }
+        faultWindow[faultWindowNext] = faulted;
+        if (faulted) {
+            faultWindowCount++;
+        }
+        faultWindowNext = (faultWindowNext + 1) % faultWindow.length;
+        return faultWindowCount;
     }
 
     /** Already stopped: a fault that lasts now means the stop pose cannot be held either (zero power, no pose for the TeleOp). */

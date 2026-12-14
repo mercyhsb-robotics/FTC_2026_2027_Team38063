@@ -346,7 +346,13 @@ public class GateTipWaitSimTest {
     @Test
     public void anOdometryFaultKeepsTheGateClosedInTheWait() {
         assertTrue("the test needs 2 bad loops in a row to be allowed", RouteExecutor.Config.fromConstants().odometryFaultLoops > 1);
-        RouteWorld w = onTime(PartnerTeamRoutes.M2, Alliance.RED);
+        // The fault window (AutoPlanning.Run.ODOMETRY_FAULT_WINDOW_MAX of the last 20 loops) would stop this run for good; it is
+        // off here so the gate rule itself is tested (RouteExecutorOdometryRulesTest covers the window).
+        AutoRoute r = RouteCatalog.byId(PartnerTeamRoutes.M2).forAlliance(Alliance.RED);
+        RouteExecutor.Config cfg = RouteExecutor.Config.fromConstants();
+        cfg.odometryFaultWindowMax = 0;
+        RouteWorld w = new RouteWorld(r.analyze(), cfg);
+        w.partnerTipAt = r.partnerTipSec();
         w.badReadEvery = 2;
         List<Loop> loops = run(w, 30.0);
         assertSafe("bad reads", loops);
