@@ -291,8 +291,8 @@ public final class DriveTeamBooklet {
                 "STOP, then pick the auto (the Choosing the Auto page)"));
         b.append("<div class=\"card\"><h2>Auto</h2>\n<ul class=\"ticks\">\n");
         tick(b, "Pick the route on **\"Auto Route Picker\"**");
-        tick(b, "Place the robot as the `Start` line says");
-        tick(b, "Wait for `>>> READY`, stand back, PLAY");
+        tick(b, "Place the robot as the `Start` line says, then **hands off**");
+        tick(b, "Wait for `Gyro: OK` and `>>> READY`, stand back, PLAY");
         b.append("</ul>\n<h2>After the Auto</h2>\n<ul class=\"ticks\">\n");
         tick(b, "INIT **\"BioBuzzRobot\"** (already picked)");
         tick(b, "Check the alliance light");
@@ -445,8 +445,8 @@ public final class DriveTeamBooklet {
         flow(b, "Autonomous: <b>\"Auto Route Picker\"</b>. 30 s timer ON. INIT.");
         flow(b, "<span class=\"cap\">LB</span><span class=\"cap\">RB</span> set &nbsp; <span class=\"cap\">D-pad \u2195</span> route");
         flow(b, "<span class=\"cap\">D-pad \u2190</span> RED &nbsp; <span class=\"cap\">D-pad \u2192</span> BLUE");
-        flow(b, "Place the robot as the <span class=\"ds\">Start</span> line says.");
-        flow(b, "<span class=\"ds\">&gt;&gt;&gt; READY</span>: stand back, PLAY.");
+        flow(b, "Place the robot as the <span class=\"ds\">Start</span> line says. Hands off.");
+        flow(b, "<span class=\"ds\">Gyro: OK</span> and <span class=\"ds\">&gt;&gt;&gt; READY</span>: stand back, PLAY.");
         b.append("</ol>\n<p class=\"if\"><span class=\"ds\">&gt;&gt;&gt; REFUSED</span>: the robot will not move. Fix the reason or pick another route.</p>\n");
         b.append("</div>\n</div>\n");
         return new Page("choose-guide", "Choosing the Auto", "Choosing the auto", b.toString());
