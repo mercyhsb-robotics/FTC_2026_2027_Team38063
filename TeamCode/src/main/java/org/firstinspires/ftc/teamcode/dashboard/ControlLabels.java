@@ -11,6 +11,7 @@ import org.firstinspires.ftc.teamcode.logic.booklet.ControllerBindings;
 import org.firstinspires.ftc.teamcode.logic.run.RoutePicker;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,6 +23,10 @@ import java.util.Locale;
  * code. The two TeleOp maps come from logic/booklet/ControllerBindings, the table the drive team booklet prints too.
  * Same text as docs/CONTROLS.md. Sent at startup, or on the first loop after competition mode turns off; does nothing in
  * competition mode.
+ *
+ * <p>ADD 2026-12-18 (Kinetic brief item 3): a "Default" map with the BioBuzzRobot layout, which the app shows while no OpMode runs (pit,
+ * printable sheet) and for every OpMode without a map of its own. The OpModes in {@link #NO_LABELS} get an empty map instead, so they
+ * never show the competition labels.
  */
 public final class ControlLabels {
     /** Driver Station OpMode names (the name in each @TeleOp / @Autonomous line). */
@@ -35,6 +40,19 @@ public final class ControlLabels {
     static final String SHOVEL_SERVO_SETUP = "Shovel Servo Setup";
     static final String PIPELINE_SWITCH_BENCH = "Bench: Pipeline Switch";
     static final String PYTHON_BENCH = "Bench: Python Pipeline (FL-CP-2)";
+    /** Kinetic's map for no OpMode and for every OpMode without its own map (KineticControls.DEFAULT_NAME). */
+    static final String DEFAULT = "Default";
+
+    /**
+     * OpModes with no gamepad buttons of their own: an empty map each, so the app does not show them the Default (competition)
+     * labels. Driver Station names (the SDK's built-in tests and the Kinetic library's OpModes included).
+     */
+    static final List<String> NO_LABELS = Collections.unmodifiableList(Arrays.asList(
+            "Pedro Pose Live", "Pinpoint Live",
+            "Bench: Two Limelights (FL-CP-1)", "Bench: Network Stock Check",
+            "Pedro Path Test: Forward", "Pedro Path Test: Strafe",
+            "Test Gamepad (Built-in)", "Test Hardware (Built-in)",
+            "Kinetic Competition Mode", "Kinetic Device Tester", "Kinetic Drive Tuning", "Kinetic Mechanism Tuning"));
 
     private static boolean sent; // true once the maps were sent (or tried) outside competition mode
 
@@ -50,6 +68,9 @@ public final class ControlLabels {
             sent = true; // set first: a map that throws is not retried every loop
             for (Sheet s : all()) {
                 publish(s);
+            }
+            for (String name : NO_LABELS) {
+                Kinetic.controls(name).clear().opMode(name);
             }
         } catch (Throwable ignored) {
             // the dashboard is optional
@@ -77,12 +98,16 @@ public final class ControlLabels {
         list.add(shovelServoSetup());
         list.add(pipelineSwitchBench());
         list.add(pythonBench());
+        list.add(defaultMap());
         return list;
     }
 
-    /** Sends one map: clears the old one first, so a button that moved does not keep its old label. */
+    /**
+     * Sends one map: clears the old one first, so a button that moved does not keep its old label. The Default map gets no
+     * OpMode name: it stands for no OpMode and every OpMode without its own map.
+     */
     private static void publish(Sheet s) {
-        KineticControls map = Kinetic.controls(s.name).clear().opMode(s.name);
+        KineticControls map = DEFAULT.equals(s.name) ? Kinetic.controls().clear() : Kinetic.controls(s.name).clear().opMode(s.name);
         for (Entry e : s.entries()) {
             map.bind(e.pad, e.control, e.action()).mode(e.mode());
             if (e.initOnly()) {
@@ -146,6 +171,11 @@ public final class ControlLabels {
     /** "BioBuzzRobot": gamepad 1 drives and auto-scores; shoot, intake and jam buttons work on either gamepad. Rows from ControllerBindings. */
     static Sheet bioBuzzRobot() {
         return fromTable(BIOBUZZ_ROBOT, ControllerBindings.bioBuzzRobot());
+    }
+
+    /** "Default": the BioBuzzRobot layout (the competition TeleOp), shown while no OpMode runs. Rows from ControllerBindings. */
+    static Sheet defaultMap() {
+        return fromTable(DEFAULT, ControllerBindings.bioBuzzRobot());
     }
 
     /** "Shooter Tuner": gamepad 1; its buttons are fixed in ShooterTuner.java. */

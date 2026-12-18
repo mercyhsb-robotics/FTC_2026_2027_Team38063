@@ -19,7 +19,7 @@ import org.firstinspires.ftc.teamcode.logic.input.ButtonPress;
  * The jog covers the servo's whole 300 deg both ways until ZERO is recorded, so a wrong direction or a wrong
  * STOP_SERVO_DEG can no longer pin the shovel against the hard stop. LB keeps the servo where it is.
  */
-@TeleOp(name = "Shovel Servo Setup", group = "AutoShoot")
+@TeleOp(name = "Shovel Servo Setup", group = "4 Setup")
 public class ShovelServoSetup extends OpMode {
     // D-pad steps (deg).
     private static final double SMALL_STEP_DEG = 1.0;

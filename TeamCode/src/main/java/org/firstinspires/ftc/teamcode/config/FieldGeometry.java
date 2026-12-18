@@ -9,6 +9,7 @@ import org.firstinspires.ftc.teamcode.logic.field.Side;
  * Field geometry, RED frame. Origin: inner red/audience wall corner; +x toward blue, +y away from the audience;
  * heading 0 = +x, counter-clockwise +. BLUE: x -> SIZE_IN - x, y -> SIZE_IN - y, heading + 180.
  */
+@KineticTunable(exclude = true)  // hidden from Kinetic: every field is a read-only final, so it only cluttered the Tunables list
 public final class FieldGeometry {
     private FieldGeometry() {
     }

@@ -25,7 +25,7 @@ import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
  * Shows what the Limelight sees and what auto-shoot makes of it. The robot stands still on the stated pose. D-pad left = RED, right = BLUE.
  * Checks (guide steps 39 to 43): tag IDs 30-45; tx positive = right, ty positive = up; UP/DOWN correct; implied position = stated pose.
  */
-@TeleOp(name = "Limelight Diagnostic", group = "AutoShoot")
+@TeleOp(name = "Limelight Diagnostic", group = "5 Tuning")
 public class LimelightDiagnostic extends OpMode {
     // Field map (HIVE cells, walls, obstacles).
     private final FieldModel field = new FieldModel();

@@ -428,7 +428,7 @@ public final class RobotCheckJudge {
         }
         return fail("The gate arm did not swing open and back closed.",
                 "Did it not move at all? Check its cable (Control Hub servo port 4) and that '" + RobotCheckDevice.GATE.configName
-                        + "' is a Servo in Configure Robot. Did it go to the wrong places? Run \"Gate Servo Setup\" (group AutoShoot)"
+                        + "' is a Servo in Configure Robot. Did it go to the wrong places? Run \"Gate Servo Setup\" (group 4 Setup)"
                         + " and check BioBuzzConstants.Gate: LEFT_IS_LOWER_POSITION, CLOSED_FROM_MIDDLE_DEG and OPEN_FROM_MIDDLE_DEG.");
     }
 
@@ -448,7 +448,7 @@ public final class RobotCheckJudge {
         return fail("The shovel did not swing out forward, hold and swing back stowed.",
                 "Did it not move at all? Check its cable (Control Hub servo port 3), that '" + RobotCheckDevice.SHOVEL.configName
                         + "' is a Servo in Configure Robot, and that the servo's programmer switch is on \"S\" (servo mode)."
-                        + " Did it swing back over the robot instead, or to the wrong places? Run \"Shovel Servo Setup\" (group AutoShoot) and check"
+                        + " Did it swing back over the robot instead, or to the wrong places? Run \"Shovel Servo Setup\" (group 4 Setup) and check"
                         + " BioBuzzConstants.Shovel: FORWARD_IS_HIGHER_POSITION, STOP_SERVO_DEG, STOWED_DEG and EXTENDED_DEG."
                         + " Did it flop when pushed? The servo is not powered: check the cable and the hub's servo power.");
     }

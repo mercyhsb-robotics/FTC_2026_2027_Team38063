@@ -12,6 +12,7 @@ import com.qualcomm.robotcore.util.RobotLog;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.DiagnosticsSettings;
 import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
+import org.firstinspires.ftc.teamcode.dashboard.EventLog;
 import org.firstinspires.ftc.teamcode.logic.input.ButtonPress;
 import org.firstinspires.ftc.teamcode.logic.shooting.BallGate;
 import org.firstinspires.ftc.teamcode.logic.shooting.FlywheelReady;
@@ -22,7 +23,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Launcher;
  * Builds the shot table (guide steps 45 to 50): park at a known range from the HIVE, set a flywheel speed (ticks/s), fire, record a row.
  * Range = tape from the BALL EXIT to the HIVE foot line + 3.0 in. SAFETY: keep hands clear of the flywheel and the back (shot path).
  */
-@TeleOp(name = "Shooter Tuner", group = "AutoShoot")
+@TeleOp(name = "Shooter Tuner", group = "5 Tuning")
 public class ShooterTuner extends OpMode {
     private Launcher launcher;
     // Decides when the flywheel is "at speed": inside a window around the target for long enough.
@@ -168,6 +169,7 @@ public class ShooterTuner extends OpMode {
             rows.add(row);
             rowsChanged = true;
             RobotLog.ii("ShooterTuner", "SHOT_TABLE row: " + row);
+            EventLog.event("info", "shooter", "SHOT_TABLE row: " + row);
             Kinetic.notify("info", "Shot row recorded", row);
             DashboardHooks.status("info", "Row recorded: " + row);
         }

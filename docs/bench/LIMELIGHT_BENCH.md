@@ -437,7 +437,7 @@ No OpMode measures power. Use the inline USB-C meter and/or the multimeter only.
 
 1. **Idle:** no OpMode running. The cameras run their pipelines anyway.
 2. **Cameras read:** INIT and PLAY `Bench: Two Limelights (FL-CP-1)` with tags in view of both cameras. Read the meters after 1 minute. STOP.
-3. **Gate servo stalled:** robot off first. Block the gate arm at CLOSED with a rigid block clamped to the robot frame, or zip-tie it at CLOSED, so it cannot move toward OPEN. Never hold it by hand. Robot on. INIT `Gate Servo Setup` (group AutoShoot; INIT closes the arm). PLAY. Hands clear of the arm, then press **A** (open). The servo now pushes against the block. Read the meters within 3 s. Press **A** again to close. Never stall it more than 5 s. The mentor watches. No motors move in this OpMode (docs/CONTROLS.md). Robot off before you remove the block or zip-tie.
+3. **Gate servo stalled:** robot off first. Block the gate arm at CLOSED with a rigid block clamped to the robot frame, or zip-tie it at CLOSED, so it cannot move toward OPEN. Never hold it by hand. Robot on. INIT `Gate Servo Setup` (group 4 Setup; INIT closes the arm). PLAY. Hands clear of the arm, then press **A** (open). The servo now pushes against the block. Read the meters within 3 s. Press **A** again to close. Never stall it more than 5 s. The mentor watches. No motors move in this OpMode (docs/CONTROLS.md). Robot off before you remove the block or zip-tie.
    - Other way: `00 Robot Check` step 8 opens the arm for only 1 s. Use it only if your meter keeps a max reading.
 4. Repeat step 3 once more. Keep the larger numbers.
 

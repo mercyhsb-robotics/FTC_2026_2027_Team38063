@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.hardware;
 
 import android.content.Context;
 
+import com.kinetic.Kinetic;
 import com.qualcomm.ftccommon.FtcEventLoop;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.OpModeManagerImpl;
@@ -11,6 +12,7 @@ import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.ftccommon.external.OnCreateEventLoop;
 import org.firstinspires.ftc.teamcode.config.Button;
+import org.firstinspires.ftc.teamcode.dashboard.EventLog;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 
 import java.util.HashMap;
@@ -33,7 +35,11 @@ public final class ActionLog {
     private static final String POSE_TAG = "PoseCmp";
     /** A stick counts as moved past this (0-1). */
     private static final double STICK_MOVED = 0.1;
+    /** At most this many lines a second also go to the Kinetic log (the robot log gets every line). */
+    private static final int KINETIC_LINES_PER_SEC = 10;
 
+    private static long kineticSecond;
+    private static int kineticLines;
     private static long startNanos = System.nanoTime();
     private static Pose2 pose;            // formatted only when a line is written (not every loop)
     private static boolean poseKnown;
@@ -107,8 +113,26 @@ public final class ActionLog {
     public static void log(String what) {
         try {
             RobotLog.ii(TAG, String.format(Locale.ROOT, "%7.2f s %s%s", (System.nanoTime() - startNanos) / NANOS_PER_SEC, what, poseText()));
+            if (!Kinetic.isCompetitionMode()) {   // competition mode: no Kinetic line, so build no string for it
+                toKinetic(what + poseText());   // the Kinetic log has its own clock
+            }
         } catch (Throwable ignored) {
             // no Android log (unit tests) or a format problem: never stop the robot for a log line
+        }
+    }
+
+    /**
+     * The same line in the Kinetic log (source "action"), at most {@link #KINETIC_LINES_PER_SEC} a second: a loop that fails every
+     * time ("LOOP FAILED ... in a row") must not flood it. The robot log above keeps every line.
+     */
+    private static synchronized void toKinetic(String line) {
+        long second = (long) (System.nanoTime() / NANOS_PER_SEC);
+        if (second != kineticSecond) {
+            kineticSecond = second;
+            kineticLines = 0;
+        }
+        if (++kineticLines <= KINETIC_LINES_PER_SEC) {
+            EventLog.event("info", "action", line);
         }
     }
 

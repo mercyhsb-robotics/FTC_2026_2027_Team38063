@@ -149,7 +149,7 @@ The gate arm opens only while the robot stands still: during the wait for the HI
 
 ## "Shooter Tuner"
 
-TeleOp, group "AutoShoot". Gamepad 1 only.
+TeleOp, group "5 Tuning". Gamepad 1 only.
 
 | Control | What it does | Setting |
 |---|---|---|
@@ -163,7 +163,7 @@ TeleOp, group "AutoShoot". Gamepad 1 only.
 
 ## "Gate Servo Setup"
 
-TeleOp, group "AutoShoot". Gamepad 1 only, after PLAY. No motors move. INIT closes the arm (20 deg up from straight left).
+TeleOp, group "4 Setup". Gamepad 1 only, after PLAY. No motors move. INIT closes the arm (20 deg up from straight left).
 
 | Control | What it does | Setting |
 |---|---|---|
@@ -177,7 +177,7 @@ Set `Gate.OPEN_SEC` to that time (measured 2026-12-09: about 0.25 s, used as is;
 
 ## "Shovel Servo Setup"
 
-TeleOp, group "AutoShoot". Gamepad 1, after PLAY. No motors move. The servo stays limp until the first button.
+TeleOp, group "4 Setup". Gamepad 1, after PLAY. No motors move. The servo stays limp until the first button.
 Measured 2026-12-16: `FORWARD_IS_HIGHER_POSITION = false`, `STOP_SERVO_DEG = 140`, `EXTENDED_DEG = 130`.
 
 | Control | What it does | Setting |
@@ -198,7 +198,7 @@ full extension, press B. Type the lines on the screen into `BioBuzzConstants.Sho
 
 ## "Limelight Diagnostic"
 
-TeleOp, group "AutoShoot". During INIT: D-pad left = RED, D-pad right = BLUE (`Controls.ALLIANCE_*_BUTTON`).
+TeleOp, group "5 Tuning". During INIT: D-pad left = RED, D-pad right = BLUE (`Controls.ALLIANCE_*_BUTTON`).
 No other buttons. The robot does not drive.
 
 ## "Bench: Pipeline Switch"
@@ -225,7 +225,7 @@ TeleOp, group "Bench". Shop bench only. Gamepad 1. No motors or servos; the came
 ## No buttons
 
 - "Pinpoint Live" and "Pedro Pose Live" (group "1 Start here"): the motors stay off; you push the robot by hand.
-- "PedroPathingAuto_Forward" and "PedroPathingAuto_Strafe" (Autonomous): path tests, no buttons.
+- "Pedro Path Test: Forward" and "Pedro Path Test: Strafe" (Autonomous, group "9 Tests"): path tests, no buttons.
 - "Kinetic Device Tester" (group "Kinetic"): the Kinetic laptop app's **Hardware** page runs it.
 - "Kinetic Drive Tuning" (group "Kinetic"): the Kinetic laptop app's **Drive Tuning** page runs it ([`KINETIC.md`](KINETIC.md#kinetic-drive-tuning)).
 - "Kinetic Mechanism Tuning" (group "Kinetic"): the Kinetic laptop app's **Mechanisms** page runs it ([`KINETIC.md`](KINETIC.md#mechanism-tuning)).

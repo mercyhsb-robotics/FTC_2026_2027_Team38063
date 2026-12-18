@@ -105,9 +105,9 @@ public class ConstantsDisciplineTest {
      * A constant's Javadoc: group 1 = the comment text, group 2 = the name of the constant that follows it.
      * 'final' is optional: tunable constants are plain 'public static' so the Kinetic dashboard can change them live.
      * Annotations such as @KineticTunable(min = 0, max = 1) may sit between the comment and the constant, each with an optional
-     * // comment after it.
+     * // comment after it. A quoted string inside the parentheses (a description) may hold ")".
      */
-    private static final Pattern DOC = Pattern.compile("/\\*\\*((?:(?!\\*/).)*)\\*/\\s*(?:@\\w+(?:\\([^)]*\\))?[ \\t]*(?://[^\\n]*)?\\s*)*"
+    private static final Pattern DOC = Pattern.compile("/\\*\\*((?:(?!\\*/).)*)\\*/\\s*(?:@\\w+(?:\\((?:\"(?:[^\"\\\\]|\\\\.)*\"|[^)\"])*\\))?[ \\t]*(?://[^\\n]*)?\\s*)*"
             + "public static (?:final )?[\\w\\[\\]<>.]+ (\\w+)", Pattern.DOTALL);
 
     /** The nested class (Robot, Shooter, ...) a source position falls in: the last 'public static final class X' before it. */

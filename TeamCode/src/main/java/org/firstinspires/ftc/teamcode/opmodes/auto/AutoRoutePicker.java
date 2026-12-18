@@ -14,6 +14,7 @@ import org.firstinspires.ftc.teamcode.config.Controls;
 import org.firstinspires.ftc.teamcode.config.DiagnosticsSettings;
 import org.firstinspires.ftc.teamcode.config.HardwareNames;
 import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
+import org.firstinspires.ftc.teamcode.dashboard.EventLog;
 import org.firstinspires.ftc.teamcode.dashboard.RouteMenuSync;
 import org.firstinspires.ftc.teamcode.hardware.ActionLog;
 import org.firstinspires.ftc.teamcode.hardware.GamepadButtons;
@@ -175,6 +176,11 @@ public class AutoRoutePicker extends OpMode {
         ActionLog.log(MenuMemory.restoreInto(picker) ? "menu restored from the last INIT: " + kept : "menu opens fresh (kept: " + kept + ")");
         startCheck = new StartAllianceCheck(new TagPoseSolver(new FieldModel(), TagPoseSolver.Config.fromConstants()));
         menuSync = new RouteMenuSync(RouteCatalog.all());
+        // ADD 2026-12-18: a route or alliance picked on the laptop since the last INIT wins over the restored menu (the gamepad still wins later)
+        String fromLaptop = menuSync.adoptLaptopPick(picker);
+        if (!fromLaptop.isEmpty()) {
+            ActionLog.log("menu from the laptop: " + fromLaptop);
+        }
         DashboardHooks.routeStep(-1);         // the route plan on the dashboard is not running yet
         showAllianceColor();
     }
@@ -357,6 +363,8 @@ public class AutoRoutePicker extends OpMode {
                 picker.choice().menuName, picker.alliance(), initSec, odometry == null ? "ok" : odometry,
                 pinpointInit != null ? pinpointInit.screenLine() : "none", hubImu != null ? hubImu.note() : "none",
                 refusedBecause.isEmpty() ? "no" : refusedBecause);
+        logEvent(refusedBecause.isEmpty() ? "info" : "error", "PLAY " + picker.choice().menuName + " (" + picker.alliance() + ", park "
+                + picker.parkSide() + ")" + (refusedBecause.isEmpty() ? "" : ": REFUSED, " + refusedBecause));
         if (!refusedBecause.isEmpty()) {
             running = false;
             ActionLog.log("REFUSED: " + refusedBecause);
@@ -485,12 +493,18 @@ public class AutoRoutePicker extends OpMode {
             executor.sendShadow();
             logActions(out);
             hardware.act(out);
+            if (failedLoops > 0) {
+                logEvent("info", "loop recovered after " + failedLoops + " failed loop(s)");
+            }
             failedLoops = 0;
         } catch (RuntimeException e) {
             // Never crash the OpMode: skip this loop and try again. Too many in a row: stop everything and stay still.
             failedLoops++;
             lastLoopError = e.toString();
             RobotLog.ee("AutoRoutePicker", e, "loop failed (" + failedLoops + " in a row)");   // in the match log
+            if (failedLoops == 1) {
+                logEvent("warn", "loop failed: " + lastLoopError);   // first of a streak only (not at loop rate)
+            }
             if (failedLoops >= MAX_FAILED_LOOPS) {
                 running = false;
                 refusedBecause = "the route stopped after " + failedLoops + " failed loops in a row";
@@ -625,6 +639,7 @@ public class AutoRoutePicker extends OpMode {
             if (!out.status.stoppedBy.isEmpty() && !stopLogged) {
                 stopLogged = true;
                 RobotLog.ww(PinpointInit.TAG, "STOPPED at %.2f s: %s", in.nowSec, out.status.stoppedBy);
+                logEvent("warn", String.format(java.util.Locale.ROOT, "STOPPED at %.2f s: %s", in.nowSec, out.status.stoppedBy));
             }
             if (now - lastTraceNanos < 100_000_000L) {
                 return;
@@ -640,13 +655,7 @@ public class AutoRoutePicker extends OpMode {
 
     /** One line in the Kinetic event log (source "auto"). Nothing in competition mode; never throws. */
     private static void logEvent(String level, String text) {
-        try {
-            if (!Kinetic.isCompetitionMode()) {
-                Kinetic.log(level, "auto", text);
-            }
-        } catch (Throwable ignored) {
-            // the dashboard is optional
-        }
+        EventLog.event(level, "auto", text);
     }
 
     /** True while Kinetic competition mode is OFF (the laptop link is on). False if Kinetic cannot answer. */

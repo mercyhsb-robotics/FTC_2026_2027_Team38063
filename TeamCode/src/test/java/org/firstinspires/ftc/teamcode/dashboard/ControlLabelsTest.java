@@ -126,8 +126,11 @@ public class ControlLabelsTest {
         files.put(ControlLabels.PIPELINE_SWITCH_BENCH, "opmodes/bench/LimelightPipelineSwitchBench.java");
         files.put(ControlLabels.PYTHON_BENCH, "opmodes/bench/LimelightPythonBench.java");
         Pattern name = Pattern.compile("@(?:TeleOp|Autonomous)\\(name\\s*=\\s*\"([^\"]+)\"");
-        assertEquals(files.size(), ControlLabels.all().size());
+        assertEquals(files.size() + 1, ControlLabels.all().size());   // + the Default map (no OpMode)
         for (ControlLabels.Sheet s : ControlLabels.all()) {
+            if (ControlLabels.DEFAULT.equals(s.name)) {
+                continue;
+            }
             String file = files.get(s.name);
             assertNotNull("no OpMode file listed for " + s.name, file);
             Matcher m = name.matcher(source(file));
@@ -315,6 +318,88 @@ public class ControlLabelsTest {
                 }
             }
             assertEquals(m.driverStationName + " labels", expected, entries.keySet());
+        }
+    }
+
+    /**
+     * Situation: publishAll. Expected: a "Default" map (no OpMode: shown while none runs) with exactly the BioBuzzRobot labels.
+     */
+    @Test
+    public void theDefaultMapIsTheBioBuzzRobotLayout() {
+        ControlLabels.publishAll();
+        Map<String, Object> def = map(ControlLabels.DEFAULT);
+        assertEquals("Default", def.get("name"));
+        assertEquals("Default", def.get("opMode"));
+        assertFalse(bindings(def).isEmpty());
+        assertEquals(bindings(map(ControlLabels.BIOBUZZ_ROBOT)), bindings(def));
+    }
+
+    /**
+     * Situation: publishAll. Expected: each OpMode in NO_LABELS has its own empty map (so it never shows the Default labels), and all
+     * maps together stay inside Kinetic's 32.
+     */
+    @Test
+    public void opModesWithoutButtonsGetAnEmptyMap() {
+        ControlLabels.publishAll();
+        Set<String> withLabels = new HashSet<String>();
+        for (ControlLabels.Sheet s : ControlLabels.all()) {
+            withLabels.add(s.name);
+        }
+        for (String name : ControlLabels.NO_LABELS) {
+            assertFalse(name + " has labels too", withLabels.contains(name));
+            Map<String, Object> m = map(name);
+            assertEquals(name, m.get("opMode"));
+            assertTrue(name + " is empty", bindings(m).isEmpty());
+        }
+        assertTrue(ControlLabels.all().size() + ControlLabels.NO_LABELS.size() <= 32);
+        // The Kinetic library's OpModes, by its own names.
+        assertTrue(ControlLabels.NO_LABELS.contains(KineticCore.DEVICE_TESTER_OPMODE));
+        assertTrue(ControlLabels.NO_LABELS.contains(KineticCore.DRIVE_TUNING_OPMODE));
+        assertTrue(ControlLabels.NO_LABELS.contains(KineticCore.MECHANISM_TUNING_OPMODE));
+    }
+
+    /**
+     * Situation: every @TeleOp / @Autonomous name under opmodes/, read as text. Expected: each has a map with labels or is in
+     * NO_LABELS, so no team OpMode falls back to the Default (competition) labels by mistake.
+     */
+    @Test
+    public void everyTeamOpModeHasAMapOrAnEmptyOne() throws IOException {
+        Set<String> known = new HashSet<String>(ControlLabels.NO_LABELS);
+        for (ControlLabels.Sheet s : ControlLabels.all()) {
+            known.add(s.name);
+        }
+        Pattern name = Pattern.compile("@(?:TeleOp|Autonomous)\\(name\\s*=\\s*\"([^\"]+)\"");
+        File dir = new File("src/main/java/org/firstinspires/ftc/teamcode/opmodes");
+        if (!dir.isDirectory()) {
+            dir = new File("TeamCode/src/main/java/org/firstinspires/ftc/teamcode/opmodes");
+        }
+        assertTrue("Cannot find opmodes/ from " + new File(".").getAbsolutePath(), dir.isDirectory());
+        List<File> files = new java.util.ArrayList<File>();
+        javaFiles(dir, files);
+        int opModes = 0;
+        for (File file : files) {
+            Matcher m = name.matcher(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
+            if (!m.find()) {
+                continue;   // a helper class, not an OpMode
+            }
+            opModes++;
+            assertTrue(file.getName() + ": \"" + m.group(1) + "\" has no control map", known.contains(m.group(1)));
+        }
+        assertTrue("found only " + opModes + " OpModes", opModes >= 16);
+    }
+
+    /** Adds the .java files of a folder and its sub-folders. */
+    private static void javaFiles(File dir, List<File> out) {
+        File[] list = dir.listFiles();
+        if (list == null) {
+            return;
+        }
+        for (File f : list) {
+            if (f.isDirectory()) {
+                javaFiles(f, out);
+            } else if (f.getName().endsWith(".java")) {
+                out.add(f);
+            }
         }
     }
 

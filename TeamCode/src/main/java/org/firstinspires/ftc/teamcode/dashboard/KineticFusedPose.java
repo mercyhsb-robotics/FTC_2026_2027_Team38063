@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode.dashboard;
 
+import com.kinetic.Kinetic;
 import com.kinetic.KineticPoseEstimator;
+import com.kinetic.KineticVision;
 
 import org.firstinspires.ftc.teamcode.logic.position.FusedPoseFilter;
 import org.firstinspires.ftc.teamcode.logic.position.KineticShadow;
@@ -17,8 +19,21 @@ public final class KineticFusedPose implements FusedPoseFilter {
     private static final double MS_PER_SEC = 1000.0;
 
     private final KineticPoseEstimator est;
+    /** Std devs sent with each tag-solved pose (in, in, rad): the vision trust the filter uses. */
+    private final double visionStdIn;
+    private final double visionStdRad;
+
+    /**
+     * ADD 2026-12-18 (Kinetic brief item 7): the tag-solved robot pose as "Field/Limelight" (role visionPose, Pedro frame, in and rad),
+     * next to odometry on the app's field views, the MegaTag card and the Accuracy test. Made once on first use, inside a try block.
+     */
+    private static final class Camera {
+        static final KineticVision LIMELIGHT = Kinetic.vision("Limelight").frame("pedro");
+    }
 
     public KineticFusedPose(KineticShadow.Config cfg) {
+        visionStdIn = cfg.visionStdIn;
+        visionStdRad = Math.toRadians(cfg.visionStdDeg);
         est = new KineticPoseEstimator(KineticShadow.NAME).mode(KineticPoseEstimator.APPLY).frame("pedro").visionFrame("pedro")
                 .bufferSeconds(Math.max(MIN_BUFFER_SEC, cfg.historySec + BUFFER_MARGIN_SEC))
                 .maxAgeMs(cfg.historySec * MS_PER_SEC)
@@ -44,8 +59,23 @@ public final class KineticFusedPose implements FusedPoseFilter {
 
     @Override
     public String addVision(double x, double y, double heading, long captureNanos, int tagCount, double rangeIn) {
+        sendVisionPose(x, y, heading, tagCount);
         int d = est.addVision(x, y, heading, captureNanos, tagCount, rangeIn, 0.0);
         return d == KineticPoseEstimator.ACCEPTED ? KineticShadow.ACCEPTED : String.valueOf(KineticPoseEstimator.reasonName(d));
+    }
+
+    /**
+     * Publishes the measured pose and its std devs only (send() publishes just what was set, so the Limelight/* topics of
+     * DashboardHooks stay as they are). Nothing in competition mode; never throws.
+     */
+    private void sendVisionPose(double x, double y, double heading, int tagCount) {
+        try {
+            if (!Kinetic.isCompetitionMode()) {
+                Camera.LIMELIGHT.robotPose(x, y, heading, tagCount).stdDevs(visionStdIn, visionStdIn, visionStdRad).send();
+            }
+        } catch (Throwable ignored) {
+            // the dashboard is optional
+        }
     }
 
     @Override

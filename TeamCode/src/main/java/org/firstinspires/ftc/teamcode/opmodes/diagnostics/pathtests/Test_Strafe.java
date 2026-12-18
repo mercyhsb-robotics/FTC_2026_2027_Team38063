@@ -19,7 +19,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * Pedro path test: strafes (slides sideways) 48 in to the robot's RIGHT, then 48 in back. Needs the Pinpoint strafe pod.
  * Starts at (0, 0) facing +y wherever placed; keep 4 ft clear on the RIGHT. If it turns or drifts, retune {@code pedro/Constants.java}.
  */
-@Autonomous(name = "PedroPathingAuto_Strafe", group = "Autonomous")
+@Autonomous(name = "Pedro Path Test: Strafe", group = "9 Tests")
 public class Test_Strafe extends OpMode {
     // Pedro's Follower: drives the robot along paths and tracks its position.
     private Follower follower;

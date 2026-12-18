@@ -24,7 +24,7 @@ import org.firstinspires.ftc.teamcode.logic.input.ButtonPress;
  * Film the light and the arm in slow motion and count the frames from the color change until the arm stops.
  * B = 3 open / close swings, 1 s apart, for the video.
  */
-@TeleOp(name = "Gate Servo Setup", group = "AutoShoot")
+@TeleOp(name = "Gate Servo Setup", group = "4 Setup")
 public class GateServoSetup extends OpMode {
     // Light colors (ARGB): green = OPEN sent, red = CLOSED sent, blue = MIDDLE sent.
     private static final int GREEN = 0xFF00FF00;

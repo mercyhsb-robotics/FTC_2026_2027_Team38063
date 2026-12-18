@@ -31,10 +31,11 @@ Nothing on this page has been checked on our robot with 1.8.3 yet: see [Kinetic 
 
 | File (in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/`) | What it does |
 |---|---|
-| [`dashboard/DashboardSetup.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/DashboardSetup.java) | Runs once when the robot app starts: field frame (Pedro), robot outline (distances from the turning point to each side, `Robot.*_EXTENT_IN`), the 8 `config/` classes for tuning, the controller labels. Holds `CHECKED_KINETIC_VERSION`. |
+| [`dashboard/DashboardSetup.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/DashboardSetup.java) | Runs once when the robot app starts: field frame (Pedro), robot outline (distances from the turning point to each side, `Robot.*_EXTENT_IN`), the 8 `config/` classes for tuning, the controller labels, the `Auto/Route` and `Auto/Alliance` dropdowns, and a status line from the settings check. Holds `CHECKED_KINETIC_VERSION`. |
 | [`dashboard/DashboardHooks.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/DashboardHooks.java) | Every value our code sends, each with a **role** so the app's cards find it. `loopTick()` calls `Kinetic.loop()` (loop time). |
 | [`dashboard/RouteMenuSync.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/RouteMenuSync.java), [`dashboard/AutoPlan.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/AutoPlan.java) | The route and alliance dropdowns of "Auto Route Picker", and the route drawn on the **Field** card. |
 | [`dashboard/ControlLabels.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/ControlLabels.java) | The gamepad labels for the **Controllers** page (same words as [`CONTROLS.md`](CONTROLS.md)). |
+| [`dashboard/EventLog.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/EventLog.java) | Event lines for the Kinetic log (**Logs & Recordings**), always next to the robot log line ([Robot log](#robot-log)). |
 | `config/*.java` | `@KineticTunable` lines give a setting its units, its allowed range, or a lock ([Tunables](#tunables)). |
 
 Never edit `TeamCode/src/main/java/com/kinetic/`: it is Kinetic's own copy ([After a Kinetic update](#after-a-kinetic-update)).
@@ -48,23 +49,24 @@ The robot keeps the last value of every topic until the robot app restarts, so a
 | Topic | Role (units) | Sent by | Cards |
 |---|---|---|---|
 | `Robot/LoopMs`, `LoopMsP95`, `LoopMsMax`, `LoopHz` | loop time (ms, ms, ms, Hz), once a second | the Kinetic library, from `DashboardHooks.loopTick()` in "BioBuzzRobot", "Manual TeleOp", "Auto Route Picker", "Shooter Tuner", "Pedro Pose Live" and the two Pedro path tests | **Loop time**, **Robot status** |
-| `Robot/Status`, `Robot/StatusLevel` | status (ok / info / warn / error) | "BioBuzzRobot", "Manual TeleOp", "Auto Route Picker", "Shooter Tuner", only when it changes | **Robot status**, status bar |
+| `Robot/Status`, `Robot/StatusLevel` | status (ok / info / warn / error) | robot app start (`Settings check passed` or the number of problems); "BioBuzzRobot", "Manual TeleOp", "Auto Route Picker", "Shooter Tuner", only when it changes | **Robot status**, status bar |
 | `Robot/HeadingDeg` | heading (deg, counter-clockwise +) | "Manual TeleOp" (gyro, from the driver's zero); pose OpModes (field heading) | **Heading** |
 | `Field/Robot`, `Robot/Velocity` | robot pose (in, Pedro frame) and speed (in/s, rad/s) | "BioBuzzRobot", "Auto Route Picker" after PLAY | **Field**, **Position**, **Speed** |
 | `Field/Start`, `Field/Target`, `Field/Path` | poses and paths (in); `Field/Target` has role targetPose (dashed outline) | "Auto Route Picker" INIT; Pedro moves; auto-score | **Field** |
 | `Field/Auto`, `Field/AutoStep` | route plan, step running now | "Auto Route Picker" | **Field** |
-| `Auto/Route`, `Auto/Alliance` | dropdowns (the laptop can pick too; the last change wins). The routes are in menu order, set by set; a route picked here picks its set too | "Auto Route Picker" INIT | **Auto choices** |
+| `Auto/Route`, `Auto/Alliance` | dropdowns (the laptop can pick too; the last change wins). The routes are in menu order, set by set; a route picked here picks its set too. At INIT: a pick made on the laptop since the last INIT wins over the menu the last INIT ended on; without one, that menu stays; the gamepad in INIT always wins and shows on the laptop | robot app start (so the drive coach can pick before INIT); "Auto Route Picker" INIT | **Auto choices**, **Choosers** |
 | `Auto/Set`, `Auto/Title`, `Auto/Placement`, `Auto/Park`, `Auto/Errors`, `Auto/Warnings` | plain readouts (no role); `Auto/Set` is the picker set, for example `PARTNER TIP`; `Auto/Park` is the `Park` line (park side, X = other end) | "Auto Route Picker" INIT | the topic list |
 | `Drive/frontLeft/power` and 3 more | wheel power (-1 to 1) | "Manual TeleOp"; "BioBuzzRobot" only in LEGACY drive | **Drive** |
 | `Shooter/TargetTps`, `Shooter/VelocityTps`, `Shooter/AtSpeed` | mechanism "Shooter": target, measured (ticks/s), at speed | every OpMode with the flywheel, after PLAY | **Mechanisms**, **Target vs. actual**, **At speed**, **Flywheel tuner**, **Shot table** |
 | `Shooter/Shots` | launch count (POLLEN, element `pollen`): POLLEN launched since INIT, never goes down | every OpMode with the flywheel | **Practice Match** (tip assist), shot log **Add a row per launch** |
-| `Shooter/RangeIn` | target range (in) | "Shooter Tuner" | **Shot table** |
+| `Shooter/RangeIn` | target range (in): ball exit to aim point, the range the shot table is read at | "Shooter Tuner"; "BioBuzzRobot" while auto-shoot runs | **Shot table**, shot log |
 | `Shooter Tuner/Rows`, `Shooter Tuner/Dip (fraction)`, `Shooter/ShotsCounted` | plain readouts (no role) | "Shooter Tuner" | the topic list |
 | `Shooter Tuner/Speed (tps)`, `Shooter Tuner/Range (in)`, `Shooter Tuner/Flywheel on` | laptop sliders and switch | "Shooter Tuner" | **Setpoints**, **Commands** |
 | `Shooter Tuner/Record row`, `Shooter/Record row` | laptop buttons | "Shooter Tuner" | **Robot buttons**, **Shot table** |
 | `Limelight/valid`, `tagCount`, `tags`, `tagId`, `tx`, `ty`, `ta`, `rangeIn`, `ageMs`, `fps`, `status` | vision roles (deg, %, in, ms, Hz) | every OpMode that reads the camera | **Target in view**, **Tags seen**, **Limelight**, camera marker |
 | `Limelight/newFrame`, `forwardIn`, `leftIn`, `heightIn` | plain readouts (no role; in) | every OpMode that reads the camera | the topic list |
-| `Kinetic/Controls/<OpMode>` | control map | robot app start | **Controllers** page |
+| `Field/Limelight`, `Limelight/stdDevs` | vision pose (in, rad, Pedro frame, with the tag count) and its std devs (in, in, rad: `Positioning.KINETIC_VISION_STD_*`) | "BioBuzzRobot", "Auto Route Picker" (each tag-solved camera pose the Kinetic filter is given) | **Field**, **MegaTag**, Accuracy test |
+| `Kinetic/Controls/<OpMode>`, `Kinetic/Controls/Default` | control map; `Default` is the BioBuzzRobot layout, shown while no OpMode runs; OpModes without buttons get an empty map | robot app start | **Controllers** page |
 | marks `Auto step 3`, `Auto done`, `Auto stopped`, `Shot 2` | Kinetic marks (log source `mark`), one per change | "Auto Route Picker" (steps, counted from 1); every OpMode with the flywheel (each counted shot) | labeled ticks on **Logs & Recordings** graphs and the live tuning graphs |
 
 * `Shooter/Shots` is an estimate: a dip in flywheel speed while the feeder runs, the same way auto-shoot counts a volley. There is no ball sensor, so a dip without a ball can count.
@@ -185,7 +187,7 @@ Our drive numbers are in `pedro/Constants.java`, measured with Pedro's own tuner
 
 1. First: "00 Robot Check" shows 0 FAIL, and "Pedro Pose Live" shows the right signs (push forward: x goes up; push left: y goes up; turn left: heading goes up).
 2. Run **Measure only** (it writes nothing). Compare with `pedro/Constants.java` and write the numbers down. Do not replace the Pinpoint pod offsets without comparing.
-3. Before you apply anything: commit. Follower gains are written to code only: build and deploy, then run "PedroPathingAuto_Forward" and "PedroPathingAuto_Strafe". Worse? Go back to the commit.
+3. Before you apply anything: commit. Follower gains are written to code only: build and deploy, then run "Pedro Path Test: Forward" and "Pedro Path Test: Strafe" (Autonomous, group "9 Tests"). Worse? Go back to the commit.
 4. One tuner at a time. A charged battery (tests need 12.0 V), clear floor, one person at **STOP** (or **Esc**).
 
 ## Hubs card
@@ -212,6 +214,7 @@ Change the words in `ControlLabels.java` and in [`CONTROLS.md`](CONTROLS.md) tog
 **Logs & Recordings**, **Robot log**, source **Wi-Fi: whole log** or **Wi-Fi: robot files**.
 To review a match: in the pit, USB data cable to the Control Hub, source **USB: device files**, open the match log in `FIRST/matchlogs`.
 "Auto Route Picker" also writes a stopped route and its camera `CHECK` line to the Kinetic log, once each (not in competition mode).
+The Kinetic log also gets these event lines (source in brackets; not in competition mode; the robot log keeps its own line as before): Pinpoint READY lost, gyro zero, offsets lost, firmware (`pinpoint`); the PLAY summary, the first failed loop of a streak and the recovery, STOPPED (`auto`); the first failed loop and the recovery in "BioBuzzRobot" (`teleop`); a recorded shot table row (`shooter`); the Act log lines, at most 10 a second (`action`).
 
 ## Checklists on the Test Day page
 

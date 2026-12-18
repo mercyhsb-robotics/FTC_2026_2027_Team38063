@@ -19,7 +19,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * Pedro path test: drives 48 in straight FORWARD, then 48 in back to the start. It starts at (0, 0) facing +y wherever you put it.
  * Keep 4 ft clear in FRONT. If it drifts or does not return to the start, retune {@code pedro/Constants.java}.
  */
-@Autonomous(name = "PedroPathingAuto_Forward", group = "Autonomous")
+@Autonomous(name = "Pedro Path Test: Forward", group = "9 Tests")
 public class Test_Forward extends OpMode {
     // Pedro's Follower: drives the robot along paths and tracks its position.
     private Follower follower;

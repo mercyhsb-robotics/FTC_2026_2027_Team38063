@@ -9,6 +9,7 @@ import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.RobotLog;
 
+import org.firstinspires.ftc.teamcode.dashboard.EventLog;
 import org.firstinspires.ftc.teamcode.logic.position.PoseGuard;
 
 /**
@@ -45,9 +46,11 @@ public final class GuardedPinpointLocalizer implements Localizer {
             }
         } catch (RuntimeException e) {
             RobotLog.ww(PinpointInit.TAG, "Pinpoint firmware version unreadable: %s", e.getMessage());
+            EventLog.event("warn", "pinpoint", "Pinpoint firmware version unreadable: " + e.getMessage());
         }
         firmware = version;
         RobotLog.ii(PinpointInit.TAG, "Pinpoint firmware version %d, error check %s", firmware, firmware >= 3 ? "CRC" : "LOCAL_TEST");
+        EventLog.event("info", "pinpoint", "Pinpoint firmware version " + firmware + ", error check " + (firmware >= 3 ? "CRC" : "LOCAL_TEST"));
         good = inner.state();
     }
 

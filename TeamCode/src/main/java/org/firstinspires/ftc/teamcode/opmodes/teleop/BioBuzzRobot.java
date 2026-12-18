@@ -21,6 +21,7 @@ import org.firstinspires.ftc.teamcode.config.DiagnosticsSettings;
 import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.firstinspires.ftc.teamcode.config.HardwareNames;
 import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
+import org.firstinspires.ftc.teamcode.dashboard.EventLog;
 import org.firstinspires.ftc.teamcode.hardware.ActionLog;
 import org.firstinspires.ftc.teamcode.hardware.GamepadButtons;
 import org.firstinspires.ftc.teamcode.hardware.HubImu;
@@ -454,11 +455,17 @@ public class BioBuzzRobot extends OpMode {
     public void loop() {
         try {
             runLoop();
+            if (failedLoops > 0) {
+                EventLog.event("info", "teleop", "loop recovered after " + failedLoops + " failed loop(s)");
+            }
             failedLoops = 0;
         } catch (RuntimeException e) {
             // Never end the TeleOp: the assists and the feeder stop, and the driver keeps plain stick driving (robot-centric).
             failedLoops++;
             RobotLog.ee("BioBuzzRobot", e, "loop failed (" + failedLoops + " in a row)");   // in the match log
+            if (failedLoops == 1) {
+                EventLog.event("warn", "teleop", "loop failed, sticks only: " + e);   // first of a streak only (not at loop rate)
+            }
             ActionLog.log("LOOP FAILED (" + failedLoops + " in a row): " + e);
             try {
                 shovel.stow();                    // never left out by a broken loop
@@ -1282,6 +1289,9 @@ public class BioBuzzRobot extends OpMode {
                 // range (in), aim error (deg), flywheel now / target (ticks/s)
                 telemetry.addData("  shot", String.format(Locale.US, "%d/%d  %.0f in  %.1f deg  %.0f/%.0f tps", out.shotsFired,
                         GameRules.POLLEN_CAPACITY, out.rangeIn, out.aimErrorDeg, flywheelTpsNow, out.flywheelTargetTps));
+                if (!Double.isNaN(out.rangeIn)) {
+                    DashboardHooks.range(out.rangeIn);   // Kinetic Shooter & Vision: the range the shot table lookup used (ball exit to aim point)
+                }
             }
         }
         if (lastPark != null && lastPark.state != ParkAssist.State.IDLE) {

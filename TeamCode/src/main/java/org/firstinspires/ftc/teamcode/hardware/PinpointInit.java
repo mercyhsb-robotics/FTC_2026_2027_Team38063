@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.util.RobotLog;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
+import org.firstinspires.ftc.teamcode.dashboard.EventLog;
 import org.firstinspires.ftc.teamcode.logic.position.GyroStillCheck;
 
 import java.util.Locale;
@@ -49,6 +50,7 @@ public final class PinpointInit {
                 // NOT_READY is the power-up state (our own zero shows CALIBRATING), but one failed read also reads NOT_READY.
                 // Check the settings now: a real restart lost them, and checkConfig then zeroes again once still.
                 RobotLog.ww(TAG, "Pinpoint went from READY to NOT_READY in INIT (a restart, or one failed read): checking its settings");
+                EventLog.event("warn", "pinpoint", "Pinpoint went from READY to NOT_READY in INIT (a restart, or one failed read): checking its settings");
                 nextConfigCheckSec = nowSec;
             }
             if (status != null && !gyro.zeroing(nowSec)) {
@@ -62,6 +64,8 @@ public final class PinpointInit {
                 pinpoint.recalibrateIMU();
                 RobotLog.ii(TAG, "gyro zero %d sent (robot still for %.1f s; last drift %.3f deg/s)", gyro.zeroCount(),
                         AutoPlanning.Run.GYRO_STILL_SEC, gyro.lastDriftDegS());
+                EventLog.event("info", "pinpoint", String.format(Locale.ROOT, "gyro zero %d sent (robot still for %.1f s; last drift %.3f deg/s)",
+                        gyro.zeroCount(), AutoPlanning.Run.GYRO_STILL_SEC, gyro.lastDriftDegS()));
             }
             if (gyro.state() != loggedState) {
                 loggedState = gyro.state();
@@ -84,6 +88,7 @@ public final class PinpointInit {
             if (gyro.zeroNowAtPlay(nowSec, pinpoint.getEncoderX(), pinpoint.getEncoderY(), ready)) {
                 pinpoint.recalibrateIMU();
                 RobotLog.ii(TAG, "gyro zero %d sent at PLAY (robot still)", gyro.zeroCount());
+                EventLog.event("info", "pinpoint", "gyro zero " + gyro.zeroCount() + " sent at PLAY (robot still)");
             }
         } catch (RuntimeException e) {
             error = "Pinpoint check failed: " + e.getMessage();
@@ -139,6 +144,8 @@ public final class PinpointInit {
         gyro.markRestart();
         RobotLog.ww(TAG, "Pinpoint offsets read %.3f, %.3f (set %.3f, %.3f): settings lost, sent again (%d)", x, y,
                 config.xPodOffset.get(), config.yPodOffset.get(), configResends);
+        EventLog.event("warn", "pinpoint", String.format(Locale.ROOT, "Pinpoint offsets read %.3f, %.3f (set %.3f, %.3f): settings lost, sent again (%d)",
+                x, y, config.xPodOffset.get(), config.yPodOffset.get(), configResends));
     }
 
     /** True if both offsets read back (in the config's unit) match the settings. */

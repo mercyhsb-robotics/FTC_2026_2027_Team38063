@@ -6,6 +6,7 @@ import com.kinetic.KineticTunable;
 /**
  * Game rules and scores from the manual (TU12, 2026-12-05) and FIRST's field guides.
  */
+@KineticTunable(label = "Game rules", description = "HIVE tip model and spill zone guesses to check on a real HIVE; the fixed manual values are read-only.")
 public final class GameRules {
     private GameRules() {
     }
@@ -31,28 +32,29 @@ public final class GameRules {
     /** FIXED (manual Fig 10-2): NECTAR in the UP cell at the start; a cell that comes up after a tip is empty. */
     public static final int NECTAR_STAGED_IN_UP_CELL = 3;
     /** VERIFY (FIRST field guide): one NECTAR counts as 5/3 POLLEN (numerator, denominator). */
-    @KineticTunable(min = 1)
+    @KineticTunable(min = 1, description = "Top of the NECTAR-to-POLLEN ratio; raising it makes each NECTAR count more toward tipping a cell.")
     public static int NECTAR_POLLEN_EQUIVALENT_NUMERATOR = 5;
-    @KineticTunable(min = 1)
+    @KineticTunable(min = 1, description = "Bottom of the NECTAR-to-POLLEN ratio; raising it makes each NECTAR count less toward tipping a cell.")
     public static int NECTAR_POLLEN_EQUIVALENT_DENOMINATOR = 3;
     /** VERIFY (FIRST): a cell tips at 8 POLLEN-equivalents (an empty cell tips with the 8th POLLEN). */
-    @KineticTunable(min = 1)
+    @KineticTunable(min = 1, description = "POLLEN-equivalents in a HIVE cell that make it tip; raising it means more shots go in before each tip.")
     public static int TIP_POLLEN_EQUIVALENT_THRESHOLD = 8;
     /**
      * VERIFY (G409, do not catch): how long POLLEN and NECTAR fall after a tip starts (s). A guess. The first tip also spills the
      * 3 NECTAR staged in the UP cell. Only then must the robot be out of the spill zone; balls already on the floor may be driven
      * through, and the robot may be under the HIVE while it tips.
      */
-    @KineticTunable(units = "s", min = 0)
+    @KineticTunable(units = "s", min = 0, description = "How long balls fall after a tip starts; raising it keeps routes out of the spill zone longer.")
     public static double TIP_FALL_WINDOW_SEC = 1.0;
     /**
      * VERIFY (G409): how far out from the HIVE pivot line the spill zone reaches (in). Raise it if balls reach the robot.
      * Check it on a first tip with the 3 NECTAR staged: NECTAR (3.6 in) bounce differently from POLLEN (2.8 in).
      */
-    @KineticTunable(units = "in", min = FieldGeometry.DOWN_CELL_PLAN_OUT_FAR_IN + 0.01)  // past the tipped cell
+    @KineticTunable(units = "in", min = FieldGeometry.DOWN_CELL_PLAN_OUT_FAR_IN + 0.01,  // past the tipped cell
+            description = "How far the spill zone reaches out from the HIVE pivot line; raising it keeps routes farther from a tip.")
     public static double TIP_SPILL_REACH_IN = 40.0;
     /** VERIFY (G409): spill zone margin around the cell's top-view outline (in). A guess. Check it with POLLEN and the 3 staged NECTAR. */
-    @KineticTunable(units = "in", min = 0)
+    @KineticTunable(units = "in", min = 0, description = "Margin around the tipping cell's top-view outline; raising it widens the spill zone on each side.")
     public static double TIP_SPILL_MARGIN_IN = 6.0;
 
     // ---- AUTO points ----
