@@ -6,6 +6,7 @@ import com.kinetic.KineticControls;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.Button;
 import org.firstinspires.ftc.teamcode.config.Controls;
+import org.firstinspires.ftc.teamcode.config.DiagnosticsSettings;
 import org.firstinspires.ftc.teamcode.logic.booklet.ControllerBindings;
 import org.firstinspires.ftc.teamcode.logic.run.RoutePicker;
 
@@ -32,6 +33,8 @@ public final class ControlLabels {
     static final String LIMELIGHT_DIAGNOSTIC = "Limelight Diagnostic";
     static final String GATE_SERVO_SETUP = "Gate Servo Setup";
     static final String SHOVEL_SERVO_SETUP = "Shovel Servo Setup";
+    static final String PIPELINE_SWITCH_BENCH = "Bench: Pipeline Switch";
+    static final String PYTHON_BENCH = "Bench: Python Pipeline (FL-CP-2)";
 
     private static boolean sent; // true once the maps were sent (or tried) outside competition mode
 
@@ -72,6 +75,8 @@ public final class ControlLabels {
         list.add(limelightDiagnostic());
         list.add(gateServoSetup());
         list.add(shovelServoSetup());
+        list.add(pipelineSwitchBench());
+        list.add(pythonBench());
         return list;
     }
 
@@ -186,6 +191,31 @@ public final class ControlLabels {
         s.driver("dpad_left", "10 deg less from the hard stop (stops at STOWED)", KineticControls.PRESS, null);
         s.driver("x", "Record ZERO (the shovel just touches the hard stop)", KineticControls.PRESS, null);
         s.driver("b", "Record EXTENDED (full extension)", KineticControls.PRESS, null);
+        return s;
+    }
+
+    /** "Bench: Pipeline Switch": gamepad 1, shop bench only; its buttons are fixed in LimelightPipelineSwitchBench.java. No motors. */
+    static Sheet pipelineSwitchBench() {
+        Sheet s = new Sheet(PIPELINE_SWITCH_BENCH);
+        String modes = "Modes: SWITCH run, POSE check, SWITCH run then POSE check, REAR TAG check (FL-CP-5).";
+        s.init("dpad_up", "Previous mode", modes);
+        s.init("dpad_down", "Next mode", modes);
+        s.driver("dpad_up", "POSE / REAR: longer tape distance or slant range", KineticControls.PRESS, null);
+        s.driver("dpad_down", "POSE / REAR: shorter tape distance or slant range", KineticControls.PRESS, null);
+        s.driver("dpad_right", "REAR: bigger angle off the tag normal", KineticControls.PRESS, null);
+        s.driver("dpad_left", "REAR: smaller angle off the tag normal", KineticControls.PRESS, null);
+        s.driver("a", "POSE / REAR: record " + DiagnosticsSettings.Bench.POSE_FRAMES + " frames of one tag at this mark",
+                KineticControls.PRESS, null);
+        return s;
+    }
+
+    /** "Bench: Python Pipeline (FL-CP-2)": gamepad 1, shop bench only; its buttons are fixed in LimelightPythonBench.java. No motors. */
+    static Sheet pythonBench() {
+        Sheet s = new Sheet(PYTHON_BENCH);
+        s.driver("dpad_up", "Farther distance mark (1, 2, 3, 4 m)", KineticControls.PRESS, null);
+        s.driver("dpad_down", "Nearer distance mark", KineticControls.PRESS, null);
+        s.driver("a", "After the length sweep: record " + DiagnosticsSettings.Bench.PY_MARK_FRAMES + " frames at this distance",
+                KineticControls.PRESS, null);
         return s;
     }
 
