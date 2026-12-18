@@ -347,7 +347,8 @@ public final class PartnerTeamRoutes {
                         + "alliance's second. Then it drives off the rear wall, across above the HIVE (out of the spill zone of the cell that just tipped, "
                         + "G409) and down the side corridor, never closer than %.1f in to MERCY MECHS' parked robot, and slides into the zone's HIVE end. "
                         + "The route ends at %.1f s, holding nothing. POINTS (ours): LEAVE 3 + PARK 5 + our tip 20 if all 8 land = %d. %s A tip seen after "
-                        + "%.1f s takes the LATE branch: the first volley and the collect, then on to the park holding the FLOWER's 4 (%d points), ending "
+                        + "%.1f s is decided at the FLOWER collect: the full plan if it still fits there, else the LATE branch: the first volley and the "
+                        + "collect, then on to the park holding the FLOWER's 4 (%d points), ending "
                         + "%.1f s after the tip is seen. If the tip is not "
                         + "seen by %.1f s the robot skips both volleys and the FLOWER (it still holds 4, G407) and parks; it ends at %.1f s. "
                         + "TELL MERCY MECHS (NEEDS MERCY MECHS' OK, all new): tip our HIVE, complete by %.1f s (%.1f s at the latest), shooting from the audience end; keep out "
@@ -396,7 +397,8 @@ public final class PartnerTeamRoutes {
                             + " on the route clock is the give-up time, the latest the rest of the route allows (rounded down to a tenth): a later "
                             + "tip gets no volley from us, the robot skips both volleys and the FLOWER (it still holds 4, G407) and parks."
                             + (Double.isNaN(switchSec) ? "" : " A tip seen after " + PartnerTipRoutes.seconds(switchSec)
-                            + " takes the LATE branch: the first volley and the collect, then on to the park (the second volley would not finish in time)."));
+                            + " is decided at the FLOWER collect: the full plan if it still fits there, else the LATE branch: the first volley and the "
+                            + "collect, then on to the park (the second volley would not finish in time)."));
         if (!Double.isNaN(switchSec)) {
             b.lateAfter(switchSec);
         }

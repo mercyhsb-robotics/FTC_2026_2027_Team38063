@@ -1085,4 +1085,65 @@ public class AutoShootSequenceTest {
         assertTrue("feeder ran " + on + " s, expected about " + expected + " s",
                 on >= expected - ShootWorld.DT - 1e-9 && on <= expected + 2 * ShootWorld.DT + 1e-9);
     }
+
+    /**
+     * Situation: AUTO volley (HYBRID count) after a collect (emptyBetweenBallsSec 2.0 s): 2 POLLEN, the 2nd leaves 1.8 s of feeder
+     * time after the 1st (longer than emptyAfterLastShotSec 1.2 s). Expected: both count, then it ends empty about 2.0 s of feeder
+     * time after the last. Control: emptyBetweenBallsSec 0 (a pre-load volley) ends empty after 1 shot, 1.2 s after it.
+     */
+    @Test
+    public void theBetweenBallsWindowAfterACollectWaitsForASlowBall() {
+        for (double between : new double[]{2.0, 0.0}) {
+            ShootWorld s = redAtC1();
+            s.ctrlCfg.countMode = BioBuzzConstants.Shooter.ShotCountMode.HYBRID;
+            s.ctrlCfg.emptyBetweenBallsSec = between;
+            s.balls = 2;
+            s.feedSecPerBall = 0.45;
+            s.held = true;
+            double end = s.t + 25;
+            double sinceShot = 0.0;
+            while (s.t < end && s.controller.state() != DONE && s.controller.state() != FAULT) {
+                int before = s.shotsFired;
+                s.step();
+                s.feedSecPerBall = s.shotsFired == 1 ? 1.8 : 0.45;     // the 2nd ball is slow
+                sinceShot = s.shotsFired > before ? 0.0 : sinceShot + (s.last.feederOn ? ShootWorld.DT : 0.0);
+            }
+            assertEquals(s.last.message, DONE, s.controller.state());
+            assertTrue("ended empty", s.controller.endedEmpty());
+            double window = between > 0.0 ? between : s.ctrlCfg.emptyAfterLastShotSec;
+            assertEquals("between " + between + ": shots", between > 0.0 ? 2 : 1, s.controller.shotsFired());
+            assertTrue("between " + between + ": fed " + sinceShot + " s after the last ball, window " + window + " s",
+                    sinceShot >= window - 3 * ShootWorld.DT && sinceShot <= window + 3 * ShootWorld.DT);
+        }
+    }
+
+    /**
+     * Situation: AUTO volley (HYBRID count) after a collect (firstBallMoreSec 1.5 s, emptyBetweenBallsSec 2.0 s): 4 POLLEN at a slow
+     * 1.4 s of feeder time each (field 1.1-2.7 s), 5.6 s of feeding in all, past the "dips missed" cap of 5 x FEED_SECONDS_PER_SHOT
+     * = 4.5 s. Expected: all 4 fire and count, DONE at the full volley, not "ended empty". Control: a pre-load volley (both 0) at
+     * the same pace still ends empty after 1 shot (the 2nd ball misses the 1.2 s window), as before.
+     */
+    @Test
+    public void aSlowFourBallVolleyAfterACollectIsNotCutByTheDipsMissedCap() {
+        for (boolean afterCollect : new boolean[]{true, false}) {
+            ShootWorld s = redAtC1();
+            s.ctrlCfg.countMode = BioBuzzConstants.Shooter.ShotCountMode.HYBRID;
+            s.ctrlCfg.firstBallMoreSec = afterCollect ? 1.5 : 0.0;
+            s.ctrlCfg.emptyBetweenBallsSec = afterCollect ? 2.0 : 0.0;
+            s.balls = 4;
+            s.feedSecPerBall = 1.4;
+            s.held = true;
+            double on = feederSecondsToTheEnd(s, 25);
+            assertEquals(s.last.message, DONE, s.controller.state());
+            if (afterCollect) {
+                assertEquals(4, s.shotsFired);
+                assertEquals(4, s.controller.shotsFired());
+                assertFalse("ended empty after " + on + " s of feeding", s.controller.endedEmpty());
+                assertTrue("fed " + on + " s, past the 4.5 s cap", on > 5 * s.ctrlCfg.feedSecondsPerShot);
+            } else {
+                assertEquals(1, s.controller.shotsFired());
+                assertTrue("ended empty", s.controller.endedEmpty());
+            }
+        }
+    }
 }

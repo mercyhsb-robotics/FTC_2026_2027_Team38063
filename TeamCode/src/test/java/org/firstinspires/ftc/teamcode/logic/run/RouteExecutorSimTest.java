@@ -128,6 +128,9 @@ public class RouteExecutorSimTest {
         assertTrue(what + ": never more than 4 POLLEN held (G407), the most was " + w.maxHeld, w.maxHeld <= GameRules.POLLEN_CAPACITY);
         // at most one loop: the intake goes off the loop after the last POLLEN that fits came in (no time for another; maxHeld checks that)
         assertEquals(what + ": the intake never ran while the robot held 4", 0.0, w.intakeOnWhenFullSec, RouteWorld.DT + 1e-9);
+        // the intake pushes during a volley only after a collect (Shooter.AFTER_FLOWER_FIRST_BALL_EXTRA_SEC), never otherwise
+        assertTrue(what + ": no intake push while feeding without POLLEN from a collect, pushed " + w.intakePushWhileFeedingSec + " s",
+                w.takenFromFlowers + w.takenFromGarden > 0 || w.intakePushWhileFeedingSec == 0.0);
         assertEquals(what + ": the robot stayed on the field and out of the HIVE and the FLOWER plates; first clip " + w.firstClip, 0, w.clipTicks);
         assertEquals(what + ": no POLLEN into a cell that faces down", 0, w.shotsAtDownCell);
         assertEquals(what + ": no ball was badly aimed or too slow", 0, w.badShots);
@@ -657,7 +660,7 @@ public class RouteExecutorSimTest {
 
     /**
      * Situation (user, 2026-12-16): route 1 on the realistic drive, both alliances: after backing clear of a FLOWER the robot curves
-     * into its next drive. Expected: the shovel stays down Shovel.AUTO_STOW_DELAY_SEC (0.5 s) more with the intake on, during the next
+     * into its next drive. Expected: the shovel stays down Shovel.AUTO_STOW_DELAY_SEC (1.0 s) more with the intake on, during the next
      * drive, then goes up; each FLOWER collected gives 4 (the rear one may be skipped for time on the slower simulated drive); no clip;
      * parked in time.
      */

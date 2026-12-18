@@ -283,7 +283,11 @@ public class StraightPickupSimTest {
                 AutoRoute r = lineUpOffBy(o[0], o[1], a);
                 RouteWorld w = runStuckDuringLineUp(r);
                 String what = name(r) + " off by " + o[0] + ", " + o[1];
-                assertTrue(what + ": it lined up first: " + w.phases, w.phases.contains(RouteExecutor.Phase.INTAKE_LINE_UP));
+                // -1.3 in x puts that line-up 0.8 in through the side wall (pick-up 0.5 in off it): the simulated wall stops the robot
+                // 0.5 in beside the line, close enough to go straight on to the slide onto the side wall (2026-12-18)
+                boolean throughTheWall = 9.5 + o[0] - BioBuzzConstants.Robot.RIGHT_EXTENT_IN < 0.0;
+                assertTrue(what + ": it lined up first: " + w.phases, w.phases.contains(throughTheWall
+                        ? RouteExecutor.Phase.INTAKE_SEAT : RouteExecutor.Phase.INTAKE_LINE_UP));
                 assertTrue(what + ": no problem: " + w.executor.failures(), w.executor.failures().isEmpty());
                 assertEquals(what + ": took the 4 it can reach", BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN, w.takenFromGarden);
             }
@@ -353,12 +357,13 @@ public class StraightPickupSimTest {
 
     /**
      * Situation: the line-up stops 1.3 in beside the line in, toward the field (more than INTAKE_LINEUP_TOL_IN, within the drive-in
-     * limit), RED x 9.3 like the routes. Expected: the drive in goes back onto the planned line before the wedge tips reach the POLLEN,
-     * so the wall-side tip stays outboard of the corner POLLEN's center (it would pin that POLLEN on the wall 1.3 in farther in).
+     * limit), RED with the side bumper on the wall like the routes (2026-12-18, was x 9.3). Expected: the robot slides onto the side wall
+     * before the drive in, so when the wedge tips reach the POLLEN the bumper is on the wall and the wall-side tip is outboard of the
+     * corner POLLEN's center (it would pin that POLLEN on the wall 1.3 in farther in).
      */
     @Test
-    public void aLineUpThatStopsBesideTheLineStillDrivesInOnThePlannedLine() {
-        double x = 9.3;
+    public void aLineUpThatStopsBesideTheLineSeatsOnTheSideWallBeforeTheDriveIn() {
+        double x = BioBuzzConstants.Robot.RIGHT_EXTENT_IN;
         double pickUpY = FRONT + BioBuzzConstants.Auto.GARDEN_FRONT_GAP_IN;
         double lineUpY = pickUpY + BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN;
         AutoRoute r = AutoRoute.builder("beside").start(FieldGeometry.RED_HIVE_AXIS_X_IN, FRONT, -90).shootUp(4)
@@ -372,7 +377,7 @@ public class StraightPickupSimTest {
         while (w.t < LIMIT && w.executor.phase() == RouteExecutor.Phase.INTAKE_LINE_UP) {
             w.tick();
         }
-        assertEquals("it drives in from there", RouteExecutor.Phase.INTAKE_APPROACH, w.executor.phase());
+        assertEquals("it slides onto the side wall from there", RouteExecutor.Phase.INTAKE_SEAT, w.executor.phase());
         w.frozen = false;
         double xAtPollen = Double.NaN;
         while (w.t < LIMIT && Double.isNaN(xAtPollen)) {
@@ -381,6 +386,7 @@ public class StraightPickupSimTest {
                 xAtPollen = w.pose().x;
             }
         }
+        assertEquals("the side bumper is on the wall when the wedge tips reach the POLLEN", x, xAtPollen, 0.05);
         double wallTipX = xAtPollen - BioBuzzConstants.Robot.WEDGE_OUTER_SIDE_IN;
         assertTrue("wall-side wedge tip at x " + wallTipX + " is outboard of the corner POLLEN (x " + FieldGeometry.RED_GARDEN_POLLEN_X_IN[0] + ")",
                 wallTipX < FieldGeometry.RED_GARDEN_POLLEN_X_IN[0]);

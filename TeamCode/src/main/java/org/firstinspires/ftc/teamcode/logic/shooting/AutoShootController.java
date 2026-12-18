@@ -177,6 +177,12 @@ public final class AutoShootController {
         public BioBuzzConstants.Shooter.FeedMode feedMode;
         // Feed times (s): per ball feedSecondsPerShot, whole volley volleyMaxSec, hopper empty after emptyAfterLastShotSec with no shot.
         public double feedSecondsPerShot, volleyMaxSec, emptyAfterLastShotSec;
+        // HYBRID, no ball counted yet: the empty rule waits this much longer (s) for the first ball. 0 (TeleOp and most AUTO volleys); an
+        // AUTO volley after a collect sets Shooter.AFTER_FLOWER_FIRST_BALL_EXTRA_SEC (its POLLEN may take longer to reach the feeder).
+        public double firstBallMoreSec;
+        // HYBRID, a ball counted: the empty rule waits this long (s) of feeding for the next ball instead of emptyAfterLastShotSec; 0 (TeleOp
+        // and most AUTO volleys) = emptyAfterLastShotSec. An AUTO volley after a collect sets Shooter.AFTER_COLLECT_EMPTY_AFTER_SHOT_SEC.
+        public double emptyBetweenBallsSec;
         // Flywheel "at speed" window and dip detection (see FlywheelReady, ShotCounter): atBelow / atAbove = fractions of target speed,
         // atFloor = slack (tps), atRise / atFall = debounce (s), dipFrac = speed drop (fraction of target) that counts as a ball,
         // refractory = quiet time (s) after a ball.
@@ -524,6 +530,15 @@ public final class AutoShootController {
      */
     public boolean endedEmpty() {
         return endedEmpty;
+    }
+
+    /** Feeder time (s) of this press so far, and of it since the last counted shot (all of it with none counted): for the log. */
+    public double feederSeconds() {
+        return feederOnSec;
+    }
+
+    public double feederSecondsSinceLastShot() {
+        return feederOnSec - feederOnAtLastShot;
     }
 
     /** Last reason the shot gate was shut in this FEED (NONE if it never was). */
@@ -1623,10 +1638,13 @@ public final class AutoShootController {
             // Hopper empty: a ball was counted, then the feeder RAN this long (s) with no new dip. Feeder time, not clock time: while
             // the gate waits for the flywheel to recover between balls, the feeder is off and that wait must not end the volley.
             // Dips missed: the feeder ran long enough for one MORE ball than expected, so stop rather than run forever.
-            boolean hopperEmpty = dips >= 1 && feederOnSec - feederOnAtLastShot >= cfg.emptyAfterLastShotSec && out.feederOn;
+            boolean hopperEmpty = dips >= 1 && feederOnSec - feederOnAtLastShot >= emptyAfterShotSec() && out.feederOn;
             // no ball at all (an empty FLOWER collect): the same rule, with a little more time for the first ball to reach the flywheel
-            hopperEmpty |= dips == 0 && feederOnSec >= cfg.emptyAfterLastShotSec + FIRST_BALL_EXTRA_SEC && out.feederOn;
-            boolean dipsMissed = timed >= remaining + 1;
+            hopperEmpty |= dips == 0 && feederOnSec >= cfg.emptyAfterLastShotSec + FIRST_BALL_EXTRA_SEC + Math.max(0.0, cfg.firstBallMoreSec)
+                    && out.feederOn;
+            // Not after a collect (emptyBetweenBallsSec set): its longer windows add up past (remaining + 1) x feedSecondsPerShot
+            // (slow POLLEN 1.1-2.7 s per ball), and the hopper empty rule above already ends that volley within the windows.
+            boolean dipsMissed = cfg.emptyBetweenBallsSec <= 0.0 && timed >= remaining + 1;
             if (hopperEmpty || dipsMissed) {
                 endedEmpty = true;
                 enter(State.DONE, in.nowSec);
@@ -1645,11 +1663,16 @@ public final class AutoShootController {
                 fail(Fault.FEED_TIMEOUT, in, out);
             } else {
                 // the feeder ran on this long with no new shot: nothing is left in the hopper
-                endedEmpty = feederOnSec - feederOnAtLastShot >= cfg.emptyAfterLastShotSec;
+                endedEmpty = feederOnSec - feederOnAtLastShot >= emptyAfterShotSec();
                 enter(State.DONE, in.nowSec);
                 out.feederOn = false;
             }
         }
+    }
+
+    /** Feeder time (s) with no new ball after a counted one that means the hopper is empty: emptyBetweenBallsSec if set, else emptyAfterLastShotSec. */
+    private double emptyAfterShotSec() {
+        return cfg.emptyBetweenBallsSec > 0.0 ? cfg.emptyBetweenBallsSec : cfg.emptyAfterLastShotSec;
     }
 
     /** True when the camera has a fresh view of the UP cell we aim at, with a bearing: the aim is then camera-based. */
@@ -1720,7 +1743,8 @@ public final class AutoShootController {
         if (!atSpeed) {
             return Refusal.FLYWHEEL_NOT_AT_SPEED;
         }
-        // G407: never more than the volley limit (TeleOp feeds until release: the intake is off, so no new POLLEN comes in).
+        // G407: never more than the volley limit (TeleOp feeds until release: the intake runs only while the feeder feeds, standing at the
+        // shot spot, to push the POLLEN aboard to the feeder; small G407 risk: a loose POLLEN under the intake there could come in).
         if (pressShots >= cfg.maxShots && !cfg.feedUntilRelease) {
             return Refusal.VOLLEY_COMPLETE;
         }

@@ -521,7 +521,10 @@ public class ParkGuardSimTest {
     /**
      * Situation: every menu route, both alliances, both park sides, ideal and realistic drive, the partner tipping on time, 3 s late and
      * never (a route without a partner: once); the runner with the shipped run-time spares (Run.PARK_GUARD_MARGIN_SEC,
-     * Run.LATE_VOLLEY_RUN_MARGIN_SEC) and with both at 0.
+     * Run.LATE_VOLLEY_RUN_MARGIN_SEC) and with both at 0. A route that makes the late decision at its FLOWER collect (2026-12-18)
+     * gets its late tip halfway from the switch to the give-up instead of 3 s late: a tip near the switch runs the
+     * full plan there right at its limit, where the spare is meant to decide, so it is no on-plan run; this tip is the late branch
+     * on plan.
      * Expected: the same run on every loop (step, phase, pose, outputs) and the same events: the spare never changes an on-plan run
      * (user, 2026-12-17). 0.25 s would already shorten route 1's rear FLOWER collect (LEFT park, realistic drive).
      */
@@ -532,7 +535,13 @@ public class ParkGuardSimTest {
         for (Case c : routes()) {
             RouteAnalysis plan = c.route.analyze();
             double tip = c.route.partnerTipSec();
-            double[] tips = Double.isNaN(tip) ? new double[] {Double.POSITIVE_INFINITY} : new double[] {tip, tip + 3.0, Double.POSITIVE_INFINITY};
+            RouteAnalysis.StepInfo wait = plan.lateBranchWait();
+            double late = tip + 3.0;
+            if (wait != null && c.route.lateDecisionAtFlower(wait.index)) {
+                double switchSec = plan.lateAfterSec(wait);
+                late = switchSec + 0.5 * (((Step.WaitForTip) wait.step).giveUpSec() - switchSec);
+            }
+            double[] tips = Double.isNaN(tip) ? new double[] {Double.POSITIVE_INFINITY} : new double[] {tip, late, Double.POSITIVE_INFINITY};
             for (boolean realistic : new boolean[] {false, true}) {
                 for (double t : tips) {
                     RouteExecutor.Config shipped = RouteExecutor.Config.fromConstants();

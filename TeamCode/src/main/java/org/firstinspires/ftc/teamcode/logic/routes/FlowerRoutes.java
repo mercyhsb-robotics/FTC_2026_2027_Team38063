@@ -17,7 +17,8 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 /**
  * The FLOWER routes: a FLOWER collect after our first tip (menu set SELF TIP) and one after the partner's tip (PARTNER TIP). The robot
  * comes EMPTY and COLLECTS the FLOWER's 4 POLLEN with the shovel ({@link FlowerCollectPlan}), then fires them at the rear cell. The
- * partner route decides in the match: a tip seen too late for its second volley takes the LATE branch (collect, then park holding 4).
+ * partner route decides in the match: for a late tip the robot decides at the FLOWER collect, and takes the LATE branch (collect, then
+ * park holding 4) only if its second volley no longer fits there.
  * Route ids must be unique. Run {@code tools/render-autos.sh} after a change.
  */
 public final class FlowerRoutes {
@@ -187,7 +188,8 @@ public final class FlowerRoutes {
     }
 
     // ---- 2. PARTNER TIP: partner tips first, shoot 4 at the rear cell, collect the rear FLOWER, shoot its 4 (our tip), park ----
-    // A tip seen too late for the second volley takes the LATE branch: shoot 4, collect, park holding 4. No tip: park holding 4.
+    // A late tip is decided at the FLOWER collect: the LATE branch (shoot 4, collect, park holding 4) only if the second volley no
+    // longer fits there. No tip: park holding 4.
 
     /**
      * Built in passes like the partner routes: a draft finds the latest switch time of the full plan (with the runner's park margin),
@@ -216,7 +218,8 @@ public final class FlowerRoutes {
                         + "NEXT DEPENDS ON WHEN THE TIP WAS SEEN. SEEN BY %.1f s (the partner's tip COMPLETE by %.1f s, its tipping POLLEN out by about %.1f s): the FULL "
                         + "plan: back to the same shooting pose, fire those 4 too: the cell then holds 8 and TIPS (our tip, +20), then it parks at the " + side.zoneEnd
                         + " of the LOADING ZONE. %s With a tip complete at %.1f s it ends at %.1f s. POINTS: LEAVE 3 + PARK 5 + the tip 20 = %d (the partner's first tip is "
-                        + "20 more for the alliance, not counted). %s SEEN LATER, up to %.1f s: the LATE branch: after the collect it drives straight to the LOADING ZONE "
+                        + "20 more for the alliance, not counted). %s SEEN LATER, up to %.1f s: the robot decides at the FLOWER collect: the FULL plan if it still "
+                        + "fits there (the collect can be shortened), else the LATE branch: after the collect it drives straight to the LOADING ZONE "
                         + "and parks holding the FLOWER's 4 for TELEOP (a second volley would not finish before the end of AUTO). It ends %.1f s after the tip is seen. "
                         + "POINTS: LEAVE 3 + PARK 5 = %d, 4 banked and 4 held. NOT SEEN by %.1f s: no volley, no "
                         + "collect (it still holds 4, G407), it parks: %d points, ending at %.1f s. The robot never gives up the PARK for a tip that cannot finish. "
@@ -278,7 +281,8 @@ public final class FlowerRoutes {
                             + "it turns a few degrees on the way so it ends aimed at the cell).")
                 .waitForTip(giveUpSec).giveUpByAutoEnd()
                     .note(PartnerTipRoutes.waitNote(giveUpSec) + (Double.isNaN(switchSec) ? "" : " A tip seen after " + PartnerTipRoutes.seconds(switchSec)
-                            + " takes the LATE branch: the volley and the collect, then straight to the zone (the second volley would not finish in time)."));
+                            + " is decided at the FLOWER collect: the full plan if it still fits there, else the LATE branch: the volley and the collect, "
+                            + "then straight to the zone (the second volley would not finish in time)."));
         if (!Double.isNaN(switchSec)) {
             b.lateAfter(switchSec);
         }

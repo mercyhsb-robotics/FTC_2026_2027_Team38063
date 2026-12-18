@@ -39,10 +39,11 @@ public final class SelfTipRoutes {
     static final Pose2 REAR_SHOT = Pose2.ofDegrees(60.2, 128.0, 90.0);
 
     /**
-     * Robot x (in) at the GARDEN (CAD plan 2026-12-16): the side bumper 0.3 in off the red wall, so the wall-side wedge tip is outboard
-     * of the corner POLLEN and funnels it in. Used by the start shortcuts.
+     * Robot x (in) at the GARDEN: the side bumper ON the red wall (FIXED 2026-12-18, was 9.3 = 0.3 in off it: on the field the robot
+     * stopped 1-2 in off and the wall-side wedge hit the corner POLLEN). The pick-up slides onto the wall from the line-up first (the
+     * seat, Auto.GARDEN_SEAT_*), so the wall-side wedge tip is outboard of the corner POLLEN and funnels it in. Used by the start shortcuts.
      */
-    static final double GARDEN_ROBOT_X = 9.3;
+    static final double GARDEN_ROBOT_X = BioBuzzConstants.Robot.RIGHT_EXTENT_IN;
     /** Robot y (in) at the GARDEN pick-up: the wedge tips GARDEN_FRONT_GAP_IN off the audience wall. */
     private static final double GARDEN_ROBOT_Y = FRONT + BioBuzzConstants.Auto.GARDEN_FRONT_GAP_IN;
     /** Robot y (in) of the line-up in front of the GARDEN: the pick-up backed off INTAKE_LINEUP_STANDOFF_IN. */
@@ -172,18 +173,20 @@ public final class SelfTipRoutes {
     /** As {@link #takeTheGarden(AutoRoute.Builder)}; {@code skipIfNoTip}: both steps are skipped when no tip is seen ({@link AutoRoute.Builder#skippedOnGiveUp()}). */
     static AutoRoute.Builder takeTheGarden(AutoRoute.Builder b, boolean skipIfNoTip) {
         b.driveConstant(GARDEN_ROBOT_X, GARDEN_LINEUP_Y, -90.0).label("line up in front of the GARDEN")
-                .note("Drives to the spot IN FRONT of the GARDEN, facing the audience wall with the intake toward it: the front edge stops "
-                        + oneDecimal(GARDEN_LINEUP_Y - FRONT) + " in off the wall, above the POLLEN, so nothing touches them yet.");
+                .note("Drives to the spot IN FRONT of the GARDEN, facing the audience wall with the intake toward it, the side bumper at the red wall: "
+                        + "the front edge stops " + oneDecimal(GARDEN_LINEUP_Y - FRONT) + " in off the wall, above the POLLEN, so nothing touches them yet.");
         if (skipIfNoTip) {
             b.skippedOnGiveUp();
         }
         b.intakeGarden(GARDEN_TARGET_X, FieldGeometry.RED_GARDEN_POLLEN_Y_IN, GARDEN_ROBOT_X, GARDEN_ROBOT_Y, -90.0,
                         BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN)
-                .note("The 4 GARDEN POLLEN lie in a row along the wall. The robot drives STRAIGHT in, slowly, intake on, until the wedge tips are "
+                .note("The 4 GARDEN POLLEN lie in a row along the wall. First the robot slides sideways onto the red wall, slowly, until it is stopped "
+                        + "against it (at most " + oneDecimal(BioBuzzConstants.Auto.GARDEN_SEAT_TIMEOUT_SEC) + " s), and resets its odometry x there. "
+                        + "Then it drives STRAIGHT in, slowly, intake on, the side bumper pressing lightly on the red wall, until the wedge tips are "
                         + oneDecimal(BioBuzzConstants.Auto.GARDEN_FRONT_GAP_IN) + " in from the wall." + gardenWiggleWords()
-                        + " Then it backs straight out to the spot in front (never sideways across the row). The side bumper is "
-                        + oneDecimal(GARDEN_ROBOT_X - BioBuzzConstants.Robot.RIGHT_EXTENT_IN) + " in off the red wall, so the wall-side wedge pushes the corner POLLEN in too "
-                        + "(VERIFY on the field). It never holds more than 4 (G407).");
+                        + " Then it backs straight out to the spot in front (never sideways across the row). With the side bumper on the red wall the wall-side "
+                        + "wedge tip is " + oneDecimal(FieldGeometry.RED_GARDEN_POLLEN_X_IN[0] - (GARDEN_ROBOT_X - BioBuzzConstants.Robot.WEDGE_OUTER_SIDE_IN))
+                        + " in outboard of the corner POLLEN's center, so it pushes that POLLEN in too (VERIFY on the field). It never holds more than 4 (G407).");
         if (skipIfNoTip) {
             b.skippedOnGiveUp();
         }

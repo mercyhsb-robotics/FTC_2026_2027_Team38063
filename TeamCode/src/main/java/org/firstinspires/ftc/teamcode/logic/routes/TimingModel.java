@@ -76,6 +76,12 @@ public final class TimingModel {
         public double intakeSpeedFraction = BioBuzzConstants.Auto.INTAKE_APPROACH_SPEED_FRACTION;
         /** GARDEN: the stop (s) at the wall each time before it backs up ({@code Auto.GARDEN_WALL_PAUSE_SEC}). */
         public double gardenWallPauseSec = BioBuzzConstants.Auto.GARDEN_WALL_PAUSE_SEC;
+        /**
+         * GARDEN: the planned slide onto the side wall before the drive in (s, {@code Auto.GARDEN_SEAT_PLAN_SEC}; the runner may take up to
+         * {@code Auto.GARDEN_SEAT_TIMEOUT_SEC}). Never more than that timeout, and 0 when the timeout is 0 (no seat: the runner skips it).
+         */
+        public double gardenSeatSec = BioBuzzConstants.Auto.GARDEN_SEAT_TIMEOUT_SEC > 0.0
+                ? Math.min(BioBuzzConstants.Auto.GARDEN_SEAT_PLAN_SEC, BioBuzzConstants.Auto.GARDEN_SEAT_TIMEOUT_SEC) : 0.0;
         /** Seconds the camera must see the tipped cell steady before the HIVE counts as FULLY tipped (team camera rule, built on the TIPPED definition in manual 10.5.1). */
         public double tipSettleSec = AutoAimSettings.Tags.HIVE_STABLE_SEEN_SEC;
         /** Seconds from the tipping POLLEN leaving the shooter until the tip is complete ({@code Auto.TIP_SETTLE_PLAN_SEC}). */
@@ -114,6 +120,7 @@ public final class TimingModel {
             c.collectDriveInExtraSec = collectDriveInExtraSec;
             c.intakeSpeedFraction = intakeSpeedFraction;
             c.gardenWallPauseSec = gardenWallPauseSec;
+            c.gardenSeatSec = gardenSeatSec;
             c.tipSettleSec = tipSettleSec;
             c.tipCompletePlanSec = tipCompletePlanSec;
             c.preTurnMinDeg = preTurnMinDeg;
@@ -265,8 +272,8 @@ public final class TimingModel {
     }
 
     /**
-     * Time of a GARDEN or floor pick-up after the line-up pose: slow straight drive in, the time at the pick-up ({@link #atPickupSeconds}),
-     * slow straight back-out (s).
+     * Time of a GARDEN or floor pick-up after the line-up pose: the GARDEN slide onto the side wall ({@link #gardenSeatSeconds}), slow
+     * straight drive in, the time at the pick-up ({@link #atPickupSeconds}), slow straight back-out (s).
      */
     public double straightPickupSeconds(StraightPickup pickup, Step.Intake step) {
         return straightPickupSeconds(pickup, step, false, false);
@@ -274,8 +281,16 @@ public final class TimingModel {
 
     /** As above; {@code heldIn} / {@code heldOut}: POLLEN held on the drive in / on the back-out (gentle push toward the front). */
     public double straightPickupSeconds(StraightPickup pickup, Step.Intake step, boolean heldIn, boolean heldOut) {
-        return legSeconds(pickup.approach, p.intakeSpeedFraction, heldIn) + atPickupSeconds(pickup, step, heldIn)
+        return gardenSeatSeconds(pickup) + legSeconds(pickup.approach, p.intakeSpeedFraction, heldIn) + atPickupSeconds(pickup, step, heldIn)
                 + legSeconds(pickup.retreatPath, p.intakeSpeedFraction, heldOut);
+    }
+
+    /**
+     * GARDEN: the slide onto the side wall at the line-up, before the drive in (s): the planned {@code gardenSeatSec} (the runner may take
+     * up to Auto.GARDEN_SEAT_TIMEOUT_SEC, then it is a little late). 0 with no seat ({@link StraightPickup#seats()}).
+     */
+    public double gardenSeatSeconds(StraightPickup pickup) {
+        return pickup.seats() ? Math.max(0.0, p.gardenSeatSec) : 0.0;
     }
 
     /**

@@ -130,7 +130,8 @@ public final class PartnerTipRoutes {
                         + "SEEN. SEEN BY %.1f s (the partner's tip COMPLETE by %.1f s, its tipping POLLEN out by about %.1f s): the FULL plan: back up the same "
                         + "corridor to the same shooting pose, fire those 4 too: the cell then holds 8 and TIPS (our tip, +20), then one straight leg to the "
                         + side.zoneEnd + " of the LOADING ZONE. %s With a tip complete at %.1f s it ends at %.1f s. POINTS: LEAVE 3 + PARK 5 + the tip 20 = %d "
-                        + "(the partner's first tip is 20 more for the alliance, not counted). %s SEEN LATER, up to %.1f s: the LATE branch: after the collect "
+                        + "(the partner's first tip is 20 more for the alliance, not counted). %s SEEN LATER, up to %.1f s: " + (garden ? "" : "the robot decides "
+                        + "at the FLOWER collect: the FULL plan if it still fits there (the collect can be shortened), else ") + "the LATE branch: after the collect "
                         + "it drives straight to the LOADING ZONE and parks holding the " + (garden ? "GARDEN's" : "FLOWER's") + " 4 for TELEOP (a second volley would not finish before the end "
                         + "of AUTO). It ends %.1f s after the tip is seen. POINTS: LEAVE 3 + PARK 5 = %d, 4 banked and 4 held. %s The robot never gives up the PARK for a tip that cannot "
                         + "finish. THE PARTNER: tip our audience cell, complete by %.1f s for our second tip, never shoot the rear cell, take the rear FLOWER "
@@ -169,7 +170,8 @@ public final class PartnerTipRoutes {
                             standoffText(SHOOT_X_IN, SHOOT_Y_IN, SHOOT_HEADING_DEG), AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN))
                 .waitForTip(giveUpSec).giveUpByAutoEnd()
                     .note(waitNote(giveUpSec) + (Double.isNaN(switchSec) ? "" : " A tip seen after " + seconds(switchSec)
-                            + " takes the LATE branch: the volley and the collect, then straight to the zone (the second volley would not finish in time).")
+                            + (garden ? " takes" : " is decided at the FLOWER collect: the full plan if it still fits there, else") + " the LATE branch: "
+                            + "the volley and the collect, then straight to the zone (the second volley would not finish in time).")
                             + (garden ? " With no tip seen it skips the GARDEN and shoots its 4 at the cell UP from the start instead, only if its camera sees "
                             + "that cell still UP." : ""));
         if (!Double.isNaN(switchSec)) {

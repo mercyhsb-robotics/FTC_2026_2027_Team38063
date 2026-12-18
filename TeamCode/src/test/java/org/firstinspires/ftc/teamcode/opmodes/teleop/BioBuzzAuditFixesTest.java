@@ -15,6 +15,7 @@ import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.routes.AllianceField;
 import org.firstinspires.ftc.teamcode.logic.shooting.AutoShootController;
+import org.firstinspires.ftc.teamcode.logic.shooting.ShootWorld;
 
 /** BioBuzzRobot's small rules: RT / D-pad down after the shovel, the HIVE fill of a press, the sticks and the tag reset. */
 public class BioBuzzAuditFixesTest {
@@ -161,5 +162,50 @@ public class BioBuzzAuditFixesTest {
         assertEquals(BioBuzzConstants.Shovel.CLEAR_BEFORE_STOW_IN
                 + Math.max(0.0, BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_MAX_IN - BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN),
                 BioBuzzRobot.autoShovelBackOutIn(), EPS);
+    }
+
+    /**
+     * Situation (field 2026-12-18: TeleOp auto-score after FLOWER pick-ups took 1.1-2.7 s per ball and left POLLEN, the feeder alone):
+     * RT auto-score (feedUntilRelease) on the simulated robot, 4 POLLEN, RT held 12 s, then let go. Expected: the intake runs IN exactly
+     * while the controller is in FEED with the feeder on (never while it aims or spins up, nor between balls with the feeder off), and
+     * is off at once when RT is let go. The rule on its own: FEED with the feeder on only. Covers the rule (autoScoreIntakeOn) that
+     * BioBuzzRobot's automatic branch applies every loop, not the hardware calls there (startIntake / stopIntake) nor ManualMechanisms,
+     * which sets the roller from the buttons every loop once RT is up (off when none is held).
+     */
+    @Test
+    public void autoScoreRunsTheIntakeOnlyWhileTheFeederFeeds() {
+        ShootWorld s = new ShootWorld(Alliance.RED, Pose2.ofDegrees(58.0, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90));
+        s.ctrlCfg.feedUntilRelease = true;
+        s.held = true;
+        double intakeSec = 0.0;
+        double intakeBeforeFeedSec = 0.0;
+        boolean sawFeed = false;
+        while (s.t < 12.0) {
+            s.step();
+            boolean on = BioBuzzRobot.autoScoreIntakeOn(s.last);
+            assertEquals("intake follows the feeder in FEED at " + s.t + " s (" + s.last.state + ")",
+                    s.last.state == FEED && s.last.feederOn, on);
+            sawFeed |= s.last.state == FEED;
+            intakeSec += on ? ShootWorld.DT : 0.0;
+            intakeBeforeFeedSec += on && !sawFeed ? ShootWorld.DT : 0.0;
+        }
+        assertEquals("all 4 fired", 4, s.shotsFired);
+        assertTrue("the intake pushed while it fed (" + intakeSec + " s)", intakeSec > 0.0);
+        assertEquals("never while it aimed or spun up", 0.0, intakeBeforeFeedSec, EPS);
+        s.held = false;
+        s.step();
+        assertEquals(IDLE, s.controller.state());
+        assertFalse("RT let go: the intake stops", BioBuzzRobot.autoScoreIntakeOn(s.last));
+
+        AutoShootController.Outputs out = new AutoShootController.Outputs();
+        out.state = FEED;
+        out.feederOn = true;
+        assertTrue(BioBuzzRobot.autoScoreIntakeOn(out));
+        out.feederOn = false;
+        assertFalse("between balls (feeder off)", BioBuzzRobot.autoScoreIntakeOn(out));
+        out.state = AutoShootController.State.ALIGN;
+        out.feederOn = true;
+        assertFalse("not in FEED", BioBuzzRobot.autoScoreIntakeOn(out));
+        assertFalse("no output (RT up)", BioBuzzRobot.autoScoreIntakeOn(null));
     }
 }

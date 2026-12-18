@@ -147,6 +147,22 @@ public final class AutoRoute {
         return steps.get(index);
     }
 
+    /**
+     * True if a FLOWER collect comes after the tip wait at step {@code wait} and before the first full-plan-only step: the runner then
+     * makes the late decision at that collect (the LATE branch only if the full plan no longer fits there), not when the tip is seen.
+     */
+    public boolean lateDecisionAtFlower(int wait) {
+        boolean collect = false;
+        for (int j = wait + 1; j < steps.size(); j++) {
+            if (fullPlanOnly(j)) {
+                return collect;
+            }
+            Step s = steps.get(j);
+            collect |= s instanceof Step.Intake && ((Step.Intake) s).source() == IntakeSource.FLOWER;
+        }
+        return false;
+    }
+
     public int size() {
         return steps.size();
     }

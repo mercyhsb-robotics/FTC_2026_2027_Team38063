@@ -139,6 +139,10 @@ public final class ConstantsCheck {
         }
         within(r, "Shooter.EMPTY_AFTER_LAST_SHOT_SEC", BioBuzzConstants.Shooter.EMPTY_AFTER_LAST_SHOT_SEC, 0.7, 3.0, "s",
                 "no new POLLEN this long while feeding = the hopper is empty");
+        within(r, "Shooter.AFTER_FLOWER_FIRST_BALL_EXTRA_SEC", BioBuzzConstants.Shooter.AFTER_FLOWER_FIRST_BALL_EXTRA_SEC, 0.0, 3.0, "s",
+                "how much longer an AUTO volley after a collect waits for its first POLLEN (intake on) before it calls the hopper empty");
+        within(r, "Shooter.AFTER_COLLECT_EMPTY_AFTER_SHOT_SEC", BioBuzzConstants.Shooter.AFTER_COLLECT_EMPTY_AFTER_SHOT_SEC, 0.7, 3.0, "s",
+                "no new POLLEN this long while feeding (intake on) = the hopper is empty, in an AUTO volley after a collect");
         checkHopperEmptyTime(r, BioBuzzConstants.Shooter.EMPTY_AFTER_LAST_SHOT_SEC, BioBuzzConstants.Auto.TIME_PER_SHOT_SEC);
         // Servo power is -1..1; anything larger is a typo.
         if (Math.abs(BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER) > 1.0 || Math.abs(BioBuzzConstants.Shooter.FEEDER_REVERSE_POWER) > 1.0) {
@@ -202,6 +206,10 @@ public final class ConstantsCheck {
         checkAimAfterPreSpin(autoOnly, BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC, BioBuzzConstants.Auto.AIM_SPINUP_SEC);
         checkGentle(autoOnly, BioBuzzConstants.Auto.GENTLE_STOP_IN_PER_SEC2, BioBuzzConstants.Auto.GENTLE_START_IN_PER_SEC2);
         checkGardenWiggle(autoOnly, BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT, BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN,
+                BioBuzzConstants.Auto.GARDEN_WALL_STALL_SEC);
+        checkGardenSeat(autoOnly, BioBuzzConstants.Auto.GARDEN_SEAT_TIMEOUT_SEC, BioBuzzConstants.Auto.GARDEN_SEAT_PLAN_SEC,
+                BioBuzzConstants.Auto.GARDEN_SEAT_SPINUP_SEC, BioBuzzConstants.Auto.GARDEN_SEAT_STRAFE_POWER,
+                BioBuzzConstants.Auto.GARDEN_SEAT_MAX_CORRECTION_IN, BioBuzzConstants.Auto.GARDEN_SIDE_PRESS_IN,
                 BioBuzzConstants.Auto.GARDEN_WALL_STALL_SEC);
         // Shared: BioBuzzRobot feeds with FEEDER_FORWARD_POWER too.
         checkPlanningNumbers(r, BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER, BioBuzzConstants.Auto.PLAN_SHOT_SUCCESS, BioBuzzConstants.Auto.TIP_SETTLE_PLAN_SEC);
@@ -681,6 +689,62 @@ public final class ConstantsCheck {
         if (!(stallSec >= GARDEN_WALL_STALL_MIN_SEC && stallSec <= GARDEN_WALL_STALL_MAX_SEC)) {
             r.errors.add("Auto.GARDEN_WALL_STALL_SEC (" + stallSec + ") must be " + GARDEN_WALL_STALL_MIN_SEC + " to " + GARDEN_WALL_STALL_MAX_SEC
                     + " s: how long the robot is stopped at the wall before it backs up.");
+        }
+    }
+
+    /** GARDEN side-wall seat ranges: longest seat (s), strafe power (0-1), largest odometry x reset and press (in): the same as their Kinetic range. */
+    static final double GARDEN_SEAT_TIMEOUT_MAX_SEC = 2.0;
+    static final double GARDEN_SEAT_POWER_MIN = 0.1;
+    static final double GARDEN_SEAT_POWER_MAX = 0.5;
+    static final double GARDEN_SEAT_MAX_CORRECTION_MAX_IN = 8.0;
+    static final double GARDEN_SIDE_PRESS_MAX_IN = 1.0;
+    /** GARDEN seat: longest planned seat time (s) and longest spin-up time (s): the same as their Kinetic range. */
+    static final double GARDEN_SEAT_PLAN_MAX_SEC = 2.0;
+    static final double GARDEN_SEAT_SPINUP_MAX_SEC = 1.0;
+    /** GARDEN seat: the timeout must leave at least this long (s) past the spin-up and the wall stop time to slide onto the wall. */
+    static final double GARDEN_SEAT_MOVE_MIN_SEC = 0.2;
+
+    /**
+     * GARDEN side-wall seat: 0 to 2 s (0 = no seat; the robot may be up to this minus GARDEN_SEAT_PLAN_SEC late there), strafe
+     * power 0.1 to 0.5 (less may not move the robot, more bounces it off the wall), odometry x reset of 0 to 8 in (0 = never), press
+     * of 0 to 1 in (more pushes the robot hard sideways on the wall), planned seat 0 to 2 s, spin-up 0 to 1 s. ADD: a seat timeout
+     * shorter than the spin-up (Auto.GARDEN_SEAT_SPINUP_SEC) plus the wall stop time (Auto.GARDEN_WALL_STALL_SEC) plus
+     * GARDEN_SEAT_MOVE_MIN_SEC only WARNS (the values are Kinetic-legal and the seat then just times out): the seat can (almost) never
+     * end against the wall, so the odometry x is never reset there. A planned seat longer than the timeout only WARNS too (the robot
+     * never takes longer than the timeout, so the plan is only too long).
+     */
+    static void checkGardenSeat(Report r, double timeoutSec, double planSec, double spinupSec, double strafePower, double maxCorrectionIn,
+                                double pressIn, double stallSec) {
+        if (!(timeoutSec >= 0.0 && timeoutSec <= GARDEN_SEAT_TIMEOUT_MAX_SEC)) {
+            r.errors.add("Auto.GARDEN_SEAT_TIMEOUT_SEC (" + timeoutSec + ") must be 0 to " + GARDEN_SEAT_TIMEOUT_MAX_SEC
+                    + " s: the longest slide onto the side wall at the GARDEN (0 = no slide); the plan counts Auto.GARDEN_SEAT_PLAN_SEC.");
+        } else if (timeoutSec > 0.0 && timeoutSec < spinupSec + stallSec + GARDEN_SEAT_MOVE_MIN_SEC) {
+            r.warnings.add("Auto.GARDEN_SEAT_TIMEOUT_SEC (" + timeoutSec + ") should be 0 or at least Auto.GARDEN_SEAT_SPINUP_SEC (" + spinupSec
+                    + ") + Auto.GARDEN_WALL_STALL_SEC (" + stallSec + ") + " + GARDEN_SEAT_MOVE_MIN_SEC + " s: otherwise the slide onto the side"
+                    + " wall can (almost) never end against the wall, so the odometry x is never reset there.");
+        }
+        if (!(planSec >= 0.0 && planSec <= GARDEN_SEAT_PLAN_MAX_SEC)) {
+            r.errors.add("Auto.GARDEN_SEAT_PLAN_SEC (" + planSec + ") must be 0 to " + GARDEN_SEAT_PLAN_MAX_SEC
+                    + " s: the time the plan gives the slide onto the side wall at the GARDEN.");
+        } else if (timeoutSec >= 0.0 && planSec > timeoutSec) {
+            r.warnings.add("Auto.GARDEN_SEAT_PLAN_SEC (" + planSec + ") should be at most Auto.GARDEN_SEAT_TIMEOUT_SEC (" + timeoutSec
+                    + "): the robot never slides longer than the timeout, so the plan would only be too long.");
+        }
+        if (!(spinupSec >= 0.0 && spinupSec <= GARDEN_SEAT_SPINUP_MAX_SEC)) {
+            r.errors.add("Auto.GARDEN_SEAT_SPINUP_SEC (" + spinupSec + ") must be 0 to " + GARDEN_SEAT_SPINUP_MAX_SEC
+                    + " s: how long from the start of the slide onto the side wall a stop does not count as against the wall.");
+        }
+        if (!(strafePower >= GARDEN_SEAT_POWER_MIN && strafePower <= GARDEN_SEAT_POWER_MAX)) {
+            r.errors.add("Auto.GARDEN_SEAT_STRAFE_POWER (" + strafePower + ") must be " + GARDEN_SEAT_POWER_MIN + " to " + GARDEN_SEAT_POWER_MAX
+                    + ": the sideways power of the slide onto the side wall; less may not move the robot, more bounces it off the wall.");
+        }
+        if (!(maxCorrectionIn >= 0.0 && maxCorrectionIn <= GARDEN_SEAT_MAX_CORRECTION_MAX_IN)) {
+            r.errors.add("Auto.GARDEN_SEAT_MAX_CORRECTION_IN (" + maxCorrectionIn + ") must be 0 to " + GARDEN_SEAT_MAX_CORRECTION_MAX_IN
+                    + " in: the largest odometry x reset against the side wall (0 = never).");
+        }
+        if (!(pressIn >= 0.0 && pressIn <= GARDEN_SIDE_PRESS_MAX_IN)) {
+            r.errors.add("Auto.GARDEN_SIDE_PRESS_IN (" + pressIn + ") must be 0 to " + GARDEN_SIDE_PRESS_MAX_IN
+                    + " in: how far into the side wall the GARDEN drive in aims, so the bumper stays on it.");
         }
     }
 

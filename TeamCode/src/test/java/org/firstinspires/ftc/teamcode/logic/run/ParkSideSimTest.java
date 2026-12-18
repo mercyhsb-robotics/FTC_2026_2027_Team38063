@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.logic.run;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -75,7 +76,11 @@ public class ParkSideSimTest {
         }
     }
 
-    /** Situation: the partner routes parked LEFT with a late tip (12 s) and no tip. Expected: still parked at the corner end in time. */
+    /**
+     * Situation: the partner routes parked LEFT with a late tip (12 s) and no tip; route partner_shoot_flower_park also with a very late
+     * tip (13 s). Expected: still parked at the corner end in time. partner_shoot_flower_park decides at its FLOWER collect: at 12 s the
+     * full plan still fits (a SHORT collect), so all 8 fire; at 13 s it takes the late branch.
+     */
     @Test
     public void thePartnerRoutesParkAtTheCornerEndWithALateTipOrNone() {
         for (AutoRoute planned : RouteCatalog.all()) {
@@ -87,7 +92,10 @@ public class ParkSideSimTest {
                 AutoRoute r = left.forAlliance(a);
                 RouteWorld late = run(r, 12.0, r.id() + " LEFT/" + a + ", tip at 12 s");
                 if (r.id().equals(FlowerRoutes.PARTNER_FLOWER_PARK)) {
-                    assertTrue(r.id() + " LEFT/" + a + ": a tip at 12 s takes the late branch", late.executor.tookLateBranch());
+                    assertFalse(r.id() + " LEFT/" + a + ": a tip at 12 s still runs the full plan", late.executor.tookLateBranch());
+                    assertEquals(r.id() + " LEFT/" + a + ": a tip at 12 s fires all 8", 2 * GameRules.FLOWER_POLLEN, late.shotTimes.size());
+                    RouteWorld veryLate = run(r, 13.0, r.id() + " LEFT/" + a + ", tip at 13 s");
+                    assertTrue(r.id() + " LEFT/" + a + ": a tip at 13 s takes the late branch", veryLate.executor.tookLateBranch());
                 }
                 RouteWorld none = run(r, Double.POSITIVE_INFINITY, r.id() + " LEFT/" + a + ", no tip");
                 // no tip: no volley at the cell that comes up

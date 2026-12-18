@@ -111,6 +111,7 @@ public final class LightPattern {
             case CONFIRMING_TIP:
                 return new LightPattern(LightColor.YELLOW, Flash.SLOW, "yellow, flashing: waiting for the tip");
             case INTAKE_LINE_UP:
+            case INTAKE_SEAT:
             case INTAKE_APPROACH:
             case INTAKE_WIGGLE:
             case INTAKING:

@@ -208,6 +208,27 @@ public final class BioBuzzConstants {
          */
         @KineticTunable(units = "s", min = 0.7, max = 3)
         public static double EMPTY_AFTER_LAST_SHOT_SEC = 1.2;
+        /**
+         * TUNE (field 2026-12-18: after a FLOWER collect the second volley fed 1.7 s with no dip and ended "empty" with all 4 POLLEN still
+         * inside): AUTO only, a volley holding POLLEN from a collect (a FLOWER or the GARDEN) since the last volley waits this much longer
+         * (s) for its first ball (the no-ball rule: EMPTY_AFTER_LAST_SHOT_SEC + 0.5 s + this), waits AFTER_COLLECT_EMPTY_AFTER_SHOT_SEC
+         * between balls, and runs the intake IN while it feeds for the whole volley, until the counted shots reach the POLLEN it held at
+         * the start (field audit 2026-12-18: the POLLEN left after a collect do not reach the feeder without the intake). Small G407 risk:
+         * the intake could pull in a loose POLLEN at the shooting spot (none lie there on plan); never in a pre-load volley. 0 = off (no
+         * push, no longer windows). 0 to 3.
+         */
+        @KineticTunable(units = "s", min = 0, max = 3)
+        public static double AFTER_FLOWER_FIRST_BALL_EXTRA_SEC = 1.5;
+        /**
+         * TUNE (field audit 2026-12-18: 2 volleys after a FLOWER collect ended "empty" 1.18-1.19 s of feeding after a counted shot with
+         * POLLEN still inside): AUTO only, a volley holding POLLEN from a collect (AFTER_FLOWER_FIRST_BALL_EXTRA_SEC above 0) ends "empty"
+         * only after this long (s) of feeding with no new ball, instead of EMPTY_AFTER_LAST_SHOT_SEC, while it has counted fewer shots
+         * than it held; the intake pushes meanwhile (small G407 risk, see AFTER_FLOWER_FIRST_BALL_EXTRA_SEC). Those volleys skip the
+         * "dips missed" stop (1 ball more than held x FEED_SECONDS_PER_SHOT of feeding): slow balls add up past it. Pre-load volleys keep
+         * EMPTY_AFTER_LAST_SHOT_SEC and that stop. 0.7 to 3.
+         */
+        @KineticTunable(units = "s", min = 0.7, max = 3)
+        public static double AFTER_COLLECT_EMPTY_AFTER_SHOT_SEC = 2.0;
     }
 
     /** goBILDA RGB INDICATOR LIGHT (3118-0808-0002) on a servo port: the servo position picks the color. */
@@ -431,9 +452,12 @@ public final class BioBuzzConstants {
         public static double COLLECT_DRIVE_IN_PLAN_EXTRA_SEC = 0.4;
         /** MEASURED: time (s) of one wiggle (back COLLECT_WIGGLE_IN and in again to the back wall). Field 1.33-1.48 (2026-12-16 logs). */
         public static double COLLECT_WIGGLE_PLAN_SEC = 1.4;
-        /** TUNE: AUTO only: after backing clear of the FLOWER the shovel stays down this long (s), intake on, while the next drive starts: it pulls the last POLLEN in. 0 = stow at once. */
+        /**
+         * TUNE: AUTO only: after backing clear of the FLOWER the shovel stays down this long (s), intake on, while the next drive starts: it
+         * pulls the last POLLEN in. 0 = stow at once. 1.0 (was 0.5, user 2026-12-18: more time to pull the POLLEN in). TeleOp is unchanged.
+         */
         @KineticTunable(units = "s", min = 0, max = 2)
-        public static double AUTO_STOW_DELAY_SEC = 0.5;
+        public static double AUTO_STOW_DELAY_SEC = 1.0;
         /** TUNE: after LT is let go mid-collect, the shovel stows anyway after this long (s) even if odometry never shows it clear. */
         @KineticTunable(units = "s", min = 0.5, max = 10)
         public static double STOW_TIMEOUT_SEC = 3.0;
@@ -697,6 +721,41 @@ public final class BioBuzzConstants {
         public static double GARDEN_WALL_STALL_SEC = 0.2;
         /** TUNE: slower than this (in/s) near the wall counts as stopped for GARDEN_WALL_STALL_SEC. */
         public static final double GARDEN_WALL_STALL_SPEED_IN_S = 2.0;
+        /**
+         * TUNE (field 2026-12-18: the robot stopped 1-2 in off the side wall and the wall-side wedge hit the corner POLLEN): every GARDEN
+         * pick-up first slides sideways onto the side wall from the line-up (the wedge tips are 4.4 in short of the POLLEN there), at
+         * GARDEN_SEAT_STRAFE_POWER, heading held, until it is stopped against the wall (GARDEN_WALL_STALL_SEC below
+         * GARDEN_WALL_STALL_SPEED_IN_S), or this long (s) at most. The plan counts GARDEN_SEAT_PLAN_SEC. 0 = no seat. 0 to 2.
+         */
+        @KineticTunable(units = "s", min = 0, max = 2)
+        public static double GARDEN_SEAT_TIMEOUT_SEC = 1.0;
+        /**
+         * TUNE (user 2026-12-18: "plan 0.5 s, allow up to 1.0 s"): the time (s) the plan gives the GARDEN seat; the robot may still take
+         * up to GARDEN_SEAT_TIMEOUT_SEC (then it is up to 0.5 s late there). Keep it at most GARDEN_SEAT_TIMEOUT_SEC. 0 to 2.
+         */
+        @KineticTunable(units = "s", min = 0, max = 2)
+        public static double GARDEN_SEAT_PLAN_SEC = 0.5;
+        /**
+         * TUNE: for this long (s) from the start of the GARDEN seat a stop does not count as "against the wall": the robot starts the
+         * slide from rest, so it is slow at first (else a slow start would end the seat off the wall and reset the odometry x there). 0 to 1.
+         */
+        @KineticTunable(units = "s", min = 0, max = 1)
+        public static double GARDEN_SEAT_SPINUP_SEC = 0.3;
+        /** TUNE: sideways robot power (0-1) of the GARDEN seat. Slow, so the bumper does not bounce off the wall. 0.1 to 0.5. */
+        @KineticTunable(min = 0.1, max = 0.5)
+        public static double GARDEN_SEAT_STRAFE_POWER = 0.25;
+        /**
+         * TUNE: stopped against the side wall, the odometry x is reset to the bumper on the wall (y and heading kept), but only if that
+         * moves it this far (in) or less, like ODOMETRY_FIX_MAX_IN; farther, the odometry is kept. 0 = never reset. 0 to 8.
+         */
+        @KineticTunable(units = "in", min = 0, max = 8)
+        public static double GARDEN_SEAT_MAX_CORRECTION_IN = 4.0;
+        /**
+         * TUNE: after the seat, the drive in, the wiggle and the wait at the wall aim this far (in) into the side wall, so the bumper
+         * keeps pushing lightly on it and stays on it (the back-out does not). 0 to 1.
+         */
+        @KineticTunable(units = "in", min = 0, max = 1)
+        public static double GARDEN_SIDE_PRESS_IN = 0.25;
         /** MEASURED: time to aim and spin up before a volley (s). 1.1 (was 2.0): the field reached feeding in 0.82-0.86 s (2026-12-16 logs). */
         public static double AIM_SPINUP_SEC = 1.1;
         /**

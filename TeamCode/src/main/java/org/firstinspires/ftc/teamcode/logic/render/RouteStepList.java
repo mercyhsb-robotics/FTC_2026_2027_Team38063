@@ -338,7 +338,8 @@ public final class RouteStepList {
         }
         int lateHeld = lateHeld();
         if (lateHeld >= 0) {
-            sb.append(" Later: no 2nd shot, we park holding ").append(lateHeld).append(".");
+            sb.append(lateAtFlower() ? " Later: decided at the FLOWER: 2nd shot if it fits, else we park holding " : " Later: no 2nd shot, we park holding ")
+                    .append(lateHeld).append(".");
         }
         RouteAnalysis g = analysis.giveUpPlan();
         double giveUp = giveUpSec();
@@ -388,7 +389,14 @@ public final class RouteStepList {
         double switchSec = analysis.lateAfterSec(wait);
         RouteAnalysis o = otherSide();
         String other = o == null || o.lateBranchWait() == null ? "" : otherSideText(switchSec, o.lateAfterSec(o.lateBranchWait()));
-        return start + sec1(switchSec) + " s" + brackets(other) + ": no 2nd shot, we park holding " + held + ".";
+        return start + sec1(switchSec) + " s" + brackets(other) + (lateAtFlower() ? ": decided at the FLOWER collect: the 2nd shot if it still fits, "
+                + "else we park holding " : ": no 2nd shot, we park holding ") + held + ".";
+    }
+
+    /** True if the late decision is made at a FLOWER collect after the tip wait, not when the tip is seen ({@link AutoRoute#lateDecisionAtFlower}). */
+    private boolean lateAtFlower() {
+        RouteAnalysis.StepInfo wait = analysis.lateBranchWait();
+        return wait != null && route.lateDecisionAtFlower(wait.index);
     }
 
     /** The same route built to park at the other end of the LOADING ZONE (the drive team may pick it with X), or null if it has none. */
@@ -661,8 +669,8 @@ public final class RouteStepList {
             // the wiggle: at the wall it backs up and drives in again, no stop (Auto.GARDEN_WIGGLE_COUNT, GARDEN_WIGGLE_BACK_IN; key page)
             int wiggles = info.straightPickup != null ? info.straightPickup.wiggles : 0;
             String wiggle = wiggles <= 0 ? "" : wiggles == 1 ? "wiggle" : "wiggle x" + wiggles;
-            // both marks: "POLLEN" left out so it stays one line in the booklet column
-            String what = skip ? "Take " + in.expectedCount() + " at GARDEN" : "Take " + in.expectedCount() + " POLLEN at GARDEN";
+            // both marks: "POLLEN" and "at" left out so it stays one line in the booklet column
+            String what = skip ? "Take GARDEN " + in.expectedCount() : "Take " + in.expectedCount() + " POLLEN at GARDEN";
             String marks = wiggle.isEmpty() ? (skip ? NO_SHOT_SKIP : "") : skip ? wiggle + "; " + NO_SHOT_SKIP : wiggle;
             return marks.isEmpty() ? what : what + " (" + marks + ")";
         }

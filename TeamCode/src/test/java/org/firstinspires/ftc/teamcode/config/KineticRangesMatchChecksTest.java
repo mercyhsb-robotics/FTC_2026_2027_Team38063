@@ -100,6 +100,8 @@ public class KineticRangesMatchChecksTest {
             new Rule(SHOOTER, "FLYWHEEL_UNJAM_POWER", Check.RUN, "Shooter.FLYWHEEL_UNJAM_POWER must be"),
             new Rule(SHOOTER, "FEEDER_FLOWER_CREEP_POWER", Check.RUN, "Shooter.FEEDER_FLOWER_CREEP_POWER ("),
             new Rule(SHOOTER, "EMPTY_AFTER_LAST_SHOT_SEC", Check.RUN, "Shooter.EMPTY_AFTER_LAST_SHOT_SEC ("),
+            new Rule(SHOOTER, "AFTER_FLOWER_FIRST_BALL_EXTRA_SEC", Check.RUN, "Shooter.AFTER_FLOWER_FIRST_BALL_EXTRA_SEC ("),
+            new Rule(SHOOTER, "AFTER_COLLECT_EMPTY_AFTER_SHOT_SEC", Check.RUN, "Shooter.AFTER_COLLECT_EMPTY_AFTER_SHOT_SEC ("),
             // ---- run(): the gate arm
             new Rule(GATE, "OPEN_SEC", Check.RUN, "the time the gate arm needs to open"),
             new Rule(GATE, "STILL_SPEED_IN_PER_SEC", Check.RUN, "in/s: below it the robot counts as not moving"),
@@ -147,6 +149,12 @@ public class KineticRangesMatchChecksTest {
             new Rule(AUTO, "GARDEN_WIGGLE_COUNT", Check.RUN, "Auto.GARDEN_WIGGLE_COUNT ("),
             new Rule(AUTO, "GARDEN_WIGGLE_BACK_IN", Check.RUN, "Auto.GARDEN_WIGGLE_BACK_IN ("),
             new Rule(AUTO, "GARDEN_WALL_STALL_SEC", Check.RUN, "Auto.GARDEN_WALL_STALL_SEC ("),
+            new Rule(AUTO, "GARDEN_SEAT_TIMEOUT_SEC", Check.RUN, "Auto.GARDEN_SEAT_TIMEOUT_SEC ("),
+            new Rule(AUTO, "GARDEN_SEAT_PLAN_SEC", Check.RUN, "Auto.GARDEN_SEAT_PLAN_SEC ("),
+            new Rule(AUTO, "GARDEN_SEAT_SPINUP_SEC", Check.RUN, "Auto.GARDEN_SEAT_SPINUP_SEC ("),
+            new Rule(AUTO, "GARDEN_SEAT_STRAFE_POWER", Check.RUN, "Auto.GARDEN_SEAT_STRAFE_POWER ("),
+            new Rule(AUTO, "GARDEN_SEAT_MAX_CORRECTION_IN", Check.RUN, "Auto.GARDEN_SEAT_MAX_CORRECTION_IN ("),
+            new Rule(AUTO, "GARDEN_SIDE_PRESS_IN", Check.RUN, "Auto.GARDEN_SIDE_PRESS_IN ("),
             // ---- run(): the camera odometry reset at a shot, the AUTO FLOWER collect
             new Rule(AUTO, "ODOMETRY_FIX_MAX_IN", Check.RUN, "Auto.ODOMETRY_FIX_MAX_IN ("),
             new Rule(AUTO, "ODOMETRY_FIX_FRAMES", Check.RUN, "Auto.ODOMETRY_FIX_FRAMES ("),

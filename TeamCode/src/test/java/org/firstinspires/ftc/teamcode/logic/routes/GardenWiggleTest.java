@@ -139,12 +139,13 @@ public class GardenWiggleTest {
         assertFalse(one.straightPickup.dwells);
         TimingModel m = new TimingModel();
         StraightPickup e = empty.straightPickup;
-        assertEquals("no standing", m.legSeconds(e.approach, FRAC) + m.gardenWiggleSeconds(e, false) + m.gardenWallPauseSeconds(e)
+        // the slide onto the side wall first (2026-12-18)
+        assertEquals("no standing", m.gardenSeatSeconds(e) + m.legSeconds(e.approach, FRAC) + m.gardenWiggleSeconds(e, false) + m.gardenWallPauseSeconds(e)
                 + m.legSeconds(e.retreatPath, FRAC, true), empty.pickupSec, 1e-9);
         StraightPickup o = one.straightPickup;
         Step.Intake in = (Step.Intake) one.step;
-        assertEquals("no standing either", m.legSeconds(o.approach, FRAC, true) + m.gardenWiggleSeconds(o, true) + m.gardenWallPauseSeconds(o)
-                + m.legSeconds(o.retreatPath, FRAC, true), one.pickupSec, 1e-9);
+        assertEquals("no standing either", m.gardenSeatSeconds(o) + m.legSeconds(o.approach, FRAC, true) + m.gardenWiggleSeconds(o, true)
+                + m.gardenWallPauseSeconds(o) + m.legSeconds(o.retreatPath, FRAC, true), one.pickupSec, 1e-9);
         assertEquals(m.gardenWallPauseSeconds(o), m.atPickupSeconds(o, in, true) - m.gardenWiggleSeconds(o, true), 1e-12);
     }
 
@@ -213,7 +214,8 @@ public class GardenWiggleTest {
         // 6 in at 30 % of the cruise speed, twice, each with its settle
         assertEquals(2 * (m.translationSeconds(6.0, FRAC) + BioBuzzConstants.Auto.SETTLE_SEC), wiggle, 1e-9);
         double inOut = m.legSeconds(sp.approach, FRAC) + m.legSeconds(sp.retreatPath, FRAC);
-        double waits = m.gardenWallPauseSeconds(sp);
+        // and the slide onto the side wall before the drive in (2026-12-18)
+        double waits = m.gardenWallPauseSeconds(sp) + m.gardenSeatSeconds(sp);
         assertEquals("no dwell, only the waits at the wall", inOut + wiggle + waits, m.straightPickupSeconds(sp, in), EPS);
         assertTrue("shorter than the old stand", wiggle < in.dwellSec());
         for (double dwell : new double[] {0.5, 5.0}) {
@@ -239,7 +241,8 @@ public class GardenWiggleTest {
         double wiggle = m.gardenWiggleSeconds(sp, g.pollenBefore > 0);
         assertTrue("wiggle " + wiggle, wiggle > 1.2);
         double waits = m.gardenWallPauseSeconds(sp);
-        assertEquals(m.legSeconds(sp.approach, FRAC) + wiggle + waits + m.legSeconds(sp.retreatPath, FRAC, true), g.pickupSec, 1e-9);
+        double seat = m.gardenSeatSeconds(sp);        // the slide onto the side wall first (2026-12-18)
+        assertEquals(seat + m.legSeconds(sp.approach, FRAC) + wiggle + waits + m.legSeconds(sp.retreatPath, FRAC, true), g.pickupSec, 1e-9);
         boolean listed = false;
         for (RouteStepList.Line line : RouteStepList.of(r, Alliance.RED).lines()) {
             listed |= line.text.equals("Take 4 POLLEN at GARDEN (wiggle)");
@@ -250,7 +253,7 @@ public class GardenWiggleTest {
         RouteAnalysis.StepInfo g0 = firstGarden(without);
         assertEquals(0, g0.straightPickup.wiggles);
         double oneWait = m.gardenWallPauseSeconds(g0.straightPickup);
-        assertEquals("in, one wait, out", m.legSeconds(sp.approach, FRAC) + oneWait + m.legSeconds(sp.retreatPath, FRAC, true), g0.pickupSec, 1e-9);
+        assertEquals("seat, in, one wait, out", seat + m.legSeconds(sp.approach, FRAC) + oneWait + m.legSeconds(sp.retreatPath, FRAC, true), g0.pickupSec, 1e-9);
         assertEquals("the wiggle and its wait are the only difference", with.totalSeconds() - wiggle - (waits - oneWait), without.totalSeconds(), 1e-6);
         for (RouteStepList.Line line : RouteStepList.of(r, Alliance.RED).lines()) {
             assertFalse("no wiggle, no wiggle words: " + line.text, line.text.contains("wiggle"));

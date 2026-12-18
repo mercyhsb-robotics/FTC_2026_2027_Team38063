@@ -882,10 +882,14 @@ public final class DriveTeamBooklet {
         b.append("<li>A FLOWER collect: shovel out, straight in slowly, intake on, the shovel jogs up ")
                 .append(times(BioBuzzConstants.Shovel.COLLECT_JOG_COUNT)).append(", small wiggles back and in ")
                 .append(times(BioBuzzConstants.Shovel.COLLECT_WIGGLE_COUNT)).append(", straight out.</li>\n");
+        // the GARDEN slide onto the side wall before the drive in (Auto.GARDEN_SEAT_*, 2026-12-18)
+        String seat = BioBuzzConstants.Auto.GARDEN_SEAT_TIMEOUT_SEC > 0.0 ? "GARDEN: it slides onto the side wall first. " : "";
         if (BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT > 0) {
             // the GARDEN wiggle (Auto.GARDEN_WIGGLE_BACK_IN, in)
-            b.append("<li><b>(wiggle)</b>: at the GARDEN wall, back up ").append(sec(BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN))
+            b.append("<li>").append(seat).append("<b>(wiggle)</b>: at the GARDEN wall, back up ").append(sec(BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN))
                     .append(" in and drive in again.</li>\n");
+        } else if (!seat.isEmpty()) {
+            b.append("<li>").append(seat.trim()).append("</li>\n");
         }
         b.append("<li><b>(").append(RouteStepList.NO_SHOT_SKIP).append(")</b>: no tip seen, so no shot before it: the robot is still full and skips this pick-up.</li>\n");
         // route 5: the steps it runs only with no tip seen (gray dashed on the field)

@@ -43,6 +43,11 @@ public final class RouteWorld extends ShootWorld {
     public boolean frozen;
     /** The robot's center cannot go below this y (in): like the audience wall or POLLEN it pushes on (-infinity = off). */
     public double wallMinY = Double.NEGATIVE_INFINITY;
+    /**
+     * True = the side walls (x 0 and x = the field size) stop the robot like real walls: its outline cannot go through them, and its
+     * speed is what it really moved (so the GARDEN slide onto the side wall stalls there).
+     */
+    public boolean sideWallsStop = true;
     /** True = the robot cannot turn, whatever it is told. */
     public boolean headingFrozen;
     /**
@@ -72,6 +77,21 @@ public final class RouteWorld extends ShootWorld {
     public boolean realOdometryReset;
     // realOdometryReset: odometry minus the true position (in)
     private double odoOffX, odoOffY;
+
+    /**
+     * From now on the odometry reads {@code dx}, {@code dy} (in) more than the true position (like Pinpoint drift); a reset after START
+     * moves only the odometry ({@link #realOdometryReset}). The drive follows the odometry.
+     */
+    public void odometryOffset(double dx, double dy) {
+        realOdometryReset = true;
+        odoOffX = dx;
+        odoOffY = dy;
+    }
+
+    /** The odometry's error now: odometry minus the true position, x (in). */
+    public double odometryErrorX() {
+        return odoOffX;
+    }
     /**
      * True = a drive like the real one for robot-power commands (the FLOWER seating and collect, camera steering): it speeds up and
      * slows down (time constant REAL_TAU_SEC), small wheel powers do nothing, a strafe turns it a little, and the odometry pose is
@@ -134,6 +154,15 @@ public final class RouteWorld extends ShootWorld {
     private static final double FLOWER_SEC_PER_POLLEN = 0.5 * BioBuzzConstants.Shovel.COLLECT_SEC / GameRules.FLOWER_POLLEN;
     /** Seconds the intake ran while the robot held 4 or more POLLEN where it could take another (must be 0: G407). */
     public double intakeOnWhenFullSec;
+    /**
+     * Seconds the intake ran with the feeder while the robot held 4: the deliberate push of a volley after a collect (a FLOWER or the
+     * GARDEN; {@code Shooter.AFTER_FLOWER_FIRST_BALL_EXTRA_SEC}), standing at the shooting pose. Not counted in {@link #intakeOnWhenFullSec}.
+     * Only while the robot holds POLLEN taken from a FLOWER or the GARDEN since the last ball left (holding 4, no ball has left yet in
+     * that volley); any other push (a pre-load volley) counts in intakeOnWhenFullSec.
+     */
+    public double intakePushWhileFeedingSec;
+    /** True from a FLOWER or GARDEN POLLEN taken until the next ball leaves: only then is a push while feeding the accepted one. */
+    private boolean collectPollenSinceShot;
     /** Stiction for robot-centric power (0-1): a forward or sideways power below this does not move the robot (0 = off). */
     public double minDrivePower = 0.0;
     /** Ticks on which the robot's rectangle broke a field rule (wall, HIVE frame, chassis over a FLOWER plate). */
@@ -308,6 +337,13 @@ public final class RouteWorld extends ShootWorld {
                 vx = (x - x0) / DT;
                 vy = (y - y0) / DT;
             }
+            double pastSideWall = sideWallsStop ? pastSideWall() : 0.0;
+            if (pastSideWall != 0.0) {
+                // a side wall stops it: back out to the wall, the speed is what it really moved
+                x -= pastSideWall;
+                vx = (x - x0) / DT;
+                vy = (y - y0) / DT;
+            }
             if (out.shovelOut && shovelAtFlowerWall()) {
                 // the extended shovel hits the FLOWER's wall: the robot stops there (the stall the collect waits for)
                 vx = (x - x0) / DT;
@@ -318,7 +354,7 @@ public final class RouteWorld extends ShootWorld {
         shooter.flywheelTargetTps = out.flywheelTps;
         shooter.feederOn = out.feederOn;
         applyFlywheelAndFeeder(shooter);
-        intake(out.intakeOn, out.shovelOut);
+        intake(out.intakeOn, out.shovelOut, out.feederOn);
         referee();
         RouteExecutor.Phase ph = out.status.phase;
         if (ph == RouteExecutor.Phase.FLOWER_DRIVE_IN || ph == RouteExecutor.Phase.FLOWER_COLLECT || ph == RouteExecutor.Phase.FLOWER_BACK_OUT) {
@@ -341,11 +377,25 @@ public final class RouteWorld extends ShootWorld {
         }
     }
 
+    /** True = the next ball that leaves makes no flywheel dip (the shot counter misses it); cleared by that ball. */
+    public boolean missNextDip;
+
+    /** Every FLOWER is empty: a collect there takes nothing (the runner still counts what the plan says). */
+    public void emptyAllFlowers() {
+        java.util.Arrays.fill(flowerBalls, 0);
+    }
+
     @Override
     public void fire(AutoShootController.Outputs out) {
         shotTimes.add(t);
         shotSides.add(robotSide());
+        collectPollenSinceShot = false; // the volley's first shot: a push holding 4 from here on (or in a later volley without a collect) is not the accepted one
+        double before = flyV;
         super.fire(out);
+        if (missNextDip) {
+            missNextDip = false;
+            flyV = before;              // no dip: the counter cannot see this ball
+        }
     }
 
     /**
@@ -367,6 +417,25 @@ public final class RouteWorld extends ShootWorld {
             }
         }
         return false;
+    }
+
+    /** How far (in) the robot's outline is past a side wall: negative past x 0, positive past the field size, 0 inside. */
+    private double pastSideWall() {
+        double c = Math.cos(heading);
+        double sn = Math.sin(heading);
+        double minX = Double.POSITIVE_INFINITY;
+        double maxX = Double.NEGATIVE_INFINITY;
+        double[] ahead = {perimeter.frontIn(), -perimeter.rearIn()};
+        double[] left = {perimeter.leftIn(), -perimeter.rightIn()};
+        for (double f : ahead) {
+            for (double l : left) {
+                double cx = x + f * c - l * sn;
+                minX = Math.min(minX, cx);
+                maxX = Math.max(maxX, cx);
+            }
+        }
+        Rect box = field.fieldRect();
+        return minX < box.minX ? minX - box.minX : maxX > box.maxX ? maxX - box.maxX : 0.0;
     }
 
     // ---- the robot follows the command ----
@@ -567,8 +636,11 @@ public final class RouteWorld extends ShootWorld {
 
     // ---- taking POLLEN ----
 
-    /** @param shovelOut true while the shovel is out: at a FLOWER's plate its POLLEN roll in, one by one. */
-    private void intake(boolean on, boolean shovelOut) {
+    /**
+     * @param shovelOut true while the shovel is out: at a FLOWER's plate its POLLEN roll in, one by one.
+     * @param feeding true while the feeder runs (a volley)
+     */
+    private void intake(boolean on, boolean shovelOut, boolean feeding) {
         if (!on) {
             flowerProgress = 0.0;
             return;
@@ -585,7 +657,10 @@ public final class RouteWorld extends ShootWorld {
             }
             // the shovel still down just after a FLOWER collect (Shovel.AUTO_STOW_DELAY_SEC): it only pulls in that FLOWER's 4, already counted
             noRisk |= shovelOut;
-            if (!noRisk) {
+            if (feeding && collectPollenSinceShot && !noRisk) {
+                // the push of a volley after a collect: a known, accepted small risk (its TUNE comment), counted on its own
+                intakePushWhileFeedingSec += DT;
+            } else if (!noRisk) {
                 intakeOnWhenFullSec += DT;
             }
         }
@@ -600,6 +675,7 @@ public final class RouteWorld extends ShootWorld {
                     flowerBalls[f]--;
                     balls++;                // the shovel collect keeps them: the robot holds them
                     takenFromFlowers++;
+                    collectPollenSinceShot = true;
                 }
             }
         }
@@ -613,6 +689,7 @@ public final class RouteWorld extends ShootWorld {
                 gardenBalls--;
                 balls++;
                 takenFromGarden++;
+                collectPollenSinceShot = true;
             }
         }
         maxHeld = Math.max(maxHeld, balls);

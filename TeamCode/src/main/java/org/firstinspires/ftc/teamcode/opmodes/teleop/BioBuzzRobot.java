@@ -67,7 +67,8 @@ import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 /**
  * The COMPETITION TeleOp (gamepad 1): sticks drive, hold RT to auto-shoot, hold LT at a FLOWER to collect its POLLEN with the shovel, hold D-pad down
  * to park, D-pad up shoots by hand, Menu switches field/robot-centric. Logic: {@code logic}.
- * Buttons: {@code Controls}. Auto-shooting turns off the intake and manual buttons (the robot holds at most 4 POLLEN).
+ * Buttons: {@code Controls}. Auto-shooting turns off the manual buttons; the intake runs IN only while the feeder feeds, to push the
+ * POLLEN aboard to the feeder (field 2026-12-18), else it is off (the robot holds at most 4 POLLEN; small G407 risk, see {@link #autoScoreIntakeOn}).
  * Pre-spin ({@link PreSpin}): while RT is not held and nothing else uses the flywheel, it spins up whenever the camera sees the UP cell
  * close enough (gate closed, feeder off), so RT starts with a fast wheel.
  * Position: {@link FieldPoseEstimator} keeps the robot's FIELD pose from the Pinpoint, both gyros and every HIVE tag the camera sees.
@@ -383,7 +384,8 @@ public class BioBuzzRobot extends OpMode {
         cc.servoLeashMoveIn = Double.POSITIVE_INFINITY;
         // The camera servo owns the aim: no vision-trim integrator on top of a Pedro hold (it fought the camera).
         cc.visionTrim = false;
-        // TeleOp: the flywheel and feeder keep going until RT is let go (no shot limit, no time limits). The intake is off meanwhile.
+        // TeleOp: the flywheel and feeder keep going until RT is let go (no shot limit, no time limits). The intake runs IN only while
+        // the feeder feeds (autoScoreIntakeOn).
         cc.feedUntilRelease = true;
         controller = new AutoShootController(alliance, field, arcPlanner, table, tracker, cc);
         preSpin = new PreSpin(PreSpin.Config.fromConstants(), table);
@@ -690,7 +692,11 @@ public class BioBuzzRobot extends OpMode {
         // 4. Act.
         // Park and FLOWER assist drive while they work; after a refusal the driver has the sticks.
         if (automatic) {
-            intake.stopIntake();                    // no intake while shooting: max 4 held
+            if (autoScoreIntakeOn(out)) {
+                intake.startIntake();               // pushes the POLLEN aboard to the feeder while it feeds (small G407 risk)
+            } else {
+                intake.stopIntake();                // off while it aims, between balls and when done: max 4 held
+            }
             launcher.reverseFlywheel(false);        // a backward unjam just let go: the flywheel never stays backward
             launcher.setTargetVelocity(out.flywheelTargetTps);   // ticks/s
             launcher.setGateOpen(out.gateOpen);                  // opens early only while the robot stands still, closes when shooting ends
@@ -847,6 +853,15 @@ public class BioBuzzRobot extends OpMode {
         FieldCentric.Push push = FieldCentric.toRobotFrame(-sticks[1], sticks[0], headingFromUpRad);
         sticks[0] = push.forward;
         sticks[1] = -push.right;
+    }
+
+    /**
+     * Auto-score (RT): true = the intake runs IN now: only in FEED while the feeder feeds, to push the POLLEN aboard to the feeder (field
+     * 2026-12-18: after a FLOWER pick-up 1.1-2.7 s per ball and POLLEN left with the feeder alone). Off while it aims, between balls,
+     * when done and once RT is let go. Small G407 risk: a loose POLLEN under the intake at the shot spot could be pulled in.
+     */
+    static boolean autoScoreIntakeOn(AutoShootController.Outputs out) {
+        return out != null && out.state == AutoShootController.State.FEED && out.feederOn;
     }
 
     /**
