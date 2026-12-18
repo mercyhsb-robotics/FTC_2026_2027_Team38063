@@ -129,7 +129,7 @@ public class FlowerCollectPlanTest {
     }
 
     /**
-     * Situation: a drive in 2 in longer than the standoff (Shovel.COLLECT_DRIVE_IN_MAX_IN = 8 in), so the front would end over the plate.
+     * Situation: a drive in 2 in longer than the standoff (Shovel.COLLECT_STANDOFF_IN = 8 in), so the front would end over the plate.
      * Expected: a FLOWER_COLLECT ERROR at the collect.
      */
     @Test

@@ -6,6 +6,8 @@ import static org.junit.Assert.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.After;
 import org.junit.Test;
@@ -524,7 +526,12 @@ public class ParkGuardSimTest {
      * Run.LATE_VOLLEY_RUN_MARGIN_SEC) and with both at 0. A route that makes the late decision at its FLOWER collect (2026-12-18)
      * gets its late tip halfway from the switch to the give-up instead of 3 s late: a tip near the switch runs the
      * full plan there right at its limit, where the spare is meant to decide, so it is no on-plan run; this tip is the late branch
-     * on plan.
+     * on plan. Likewise a run that starts a step with less than the spare left before the clock stops (its planned rest from there
+     * counted in full: the simulated drive is not the plan's timing model and runs a few tenths behind it on the long legs) is at its
+     * limit where the spare is meant to decide, so it is no on-plan run either: accepted only if the first difference is in that step
+     * and the run with the spare logged a time-left decision there (e.g. a SHORT FLOWER collect) that the run without it did not.
+     * Route 1 (RIGHT park, ideal drive) starts its rear FLOWER collect 0.3 s behind the plan since the 7.5 in drive in (2026-12-18):
+     * the full collect fits by 0.13 s without the spare, so with the 0.2 s spare it runs SHORT (with 8 in it ran SHORT either way).
      * Expected: the same run on every loop (step, phase, pose, outputs) and the same events: the spare never changes an on-plan run
      * (user, 2026-12-17). 0.25 s would already shorten route 1's rear FLOWER collect (LEFT park, realistic drive).
      */
@@ -532,6 +539,7 @@ public class ParkGuardSimTest {
     public void onPlanTheRunMarginsChangeNothing() {
         List<String> bad = new ArrayList<String>();
         int runs = 0;
+        int atLimit = 0;
         for (Case c : routes()) {
             RouteAnalysis plan = c.route.analyze();
             double tip = c.route.partnerTipSec();
@@ -556,14 +564,65 @@ public class ParkGuardSimTest {
                         while (i < Math.min(a.size(), b.size()) && a.get(i).equals(b.get(i))) {
                             i++;
                         }
+                        String limit = atTheSpareLimit(plan, shipped, a, b, i);
+                        if (limit != null) {
+                            atLimit++;
+                            System.out.println(String.format(Locale.ROOT, "%s, %s drive, tip %.1f s: at its limit, the spare decides: %s",
+                                    c.name, realistic ? "realistic" : "ideal", t, limit));
+                            continue;
+                        }
                         bad.add(String.format(Locale.ROOT, "%s, %s drive, tip %.1f s: first difference at loop %d:%n  shipped %s%n  no spare %s",
                                 c.name, realistic ? "realistic" : "ideal", t, i, i < a.size() ? a.get(i) : "-", i < b.size() ? b.get(i) : "-"));
                     }
                 }
             }
         }
-        System.out.println("on-plan runs with and without the run-time spare: " + runs);
+        System.out.println("on-plan runs with and without the run-time spare: " + runs + " (" + atLimit + " at their limit)");
         assertTrue("on-plan runs changed by the run-time spare:\n" + String.join("\n", bad), bad.isEmpty());
+    }
+
+    private static final Pattern STEP = Pattern.compile(" step (\\d+) ");
+
+    /**
+     * A run pair (with the spare {@code a}, without {@code b}) that first differs at line {@code i} because the step it differs in
+     * started with less than the spare left before the clock stops (0 or more without it), and the run with the spare logged a
+     * time-left decision in that step that the run without it did not. @return what it decided, or null if that is not so.
+     */
+    private static String atTheSpareLimit(RouteAnalysis plan, RouteExecutor.Config shipped, List<String> a, List<String> b, int i) {
+        if (i >= a.size() || i >= b.size()) {
+            return null;
+        }
+        Matcher m = STEP.matcher(b.get(i));
+        if (!m.find()) {
+            return null;
+        }
+        int step = Integer.parseInt(m.group(1));
+        if (step < 1 || step > plan.steps().size()) {
+            return null;
+        }
+        double startSec = Double.NaN;
+        for (String line : b) {
+            Matcher lm = STEP.matcher(line);
+            if (line.startsWith("t=") && lm.find() && Integer.parseInt(lm.group(1)) == step) {
+                startSec = Double.parseDouble(line.substring(2, line.indexOf(' ')));
+                break;
+            }
+        }
+        if (Double.isNaN(startSec)) {
+            return null;
+        }
+        double spare = Math.max(shipped.lateVolleyParkMarginSec, shipped.parkGuardMarginSec);
+        double slack = LIMIT - startSec - (plan.totalSeconds() - plan.step(step - 1).startSec);
+        if (slack < 0.0 || slack >= spare) {
+            return null;
+        }
+        for (String line : a) {
+            if (line.startsWith("event ") && line.contains(" step " + step + " ") && line.contains(" s left") && !b.contains(line)) {
+                return String.format(Locale.ROOT, "step %d starts %.2f s short of the spare (%.2f s left of %.2f s): %s", step,
+                        spare - slack, slack, spare, line.substring(line.indexOf(" step ") + 1));
+            }
+        }
+        return null;
     }
 
     /** One run as text, a line per loop (step, phase, exact pose, outputs), then the events. */

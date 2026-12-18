@@ -450,11 +450,12 @@ public final class BioBuzzConstants {
         public static double COLLECT_STANDOFF_IN = 8.0;
         /**
          * ADD: the drive in stops after this far (in) even if the shovel never hits the FLOWER's back wall (the hard limit). At most
-         * COLLECT_STANDOFF_IN. 8 (7 and 7.5 tried 2026-12-16; 8 again with the slower 0.2 drive in).
+         * COLLECT_STANDOFF_IN. 7.5 (user 2026-12-18 field video: 8 went too deep; the full COLLECT_JOG_DEG jog still runs until
+         * the middle plate stops the shovel).
          */
         @KineticTunable(units = "in", min = 0.5, max = 24,
                 description = "Hard limit on the collect drive in if the shovel never hits the FLOWER back wall; keep it at most COLLECT_STANDOFF_IN.")
-        public static double COLLECT_DRIVE_IN_MAX_IN = 8.0;
+        public static double COLLECT_DRIVE_IN_MAX_IN = 7.5;
         /**
          * ADD: the shovel stows only once the robot's FRONT edge is this far (in) from the FLOWER plate's outer edge again (backed out,
          * or driven away after LT was let go), so it never swings back while it may be inside the FLOWER. At least 4.5 in (the swing).

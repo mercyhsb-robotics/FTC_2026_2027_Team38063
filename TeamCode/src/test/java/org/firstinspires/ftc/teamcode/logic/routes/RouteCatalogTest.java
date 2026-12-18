@@ -499,7 +499,8 @@ public class RouteCatalogTest {
 
     /**
      * Situation: the red-wall FLOWER routes (route 1 and the side-FLOWER partner route). Expected: the collect stands centered on the FLOWER, front square to the wall,
-     * Shovel.COLLECT_STANDOFF_IN (6 in) from the plate, drives in until the front is at the plate, and backs out to the spot.
+     * Shovel.COLLECT_STANDOFF_IN (8 in) from the plate, drives in Shovel.COLLECT_DRIVE_IN_MAX_IN (7.5 in since 2026-12-18), so the front
+     * stops that much short of the plate (0.5 in), and backs out to the spot.
      */
     @Test
     public void theRedWallFlowerCollectIsCenteredAndSquareToTheWall() {
@@ -517,7 +518,8 @@ public class RouteCatalogTest {
             double plate = FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN;
             double front = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
             assertEquals(id, plate + BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN + front, c.spot.x, 1e-9);
-            assertEquals(id + ": the front reaches the plate", plate + front, c.collected.x, 1e-9);
+            assertEquals(id + ": the front stops COLLECT_STANDOFF_IN - COLLECT_DRIVE_IN_MAX_IN short of the plate",
+                    plate + front + (BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN - BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_MAX_IN), c.collected.x, 1e-9);
             assertEquals(id + ": backs out to the spot", c.spot.x, c.clear.x, 1e-9);
         }
     }
