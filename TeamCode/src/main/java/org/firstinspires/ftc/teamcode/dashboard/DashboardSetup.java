@@ -45,13 +45,6 @@ public final class DashboardSetup {
         Kinetic.setFieldFrame("pedro");
         Kinetic.tunables(BioBuzzConstants.class, Controls.class, AutoAimSettings.class, AutoPlanning.class, DiagnosticsSettings.class,
                 GameRules.class, FieldGeometry.class, HardwareNames.class);
-        // The Auto Route Picker's "Auto/Route" and "Auto/Alliance" dropdowns, before any OpMode: picked on the laptop in the pit or
-        // queue, they win over the last INIT's menu at the next INIT (RouteMenuSync).
-        try {
-            RouteMenuSync.registerChoosers(RouteCatalog.all());
-        } catch (Throwable ignored) {
-            // the dashboard is optional
-        }
         try {
             // Robot box on the Field widget: distances (in) from the center of rotation (the pose) to the front, rear, left and
             // right edges. That point is not the middle of the robot, so the box is drawn where the robot really is.
@@ -66,7 +59,27 @@ public final class DashboardSetup {
         } catch (Throwable ignored) {
             // the dashboard is optional
         }
-        // Robot status line while no OpMode runs (after tunables: saved values count).
+        // FIX 2026-12-18: the route dropdowns (building RouteCatalog takes about 2.5 s) and the settings check run on a background
+        // thread. On the main thread they held up the app's start, and a Toast then crashed (BadTokenException, field log
+        // 15:16:53). An INIT that comes first waits for RouteCatalog's class setup; until the dropdowns exist, no laptop pick is
+        // taken (RouteMenuSync.pickedOnLaptop needs what the robot wrote).
+        Thread slow = new Thread(DashboardSetup::registerSlowParts, "DashboardSetup slow parts");
+        slow.setDaemon(true);
+        slow.setPriority(Thread.MIN_PRIORITY);
+        slow.start();
+    }
+
+    /**
+     * The startup parts that take seconds, off the main thread: the Auto Route Picker's "Auto/Route" and "Auto/Alliance"
+     * dropdowns (picked on the laptop in the pit or queue, they win over the last INIT's menu at the next INIT, RouteMenuSync),
+     * then the status line (after tunables: saved values count). Never throws.
+     */
+    static void registerSlowParts() {
+        try {
+            RouteMenuSync.registerChoosers(RouteCatalog.all());
+        } catch (Throwable ignored) {
+            // the dashboard is optional
+        }
         sendSettingsStatus();
     }
 
