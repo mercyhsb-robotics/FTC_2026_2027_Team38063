@@ -22,7 +22,9 @@ import org.firstinspires.ftc.teamcode.logic.shooting.AutoShootController;
  * Hold a button next to a FLOWER: the FLOWER COLLECT. The robot drives to the spot CENTERED on the NEAREST FLOWER, front (the intake)
  * toward it, far enough out that the shovel clears the FLOWER; puts the shovel out; drives straight in slowly until the shovel stops
  * against the FLOWER's back wall (or a set distance); waits there with the intake on while the POLLEN roll into the robot; wiggles COLLECT_WIGGLE_COUNT times
- * (backs up {@code COLLECT_WIGGLE_IN} and pushes in again) to knock POLLEN into the intake; backs straight out until the shovel is clear and only then stows it. Settings: {@code BioBuzzConstants.Shovel}.
+ * (backs up {@code COLLECT_WIGGLE_IN} and pushes in again) to knock POLLEN into the intake; backs straight out until the shovel is clear;
+ * there, shovel still out and intake on, a side-to-side wiggle ({@code COLLECT_SIDE_WIGGLE_IN} left, right, back to center); only then
+ * stows it. Settings: {@code BioBuzzConstants.Shovel}.
  * Let go part way: the robot stops and the intake stops, but the shovel STAYS OUT until odometry shows the robot clear of the FLOWER (or
  * a time limit passes), so it never swings back inside the FLOWER. No trusted field pose, no FLOWER close by, or a stop on the way:
  * the button puts the shovel out by hand (intake on) and you drive. Rule G407: come EMPTY (a robot may hold at most 4 POLLEN).
@@ -33,7 +35,8 @@ public final class FlowerAssist {
 
     /**
      * IDLE (the driver drives), LINE_UP (drive to the spot in front of the FLOWER), EXTEND (shovel out, robot still), DRIVE_IN (straight
-     * in, slowly), COLLECT (still against the back wall, intake on), WIGGLE (back a little, in again; wiggleCount times), BACK_OUT (straight out, then the shovel stows), DONE (collected:
+     * in, slowly), COLLECT (still against the back wall, intake on), WIGGLE (back a little, in again; wiggleCount times), BACK_OUT (straight
+     * out, then the side-to-side wiggle once clear, then the shovel stows), DONE (collected:
      * the driver drives until the button is let go), HAND (refused or stopped: the button puts the shovel out by hand, intake on).
      */
     public enum State { IDLE, LINE_UP, EXTEND, DRIVE_IN, COLLECT, WIGGLE, BACK_OUT, DONE, HAND }
@@ -58,8 +61,12 @@ public final class FlowerAssist {
         public double frontExtentIn, plateEdgeFromWallIn;
         /** Gap (in) front edge to plate edge where the shovel goes out; longest drive in (in); gap before the shovel may stow (in). */
         public double standoffIn, driveInMaxIn, clearIn;
+        /** Roll allowance (in): the drive in and the wiggle push-ins cut the power this much short (Shovel.COLLECT_ROLL_ALLOWANCE_IN). */
+        public double rollIn;
         /** The wiggle after the wait: back up this far (in), then in again; done wiggleCount times. 0 = no wiggle. */
         public double wiggleIn;
+        /** After backing clear: strafe this far (in) left, then right, then back to center, shovel out (Shovel.COLLECT_SIDE_WIGGLE_IN). 0 = none. */
+        public double sideWiggleIn;
         /** At the back wall: shovel jogs (up and down) and the time (s) of each half. */
         public int jogCount;
         public int wiggleCount;
@@ -91,8 +98,10 @@ public final class FlowerAssist {
             c.plateEdgeFromWallIn = FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN;
             c.standoffIn = BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN;
             c.driveInMaxIn = BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_MAX_IN;
+            c.rollIn = BioBuzzConstants.Shovel.COLLECT_ROLL_ALLOWANCE_IN;
             c.clearIn = BioBuzzConstants.Shovel.CLEAR_BEFORE_STOW_IN;
             c.wiggleIn = BioBuzzConstants.Shovel.COLLECT_WIGGLE_IN;
+            c.sideWiggleIn = BioBuzzConstants.Shovel.COLLECT_SIDE_WIGGLE_IN;
             c.jogCount = BioBuzzConstants.Shovel.COLLECT_JOG_COUNT;
             c.wiggleCount = BioBuzzConstants.Shovel.COLLECT_WIGGLE_COUNT;
             c.jogHalfSec = BioBuzzConstants.Shovel.COLLECT_JOG_HALF_SEC;
@@ -192,8 +201,6 @@ public final class FlowerAssist {
     private List<double[]> road = Collections.emptyList();
     /** Drive in and out: depth from the wall (in) at the start, and the stall check (progress since then). */
     private double startDepthIn;
-    // depth (in) at the back wall after the first drive in: each wiggle pushes back in to here
-    private double wallDepthIn;
     /** A wiggle's push in counts as back at the wall within this (in). */
     private static final double WIGGLE_WALL_TOL_IN = 0.25;
     /** WIGGLE: true once it has backed up (now pushing in again). */
@@ -505,8 +512,9 @@ public final class FlowerAssist {
     /** DRIVE_IN: straight in, slowly and centered, until the shovel stops against the back wall (stall) or the longest drive in. */
     private void driveIn(Inputs in, Outputs out) {
         double depth = depth(in.pose);
-        // the longest drive in, and never past the planned end (as in AUTO: deeper scrapes the FLOWER's back legs)
-        boolean limit = startDepthIn - depth >= cfg.driveInMaxIn || depth <= plannedEndDepth();
+        // the longest drive in, and never past the planned end (as in AUTO: deeper scrapes the FLOWER's back legs); both cut the
+        // power rollIn short: the robot rolls on after the power is cut
+        boolean limit = startDepthIn - depth >= cfg.driveInMaxIn - cfg.rollIn || depth <= plannedEndDepth() + cfg.rollIn;
         if (limit || stall.stalled(in.nowSec, depth, -1.0)) {
             enter(State.COLLECT, in.nowSec);
             collect(in, out);
@@ -522,7 +530,6 @@ public final class FlowerAssist {
     private void collect(Inputs in, Outputs out) {
         if (in.nowSec - stateSince >= Math.max(cfg.collectSec, FlowerCollect.jogSec(cfg.jogCount, cfg.jogHalfSec))) {
             if (cfg.wiggleIn > 0.0) {
-                wallDepthIn = depth(in.pose);
                 startMove(State.WIGGLE, in);
                 wiggleBacked = false;
                 wigglesLeft = Math.max(1, cfg.wiggleCount) - 1;
@@ -557,8 +564,8 @@ public final class FlowerAssist {
             startDepthIn = depth;
             stall.start(depth, in.nowSec);
         }
-        // all the way back in under the FLOWER (the deeper of the first drive in and the planned end), or until the wall stops it
-        if (depth <= Math.min(wallDepthIn, plannedEndDepth()) + WIGGLE_WALL_TOL_IN || stall.stalled(in.nowSec, depth, -1.0)) {
+        // back in under the FLOWER to the planned end less the roll allowance (the robot rolls the rest), or until the wall stops it
+        if (depth <= plannedEndDepth() + cfg.rollIn + WIGGLE_WALL_TOL_IN || stall.stalled(in.nowSec, depth, -1.0)) {
             if (wigglesLeft > 0) {
                 // the next wiggle: back up again from here
                 wigglesLeft--;
@@ -574,8 +581,44 @@ public final class FlowerAssist {
         straight(in.pose, cfg.drivePower, out);
     }
 
-    /** BACK_OUT: straight out, centered, until the front edge is clearIn from the plate; then the shovel stows (DONE). */
+    /** BACK_OUT side-to-side wiggle: the move under way (0 left, 1 right, 2 center, 3 done) and when it started (s; NaN = not begun). */
+    private int sideMove;
+    private double sideMoveSince = Double.NaN;
+
+    /**
+     * BACK_OUT: straight out, centered, until the front edge is clearIn from the plate; then (shovel still out) the side-to-side
+     * wiggle: sideWiggleIn left, right, back to center, each move until within SIDE_DONE_IN or SIDE_MOVE_TIMEOUT_SEC; then the shovel
+     * stows (DONE). Once begun the wiggle runs on even if the gap dips under clearIn (no straight back-out with a stale stuck check);
+     * it stows only if still clear after it, else it backs straight out again (fresh stuck check) until clear.
+     */
     private void backOut(Inputs in, Outputs out) {
+        boolean sideBegun = sideMove > 0 || !Double.isNaN(sideMoveSince);
+        if (sideBegun || gapIn(flower, in.pose) >= cfg.clearIn) {
+            if (cfg.sideWiggleIn > 0.0 && sideMove < 3) {
+                if (Double.isNaN(sideMoveSince)) {
+                    sideMoveSince = in.nowSec;
+                }
+                double target = sideMove == 0 ? -cfg.sideWiggleIn : sideMove == 1 ? cfg.sideWiggleIn : 0.0;
+                if (Math.abs(FlowerCollect.leftOfLineIn(field, flower, in.pose, target)) <= FlowerCollect.SIDE_DONE_IN
+                        || in.nowSec - sideMoveSince >= FlowerCollect.SIDE_MOVE_TIMEOUT_SEC) {
+                    sideMove++;
+                    sideMoveSince = in.nowSec;
+                    target = sideMove == 0 ? -cfg.sideWiggleIn : sideMove == 1 ? cfg.sideWiggleIn : 0.0;
+                }
+                if (sideMove < 3) {
+                    double[] p = FlowerCollect.sidePower(field, flower, in.pose, target, cfg.drivePower, cfg.headingKpPerDeg);
+                    out.driveMode = AutoShootController.DriveMode.ROBOT;
+                    out.cmdForward = p[0];
+                    out.cmdStrafe = p[1];
+                    out.cmdTurn = p[2];
+                    out.holdPose = in.pose;
+                    return;
+                }
+                // the wiggle is done: a fresh stuck check for a back-out if it was pushed or drifted back under the clearance
+                startDepthIn = depth(in.pose);
+                stall.start(startDepthIn, in.nowSec);
+            }
+        }
         if (gapIn(flower, in.pose) >= cfg.clearIn) {
             enter(State.DONE, in.nowSec);
             pendingCue = AutoShootController.Cue.DONE;      // the shovel is stowed: collected
@@ -596,6 +639,8 @@ public final class FlowerAssist {
     /** Starts a straight move (in or out): progress is measured from here. */
     private void startMove(State next, Inputs in) {
         enter(next, in.nowSec);
+        sideMove = 0;
+        sideMoveSince = Double.NaN;
         startDepthIn = depth(in.pose);
         // a wiggle or the back out starts from a stop against the FLOWER: the longer stuck time (else a false STUCK)
         stall = new FlowerCollect.Stall(cfg.progressIn, next == State.DRIVE_IN ? cfg.stallSec : cfg.wiggleStallSec);
@@ -722,7 +767,8 @@ public final class FlowerAssist {
             case WIGGLE:
                 return "FLOWER: wiggling, intake on";
             case BACK_OUT:
-                return "FLOWER: backing out, the shovel stows when clear";
+                return Double.isNaN(sideMoveSince) ? "FLOWER: backing out, the shovel stows when clear"
+                        : "FLOWER: side-to-side wiggle, intake on; then the shovel stows";
             case DONE:
                 return "FLOWER: collected and stowed (let go of " + button + ")";
             case HAND:

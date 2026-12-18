@@ -20,7 +20,7 @@ public class TimingStartingValuesTest {
     /** Situation: BioBuzzConstants.Auto. Expected: the starting values; the timing ones are unmeasured (ADD) placeholders, two are TUNE. */
     @Test
     public void theStartingValuesAreTheResearchedOnes() {
-        assertEquals("0.92 x Pedro's 60.6 (2026-12-16)", 56.0, BioBuzzConstants.Auto.CRUISE_SPEED_IN_PER_SEC, 0.0);
+        assertEquals("0.96 x Pedro's 60.6 (user 2026-12-18)", 58.0, BioBuzzConstants.Auto.CRUISE_SPEED_IN_PER_SEC, 0.0);
         assertEquals(130.0, BioBuzzConstants.Auto.ACCEL_IN_PER_SEC2, 0.0);
         assertEquals(150.0, BioBuzzConstants.Auto.TURN_RATE_DEG_PER_SEC, 0.0);
         assertEquals("field legs (2026-12-16)", 0.2, BioBuzzConstants.Auto.SETTLE_SEC, 0.0);
@@ -42,12 +42,12 @@ public class TimingStartingValuesTest {
         }
     }
 
-    /** Situation: a 100 in leg and a 90 degree turn. Expected: 100 / 56 + 56 / 130 = 2.22 s of driving and 0.6 s for the turn. */
+    /** Situation: a 100 in leg and a 90 degree turn. Expected: 100 / 58 + 58 / 130 = 2.17 s of driving and 0.6 s for the turn. */
     @Test
     public void aHundredInchLegAndANinetyDegreeTurnCostWhatTheResearchSaid() {
         TimingModel m = new TimingModel();
-        assertEquals(100.0 / 56.0 + 56.0 / 130.0, m.translationSeconds(100.0, 1.0), EPS);
-        assertEquals(2.22, m.translationSeconds(100.0, 1.0), 0.005);
+        assertEquals(100.0 / 58.0 + 58.0 / 130.0, m.translationSeconds(100.0, 1.0), EPS);
+        assertEquals(2.17, m.translationSeconds(100.0, 1.0), 0.005);
         assertEquals(90.0 / 150.0, m.turnSeconds(Math.toRadians(90.0)), EPS);
     }
 

@@ -68,8 +68,10 @@ public final class TimingModel {
                 BioBuzzConstants.Shovel.COLLECT_JOG_HALF_SEC);
         /** FLOWER collect: wiggles (back and in again) after the wait. */
         public int collectWiggleCount = BioBuzzConstants.Shovel.COLLECT_WIGGLE_COUNT;
-        /** FLOWER collect: one wiggle at least this long (s, {@code Shovel.COLLECT_WIGGLE_PLAN_SEC}, measured). */
+        /** FLOWER collect: one wiggle at least this long (s, {@code Shovel.COLLECT_WIGGLE_PLAN_SEC}). */
         public double collectWiggleSec = BioBuzzConstants.Shovel.COLLECT_WIGGLE_PLAN_SEC;
+        /** FLOWER collect: the side-to-side wiggle after the back-out (s, {@code Shovel.COLLECT_SIDE_WIGGLE_PLAN_SEC}). */
+        public double collectSideWiggleSec = BioBuzzConstants.Shovel.COLLECT_SIDE_WIGGLE_PLAN_SEC;
         /** FLOWER collect: the first drive in takes this much more than its travel (s, {@code Shovel.COLLECT_DRIVE_IN_PLAN_EXTRA_SEC}). */
         public double collectDriveInExtraSec = BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_PLAN_EXTRA_SEC;
         /** Fraction of the cruise speed for the straight drive into a GARDEN or floor pick-up and the back-out. */
@@ -117,6 +119,7 @@ public final class TimingModel {
             c.collectJogSec = collectJogSec;
             c.collectWiggleCount = collectWiggleCount;
             c.collectWiggleSec = collectWiggleSec;
+            c.collectSideWiggleSec = collectSideWiggleSec;
             c.collectDriveInExtraSec = collectDriveInExtraSec;
             c.intakeSpeedFraction = intakeSpeedFraction;
             c.gardenWallPauseSec = gardenWallPauseSec;
@@ -320,17 +323,24 @@ public final class TimingModel {
 
     /**
      * Time of a FLOWER collect after the move to its spot (s): shovel out standing still, the slow straight drive in (the whole
-     * {@code COLLECT_DRIVE_IN_MAX_IN}), the wait with the intake on, the wiggle (out and in again), the slow straight back-out. {@code heldOut}: the robot holds the
-     * collected POLLEN on the way out (gentle). The move in is made empty (a collect needs an empty robot).
+     * {@code COLLECT_DRIVE_IN_MAX_IN}: the power is cut {@code COLLECT_ROLL_ALLOWANCE_IN} short, but the robot rolls the rest), the wait with the intake on, the wiggle (out and in again), the slow straight back-out, the
+     * side-to-side wiggle with the shovel still out. {@code heldOut}: the robot holds the collected POLLEN on the way out (gentle). The
+     * move in is made empty (a collect needs an empty robot).
      */
     public double collectSeconds(FlowerCollectPlan plan, boolean heldOut) {
         // the drive in, the wiggles and the back-out flow on with no stop (no settle); times from the field logs (2026-12-16)
         double wiggle = plan.wiggleBack == null ? 0.0 : Math.max(1, p.collectWiggleCount) * collectWiggleSeconds(plan, heldOut);
         return p.collectSeatSec + p.shovelExtendSec + legTravelSeconds(plan.driveIn, p.collectInSpeedFraction, false) + p.collectDriveInExtraSec
-                + Math.max(p.collectSec, p.collectJogSec) + wiggle + legTravelSeconds(plan.backOut, p.collectSpeedFraction, heldOut);
+                + Math.max(p.collectSec, p.collectJogSec) + wiggle + legTravelSeconds(plan.backOut, p.collectSpeedFraction, heldOut)
+                + collectSideWiggleSeconds(plan);
     }
 
-    /** Time (s) of one FLOWER collect wiggle (back and in again): the travel, at least the measured {@code collectWiggleSec}. */
+    /** Time (s) of the side-to-side wiggle after the back-out: {@code collectSideWiggleSec}, 0 if the collect has none. */
+    public double collectSideWiggleSeconds(FlowerCollectPlan plan) {
+        return plan.sideWiggleIn > 0.0 ? p.collectSideWiggleSec : 0.0;
+    }
+
+    /** Time (s) of one FLOWER collect wiggle (back and in again): the travel, at least the planned {@code collectWiggleSec}. */
     public double collectWiggleSeconds(FlowerCollectPlan plan, boolean heldOut) {
         if (plan.wiggleBack == null) {
             return 0.0;
@@ -344,13 +354,14 @@ public final class TimingModel {
     }
 
     /**
-     * Time (s) a SHORT FLOWER collect saves (one wiggle and one shovel jog instead of all of them): the runner does that rather than
-     * skip a collect that does not fit. Counted on the fast side (empty legs), so the short collect is never planned too short.
+     * Time (s) a SHORT FLOWER collect saves (one wiggle and one shovel jog instead of all of them, and no side-to-side wiggle): the
+     * runner does that rather than skip a collect that does not fit. Counted on the fast side (empty legs), so the short collect is
+     * never planned too short.
      */
     public double collectShortSavingSec(FlowerCollectPlan plan) {
         double wiggles = plan.wiggleBack == null ? 0.0 : (Math.max(1, p.collectWiggleCount) - 1) * collectWiggleSeconds(plan, false);
         double oneJog = Math.min(p.collectJogSec, 2.0 * org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Shovel.COLLECT_JOG_HALF_SEC);
-        return wiggles + Math.max(p.collectSec, p.collectJogSec) - Math.max(p.collectSec, oneJog);
+        return wiggles + Math.max(p.collectSec, p.collectJogSec) - Math.max(p.collectSec, oneJog) + collectSideWiggleSeconds(plan);
     }
 
     /** Aim and spin-up, the gate wait, one feed time per POLLEN, or the step's fixed duration (flywheel starts from a stop). */

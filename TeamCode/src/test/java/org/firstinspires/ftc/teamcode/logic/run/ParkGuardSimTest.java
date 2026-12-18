@@ -530,8 +530,9 @@ public class ParkGuardSimTest {
      * counted in full: the simulated drive is not the plan's timing model and runs a few tenths behind it on the long legs) is at its
      * limit where the spare is meant to decide, so it is no on-plan run either: accepted only if the first difference is in that step
      * and the run with the spare logged a time-left decision there (e.g. a SHORT FLOWER collect) that the run without it did not.
-     * Route 1 (RIGHT park, ideal drive) starts its rear FLOWER collect 0.3 s behind the plan since the 7.5 in drive in (2026-12-18):
-     * the full collect fits by 0.13 s without the spare, so with the 0.2 s spare it runs SHORT (with 8 in it ran SHORT either way).
+     * Route 1 (RIGHT park, realistic drive) starts its rear FLOWER collect with 0.15 s left of the 0.2 s spare since the 58 in/s
+     * cruise and the 7.25 in drive in (2026-12-18): the full collect fits without the spare, so with it it runs SHORT (with 7.5 in it
+     * was the ideal drive; with 8 in it ran SHORT either way).
      * Expected: the same run on every loop (step, phase, pose, outputs) and the same events: the spare never changes an on-plan run
      * (user, 2026-12-17). 0.25 s would already shorten route 1's rear FLOWER collect (LEFT park, realistic drive).
      */

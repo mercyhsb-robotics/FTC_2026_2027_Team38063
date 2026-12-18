@@ -148,8 +148,13 @@ public final class RouteWorld extends ShootWorld {
     public int takenFromGarden;
     /** Robot center this close (in) to an emptied FLOWER: nothing is left there to take. */
     private static final double FLOWER_NEAR_IN = 24.0;
-    /** Shovel out and the front this close (in) to a FLOWER's plate, centered on it: its POLLEN roll in (the shovel reaches 4.4 in past the front; 7 and 7.5 in drive-ins were tried on 2026-12-16). */
-    private static final double FLOWER_COLLECT_GAP_IN = 2.0;
+    /**
+     * Shovel out and the front this close (in) to a FLOWER's plate, centered on it: its POLLEN roll in (the shovel reaches 4.4 in past
+     * the front; 7 and 7.5 in drive-ins were tried on 2026-12-16). 2.75: 1.25 in before the drive in cuts the power (COLLECT_STANDOFF_IN
+     * - COLLECT_DRIVE_IN_MAX_IN + COLLECT_ROLL_ALLOWANCE_IN = 8 - 7 + 0.5 = 1.5 in), as 2.0 was with the 7.25 in drive in and no roll
+     * allowance (cut at 0.75 in), so a cut at the wall still finds the POLLEN taken (2026-12-18).
+     */
+    private static final double FLOWER_COLLECT_GAP_IN = 2.75;
     /** Seconds (s) per FLOWER POLLEN while it rolls in: all 4 in half the planned COLLECT_SEC. */
     private static final double FLOWER_SEC_PER_POLLEN = 0.5 * BioBuzzConstants.Shovel.COLLECT_SEC / GameRules.FLOWER_POLLEN;
     /** Seconds the intake ran while the robot held 4 or more POLLEN where it could take another (must be 0: G407). */

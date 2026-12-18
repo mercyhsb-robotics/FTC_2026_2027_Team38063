@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -42 1320 893" width="1320" height="893" role="img" aria-labelledby="svg-title svg-desc" font-family="Roboto, Helvetica, Arial, sans-serif" data-style="print">
-<title id="svg-title">Route 5: WAIT, SHOOT 4, GARDEN, SHOOT 4, PARK | PARTNER TIP: partner tip complete by 6.5 s, partner takes the FLOWERs, turn, shoot 4, take the GARDEN POLLEN, shoot them (our tip), park; a later tip: GARDEN and park holding them; no tip: shoot 4 into the cell UP from the start, park - BLUE alliance</title>
-<desc id="svg-desc">Top view of the BIOBUZZ field, audience at the bottom, red alliance on the left. Route 5 &#183; WAIT, SHOOT 4, GARDEN, SHOOT 4, PARK for the BLUE alliance: Start tile E1  |  Ends: PARK  |  about 27 s of 30 s  |  28 AUTO points for tip, LEAVE and PARK + scored POLLEN. Steps: 1 Start E1, front on wall (at 0 s); 2 Short step, back facing cell (0-1.2 s); 3 Wait for tip (until 12.8 s) (planned 1.2-4 s); 4 Shoot 4 into new UP cell (4-7.8 s); 5 Drive the side corridor (7.8-10.6 s); 6 Line up at GARDEN (skip if no tip) (10.6-11.5 s); 7 Take GARDEN 4 (wiggle; skip if no tip) (11.5-17 s); 8 To anchor spot (only if no tip) (no tip: 15.8-17.1 s); 9 Tip HIVE with 4 (only if no tip) (no tip: 17.1-21.2 s); 10 Drive off the GARDEN (17-18 s); 11 Corridor back to shot spot (18-21.4 s); 12 Shoot 4, tips the HIVE (+20 points) (21.4-25.1 s); 13 Drive to LOADING ZONE (25.1-27 s); 14 Park (at 27 s). Partner&apos;s tip must be COMPLETE by 6.2 s (usually at 3.5 s; LEFT park: 6.5 s). That is faster than our own anchor tip (complete at 8.7 s). A tip our camera sees after 7.0 s (LEFT park: 7.3 s): no 2nd shot, we park holding 4. Our robot waits until 12.8 s (LEFT park: 12.5 s; its camera needs a moment to be sure of the tip); with no tip seen, it skips its shot and the GARDEN, shoots 4 into the cell UP from the start (only if its camera sees it still UP) and still parks.</desc>
+<title id="svg-title">Route 5: WAIT, SHOOT 4, GARDEN, SHOOT 4, PARK | PARTNER TIP: partner tip complete by 6.9 s, partner takes the FLOWERs, turn, shoot 4, take the GARDEN POLLEN, shoot them (our tip), park; a later tip: GARDEN and park holding them; no tip: shoot 4 into the cell UP from the start, park - BLUE alliance</title>
+<desc id="svg-desc">Top view of the BIOBUZZ field, audience at the bottom, red alliance on the left. Route 5 &#183; WAIT, SHOOT 4, GARDEN, SHOOT 4, PARK for the BLUE alliance: Start tile E1  |  Ends: PARK  |  about 27 s of 30 s  |  28 AUTO points for tip, LEAVE and PARK + scored POLLEN. Steps: 1 Start E1, front on wall (at 0 s); 2 Short step, back facing cell (0-1.2 s); 3 Wait for tip (until 13.2 s) (planned 1.2-4.4 s); 4 Shoot 4 into new UP cell (4.4-8.2 s); 5 Drive the side corridor (8.2-10.9 s); 6 Line up at GARDEN (skip if no tip) (10.9-11.9 s); 7 Get GARDEN 4 (wiggle; skip if no tip) (11.9-17.3 s); 8 To anchor spot (only if no tip) (no tip: 16.2-17.4 s); 9 Tip HIVE with 4 (only if no tip) (no tip: 17.4-21.5 s); 10 Drive off the GARDEN (17.3-18.3 s); 11 Corridor back to shot spot (18.3-21.4 s); 12 Shoot 4, tips the HIVE (+20 points) (21.4-25.1 s); 13 Drive to LOADING ZONE (25.1-27 s); 14 Park (at 27 s). Partner&apos;s tip must be COMPLETE by 6.6 s (usually at 3.9 s; LEFT park: 6.8 s). That is faster than our own anchor tip (complete at 8.7 s). A tip our camera sees after 7.4 s (LEFT park: 7.6 s): no 2nd shot, we park holding 4. Our robot waits until 13.2 s (LEFT park: 12.9 s; its camera needs a moment to be sure of the tip); with no tip seen, it skips its shot and the GARDEN, shoots 4 into the cell UP from the start (only if its camera sees it still UP) and still parks.</desc>
 <rect id="background" x="0" y="-42" width="1320" height="893" fill="#ffffff"/>
 <text class="title" id="title" x="24" y="-12" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="25" font-weight="bold" fill="#15181D">Route 5 &#183; WAIT, SHOOT 4, GARDEN, SHOOT 4, PARK</text>
 <text id="info" class="info" x="24" y="14" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#000000"><tspan font-weight="bold" fill="#1565c0">BLUE alliance</tspan>   |   Start tile E1   |   Ends: PARK   |   about 27 s of 30 s   |   28 AUTO points for tip, LEAVE and PARK + scored POLLEN</text>
@@ -145,7 +145,7 @@
 <polygon class="arrowhead" points="601.39,646.49 610.62,650.5 603.72,656.28" fill="#37474f"/>
 </g>
 <g class="drive-leg" data-step="5" data-mode="LINEAR">
-<title>step 5: Drive the side corridor (7.8-10.6 s)</title>
+<title>step 5: Drive the side corridor (8.2-10.9 s)</title>
 <g class="handles">
 <polyline class="control-handle" points="601.39,646.49 655.5,570 655.5,165.2" fill="none" stroke="#474747" stroke-width="1" stroke-dasharray="3 3" stroke-opacity="0.8"/>
 <rect class="control-point" x="652.5" y="567" width="6" height="6" fill="#ffffff" stroke="#474747" stroke-width="1.2"/>
@@ -155,11 +155,11 @@
 <path class="speed" data-speed="0.38" d="M 603.91 642.7 L 606.24 638.77" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.5" d="M 606.24 638.77 L 608.4 634.75 L 610.41 630.66" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.63" d="M 610.41 630.66 L 612.29 626.5 L 614.05 622.29" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.75" d="M 614.05 622.29 L 615.71 618.04 L 617.27 613.76" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.88" d="M 617.27 613.76 L 618.75 609.44 L 620.15 605.1 L 621.48 600.73" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.75" d="M 614.05 622.29 L 615.71 618.04 L 617.27 613.76 L 618.75 609.44" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.88" d="M 618.75 609.44 L 620.15 605.1 L 621.48 600.73" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="1" d="M 621.48 600.73 L 622.75 596.35 L 623.96 591.95 L 625.11 587.54 L 626.21 583.11 L 627.27 578.68 L 628.29 574.23 L 629.26 569.77 L 630.2 565.31 L 631.1 560.83 L 631.96 556.35 L 632.8 551.87 L 633.6 547.38 L 634.37 542.88 L 635.12 538.38 L 635.85 533.88 L 636.54 529.37 L 637.22 524.86 L 637.87 520.34 L 638.5 515.83 L 639.11 511.3 L 639.7 506.78 L 640.28 502.25 L 640.83 497.73 L 641.37 493.2 L 641.89 488.66 L 642.39 484.13 L 642.88 479.59 L 643.36 475.06 L 643.82 470.52 L 644.26 465.98 L 644.69 461.44 L 645.11 456.89 L 645.52 452.35 L 645.91 447.8 L 646.3 443.26 L 646.67 438.71 L 647.03 434.16 L 647.38 429.61 L 647.71 425.07 L 648.04 420.52 L 648.36 415.96 L 648.67 411.41 L 648.97 406.86 L 649.26 402.31 L 649.54 397.75 L 649.81 393.2 L 650.07 388.65 L 650.33 384.09 L 650.58 379.54 L 650.82 374.98 L 651.05 370.42 L 651.27 365.87 L 651.49 361.31 L 651.7 356.75 L 651.9 352.2 L 652.1 347.64 L 652.28 343.08 L 652.47 338.52 L 652.64 333.96 L 652.81 329.4 L 652.97 324.84 L 653.13 320.28 L 653.28 315.73 L 653.42 311.17 L 653.56 306.61 L 653.7 302.05 L 653.83 297.49 L 653.95 292.92 L 654.06 288.36 L 654.18 283.8 L 654.28 279.24 L 654.38 274.68 L 654.48 270.12 L 654.57 265.56 L 654.66 261 L 654.74 256.44 L 654.82 251.88 L 654.89 247.31 L 654.96 242.75 L 655.03 238.19 L 655.08 233.63 L 655.14 229.07 L 655.19 224.51 L 655.24 219.94 L 655.28 215.38" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.88" d="M 655.28 215.38 L 655.32 210.82 L 655.36 206.26 L 655.39 201.7" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.75" d="M 655.39 201.7 L 655.41 197.13 L 655.44 192.57" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.88" d="M 655.28 215.38 L 655.32 210.82 L 655.36 206.26" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.75" d="M 655.36 206.26 L 655.39 201.7 L 655.41 197.13 L 655.44 192.57" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.63" d="M 655.44 192.57 L 655.46 188.01 L 655.47 183.45" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.5" d="M 655.47 183.45 L 655.48 178.89 L 655.49 174.32" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.38" d="M 655.49 174.32 L 655.5 169.76" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -179,44 +179,44 @@
 </g>
 </g>
 <g class="drive-leg" data-step="6" data-mode="CONSTANT">
-<title>step 6: Line up at GARDEN (skip if no tip) (10.6-11.5 s)</title>
+<title>step 6: Line up at GARDEN (skip if no tip) (10.9-11.9 s)</title>
 <path class="leg" d="M 655.5 165.2 L 733.72 136.86" fill="none" stroke="#ffffff" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.25" d="M 655.5 165.2 L 659.62 163.71" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.38" d="M 659.62 163.71 L 663.73 162.22" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.5" d="M 663.73 162.22 L 667.85 160.73 L 671.97 159.23" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.38" d="M 659.62 163.71 L 663.73 162.22 L 667.85 160.73" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.5" d="M 667.85 160.73 L 671.97 159.23" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.63" d="M 671.97 159.23 L 676.08 157.74 L 680.2 156.25" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.75" d="M 680.2 156.25 L 684.32 154.76 L 688.43 153.27" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.88" d="M 688.43 153.27 L 692.55 151.78 L 696.67 150.28 L 700.78 148.79" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.75" d="M 700.78 148.79 L 704.9 147.3 L 709.02 145.81" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.75" d="M 680.2 156.25 L 684.32 154.76 L 688.43 153.27 L 692.55 151.78" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.88" d="M 692.55 151.78 L 696.67 150.28" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.75" d="M 696.67 150.28 L 700.78 148.79 L 704.9 147.3 L 709.02 145.81" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.63" d="M 709.02 145.81 L 713.14 144.32 L 717.25 142.83" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.5" d="M 717.25 142.83 L 721.37 141.33 L 725.49 139.84" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.38" d="M 725.49 139.84 L 729.6 138.35" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.5" d="M 717.25 142.83 L 721.37 141.33" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.38" d="M 721.37 141.33 L 725.49 139.84 L 729.6 138.35" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.25" d="M 729.6 138.35 L 733.72 136.86" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <polygon class="arrowhead" points="733.72,136.86 726.79,144.16 723.72,135.69" fill="#37474f"/>
 </g>
 <g class="drive-leg" data-step="8" data-mode="CONSTANT">
-<title>step 8: To anchor spot (only if no tip) (no tip: 15.8-17.1 s)</title>
+<title>step 8: To anchor spot (only if no tip) (no tip: 16.2-17.4 s)</title>
 <path class="leg no-tip" d="M 655.5 165.2 L 504.05 108.34" fill="none" stroke="#9ca3af" stroke-width="2.6" stroke-dasharray="7 5" stroke-linecap="round" stroke-linejoin="round"/>
 <polygon class="arrowhead" points="504.05,108.34 514.06,107.29 510.89,115.72" fill="#9ca3af"/>
 </g>
 <g class="drive-leg" data-step="10" data-mode="CONSTANT" transform="translate(-2.38 -6.58)">
-<title>step 10: Drive off the GARDEN (17-18 s)</title>
+<title>step 10: Drive off the GARDEN (17.3-18.3 s)</title>
 <path class="leg" d="M 733.72 136.86 L 655.5 165.2" fill="none" stroke="#ffffff" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.25" d="M 733.72 136.86 L 729.6 138.35" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.38" d="M 729.6 138.35 L 725.49 139.84" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.5" d="M 725.49 139.84 L 721.37 141.33 L 717.25 142.83" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.38" d="M 729.6 138.35 L 725.49 139.84 L 721.37 141.33" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.5" d="M 721.37 141.33 L 717.25 142.83" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.63" d="M 717.25 142.83 L 713.14 144.32 L 709.02 145.81" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.75" d="M 709.02 145.81 L 704.9 147.3 L 700.78 148.79" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.88" d="M 700.78 148.79 L 696.67 150.28 L 692.55 151.78 L 688.43 153.27" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.75" d="M 688.43 153.27 L 684.32 154.76 L 680.2 156.25" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.75" d="M 709.02 145.81 L 704.9 147.3 L 700.78 148.79 L 696.67 150.28" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.88" d="M 696.67 150.28 L 692.55 151.78" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.75" d="M 692.55 151.78 L 688.43 153.27 L 684.32 154.76 L 680.2 156.25" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.63" d="M 680.2 156.25 L 676.08 157.74 L 671.97 159.23" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.5" d="M 671.97 159.23 L 667.85 160.73 L 663.73 162.22" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.38" d="M 663.73 162.22 L 659.62 163.71" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.5" d="M 671.97 159.23 L 667.85 160.73" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.38" d="M 667.85 160.73 L 663.73 162.22 L 659.62 163.71" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.25" d="M 659.62 163.71 L 655.5 165.2" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <polygon class="arrowhead" points="655.5,165.2 662.43,157.9 665.5,166.36" fill="#37474f"/>
 </g>
 <g class="drive-leg" data-step="11" data-mode="LINEAR" transform="translate(6.96 0.78)">
-<title>step 11: Corridor back to shot spot (18-21.4 s)</title>
+<title>step 11: Corridor back to shot spot (18.3-21.4 s)</title>
 <g class="handles">
 <polyline class="control-handle" points="655.5,165.2 655.5,579.2 601.39,646.49" fill="none" stroke="#474747" stroke-width="1" stroke-dasharray="3 3" stroke-opacity="0.8"/>
 <rect class="control-point" x="652.5" y="576.2" width="6" height="6" fill="#ffffff" stroke="#474747" stroke-width="1.2"/>
@@ -226,11 +226,11 @@
 <path class="speed" data-speed="0.38" d="M 655.5 169.77 L 655.49 174.33" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.5" d="M 655.49 174.33 L 655.49 178.9 L 655.47 183.46" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.63" d="M 655.47 183.46 L 655.46 188.03 L 655.44 192.59" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.75" d="M 655.44 192.59 L 655.42 197.16 L 655.39 201.72" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.88" d="M 655.39 201.72 L 655.36 206.29 L 655.33 210.85 L 655.29 215.42" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.75" d="M 655.44 192.59 L 655.42 197.16 L 655.39 201.72 L 655.36 206.29" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.88" d="M 655.36 206.29 L 655.33 210.85 L 655.29 215.42" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="1" d="M 655.29 215.42 L 655.25 219.98 L 655.2 224.55 L 655.16 229.11 L 655.1 233.68 L 655.04 238.24 L 654.98 242.81 L 654.92 247.37 L 654.85 251.94 L 654.77 256.5 L 654.69 261.07 L 654.61 265.63 L 654.52 270.2 L 654.43 274.76 L 654.33 279.33 L 654.23 283.89 L 654.12 288.46 L 654.01 293.02 L 653.89 297.58 L 653.77 302.15 L 653.64 306.71 L 653.51 311.27 L 653.37 315.84 L 653.23 320.4 L 653.07 324.96 L 652.92 329.53 L 652.76 334.09 L 652.59 338.65 L 652.41 343.21 L 652.23 347.77 L 652.04 352.34 L 651.85 356.9 L 651.65 361.46 L 651.44 366.02 L 651.22 370.58 L 651 375.14 L 650.77 379.7 L 650.53 384.26 L 650.29 388.82 L 650.03 393.38 L 649.77 397.93 L 649.5 402.49 L 649.22 407.05 L 648.93 411.6 L 648.63 416.16 L 648.33 420.71 L 648.01 425.27 L 647.68 429.82 L 647.35 434.38 L 647 438.93 L 646.64 443.48 L 646.27 448.03 L 645.89 452.58 L 645.5 457.13 L 645.09 461.67 L 644.67 466.22 L 644.24 470.77 L 643.79 475.31 L 643.33 479.85 L 642.86 484.39 L 642.37 488.93 L 641.87 493.47 L 641.34 498 L 640.8 502.54 L 640.25 507.07 L 639.67 511.6 L 639.08 516.12 L 638.46 520.65 L 637.83 525.17 L 637.17 529.69 L 636.48 534.2 L 635.78 538.71 L 635.05 543.22 L 634.29 547.72 L 633.5 552.22 L 632.68 556.71 L 631.83 561.19 L 630.94 565.67 L 630.02 570.14 L 629.05 574.6 L 628.05 579.06 L 627 583.5 L 625.9 587.93 L 624.75 592.35 L 623.54 596.75 L 622.27 601.14" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.88" d="M 622.27 601.14 L 620.93 605.5 L 619.52 609.84 L 618.02 614.16" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.75" d="M 618.02 614.16 L 616.43 618.44 L 614.74 622.67" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.88" d="M 622.27 601.14 L 620.93 605.5 L 619.52 609.84" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.75" d="M 619.52 609.84 L 618.02 614.16 L 616.43 618.44 L 614.74 622.67" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.63" d="M 614.74 622.67 L 612.92 626.86 L 610.98 630.99" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.5" d="M 610.98 630.99 L 608.88 635.05 L 606.6 639" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.38" d="M 606.6 639 L 604.11 642.83" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -256,11 +256,11 @@
 <path class="speed" data-speed="0.38" d="M 604.09 642.8 L 606.79 639.1" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.5" d="M 606.79 639.1 L 609.5 635.41 L 612.2 631.71" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.63" d="M 612.2 631.71 L 614.9 628.02 L 617.6 624.32" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.75" d="M 617.6 624.32 L 620.31 620.63 L 623.01 616.93" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.88" d="M 623.01 616.93 L 625.71 613.24 L 628.41 609.54 L 631.12 605.85" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.75" d="M 617.6 624.32 L 620.31 620.63 L 623.01 616.93 L 625.71 613.24" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.88" d="M 625.71 613.24 L 628.41 609.54 L 631.12 605.85" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="1" d="M 631.12 605.85 L 633.82 602.15 L 636.52 598.46 L 639.22 594.76 L 641.93 591.07 L 644.63 587.37 L 647.33 583.68 L 650.04 579.98 L 652.74 576.29 L 655.44 572.59 L 658.14 568.9 L 660.85 565.2 L 663.55 561.51 L 666.25 557.81 L 668.95 554.12 L 671.66 550.42 L 674.36 546.73 L 677.06 543.03 L 679.76 539.34 L 682.47 535.64 L 685.17 531.95 L 687.87 528.25" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.88" d="M 687.87 528.25 L 690.57 524.56 L 693.28 520.86 L 695.98 517.17" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path class="speed" data-speed="0.75" d="M 695.98 517.17 L 698.68 513.47 L 701.38 509.78" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.88" d="M 687.87 528.25 L 690.57 524.56 L 693.28 520.86" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="speed" data-speed="0.75" d="M 693.28 520.86 L 695.98 517.17 L 698.68 513.47 L 701.38 509.78" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.63" d="M 701.38 509.78 L 704.09 506.08 L 706.79 502.39" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.5" d="M 706.79 502.39 L 709.49 498.69 L 712.2 494.99" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="speed" data-speed="0.38" d="M 712.2 494.99 L 714.9 491.3" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -297,12 +297,12 @@
 <polyline class="heading-arrow" points="614.82,692.2 624.82,703.2 634.82,692.2" fill="none" stroke="#2e7d32" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 <g class="shoot-pose" data-step="4" data-nominal="false">
-<title>step 4: Shoot 4 into new UP cell (4-7.8 s)</title>
+<title>step 4: Shoot 4 into new UP cell (4.4-8.2 s)</title>
 <line class="shot" x1="586.45" y1="626.74" x2="532.49" y2="514.61" stroke="#1565c0" stroke-width="2.2" stroke-dasharray="6 4" stroke-linecap="round"/>
 <polygon class="arrowhead open" points="527.72,504.7 537.44,512.23 527.53,517" fill="#ffffff" stroke="#1565c0" stroke-width="2" stroke-linejoin="round"/>
 </g>
 <g class="intake" data-step="7" data-source="GARDEN">
-<title>step 7: Take GARDEN 4 (wiggle; skip if no tip) (11.5-17 s)</title>
+<title>step 7: Get GARDEN 4 (wiggle; skip if no tip) (11.9-17.3 s)</title>
 <circle class="intake-ring" cx="740.14" cy="98.96" r="32.2" fill="none" stroke="#00695c" stroke-width="2.2" stroke-dasharray="6 4"/>
 <g class="straight-in" data-step="7" data-standoff="7" data-wiggles="1">
 <title>lines up in front of the POLLEN, drives straight in slowly with the intake on until the wall, at once backs up 6.0 in and drives in again until the wall (1 x), no stop, then backs straight out 7 in</title>
@@ -312,7 +312,7 @@
 </g>
 </g>
 <g class="shoot-pose" data-step="9" data-nominal="false">
-<title>step 9: Tip HIVE with 4 (only if no tip) (no tip: 17.1-21.2 s)</title>
+<title>step 9: Tip HIVE with 4 (only if no tip) (no tip: 17.4-21.5 s)</title>
 <line class="shot no-tip" x1="504.96" y1="133.09" x2="508.09" y2="285.83" stroke="#9ca3af" stroke-width="2.2" stroke-dasharray="7 5" stroke-linecap="round"/>
 <polygon class="arrowhead open" points="508.32,296.82 502.59,285.94 513.59,285.71" fill="#ffffff" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round"/>
 </g>
@@ -481,11 +481,11 @@
 <path d="M 445.32 592.04 L 449.98 584.19" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 449.98 584.19 L 454.3 576.16 L 458.32 567.96" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 458.32 567.96 L 462.07 559.65 L 465.59 551.23" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 465.59 551.23 L 468.9 542.73 L 472.03 534.16" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 472.03 534.16 L 474.98 525.53 L 477.79 516.84 L 480.45 508.12" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 465.59 551.23 L 468.9 542.73 L 472.03 534.16 L 474.98 525.53" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 474.98 525.53 L 477.79 516.84 L 480.45 508.12" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 480.45 508.12 L 482.99 499.35 L 485.4 490.55 L 487.71 481.73 L 489.92 472.87 L 492.04 464 L 494.07 455.1 L 496.01 446.19 L 497.88 437.26 L 499.68 428.31 L 501.42 419.36 L 503.08 410.39 L 504.69 401.4 L 506.24 392.41 L 507.74 383.41 L 509.18 374.4 L 510.58 365.39 L 511.93 356.36 L 513.24 347.33 L 514.5 338.3 L 515.72 329.25 L 516.9 320.21 L 518.05 311.16 L 519.16 302.1 L 520.23 293.04 L 521.27 283.97 L 522.28 274.91 L 523.26 265.83 L 524.21 256.76 L 525.12 247.68 L 526.02 238.6 L 526.88 229.52 L 527.72 220.43 L 528.53 211.34 L 529.32 202.25 L 530.09 193.16 L 530.83 184.07 L 531.55 174.97 L 532.24 165.88 L 532.92 156.78 L 533.58 147.68 L 534.21 138.57 L 534.83 129.47 L 535.43 120.37 L 536.01 111.26 L 536.57 102.15 L 537.11 93.05 L 537.64 83.94 L 538.15 74.83 L 538.65 65.72 L 539.13 56.61 L 539.59 47.49 L 540.04 38.38 L 540.47 29.27 L 540.89 20.15 L 541.29 11.04 L 541.68 1.92 L 542.06 -7.2 L 542.42 -16.31 L 542.77 -25.43 L 543.11 -34.55 L 543.44 -43.67 L 543.75 -52.78 L 544.05 -61.9 L 544.34 -71.02 L 544.62 -80.14 L 544.89 -89.26 L 545.14 -98.38 L 545.39 -107.5 L 545.62 -116.63 L 545.85 -125.75 L 546.06 -134.87 L 546.26 -143.99 L 546.46 -153.11 L 546.64 -162.24 L 546.81 -171.36 L 546.98 -180.48 L 547.13 -189.6 L 547.28 -198.73 L 547.42 -207.85 L 547.54 -216.97 L 547.66 -226.1 L 547.77 -235.22 L 547.88 -244.34 L 547.97 -253.47 L 548.06 -262.59" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 548.06 -262.59 L 548.13 -271.71 L 548.2 -280.84 L 548.27 -289.96" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 548.27 -289.96 L 548.32 -299.08 L 548.37 -308.21" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 548.06 -262.59 L 548.13 -271.71 L 548.2 -280.84" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 548.2 -280.84 L 548.27 -289.96 L 548.32 -299.08 L 548.37 -308.21" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 548.37 -308.21 L 548.41 -317.33 L 548.44 -326.46" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 548.44 -326.46 L 548.46 -335.58 L 548.48 -344.71" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 548.48 -344.71 L 548.49 -353.83" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -507,15 +507,15 @@
 <g>
 <path d="M 548.49 -362.95 L 704.93 -419.64" fill="none" stroke="#ffffff" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 548.49 -362.95 L 556.73 -365.94" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 556.73 -365.94 L 564.96 -368.92" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 564.96 -368.92 L 573.19 -371.9 L 581.43 -374.89" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 556.73 -365.94 L 564.96 -368.92 L 573.19 -371.9" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 573.19 -371.9 L 581.43 -374.89" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 581.43 -374.89 L 589.66 -377.87 L 597.89 -380.85" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 597.89 -380.85 L 606.13 -383.84 L 614.36 -386.82" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 614.36 -386.82 L 622.6 -389.8 L 630.83 -392.79 L 639.06 -395.77" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 639.06 -395.77 L 647.3 -398.75 L 655.53 -401.74" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 597.89 -380.85 L 606.13 -383.84 L 614.36 -386.82 L 622.6 -389.8" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 622.6 -389.8 L 630.83 -392.79" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 630.83 -392.79 L 639.06 -395.77 L 647.3 -398.75 L 655.53 -401.74" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 655.53 -401.74 L 663.76 -404.72 L 672 -407.7" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 672 -407.7 L 680.23 -410.69 L 688.46 -413.67" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 688.46 -413.67 L 696.7 -416.65" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 672 -407.7 L 680.23 -410.69" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 680.23 -410.69 L 688.46 -413.67 L 696.7 -416.65" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 696.7 -416.65 L 704.93 -419.64" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <polygon points="704.93,-419.64 698,-412.34 694.94,-420.8" fill="#37474f"/>
 </g>
@@ -526,15 +526,15 @@
 <g transform="translate(-2.38 -6.58)">
 <path d="M 704.93 -419.64 L 548.49 -362.95" fill="none" stroke="#ffffff" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 704.93 -419.64 L 696.7 -416.65" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 696.7 -416.65 L 688.46 -413.67" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 688.46 -413.67 L 680.23 -410.69 L 672 -407.7" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 696.7 -416.65 L 688.46 -413.67 L 680.23 -410.69" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 680.23 -410.69 L 672 -407.7" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 672 -407.7 L 663.76 -404.72 L 655.53 -401.74" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 655.53 -401.74 L 647.3 -398.75 L 639.06 -395.77" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 639.06 -395.77 L 630.83 -392.79 L 622.6 -389.8 L 614.36 -386.82" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 614.36 -386.82 L 606.13 -383.84 L 597.89 -380.85" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 655.53 -401.74 L 647.3 -398.75 L 639.06 -395.77 L 630.83 -392.79" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 630.83 -392.79 L 622.6 -389.8" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 622.6 -389.8 L 614.36 -386.82 L 606.13 -383.84 L 597.89 -380.85" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 597.89 -380.85 L 589.66 -377.87 L 581.43 -374.89" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 581.43 -374.89 L 573.19 -371.9 L 564.96 -368.92" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 564.96 -368.92 L 556.73 -365.94" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 581.43 -374.89 L 573.19 -371.9" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 573.19 -371.9 L 564.96 -368.92 L 556.73 -365.94" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 556.73 -365.94 L 548.49 -362.95" fill="none" stroke="#ae624d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <polygon points="548.49,-362.95 555.42,-370.25 558.49,-361.79" fill="#37474f"/>
 </g>
@@ -548,11 +548,11 @@
 <path d="M 548.49 -353.82 L 548.48 -344.69" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 548.48 -344.69 L 548.46 -335.56 L 548.44 -326.43" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 548.44 -326.43 L 548.41 -317.3 L 548.37 -308.17" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 548.37 -308.17 L 548.33 -299.04 L 548.28 -289.91" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 548.28 -289.91 L 548.22 -280.78 L 548.15 -271.65 L 548.07 -262.52" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 548.37 -308.17 L 548.33 -299.04 L 548.28 -289.91 L 548.22 -280.78" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 548.22 -280.78 L 548.15 -271.65 L 548.07 -262.52" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 548.07 -262.52 L 547.99 -253.39 L 547.9 -244.26 L 547.8 -235.13 L 547.7 -225.99 L 547.58 -216.87 L 547.46 -207.73 L 547.33 -198.6 L 547.19 -189.48 L 547.04 -180.35 L 546.88 -171.22 L 546.72 -162.09 L 546.54 -152.96 L 546.35 -143.83 L 546.16 -134.7 L 545.95 -125.57 L 545.74 -116.44 L 545.52 -107.32 L 545.28 -98.19 L 545.03 -89.06 L 544.78 -79.93 L 544.51 -70.81 L 544.23 -61.68 L 543.94 -52.55 L 543.64 -43.43 L 543.33 -34.3 L 543 -25.18 L 542.67 -16.05 L 542.32 -6.93 L 541.96 2.2 L 541.58 11.32 L 541.19 20.44 L 540.79 29.56 L 540.37 38.68 L 539.94 47.81 L 539.49 56.92 L 539.03 66.04 L 538.56 75.16 L 538.07 84.28 L 537.56 93.4 L 537.03 102.51 L 536.49 111.63 L 535.93 120.74 L 535.36 129.85 L 534.76 138.96 L 534.15 148.07 L 533.51 157.18 L 532.86 166.29 L 532.19 175.4 L 531.49 184.5 L 530.77 193.6 L 530.03 202.7 L 529.27 211.8 L 528.48 220.9 L 527.67 229.99 L 526.84 239.09 L 525.97 248.18 L 525.08 257.26 L 524.16 266.35 L 523.21 275.43 L 522.24 284.51 L 521.22 293.58 L 520.18 302.65 L 519.1 311.72 L 517.99 320.78 L 516.84 329.84 L 515.65 338.89 L 514.42 347.94 L 513.14 356.98 L 511.83 366.02 L 510.46 375.05 L 509.05 384.07 L 507.58 393.08 L 506.06 402.08 L 504.49 411.08 L 502.85 420.06 L 501.14 429.03 L 499.37 437.99 L 497.52 446.93 L 495.6 455.85 L 493.59 464.76 L 491.49 473.65 L 489.3 482.51 L 486.99 491.35 L 484.58 500.15 L 482.04 508.92" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 482.04 508.92 L 479.36 517.65 L 476.53 526.33 L 473.54 534.96" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 473.54 534.96 L 470.35 543.52 L 466.97 551.99" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 482.04 508.92 L 479.36 517.65 L 476.53 526.33" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 476.53 526.33 L 473.54 534.96 L 470.35 543.52 L 466.97 551.99" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 466.97 551.99 L 463.34 560.37 L 459.45 568.63" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 459.45 568.63 L 455.25 576.74 L 450.69 584.65" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 450.69 584.65 L 445.72 592.31" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -577,11 +577,11 @@
 <path d="M 445.67 592.24 L 451.08 584.85" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 451.08 584.85 L 456.49 577.46 L 461.89 570.07" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 461.89 570.07 L 467.3 562.68 L 472.7 555.29" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 472.7 555.29 L 478.11 547.9 L 483.51 540.51" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 483.51 540.51 L 488.92 533.12 L 494.32 525.73 L 499.73 518.34" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 472.7 555.29 L 478.11 547.9 L 483.51 540.51 L 488.92 533.12" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 488.92 533.12 L 494.32 525.73 L 499.73 518.34" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 499.73 518.34 L 505.13 510.95 L 510.54 503.56 L 515.94 496.17 L 521.35 488.78 L 526.75 481.39 L 532.16 474 L 537.56 466.61 L 542.97 459.22 L 548.37 451.83 L 553.78 444.44 L 559.18 437.05 L 564.59 429.66 L 569.99 422.27 L 575.4 414.88 L 580.81 407.49 L 586.21 400.1 L 591.62 392.71 L 597.02 385.32 L 602.43 377.93 L 607.83 370.54 L 613.24 363.15" fill="none" stroke="#2e7d32" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 613.24 363.15 L 618.64 355.76 L 624.05 348.37 L 629.45 340.98" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M 629.45 340.98 L 634.86 333.59 L 640.26 326.2" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 613.24 363.15 L 618.64 355.76 L 624.05 348.37" fill="none" stroke="#5f8826" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 624.05 348.37 L 629.45 340.98 L 634.86 333.59 L 640.26 326.2" fill="none" stroke="#909319" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 640.26 326.2 L 645.67 318.81 L 651.07 311.42" fill="none" stroke="#c19e0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 651.07 311.42 L 656.48 304.03 L 661.88 296.64" fill="none" stroke="#f2a900" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 661.88 296.64 L 667.29 289.25" fill="none" stroke="#d08627" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -680,53 +680,53 @@
 <circle class="leader-dot" cx="463.7" cy="627.6" r="2.6" fill="#37474f"/>
 </g>
 <g class="badge" data-step="3" data-kind="WAIT_FOR_TIP">
-<title>3: Wait for tip (until 12.8 s) (planned 1.2-4 s)</title>
+<title>3: Wait for tip (until 13.2 s) (planned 1.2-4.4 s)</title>
 <line class="leader" x1="393.27" y1="600.01" x2="440.27" y2="599.63" stroke="#5d4037" stroke-width="1.4"/>
 <circle cx="380.27" cy="600.12" r="13" fill="#5d4037" stroke="#ffffff" stroke-width="1.8"/>
 <text x="380.27" y="606.6" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#ffffff">3</text>
 <circle class="leader-dot" cx="440.27" cy="599.63" r="2.6" fill="#5d4037"/>
 </g>
 <g class="badge" data-step="4" data-kind="SHOOT">
-<title>4: Shoot 4 into new UP cell (4-7.8 s)</title>
+<title>4: Shoot 4 into new UP cell (4.4-8.2 s)</title>
 <line class="leader" x1="388.94" y1="570.54" x2="440.27" y2="599.63" stroke="#1565c0" stroke-width="1.4"/>
 <circle cx="377.63" cy="564.14" r="13" fill="#1565c0" stroke="#ffffff" stroke-width="1.8"/>
 <text x="377.63" y="570.62" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#ffffff">4</text>
 <circle class="leader-dot" cx="440.27" cy="599.63" r="2.6" fill="#1565c0"/>
 </g>
 <g class="badge" data-step="5" data-kind="DRIVE">
-<title>5: Drive the side corridor (7.8-10.6 s)</title>
+<title>5: Drive the side corridor (8.2-10.9 s)</title>
 <circle cx="668.78" cy="410.45" r="13" fill="#37474f" stroke="#ffffff" stroke-width="1.8"/>
 <text x="668.78" y="416.93" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#ffffff">5</text>
 </g>
 <g class="badge" data-step="6" data-kind="DRIVE">
-<title>6: Line up at GARDEN (skip if no tip) (10.6-11.5 s)</title>
+<title>6: Line up at GARDEN (skip if no tip) (10.9-11.9 s)</title>
 <circle cx="701.42" cy="169.83" r="13" fill="#37474f" stroke="#ffffff" stroke-width="1.8"/>
 <text x="701.42" y="176.31" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#ffffff">6</text>
 </g>
 <g class="badge" data-step="7" data-kind="INTAKE">
-<title>7: Take GARDEN 4 (wiggle; skip if no tip) (11.5-17 s)</title>
+<title>7: Get GARDEN 4 (wiggle; skip if no tip) (11.9-17.3 s)</title>
 <circle cx="733.72" cy="104.66" r="13" fill="#00695c" stroke="#ffffff" stroke-width="1.8"/>
 <text x="733.72" y="111.14" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#ffffff">7</text>
 </g>
 <g class="badge" data-step="8" data-kind="DRIVE">
-<title>8: To anchor spot (only if no tip) (no tip: 15.8-17.1 s)</title>
+<title>8: To anchor spot (only if no tip) (no tip: 16.2-17.4 s)</title>
 <circle cx="586.8" cy="118.05" r="13" fill="#37474f" stroke="#ffffff" stroke-width="1.8"/>
 <text x="586.8" y="124.53" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#ffffff">8</text>
 </g>
 <g class="badge" data-step="9" data-kind="SHOOT">
-<title>9: Tip HIVE with 4 (only if no tip) (no tip: 17.1-21.2 s)</title>
+<title>9: Tip HIVE with 4 (only if no tip) (no tip: 17.4-21.5 s)</title>
 <circle cx="506.47" cy="206.77" r="13" fill="#1565c0" stroke="#ffffff" stroke-width="1.8"/>
 <text x="506.47" y="213.25" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#ffffff">9</text>
 </g>
 <g class="badge" data-step="10" data-kind="DRIVE">
-<title>10: Drive off the GARDEN (17-18 s)</title>
+<title>10: Drive off the GARDEN (17.3-18.3 s)</title>
 <line class="leader" x1="685.41" y1="125.64" x2="694.61" y2="151.03" stroke="#37474f" stroke-width="1.4"/>
 <circle cx="680.98" cy="113.42" r="13" fill="#37474f" stroke="#ffffff" stroke-width="1.8"/>
 <text x="680.98" y="118.82" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#ffffff">10</text>
 <circle class="leader-dot" cx="694.61" cy="151.03" r="2.6" fill="#37474f"/>
 </g>
 <g class="badge" data-step="11" data-kind="DRIVE">
-<title>11: Corridor back to shot spot (18-21.4 s)</title>
+<title>11: Corridor back to shot spot (18.3-21.4 s)</title>
 <circle cx="631.26" cy="369.35" r="13" fill="#37474f" stroke="#ffffff" stroke-width="1.8"/>
 <text x="631.26" y="374.75" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#ffffff">11</text>
 </g>
@@ -833,47 +833,47 @@
 <g class="step-item" data-step="3" data-kind="WAIT_FOR_TIP">
 <circle cx="885" cy="156.5" r="11" fill="#5d4037"/>
 <text class="step-number" x="885" y="161.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#ffffff">3</text>
-<text class="step-text" x="905" y="162" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Wait for tip (until 12.8 s) <tspan class="step-time" fill="#6b7280">(planned 1.2-4 s)</tspan></text>
+<text class="step-text" x="905" y="162" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Wait for tip (until 13.2 s) <tspan class="step-time" fill="#6b7280">(planned 1.2-4.4 s)</tspan></text>
 </g>
 <g class="step-item" data-step="4" data-kind="SHOOT">
 <circle cx="885" cy="184.5" r="11" fill="#1565c0"/>
 <text class="step-number" x="885" y="189.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#ffffff">4</text>
-<text class="step-text" x="905" y="190" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Shoot 4 into new UP cell <tspan class="step-time" fill="#6b7280">(4-7.8 s)</tspan></text>
+<text class="step-text" x="905" y="190" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Shoot 4 into new UP cell <tspan class="step-time" fill="#6b7280">(4.4-8.2 s)</tspan></text>
 </g>
 <g class="step-item" data-step="5" data-kind="DRIVE">
 <circle cx="885" cy="212.5" r="11" fill="#37474f"/>
 <text class="step-number" x="885" y="217.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#ffffff">5</text>
-<text class="step-text" x="905" y="218" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Drive the side corridor <tspan class="step-time" fill="#6b7280">(7.8-10.6 s)</tspan></text>
+<text class="step-text" x="905" y="218" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Drive the side corridor <tspan class="step-time" fill="#6b7280">(8.2-10.9 s)</tspan></text>
 </g>
 <g class="step-item" data-step="6" data-kind="DRIVE">
 <circle cx="885" cy="240.5" r="11" fill="#37474f"/>
 <text class="step-number" x="885" y="245.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#ffffff">6</text>
-<text class="step-text" x="905" y="246" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Line up at GARDEN (skip if no tip) <tspan class="step-time" fill="#6b7280">(10.6-11.5 s)</tspan></text>
+<text class="step-text" x="905" y="246" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Line up at GARDEN (skip if no tip) <tspan class="step-time" fill="#6b7280">(10.9-11.9 s)</tspan></text>
 </g>
 <g class="step-item" data-step="7" data-kind="INTAKE">
 <circle cx="885" cy="268.5" r="11" fill="#00695c"/>
 <text class="step-number" x="885" y="273.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#ffffff">7</text>
-<text class="step-text" x="905" y="274" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Take GARDEN 4 (wiggle; skip if no tip) <tspan class="step-time" fill="#6b7280">(11.5-17 s)</tspan></text>
+<text class="step-text" x="905" y="274" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Get GARDEN 4 (wiggle; skip if no tip) <tspan class="step-time" fill="#6b7280">(11.9-17.3 s)</tspan></text>
 </g>
 <g class="step-item" data-step="8" data-kind="DRIVE">
 <circle cx="885" cy="296.5" r="11" fill="#37474f"/>
 <text class="step-number" x="885" y="301.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#ffffff">8</text>
-<text class="step-text" x="905" y="302" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">To anchor spot (only if no tip) <tspan class="step-time" fill="#6b7280">(no tip: 15.8-17.1 s)</tspan></text>
+<text class="step-text" x="905" y="302" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">To anchor spot (only if no tip) <tspan class="step-time" fill="#6b7280">(no tip: 16.2-17.4 s)</tspan></text>
 </g>
 <g class="step-item" data-step="9" data-kind="SHOOT">
 <circle cx="885" cy="324.5" r="11" fill="#1565c0"/>
 <text class="step-number" x="885" y="329.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#ffffff">9</text>
-<text class="step-text" x="905" y="330" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Tip HIVE with 4 (only if no tip) <tspan class="step-time" fill="#6b7280">(no tip: 17.1-21.2 s)</tspan></text>
+<text class="step-text" x="905" y="330" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Tip HIVE with 4 (only if no tip) <tspan class="step-time" fill="#6b7280">(no tip: 17.4-21.5 s)</tspan></text>
 </g>
 <g class="step-item" data-step="10" data-kind="DRIVE">
 <circle cx="885" cy="352.5" r="11" fill="#37474f"/>
 <text class="step-number" x="885" y="357.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#ffffff">10</text>
-<text class="step-text" x="905" y="358" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Drive off the GARDEN <tspan class="step-time" fill="#6b7280">(17-18 s)</tspan></text>
+<text class="step-text" x="905" y="358" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Drive off the GARDEN <tspan class="step-time" fill="#6b7280">(17.3-18.3 s)</tspan></text>
 </g>
 <g class="step-item" data-step="11" data-kind="DRIVE">
 <circle cx="885" cy="380.5" r="11" fill="#37474f"/>
 <text class="step-number" x="885" y="385.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#ffffff">11</text>
-<text class="step-text" x="905" y="386" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Corridor back to shot spot <tspan class="step-time" fill="#6b7280">(18-21.4 s)</tspan></text>
+<text class="step-text" x="905" y="386" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Corridor back to shot spot <tspan class="step-time" fill="#6b7280">(18.3-21.4 s)</tspan></text>
 </g>
 <g class="step-item" data-step="12" data-kind="SHOOT">
 <circle cx="885" cy="408.5" r="11" fill="#1565c0"/>
@@ -891,11 +891,11 @@
 <text class="step-text" x="905" y="470" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" fill="#000000">Park <tspan class="step-time" fill="#6b7280">(at 27 s)</tspan></text>
 </g>
 <g id="partner-note">
-<text class="partner-text" x="872" y="506" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="bold" fill="#7a3b3b">Partner&apos;s tip must be COMPLETE by 6.2 s (usually at 3.5 s;</text>
-<text class="partner-text" x="872" y="526" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="bold" fill="#7a3b3b">LEFT park: 6.5 s). That is faster than our own anchor tip</text>
-<text class="partner-text" x="872" y="546" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="bold" fill="#7a3b3b">(complete at 8.7 s). A tip our camera sees after 7.0 s</text>
-<text class="partner-text" x="872" y="566" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="bold" fill="#7a3b3b">(LEFT park: 7.3 s): no 2nd shot, we park holding 4. Our</text>
-<text class="partner-text" x="872" y="586" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="bold" fill="#7a3b3b">robot waits until 12.8 s (LEFT park: 12.5 s; its camera</text>
+<text class="partner-text" x="872" y="506" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="bold" fill="#7a3b3b">Partner&apos;s tip must be COMPLETE by 6.6 s (usually at 3.9 s;</text>
+<text class="partner-text" x="872" y="526" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="bold" fill="#7a3b3b">LEFT park: 6.8 s). That is faster than our own anchor tip</text>
+<text class="partner-text" x="872" y="546" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="bold" fill="#7a3b3b">(complete at 8.7 s). A tip our camera sees after 7.4 s</text>
+<text class="partner-text" x="872" y="566" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="bold" fill="#7a3b3b">(LEFT park: 7.6 s): no 2nd shot, we park holding 4. Our</text>
+<text class="partner-text" x="872" y="586" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="bold" fill="#7a3b3b">robot waits until 13.2 s (LEFT park: 12.9 s; its camera</text>
 <text class="partner-text" x="872" y="606" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="bold" fill="#7a3b3b">needs a moment to be sure of the tip); with no tip seen, it</text>
 <text class="partner-text" x="872" y="626" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="bold" fill="#7a3b3b">skips its shot and the GARDEN, shoots 4 into the cell UP</text>
 <text class="partner-text" x="872" y="646" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="bold" fill="#7a3b3b">from the start (only if its camera sees it still UP) and still</text>

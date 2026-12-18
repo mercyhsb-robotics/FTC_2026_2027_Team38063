@@ -57,7 +57,7 @@ public final class RouteExecutor {
     public enum Phase {
         START, TURNING, DRIVING, MOVING, WAITING, WAITING_FOR_TIP, CONFIRMING_TIP, SHOOTING,
         INTAKE_LINE_UP, INTAKE_SEAT, INTAKE_APPROACH, INTAKE_WIGGLE, INTAKING, INTAKE_RETREAT,
-        FLOWER_LINE_UP, FLOWER_EXTEND, FLOWER_DRIVE_IN, FLOWER_COLLECT, FLOWER_BACK_OUT, PARKING, FINISHED, STOPPED
+        FLOWER_LINE_UP, FLOWER_EXTEND, FLOWER_DRIVE_IN, FLOWER_COLLECT, FLOWER_BACK_OUT, FLOWER_SIDE_WIGGLE, PARKING, FINISHED, STOPPED
     }
 
     /** Every number the runner uses; the defaults come from the config/ settings files. Public so a test can change one. */
@@ -2359,10 +2359,15 @@ public final class RouteExecutor {
     /**
      * The FLOWER collect ({@link FlowerCollectPlan}, the same moves as the TeleOp assist): move to the spot centered in front of the
      * FLOWER and seat on it, put the shovel out standing still (Shovel.EXTEND_SEC), drive straight in slowly with the intake on until
-     * the shovel stops against the back wall or COLLECT_DRIVE_IN_MAX_IN, wait COLLECT_SEC with the intake on (the shovel jogs up and
+     * the shovel stops against the back wall or COLLECT_DRIVE_IN_MAX_IN (the power cut COLLECT_ROLL_ALLOWANCE_IN short: the robot
+     * rolls on; the match log says what ended it and how far it rolled), wait COLLECT_SEC with the intake on (the shovel jogs up and
      * down COLLECT_JOG_COUNT times at its start), wiggle COLLECT_WIGGLE_COUNT times (back
      * COLLECT_WIGGLE_IN and in again), back straight out until
-     * the front is CLEAR_BEFORE_STOW_IN from the plate; the shovel stows after it (the next step may start right away). Skipped (no
+     * the front is CLEAR_BEFORE_STOW_IN from the plate, then (shovel still out, intake on) the side-to-side wiggle: strafe
+     * COLLECT_SIDE_WIGGLE_IN left of the (trimmed) line, the same right of it, back to center, each move until within
+     * FlowerCollect.SIDE_DONE_IN or FlowerCollect.SIDE_MOVE_TIMEOUT_SEC; the shovel stows after it (AUTO_STOW_DELAY_SEC, 0 = at once;
+     * the next step may start right away). No side-to-side wiggle after a cut (time, park guard, not on the spot), in a SHORT collect,
+     * or if it (COLLECT_SIDE_WIGGLE_PLAN_SEC) and the rest no longer fit before the clock stops; the park guard ends it. Skipped (no
      * motion) if the robot still holds POLLEN (G407: a FLOWER holds 4) or if it no longer fits before the clock stops (so it still parks).
      * Late after a tip wait with a late branch, the collect makes the late decision: the full plan if the collect (full or SHORT) still
      * fits it, else the late plan (collect, then park holding the POLLEN) if that fits, else skipped.
@@ -2379,6 +2384,7 @@ public final class RouteExecutor {
         private static final int BACK_OUT = 5;
         private static final int WIGGLE_OUT = 6;
         private static final int WIGGLE_IN = 7;
+        private static final int SIDE_WIGGLE = 8;
         private final FlowerCollectPlan collect;
         /** POLLEN this collect takes: what the plan says the FLOWER still holds, as many as fit. */
         private final int take;
@@ -2390,8 +2396,8 @@ public final class RouteExecutor {
         private double stageSec;
         private Pose2 extendPose;
         private double startDepthIn;
-        // depth (in) at the back wall after the first drive in: each wiggle pushes back in to here
-        private double wallDepthIn;
+        /** Depth (in) where the drive in cut the power (NaN once the roll past it is logged, at the end of the wait). */
+        private double driveInEndDepthIn = Double.NaN;
         /** A wiggle's push in counts as back at the wall within this (in). */
         private static final double WIGGLE_WALL_TOL_IN = 0.25;
         /** Deepest point more than this (in) short of the planned end: the "collected" line says probably fewer POLLEN. */
@@ -2412,6 +2418,10 @@ public final class RouteExecutor {
         private boolean stuckOut;
         /** True if the park guard cut the collect before the drive in: nothing taken, the shovel stows as soon as it is clear. */
         private boolean stowAtOnce;
+        /** SIDE_WIGGLE: the move under way (0 left, 1 right, 2 back to center; 3 = done, never again); it started at stageSec. */
+        private int sideMove;
+        /** True for a SHORT collect (late, to still fit): no side-to-side wiggle, as the plan's SHORT time has none. */
+        private boolean shortCollect;
 
         FlowerCollectRunner(RouteAnalysis.StepInfo info) {
             FlowerCollectPlan c = info.collect;
@@ -2438,7 +2448,9 @@ public final class RouteExecutor {
                     // a SHORT collect (one wiggle, one jog) still fits: better than none
                     wiggles = 1;
                     jogs = Math.min(1, cfg.collect.jogCount);
-                    event(index + 1, String.format(Locale.ROOT, "only %.1f s left: a SHORT FLOWER collect (%.1f s, one wiggle and one jog)"
+                    shortCollect = true;
+                    event(index + 1, String.format(Locale.ROOT, "only %.1f s left: a SHORT FLOWER collect (%.1f s, one wiggle and one jog,"
+                            + " no side-to-side wiggle)"
                             + " instead of the full one (%.1f s)", cfg.clockStopSec - now, shortSec, info.durationSec));
                 } else {
                     fail(String.format(Locale.ROOT, "only %.1f s left, the FLOWER collect (%.1f s, short %.1f s) and the rest (%.1f s) do not fit:"
@@ -2574,11 +2586,18 @@ public final class RouteExecutor {
                     return tick(out);
                 case DRIVE_IN: {
                     double depth = depth();
-                    // the longest drive in, and never past the planned end (front at the plate edge), whichever comes first
+                    // the longest drive in, and never past the planned end (front at the plate edge), whichever comes first; both cut
+                    // the power the roll allowance short: the robot rolls on after the power is cut
                     double gap = FlowerCollect.gapIn(plan.field(), collect.flower, pose, cfg.collect.frontExtentIn, cfg.collect.plateEdgeFromWallIn);
-                    boolean limit = startDepthIn - depth >= cfg.collect.driveInMaxIn
-                            || gap <= cfg.collect.standoffIn - cfg.collect.driveInMaxIn;
-                    if (limit || stall.stalled(now, depth, -1.0)) {
+                    boolean distance = startDepthIn - depth >= cfg.collect.driveInMaxIn - cfg.collect.rollIn;
+                    boolean planned = gap <= cfg.collect.standoffIn - cfg.collect.driveInMaxIn + cfg.collect.rollIn;
+                    boolean stalled = !distance && !planned && stall.stalled(now, depth, -1.0);
+                    if (distance || planned || stalled) {
+                        driveInEndDepthIn = depth;
+                        event(index + 1, String.format(Locale.ROOT, "FLOWER %d: drive in ended by %s at depth %.2f in (%.2f in driven,"
+                                + " planned end %.2f in, roll allowance %.2f in)", collect.flower + 1,
+                                stalled ? "a STALL" : planned ? "the PLANNED END" : "the DISTANCE LIMIT", depth, startDepthIn - depth,
+                                plannedEndDepth(), cfg.collect.rollIn));
                         next(COLLECT, "waiting at the back wall with the intake on");
                         phase = Phase.FLOWER_COLLECT;
                         return tick(out);
@@ -2597,11 +2616,16 @@ public final class RouteExecutor {
                         shovelLift = FlowerCollect.jogLifted(now - stageSec, jogs, cfg.collect.jogHalfSec);
                         return false;
                     }
+                    if (!Double.isNaN(driveInEndDepthIn)) {
+                        double atIn = depth();
+                        event(index + 1, String.format(Locale.ROOT, "FLOWER %d: rolled %.2f in past the drive-in stop (now %.2f in, deepest %.2f in)",
+                                collect.flower + 1, driveInEndDepthIn - atIn, atIn, deepestIn));
+                        driveInEndDepthIn = Double.NaN;
+                    }
                     if (cfg.collect.wiggleIn > 0.0) {
                         if (timeShort(plan.timing().collectWiggleSeconds(collect, false))) {
                             return backOutEarly(out);     // no time for even one wiggle: back out now
                         }
-                        wallDepthIn = depth();
                         wigglesLeft = Math.max(1, wiggles) - 1;
                         startStraight(WIGGLE_OUT, "wiggling: backing up a little with the intake on");
                         return tick(out);
@@ -2621,9 +2645,9 @@ public final class RouteExecutor {
                         startDepthIn = depth();
                         stall.start(startDepthIn, now);
                     }
-                    // all the way back in under the FLOWER (the depth of the first drive in), or until the back wall stops it
-                    // (the deeper of the first drive in and the planned end: a first drive in that stopped short on the base is not the limit)
-                    if (depth() <= Math.min(wallDepthIn, plannedEndDepth()) + WIGGLE_WALL_TOL_IN || stall.stalled(now, depth(), -1.0)) {
+                    // back in under the FLOWER to the planned end less the roll allowance (the robot rolls the rest), or until the back
+                    // wall stops it (a first drive in that stopped short on the base is not the limit)
+                    if (depth() <= plannedEndDepth() + cfg.collect.rollIn + WIGGLE_WALL_TOL_IN || stall.stalled(now, depth(), -1.0)) {
                         if (wigglesLeft > 0 && timeShort(plan.timing().collectWiggleSeconds(collect, false))) {
                             return backOutEarly(out);
                         }
@@ -2636,14 +2660,44 @@ public final class RouteExecutor {
                     }
                     straight(out, cfg.collect.drivePower);
                     return false;
+                case SIDE_WIGGLE: {
+                    // each move ends within SIDE_DONE_IN of its line, or after SIDE_MOVE_TIMEOUT_SEC (blocked or slow)
+                    if (!parkNow && (Math.abs(FlowerCollect.leftOfLineIn(plan.field(), collect.flower, pose, sideLineIn())) <= FlowerCollect.SIDE_DONE_IN
+                            || now - stageSec >= FlowerCollect.SIDE_MOVE_TIMEOUT_SEC)) {
+                        sideMove++;
+                        stageSec = now;
+                    }
+                    if (parkNow || sideMove > 2) {
+                        // done (or the park guard): the shovel stows if still clear; pushed or drifted back in, it backs out first
+                        if (FlowerCollect.gapIn(plan.field(), collect.flower, pose, cfg.collect.frontExtentIn, cfg.collect.plateEdgeFromWallIn)
+                                >= cfg.collect.clearIn) {
+                            return clearOfFlower();
+                        }
+                        sideMove = 3;
+                        startStraight(BACK_OUT, "back under the clearance after the side-to-side wiggle: backing out until clear, then the shovel stows");
+                        phase = Phase.FLOWER_BACK_OUT;
+                        return tick(out);
+                    }
+                    double[] p = FlowerCollect.sidePower(plan.field(), collect.flower, pose, sideLineIn(), cfg.collect.drivePower,
+                            cfg.collect.headingKpPerDeg);
+                    out.drive = DriveCommand.robot(pose, p[0], p[1], p[2]);
+                    out.intakeOn = true;
+                    return false;
+                }
                 default: {
                     double gap = FlowerCollect.gapIn(plan.field(), collect.flower, pose, cfg.collect.frontExtentIn, cfg.collect.plateEdgeFromWallIn);
                     if (gap >= cfg.collect.clearIn) {
-                        shovelFlower = -1;      // clear of the FLOWER: the next step starts now
-                        // the shovel stays down a moment to pull the last POLLEN in (not after a cut that took none)
-                        shovelDownUntilSec = now + (stowAtOnce ? 0.0 : cfg.shovelStowDelaySec);
-                        holdPose = here();
-                        return true;
+                        // clear: the side-to-side wiggle (shovel still out, intake on), not after a cut, a park guard, in a SHORT
+                        // collect or short of time (it and the rest must still fit)
+                        if (!cutShort && !stowAtOnce && !parkNow && !shortCollect && sideMove == 0 && cfg.collect.sideWiggleIn > 0.0
+                                && now + plan.timing().collectSideWiggleSeconds(collect) + afterSec <= cfg.clockStopSec) {
+                            sideMove = 0;
+                            next(SIDE_WIGGLE, String.format(Locale.ROOT, "side-to-side wiggle %.1f in, shovel out and intake on",
+                                    cfg.collect.sideWiggleIn));
+                            phase = Phase.FLOWER_SIDE_WIGGLE;
+                            return tick(out);
+                        }
+                        return clearOfFlower();
                     }
                     if (depth() < startDepthIn) {
                         // still rolling in after the wiggle's push: measure the back out from the deepest point
@@ -2659,6 +2713,20 @@ public final class RouteExecutor {
                     return false;
                 }
             }
+        }
+
+        /** Clear of the FLOWER: the next step starts now; the shovel stays down AUTO_STOW_DELAY_SEC more (not after a cut that took none). */
+        private boolean clearOfFlower() {
+            shovelFlower = -1;
+            shovelDownUntilSec = now + (stowAtOnce ? 0.0 : cfg.shovelStowDelaySec);
+            holdPose = here();
+            return true;
+        }
+
+        /** SIDE_WIGGLE: the line (in, + = the robot's right of the FLOWER's centerline) of the move under way, around the trimmed line. */
+        private double sideLineIn() {
+            double side = sideMove == 0 ? -cfg.collect.sideWiggleIn : sideMove == 1 ? cfg.collect.sideWiggleIn : 0.0;
+            return rightTrimIn() + side;
         }
 
         /** The POLLEN are in (assumed: the next volley's hopper check corrects the count): count them and back out. */

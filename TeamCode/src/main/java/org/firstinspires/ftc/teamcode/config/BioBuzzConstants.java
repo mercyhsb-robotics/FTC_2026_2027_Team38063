@@ -450,12 +450,23 @@ public final class BioBuzzConstants {
         public static double COLLECT_STANDOFF_IN = 8.0;
         /**
          * ADD: the drive in stops after this far (in) even if the shovel never hits the FLOWER's back wall (the hard limit). At most
-         * COLLECT_STANDOFF_IN. 7.5 (user 2026-12-18 field video: 8 went too deep; the full COLLECT_JOG_DEG jog still runs until
-         * the middle plate stops the shovel).
+         * COLLECT_STANDOFF_IN. 7.0 (user field test 2026-12-18; steps 8 -> 7.5 -> 7.25 -> 6.25 -> 6.75 -> 7.0): the power is cut
+         * COLLECT_ROLL_ALLOWANCE_IN (0.5) short, so the extended shovel tip stops about 2.75 in from the wall, 1.25 in in front of the
+         * FLOWER's vertical bar (its face 1.5 in from the wall, measured); the robot then rolls on toward the planned end (tip 2.25 in
+         * from the wall, 0.75 in in front of the bar), so the COLLECT_JOG_DEG jog swings up without grinding on the bar. 8 put the
+         * tip 0.25 in into the bar; at 7.25 with no roll allowance the jog still touched it. ConstantsCheck keeps the planned end clear.
          */
         @KineticTunable(units = "in", min = 0.5, max = 24,
                 description = "Hard limit on the collect drive in if the shovel never hits the FLOWER back wall; keep it at most COLLECT_STANDOFF_IN.")
-        public static double COLLECT_DRIVE_IN_MAX_IN = 7.5;
+        public static double COLLECT_DRIVE_IN_MAX_IN = 7.0;
+        /**
+         * TUNE: roll allowance (in): the FLOWER drive in and each wiggle's push in cut the power this much short of the planned end,
+         * because the robot rolls on after the power is cut. 0.5 (user field test 2026-12-18: at 7.25 in with no allowance the jog
+         * still touched the FLOWER bar). AUTO and TeleOp LT. Less than COLLECT_DRIVE_IN_MAX_IN (ConstantsCheck).
+         */
+        @KineticTunable(units = "in", min = 0, max = 2,
+                description = "The FLOWER drive in and wiggle push-ins stop this much short of the planned end, for the roll after the power is cut.")
+        public static double COLLECT_ROLL_ALLOWANCE_IN = 0.5;
         /**
          * ADD: the shovel stows only once the robot's FRONT edge is this far (in) from the FLOWER plate's outer edge again (backed out,
          * or driven away after LT was let go), so it never swings back while it may be inside the FLOWER. At least 4.5 in (the swing).
@@ -512,26 +523,38 @@ public final class BioBuzzConstants {
         @KineticTunable(units = "s", min = 0, max = 10,
                 description = "Time the robot waits at the back wall with the intake on while POLLEN roll in; raising it collects more but costs time.")
         public static double COLLECT_SEC = 1.0;
-        /** TUNE: after the wait, back up this far (in) and push in again, COLLECT_WIGGLE_COUNT times, shovel out, to knock POLLEN into the intake. 0 = no wiggle. */
+        /**
+         * TUNE: after the wait, back up this far (in) and push in again, COLLECT_WIGGLE_COUNT times, shovel out, to knock POLLEN into the
+         * intake. 0 = no wiggle. 2 (user 2026-12-18, was 4).
+         */
         @KineticTunable(units = "in", min = 0, max = 4,
                 description = "How far each wiggle backs up before pushing in again to knock POLLEN into the intake; 0 turns the wiggle off.")
-        public static double COLLECT_WIGGLE_IN = 4.0;
-        /** TUNE: how many wiggles (back and in again) after the wait (2026-12-16: 2). */
+        public static double COLLECT_WIGGLE_IN = 2.0;
+        /** TUNE: how many wiggles (back and in again) after the wait. 1 (user 2026-12-18, was 2). */
         @KineticTunable(min = 1, max = 4,
                 description = "How many back-and-in wiggles follow the wait at the back wall; each one adds about 1.4 s to the collect.")
-        public static int COLLECT_WIGGLE_COUNT = 2;
+        public static int COLLECT_WIGGLE_COUNT = 1;
+        /**
+         * TUNE: after backing clear of the FLOWER (CLEAR_BEFORE_STOW_IN), shovel still out and intake on, strafe this far (in) to the
+         * left, then the same to the right of the line, then back to center; then the shovel stows. 0 = none. AUTO and TeleOp LT.
+         * 1.0 (user 2026-12-18: one 2 in front-and-back wiggle, then this side-to-side one after the back-out).
+         */
+        @KineticTunable(units = "in", min = 0, max = 3,
+                description = "After backing clear of the FLOWER, shovel out: strafe this far left, then right, then back to center before it stows; 0 = none.")
+        public static double COLLECT_SIDE_WIGGLE_IN = 1.0;
         /**
          * TUNE: at the back wall, lift the shovel this far (deg, toward stowed) and back down, COLLECT_JOG_COUNT times. 0 = no jog.
-         * 90: aims past the FLOWER's middle plate, so the plate stops the shovel (the servo can't sense a stall) (2026-12-16, was 60).
+         * 60 (user field test 2026-12-18). History: 60, then 90 (2026-12-16: aimed past the FLOWER's middle plate so the plate stops
+         * the shovel; the servo can't sense a stall), back to 60 on the field.
          */
         @KineticTunable(units = "deg", min = 0, max = 90,
                 description = "At the back wall the shovel lifts this far toward stowed and back down to shake POLLEN loose; 0 turns the jog off.")
-        public static double COLLECT_JOG_DEG = 90.0;
+        public static double COLLECT_JOG_DEG = 60.0;
         @KineticTunable(min = 0, max = 4, description = "How many shovel jogs run at the back wall during the COLLECT_SEC wait; 0 turns the jog off.")
         public static int COLLECT_JOG_COUNT = 2;
         /**
          * TUNE: time (s) up, then the same time back down, for one jog. Runs inside the COLLECT_SEC wait. 0.3 (was 0.15, too short).
-         * The servo needs about 0.3-0.4 s for the full 90 deg, so the jog relies on the plate stopping the shovel first.
+         * The servo needs about 0.2-0.25 s for the 60 deg jog (0.3-0.4 s for 90 deg), so 0.3 s reaches the top.
          */
         @KineticTunable(units = "s", min = 0.05, max = 1,
                 description = "Time up, then the same time back down, for one shovel jog; raise it if the shovel does not reach the plate.")
@@ -544,17 +567,30 @@ public final class BioBuzzConstants {
         @KineticTunable(units = "s",
                 description = "Extra plan time for the first drive in beyond its slow travel, covering the stall timer at the back wall and the slow end.")
         public static double COLLECT_DRIVE_IN_PLAN_EXTRA_SEC = 0.4;
-        /** MEASURED: time (s) of one wiggle (back COLLECT_WIGGLE_IN and in again to the back wall). Field 1.33-1.48 (2026-12-16 logs). */
+        /**
+         * TUNE (MEASURE again from the field logs): time (s) of one wiggle (back COLLECT_WIGGLE_IN and in again to the back wall). 1.4
+         * was measured for the 4 in wiggle (field 1.33-1.48 s, 2026-12-16 logs). The 2 in wiggle (2026-12-18) is shorter (about 0.9 s
+         * in the simulation), but 1.4 is kept until it is measured: the latest-partner-tip routes need that slack on the realistic drive.
+         */
         @KineticTunable(units = "s",
                 description = "Plan time for one wiggle back and in to the back wall; raise it if routes with FLOWER collects run late.")
         public static double COLLECT_WIGGLE_PLAN_SEC = 1.4;
         /**
-         * TUNE: AUTO only: after backing clear of the FLOWER the shovel stays down this long (s), intake on, while the next drive starts: it
-         * pulls the last POLLEN in. 0 = stow at once. 1.0 (was 0.5, user 2026-12-18: more time to pull the POLLEN in). TeleOp is unchanged.
+         * TUNE (MEASURE on the field): time (s) the plan gives the side-to-side wiggle after the back-out (COLLECT_SIDE_WIGGLE_IN left,
+         * right, back to center). 1.2 as a start for 1 in moves: 4 in sideways at COLLECT_DRIVE_POWER (about 10 in/s) and three stops;
+         * each move gives up after 1 s, so it takes 3 s at most. AUTO also skips the wiggle unless this and the rest still fit.
+         */
+        @KineticTunable(units = "s",
+                description = "Plan time for the side-to-side wiggle after the FLOWER back-out; raise it if routes with FLOWER collects run late.")
+        public static double COLLECT_SIDE_WIGGLE_PLAN_SEC = 1.2;
+        /**
+         * TUNE: AUTO only: after backing clear of the FLOWER (and the side-to-side wiggle) the shovel stays down this long (s), intake on,
+         * while the next drive starts: it pulls the last POLLEN in. 0 = stow at once. 0 (user 2026-12-18: no stay-down; was 0.75, 1.0,
+         * 0.5). TeleOp is unchanged.
          */
         @KineticTunable(units = "s", min = 0, max = 2,
                 description = "In AUTO the shovel stays down this long with the intake on after backing clear, pulling the last POLLEN in; 0 stows at once.")
-        public static double AUTO_STOW_DELAY_SEC = 1.0;
+        public static double AUTO_STOW_DELAY_SEC = 0.0;
         /** TUNE: after LT is let go mid-collect, the shovel stows anyway after this long (s) even if odometry never shows it clear. */
         @KineticTunable(units = "s", min = 0.5, max = 10,
                 description = "After LT is let go mid-collect, the shovel stows after this long even if odometry never shows it clear.")
@@ -787,10 +823,13 @@ public final class BioBuzzConstants {
         private Auto() {
         }
 
-        /** ADD: cruise speed on a path (in/s). 56 = 0.92 x Pedro's 60.6 (was 48; field 2026-12-16: AUTO looked slow). */
+        /**
+         * ADD: cruise speed on a path (in/s). 58 = 0.96 x Pedro's measured 60.6 forward top speed (strafe top is 50.6); was 56
+         * (0.92 x 60.6, field 2026-12-16), before that 48. User 2026-12-18, watch for POLLEN jumping at stops.
+         */
         @KineticTunable(units = "in/s",
                 description = "Cruise speed on an AUTO path, used by the drive and the route time estimate; raising it drives routes faster.")
-        public static double CRUISE_SPEED_IN_PER_SEC = 56.0;
+        public static double CRUISE_SPEED_IN_PER_SEC = 58.0;
         /** ADD: acceleration and braking on a path (in/s^2). 130 (was 110, raised with the cruise 2026-12-16). */
         @KineticTunable(units = "in/s^2",
                 description = "Acceleration and braking on an AUTO path, for the drive and the time estimate; raising it gets up to speed sooner.")
@@ -833,12 +872,15 @@ public final class BioBuzzConstants {
         public static double SETTLE_SEC = 0.2;
         /**
          * TUNE: gentle stop (in/s^2): most braking at the end of a move that BACKS while the robot holds POLLEN, or M^2's creep to its
-         * hold. More throws the POLLEN into the flywheel. Start 25 (15-30). At most 30: the robot cannot brake harder than about
-         * 31 in/s^2 by itself (Pedro's naturalForwardDeceleration), so more would only make it late. Less than 15 makes routes too long.
+         * hold. More throws the POLLEN into the flywheel. 30 (15-37; user 2026-12-18, was 35, before that 25 with at most 30). At most
+         * 37: the robot cannot brake harder than about 38.75 in/s^2 by itself (Pedro's naturalForwardDeceleration, Foresight tuner
+         * 2026-12-16; the old 30 cap came from about 31), so more would only make it late. The gate arm now keeps POLLEN out of the
+         * flywheel while driving (the 25 dates from the 2026-12-05 POLLEN-thrown incident, before the gate). Watch for POLLEN jumping
+         * at stops. Less than 15 makes routes too long.
          */
-        @KineticTunable(units = "in/s^2", min = 15.0, max = 30.0,
+        @KineticTunable(units = "in/s^2", min = 15.0, max = 37.0,
                 description = "Most braking at the end of a backing move while holding POLLEN; raising it stops sooner but can throw POLLEN into the flywheel.")
-        public static double GENTLE_STOP_IN_PER_SEC2 = 25.0;
+        public static double GENTLE_STOP_IN_PER_SEC2 = 30.0;
         /**
          * TUNE: gentle start (in/s^2): most speeding up when a move starts FRONT first while the robot holds POLLEN. More rolls the
          * POLLEN back toward the flywheel. Start 75 (40-110). Used if lower than ACCEL_IN_PER_SEC2. Less than 40 makes routes too long.

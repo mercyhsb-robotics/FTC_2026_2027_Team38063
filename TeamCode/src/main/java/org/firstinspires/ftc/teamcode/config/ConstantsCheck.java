@@ -461,6 +461,12 @@ public final class ConstantsCheck {
     /** Smallest gap (in) to the plate where the shovel swings: it reaches Robot.SHOVEL_SWING_REACH_IN - FRONT_EXTENT_IN (4.42 in) past the front. */
     static final double COLLECT_SWING_GAP_MIN_IN = 4.5;
     static final double COLLECT_DRIVE_IN_MIN_IN = 0.5;
+    /** Kinetic's range for Shovel.COLLECT_ROLL_ALLOWANCE_IN (in): the drive in and wiggle push-ins cut the power this much short. */
+    static final double COLLECT_ROLL_ALLOWANCE_MAX_IN = 2.0;
+    /** MEASURED (user, 2026-12-18, field): the FLOWER's vertical bar, its field-side face from the wall (in), just above the tile. */
+    static final double FLOWER_BAR_FACE_FROM_WALL_IN = 1.5;
+    /** Smallest gap (in) between the extended shovel tip and that bar at the end of the drive in, so the jog swings up clear of it. */
+    static final double SHOVEL_BAR_GAP_MIN_IN = 0.25;
     static final double COLLECT_POWER_MIN = 0.05;
     static final double COLLECT_POWER_MAX = 0.6;
     static final double COLLECT_CENTER_KP_MAX = 0.5;
@@ -511,6 +517,15 @@ public final class ConstantsCheck {
         }
     }
 
+    /**
+     * Where the extended shovel tip ends (in from the wall) after the longest drive in, starting standoffIn from the plate edge. This is
+     * the planned end, where the robot comes to rest after rolling on past the power cut (Shovel.COLLECT_ROLL_ALLOWANCE_IN short of it).
+     */
+    static double shovelTipFromWallAfterDriveIn(double standoffIn, double driveInMaxIn) {
+        double shovelPastFront = BioBuzzConstants.Robot.SHOVEL_EXTENDED_REACH_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN;
+        return FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN + standoffIn - driveInMaxIn - shovelPastFront;
+    }
+
     static void checkShovelCollect(Report r) {
         double out = BioBuzzConstants.Shovel.EXTENDED_DEG;
         if (BioBuzzConstants.Shovel.COLLECT_JOG_DEG > 0.0 && out - BioBuzzConstants.Shovel.COLLECT_JOG_DEG < BioBuzzConstants.Shovel.STOWED_DEG) {
@@ -521,6 +536,14 @@ public final class ConstantsCheck {
                 "in", "the gap to the FLOWER plate where the shovel goes out (it swings out up to 4.42 in past the front)");
         within(r, "Shovel.COLLECT_DRIVE_IN_MAX_IN", BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_MAX_IN, COLLECT_DRIVE_IN_MIN_IN,
                 COLLECT_DISTANCE_MAX_IN, "in", "the longest drive in");
+        within(r, "Shovel.COLLECT_ROLL_ALLOWANCE_IN", BioBuzzConstants.Shovel.COLLECT_ROLL_ALLOWANCE_IN, 0.0, COLLECT_ROLL_ALLOWANCE_MAX_IN,
+                "in", "how far short of the planned end the drive in and wiggle push-ins cut the power (the robot rolls on)");
+        if (BioBuzzConstants.Shovel.COLLECT_ROLL_ALLOWANCE_IN >= BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_MAX_IN) {
+            // two settings: Kinetic's ranges cannot hold this rule, so its words differ from the one-setting errors above
+            r.errors.add("The roll allowance, Shovel.COLLECT_ROLL_ALLOWANCE_IN = " + BioBuzzConstants.Shovel.COLLECT_ROLL_ALLOWANCE_IN
+                    + " in, is not less than the longest drive in, Shovel.COLLECT_DRIVE_IN_MAX_IN = " + BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_MAX_IN
+                    + " in: the FLOWER drive in would cut the power before it moves.");
+        }
         within(r, "Shovel.CLEAR_BEFORE_STOW_IN", BioBuzzConstants.Shovel.CLEAR_BEFORE_STOW_IN, COLLECT_SWING_GAP_MIN_IN, COLLECT_DISTANCE_MAX_IN,
                 "in", "the gap to the FLOWER plate before the shovel may stow (it swings in up to 4.42 in past the front)");
         if (BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_MAX_IN > BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN) {
@@ -528,6 +551,15 @@ public final class ConstantsCheck {
             r.errors.add("The longest drive in, Shovel.COLLECT_DRIVE_IN_MAX_IN = " + BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_MAX_IN
                     + " in, is more than the gap it starts from, Shovel.COLLECT_STANDOFF_IN = " + BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN
                     + " in: the front would end over the FLOWER plate.");
+        }
+        // the planned end, not the power cut: the robot rolls on about COLLECT_ROLL_ALLOWANCE_IN (it may roll more), so crediting the
+        // allowance would assume the roll it exists for never happens
+        double tipFromWall = shovelTipFromWallAfterDriveIn(BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN, BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_MAX_IN);
+        if (tipFromWall < FLOWER_BAR_FACE_FROM_WALL_IN + SHOVEL_BAR_GAP_MIN_IN - 1e-6) {
+            r.errors.add(String.format(Locale.ROOT, "Shovel.COLLECT_STANDOFF_IN - Shovel.COLLECT_DRIVE_IN_MAX_IN = %.2f - %.2f in puts the extended"
+                    + " shovel tip %.2f in from the wall, closer than %.2f in to the FLOWER's vertical bar (its face %.2f in from the wall):"
+                    + " the jog would grind on the bar. Lower COLLECT_DRIVE_IN_MAX_IN.", BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN,
+                    BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_MAX_IN, tipFromWall, SHOVEL_BAR_GAP_MIN_IN, FLOWER_BAR_FACE_FROM_WALL_IN));
         }
         checkCollectSwingGap(r, BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN, AutoPlanning.Run.FLOWER_LINEUP_TOL_IN, AutoPlanning.Run.TURN_DONE_DEG);
         within(r, "Shovel.COLLECT_DRIVE_POWER", BioBuzzConstants.Shovel.COLLECT_DRIVE_POWER, COLLECT_POWER_MIN, COLLECT_POWER_MAX, "",
@@ -572,6 +604,8 @@ public final class ConstantsCheck {
                 "how far the robot backs up and pushes in again after the wait (0 = no wiggle)");
         within(r, "Shovel.COLLECT_WIGGLE_COUNT", BioBuzzConstants.Shovel.COLLECT_WIGGLE_COUNT, 1.0, 4.0, "",
                 "how many wiggles after the wait");
+        within(r, "Shovel.COLLECT_SIDE_WIGGLE_IN", BioBuzzConstants.Shovel.COLLECT_SIDE_WIGGLE_IN, 0.0, 3.0, "in",
+                "how far the robot strafes left and right after backing clear, shovel out (0 = no side-to-side wiggle)");
         within(r, "Shovel.COLLECT_SEC", BioBuzzConstants.Shovel.COLLECT_SEC, 0.0, COLLECT_HOLD_MAX_SEC, "s",
                 "the wait at the back wall with the intake on");
         within(r, "Shovel.STOW_TIMEOUT_SEC", BioBuzzConstants.Shovel.STOW_TIMEOUT_SEC, COLLECT_STOW_TIMEOUT_MIN_SEC, COLLECT_HOLD_MAX_SEC, "s",
@@ -649,17 +683,17 @@ public final class ConstantsCheck {
 
     /** Lowest and highest gentle stop, lowest gentle start (in/s^2): the same as their Kinetic range. */
     static final double GENTLE_STOP_MIN = 15.0;
-    static final double GENTLE_STOP_MAX = 30.0;
+    static final double GENTLE_STOP_MAX = 37.0;
     static final double GENTLE_START_MIN = 40.0;
 
     /**
-     * Gentle stop 15-30 in/s^2: less makes some routes longer than the 30 s AUTO, more than the robot can brake by itself.
+     * Gentle stop 15-37 in/s^2: less makes some routes longer than the 30 s AUTO, more than the robot can brake by itself.
      * Gentle start 40 in/s^2 or more: less makes some routes too long.
      */
     static void checkGentle(Report r, double stop, double start) {
         if (!(stop >= GENTLE_STOP_MIN && stop <= GENTLE_STOP_MAX)) {
             r.errors.add("Auto.GENTLE_STOP_IN_PER_SEC2 (" + stop + ") must be " + GENTLE_STOP_MIN + " to " + GENTLE_STOP_MAX
-                    + " in/s^2: less makes some routes too long for the 30 s AUTO; more is harder than the robot can brake by itself (about 31).");
+                    + " in/s^2: less makes some routes too long for the 30 s AUTO; more is harder than the robot can brake by itself (about 38.75).");
         }
         if (!(start >= GENTLE_START_MIN)) {
             r.errors.add("Auto.GENTLE_START_IN_PER_SEC2 (" + start + ") must be at least " + GENTLE_START_MIN

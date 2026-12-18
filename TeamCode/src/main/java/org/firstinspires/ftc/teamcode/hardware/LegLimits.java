@@ -18,7 +18,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.LegMotion;
  * A gentle leg keeps its cruise speed as the limit all the way. A plain full-speed leg sets nothing and drives as before.
  * Pedro calls {@link #apply} when the move starts (and again at each corner) and {@link #revert} when it ends, so a TeleOp never
  * sees the limit. Pedro drives with power = kV x limit and never brakes below 0 until its end brake, so keep the stop limit below
- * Pedro's naturalForwardDeceleration (about 31 in/s^2), or the robot falls behind it.
+ * Pedro's naturalForwardDeceleration (about 38.75 in/s^2, measured 2026-12-16), or the robot falls behind it.
  */
 final class LegLimits implements Modifier {
     /** Pedro refuses 0 or less: the lowest limit we set (in/s). */

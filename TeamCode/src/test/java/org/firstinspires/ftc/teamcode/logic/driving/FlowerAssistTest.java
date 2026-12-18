@@ -21,7 +21,8 @@ import org.firstinspires.ftc.teamcode.logic.shooting.AutoShootController;
  * The FLOWER collect (hold LT in BioBuzzRobot) on a simple test robot: FOLLOW drives at 20 in/s toward each point and turns to the end
  * heading; HOLD stands still; ROBOT power moves it at 40 in/s per unit of power. FLOWER 0 is on the left wall at y = 47.3 in: the
  * robot faces the wall (heading 180 deg) and its center's x is its distance from the wall. The settings are fixed here (not the
- * constants files), so the numbers below stay true while the team tunes: standoff 6 in, drive in at most 6 in, clear 6 in.
+ * constants files), so the numbers below stay true while the team tunes: standoff 6 in, drive in at most 6 in, clear 6 in, roll
+ * allowance 0.5 in.
  */
 public class FlowerAssistTest {
     private static final double DT = 0.02;
@@ -43,6 +44,7 @@ public class FlowerAssistTest {
         c.overrideSec = 0.2;
         c.standoffIn = 6.0;
         c.driveInMaxIn = 6.0;
+        c.rollIn = 0.5;
         c.clearIn = 6.0;
         c.drivePower = 0.25;
         c.centerKpPerIn = 0.05;
@@ -69,6 +71,8 @@ public class FlowerAssistTest {
         boolean other;
         double wallX = Double.NaN;
         boolean blockedOut;
+        /** True = robot power does not move it at all (held in place). */
+        boolean frozen;
         /** s for the robot's speed to follow the power (0 = at once); a real robot coasts on after the power turns around. */
         double lagSec;
         double vfNow;
@@ -129,7 +133,7 @@ public class FlowerAssistTest {
                     vf = vfNow;
                     vl = vlNow;
                 }
-                if (blockedOut && vf < 0.0) {
+                if ((blockedOut && vf < 0.0) || frozen) {
                     vf = 0.0;
                     vl = 0.0;
                 }
@@ -219,7 +223,10 @@ public class FlowerAssistTest {
         assertEquals(0.0, b.last.cmdForward, 0.0);
     }
 
-    /** Situation: nothing stops the robot. Expected: it stops at the longest drive in (6 in past the spot). */
+    /**
+     * Situation: nothing stops the robot, which stops dead when the power is cut. Expected: the power is cut at the longest drive in
+     * less the roll allowance (6 - 0.5 = 5.5 in past the spot).
+     */
     @Test
     public void theLongestDriveInIsTheHardLimit() {
         Bot b = nearFlower();
@@ -227,7 +234,62 @@ public class FlowerAssistTest {
         double startX = b.pose.x;
         assertTrue(b.holdUntil(FlowerAssist.State.COLLECT, 3.0));
         double in = startX - b.pose.x;
-        assertTrue("about 6 in: " + in, in >= 6.0 - 0.3 && in <= 6.0 + 0.3);
+        assertTrue("about 5.5 in: " + in, in >= 5.5 - 0.3 && in <= 5.5 + 0.3);
+    }
+
+    /**
+     * Situation: nothing stops the robot, and it rolls on after the power is cut (its speed lags the power: it rolls about 0.5 in
+     * from the drive-in speed). Expected: the power is cut the roll allowance short of the planned end (6 in past the spot), and the
+     * robot rolls on to about the planned end during the wait, not past it by more than 0.25 in.
+     */
+    @Test
+    public void theDriveInCutsThePowerTheRollAllowanceShortAndTheRobotRollsOn() {
+        Bot b = nearFlower();
+        // each step keeps 1 - DT/lag of the speed: the roll after the cut is speed x (lag - DT) = 0.5 in
+        b.lagSec = DT + 0.5 / (BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_POWER * 40.0);
+        assertTrue(b.holdUntil(FlowerAssist.State.DRIVE_IN, 6.0));
+        double plannedEndX = START_X - 6.0;
+        double cutX = Double.NaN;
+        while (b.t < 20.0) {
+            b.step(true);
+            if (b.last.state == FlowerAssist.State.COLLECT && Double.isNaN(cutX)) {
+                // the pose the assist saw when it cut the power is one step back: this step's move is the first roll
+                cutX = b.pose.x;
+                assertEquals("power cut", 0.0, b.last.cmdForward, 0.0);
+            }
+            if (!Double.isNaN(cutX) && b.last.state != FlowerAssist.State.COLLECT) {
+                break;
+            }
+        }
+        assertFalse("reached the wait", Double.isNaN(cutX));
+        assertTrue("power cut about 0.5 in short of the planned end: " + (cutX - plannedEndX), cutX - plannedEndX <= 0.5 + 1e-9);
+        assertTrue("rolled on to about the planned end: " + (b.pose.x - plannedEndX), Math.abs(b.pose.x - plannedEndX) <= 0.25);
+    }
+
+    /**
+     * Situation: nothing stops the robot (no back wall), which stops dead when the power is cut. Expected: the wiggle's push in
+     * stops at the planned end less the roll allowance (and the 0.25 in wall tolerance): 0.75 in short of the planned end, never deeper.
+     */
+    @Test
+    public void theWigglePushInStopsTheRollAllowanceShortOfThePlannedEnd() {
+        Bot b = nearFlower();
+        assertTrue(b.holdUntil(FlowerAssist.State.WIGGLE, 8.0));
+        double plannedEndX = START_X - 6.0;
+        double minPushX = Double.POSITIVE_INFINITY;
+        boolean backed = false;
+        while (b.step(true).state == FlowerAssist.State.WIGGLE) {
+            backed |= b.last.cmdForward < 0.0;
+            if (backed) {
+                minPushX = Math.min(minPushX, b.pose.x);
+            }
+            assertTrue("ends in time", b.t < 20.0);
+        }
+        assertTrue("backed up", backed);
+        double target = plannedEndX + 0.5 + 0.25;
+        assertTrue("push in reached the target: " + (minPushX - plannedEndX), minPushX <= target + 1e-9);
+        // one step of travel at the wiggle power (0.25 x 40 in/s x 0.02 s = 0.2 in) past the target at most
+        assertTrue("never deeper than the planned end less the roll allowance: " + (minPushX - plannedEndX),
+                minPushX >= plannedEndX + 0.5);
     }
 
     /** Situation: at the back wall. Expected: the robot waits COLLECT_SEC with the intake on and the shovel out, then wiggles. */
@@ -289,18 +351,23 @@ public class FlowerAssistTest {
         assertEquals(FlowerAssist.State.BACK_OUT, b.last.state);
     }
 
-    /** Situation: backing out. Expected: the shovel stays out until the front edge is 6 in from the plate, then it stows with a DONE rumble. */
+    /**
+     * Situation: backing out. Expected: the shovel stays out until the front edge is 6 in from the plate (backing straight out until
+     * then, only the side-to-side wiggle after), then it stows with a DONE rumble.
+     */
     @Test
     public void itBacksOutToTheClearanceThenStows() {
         Bot b = nearFlower();
         b.wallX = START_X - 3.0;
         assertTrue(b.holdUntil(FlowerAssist.State.BACK_OUT, 8.0));
         boolean done = false;
+        boolean clear = false;
         for (int i = 0; i < 5.0 / DT && !done; i++) {
             FlowerAssist.Outputs o = b.step(true);
             if (o.state == FlowerAssist.State.BACK_OUT) {
                 assertTrue("out while backing out", o.shovelOut);
-                assertTrue(o.cmdForward < 0.0);
+                clear |= o.gapIn >= 6.0;
+                assertTrue("backs straight out until clear, gap " + o.gapIn, clear ? o.cmdForward == 0.0 : o.cmdForward < 0.0);
             } else {
                 done = true;
                 assertEquals(FlowerAssist.State.DONE, o.state);
@@ -314,6 +381,133 @@ public class FlowerAssistTest {
         assertTrue(done);
         assertEquals("still held: stays done", FlowerAssist.State.DONE, b.step(true).state);
         assertEquals(FlowerAssist.State.IDLE, b.step(false).state);
+    }
+
+    /**
+     * Situation (user 2026-12-18): the back-out has reached the clearance (front edge 6 in from the plate).
+     * Expected: shovel out and intake on, the robot strafes Shovel.COLLECT_SIDE_WIGGLE_IN (1 in) to its left of the FLOWER's
+     * centerline, then the same to its right, then back to center, with no forward power and no turn; then the shovel stows (DONE).
+     */
+    @Test
+    public void afterTheBackOutItWigglesSideToSideWithTheShovelOutThenStows() {
+        double side = BioBuzzConstants.Shovel.COLLECT_SIDE_WIGGLE_IN;
+        assertEquals("the shipped side-to-side wiggle (user 2026-12-18)", 1.0, side, 1e-9);
+        Bot b = nearFlower();
+        b.wallX = START_X - 3.0;
+        assertTrue(b.holdUntil(FlowerAssist.State.BACK_OUT, 8.0));
+        // the robot faces the wall (heading 180 deg): its left is -y, its right +y
+        double minY = FLOWER_Y;
+        double maxY = FLOWER_Y;
+        StringBuilder moves = new StringBuilder();
+        double minGap = Double.POSITIVE_INFINITY;
+        while (b.step(true).state == FlowerAssist.State.BACK_OUT) {
+            FlowerAssist.Outputs o = b.last;
+            assertTrue("shovel out", o.shovelOut);
+            assertTrue("intake on", o.intakeOn);
+            assertTrue("the TeleOp applies the assist's drive", b.assist.driving());
+            if (o.cmdStrafe != 0.0 && o.cmdForward == 0.0) {
+                char m = o.cmdStrafe > 0.0 ? 'L' : 'R';
+                if (moves.length() == 0 || moves.charAt(moves.length() - 1) != m) {
+                    moves.append(m);
+                }
+                assertTrue(o.message, o.message.contains("side-to-side"));
+                minGap = Math.min(minGap, o.gapIn);
+            }
+            minY = Math.min(minY, b.pose.y);
+            maxY = Math.max(maxY, b.pose.y);
+            assertTrue("gives up in time", b.t < 20.0);
+        }
+        assertEquals("left, right, back to center", "LRL", moves.toString());
+        assertTrue("only once clear of the FLOWER: " + minGap, minGap >= 6.0);
+        assertEquals("1 in to its left", FLOWER_Y - side, minY, FlowerCollect.SIDE_DONE_IN + 0.1);
+        assertEquals("1 in to its right", FLOWER_Y + side, maxY, FlowerCollect.SIDE_DONE_IN + 0.1);
+        assertEquals("back to center", FLOWER_Y, b.pose.y, FlowerCollect.SIDE_DONE_IN + 0.1);
+        assertEquals("never turned", 180.0, Math.abs(b.pose.headingDegrees()), 2.0);
+        assertEquals(FlowerAssist.State.DONE, b.last.state);
+        assertFalse("then the shovel stows", b.last.shovelOut);
+        assertEquals(AutoShootController.Cue.DONE, b.last.cue);
+    }
+
+    /**
+     * Situation: the side-to-side wiggle has begun and the robot's front drifts back under the 6 in clearance (odometry or a push).
+     * Expected: the wiggle runs on (no straight back-out, no STUCK from the stale stuck check), shovel out, then DONE.
+     */
+    @Test
+    public void aSideWiggleThatDriftsUnderTheClearanceRunsOn() {
+        Bot b = nearFlower();
+        b.wallX = START_X - 3.0;
+        assertTrue(b.holdUntil(FlowerAssist.State.BACK_OUT, 8.0));
+        while (!(b.step(true).cmdStrafe != 0.0 && b.last.cmdForward == 0.0)) {
+            assertEquals(FlowerAssist.State.BACK_OUT, b.last.state);
+            assertTrue("reaches the side-to-side wiggle", b.t < 20.0);
+        }
+        // held in place longer than the stuck time (COLLECT_WIGGLE_STALL_SEC) but less than one move's time-out, then 0.3 in back in
+        b.frozen = true;
+        double heldSec = 0.5 * (BioBuzzConstants.Shovel.COLLECT_WIGGLE_STALL_SEC + FlowerCollect.SIDE_MOVE_TIMEOUT_SEC);
+        assertTrue(heldSec > BioBuzzConstants.Shovel.COLLECT_WIGGLE_STALL_SEC && heldSec < FlowerCollect.SIDE_MOVE_TIMEOUT_SEC - DT);
+        for (double end = b.t + heldSec; b.t < end; ) {
+            b.step(true);
+        }
+        b.pose = new Pose2(b.pose.x - (b.assist.gapIn(0, b.pose) - 6.0) - 0.3, b.pose.y, b.pose.heading);
+        FlowerAssist.Outputs o = b.step(true);
+        assertEquals(FlowerAssist.State.BACK_OUT, o.state);
+        assertEquals("no straight back-out", 0.0, o.cmdForward, 0.0);
+        assertTrue("still strafing", o.cmdStrafe != 0.0);
+        assertTrue(o.shovelOut);
+        b.frozen = false;
+        assertTrue("then DONE: " + b.last.message, b.holdUntil(FlowerAssist.State.DONE, 4.0));
+        assertEquals(FlowerAssist.Fault.NONE, b.last.fault);
+    }
+
+    /**
+     * Situation: during the side-to-side wiggle the robot is pushed 2 in back toward the FLOWER (front 4 in from the plate, under the
+     * 6 in clearance). Expected: the shovel never stows while under the clearance: after the wiggle it backs straight out again until
+     * clear, then stows (DONE, no fault).
+     */
+    @Test
+    public void aSideWigglePushedBackUnderTheClearanceBacksOutBeforeItStows() {
+        Bot b = nearFlower();
+        b.wallX = START_X - 3.0;
+        assertTrue(b.holdUntil(FlowerAssist.State.BACK_OUT, 8.0));
+        while (!(b.step(true).cmdStrafe != 0.0 && b.last.cmdForward == 0.0)) {
+            assertTrue("reaches the side-to-side wiggle", b.t < 20.0);
+        }
+        b.pose = new Pose2(b.pose.x - (b.assist.gapIn(0, b.pose) - 4.0), b.pose.y, b.pose.heading);
+        boolean backedOutAgain = false;
+        while (b.step(true).state == FlowerAssist.State.BACK_OUT) {
+            double gap = b.assist.gapIn(0, b.pose);
+            assertTrue("shovel out under the clearance: gap " + gap, b.last.shovelOut);
+            backedOutAgain |= b.last.cmdForward < 0.0;
+            assertTrue("ends in time", b.t < 20.0);
+        }
+        assertTrue("backed straight out again after the wiggle", backedOutAgain);
+        assertEquals(FlowerAssist.State.DONE, b.last.state);
+        assertEquals(FlowerAssist.Fault.NONE, b.last.fault);
+        assertTrue("clear when it stows: " + b.assist.gapIn(0, b.pose), b.assist.gapIn(0, b.pose) >= 6.0);
+        assertFalse("then the shovel stows", b.last.shovelOut);
+    }
+
+    /**
+     * Situation: LT let go during the side-to-side wiggle (the robot is clear of the FLOWER).
+     * Expected: the drive goes back to the driver and the intake stops at once; the shovel stows (it is clear, the existing watch).
+     */
+    @Test
+    public void lettingGoDuringTheSideWiggleHandsBackTheDriveAndStowsTheShovelWhenClear() {
+        Bot b = nearFlower();
+        b.wallX = START_X - 3.0;
+        assertTrue(b.holdUntil(FlowerAssist.State.BACK_OUT, 8.0));
+        while (!(b.step(true).cmdStrafe != 0.0 && b.last.cmdForward == 0.0)) {
+            assertTrue("reaches the side-to-side wiggle", b.t < 20.0);
+        }
+        assertTrue(b.last.shovelOut);
+        FlowerAssist.Outputs o = b.step(false);
+        assertEquals(FlowerAssist.State.IDLE, o.state);
+        assertEquals(AutoShootController.DriveMode.MANUAL, o.driveMode);
+        assertFalse("intake off", o.intakeOn);
+        double gap = b.assist.gapIn(0, b.pose);
+        assertTrue("clear of the FLOWER: " + gap, gap >= 6.0);
+        assertFalse("stowed: it is clear", o.shovelOut);
+        assertFalse(b.assist.waitingToStow());
     }
 
     /** Situation: LT let go while driving in. Expected: drive and intake stop at once; the shovel stays out until the robot is clear. */

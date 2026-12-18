@@ -122,6 +122,7 @@ public final class LightPattern {
             case FLOWER_DRIVE_IN:
             case FLOWER_COLLECT:
             case FLOWER_BACK_OUT:
+            case FLOWER_SIDE_WIGGLE:
                 return new LightPattern(LightColor.VIOLET, Flash.SOLID, "violet: FLOWER collect");
             case PARKING:
                 return new LightPattern(LightColor.AZURE, Flash.SLOW, "azure, flashing: parking");

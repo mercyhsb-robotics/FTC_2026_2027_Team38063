@@ -240,6 +240,7 @@ public class KineticRangesMatchChecksTest {
             // ---- runBioBuzz(): the FLOWER collect (BioBuzzRobot only)
             new Rule(SHOVEL, "COLLECT_STANDOFF_IN", Check.BIOBUZZ, "Shovel.COLLECT_STANDOFF_IN ("),
             new Rule(SHOVEL, "COLLECT_DRIVE_IN_MAX_IN", Check.BIOBUZZ, "Shovel.COLLECT_DRIVE_IN_MAX_IN ("),
+            new Rule(SHOVEL, "COLLECT_ROLL_ALLOWANCE_IN", Check.BIOBUZZ, "Shovel.COLLECT_ROLL_ALLOWANCE_IN ("),
             new Rule(SHOVEL, "CLEAR_BEFORE_STOW_IN", Check.BIOBUZZ, "Shovel.CLEAR_BEFORE_STOW_IN ("),
             new Rule(SHOVEL, "COLLECT_DRIVE_POWER", Check.BIOBUZZ, "Shovel.COLLECT_DRIVE_POWER ("),
             new Rule(SHOVEL, "COLLECT_DRIVE_IN_POWER", Check.BIOBUZZ, "Shovel.COLLECT_DRIVE_IN_POWER ("),
@@ -252,6 +253,7 @@ public class KineticRangesMatchChecksTest {
             new Rule(SHOVEL, "COLLECT_SEC", Check.BIOBUZZ, "Shovel.COLLECT_SEC ("),
             new Rule(SHOVEL, "COLLECT_WIGGLE_IN", Check.BIOBUZZ, "Shovel.COLLECT_WIGGLE_IN ("),
             new Rule(SHOVEL, "COLLECT_WIGGLE_COUNT", Check.BIOBUZZ, "Shovel.COLLECT_WIGGLE_COUNT ("),
+            new Rule(SHOVEL, "COLLECT_SIDE_WIGGLE_IN", Check.BIOBUZZ, "Shovel.COLLECT_SIDE_WIGGLE_IN ("),
             new Rule(SHOVEL, "COLLECT_JOG_DEG", Check.BIOBUZZ, "Shovel.COLLECT_JOG_DEG ("),
             new Rule(SHOVEL, "COLLECT_JOG_COUNT", Check.BIOBUZZ, "Shovel.COLLECT_JOG_COUNT ("),
             new Rule(SHOVEL, "COLLECT_JOG_HALF_SEC", Check.BIOBUZZ, "Shovel.COLLECT_JOG_HALF_SEC ("),

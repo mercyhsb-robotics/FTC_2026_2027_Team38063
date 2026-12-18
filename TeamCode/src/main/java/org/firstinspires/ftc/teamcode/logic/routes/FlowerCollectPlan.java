@@ -10,8 +10,11 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 /**
  * A FLOWER COLLECT in AUTO, the same as the TeleOp assist: the robot stands CENTERED on the FLOWER, front (the intake) toward it,
  * {@code Shovel.COLLECT_STANDOFF_IN} from the plate ({@link #spot}); the shovel goes out there, standing still; it drives straight in
- * slowly until it stalls or {@code COLLECT_DRIVE_IN_MAX_IN} ({@link #collected}); waits {@code COLLECT_SEC} with the intake on; wiggles
- * once ({@code COLLECT_WIGGLE_IN} back and in again, {@link #wiggleBack}); backs straight out until the front is {@code CLEAR_BEFORE_STOW_IN} from the plate ({@link #clear}); then the shovel stows. The robot must
+ * slowly until it stalls or {@code COLLECT_DRIVE_IN_MAX_IN} ({@link #collected}: where it comes to rest; the power is cut
+ * {@code COLLECT_ROLL_ALLOWANCE_IN} short of it and the robot rolls the rest); waits {@code COLLECT_SEC} with the intake on; wiggles
+ * {@code COLLECT_WIGGLE_COUNT} times ({@code COLLECT_WIGGLE_IN} back and in again, {@link #wiggleBack}); backs straight out until the
+ * front is {@code CLEAR_BEFORE_STOW_IN} from the plate ({@link #clear}); there, shovel still out, the side-to-side wiggle
+ * ({@link #sideWiggleIn} left, right, back to center); then the shovel stows. The robot must
  * come EMPTY (G407: a FLOWER holds 4). Used by {@link RouteAnalysis}, the validator and the runner.
  */
 public final class FlowerCollectPlan {
@@ -29,6 +32,8 @@ public final class FlowerCollectPlan {
     public final double clearIn;
     /** The wiggle after the wait: back this far (in) and in again. 0 = none. */
     public final double wiggleIn;
+    /** After the back-out, shovel out: strafe this far (in) left, then right, then back to center at {@link #clear}. 0 = none. */
+    public final double sideWiggleIn;
     /** The straight drive in (spot to collected) and the straight back-out (collected to clear), shovel out on both. */
     public final DrivePath driveIn;
     public final DrivePath backOut;
@@ -36,13 +41,14 @@ public final class FlowerCollectPlan {
     public final DrivePath wiggleBack;
 
     private FlowerCollectPlan(AllianceField field, int flower, double frontExtentIn, double standoffIn, double driveInIn, double clearIn,
-                              double wiggleIn) {
+                              double wiggleIn, double sideWiggleIn) {
         double plateEdge = FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN;
         this.flower = flower;
         this.standoffIn = standoffIn;
         this.driveInIn = driveInIn;
         this.clearIn = clearIn;
         this.wiggleIn = wiggleIn;
+        this.sideWiggleIn = sideWiggleIn;
         this.spot = FlowerCollect.spot(field, flower, frontExtentIn, plateEdge, standoffIn);
         this.collected = FlowerCollect.spot(field, flower, frontExtentIn, plateEdge, standoffIn - driveInIn);
         this.clear = FlowerCollect.spot(field, flower, frontExtentIn, plateEdge, clearIn);
@@ -62,7 +68,7 @@ public final class FlowerCollectPlan {
     /** As {@link #plan(AllianceField, int)} with other distances (in): tests use it for a collect that is NOT the real one. */
     public static FlowerCollectPlan plan(AllianceField field, int flower, double standoffIn, double driveInIn, double clearIn) {
         return new FlowerCollectPlan(field, flower, BioBuzzConstants.Robot.FRONT_EXTENT_IN, standoffIn, driveInIn, clearIn,
-                BioBuzzConstants.Shovel.COLLECT_WIGGLE_IN);
+                BioBuzzConstants.Shovel.COLLECT_WIGGLE_IN, BioBuzzConstants.Shovel.COLLECT_SIDE_WIGGLE_IN);
     }
 
     /** The collect an INTAKE step makes, or null if it is not from a FLOWER or no FLOWER is near its target (the validator warns). */

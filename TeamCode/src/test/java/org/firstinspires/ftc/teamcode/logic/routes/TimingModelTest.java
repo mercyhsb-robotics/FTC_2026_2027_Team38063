@@ -360,13 +360,16 @@ public class TimingModelTest {
         TimingModel.Params p = new TimingModel.Params();
         double frac = BioBuzzConstants.Shovel.COLLECT_DRIVE_POWER;
         // seat, shovel out, drive in (no stop, plus the measured stall time), the wait (or the jogs if longer), the wiggles (at least
-        // the measured time each), back out (no stop: the next drive starts at once)
+        // the planned time each), back out (no stop: the next drive starts at once), the side-to-side wiggle after it
         double expected = BioBuzzConstants.Shovel.COLLECT_SEAT_PLAN_SEC + BioBuzzConstants.Shovel.EXTEND_SEC
                 + model.legTravelSeconds(c.driveIn, BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_POWER, false) + BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_PLAN_EXTRA_SEC
                 + Math.max(BioBuzzConstants.Shovel.COLLECT_SEC, p.collectJogSec)
                 + BioBuzzConstants.Shovel.COLLECT_WIGGLE_COUNT * Math.max(BioBuzzConstants.Shovel.COLLECT_WIGGLE_PLAN_SEC,
                         2.0 * model.legTravelSeconds(c.wiggleBack, frac, true))
-                + model.legTravelSeconds(c.backOut, frac, true);
+                + model.legTravelSeconds(c.backOut, frac, true)
+                + BioBuzzConstants.Shovel.COLLECT_SIDE_WIGGLE_PLAN_SEC;
+        assertTrue("a side-to-side wiggle is shipped", c.sideWiggleIn > 0.0);
+        assertEquals("side-to-side wiggle", BioBuzzConstants.Shovel.COLLECT_SIDE_WIGGLE_IN, c.sideWiggleIn, 1e-9);
         assertEquals("wiggle length", BioBuzzConstants.Shovel.COLLECT_WIGGLE_IN, c.wiggleBack.length(), 1e-6);
         assertEquals(expected, model.collectSeconds(c, true), EPS);
         assertTrue(model.legSeconds(c.driveIn, frac) > model.legSeconds(c.driveIn, 1.0));
@@ -385,12 +388,39 @@ public class TimingModelTest {
         longer.collectWiggleCount = 1;
         longer.collectWiggleSec = 0.0;
         longer.collectDriveInExtraSec = 0.3;
+        longer.collectSideWiggleSec = 0.7;
         FlowerCollectPlan c = collect();
         TimingModel m = new TimingModel(longer);
         assertEquals(0.5 + 1.0 + m.legTravelSeconds(c.driveIn, 1.0, false) + 0.3 + 2.0 + 2.0 * m.legTravelSeconds(c.wiggleBack, 1.0, false)
-                + m.legTravelSeconds(c.backOut, 1.0, false), m.collectSeconds(c, false), EPS);
+                + m.legTravelSeconds(c.backOut, 1.0, false) + 0.7, m.collectSeconds(c, false), EPS);
+        assertEquals("the side-to-side wiggle", 0.7, m.collectSideWiggleSeconds(c), EPS);
         longer.collectWiggleSec = 9.0;
         assertEquals("one wiggle takes at least the measured time", 9.0, new TimingModel(longer).collectWiggleSeconds(c, false), EPS);
         assertEquals("copy() keeps them", m.collectSeconds(c, false), new TimingModel(longer.copy()).collectSeconds(c, false), EPS);
+        assertEquals("copy() keeps the side-to-side wiggle", 0.7, longer.copy().collectSideWiggleSec, 0.0);
+    }
+
+    /**
+     * Situation (user 2026-12-18): the side-to-side wiggle after the back-out in the plan.
+     * Expected: the collect counts Shovel.COLLECT_SIDE_WIGGLE_PLAN_SEC for it; a SHORT collect saves it (the runner does none then);
+     * a collect with COLLECT_SIDE_WIGGLE_IN = 0 counts none and saves none.
+     */
+    @Test
+    public void theSideToSideWiggleIsInTheCollectTimeAndASHORTCollectSavesIt() {
+        FlowerCollectPlan c = collect();
+        double side = BioBuzzConstants.Shovel.COLLECT_SIDE_WIGGLE_PLAN_SEC;
+        assertEquals(side, model.collectSideWiggleSeconds(c), EPS);
+        double saved = model.collectShortSavingSec(c);
+        double shipped = BioBuzzConstants.Shovel.COLLECT_SIDE_WIGGLE_IN;
+        BioBuzzConstants.Shovel.COLLECT_SIDE_WIGGLE_IN = 0.0;
+        try {
+            FlowerCollectPlan none = collect();
+            assertEquals(0.0, none.sideWiggleIn, 0.0);
+            assertEquals("no side-to-side wiggle: no time", 0.0, model.collectSideWiggleSeconds(none), 0.0);
+            assertEquals(model.collectSeconds(c, true) - side, model.collectSeconds(none, true), EPS);
+            assertEquals("a SHORT collect saves the side-to-side wiggle", saved - side, model.collectShortSavingSec(none), EPS);
+        } finally {
+            BioBuzzConstants.Shovel.COLLECT_SIDE_WIGGLE_IN = shipped;
+        }
     }
 }

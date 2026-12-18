@@ -669,8 +669,9 @@ public final class RouteStepList {
             // the wiggle: at the wall it backs up and drives in again, no stop (Auto.GARDEN_WIGGLE_COUNT, GARDEN_WIGGLE_BACK_IN; key page)
             int wiggles = info.straightPickup != null ? info.straightPickup.wiggles : 0;
             String wiggle = wiggles <= 0 ? "" : wiggles == 1 ? "wiggle" : "wiggle x" + wiggles;
-            // both marks: "POLLEN" and "at" left out so it stays one line in the booklet column
-            String what = skip ? "Take GARDEN " + in.expectedCount() : "Take " + in.expectedCount() + " POLLEN at GARDEN";
+            // both marks: "POLLEN" and "at" left out, and "Get" (not "Take") since the 58 in/s cruise (12.1-17.5 s), so it stays
+            // one line in the booklet column
+            String what = skip ? "Get GARDEN " + in.expectedCount() : "Take " + in.expectedCount() + " POLLEN at GARDEN";
             String marks = wiggle.isEmpty() ? (skip ? NO_SHOT_SKIP : "") : skip ? wiggle + "; " + NO_SHOT_SKIP : wiggle;
             return marks.isEmpty() ? what : what + " (" + marks + ")";
         }

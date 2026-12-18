@@ -499,8 +499,9 @@ public class RouteCatalogTest {
 
     /**
      * Situation: the red-wall FLOWER routes (route 1 and the side-FLOWER partner route). Expected: the collect stands centered on the FLOWER, front square to the wall,
-     * Shovel.COLLECT_STANDOFF_IN (8 in) from the plate, drives in Shovel.COLLECT_DRIVE_IN_MAX_IN (7.5 in since 2026-12-18), so the front
-     * stops that much short of the plate (0.5 in), and backs out to the spot.
+     * Shovel.COLLECT_STANDOFF_IN (8 in) from the plate, drives in Shovel.COLLECT_DRIVE_IN_MAX_IN (7.0 in since 2026-12-18; the power is
+     * cut COLLECT_ROLL_ALLOWANCE_IN short and the robot rolls the rest), so the front stops that much short of the plate (1.0 in), and
+     * backs out to the spot.
      */
     @Test
     public void theRedWallFlowerCollectIsCenteredAndSquareToTheWall() {
@@ -622,7 +623,9 @@ public class RouteCatalogTest {
     /**
      * Situation: partner tip (assumed at 12 s), we wait, shoot 4, collect the rear FLOWER, shoot its 4 in a second volley.
      * Expected (2026-12-16, 0.75 s a shot): the plan ends past the 28 s budget, inside the 2 s margin before 30 s (G401 WARN, no ERROR;
-     * it was an ERROR with the slower feeder, 1.0 s a shot); the waits and the work alone leave less than the 3 s partner slack; the
+     * it was an ERROR with the slower feeder, 1.0 s a shot); the waits and the work alone leave less than 0.5 s of the 27 s (budget less
+     * the 3 s partner slack) for all the driving (since 2026-12-18, one 2 in wiggle and the side-to-side wiggle: 26.9 s; with two 4 in
+     * wiggles they alone were over it); the
      * checker flags the missing slack (TIP_ASSUMPTION: the 12 s partner is too late); it fits the budget only for a partner that tips
      * earlier, like our own anchor tip (complete at 9.75 s), and keeps the 3 s slack only for one 3 s earlier than its latest tip.
      */
@@ -640,8 +643,9 @@ public class RouteCatalogTest {
         assertTrue("less than the 3 s slack: " + a.partnerTipSlackSec(), a.partnerTipSlackSec() < AutoPlanning.Checker.PARTNER_TIP_MIN_SLACK_SEC);
         double withoutDriving = BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC + AutoAimSettings.Tags.HIVE_STABLE_SEEN_SEC
                 + 2.0 * (BioBuzzConstants.Auto.AIM_SPINUP_SEC + 4.0 * BioBuzzConstants.Auto.TIME_PER_SHOT_SEC) + a.step(3).pickupSec;
+        // the drives (to the shot pose, to the rear FLOWER and back) take far more than 0.5 s
         assertTrue("the waits and the work alone: " + withoutDriving,
-                withoutDriving > RouteAnalysis.timeBudgetSec() - AutoPlanning.Checker.PARTNER_TIP_MIN_SLACK_SEC);
+                withoutDriving > RouteAnalysis.timeBudgetSec() - AutoPlanning.Checker.PARTNER_TIP_MIN_SLACK_SEC - 0.5);
         // a partner up to 3 s later than assumed does not fit
         assertTrue("latest partner tip " + a.latestPartnerTipSec(),
                 a.latestPartnerTipSec() < BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC + AutoPlanning.Checker.PARTNER_TIP_MIN_SLACK_SEC);

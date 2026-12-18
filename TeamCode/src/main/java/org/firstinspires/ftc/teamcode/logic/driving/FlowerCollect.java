@@ -92,6 +92,29 @@ public final class FlowerCollect {
         return new double[] {forward, clamp(centerKpPerIn * left, limit), clamp(headingKpPerDeg * turnDeg, limit)};
     }
 
+    /** The side-to-side wiggle counts a move as there within this (in) of its line. */
+    public static final double SIDE_DONE_IN = 0.15;
+    /** A side-to-side wiggle move gives up after this (s) (blocked or slow). */
+    public static final double SIDE_MOVE_TIMEOUT_SEC = 1.0;
+
+    /**
+     * Robot-centric power {0, strafe (+ = left), turn (+ = counter-clockwise)} for one side-to-side wiggle move: sideways at
+     * {@code power} toward the line {@code rightIn} (in) to the robot's right of the FLOWER's centerline, facing kept square.
+     * Strafe 0 once within SIDE_DONE_IN of the line.
+     */
+    public static double[] sidePower(AllianceField field, int flower, Pose2 robot, double rightIn, double power, double headingKpPerDeg) {
+        double left = leftOfLineIn(field, flower, robot, rightIn);
+        double turnDeg = Math.toDegrees(Angles.error(robot.heading, onLine(field, flower, robot, rightIn).heading));
+        double strafe = Math.abs(left) <= SIDE_DONE_IN ? 0.0 : Math.copySign(Math.abs(power), left);
+        return new double[] {0.0, strafe, clamp(headingKpPerDeg * turnDeg, Math.abs(power))};
+    }
+
+    /** How far (in) the line {@code rightIn} to the right of the centerline is to the robot's LEFT (negative = to its right). */
+    public static double leftOfLineIn(AllianceField field, int flower, Pose2 robot, double rightIn) {
+        Pose2 line = onLine(field, flower, robot, rightIn);
+        return -(line.x - robot.x) * Math.sin(robot.heading) + (line.y - robot.y) * Math.cos(robot.heading);
+    }
+
     private static double clamp(double v, double limit) {
         return Math.max(-limit, Math.min(limit, v));
     }

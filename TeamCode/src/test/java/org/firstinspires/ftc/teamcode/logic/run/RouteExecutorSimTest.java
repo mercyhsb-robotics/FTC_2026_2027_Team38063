@@ -21,11 +21,13 @@ import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.FieldGeometry;
 import org.firstinspires.ftc.teamcode.config.GameRules;
+import org.firstinspires.ftc.teamcode.logic.driving.FlowerCollect;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.CellSpec;
 import org.firstinspires.ftc.teamcode.logic.field.Side;
 import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
 import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
+import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 import org.firstinspires.ftc.teamcode.logic.position.PoseStore;
@@ -569,8 +571,9 @@ public class RouteExecutorSimTest {
 
     /**
      * Situation: an empty robot collects the red-wall FLOWER, both alliances.
-     * Expected: line up, shovel out, drive in, wait, back out, in that order; the shovel is out only from the extend to the end of the
-     * back-out; the robot never turns, ends at the clear pose and holds the FLOWER's 4 POLLEN (the runner counts the same).
+     * Expected: line up, shovel out, drive in, wait, back out, side-to-side wiggle, in that order; the shovel is out only from the
+     * extend to the end of the side-to-side wiggle; the robot never turns, ends at the clear pose and holds the FLOWER's 4 POLLEN (the
+     * runner counts the same).
      */
     @Test
     public void theFlowerCollectRunsInOrderAndTheRobotKeepsThePollen() {
@@ -588,7 +591,7 @@ public class RouteExecutorSimTest {
                 w.tick();
                 String ph = w.lastOut.status.phase.name();
                 boolean collecting = ph.equals("FLOWER_EXTEND") || ph.equals("FLOWER_DRIVE_IN") || ph.equals("FLOWER_COLLECT")
-                        || ph.equals("FLOWER_BACK_OUT");
+                        || ph.equals("FLOWER_BACK_OUT") || ph.equals("FLOWER_SIDE_WIGGLE");
                 // the shovel may also start out in the last of the line-up (seating), within 1.5 in of the spot
                 boolean seatingClose = ph.equals("FLOWER_LINE_UP")
                         && w.pose().distanceTo(info.collect.spot) <= 1.5 + 0.2;
@@ -619,12 +622,78 @@ public class RouteExecutorSimTest {
             int in = p.indexOf(RouteExecutor.Phase.FLOWER_DRIVE_IN);
             int wait = p.indexOf(RouteExecutor.Phase.FLOWER_COLLECT);
             int out = p.indexOf(RouteExecutor.Phase.FLOWER_BACK_OUT);
-            assertTrue(what + ": " + p, lineUp >= 0 && lineUp < extend && extend < in && in < wait && wait < out);
+            int side = p.indexOf(RouteExecutor.Phase.FLOWER_SIDE_WIGGLE);
+            assertTrue(what + ": " + p, lineUp >= 0 && lineUp < extend && extend < in && in < wait && wait < out && out < side);
             for (Pose2 at : w.collectPoses) {
                 assertTrue(what + ": the robot turned during the collect: " + at,
                         Math.abs(Angles.error(at.heading, info.collect.spot.heading)) < Math.toRadians(3.0));
             }
             assertTrue(what + ": ends at the clear pose " + info.collect.clear + ", is at " + w.pose(), w.pose().distanceTo(info.collect.clear) < 1.5);
+        }
+    }
+
+    /**
+     * Situation: an empty robot collects the red-wall FLOWER, both alliances, on the ideal drive (it stops dead when the power is cut,
+     * so nothing rolls) and on the realistic one (it rolls on). Expected: the drive in cuts the power Shovel.COLLECT_ROLL_ALLOWANCE_IN
+     * short of the planned end (at most one loop's travel deeper); on the ideal drive the robot never gets deeper than that, so the
+     * wiggle's push in stops short too (at the planned end less the roll allowance and its 0.25 in tolerance, not deeper); the match
+     * log says what ended the drive in and how far the robot rolled past the power cut.
+     */
+    @Test
+    public void theAutoDriveInAndWigglePushInStopTheRollAllowanceShortAndTheLogSaysHowFarItRolled() {
+        double roll = BioBuzzConstants.Shovel.COLLECT_ROLL_ALLOWANCE_IN;
+        assertTrue("a roll allowance is shipped", roll > 0.0);
+        double plannedEnd = FlowerCollect.plannedEndDepthIn(BioBuzzConstants.Robot.FRONT_EXTENT_IN, FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN,
+                BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN, BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_MAX_IN);
+        for (boolean realistic : new boolean[] {false, true}) {
+            for (Alliance a : Alliance.values()) {
+                RouteWorld w = new RouteWorld(flowerRoute().forAlliance(a).analyze());
+                w.realisticDrive = realistic;
+                int flower = collectStep(w.plan).collect.flower;
+                double cutDepth = Double.NaN;
+                double deepest = Double.POSITIVE_INFINITY;
+                double pushDeepest = Double.POSITIVE_INFINITY;
+                boolean backedOff = false;
+                while (w.t < LIMIT + 1.0 && !w.executor.finished()) {
+                    w.tick();
+                    RouteExecutor.Phase ph = w.executor.phase();
+                    double depth = FlowerCollect.depthIn(w.plan.field(), flower, w.pose());
+                    if (ph == RouteExecutor.Phase.FLOWER_COLLECT && Double.isNaN(cutDepth)) {
+                        cutDepth = depth;
+                    }
+                    if (ph == RouteExecutor.Phase.FLOWER_DRIVE_IN || ph == RouteExecutor.Phase.FLOWER_COLLECT) {
+                        deepest = Math.min(deepest, depth);
+                    }
+                    if (ph == RouteExecutor.Phase.FLOWER_COLLECT && !Double.isNaN(cutDepth)) {
+                        // after the wiggle's back-up (1 in or more out from the power cut), the push in
+                        backedOff |= depth > cutDepth + 1.0;
+                        if (backedOff) {
+                            pushDeepest = Math.min(pushDeepest, depth);
+                        }
+                    }
+                }
+                String what = (realistic ? "realistic" : "ideal") + "/" + a;
+                assertFalse(what + ": reached the wait", Double.isNaN(cutDepth));
+                assertTrue(what + ": wiggled", backedOff);
+                String events = w.executor.events().toString();
+                assertTrue(what + ": logged what ended the drive in: " + events,
+                        Pattern.compile("FLOWER [0-9]: drive in ended by (a STALL|the PLANNED END|the DISTANCE LIMIT) at depth").matcher(events).find());
+                Matcher rolled = Pattern.compile("FLOWER [0-9]: rolled (-?[0-9.]+) in past the drive-in stop \\(now [0-9.]+ in, deepest [0-9.]+ in\\)")
+                        .matcher(events);
+                assertTrue(what + ": logged the roll: " + events, rolled.find());
+                if (!realistic) {
+                    // the power cut: the roll allowance short of the planned end, at most one loop's travel deeper
+                    assertTrue(what + ": power cut " + (cutDepth - plannedEnd) + " in from the planned end",
+                            cutDepth <= plannedEnd + roll + 1e-9 && cutDepth >= plannedEnd + roll - 0.3);
+                    assertTrue(what + ": never deeper than the power cut with no roll: " + (deepest - plannedEnd), deepest >= plannedEnd + roll - 0.3);
+                    assertEquals(what + ": rolled nothing", 0.0, Double.parseDouble(rolled.group(1)), 0.05);
+                    double target = plannedEnd + roll + 0.25;
+                    assertTrue(what + ": the wiggle pushed back in to " + (pushDeepest - plannedEnd) + " in from the planned end",
+                            pushDeepest <= target + 1e-9 && pushDeepest >= target - 0.3);
+                } else {
+                    assertTrue(what + ": rolled on past the power cut: " + rolled.group(1), Double.parseDouble(rolled.group(1)) > 0.0);
+                }
+            }
         }
     }
 
@@ -659,21 +728,23 @@ public class RouteExecutorSimTest {
     }
 
     /**
-     * Situation (user, 2026-12-16): route 1 on the realistic drive, both alliances: after backing clear of a FLOWER the robot curves
-     * into its next drive. Expected: the shovel stays down Shovel.AUTO_STOW_DELAY_SEC (1.0 s) more with the intake on, during the next
-     * drive, then goes up; each FLOWER collected gives 4 (the rear one may be skipped for time on the slower simulated drive); no clip;
-     * parked in time.
+     * Situation (user, 2026-12-16; 2026-12-18: no stay-down): route 1 on the realistic drive, both alliances: after backing clear of a
+     * FLOWER and the side-to-side wiggle the robot curves into its next drive. Expected: the shovel goes up as the next drive starts
+     * (Shovel.AUTO_STOW_DELAY_SEC = 0); the feeder creeps at the back wall; each FLOWER collected gives 4 (the rear one may be skipped
+     * for time on the slower simulated drive) and the first ends with the side-to-side wiggle; no clip; parked in time.
      */
     @Test
-    public void inAutoTheShovelStaysDownALittleAfterTheBackOut() {
+    public void inAutoTheShovelStowsAsTheNextDriveStartsAfterTheSideWiggle() {
         double hold = BioBuzzConstants.Shovel.AUTO_STOW_DELAY_SEC;
-        assertTrue("a short hold", hold > 0.0 && hold <= 1.0);
+        assertEquals("no stay-down after the collect (user 2026-12-18)", 0.0, hold, 1e-9);
         for (Alliance a : Alliance.values()) {
             RouteWorld w = realisticWorldFor(RouteCatalog.byId(FlowerRoutes.FLOWER_COLLECT_PARK).forAlliance(a));
             List<Double> holds = new ArrayList<Double>();
+            List<RouteExecutor.Phase> lastFlowerPhases = new ArrayList<RouteExecutor.Phase>();
             double since = Double.NaN;
             boolean intakeOn = true;
             boolean wasFlower = false;
+            RouteExecutor.Phase lastFlower = null;
             boolean creepAtCollect = false;
             boolean creepWithoutShovel = false;
             while (w.t < LIMIT + 1.0 && !w.executor.finished()) {
@@ -683,7 +754,8 @@ public class RouteExecutorSimTest {
                 creepAtCollect |= ph == RouteExecutor.Phase.FLOWER_COLLECT && w.lastOut.feederCreep;
                 creepWithoutShovel |= w.lastOut.feederCreep && (!w.lastOut.shovelOut || w.lastOut.gateOpen || w.lastOut.feederOn);
                 if (wasFlower && !flower) {
-                    since = w.t;                    // the back-out is over: the next drive starts
+                    since = w.t;                    // the collect is over: the next drive starts
+                    lastFlowerPhases.add(lastFlower);
                 }
                 if (!flower && !Double.isNaN(since)) {
                     if (w.lastOut.shovelOut) {
@@ -693,13 +765,18 @@ public class RouteExecutorSimTest {
                         since = Double.NaN;
                     }
                 }
+                if (flower) {
+                    lastFlower = ph;
+                }
                 wasFlower = flower;
             }
             String what = "route 1/" + a;
-            assertTrue(what + ": every collect holds the shovel down: " + holds, holds.size() >= 1 && holds.size() <= 2);
+            assertTrue(what + ": every collect stows the shovel: " + holds, holds.size() >= 1 && holds.size() <= 2);
             for (double s : holds) {
                 assertEquals(what + ": held " + s + " s", hold, s, 2.5 * RouteWorld.DT);
             }
+            assertEquals(what + ": the first collect ends with the side-to-side wiggle: " + lastFlowerPhases,
+                    RouteExecutor.Phase.FLOWER_SIDE_WIGGLE, lastFlowerPhases.get(0));
             assertTrue(what + ": intake on while it is held", intakeOn);
             assertTrue(what + ": the feeder creeps at the back wall (field 2026-12-16: POLLEN stuck on it)", creepAtCollect);
             assertFalse(what + ": it creeps only with the shovel out, the gate closed and no feeding", creepWithoutShovel);
@@ -707,6 +784,170 @@ public class RouteExecutorSimTest {
             assertEquals(what + ": no clip: " + w.firstClip, 0, w.clipTicks);
             assertTrue(what + ": parked in time at " + w.t, w.t <= LIMIT + 2 * RouteWorld.DT);
         }
+    }
+
+    /**
+     * Situation (user 2026-12-18): the collect of {@link #flowerRoute()}, both alliances, once the back-out is clear of the FLOWER.
+     * Expected: the side-to-side wiggle: shovel out and intake on, robot power with no forward power, the robot strafes
+     * Shovel.COLLECT_SIDE_WIGGLE_IN to its left of the (trimmed) centerline, then the same to its right, then back to center; it
+     * starts only once the front is CLEAR_BEFORE_STOW_IN from the plate; the robot never turns; then the shovel stows at once and the
+     * run goes on with the 4 POLLEN.
+     */
+    @Test
+    public void afterTheBackOutTheAutoCollectWigglesSideToSideWithTheShovelOutThenStows() {
+        double side = BioBuzzConstants.Shovel.COLLECT_SIDE_WIGGLE_IN;
+        assertTrue("a side-to-side wiggle is shipped", side > 0.0);
+        for (Alliance a : Alliance.values()) {
+            RouteWorld w = new RouteWorld(flowerRoute().forAlliance(a).analyze());
+            RouteAnalysis.StepInfo info = collectStep(w.plan);
+            int f = info.collect.flower;
+            double trim = f % 2 == 0 ? BioBuzzConstants.Shovel.COLLECT_FLOWER1_RIGHT_TRIM_IN : BioBuzzConstants.Shovel.COLLECT_FLOWER2_RIGHT_TRIM_IN;
+            double mostLeft = Double.NEGATIVE_INFINITY;
+            double mostRight = Double.POSITIVE_INFINITY;
+            double minGap = Double.POSITIVE_INFINITY;
+            StringBuilder moves = new StringBuilder();
+            boolean wiggled = false;
+            boolean stowedAfter = false;
+            String what = "side wiggle/" + a;
+            while (w.t < LIMIT + 1.0 && !w.executor.finished()) {
+                w.tick();
+                if (w.executor.phase() == RouteExecutor.Phase.FLOWER_SIDE_WIGGLE) {
+                    wiggled = true;
+                    RouteExecutor.Outputs out = w.lastOut;
+                    assertTrue(what + ": shovel out", out.shovelOut);
+                    assertTrue(what + ": intake on", out.intakeOn);
+                    assertEquals(what, DriveCommand.Kind.ROBOT, out.drive.kind);
+                    assertEquals(what + ": no forward power", 0.0, out.drive.forward, 0.0);
+                    if (out.drive.strafe != 0.0) {
+                        char m = out.drive.strafe > 0.0 ? 'L' : 'R';
+                        if (moves.length() == 0 || moves.charAt(moves.length() - 1) != m) {
+                            moves.append(m);
+                        }
+                    }
+                    minGap = Math.min(minGap, FlowerCollect.gapIn(w.plan.field(), f, w.pose(), BioBuzzConstants.Robot.FRONT_EXTENT_IN,
+                            FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN));
+                    // the robot's offset (in) to its left of the FLOWER's centerline
+                    double left = -FlowerCollect.leftOfLineIn(w.plan.field(), f, w.pose(), 0.0);
+                    mostLeft = Math.max(mostLeft, left);
+                    mostRight = Math.min(mostRight, left);
+                    assertTrue(what + ": never turned", Math.abs(Angles.error(w.pose().heading, info.collect.spot.heading)) < Math.toRadians(3.0));
+                } else if (wiggled && !stowedAfter) {
+                    stowedAfter = true;
+                    assertFalse(what + ": the shovel stows once the wiggle ends", w.lastOut.shovelOut);
+                }
+            }
+            assertTrue(what + ": " + w.phases, wiggled);
+            assertEquals(what + ": left, right, back to center", "LRL", moves.toString());
+            assertTrue(what + ": only once clear: gap " + minGap, minGap >= BioBuzzConstants.Shovel.CLEAR_BEFORE_STOW_IN - 0.3);
+            assertEquals(what + ": 1 in to its left", side - trim, mostLeft, 0.3);
+            assertEquals(what + ": 1 in to its right", -side - trim, mostRight, 0.3);
+            assertEquals(what + ": back to center: " + w.pose(), -trim, -FlowerCollect.leftOfLineIn(w.plan.field(), f, w.pose(), 0.0), 0.3);
+            assertTrue(what + ": logged: " + w.executor.events(), w.executor.events().toString().contains("side-to-side wiggle"));
+            assertTrue(what + ": no failure: " + w.executor.failures(), w.executor.failures().isEmpty());
+            assertEquals(what + ": the robot keeps the 4 POLLEN", 4, w.balls);
+        }
+    }
+
+    /**
+     * Situation: the collect of {@link #flowerRoute()}, both alliances; as the side-to-side wiggle starts the robot is pushed 2 in back
+     * toward the FLOWER (under CLEAR_BEFORE_STOW_IN). Expected: the shovel never stows while under the clearance: after the wiggle it
+     * backs straight out again until clear, then the shovel stows; the 4 POLLEN still count.
+     */
+    @Test
+    public void aSideWigglePushedBackUnderTheClearanceBacksOutBeforeTheShovelStows() {
+        for (Alliance a : Alliance.values()) {
+            RouteWorld w = new RouteWorld(flowerRoute().forAlliance(a).analyze());
+            int f = collectStep(w.plan).collect.flower;
+            String what = "pushed back/" + a;
+            boolean pushed = false;
+            boolean backOutAgain = false;
+            while (w.t < LIMIT + 1.0 && !w.executor.finished()) {
+                w.tick();
+                RouteExecutor.Phase ph = w.executor.phase();
+                if (!pushed && ph == RouteExecutor.Phase.FLOWER_SIDE_WIGGLE) {
+                    pushed = true;
+                    Point2 in = w.plan.field().flowerInward(f);
+                    w.x -= 2.0 * in.x;
+                    w.y -= 2.0 * in.y;
+                    continue;
+                }
+                if (pushed) {
+                    backOutAgain |= ph == RouteExecutor.Phase.FLOWER_BACK_OUT;
+                    double gap = FlowerCollect.gapIn(w.plan.field(), f, w.pose(), BioBuzzConstants.Robot.FRONT_EXTENT_IN,
+                            FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN);
+                    if (gap < BioBuzzConstants.Shovel.CLEAR_BEFORE_STOW_IN - 0.05) {
+                        assertTrue(what + ": shovel out under the clearance, gap " + gap + " in " + ph, w.lastOut.shovelOut);
+                    }
+                }
+            }
+            assertTrue(what + ": " + w.phases, pushed);
+            assertTrue(what + ": backed straight out again after the wiggle: " + w.phases, backOutAgain);
+            assertEquals(what + ": the robot keeps the 4 POLLEN", 4, w.balls);
+        }
+    }
+
+    /**
+     * Situation: the collect of {@link #flowerRoute()} with the AUTO clock set so the full collect fits when the step starts, but the
+     * robot was held up on the way to the spot, so at the clear point the side-to-side wiggle (COLLECT_SIDE_WIGGLE_PLAN_SEC) and the
+     * park margin no longer fit (park guard off, so only the clock decides). Expected: no side-to-side wiggle: the shovel stows as the
+     * back-out is clear, the 4 POLLEN still count, no SHORT collect and no early back-out, no failure.
+     */
+    @Test
+    public void theAutoSideWiggleIsSkippedWhenItNoLongerFitsBeforeTheClockStops() {
+        // first an ordinary run: when the collect starts and when the back-out is clear
+        RouteWorld first = new RouteWorld(flowerRoute().analyze());
+        RouteAnalysis.StepInfo info = collectStep(first.plan);
+        double start = Double.NaN;
+        double clear = Double.NaN;
+        while (first.t < LIMIT + 1.0 && !first.executor.finished()) {
+            double before = first.t;
+            first.tick();
+            RouteExecutor.Phase ph = first.executor.phase();
+            if (Double.isNaN(start) && ph == RouteExecutor.Phase.FLOWER_LINE_UP) {
+                start = before;
+            }
+            if (Double.isNaN(clear) && ph == RouteExecutor.Phase.FLOWER_SIDE_WIGGLE) {
+                clear = before;
+            }
+        }
+        assertFalse("the ordinary run wiggles side to side", Double.isNaN(clear));
+        RouteExecutor.Config cfg = RouteExecutor.Config.fromConstants();
+        cfg.parkGuardOn = false;
+        cfg.moveTimeoutExtraSec += 5.0;
+        // the full collect just fits at its start (the last step: only the park margin after it)
+        cfg.clockStopSec = start + info.durationSec + cfg.lateVolleyParkMarginSec + 0.05;
+        double sideSec = first.plan.timing().collectSideWiggleSeconds(info.collect);
+        assertTrue(sideSec > 0.0);
+        // held up on the way so the back-out is clear 0.3 s too late for the side-to-side wiggle
+        double holdUp = Math.max(0.0, start + info.durationSec - sideSec + 0.3 - clear);
+        RouteWorld w = new RouteWorld(flowerRoute().analyze(), cfg);
+        while (w.t < LIMIT && w.executor.phase() != RouteExecutor.Phase.FLOWER_LINE_UP) {
+            w.tick();
+        }
+        w.frozen = true;
+        for (double end = w.t + holdUp; w.t < end; ) {
+            w.tick();
+        }
+        w.frozen = false;
+        boolean wiggled = false;
+        boolean shovelAfter = false;
+        boolean wasFlower = true;
+        while (w.t < LIMIT + 1.0 && !w.executor.finished()) {
+            w.tick();
+            wiggled |= w.executor.phase() == RouteExecutor.Phase.FLOWER_SIDE_WIGGLE;
+            boolean flower = w.executor.phase().name().startsWith("FLOWER_");
+            shovelAfter |= !flower && !wasFlower && w.lastOut.shovelOut;
+            wasFlower = flower;
+        }
+        String events = w.executor.events().toString();
+        assertFalse("no SHORT collect: " + events, events.contains("SHORT"));
+        assertFalse("no early back-out: " + events, events.contains("backs out now"));
+        assertTrue("the collect ran: " + w.phases, w.phases.contains(RouteExecutor.Phase.FLOWER_BACK_OUT));
+        assertFalse("no side-to-side wiggle: " + events, wiggled);
+        assertFalse("the shovel stowed once clear", shovelAfter);
+        assertEquals("4 POLLEN came from the FLOWER", 4, w.takenFromFlowers);
+        assertEquals(4, w.executor.pollenHeld());
+        assertTrue("no failure: " + w.executor.failures(), w.executor.failures().isEmpty());
     }
 
     /**
