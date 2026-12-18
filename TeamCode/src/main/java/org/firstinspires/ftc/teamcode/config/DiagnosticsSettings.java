@@ -183,13 +183,13 @@ public final class DiagnosticsSettings {
         private Bench() {
         }
 
-        /** FIXED: name of the second camera in Configure Robot, if the RC app's scan finds it (method 0, fully stock). */
+        /** FIXED: Configure Robot name of a spare camera used alone in place of the match camera (camera setting 2 only). */
         public static final String LL2_DEVICE_NAME = "limelight2";
         /** VERIFY: address of LL #1 (Limelight docs: a 3A with USB ID 0 is 172.29.0.1). Used only for the subnet log and a control GET. */
         @KineticTunable(description = "Address of Limelight 1, used only for the subnet log and a control GET; change it if that camera uses another address.")
         public static String LL1_IP = "172.29.0.1";
-        /** VERIFY: address of LL #2, set in its web UI (Limelight docs pair USB ID 1 with 172.29.1.1). */
-        @KineticTunable(description = "Address of Limelight 2 as set in its web UI, used to reach the second camera; it must match that camera's setting.")
+        /** VERIFY: address of LL #2, a spare used alone in place of the match camera (camera setting 2 only), set in its web UI (Limelight docs pair USB ID 1 with 172.29.1.1). */
+        @KineticTunable(description = "Address of a spare Limelight used alone in place of the match camera (camera setting 2 only); it must match that camera's web UI setting.")
         public static String LL2_IP = "172.29.1.1";
         /** FIXED (Limelight3A SDK source): the camera's HTTP port, for both cameras. */
         public static final int LL2_PORT = 5807;
@@ -243,13 +243,14 @@ public final class DiagnosticsSettings {
 
         // ---- "Bench: Pipeline Switch" (rear AprilTag backup design: one camera switches between a ball and a tag pipeline)
         /**
-         * TUNE: the camera the Pipeline Switch bench uses (read at INIT): 1 = LL #1, the configured "limelight"; 2 = LL #2, the
-         * configured LL2_DEVICE_NAME, else the SDK class at LL2_IP (works only if plain routing reaches it).
+         * TUNE: the camera the Pipeline Switch bench uses (read at INIT): 1 = LL #1, the configured "limelight", the match camera
+         * (default; a Control Hub supports only one Limelight); 2 = only a spare camera plugged in alone in place of the match
+         * camera: the configured LL2_DEVICE_NAME, else the SDK class at LL2_IP (works only if plain routing reaches it).
          * On LL #1 only the POSE and REAR checks run (tag pipeline = the match pipeline), unless ALLOW_LL1_PIPELINE_CHANGES.
          */
         @KineticTunable(min = 1, max = 2, whileRunning = false,
-                description = "Camera of the Pipeline Switch bench, read at INIT: 1 is the match Limelight, 2 is the second camera.")
-        public static int SWITCH_CAMERA = 2;
+                description = "Camera of the Pipeline Switch bench, read at INIT: 1 is the match Limelight; 2 only a spare used alone in its place.")
+        public static int SWITCH_CAMERA = 1;
         /**
          * TUNE: false = the Pipeline Switch and Python benches refuse (FAIL line, no request sent) anything that moves LL #1, the
          * match camera, off the match pipeline or sends it Python inputs. True only with a mentor's OK (bench procedure).
@@ -341,13 +342,14 @@ public final class DiagnosticsSettings {
 
         // ---- "Bench: Python Pipeline (FL-CP-2)": the rear-camera SnapScript limelight/snapscript/biobuzz_rear_balls.py
         /**
-         * TUNE: the camera the Python Pipeline bench uses (read at INIT): 1 = LL #1, the configured "limelight"; 2 = LL #2, the
-         * configured LL2_DEVICE_NAME, else the SDK class at LL2_IP (works only if plain routing reaches it).
-         * LL #1 is refused unless ALLOW_LL1_PIPELINE_CHANGES.
+         * TUNE: the camera the Python Pipeline bench uses (read at INIT): 1 = LL #1, the configured "limelight", the match camera
+         * (default; a Control Hub supports only one Limelight); 2 = only a spare camera plugged in alone in place of the match
+         * camera: the configured LL2_DEVICE_NAME, else the SDK class at LL2_IP (works only if plain routing reaches it).
+         * LL #1 is refused unless ALLOW_LL1_PIPELINE_CHANGES (mentor's OK; set it back to false after the bench).
          */
         @KineticTunable(min = 1, max = 2, whileRunning = false,
-                description = "Camera of the Python Pipeline bench, read at INIT: 2 is the second camera, 1 the match one if LL1 changes are allowed.")
-        public static int PYTHON_CAMERA = 2;
+                description = "Camera of the Python Pipeline bench, read at INIT: 1 is the match Limelight (needs LL1 changes allowed); 2 only a spare used alone.")
+        public static int PYTHON_CAMERA = 1;
         /** VERIFY: index of the Python SnapScript pipeline slot in the camera's web UI (bench procedure: slot 2). */
         @KineticTunable(min = 0, max = 9, whileRunning = false,
                 description = "Slot of the Python SnapScript pipeline in the camera web UI (the bench procedure uses 2); it must match that slot.")
