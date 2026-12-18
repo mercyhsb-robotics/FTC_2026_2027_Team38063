@@ -81,6 +81,7 @@ The INIT screen shows, one line each:
 * only when the Limelight is not OK: a camera line, for example `Camera NOT_CONNECTED: check cable, power, name`, and what the route loses.
 
 It opens on set 1 (SELF TIP), route 1, `self_flower_collect_park`, parking RIGHT. If route 1 cannot run, it opens on the next route that can.
+After an earlier INIT it opens on that INIT's route, alliance and park side instead, until the robot app restarts.
 
 **Why a route is REFUSED** (after PLAY the robot then stays still):
 
@@ -107,6 +108,7 @@ Pick the end the partner does **not** park at. The `Park` line on the Driver Sta
 * `Park: RIGHT (HIVE end), planned; X: LEFT` = the planned end; X gives the other one.
 * `Park: LEFT (corner end), chosen; X: RIGHT` = you pressed X.
 * `...; LEFT not offered: step 7 ...` = that end fails the route check (an ERROR) on RED or on BLUE, so X does nothing. The line names the first problem.
+* `...; LEFT: checking...` = the first seconds after the robot app starts: the other end is still being built and checked, so X does nothing until the line changes.
 * `Park: corner end, fixed (partner plan)` = a TEAM ROUTE. Its park is agreed with that team: X does nothing.
 
 The code builds the route again for the other end and checks it with every plan (no tip, late tip) on both alliances. Only the drive into the zone changes, and with it the time (a few tenths of a second).

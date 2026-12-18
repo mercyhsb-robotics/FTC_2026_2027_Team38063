@@ -31,6 +31,7 @@ public final class RunSettingsCheck {
         checkShootStep(r, AutoPlanning.Run.SHOOT_STEP_TIMEOUT_SEC, BioBuzzConstants.Shooter.VOLLEY_MAX_SEC, AutoAimSettings.AutoShoot.SPINUP_TIMEOUT_SEC);
         checkOdometry(r, AutoPlanning.Run.START_POSE_TOL_IN, AutoPlanning.Run.START_POSE_TOL_DEG, AutoPlanning.Run.START_POSE_CONFIRM_SEC,
                 AutoPlanning.Run.ODOMETRY_FAULT_LOOPS, AutoPlanning.Run.PLAY_GRACE_SEC);
+        checkPlayGyroHold(r, AutoPlanning.Run.PLAY_GYRO_HOLD_SEC);
         checkParkMargins(r, AutoPlanning.Run.PARK_GUARD_MARGIN_SEC, AutoPlanning.Run.LATE_VOLLEY_RUN_MARGIN_SEC, AutoPlanning.Run.LATE_VOLLEY_PARK_MARGIN_SEC,
                 AutoPlanning.Run.PARK_GUARD_TIME_FACTOR);
         checkLinearTurn(r, AutoPlanning.Run.LINEAR_TURN_DONE_SHARE);
@@ -127,6 +128,14 @@ public final class RunSettingsCheck {
             r.errors.add("AutoPlanning.Run.LINEAR_TURN_DONE_SHARE (" + turnDoneShare + ") must be " + LINEAR_TURN_DONE_SHARE_MIN + " to 1: the share of a LINEAR leg that does its turn.");
         } else if (turnDoneShare != 1.0) {
             r.warnings.add("AutoPlanning.Run.LINEAR_TURN_DONE_SHARE is " + turnDoneShare + ": the routes are only checked at 1, so a route may hit a wall or a FLOWER.");
+        }
+    }
+
+    /** ADD 2026-12-18: the wait at PLAY for a gyro that is not OK yet: 0 (off) up to a fixed cap. */
+    static void checkPlayGyroHold(ConstantsCheck.Report r, double holdSec) {
+        if (!(holdSec >= 0.0 && holdSec <= AutoPlanning.Run.PLAY_GYRO_HOLD_SEC_MAX)) {
+            r.errors.add("AutoPlanning.Run.PLAY_GYRO_HOLD_SEC (" + holdSec + " s) must be 0 to " + AutoPlanning.Run.PLAY_GYRO_HOLD_SEC_MAX
+                    + " s: the time the first drive waits at PLAY for the gyro zero; longer costs too much of AUTO.");
         }
     }
 

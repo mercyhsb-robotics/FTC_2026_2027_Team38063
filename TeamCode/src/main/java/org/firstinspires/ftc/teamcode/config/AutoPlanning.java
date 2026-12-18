@@ -219,6 +219,16 @@ public final class AutoPlanning {
         /** TUNE: at PLAY a camera or Pinpoint that was OK this recently still counts as OK (s); one bad read must not refuse the route. */
         @KineticTunable(units = "s", min = 0, max = PLAY_GRACE_SEC_MAX)
         public static double PLAY_GRACE_SEC = 1.0;
+        /** Fixed safety cap (not tunable): a longer hold at PLAY would cost too much of AUTO's 30 s (s). */
+        public static final double PLAY_GYRO_HOLD_SEC_MAX = 1.0;
+        /**
+         * TUNE (ADD 2026-12-18, field log 12-18 12:27:45 and 12:28:10: PLAY 1.1 s and 0.8 s after INIT, the gyro still zeroing): at PLAY
+         * with the gyro not "Gyro: OK" the first drive waits up to this long (s) for the zero to finish; a still robot that still needs its
+         * zero gets it at once. Then the route goes anyway, with a warning; a zero still settling then is waited out (0.4 s at most: driving
+         * during the calibration spoils it). 0 = no wait (the warning stays).
+         */
+        @KineticTunable(units = "s", min = 0, max = PLAY_GYRO_HOLD_SEC_MAX)
+        public static double PLAY_GYRO_HOLD_SEC = 0.5;
         /**
          * FIXED (user, 2026-12-17): no AprilTag odometry reset until the robot has once been this far from its start pose (in). Near the
          * start the odometry is the hand-placed start pose: a camera reset there only adds error (M^2's hold is 0.5 in off the center line).

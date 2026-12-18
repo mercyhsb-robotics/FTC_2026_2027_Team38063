@@ -971,6 +971,7 @@ public final class DriveTeamBooklet {
         msg(b, "`Set 1/4: ...`", "**LB / RB** change the set, **D-pad up / down** the route.");
         msg(b, "`Park: ...`", "**" + buttonName(Controls.MENU_PARK_SIDE_BUTTON) + "** switches the park end (LEFT / RIGHT as you see it). "
                 + "`not offered` = that end fails the route check. `fixed` = a TEAM ROUTE.");
+        msg(b, "`CAMERA SAYS BLUE START, MENU SAYS RED`", "Wrong alliance or start? Check both.");
         msg(b, "`PROBLEM` during the run", "One step went wrong; the route goes on (the line says how). Photo the screen after AUTO (the hub log keeps it too). "
                 + "STOP only if unsafe.");
         msg(b, "`STOPPED: ...`", "The route ended early; the robot stays still. Normal for `AUTO clock`. Else photo it, tell a mentor.");
@@ -1060,7 +1061,7 @@ public final class DriveTeamBooklet {
         lightRow(b, "#29b6f6", "Azure", "Park assist: flashing while driving, solid when parked.", "Parking (flashing).");
         lightRow(b, "#ffffff", "White", "Flashing: last " + lastSec + " s, go park. Solid: ready (position known), nothing running.",
                 "Solid: driving the route, or route done.");
-        lightRow(b, "#fb8c00", "Orange", "Position not known: assists refuse. Let the camera see HIVE tags.", "Fast flash in INIT: REFUSED, read the screen.");
+        lightRow(b, "#fb8c00", "Orange", "Position not known: assists refuse. Let the camera see HIVE tags.", "INIT, fast flash: REFUSED. Slow: wrong alliance's start?");
         lightRow(b, "linear-gradient(90deg, #d32f2f 50%, #1e88e5 50%)", "Red or blue, solid (INIT only)", "Our alliance color: ready.", "Our alliance color: ready.");
         b.append("</table>\n</div>\n<p class=\"if\">The highest row that is true wins. Dark light: see Quick Troubleshooting.</p>\n");
         return new Page("light", "Indicator Light", "At the field", b.toString());

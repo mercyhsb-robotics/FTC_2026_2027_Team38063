@@ -198,6 +198,7 @@ public class KineticRangesMatchChecksTest {
             new Rule(RUNNER, "START_POSE_CONFIRM_SEC", Check.ROUTE, "ODOMETRY_FAULT_LOOPS must be above 0"),
             new Rule(RUNNER, "ODOMETRY_FAULT_LOOPS", Check.ROUTE, "ODOMETRY_FAULT_LOOPS must be above 0", "Run.ODOMETRY_FAULT_LOOPS ("),
             new Rule(RUNNER, "PLAY_GRACE_SEC", Check.ROUTE, "ODOMETRY_FAULT_LOOPS must be above 0", "Run.PLAY_GRACE_SEC ("),
+            new Rule(RUNNER, "PLAY_GYRO_HOLD_SEC", Check.ROUTE, "Run.PLAY_GYRO_HOLD_SEC ("),
             new Rule(RUNNER, "PARK_GUARD_MARGIN_SEC", Check.ROUTE, "Run.PARK_GUARD_MARGIN_SEC ("),
             new Rule(RUNNER, "LATE_VOLLEY_RUN_MARGIN_SEC", Check.ROUTE, "Run.LATE_VOLLEY_RUN_MARGIN_SEC ("),
             new Rule(RUNNER, "LATE_VOLLEY_PARK_MARGIN_SEC", Check.ROUTE, "Run.LATE_VOLLEY_PARK_MARGIN_SEC ("),

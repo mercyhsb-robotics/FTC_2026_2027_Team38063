@@ -24,6 +24,8 @@ public final class GyroStillCheck {
 
     /** Time (s) after a zero request in which readings are ignored (the Pinpoint calibrates for about 0.25 s). */
     static final double ZERO_SETTLE_SEC = 0.4;
+    /** At PLAY, pods still this long (s) are enough for the zero a robot still waiting for one gets at once ({@link #zeroNowAtPlay}). */
+    static final double PLAY_ZERO_STILL_SEC = 0.1;
 
     private final int stillTicks;
     private final double stillSec;
@@ -116,6 +118,35 @@ public final class GyroStillCheck {
             return false;
         }
         return requestZero(nowSec);
+    }
+
+    /**
+     * ADD 2026-12-18 (field log 12-18 12:27:45 and 12:28:10: PLAY 1.1 s and 0.8 s after INIT, the gyro not OK yet). One loop of the
+     * hold at PLAY, after {@link #update}: true if the caller must zero the gyro now. A robot that still needs its zero and whose pods have
+     * been still for {@link #PLAY_ZERO_STILL_SEC} gets it at once (no full still window: the route is waiting).
+     */
+    public boolean zeroNowAtPlay(double nowSec, int encoderX, int encoderY, boolean ready) {
+        if (state != State.WAITING_FOR_STILL || !needZero || !ready || !haveAnchor) {
+            return false;
+        }
+        if (Math.abs(encoderX - anchorX) > stillTicks || Math.abs(encoderY - anchorY) > stillTicks || nowSec - anchorSec < PLAY_ZERO_STILL_SEC) {
+            return false;
+        }
+        needZero = false;
+        return requestZero(nowSec);
+    }
+
+    /**
+     * True while PLAY should still hold the first drive for the gyro: less than {@code maxHoldSec} since PLAY and no zero since the
+     * last movement yet, or a zero still settling (whatever the time: driving during the calibration spoils the zero, so the hold can
+     * last up to {@code maxHoldSec} + {@link #ZERO_SETTLE_SEC}). OK, MEASURING (zero done, drift not measured yet), REFUSED and a
+     * {@code maxHoldSec} of 0 (hold off) never hold.
+     */
+    public boolean holdAtPlay(double nowSec, double sincePlaySec, double maxHoldSec) {
+        if (!(maxHoldSec > 0.0)) {
+            return false;
+        }
+        return zeroing(nowSec) || (sincePlaySec < maxHoldSec && state == State.WAITING_FOR_STILL);
     }
 
     /** The Pinpoint restarted (or lost its settings): zero again at the next still window. */

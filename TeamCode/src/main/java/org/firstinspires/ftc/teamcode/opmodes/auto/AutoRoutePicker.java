@@ -25,14 +25,18 @@ import org.firstinspires.ftc.teamcode.hardware.PedroDrive;
 import org.firstinspires.ftc.teamcode.hardware.PinpointInit;
 import org.firstinspires.ftc.teamcode.hardware.RouteRunnerHardware;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
+import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.light.LightPattern;
 import org.firstinspires.ftc.teamcode.logic.position.PoseStore;
 import org.firstinspires.ftc.teamcode.logic.routes.ParkSide;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
+import org.firstinspires.ftc.teamcode.logic.run.MenuMemory;
 import org.firstinspires.ftc.teamcode.logic.run.RouteExecutor;
 import org.firstinspires.ftc.teamcode.logic.run.RoutePicker;
 import org.firstinspires.ftc.teamcode.logic.run.RunSettingsCheck;
+import org.firstinspires.ftc.teamcode.logic.run.StartAllianceCheck;
 import org.firstinspires.ftc.teamcode.logic.vision.CameraModel;
+import org.firstinspires.ftc.teamcode.logic.vision.TagPoseSolver;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
@@ -64,6 +68,13 @@ public class AutoRoutePicker extends OpMode {
 
     private RoutePicker picker;
     private RouteMenuSync menuSync;
+    /** True once "menu ready" (the other park side checked on its own thread) went to the Act log. */
+    private boolean menuReadyLogged;
+    /** INIT: the camera's pose against the picked start (the other alliance's start = a warning and an orange light). */
+    private StartAllianceCheck startCheck;
+    /** PLAY before "Gyro: OK": the first drive still waits for the zero (AutoPlanning.Run.PLAY_GYRO_HOLD_SEC), and the DS line. */
+    private boolean gyroHolding;
+    private String gyroWarning = "";
     private ConstantsCheck.Report constantsReport;
     private Alliance shownAlliance;
     private RouteExecutor executor;
@@ -156,6 +167,13 @@ public class AutoRoutePicker extends OpMode {
             hardware = new RouteRunnerHardware(drive, launcher, intake, shovel, vision, pinpoint, localizer, hubImu);
         }
         picker = new RoutePicker(RouteCatalog.all(), Alliance.RED);
+        // ADD 2026-12-18: the other park side is built on its own thread (12-16 17:22:10: a STOP during that 2.5 s build in init_loop
+        // hung stop() and restarted the app). Started first, so the restore below never waits for it either.
+        picker.warmUpInBackground();
+        // ADD 2026-12-18: open on the last INIT's route, alliance and park side (12-18 12:17:50: back on RED, the robot ran RED on BLUE)
+        String kept = MenuMemory.describe();
+        ActionLog.log(MenuMemory.restoreInto(picker) ? "menu restored from the last INIT: " + kept : "menu opens fresh (kept: " + kept + ")");
+        startCheck = new StartAllianceCheck(new TagPoseSolver(new FieldModel(), TagPoseSolver.Config.fromConstants()));
         menuSync = new RouteMenuSync(RouteCatalog.all());
         DashboardHooks.routeStep(-1);         // the route plan on the dashboard is not running yet
         showAllianceColor();
@@ -175,6 +193,11 @@ public class AutoRoutePicker extends OpMode {
                 GamepadButtons.pressed(gamepad1, Controls.MENU_PARK_SIDE_BUTTON));
         // The laptop dashboard can pick the route and alliance too (whichever changed last wins).
         menuSync.sync(picker);
+        MenuMemory.remember(picker);          // the next INIT opens on this choice
+        if (!menuReadyLogged && picker.sidesChecked()) {
+            menuReadyLogged = true;
+            ActionLog.log("menu ready " + picker.warmUpMs() + " ms" + (picker.warmUpError().isEmpty() ? "" : " (warm-up stopped: " + picker.warmUpError() + ")"));
+        }
         ActionLog.gamepad("gamepad1", gamepad1);
         ActionLog.change("menu", picker.choice().route.id() + ", " + picker.alliance() + ", park " + picker.parkSide());
         if (picker.alliance() != shownAlliance) {
@@ -183,10 +206,19 @@ public class AutoRoutePicker extends OpMode {
         if (vision != null) {
             vision.maintainPipeline();        // re-send pipeline 0 if the camera was still booting
         }
-        VisionFrame.Status camera = visionStatus();
+        VisionFrame frame = cameraFrame();
+        VisionFrame.Status camera = frame.status;
         if (camera == VisionFrame.Status.OK) {
             lastCameraOkSec = secondsSince(initNanos);
         }
+        // ADD 2026-12-18: 2+ tags put the robot on the other alliance's start: a DS line and an orange light (PLAY is not refused)
+        String startWarning;
+        try {
+            startWarning = startCheck.update(frame, picker.choice().route.startPose(), picker.alliance());
+        } catch (RuntimeException e) {
+            startWarning = null;              // the check is only a warning
+        }
+        ActionLog.change("camera start check", startWarning == null ? "ok" : startWarning.substring(0, Math.max(0, startWarning.indexOf(':'))));
         String odometry = odometryProblem();
         if (pinpointInit != null) {
             pinpointInit.loop(secondsSince(initNanos));   // zeroes the gyro again once the robot is still (odometryProblem just read it)
@@ -199,7 +231,11 @@ public class AutoRoutePicker extends OpMode {
         }
         menuStatus(camera, odometry == null);
         // Light: alliance color when READY, orange flashing when REFUSED.
-        light.show(LightPattern.init(picker.alliance(), odometry == null && picker.readiness(camera).canStart()), secondsSince(initNanos));
+        light.show(StartAllianceCheck.light(LightPattern.init(picker.alliance(), odometry == null && picker.readiness(camera).canStart()),
+                startWarning), secondsSince(initNanos));
+        if (startWarning != null) {
+            telemetry.addLine(">>> " + startWarning);
+        }
         // First line: READY or REFUSED (no odometry = every route refused). The drive and camera only when they failed.
         for (String line : picker.screen(camera, odometry)) {
             telemetry.addLine(line);
@@ -270,6 +306,12 @@ public class AutoRoutePicker extends OpMode {
     @Override
     public void start() {
         startNanos = System.nanoTime();
+        try {
+            picker.finishRestore();           // a park side restored from the last INIT and still being checked: put in now
+        } catch (RuntimeException e) {
+            ActionLog.log("restored park side not put in: " + e);
+        }
+        MenuMemory.remember(picker);
         DashboardHooks.tab(DashboardHooks.TAB_AUTO);   // Kinetic laptop: open our "Auto" tab
         ActionLog.start("Auto Route Picker: PLAY " + picker.choice().route.id() + ", " + picker.alliance() + ", park " + picker.parkSide());
         // One bad read right at PLAY must not refuse the route: OK within the grace time counts as OK.
@@ -322,7 +364,42 @@ public class AutoRoutePicker extends OpMode {
             DashboardHooks.status("error", "REFUSED, the robot stays still: see DS");
             return;
         }
+        if (pinpointInit != null && !pinpointInit.gyroOk()) {
+            // ADD 2026-12-18 (12-18 12:27:45 and 12:28:10: PLAY 1.1 s and 0.8 s after INIT, gyro not OK): warn, hold the first drive a moment
+            gyroWarning = "PLAY before Gyro: OK (" + pinpointInit.screenLine() + "): the first drive waits up to "
+                    + AutoPlanning.Run.PLAY_GYRO_HOLD_SEC + " s for the zero (longer only while a zero finishes), then goes anyway";
+            gyroHolding = AutoPlanning.Run.PLAY_GYRO_HOLD_SEC > 0.0;
+            ActionLog.log("WARNING: " + gyroWarning);
+            RobotLog.ww(PinpointInit.TAG, "%s", gyroWarning);
+            logEvent("warn", gyroWarning);
+        }
         running = true;
+    }
+
+    /**
+     * PLAY before "Gyro: OK": true while the first drive still waits for the gyro zero (a still robot is zeroed at once), at most
+     * AutoPlanning.Run.PLAY_GYRO_HOLD_SEC after PLAY, or longer while a zero sent by then still settles (up to 0.4 s); the robot stays still meanwhile. Writes how the wait ended. Never throws.
+     */
+    private boolean holdForGyro() {
+        double sincePlay = secondsSince(startNanos);
+        boolean hold;
+        try {
+            odometryProblem();                // pinpoint.update(): the check reads the pods and the heading
+            hold = pinpointInit.holdAtPlay(secondsSince(initNanos), sincePlay, AutoPlanning.Run.PLAY_GYRO_HOLD_SEC);
+        } catch (RuntimeException e) {
+            hold = false;
+        }
+        if (hold) {
+            telemetry.addLine(">>> " + gyroWarning);
+            telemetry.addLine(pinpointInit.screenLine());
+            telemetry.update();
+            return true;
+        }
+        gyroHolding = false;
+        gyroWarning = String.format(java.util.Locale.ROOT, "PLAY before Gyro: OK, went after %.2f s: %s", sincePlay, pinpointInit.screenLine());
+        ActionLog.log("WARNING: " + gyroWarning);
+        RobotLog.ww(PinpointInit.TAG, "%s", gyroWarning);
+        return false;
     }
 
     /** "shovel OUT (jog)  intake IN  feeder creep  gate closed  flywheel 1125": what the runner asks of the mechanisms now. */
@@ -393,6 +470,9 @@ public class AutoRoutePicker extends OpMode {
             telemetry.update();
             return;
         }
+        if (gyroHolding && holdForGyro()) {
+            return;                           // the gyro zero is still finishing: the route waits (PLAY_GYRO_HOLD_SEC, + a zero settling)
+        }
         RouteExecutor.Inputs in;
         RouteExecutor.Outputs out;
         try {
@@ -439,6 +519,9 @@ public class AutoRoutePicker extends OpMode {
         telemetry.addLine(String.format(java.util.Locale.ROOT, "Step %d/%d: %s  |  POLLEN %d  |  %.1f s left", s.stepNumber, s.stepCount,
                 s.stepText, s.pollenHeld, s.timeLeftSec));
         telemetry.addData("Doing", s.doing);
+        if (!gyroWarning.isEmpty()) {
+            telemetry.addData("WARNING", gyroWarning);
+        }
         if (!lastEventLine.isEmpty()) {
             telemetry.addData("Last", lastEventLine);   // the newest runner event (a FLOWER stage with depth and offset, a reset, a volley)
         }
@@ -591,9 +674,13 @@ public class AutoRoutePicker extends OpMode {
 
     /** What the Limelight reports right now (a missing camera reports NOT_CONNECTED). */
     private VisionFrame.Status visionStatus() {
-        VisionFrame frame = hardware != null ? hardware.camera(secondsSince(initNanos))
+        return cameraFrame().status;
+    }
+
+    /** The Limelight's frame right now (a missing camera gives NOT_CONNECTED). */
+    private VisionFrame cameraFrame() {
+        return hardware != null ? hardware.camera(secondsSince(initNanos))
                 : VisionFrame.unavailable(VisionFrame.Status.NOT_CONNECTED, secondsSince(initNanos));
-        return frame.status;
     }
 
     private static double secondsSince(long nanos) {

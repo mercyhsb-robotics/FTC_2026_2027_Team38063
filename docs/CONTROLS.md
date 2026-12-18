@@ -248,5 +248,5 @@ The highest row that is true wins (settings: `BioBuzzConstants.Light`). Red and 
 | violet | FLOWER collect (flashing: LT puts the shovel out by hand) | taking GARDEN POLLEN, or FLOWER collect |
 | azure | park assist: flashing while driving, solid when parked | parking (flashing) |
 | white | flashing: END GAME, the last 20 s: go park; solid: ready (position known), nothing running | solid: driving the route, or route done |
-| orange | field position not known yet (let the camera see HIVE tags) | fast flash in INIT: REFUSED |
+| orange | field position not known yet (let the camera see HIVE tags) | fast flash in INIT: REFUSED; slow flash in INIT: the camera sees the other alliance's start |
 | red or blue, solid (INIT only) | ready: our alliance color | ready: our alliance color |

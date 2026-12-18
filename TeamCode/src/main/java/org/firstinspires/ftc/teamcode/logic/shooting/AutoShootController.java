@@ -470,6 +470,10 @@ public final class AutoShootController {
     // trusted (trustStartBeliefIfBlind); lastRefusal = last reason the shot gate was shut in this FEED (for the SPINUP_TIMEOUT text).
     private boolean everSawAnyView;
     private boolean blindTrusted;
+    /** ADD 2026-12-18: the camera showed tags of the OTHER alliance's HIVE this press: never blind-trusted then (12-18 RED on BLUE). */
+    private boolean sawOtherGoal;
+    /** An other-alliance tag this close (deg) to where our target cell's tags should be counts as "aimed at the OTHER goal". */
+    static final double OTHER_GOAL_AIM_MARGIN_DEG = 5.0;
     private Refusal lastRefusal = Refusal.NONE;
 
     // Shots fired since the button was pressed (all FEED segments).
@@ -739,6 +743,7 @@ public final class AutoShootController {
         everSawCluster = false;
         everSawAnyView = false;
         blindTrusted = false;
+        sawOtherGoal = false;
         lastRefusal = Refusal.NONE;
         lastUpClusterSeen = Double.NEGATIVE_INFINITY;
         overrideSince = Double.NaN;
@@ -1763,11 +1768,43 @@ public final class AutoShootController {
                 blindTrusted = false;             // tags showed up: the camera must confirm the cell now
             }
         }
+        if (seesOtherGoal(in)) {
+            sawOtherGoal = true;                  // the robot may stand on the other alliance's start: no blind trust
+            if (blindTrusted && !tracker.confirmed()) {
+                blindTrusted = false;
+            }
+        }
         if (upViewFor(in) != null) {
             lastUpClusterSeen = in.nowSec;
             everSawCluster = true;
             unseenSince = Double.NaN;
         }
+    }
+
+    /**
+     * True if the frame has a tag of the OTHER alliance's HIVE where our target cell's tags should be (from the odometry pose, within
+     * {@link #OTHER_GOAL_AIM_MARGIN_DEG}): the robot is aimed at the other goal (as when it stands on the other alliance's start).
+     * The other alliance's cell next to ours (25.5 in along the same HIVE face) seen off to the side does not count.
+     */
+    private boolean seesOtherGoal(Inputs in) {
+        if (in.pose == null) {
+            return false;
+        }
+        // Robot-frame bearings (CCW from forward) of our cell's middle and of its outer tags; compared as differences (no wrap at 180).
+        double mid = Math.atan2(cell.tagRowY - in.pose.y, cell.axisX - in.pose.x) - in.pose.heading;
+        double half = 0.0;
+        for (int i = 0; i < cell.tagCount(); i++) {
+            double az = Math.atan2(cell.tagRowY - in.pose.y, cell.tagFieldX(i) - in.pose.x) - in.pose.heading;
+            half = Math.max(half, Angles.distance(mid, az));
+        }
+        half += Math.toRadians(OTHER_GOAL_AIM_MARGIN_DEG);
+        for (TagObservation t : in.frame.tags) {
+            CellSpec c = field.cellForTag(t.id);
+            if (c != null && c.alliance != alliance && Angles.distance(mid, t.azimuthRad) <= half) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -1800,7 +1837,7 @@ public final class AutoShootController {
             if (in.nowSec - unseenSince >= cfg.hiveUnseenFlipSec) {
                 // AUTO first volley, camera blind the whole wait: keep the start belief (no flip, no guess) and go on as with no camera.
                 // Only while the belief is still the match-start one (the tracker never changed it).
-                if (cfg.trustStartBeliefIfBlind && !everSawAnyView && tracker.changeCount() == 0) {
+                if (cfg.trustStartBeliefIfBlind && !everSawAnyView && !sawOtherGoal && tracker.changeCount() == 0) {
                     blindTrusted = true;
                     return false;
                 }
@@ -1958,7 +1995,7 @@ public final class AutoShootController {
         if (blindTrusted) {
             return " (camera sees no tags: start cell assumed up)";
         }
-        return Double.isNaN(unseenSince) ? "" : " (camera sees no tags)";
+        return Double.isNaN(unseenSince) ? "" : sawOtherGoal && !everSawAnyView ? " (camera sees the OTHER goal)" : " (camera sees no tags)";
     }
 
     /**
@@ -1973,7 +2010,7 @@ public final class AutoShootController {
             return fault + " (position unknown: let the camera see HIVE tags)";
         }
         if (fault == Fault.HIVE_NOT_VISIBLE) {
-            return fault + " (camera sees no tags)";
+            return fault + (sawOtherGoal && !everSawAnyView ? " (camera sees the OTHER goal)" : " (camera sees no tags)");
         }
         return String.valueOf(fault);
     }
@@ -1982,6 +2019,9 @@ public final class AutoShootController {
     private String faultWords() {
         if (fault == Fault.SPINUP_TIMEOUT && lastRefusal != Refusal.NONE) {
             return fault.words + " (" + lastRefusal.words + ")";
+        }
+        if (fault == Fault.HIVE_NOT_VISIBLE && sawOtherGoal && !everSawAnyView) {
+            return "camera sees the OTHER goal";
         }
         return fault.words;
     }

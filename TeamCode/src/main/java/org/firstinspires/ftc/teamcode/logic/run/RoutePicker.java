@@ -156,6 +156,23 @@ public final class RoutePicker {
     private final Map<String, ParkSide> chosenSides = new HashMap<String, ParkSide>();
     /** The route built for each route id and side (null = not offered: fixed park). */
     private final Map<String, AutoRoute> sideRoutes = new HashMap<String, AutoRoute>();
+    /**
+     * ADD 2026-12-18 (field log 12-16 17:22: a STOP during the 2.5 s other-side build in init_loop hung stop() and restarted the app):
+     * false while {@link #warmUpInBackground} still builds and checks the other park side. Until then the park line says "checking..."
+     * and the other side is not offered, so the OpMode thread never waits for that build. {@link #cache} and {@link #sideRoutes} are
+     * shared with that thread: read and written only inside {@code synchronized} on the map, never while building.
+     */
+    private volatile boolean sidesChecked = true;
+    /** How long the warm-up took (ms); -1 until it is done. */
+    private volatile long warmUpMs = -1;
+    /** What stopped the warm-up early ("" = nothing); the rest is then built here on demand, as before. */
+    private volatile String warmUpError = "";
+    /** A park side {@link #restore}d from the last INIT for route {@link #pendingSideRouteId}, waiting for the other side's check. */
+    private ParkSide pendingSide;
+    private String pendingSideRouteId;
+    private static final long NANOS_PER_MS = 1_000_000L;
+    /** Tests: how often {@link #awaitSidesChecked} looks (ms). */
+    private static final long AWAIT_POLL_MS = 5;
 
     /** @param routes the routes to choose from, authored for RED (as in {@code RouteCatalog.all()}); at least one */
     public RoutePicker(List<AutoRoute> routes, Alliance initialAlliance) {
@@ -244,6 +261,7 @@ public final class RoutePicker {
      */
     public void buttons(boolean previousSet, boolean nextSet, boolean previousRoute, boolean nextRoute, boolean red, boolean blue,
                         boolean parkSide) {
+        applyPendingSide(false);
         if (previousSetPress.pressed(previousSet)) {
             changeSet(-1);
         }
@@ -311,6 +329,14 @@ public final class RoutePicker {
 
     /** Null if the route shown may park at {@code side}; otherwise why not, in plain words (a fixed park, or a route ERROR on RED or BLUE). */
     public String parkSideRefusal(ParkSide side) {
+        if (!sidesChecked && side != null && !fixedPark() && side != plannedParkSide()) {
+            return "still checking the " + side.label + " park (a few seconds after the app starts)";
+        }
+        return parkSideRefusalNow(side);
+    }
+
+    /** {@link #parkSideRefusal} without waiting for the warm-up: builds the side here if it is not built yet. */
+    private String parkSideRefusalNow(ParkSide side) {
         AutoRoute red = routes.get(index);
         if (fixedPark(red)) {
             return "this team route keeps the park agreed with its partner team (" + ParkSide.of(red).zoneEnd + ")";
@@ -364,6 +390,9 @@ public final class RoutePicker {
         }
         ParkSide side = parkSide();
         String line = "Park: " + side.text() + (side == planned ? ", planned" : ", chosen");
+        if (!sidesChecked) {
+            return line + "; " + side.other().label + ": checking...";   // never waits for the warm-up's build
+        }
         String why = shortParkSideRefusal(side.other());
         if (why == null) {
             return line + "; " + Controls.MENU_PARK_SIDE_BUTTON.shortLabel() + ": " + side.other().label;
@@ -467,23 +496,159 @@ public final class RoutePicker {
         if (built == null) {
             return null;
         }
-        String key = red.id() + "/" + alliance + "/" + (side == null ? ParkSide.of(red) : side);
-        Choice c = cache.get(key);
-        if (c == null) {
-            AutoRoute mine = built.forAlliance(alliance);
-            c = new Choice(mine, mine.analyze(), RouteValidator.check(mine), StartPlacement.placementText(mine), StartPlacement.shortText(mine));
-            cache.put(key, c);
+        return cachedChoice(red.id() + "/" + alliance + "/" + (side == null ? ParkSide.of(red) : side), built, alliance);
+    }
+
+    /** The choice kept under {@code key}, else {@code built} worked out for {@code alliance} (outside the lock) and kept; the first kept wins. */
+    private Choice cachedChoice(String key, AutoRoute built, Alliance alliance) {
+        synchronized (cache) {
+            Choice c = cache.get(key);
+            if (c != null) {
+                return c;
+            }
         }
-        return c;
+        AutoRoute mine = built.forAlliance(alliance);
+        Choice made = new Choice(mine, mine.analyze(), RouteValidator.check(mine), StartPlacement.placementText(mine), StartPlacement.shortText(mine));
+        synchronized (cache) {
+            Choice c = cache.get(key);
+            if (c == null) {
+                cache.put(key, made);
+                c = made;
+            }
+            return c;
+        }
     }
 
     /** The RED route {@code red} built to park at {@code side} (kept once built); null if it has none. */
     private AutoRoute sideRoute(AutoRoute red, ParkSide side) {
         String key = red.id() + "/" + side;
-        if (!sideRoutes.containsKey(key)) {
-            sideRoutes.put(key, parkSideRoutes.build(red, side));
+        synchronized (sideRoutes) {
+            if (sideRoutes.containsKey(key)) {
+                return sideRoutes.get(key);
+            }
         }
-        return sideRoutes.get(key);
+        AutoRoute built = parkSideRoutes.build(red, side);
+        synchronized (sideRoutes) {
+            if (!sideRoutes.containsKey(key)) {
+                sideRoutes.put(key, built);
+            }
+            return sideRoutes.get(key);
+        }
+    }
+
+    // ---- warm-up and the last INIT's menu (ADD 2026-12-18, field logs 12-16 and 12-18) -----------------------------------
+
+    /**
+     * Builds and checks the other park side of every route on a daemon thread (the first time after an app start it builds
+     * {@code RouteCatalog}'s other-side routes: about 2.5 s on the Control Hub). Until it is done {@link #sidesChecked} is false: the
+     * park line says "checking..." and X does nothing, so init_loop never waits. Never joined: STOP leaves it to finish on its own.
+     * A second call while it runs does nothing.
+     */
+    public void warmUpInBackground() {
+        if (!sidesChecked) {
+            return;
+        }
+        sidesChecked = false;
+        final long startNanos = System.nanoTime();
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    warmSides();
+                } catch (Throwable e) {
+                    warmUpError = String.valueOf(e);
+                } finally {
+                    warmUpMs = (System.nanoTime() - startNanos) / NANOS_PER_MS;
+                    sidesChecked = true;
+                }
+            }
+        }, "RoutePicker warm-up");
+        t.setDaemon(true);
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.start();
+    }
+
+    /** The other park side of every route, both alliances, into the caches (what parkLine and X would build). */
+    private void warmSides() {
+        for (AutoRoute red : routes) {
+            ParkSide planned = ParkSide.of(red);
+            if (planned == null || sideRoute(red, planned) == null) {
+                continue;                     // never parks, or a fixed park
+            }
+            AutoRoute built = sideRoute(red, planned.other());
+            if (built == null) {
+                continue;
+            }
+            for (Alliance a : Alliance.values()) {
+                cachedChoice(red.id() + "/" + a + "/" + planned.other(), built, a);
+            }
+        }
+    }
+
+    /** True once the other park side is checked (always true without {@link #warmUpInBackground}). */
+    public boolean sidesChecked() {
+        return sidesChecked;
+    }
+
+    /** How long the warm-up took (ms); -1 while it runs or if it never ran. */
+    public long warmUpMs() {
+        return warmUpMs;
+    }
+
+    /** What stopped the warm-up early ("" = nothing). */
+    public String warmUpError() {
+        return warmUpError;
+    }
+
+    /** Tests: waits up to {@code timeoutMs} for the warm-up; true if it is done. */
+    boolean awaitSidesChecked(long timeoutMs) throws InterruptedException {
+        long end = System.nanoTime() + timeoutMs * NANOS_PER_MS;
+        while (!sidesChecked && System.nanoTime() < end) {
+            Thread.sleep(AWAIT_POLL_MS);
+        }
+        return sidesChecked;
+    }
+
+    /**
+     * Opens on the menu of the last INIT (field log 12-18 12:17:50: the menu opened on RED again and the robot ran RED on the BLUE
+     * start): the route with this id, the alliance and the park side. A park side still being checked is put in once it is checked
+     * ({@link #buttons}), or at PLAY ({@link #finishRestore}). False (nothing changed) if this list has no route with that id.
+     */
+    public boolean restore(String routeId, Alliance alliance, ParkSide side) {
+        for (int i = 0; i < routes.size(); i++) {
+            if (routes.get(i).id().equals(routeId)) {
+                select(i);
+                setAlliance(alliance);
+                if (side != null && !fixedPark() && side != parkSide() && !setParkSide(side) && !sidesChecked) {
+                    pendingSide = side;
+                    pendingSideRouteId = routeId;
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The park side to keep for the next INIT: a restored side still waiting for its check, else {@link #parkSide}. */
+    ParkSide parkSideToRemember() {
+        return pendingSide != null && routes.get(index).id().equals(pendingSideRouteId) ? pendingSide : parkSide();
+    }
+
+    /** PLAY: puts in a restored park side still waiting for its check (builds it now if the warm-up is not done). */
+    public void finishRestore() {
+        applyPendingSide(true);
+    }
+
+    /** A restored park side, once checked ({@code now}: without waiting). Dropped if the drive team has moved to another route. */
+    private void applyPendingSide(boolean now) {
+        if (pendingSide == null || (!sidesChecked && !now)) {
+            return;
+        }
+        ParkSide side = pendingSide;
+        pendingSide = null;
+        if (routes.get(index).id().equals(pendingSideRouteId) && parkSideRefusalNow(side) == null) {
+            chosenSides.put(pendingSideRouteId, side);
+        }
     }
 
     // ---- may it start? -----------------------------------------------------------------------------------------------

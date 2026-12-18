@@ -73,6 +73,30 @@ public final class PinpointInit {
         }
     }
 
+    /**
+     * ADD 2026-12-18 (PLAY before "Gyro: OK"): one loop of the hold at PLAY, right after {@code pinpoint.update()}. Keeps the INIT check
+     * going and zeroes a still robot that still needs its zero at once. True = keep holding the first drive (at most {@code maxHoldSec}, plus the rest of a zero still settling then).
+     */
+    public boolean holdAtPlay(double nowSec, double sincePlaySec, double maxHoldSec) {
+        loop(nowSec);
+        try {
+            boolean ready = pinpoint.getDeviceStatus() == GoBildaPinpointDriver.DeviceStatus.READY;
+            if (gyro.zeroNowAtPlay(nowSec, pinpoint.getEncoderX(), pinpoint.getEncoderY(), ready)) {
+                pinpoint.recalibrateIMU();
+                RobotLog.ii(TAG, "gyro zero %d sent at PLAY (robot still)", gyro.zeroCount());
+            }
+        } catch (RuntimeException e) {
+            error = "Pinpoint check failed: " + e.getMessage();
+            return false;
+        }
+        return gyro.holdAtPlay(nowSec, sincePlaySec, maxHoldSec);
+    }
+
+    /** True if the gyro check says "Gyro: OK" (zeroed while still, drift measured and small). */
+    public boolean gyroOk() {
+        return gyro.state() == GyroStillCheck.State.GOOD;
+    }
+
     /** Null if a route may run; otherwise why not (a gyro that kept drifting after every zero). */
     public String refusal() {
         return gyro.refusal();
