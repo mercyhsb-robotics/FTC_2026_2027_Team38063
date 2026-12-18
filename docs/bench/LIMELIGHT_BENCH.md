@@ -155,7 +155,7 @@ OpMode: **`Bench: Pipeline Switch`**. In INIT, D-pad up/down picks the mode: `SW
 **Which camera:** `SWITCH_CAMERA` (Kinetic dashboard, DiagnosticsSettings, Bench, not while running). 1 = the match camera `limelight` (the default). Keep it at 1. The INIT screen shows `LL1`. (2 is only for a spare Limelight plugged in alone in place of the match camera, at `LL2_IP`; not part of this procedure.)
 
 - The REAR TAG check and the POSE check use only the tag pipeline (`TAG_PIPELINE`, the match pipeline 0). They do not change the camera and run with `ALLOW_LL1_PIPELINE_CHANGES` = false. (If `TAG_PIPELINE` is ever set to another slot than the match pipeline 0, the code refuses these too, like the SWITCH run.)
-- The SWITCH run (and `SWITCH run, then POSE check`) moves the camera to the ball pipeline and back, so it needs `ALLOW_LL1_PIPELINE_CHANGES` = true with the mentor's OK (section 3.6). With it false the INIT screen shows `FAIL at PLAY: LL1 is the match camera: set camera 2`, and PLAY sends nothing and shows `FAIL`. Here that means: get the mentor's OK and set `ALLOW_LL1_PIPELINE_CHANGES` = true. Do not set camera 2: there is no second camera.
+- The SWITCH run (and `SWITCH run, then POSE check`) moves the camera to the ball pipeline and back, so it needs `ALLOW_LL1_PIPELINE_CHANGES` = true with the mentor's OK (section 3.6). With it false the INIT screen shows `FAIL at PLAY: match camera: needs mentor OK + ALLOW_LL1_PIPELINE_CHANGES`, and PLAY sends nothing and shows `FAIL`. Do not set camera 2: there is no second camera.
 - The run always ends on the tag pipeline. Section 10 still checks it.
 
 ### 5.1 FL-CP-4: switch latency
@@ -318,7 +318,7 @@ OpMode: **`Bench: Python Pipeline (FL-CP-2)`**. Script: `limelight/snapscript/bi
 
 **Which camera:** `PYTHON_CAMERA` (Kinetic dashboard, DiagnosticsSettings, Bench, not while running). 1 = the match camera `limelight` (the default). Keep it at 1. The INIT screen shows `LL1`. (2 is only for a spare Limelight plugged in alone in place of the match camera, at `LL2_IP`; not part of this procedure.)
 
-- This bench always changes the camera: it switches to the Python slot and sends the script its inputs. So it needs `ALLOW_LL1_PIPELINE_CHANGES` = true with the mentor's OK (section 3.6). With it false the code refuses to start: the INIT screen shows `FAIL LL1 is the match camera: set camera 2` and nothing is sent to the camera. Here that means: get the mentor's OK and set `ALLOW_LL1_PIPELINE_CHANGES` = true. Do not set camera 2: there is no second camera.
+- This bench always changes the camera: it switches to the Python slot and sends the script its inputs. So it needs `ALLOW_LL1_PIPELINE_CHANGES` = true with the mentor's OK (section 3.6). With it false the code refuses to start: the INIT screen shows `FAIL match camera: needs mentor OK + ALLOW_LL1_PIPELINE_CHANGES` and nothing is sent to the camera. Do not set camera 2: there is no second camera.
 - The camera stays on the Python slot after STOP. Section 10 puts it back on the match pipeline and checks it.
 - The bench also reads the whole array itself with a plain GET of `/results` at `LL1_IP` (VERIFY, section 3.2). The SDK's `getPythonOutput()` keeps only 32 numbers (SDK 12.0), and the planned array has 98.
 
@@ -443,7 +443,7 @@ Lines worth checking in `llbench.txt`:
 Record what you saw, pull the logs, stop. No workarounds that need root, a hub setting, an extra app or a command typed on the hub.
 
 - **Camera never reached:** write down what the INIT screen shows. Check the cable, the green light, its IP (section 3.2) and that `limelight` is in the active configuration (section 3.5). Run once more. Still failing: stop and send the logs.
-- **`FAIL ... LL1 is the match camera: set camera 2`:** `ALLOW_LL1_PIPELINE_CHANGES` is false. Only that SWITCH run or Python bench needs it (section 3.6). Do not set camera 2.
+- **`FAIL ... match camera: needs mentor OK + ALLOW_LL1_PIPELINE_CHANGES`:** `ALLOW_LL1_PIPELINE_CHANGES` is false. Only that SWITCH run or Python bench needs it (section 3.6). Leave the camera setting at 1.
 - **Signature differs after the reboot:** write down the lines that differ. Reboot once more and check again. Still different: do not use this hub in a match; tell a mentor and send the logs.
 - **Driver Station disconnects:** note the time. Stop the test. Send the logs.
 - **Dropouts or NOT CONNECTED:** note the time and what was running. Check the cable is pushed fully in at both ends. One retry, then stop.

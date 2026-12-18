@@ -6,7 +6,7 @@ package org.firstinspires.ftc.teamcode.logic.bench;
  */
 public final class Ll1Guard {
     /** Short reason for the Driver Station screen (the log gets the long one). */
-    public static final String SCREEN_TEXT = "LL1 is the match camera: set camera 2";
+    public static final String SCREEN_TEXT = "match camera: needs mentor OK + ALLOW_LL1_PIPELINE_CHANGES";
 
     private Ll1Guard() {
     }
@@ -22,7 +22,7 @@ public final class Ll1Guard {
         if (camera != 1 || !changes || allowLl1) {
             return "";
         }
-        return "LL #1 is the match camera and must not be changed: set the camera setting to 2 (LL #2), or with a mentor's OK"
-                + " ALLOW_LL1_PIPELINE_CHANGES = true; no request was sent";
+        return "LL #1 is the match camera and must not be changed without a mentor's OK: with it, set"
+                + " ALLOW_LL1_PIPELINE_CHANGES = true (bench guide section 3.6, restored in section 10); no request was sent";
     }
 }
