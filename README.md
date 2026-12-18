@@ -103,8 +103,9 @@ Step 1 in the pit, with no POLLEN in the robot. Steps 2 to 8 at the field, about
    **X** = park at the other end of the LOADING ZONE (LEFT / RIGHT as you see it). The `Park` line shows the side. Ask the partner where it parks and take the other end ([Park side](docs/AUTOS.md#park-side)).
 3. **Place the robot** in the tile the `Start` line names, for example `Start C1: front on audience wall, centered on C1`.
    Put the side it names against that wall, square to the floor tiles ([Place the robot](docs/AUTOS.md#place-the-robot)).
-   The robot believes it stands where the screen says.
-4. Wait for `>>> READY` on the first line. There must be no `Camera ...` line: if one shows, fix the camera first. Clear the path, stand back, press PLAY.
+   The robot believes it stands where the screen says. Then **hands off**: about 1 s after the robot is still, the Pinpoint gyro is
+   zeroed again (a gyro zeroed while the robot moves makes it turn in place all AUTO). Touched it again? It zeroes again by itself.
+4. Wait for `Gyro: OK` and `>>> READY` on the first line. There must be no `Camera ...` line: if one shows, fix the camera first. Clear the path, stand back, press PLAY.
    `>>> REFUSED:` and a reason (for example `camera not working, this route needs it`) = the robot will not move: fix it or pick another route ([On the Driver Station](docs/AUTOS.md#on-the-driver-station)).
    Anything unsafe during the run: press STOP and read the `PROBLEM` line.
 

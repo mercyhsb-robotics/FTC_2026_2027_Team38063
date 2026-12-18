@@ -4,6 +4,7 @@ import com.pedropathing.algorithm.Foresight;
 import com.pedropathing.algorithm.ForesightConfig;
 import com.pedropathing.controllers.Controller;
 import com.pedropathing.follower.Follower;
+import com.pedropathing.localization.Localizer;
 import com.pedropathing.math.Matrix;
 import com.pedropathing.math.Vector2D;
 import com.pedropathing.revhub.drivetrains.Mecanum;
@@ -16,6 +17,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.config.HardwareNames;
+import org.firstinspires.ftc.teamcode.hardware.GuardedPinpointLocalizer;
 import org.firstinspires.ftc.teamcode.hardware.PedroDrive;
 
 /**
@@ -96,5 +98,26 @@ public class Constants {
             new Mecanum(hardwareMap, drivetrainConfig),
             new Foresight(foresightConfig)
         );
+    }
+
+    /**
+     * As {@link #create(HardwareMap)}, with the given localizer (AUTO passes {@link #guardedLocalizer}). Call once per OpMode, in init.
+     */
+    public static Follower create(HardwareMap hardwareMap, Localizer localizer) {
+        PedroDrive.releaseAutoLimits();
+        return new Follower(localizer, new Mecanum(hardwareMap, drivetrainConfig), new Foresight(foresightConfig));
+    }
+
+    /** Fastest the robot turns, with a margin (deg/s): a heading reading that changes faster than this is refused. */
+    public static final double GUARD_MAX_TURN_DEG_S = 540.0;
+
+    /**
+     * The Pinpoint localizer behind a pose guard: a bad read (not READY, exactly 0, 0, 0, or a jump faster than the robot can move) is
+     * never handed to Pedro. Top speed for the guard: the measured top speeds above, plus 25 percent.
+     */
+    public static GuardedPinpointLocalizer guardedLocalizer(HardwareMap hardwareMap) {
+        double maxSpeedInS = 1.25 * Math.hypot(foresightConfig.maxAchievableForwardVelocity.get(),
+                foresightConfig.maxAchievableStrafeVelocity.get());
+        return new GuardedPinpointLocalizer(hardwareMap, localizerConfig, maxSpeedInS, GUARD_MAX_TURN_DEG_S);
     }
 }

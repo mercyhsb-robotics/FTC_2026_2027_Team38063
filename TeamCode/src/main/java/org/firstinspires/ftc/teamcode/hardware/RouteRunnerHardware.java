@@ -20,6 +20,8 @@ public final class RouteRunnerHardware {
     private final Shovel shovel;
     private final LimelightVision vision;
     private final GoBildaPinpointDriver pinpoint;
+    private final GuardedPinpointLocalizer localizer;
+    private final HubImu imu;
 
     // The intake motor is written only when this changes.
     private boolean intakeIsOn;
@@ -29,15 +31,20 @@ public final class RouteRunnerHardware {
      * @param shovel the FLOWER shovel, already STOWED at INIT (a missing servo is fine)
      * @param vision the Limelight camera, or null if it did not start
      * @param pinpoint the odometry computer Pedro reads (only its status is read here)
+     * @param localizer Pedro's guarded localizer (a refused reading counts as a fault), or null
+     * @param imu the Control Hub IMU, a second gyro for the heading cross-check, or null
      */
     public RouteRunnerHardware(PedroDrive drive, Launcher launcher, Intake intake, Shovel shovel,
-                               LimelightVision vision, GoBildaPinpointDriver pinpoint) {
+                               LimelightVision vision, GoBildaPinpointDriver pinpoint,
+                               GuardedPinpointLocalizer localizer, HubImu imu) {
         this.drive = drive;
         this.launcher = launcher;
         this.intake = intake;
         this.shovel = shovel;
         this.vision = vision;
         this.pinpoint = pinpoint;
+        this.localizer = localizer;
+        this.imu = imu;
     }
 
     /**
@@ -52,6 +59,7 @@ public final class RouteRunnerHardware {
         in.odometryFault = odometryFault();
         in.speedInS = drive.speedInPerSec();
         in.omegaRadS = drive.omegaRadPerSec();
+        in.imuYawRad = imu != null ? imu.yawRad() : Double.NaN;   // one I2C read; NaN if it failed
         in.flywheelTps = launcher.velocity();
         in.frame = camera(visionClockSec);
         return in;
@@ -64,7 +72,11 @@ public final class RouteRunnerHardware {
         }
         try {
             GoBildaPinpointDriver.DeviceStatus status = pinpoint.getDeviceStatus();
-            return status == GoBildaPinpointDriver.DeviceStatus.READY ? "" : "Pinpoint " + status;
+            if (status != GoBildaPinpointDriver.DeviceStatus.READY) {
+                return "Pinpoint " + status;
+            }
+            String refused = localizer != null ? localizer.rejection() : "";
+            return refused.isEmpty() ? "" : "Pinpoint reading refused: " + refused;
         } catch (RuntimeException e) {
             return "Pinpoint status unreadable: " + e.getMessage();
         }

@@ -132,8 +132,14 @@ public final class PedroDrive {
 
     /** Robot-centric drive: +forward, +strafe LEFT, +turn counter-clockwise, each -1..1 (fraction of full power). */
     private void manual(double forward, double strafe, double turn) {
-        follower.manual(forward, strafe, turn);
+        // Pedro's motors KEEP their last power on NaN (CachedMotor skips it), so a NaN would turn "stop" into "keep turning".
+        follower.manual(finiteOrZero(forward), finiteOrZero(strafe), finiteOrZero(turn));
         remember(Applied.MANUAL, null, null, null);
+    }
+
+    /** 0 for NaN or infinite, else the value. */
+    static double finiteOrZero(double v) {
+        return Double.isNaN(v) || Double.isInfinite(v) ? 0.0 : v;
     }
 
     /** Holds a pose. Re-issued only when the target moves (re-issuing resets Pedro). */

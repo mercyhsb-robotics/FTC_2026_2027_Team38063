@@ -317,8 +317,8 @@ public final class DriveTeamBooklet {
         tick(b, "Alliance: **" + red + "** RED, **" + blue + "** BLUE (starts RED)");
         tick(b, "Pick the route");
         tick(b, "`Park` line: the end of the zone your partner leaves free (**" + buttonName(Controls.MENU_PARK_SIDE_BUTTON) + "** = other end)");
-        tick(b, "Place the robot as the `Start` line says");
-        tick(b, "Wait for `>>> READY`, stand back, PLAY");
+        tick(b, "Place the robot as the `Start` line says, then **hands off**");
+        tick(b, "Wait for `Gyro: OK` and `>>> READY`, stand back, PLAY");
         b.append("</ul>\n<h2>After the Auto</h2>\n<ul class=\"ticks\">\n");
         // PROBLEM lines are only on the auto's screen: INIT of BioBuzzRobot clears them
         tick(b, "`PROBLEM` line? Photo the screen first (the hub log keeps it too)");
@@ -494,8 +494,8 @@ public final class DriveTeamBooklet {
         flow(b, "<span class=\"cap\">LB</span><span class=\"cap\">RB</span> set &nbsp; <span class=\"cap\">D-pad \u2195</span> route");
         flow(b, "<span class=\"cap\">D-pad \u2190</span> RED &nbsp; <span class=\"cap\">D-pad \u2192</span> BLUE");
         flow(b, "<span class=\"cap\">" + esc(buttonName(Controls.MENU_PARK_SIDE_BUTTON)) + "</span> park LEFT / RIGHT (as you see it): the <span class=\"ds\">Park</span> line.");
-        flow(b, "Place the robot as the <span class=\"ds\">Start</span> line says.");
-        flow(b, "<span class=\"ds\">&gt;&gt;&gt; READY</span>: stand back, PLAY.");
+        flow(b, "Place the robot as the <span class=\"ds\">Start</span> line says. Hands off.");
+        flow(b, "<span class=\"ds\">Gyro: OK</span> and <span class=\"ds\">&gt;&gt;&gt; READY</span>: stand back, PLAY.");
         b.append("</ol>\n<p class=\"if\"><span class=\"ds\">&gt;&gt;&gt; REFUSED</span>: the robot will not move. Fix the reason or pick another route.</p>\n");
         b.append("<h2>Which Route in the Set</h2>\n<ul class=\"tips\">\n");
         // the FLOWERS by alliance-free names (BLUE turns the field half a turn); each route with its own tip-by time and end time
