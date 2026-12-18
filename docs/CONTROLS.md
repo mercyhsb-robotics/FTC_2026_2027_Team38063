@@ -229,7 +229,6 @@ TeleOp, group "Bench". Shop bench only. Gamepad 1. No motors or servos; the came
 - "Kinetic Device Tester" (group "Kinetic"): the Kinetic laptop app's **Hardware** page runs it.
 - "Kinetic Drive Tuning" (group "Kinetic"): the Kinetic laptop app's **Drive Tuning** page runs it ([`KINETIC.md`](KINETIC.md#kinetic-drive-tuning)).
 - "Kinetic Mechanism Tuning" (group "Kinetic"): the Kinetic laptop app's **Mechanisms** page runs it ([`KINETIC.md`](KINETIC.md#mechanism-tuning)).
-- "Bench: Two Limelights (FL-CP-1)" (group "Bench", shop bench only): no buttons. Moving a gamepad 1 stick during the run only times the Driver Station packets; nothing moves (no motors or servos).
 - "Bench: Network Stock Check" (group "Bench", shop bench only): no buttons; it only lists the network setup.
 - "Kinetic Competition Mode" (group "Kinetic"): INIT shows whether the Kinetic laptop link is off for competition and any tuned values that differ from the code; PLAY switches it. Run it before an event ([`README.md`](../README.md#before-an-event)).
 

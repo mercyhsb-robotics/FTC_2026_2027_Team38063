@@ -1,4 +1,4 @@
-# Limelight 3A shop bench: two cameras on one Control Hub
+# Limelight 3A shop bench
 
 Print this. Fill in the blanks with a pen. Bring the sheets and the pulled logs back to Queen Bee.
 
@@ -9,7 +9,9 @@ Control Hub serial / name: ______________  APK built from commit: ______________
 ## 1. Purpose and rule basis
 
 We want to know if ONE Control Hub can read a SECOND Limelight 3A (a rear camera for Queen Bee).
-These tests answer FL-CP-1 to FL-CP-5 of the Queen Bee plan (`research/coprocessor-option.md`, sections 2.1, 3.3, 4.6).
+These tests answer FL-CP-2 to FL-CP-5 of the Queen Bee plan (`research/coprocessor-option.md`, sections 2.1, 3.3, 4.6).
+
+**FL-CP-1 (two cameras read at once for 10 minutes) was dropped:** a REV Control Hub cannot support two Limelights, so its OpMode `Bench: Two Limelights (FL-CP-1)` and card are gone.
 
 - **Q65:** there is no limit on the number of vision sensors; team code that reaches a second LL3A over its USB link does not appear to break R706.
 - **R704:** no other wireless link, and no video stream off the robot.
@@ -27,7 +29,7 @@ All bench OpModes are in group **Bench** and start with `Bench: `. They never co
 - [ ] For FL-CP-3 only: Adafruit 4449 lead (USB-A jack to 0.1 in jumpers) and Adafruit 4474 cable (USB-A to USB-C), to feed the hub from the Control Hub +5V port (plan section 3.3).
 - [ ] Laptop with a browser, Android Studio or `adb`, and this repo built.
 - [ ] Printed 36h11 AprilTags, IDs from 30 to 45. Black square 82.55 mm (3.25 in) edge, the marker size in `docs/limelight/AprilTagsFTC_pipeline0.vpr`. Measure after printing: ______ mm. Glue them to stiff board.
-- [ ] Tape measure (5 m) and floor tape. Marks at 1, 2, 3 and 4 m from the camera lens (FL-CP-5: see section 6.2).
+- [ ] Tape measure (5 m) and floor tape. Marks at 1, 2, 3 and 4 m from the camera lens (FL-CP-5: see section 5.2).
 - [ ] Balls: yellow, red and blue. A ROBOT SIGN sample (red and blue side if we have both).
 - [ ] Inline USB-C power meter (volts and amps). For camera voltage without it: a USB-C pass-through breakout board with labelled VBUS/GND test pads. A multimeter (DC volts; DC amps only with a mentor).
 - [ ] The gate servo on the robot (Control Hub servo port 4, name `gate`) for the stall test.
@@ -48,7 +50,7 @@ adb install -r TeamCode/build/outputs/apk/debug/TeamCode-debug.apk
 ```
 
 - [ ] `BUILD SUCCESSFUL` and `Success`.
-- [ ] The Driver Station lists `Bench: Two Limelights (FL-CP-1)` and `Bench: Network Stock Check` in group Bench.
+- [ ] The Driver Station lists `Bench: Network Stock Check` in group Bench.
 - [ ] Also listed (if built yet): `Bench: Pipeline Switch`, `Bench: Python Pipeline (FL-CP-2)`.
 
 ### 3.2 Prepare LL #2 on the laptop (never LL #1)
@@ -77,7 +79,7 @@ Make these slots in LL #2's web UI. Match the indices the code uses. Check `Diag
 
 - [ ] Slot 0 sees a printed tag in the web UI.
 - [ ] Slot 2 runs with no Python error in the web UI.
-- [ ] While LL #2 is on the laptop: the 36h11 dictionary check (section 6.1).
+- [ ] While LL #2 is on the laptop: the 36h11 dictionary check (section 5.1).
 - [ ] Unplug LL #2 from the laptop.
 
 ### 3.4 Wire the bench
@@ -85,7 +87,7 @@ Make these slots in LL #2's web UI. Match the indices the code uses. Check `Diag
 1. Robot on blocks. Battery in. Robot off.
 2. USB hub into the Control Hub **blue** USB 3 port.
 3. LL #1 and LL #2 into the hub. Note which hub port each uses: LL #1 port ____  LL #2 port ____
-4. Power the hub (for FL-CP-1 any legal-looking source is fine at the bench; FL-CP-3 uses the Control Hub +5V port).
+4. Power the hub (any legal-looking source is fine at the bench; FL-CP-3 uses the Control Hub +5V port).
 5. Robot on. Wait until both camera lights are green, then 30 s more.
 
 ### 3.5 Robot configuration
@@ -96,87 +98,20 @@ Keep the `limelight` entry exactly as it is. Do not overwrite the `Competition` 
 2. **Control Hub Portal**, **Ethernet Devices**, **Scan**, with both cameras attached.
 3. Does a second Limelight 3A appear?  [ ] yes  [ ] no
 4. If yes: add it, name it `limelight2` (exactly). **Save as a new configuration** named `LLBench`. Activate `LLBench`.
-5. If no: nothing to add. The FL-CP-1 OpMode will try the other ways by itself.
+5. If no: nothing to add. The Pipeline Switch and Python Pipeline benches then use the SDK class at `LL2_IP` (works only if plain routing reaches it).
 
 Write down what the scan listed (names, addresses): ____________________________________________
 
-## 4. Card FL-CP-1: two cameras for 10 minutes
-
-OpMode: **`Bench: Two Limelights (FL-CP-1)`**. Run time: `RUN_MINUTES` = 10 min (Kinetic dashboard, DiagnosticsSettings, not while running).
-
-What it does at INIT: reads LL #1 (`limelight`). Then looks for LL #2 in this order, and logs every try:
-
-- **0** = a configured `limelight2` (fully stock; screen shows `0:hw limelight2`).
-- **a** = plain HTTP to 172.29.1.1 (`a:default`, or `a+ctor` when the SDK's own Limelight3A class reads it).
-- **b** = a socket tied to the hub's own address on LL #2's subnet (`b:local ...`).
-- **c1 / c2** = the Android network that carries LL #2's subnet (`c1:network ...`, `c2:network socket ...`).
-
-It changes nothing on the hub. It tries again every 5 s (`PROBE_RETRY_SEC`) until PLAY.
-
-### Steps
-
-1. [ ] First run the stock check S0 (section 5, step 1).
-2. [ ] INIT `Bench: Two Limelights (FL-CP-1)`. Screen:
-   ```
-   FL-CP-1 INIT: wait for both cameras, then PLAY
-   LL1 : connected pipe 0
-   LL2 : probing round 2: a fail b no 172.29.1.x addr c no network
-   LL2 why : no interface
-   Changes nothing on the hub. No motors. Log tag LLBench.
-   ```
-3. [ ] Wait until the `LL2` line shows a method and `connected` (for example `a+ctor  connected pipe 0`). **LL #2 found after PLAY is not counted.** If it never connects after 2 minutes, write down `LL2 why` and press PLAY anyway: LL #1 still runs and the result is FAIL.
-4. [ ] Press PLAY. Leave the bench alone. Screen:
-   ```
-   RUNNING 3:12 / 10:00
-   LL1 : hw:limelight  90.0 Hz  drop 0  gap 0.03 s  pipe 0
-   LL2 : a+ctor  90.0 Hz  drop 0  gap 0.03 s  pipe 0
-   DS link : up  loop 2/4/12 ms  pads 37
-   ```
-   `NOT CONNECTED` at the end of a camera line means it is down right now.
-5. [ ] Twice during the run (about minute 2 and minute 8), gently move the left stick on gamepad 1 for 30 s. Nothing moves; it only times the Driver Station packets.
-6. [ ] At 10:00 the first line becomes `PASS` or `FAIL: ...`. On FAIL an `LL2 why` line names the reason. Last line: `Log: tag LLBench in /sdcard/FIRST/matchlogs`.
-7. [ ] Photo of the end screen. Then STOP.
-
-Pressing STOP early logs `STOPPED EARLY (INCOMPLETE)`. That run does not count.
-
-### PASS (all must hold; the OpMode checks the first three)
-
-- Both cameras connected at least 99.9 % of the run (`MIN_CONNECTED_FRACTION` 0.999; connected = a reply within 250 ms).
-- No dropouts on either camera (`MAX_DROPOUTS` 0; a dropout = no new frame for more than 250 ms, `DROPOUT_MS`).
-- The Driver Station link never lost.
-- Nothing persists after a reboot (section 5), and no root or OS change was needed.
-
-### Results
-
-Start time (laptop clock): ________  Hub clock at the same moment: ________
-
-| Item | LL #1 | LL #2 |
-|---|---|---|
-| Method on screen | hw:limelight | |
-| Rate (Hz) | | |
-| Dropouts | | |
-| Longest gap (s) | | |
-| Pipeline | | |
-| NOT CONNECTED at end? | | |
-
-- DS link line at the end (up / LOST, loop median/p95/max, pads): ______________________
-- First line at the end: [ ] PASS  [ ] FAIL: __________________________________________
-- `LL2 why` (if shown): ____________________  (no interface / no address / no route / route but no reply / reply but bad data)
-- Hub interfaces seen (from the stock check screen): __________________________________
-- Did the scan in 3.5 find LL #2?  [ ] yes  [ ] no
-
-Run 2 (optional, after the reboot): method ______  result ____________
-
-## 5. Card: Network Stock Check (nothing persisted)
+## 4. Card: Network Stock Check (nothing persisted)
 
 OpMode: **`Bench: Network Stock Check`**. It only lists. It shows two signatures of the network setup: `Signature` (interfaces and Android networks) and `Routing` (policy rules and every route table, from `ip rule` and `ip route show table all`).
 
 ### Steps
 
-Same wiring as FL-CP-1, both cameras plugged in and green for 30 s, every time.
+Same wiring as section 3.4, both cameras plugged in and green for 30 s, every time.
 
-1. **S0:** fresh boot, before FL-CP-1. INIT the OpMode. Wait until `Signature` and `Routing` are not `listing...`. Write both down. STOP.
-2. **S1:** right after FL-CP-1, same boot. Same steps.
+1. **S0:** fresh boot, before any bench run. INIT the OpMode. Wait until `Signature` and `Routing` are not `listing...`. Write both down. STOP.
+2. **S1:** right after a bench run (Pipeline Switch or Python Pipeline), same boot. Same steps.
 3. **Reboot:** robot power off, wait 10 s, on. Wait for both green lights, then 30 s.
 4. **S2:** after the reboot. Same steps.
 
@@ -200,23 +135,23 @@ S1 = S2 (and both = S0) for BOTH signatures. Same `Signature` = the same interfa
 
 | Check | Signature | Routing | UP interface lines | Android networks |
 |---|---|---|---|---|
-| S0 before FL-CP-1 | | | | |
-| S1 after FL-CP-1 | | | | |
+| S0 before a bench run | | | | |
+| S1 after a bench run | | | | |
 | S2 after reboot | | | | |
 
 [ ] PASS  [ ] FAIL. If they differ, which lines differ (`stock iface`/`stock android` lines for `Signature`, `stock routing line` lines for `Routing`): ______________________________________
 
-## 6. Cards FL-CP-4 and FL-CP-5: pipeline switch and rear tag accuracy
+## 5. Cards FL-CP-4 and FL-CP-5: pipeline switch and rear tag accuracy
 
 OpMode: **`Bench: Pipeline Switch`**. In INIT, D-pad up/down picks the mode: `SWITCH run (FL-CP-4)`, `POSE check 1/2/3 m`, `SWITCH run, then POSE check`, or `REAR TAG check (FL-CP-5)`. Buttons: `docs/CONTROLS.md`.
 
 **Which camera:** `SWITCH_CAMERA` (Kinetic dashboard, DiagnosticsSettings, Bench, not while running). 2 = LL #2 (the default: `limelight2` if configured, else the SDK class at `LL2_IP`), 1 = LL #1 (`limelight`). The INIT screen shows `LL1` or `LL2`.
 
 - The switch run needs a ball slot, which only LL #2 has. Keep `SWITCH_CAMERA` = 2. On LL #1 the code refuses the switch modes: the INIT screen shows `FAIL at PLAY: LL1 is the match camera: set camera 2`, and PLAY sends nothing and shows `FAIL`. (`ALLOW_LL1_PIPELINE_CHANGES` = true lifts this; only with a mentor's OK. Leave it false.)
-- LL #2 without a `limelight2` entry works only if FL-CP-1 reached it by method a. With method b or c only, write that down and skip the switch run.
+- LL #2 without a `limelight2` entry works only if plain routing reaches `LL2_IP`. If it does not, write that down and skip the switch run.
 - The REAR TAG check and the POSE check use only the tag pipeline (slot 0). They can run on LL #1 (no change to it, and it has the field map for MT1/MT2) or on LL #2. (If `TAG_PIPELINE` is ever set to another slot than the match pipeline 0, LL #1 refuses these too.)
 
-### 6.1 FL-CP-4: switch latency
+### 5.1 FL-CP-4: switch latency
 
 The ball pipeline should be the Python script, so the first switch into it shows any Python cold start. Use slot 1 with the same Python script as slot 2 (section 3.3). The code switches between `BALL_PIPELINE` (slot 1, the plan's P0) and `TAG_PIPELINE` (slot 0, the plan's P1).
 
@@ -292,7 +227,7 @@ Mode `POSE check 1/2/3 m` (or `SWITCH run, then POSE check`). Tag square to the 
 
 The match code scales camera distances by 0.96 (`Vision.CAMERA_DISTANCE_SCALE`: the camera reads about 4 % long). The screen shows the raw number; the log gives both.
 
-### 6.2 FL-CP-5: rear tag accuracy (camera at the rear lens height, 5 deg up)
+### 5.2 FL-CP-5: rear tag accuracy (camera at the rear lens height, 5 deg up)
 
 Mode **`REAR TAG check (FL-CP-5)`**. It only reads the tag pipeline and sends the hub gyro's yaw. Plan basis: `research/coprocessor-option.md` 7.1 (rear lens at 410 mm, pitch 5 deg up, decision CP-3).
 
@@ -367,14 +302,14 @@ Run 2, second tilt state (______ deg):
 - Hint line run 1: [ ] PASS hint  [ ] FAIL hint: __________________________  run 2: [ ] PASS hint  [ ] FAIL hint: ____________
 - Camera used: [ ] LL #1  [ ] LL #2   Mounted: [ ] landscape  [ ] portrait (the plan's rear mount is portrait)
 
-## 7. Card FL-CP-2: Python pipeline
+## 6. Card FL-CP-2: Python pipeline
 
 OpMode: **`Bench: Python Pipeline (FL-CP-2)`**. Script: `limelight/snapscript/biobuzz_rear_balls.py`, in slot `PYTHON_PIPELINE` (2, VERIFY) of the camera. Buttons: `docs/CONTROLS.md`.
 
 **Which camera:** `PYTHON_CAMERA` (Kinetic dashboard, DiagnosticsSettings, Bench, not while running). 2 = LL #2 (the default: `limelight2` if configured, else the SDK class at `LL2_IP`), 1 = LL #1 (`limelight`). The INIT screen shows `LL1` or `LL2`.
 
 - The script needs its own slot. LL #1 must not be changed, so keep `PYTHON_CAMERA` = 2 and put the script in slot 2 of LL #2 (section 3.3). On LL #1 the code refuses to start: the INIT screen shows `FAIL LL1 is the match camera: set camera 2` and nothing is sent to the camera. Use LL #1 only if a mentor agrees to add a slot 2 to it (slots 0 and 1 stay as they are) and sets `ALLOW_LL1_PIPELINE_CHANGES` = true for that run.
-- The bench also reads the whole array itself with a plain GET of `/results` at `LL1_IP` or `LL2_IP` (both VERIFY). The SDK's `getPythonOutput()` keeps only 32 numbers (SDK 12.0), and the planned array has 98. LL #2 without a `limelight2` entry works only if FL-CP-1 reached it by method a.
+- The bench also reads the whole array itself with a plain GET of `/results` at `LL1_IP` or `LL2_IP` (both VERIFY). The SDK's `getPythonOutput()` keeps only 32 numbers (SDK 12.0), and the planned array has 98. LL #2 without a `limelight2` entry works only if plain routing reaches `LL2_IP`.
 
 What it does:
 
@@ -416,7 +351,7 @@ Lighting (shop lights, window, time of day): ______________________
 
 If a ball is not found at 1 m, or found where there is none: the HSV numbers at the top of the script need tuning in the web UI (laptop, LL #2 only, section 3.2 rules). Write down the new numbers and give them to a programmer.
 
-## 8. Card FL-CP-3: power (meters only)
+## 7. Card FL-CP-3: power (meters only)
 
 No OpMode measures power. Use the inline USB-C meter and/or the multimeter only. A mentor watches.
 
@@ -436,10 +371,9 @@ No OpMode measures power. Use the inline USB-C meter and/or the multimeter only.
 ### Steps
 
 1. **Idle:** no OpMode running. The cameras run their pipelines anyway.
-2. **Cameras read:** INIT and PLAY `Bench: Two Limelights (FL-CP-1)` with tags in view of both cameras. Read the meters after 1 minute. STOP.
-3. **Gate servo stalled:** robot off first. Block the gate arm at CLOSED with a rigid block clamped to the robot frame, or zip-tie it at CLOSED, so it cannot move toward OPEN. Never hold it by hand. Robot on. INIT `Gate Servo Setup` (group 4 Setup; INIT closes the arm). PLAY. Hands clear of the arm, then press **A** (open). The servo now pushes against the block. Read the meters within 3 s. Press **A** again to close. Never stall it more than 5 s. The mentor watches. No motors move in this OpMode (docs/CONTROLS.md). Robot off before you remove the block or zip-tie.
+2. **Gate servo stalled:** robot off first. Block the gate arm at CLOSED with a rigid block clamped to the robot frame, or zip-tie it at CLOSED, so it cannot move toward OPEN. Never hold it by hand. Robot on. INIT `Gate Servo Setup` (group 4 Setup; INIT closes the arm). PLAY. Hands clear of the arm, then press **A** (open). The servo now pushes against the block. Read the meters within 3 s. Press **A** again to close. Never stall it more than 5 s. The mentor watches. No motors move in this OpMode (docs/CONTROLS.md). Robot off before you remove the block or zip-tie.
    - Other way: `00 Robot Check` step 8 opens the arm for only 1 s. Use it only if your meter keeps a max reading.
-4. Repeat step 3 once more. Keep the larger numbers.
+3. Repeat step 2 once more. Keep the larger numbers.
 
 ### PASS
 
@@ -452,13 +386,12 @@ No OpMode measures power. Use the inline USB-C meter and/or the multimeter only.
 | Step | +5V pair (A) | LL #1 (V) | LL #2 (V) | Hot? |
 |---|---|---|---|---|
 | Idle | | | | |
-| Cameras read | | | | |
 | Servo stalled (1) | | | | |
 | Servo stalled (2) | | | | |
 
 Battery voltage at the end: ______ V  Meter model: ______________  [ ] PASS  [ ] FAIL
 
-## 9. Pull the logs
+## 8. Pull the logs
 
 Every bench line is in the robot log with tag **`LLBench`** (the bench OpModes write through `RobotLog`). One file per OpMode run is in `/sdcard/FIRST/matchlogs/`. The full log is `/sdcard/robotControllerLog.txt`.
 
@@ -479,10 +412,7 @@ Only pull and read the date. Do not type any other command on the hub.
 
 Lines worth checking in `llbench.txt`:
 
-- `method 0: configured 'limelight2' found ... USING IT` or `method 0: no 'limelight2' in the configuration`.
-- `LL2: METHOD ... WORKS`, or `probe round ...; FAIL reason: ...`.
-- `r1 routing:` lines (interfaces, address, route to LL #2's subnet).
-- `END t=...` and `RESULT ...`. Also `STOPPED EARLY (INCOMPLETE)` or `DS link LOST at STOP`.
+- `RESULT ...`. Also `STOPPED EARLY (INCOMPLETE)`.
 - `stock check signature ...` and `stock check routing signature ...` for S0, S1, S2.
 - Pipeline switch: `switch n -> p` (one per switch), `END SUMMARY`, `END COLD START`, `LINK:`. Rear tag check: `REAR RECORD`, `REAR TABLE`, `REAR FINAL`.
 - Python pipeline: `SWEEP N ...` (one per length), `SWEEP RESULT`, `MEASURE start`, `SUMMARY` (every 30 s), `END`, `BAD array`, `MARK ...` (one per kind), `PY TABLE`, `PY FINAL`.
@@ -493,18 +423,18 @@ Lines worth checking in `llbench.txt`:
 - [ ] Photos of these filled sheets and of each end screen.
 - [ ] `hub-logs/llbench.txt` and the `hub-logs/` folder.
 - [ ] The clock offset.
-- [ ] LL #2 USB ID and IP. Whether the scan found it. Which method worked (0, a, b, c1, c2).
-- [ ] The hub interface name LL #2 got (for example `eth1`), from the stock check or the `routing` lines.
+- [ ] LL #2 USB ID and IP. Whether the scan found it.
+- [ ] The hub interface name LL #2 got (for example `eth1`), from the stock check.
 - [ ] Stock check S0, S1, S2.
 - [ ] Power table.
-- [ ] The FL-CP-4 results and the FL-CP-5 grid (section 6), with the lens height and pitch used.
-- [ ] The FL-CP-2 sheet (section 7) and any new HSV numbers.
+- [ ] The FL-CP-4 results and the FL-CP-5 grid (section 5), with the lens height and pitch used.
+- [ ] The FL-CP-2 sheet (section 6) and any new HSV numbers.
 
-## 10. If it fails
+## 9. If it fails
 
 Record what you saw, pull the logs, stop. No workarounds that need root, a hub setting, an extra app or a command typed on the hub.
 
-- **LL #2 never reached:** write down `LL2 why`. Check the LL #2 cable, its green light and its IP (section 3.2). Run once more. Still failing: stop and send the logs.
+- **LL #2 never reached:** write down what the INIT screen shows. Check the LL #2 cable, its green light and its IP (section 3.2). Run once more. Still failing: stop and send the logs.
 - **Signature differs after the reboot:** write down the lines that differ. Reboot once more and check again. Still different: do not use this hub in a match; tell a mentor and send the logs.
 - **Driver Station disconnects:** note the time. Stop the test. Send the logs.
 - **Dropouts or NOT CONNECTED:** note the camera, the time and the hub power source. Try a powered hub if it was not. One retry, then stop.
@@ -512,7 +442,7 @@ Record what you saw, pull the logs, stop. No workarounds that need root, a hub s
 - **Anything hot:** robot off. Tell a mentor.
 - **An OpMode crashes or the app restarts:** photo of the error. Pull the logs. Stop.
 
-## 11. Back to match setup
+## 10. Back to match setup
 
 - [ ] Activate the `Competition` configuration again.
 - [ ] LL #2 unplugged. LL #1 straight into the Control Hub blue USB 3 port, as before.

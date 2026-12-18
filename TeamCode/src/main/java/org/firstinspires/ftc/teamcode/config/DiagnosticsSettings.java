@@ -174,11 +174,11 @@ public final class DiagnosticsSettings {
     }
 
     /**
-     * SHOP BENCH tests (group "Bench", opmodes/bench): can one Control Hub read a SECOND Limelight 3A? Stock tools only; nothing on
-     * the hub is changed, so a reboot restores stock. No motor or servo is commanded.
+     * SHOP BENCH tests (group "Bench", opmodes/bench): the hub's network stock check, Limelight 3A pipeline switching and the Python
+     * pipeline. Stock tools only; nothing on the hub is changed, so a reboot restores stock. No motor or servo is commanded.
      */
     @KineticTunable(label = "Bench tests",
-            description = "Shop bench tests of a second Limelight 3A, pipeline switching and the Python pipeline; no motor or servo runs.")
+            description = "Shop bench tests of the hub network, Limelight 3A pipeline switching and the Python pipeline; no motor or servo runs.")
     public static final class Bench {
         private Bench() {
         }
@@ -196,10 +196,6 @@ public final class DiagnosticsSettings {
         /** FIXED (Limelight3A SDK source): connected = a reply within this time (ms), as Limelight3A.isConnected(). */
         public static final int CONNECTED_MS = 250;
 
-        /** TUNE: length of the FL-CP-1 run after PLAY (min). */
-        @KineticTunable(units = "min", min = 0.1, whileRunning = false,
-                description = "Length of the two-camera FL-CP-1 run after PLAY; longer gives a stronger dropout test but takes more bench time.")
-        public static double RUN_MINUTES = 10.0;
         /** TUNE: how often each camera is polled (Hz, 1-250; read at INIT). The match code uses HardwareNames.POLL_RATE_HZ. */
         @KineticTunable(units = "Hz", min = 1, max = 250, whileRunning = false,
                 description = "How often each camera is polled, read at INIT; higher gets fresher frames but loads the hub and network more.")
@@ -224,29 +220,11 @@ public final class DiagnosticsSettings {
         @KineticTunable(units = "s", min = 1,
                 description = "How often a summary line goes to the log during a run; lower writes more lines.")
         public static double LOG_EVERY_SEC = 30.0;
-        /**
-         * TUNE: DS link check: a gap between two gamepad packets longer than this is the driver resting, not the link (s). The
-         * Driver Station sends a gamepad only when it changes, so only gaps while a stick is moving are timed.
-         */
-        @KineticTunable(units = "s", min = 0.1, whileRunning = false,
-                description = "A gamepad packet gap longer than this is the driver resting, not the link; raising it times longer gaps as link gaps.")
-        public static double GAMEPAD_IDLE_SEC = 1.0;
 
-        /** TUNE: INIT probe timeouts (ms): connect, then read. Longer than in the run, so a slow first reply still counts. */
-        @KineticTunable(units = "ms", min = 1, whileRunning = false,
-                description = "INIT probe wait to connect to a camera; longer lets a slow first connection still count.")
-        public static int PROBE_CONNECT_TIMEOUT_MS = 500;
-        @KineticTunable(units = "ms", min = 1, whileRunning = false,
-                description = "INIT probe wait for a camera's reply once connected; longer lets a slow first answer still count.")
-        public static int PROBE_READ_TIMEOUT_MS = 1000;
         /** TUNE: timeout of each run poll (ms), connect and read; the SDK uses 100 ms. */
         @KineticTunable(units = "ms", min = 1, whileRunning = false,
                 description = "Connect and read timeout of each poll during the run; longer waits more on a slow reply before it is missed.")
         public static int POLL_TIMEOUT_MS = 100;
-        /** TUNE: while LL #2 is not reached, INIT tries all methods again this often (s); a camera needs about 20 s to boot. */
-        @KineticTunable(units = "s", min = 1,
-                description = "While LL #2 is not reached, INIT tries every method again this often; lower retries sooner while the camera boots.")
-        public static double PROBE_RETRY_SEC = 5.0;
         /** TUNE: a read-only listing command ("ip addr") is stopped after this (ms); its lines kept in the log (at most). */
         @KineticTunable(units = "ms", min = 1,
                 description = "A read-only listing command such as ip addr is stopped after this; longer waits more for slow output.")
@@ -266,7 +244,7 @@ public final class DiagnosticsSettings {
         // ---- "Bench: Pipeline Switch" (rear AprilTag backup design: one camera switches between a ball and a tag pipeline)
         /**
          * TUNE: the camera the Pipeline Switch bench uses (read at INIT): 1 = LL #1, the configured "limelight"; 2 = LL #2, the
-         * configured LL2_DEVICE_NAME, else the SDK class at LL2_IP (works only if plain routing reaches it, FL-CP-1 method a).
+         * configured LL2_DEVICE_NAME, else the SDK class at LL2_IP (works only if plain routing reaches it).
          * On LL #1 only the POSE and REAR checks run (tag pipeline = the match pipeline), unless ALLOW_LL1_PIPELINE_CHANGES.
          */
         @KineticTunable(min = 1, max = 2, whileRunning = false,
@@ -364,7 +342,7 @@ public final class DiagnosticsSettings {
         // ---- "Bench: Python Pipeline (FL-CP-2)": the rear-camera SnapScript limelight/snapscript/biobuzz_rear_balls.py
         /**
          * TUNE: the camera the Python Pipeline bench uses (read at INIT): 1 = LL #1, the configured "limelight"; 2 = LL #2, the
-         * configured LL2_DEVICE_NAME, else the SDK class at LL2_IP (works only if plain routing reaches it, FL-CP-1 method a).
+         * configured LL2_DEVICE_NAME, else the SDK class at LL2_IP (works only if plain routing reaches it).
          * LL #1 is refused unless ALLOW_LL1_PIPELINE_CHANGES.
          */
         @KineticTunable(min = 1, max = 2, whileRunning = false,

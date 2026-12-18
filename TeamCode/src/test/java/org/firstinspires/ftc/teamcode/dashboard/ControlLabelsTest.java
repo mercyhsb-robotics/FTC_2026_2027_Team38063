@@ -385,7 +385,7 @@ public class ControlLabelsTest {
             opModes++;
             assertTrue(file.getName() + ": \"" + m.group(1) + "\" has no control map", known.contains(m.group(1)));
         }
-        assertTrue("found only " + opModes + " OpModes", opModes >= 16);
+        assertTrue("found only " + opModes + " OpModes", opModes >= 15);
     }
 
     /** Adds the .java files of a folder and its sub-folders. */

@@ -149,7 +149,7 @@ public class LimelightPythonBench extends OpMode {
             } else {
                 ll = hardwareMap.tryGet(Limelight3A.class, DiagnosticsSettings.Bench.LL2_DEVICE_NAME);
                 if (ll == null) {
-                    // Not configured: the SDK class at LL2_IP, polled with plain routing (FL-CP-1 method a). No socket is opened here.
+                    // Not configured: the SDK class at LL2_IP, polled with plain routing. No socket is opened here.
                     ll = new Limelight3A(SerialNumber.fromString(LL2_CTOR_SERIAL), "LL2 bench", InetAddress.getByName(camIp));
                     method = "a+ctor " + camIp;
                 }

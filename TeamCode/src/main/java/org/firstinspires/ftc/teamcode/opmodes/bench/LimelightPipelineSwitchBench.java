@@ -42,7 +42,7 @@ import org.firstinspires.ftc.teamcode.logic.input.ButtonPress;
  * (old-pipeline frames plus frames that never came in the gap), and timeouts (SETTLE_TIMEOUT_MS). The FIRST switch into the ball
  * pipeline is a possible cold start: logged on its own and kept out of the stats. While the tag pipeline runs, the hub IMU yaw goes
  * to the camera ORIENT_HZ times a second (MegaTag2). PASS = no timeout or failed request, p95 at or below PASS_P95_MS, isConnected
- * never false, and the stream without dropouts after the cold start (as FL-CP-1).</li>
+ * never false, and the stream without dropouts after the cold start.</li>
  * <li>POSE: stays on the tag pipeline. The tape distance (1/2/3 m) is picked with the D-pad, A records POSE_FRAMES frames of one
  * tag: camera-to-tag distance (mean, sd, error vs the tape, mm) and MegaTag1/MegaTag2 robot poses when a field map is loaded.
  * INFO only.</li>
@@ -196,7 +196,7 @@ public class LimelightPipelineSwitchBench extends OpMode {
             } else {
                 ll = hardwareMap.tryGet(Limelight3A.class, DiagnosticsSettings.Bench.LL2_DEVICE_NAME);
                 if (ll == null) {
-                    // Not configured: the SDK class at LL2_IP, polled with plain routing (FL-CP-1 method a). No socket is opened here.
+                    // Not configured: the SDK class at LL2_IP, polled with plain routing. No socket is opened here.
                     ll = new Limelight3A(SerialNumber.fromString(LL2_CTOR_SERIAL), "LL2 bench",
                             InetAddress.getByName(DiagnosticsSettings.Bench.LL2_IP));
                     method = "a+ctor " + DiagnosticsSettings.Bench.LL2_IP;

@@ -49,7 +49,7 @@ public final class ControlLabels {
      */
     static final List<String> NO_LABELS = Collections.unmodifiableList(Arrays.asList(
             "Pedro Pose Live", "Pinpoint Live",
-            "Bench: Two Limelights (FL-CP-1)", "Bench: Network Stock Check",
+            "Bench: Network Stock Check",
             "Pedro Path Test: Forward", "Pedro Path Test: Strafe",
             "Test Gamepad (Built-in)", "Test Hardware (Built-in)",
             "Kinetic Competition Mode", "Kinetic Device Tester", "Kinetic Drive Tuning", "Kinetic Mechanism Tuning"));

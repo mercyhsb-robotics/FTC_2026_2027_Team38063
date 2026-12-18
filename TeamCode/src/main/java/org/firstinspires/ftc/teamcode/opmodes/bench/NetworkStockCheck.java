@@ -15,7 +15,7 @@ import org.firstinspires.ftc.teamcode.logic.bench.BenchNet;
 /**
  * "Bench: Network Stock Check": ONLY lists the hub's network interfaces, Android networks and routes (read-only commands) to the
  * log (tag "LLBench"), and shows two signatures on screen: interfaces + Android networks, and the routing (policy rules and every
- * route table, where a kept routing change would show). Run it before FL-CP-1 and again after a reboot: the same signatures (and
+ * route table, where a kept routing change would show). Run it before a bench run and again after a reboot: the same signatures (and
  * the same log lines) = the hub is back to stock. It changes nothing, so it cannot itself make a difference. No buttons, no motors.
  */
 @TeleOp(name = "Bench: Network Stock Check", group = "Bench")
