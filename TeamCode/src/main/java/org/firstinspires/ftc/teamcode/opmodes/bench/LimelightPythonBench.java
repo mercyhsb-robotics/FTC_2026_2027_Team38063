@@ -22,6 +22,7 @@ import org.firstinspires.ftc.teamcode.logic.bench.ResultsJson;
 import org.firstinspires.ftc.teamcode.logic.bench.StreamStats;
 import org.firstinspires.ftc.teamcode.logic.bench.StreamVerdict;
 import org.firstinspires.ftc.teamcode.logic.input.ButtonPress;
+import org.firstinspires.ftc.teamcode.logic.text.ScreenText;
 
 /**
  * FL-CP-2 shop bench test: the rear-camera Python SnapScript ({@code limelight/snapscript/biobuzz_rear_balls.py}) on one
@@ -183,16 +184,17 @@ public class LimelightPythonBench extends OpMode {
     @Override
     public void init_loop() {
         pickMark();
-        telemetry.addLine("Python Pipeline bench (FL-CP-2). No motors.");
+        line("FL-CP-2 Python Pipeline, no motors");
         if (ll == null) {
-            telemetry.addData("FAIL", problem);
+            data("FAIL", problem);
             return;
         }
-        telemetry.addData(camName, stream.status() + "  " + phase);
-        telemetry.addData("Own GET", ownGetNote);
+        data(camName, stream.status() + "  " + phase);
+        data("Own GET", ownGetNote);
         showSeen();
-        telemetry.addLine("PLAY: length sweep, then fps/latency; D-pad + A = marks");
-        telemetry.addLine("Log tag LLBench. Changes nothing on the hub.");
+        line("PLAY: length sweep, then fps/latency");
+        line("D-pad + A: marks");
+        line("Log tag LLBench; changes nothing");
     }
 
     @Override
@@ -207,7 +209,7 @@ public class LimelightPythonBench extends OpMode {
     @Override
     public void loop() {
         if (ll == null) {
-            telemetry.addData("FAIL", problem);
+            data("FAIL", problem);
             return;
         }
         double now = CameraStream.nowSec();
@@ -216,19 +218,19 @@ public class LimelightPythonBench extends OpMode {
             markAsked = markIndex;
         }
         String[] lines = verdictLines(now);
-        telemetry.addLine(lines[0]);
-        telemetry.addData("Sweep", lines[1]);
-        telemetry.addData("Rate", lines[2]);
-        telemetry.addData("Latency", lines[3]);
-        telemetry.addData("Script", lines[4]);
+        line(lines[0]);
+        data("Sweep", lines[1]);
+        data("Rate", lines[2]);
+        data("Latency", lines[3]);
+        data("Script", lines[4]);
         showSeen();
-        telemetry.addData("Mark", recording.isEmpty() ? String.format(Locale.ROOT, "%.0f m (D-pad)  A = record %d",
+        data("Mark", recording.isEmpty() ? String.format(Locale.ROOT, "%.0f m (D-pad)  A = record %d",
                 DiagnosticsSettings.Bench.PY_MARK_M[markIndex], DiagnosticsSettings.Bench.PY_MARK_FRAMES) : recording);
         if (!lastMark.isEmpty()) {
-            telemetry.addLine(lastMark);
+            line(lastMark);
         }
         if (!stream.connected()) {
-            telemetry.addData(camName, "NOT CONNECTED");
+            data(camName, "NOT CONNECTED");
         }
         if (measuring && now >= nextLogSec) {
             nextLogSec = now + DiagnosticsSettings.Bench.LOG_EVERY_SEC;
@@ -250,14 +252,14 @@ public class LimelightPythonBench extends OpMode {
     private void showSeen() {
         LlPythonUnpacker.Frame f = latest;
         if (f == null) {
-            telemetry.addData("Seen", "no good array yet (pipe " + ownPipe + ")");
+            data("Seen", "no good array yet (pipe " + ownPipe + ")");
             return;
         }
-        telemetry.addData("Seen", String.format(Locale.ROOT, "P %d R %d B %d Sr %d Sb %d  flower %.0f px %.0f blobs",
+        data("Seen", String.format(Locale.ROOT, "P %d R %d B %d Sr %d Sb %d  flower %.0f px %.0f blobs",
                 f.count(LlPythonUnpacker.POLLEN), f.count(LlPythonUnpacker.NECTAR_RED), f.count(LlPythonUnpacker.NECTAR_BLUE),
                 f.signCount(LlPythonUnpacker.SIGN_RED), f.signCount(LlPythonUnpacker.SIGN_BLUE), f.flowerColoredPx, f.flowerBlobs));
         for (int i = 0; i < Math.min(SCREEN_NEAREST, f.balls.size()); i++) {
-            telemetry.addLine(" " + f.balls.get(i).describe());
+            line(" " + f.balls.get(i).describe());
         }
     }
 
@@ -654,5 +656,17 @@ public class LimelightPythonBench extends OpMode {
                     + HardwareNames.PIPELINE_INDEX + " at INIT");
         }
         BenchLog.log("STOP: threads ended; nothing on the hub was changed");
+    }
+
+    /** "caption: value" in lines of at most ScreenText.MAX characters. */
+    private void data(String caption, Object value) {
+        line(caption + ": " + value);
+    }
+
+    /** Text in lines of at most ScreenText.MAX characters (a long one goes on over the next line). */
+    private void line(String text) {
+        for (String l : ScreenText.wrap(text)) {
+            telemetry.addLine(l);
+        }
     }
 }

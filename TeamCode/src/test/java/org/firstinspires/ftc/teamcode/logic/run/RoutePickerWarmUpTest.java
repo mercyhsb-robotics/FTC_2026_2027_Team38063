@@ -80,8 +80,7 @@ public class RoutePickerWarmUpTest {
         String line = warm.parkLine();
         long tookMs = (System.nanoTime() - t0) / 1_000_000L;
         assertTrue("the park line took " + tookMs + " ms", tookMs < NO_WAIT_MS);
-        assertTrue(line, line.endsWith("; LEFT: checking..."));
-        assertTrue(line, line.startsWith("Park: RIGHT (HIVE end), planned"));
+        assertEquals("Park: RIGHT (HIVE end); LEFT: checking", line);
         pressParkSide(warm);
         assertEquals("X does nothing while it checks", ParkSide.RIGHT, warm.parkSide());
         String why = warm.parkSideRefusal(ParkSide.LEFT);

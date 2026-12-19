@@ -24,12 +24,12 @@ public class HiveFillTest {
         assertEquals(3, f.stillNeeded());
         f.fired(Side.AUDIENCE, 2);
         assertEquals(1, f.stillNeeded());
-        assertEquals("~1 more to tip (ours)", f.text());
+        assertEquals("~1 more to tip", f.text());
         assertFalse(f.full());
         f.fired(Side.AUDIENCE, 1);
         assertTrue(f.full());
         assertEquals(0, f.stillNeeded());
-        assertEquals("~0 more: tip not seen (ours)", f.text());
+        assertEquals("~0: tip not seen", f.text());
     }
 
     /**
@@ -79,12 +79,12 @@ public class HiveFillTest {
         HiveFill f = HiveFill.unknown(Side.AUDIENCE);
         assertFalse(f.known());
         assertEquals(-1, f.stillNeeded());
-        assertEquals("? more to tip (ours)", f.text());
+        assertEquals("? more to tip", f.text());
         assertEquals("?", f.equivalents());
         f.fired(Side.AUDIENCE, 2);
         assertFalse("shots do not make it known", f.known());
         f.flipped(Side.REAR);
         assertTrue(f.known());
-        assertEquals("~8 more to tip (ours)", f.text());
+        assertEquals("~8 more to tip", f.text());
     }
 }

@@ -16,7 +16,7 @@ public class HeadingStatusTest {
     @Test
     public void warnsAtStartUntilZeroed() {
         assertTrue(HeadingStatus.needsWarning(true, true, false));
-        assertEquals("HEADING NOT ZEROED: face the robot away from you and hold View (Back) for 0.5 s",
+        assertEquals("HEADING NOT ZEROED: face away, hold View for 0.5 s",
                 HeadingStatus.warning(true, true, false, Button.BACK, 0.5));
     }
 

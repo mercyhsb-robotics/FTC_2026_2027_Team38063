@@ -28,6 +28,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.RemovedRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteMenuNames;
 import org.firstinspires.ftc.teamcode.logic.routes.SelfTipRoutes;
+import org.firstinspires.ftc.teamcode.logic.text.ScreenText;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
 /** Tests the Auto Route Picker INIT screen: buttons choose a route and alliance; a choice that cannot run is REFUSED with a reason. */
@@ -72,6 +73,19 @@ public class RoutePickerTest {
     private static void press(RoutePicker p, boolean previous, boolean next, boolean red, boolean blue) {
         p.buttons(previous, next, red, blue);
         p.buttons(false, false, false, false);
+    }
+
+    /** The screen with each wrapped line ({@link ScreenText#MORE}) joined back to the line it goes on from. */
+    static List<String> unwrapped(List<String> lines) {
+        List<String> out = new ArrayList<String>();
+        for (String l : lines) {
+            if (l.startsWith(ScreenText.MORE) && !out.isEmpty()) {
+                out.set(out.size() - 1, out.get(out.size() - 1) + " " + l.substring(ScreenText.MORE.length()));
+            } else {
+                out.add(l);
+            }
+        }
+        return out;
     }
 
     private static String joined(List<String> lines) {
@@ -142,16 +156,20 @@ public class RoutePickerTest {
         assertTrue("back to RED: the kept choice, not a new one", red == p.choice());
     }
 
-    /** Situation: a normal route. Expected: a short screen: verdict, alliance, short name, start, time and points, park side, buttons. */
+    /**
+     * Situation: a normal route. Expected: a short screen: verdict, alliance, set, short name, start, time and points, park side,
+     * buttons; the long route name and start go on over a second line (every line fits the Driver Hub).
+     */
     @Test
     public void theScreenIsShortAndShowsTheVerdictAllianceRouteStartTimeAndPoints() {
         RoutePicker p = picker();
         goTo(p, FlowerRoutes.FLOWER_COLLECT_PARK);
-        List<String> lines = p.screen(OK);
+        List<String> wrapped = p.screen(OK);
+        List<String> lines = unwrapped(wrapped);
         String screen = joined(lines);
         RoutePicker.Choice c = p.choice();
         assertTrue("the verdict is the first line", lines.get(0).startsWith(">>> READY"));
-        assertEquals("RED alliance", lines.get(1));
+        assertEquals("RED alliance; " + Controls.ALLIANCE_BLUE_BUTTON.label() + ": BLUE", lines.get(1));
         assertEquals(p.setLine(), lines.get(2));
         assertTrue(screen, lines.get(2).startsWith("Set 1/4: SELF TIP (routes 1-2, 10)"));
         assertTrue(screen, lines.get(3).startsWith("Route ") && lines.get(3).endsWith(": " + RouteMenuNames.of(c.route)));
@@ -164,8 +182,9 @@ public class RoutePickerTest {
         assertTrue(screen, screen.contains("RED") && screen.contains("BLUE"));
         assertFalse("no checker details on the menu", screen.contains("WARN"));
         assertEquals(p.parkLine(), lines.get(6));
-        assertTrue(screen, lines.get(6).startsWith("Park: RIGHT (HIVE end), planned; " + Controls.MENU_PARK_SIDE_BUTTON.shortLabel() + ": LEFT"));
-        assertTrue("at most 8 lines for a route that may start (7 before the park side line): " + screen, lines.size() <= 8);
+        assertEquals("Park: RIGHT (HIVE end); " + Controls.MENU_PARK_SIDE_BUTTON.shortLabel() + ": LEFT", lines.get(6));
+        assertTrue("at most 8 facts for a route that may start (7 before the park side line): " + screen, lines.size() <= 8);
+        assertTrue("at most 10 Driver Hub lines: " + wrapped, wrapped.size() <= 10);
     }
 
     /**
@@ -187,15 +206,24 @@ public class RoutePickerTest {
             assertTrue(id + " shows the camera: " + dead, joined(dead).contains("Camera NOT_CONNECTED"));
             assertFalse(id + " no camera line when OK", joined(p.screen(OK)).contains("Camera"));
         }
-        assertTrue(joined(p.screen(VisionFrame.Status.NOT_CONNECTED)), joined(p.screen(VisionFrame.Status.NOT_CONNECTED)).contains("top-up volley is skipped"));
+        assertTrue(joined(p.screen(VisionFrame.Status.NOT_CONNECTED)), joined(p.screen(VisionFrame.Status.NOT_CONNECTED)).contains("top-up skipped"));
         goTo(p, RemovedRoutes.GARDEN_THREE);
         assertFalse(joined(p.screen(VisionFrame.Status.NOT_CONNECTED)).contains("top-up"));
     }
 
-    /** Situation: every route and both alliances. Expected: no menu line is long (the phone screen is narrow). */
+    /**
+     * Situation: every route, both alliances, every camera status, with and without odometry, and a refused route.
+     * Expected: every menu line fits the Driver Hub in landscape (at most {@link ScreenText#MAX} characters, no wrapping), and the
+     * screen of a menu route is at most 13 lines (what the Driver Hub shows below its own warnings).
+     */
     @Test
-    public void everyMenuLineIsShort() {
-        RoutePicker p = picker();
+    public void everyMenuLineFitsTheDriverHub() {
+        List<AutoRoute> routes = new ArrayList<AutoRoute>(RouteCatalog.all());
+        routes.add(RemovedRoutes.redB1());   // has ERRORs: the REFUSED line
+        RoutePicker p = new RoutePicker(routes, Alliance.RED);
+        String[] odometry = {null, RoutePicker.pinpointProblem("FAULT_X_POD_NOT_DETECTED"), "NO DRIVE (Pedro/Pinpoint failed: bus error)",
+                "the Pinpoint cannot be read: I2C timeout",
+                "the Pinpoint gyro drifts 0.20 deg/s while still, after 3 zeros: keep hands off the robot, then STOP and INIT again"};
         for (int i = 0; i < p.routeCount(); i++) {
             p.select(i);
             for (Alliance a : Alliance.values()) {
@@ -203,14 +231,30 @@ public class RoutePickerTest {
                     press(p, false, false, a == Alliance.RED, a == Alliance.BLUE);
                 }
                 for (VisionFrame.Status cam : VisionFrame.Status.values()) {
-                    List<String> lines = p.screen(cam);
-                    for (int k = 1; k < lines.size(); k++) {
-                        assertTrue(p.choice().route.id() + "/" + a + " line too long: " + lines.get(k), lines.get(k).length() <= 110);
+                    for (String odo : odometry) {
+                        List<String> lines = p.screen(cam, odo);
+                        // the menu routes (the removed test route has a long title, not a menu name)
+                        assertTrue(p.choice().route.id() + "/" + a + "/" + cam + ": " + lines.size() + " lines: " + lines,
+                                i >= RouteCatalog.all().size() || lines.size() <= 13);
+                        for (String line : lines) {
+                            assertTrue(p.choice().route.id() + "/" + a + "/" + cam + " line too long (" + line.length() + "): " + line,
+                                    line.length() <= ScreenText.MAX);
+                        }
                     }
                 }
-                List<String> lines = p.screen(OK);
-                assertTrue(p.choice().route.id() + ": " + lines.get(0), lines.get(0).length() <= 70);
             }
+        }
+    }
+
+    /** Situation: the camera sees the other alliance's start. Expected: the screen line names both alliances and fits the Driver Hub. */
+    @Test
+    public void theWrongAllianceLineFitsTheDriverHub() {
+        for (Alliance menu : Alliance.values()) {
+            String line = ">>> " + StartAllianceCheck.screenLine(String.format(java.util.Locale.ROOT,
+                    "CAMERA SAYS %s START, MENU SAYS %s: check the alliance before PLAY (camera %.0f in from the %s start)",
+                    menu.opposite(), menu, 12.0, menu.opposite()));
+            assertEquals(">>> CAMERA SAYS " + menu.opposite() + " START, MENU SAYS " + menu, line);
+            assertTrue(line, line.length() <= ScreenText.MAX);
         }
     }
 
@@ -220,7 +264,7 @@ public class RoutePickerTest {
         goTo(p, PartnerTipRoutes.B6_RED_FLOWER_TIP_PARK);
         String screen = joined(p.screen(OK));
         // the time to tell the partner: the latest tip less a little for the camera's frame timing, with one decimal
-        assertTrue(screen, screen.contains(String.format(java.util.Locale.ROOT, "partner's tip COMPLETE by %.1f s",
+        assertTrue(screen, screen.contains(String.format(java.util.Locale.ROOT, "Partner tip COMPLETE by %.1f s",
                 org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes.quotedLatestTip(p.choice().analysis))));
         assertTrue("sooner than the real limit", org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes.quotedLatestTip(p.choice().analysis)
                 < p.choice().analysis.latestPartnerTipSec());
@@ -401,11 +445,9 @@ public class RoutePickerTest {
         assertTrue(p.readiness(OK).canStart());
         List<String> lines = p.screen(OK, "NO DRIVE (Pedro/Pinpoint failed: bus error)");
         String first = lines.get(0);
-        assertTrue(first, first.startsWith(">>> REFUSED, EVERY route"));
-        assertTrue(first, first.contains("EVERY route") && first.contains("odometry failed"));
-        assertTrue(first, first.contains("bus error"));
-        assertTrue("names the configuration item", first.contains("\"" + HardwareNames.PINPOINT + "\""));
-        assertTrue(first, first.contains("Robot Configuration") && first.contains("Manual TeleOp"));
+        assertEquals(">>> REFUSED: NO ODOMETRY, every route", first);
+        // the second line says what failed and names the configuration item (the exception is in the match log)
+        assertEquals("NO DRIVE: check \"" + HardwareNames.PINPOINT + "\" config", lines.get(1));
         assertFalse("no READY line while odometry is down", joined(lines).contains(">>> READY"));
         assertTrue("the route lines are still shown", joined(lines).contains("Route "));
         // With odometry the screen is the normal one.
@@ -427,8 +469,10 @@ public class RoutePickerTest {
             String problem = RoutePicker.pinpointProblem(status);
             assertNotNull(status + " must refuse", problem);
             assertTrue(problem, problem.contains(status) && problem.contains("cable"));
-            String first = p.screen(OK, problem).get(0);
-            assertTrue(status + ": " + first, first.startsWith(">>> REFUSED") && first.contains("EVERY route"));
+            List<String> lines = p.screen(OK, problem);
+            assertTrue(status + ": " + lines.get(0), lines.get(0).startsWith(">>> REFUSED") && lines.get(0).contains("every route"));
+            assertTrue(status + ": " + lines.get(1), lines.get(1).startsWith("Pinpoint " + status));
+            assertTrue(lines.get(1), lines.get(1).length() <= ScreenText.MAX);
         }
     }
 

@@ -16,15 +16,15 @@ public class BioBuzzSticksLineTest {
     public void legacyDriveSaysRobotCentric() {
         String line = BioBuzzRobot.sticksLine(true, true, false, false, Button.DPAD_RIGHT, Button.BACK, Button.LEFT_BUMPER);
         assertTrue(line, line.startsWith("robot-centric, LEGACY"));
-        assertTrue(line, line.contains(Button.LEFT_BUMPER.label() + " slow"));
+        assertTrue(line, line.contains(Button.LEFT_BUMPER.shortLabel() + " slow"));
         assertFalse(line, line.contains("FIELD"));
-        assertFalse(line, line.contains(Button.BACK.label()));
+        assertFalse(line, line.contains(Button.BACK.shortLabel()));
     }
 
     /** Situation: Pedro works, field-centric, heading not known. Expected: the short lines. */
     @Test
     public void pedroDriveLineIsUnchanged() {
-        assertEquals("FIELD (" + Button.DPAD_RIGHT.label() + " robot)  hold " + Button.BACK.label() + " to set heading",
+        assertEquals("FIELD; hold " + Button.BACK.shortLabel() + ": set heading",
                 BioBuzzRobot.sticksLine(false, true, false, false, Button.DPAD_RIGHT, Button.BACK, Button.LEFT_BUMPER));
         assertEquals("robot-centric (assist)",
                 BioBuzzRobot.sticksLine(false, true, true, true, Button.DPAD_RIGHT, Button.BACK, Button.LEFT_BUMPER));

@@ -64,8 +64,8 @@ Values saved on the robot from Kinetic still apply in competition mode, so write
 - [ ] **E4.** PLAY.
   You should see: `Competition mode flag written: Kinetic is off.` It stays on after a restart. STOP.
 - [ ] **E5.** INIT **"BioBuzzRobot"**, then **"Auto Route Picker"**, then **"Manual TeleOp"**.
-  You should see: no `Kinetic laptop link ON` line, no `Manual TeleOp WARNINGS` line and no `Constants WARNINGS` line.
-  `Kinetic laptop link ON`: E3 and E4 again. `Manual TeleOp WARNINGS` or `Constants WARNINGS`: a programmer fixes the setting it names (E1 for a value saved on the robot).
+  You should see: no `Kinetic link ON` line, no `MANUAL SETTINGS: ... warnings` line and no `SETTINGS: ... warnings` line.
+  `Kinetic link ON`: E3 and E4 again. `MANUAL SETTINGS` or `SETTINGS`: a programmer reads the warnings in the match log (each one names its setting) and fixes them (E1 for a value saved on the robot).
 - [ ] **E6.** Programmer: every team laptop: Kinetic **Settings**, **Network**, **Competition mode** on. Then keep every laptop off the robot's Wi-Fi for the whole event.
 - [ ] **E7.** Pack: charged batteries, gamepads with USB cables (no Bluetooth), the drive team booklet printed.
 - [ ] **New venue:** [build and deploy](#build-and-deploy) if the code changed, pair the Driver Station, check the OpMode list (table above), and drive "BioBuzzRobot" once.
@@ -80,12 +80,12 @@ Step 1 in the pit, with no POLLEN in the robot. Steps 2 to 8 at the field, about
 3. Check that the Driver Station shows the configuration name.
 4. TeleOp, group "0 Competition", **"BioBuzzRobot"**. INIT. Check each line:
    - [ ] No error.
-   - [ ] The Drive line says `Drive: Pedro + Pinpoint`.
-   - [ ] No `Constants WARNINGS` line (it names a setting: fix it first). A list of numbers still to measure is normal (auto times nobody has measured yet).
-   - [ ] No `Kinetic laptop link ON` line on either TeleOp (else run "Kinetic Competition Mode").
+   - [ ] No `NO ODOMETRY` line and no `NO CAMERA` or `Camera: no link` line.
+   - [ ] No `SETTINGS: ... warnings (match log)` line, or only warnings a programmer already knows (numbers still to measure, such as auto times nobody has measured yet, are normal). The match log names each one.
+   - [ ] No `Kinetic link ON` line on either TeleOp (else run "Kinetic Competition Mode").
    - [ ] No `NO GATE SERVO` line, and the gate arm is closed (20 deg up from straight left).
    - [ ] No `NO SHOVEL SERVO` line, and the shovel is stowed (just off its hard stop).
-   If you see `LEGACY drive`, or the camera does not work: use the backup "Manual TeleOp" (group "3 Backup") for this match. Its INIT must show no `Manual TeleOp WARNINGS` line.
+   If you see `NO ODOMETRY`, or the camera does not work: use the backup "Manual TeleOp" (group "3 Backup") for this match. Its INIT must show no `MANUAL SETTINGS` line.
 5. Load exactly 4 POLLEN pre-loads, in the robot or on our tiles touching it (rule G304.G). Not 3, not 5.
 6. Connect gamepad 1: press **Menu and A** together.
    A second person's gamepad 2 (optional): press **Menu and B** together. Never press Menu and A on the second pad: it takes over driving.
@@ -101,17 +101,17 @@ Step 1 in the pit, with no POLLEN in the robot. Steps 2 to 8 at the field, about
 2. Autonomous, group "2 Autonomous", **"Auto Route Picker"**. Check that the 30 s timer next to the OpMode name is ON (rule G305). INIT. Gamepad 1: **Menu and A** together.
    The routes come in 4 sets: SELF TIP (routes 1–2, 10), PARTNER TIP (3–5, 11), NO TIP (6), TEAM ROUTES (7–9, 12).
    **LB / RB** = previous / next set. **D-pad down / up** = next / previous route in that set (it wraps inside the set).
-   It opens on `Set 1/4: SELF TIP` and route 1 (`Route 1/12: SHOOT 4, SIDE FLOWER, SHOOT 4, FLOWER, PARK`). **D-pad left** = RED, **D-pad right** = BLUE.
+   It opens on `Set 1/4: SELF TIP` and route 1 (`Route 1/12: SHOOT 4, SIDE FLOWER, SHOOT 4,` then `FLOWER, PARK` on the next line). **D-pad left** = RED, **D-pad right** = BLUE.
    After an earlier INIT (until the robot app restarts) it opens on that INIT's route, alliance and park side: check them.
    **X** = park at the other end of the LOADING ZONE (LEFT / RIGHT as you see it). The `Park` line shows the side. Ask the partner where it parks and take the other end ([Park side](docs/AUTOS.md#park-side)).
-3. **Place the robot** in the tile the `Start` line names, for example `Start C1: front on audience wall, centered on C1`.
+3. **Place the robot** in the tile the `Start` line names, for example `Start C1: Front on audience wall,` (it goes on below: `centered on C1`).
    Put the side it names against that wall, square to the floor tiles ([Place the robot](docs/AUTOS.md#place-the-robot)).
    The robot believes it stands where the screen says. Then **hands off**: about 1 s after the robot is still, the Pinpoint gyro is
    zeroed again (a gyro zeroed while the robot moves makes it turn in place all AUTO). Touched it again? It zeroes again by itself.
-4. Wait for `Gyro: OK` and `>>> READY` on the first line. There must be no `Camera ...` line: if one shows, fix the camera first. Clear the path, stand back, press PLAY.
-   `>>> REFUSED:` and a reason (for example `camera not working, this route needs it`) = the robot will not move: fix it or pick another route ([On the Driver Station](docs/AUTOS.md#on-the-driver-station)).
+4. Wait for `>>> READY` and `Gyro: OK` under it (until then the gyro line is at the top, for example `Gyro: zeroing, hands off`). There must be no `Camera ...` line: if one shows, fix the camera first. Clear the path, stand back, press PLAY.
+   `>>> REFUSED:` and a short reason (for example `camera down, route needs it`) = the robot will not move: fix it or pick another route ([On the Driver Station](docs/AUTOS.md#on-the-driver-station)). The match log has the full reason.
    `>>> CAMERA SAYS BLUE START, MENU SAYS RED` (light orange, slow flash) = the camera sees the other alliance's start: check the alliance and the tile. PLAY still runs.
-   PLAY before `Gyro: OK` still runs, with a `PLAY before Gyro: OK` warning: the first drive waits up to 0.5 s for the gyro zero (`Run.PLAY_GYRO_HOLD_SEC`), a few tenths longer if a zero is still finishing.
+   PLAY before `Gyro: OK` still runs, with a `WARNING: PLAY before Gyro: OK` line: the first drive waits up to 0.5 s for the gyro zero (`Run.PLAY_GYRO_HOLD_SEC`), a few tenths longer if a zero is still finishing.
    Anything unsafe during the run: press STOP and read the `PROBLEM` line.
 
 ### After the auto
@@ -121,7 +121,7 @@ The `Start` line should say AUTO (where the auto ended): if an autonomous ended 
 RT steps through the choices (the order is NONE, AUTO, START PLACE; the `Start` line shows the choice).
 `START PLACE` = the robot in the middle of tile C1, front on the audience wall (BLUE: tile D6, front on the rear wall). If the robot was moved after the auto, choose NONE: the camera finds the position. Then PLAY.
 If the screen says `SHOVEL OUT from AUTO`, the auto ended in a FLOWER: the shovel stays out; drive straight back about 8 in and it stows.
-Both TeleOps start robot-centric (`Driving.FIELD_CENTRIC_START`). After a Menu press to field-centric, if the `Sticks` line says `hold View to set heading`, face the robot away from you and hold **View** 0.5 s (two blips).
+Both TeleOps start robot-centric (`Driving.FIELD_CENTRIC_START`). After a Menu press to field-centric, if the `Sticks` line says `hold View: set heading`, face the robot away from you and hold **View** 0.5 s (two blips).
 
 With the backup "Manual TeleOp", only for field-centric (Menu): face the robot away from you (toward the other alliance's wall) and hold **View** 0.5 s until `HEADING NOT ZEROED` is gone.
 
@@ -188,14 +188,14 @@ Only problems that can happen at a match. If an auto is refused or stops, see [O
 |---|---|
 | An OpMode refuses to start at INIT (`... has errors`) | The message names the setting. Fix that number, or press **Revert** for that value on the Kinetic dashboard. |
 | The Driver Station does not list the OpModes | [Build and deploy](#build-and-deploy) again. |
-| "BioBuzzRobot" says `LEGACY drive`, or every auto is refused with `odometry failed` | The odometry (Pinpoint and the path follower) did not start. Check the name `pinpoint`, its I2C cable (bus 3) and the pod cables (forward = X port, sideways = Y port). Restart the robot app. Use "Manual TeleOp" meanwhile. |
-| "NO Limelight", `NO LINK`, `NOT_CONNECTED`, `NO_RESULT`, `STALE`, `STALLED` or `WRONG_PIPELINE` | Cable in the Control Hub's **blue** USB 3 port. Wait 20 s after power-on. The name must be exactly `limelight`. Pipeline 0 must be the AprilTag pipeline. |
+| "BioBuzzRobot" says `NO ODOMETRY`, or every auto is refused with `NO ODOMETRY` | The odometry (Pinpoint and the path follower) did not start. Check the name `pinpoint`, its I2C cable (bus 3) and the pod cables (forward = X port, sideways = Y port). Restart the robot app. Use "Manual TeleOp" meanwhile. |
+| `NO CAMERA`, `NO LIMELIGHT`, `Camera: no link`, `NOT_CONNECTED`, `NO_RESULT`, `STALE`, `STALLED` or `WRONG_PIPELINE` | Cable in the Control Hub's **blue** USB 3 port. Wait 20 s after power-on. The name must be exactly `limelight`. Pipeline 0 must be the AprilTag pipeline. |
 | The camera sees no tags | Exposure (redo it under the field's lights), marker size 82.55 mm (the printed tags measure 82.5 mm; the code scales the Limelight's distances by `Vision.CAMERA_DISTANCE_SCALE`, 0.96: the camera reads about 4% long), ID filter `30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45`, Full 3D on. Then the [camera check](#camera-check). |
 | The robot will not shoot | Read the `Waiting:` or `Stopped:` line ([table below](#waiting-and-stopped)). |
 | The flywheel never gets to speed | Fresh battery. Check the flywheel cable and encoder (Robot Check). |
 | A POLLEN is jammed | Hold **Y** (feeder backward) or **B** (flywheel backward); in "BioBuzzRobot" let go of RT first. Stuck at the intake: **A** (roller backward). Still stuck: robot off, free it by hand with a mentor. |
 | Shots high or short ("Manual TeleOp") | D-pad up or down until it scores. After the match set the manual flywheel speed on the dashboard to that speed (`Shooter.MANUAL_TARGET_TPS`), and the feed-start speed to about three quarters of it (`Shooter.MANUAL_MIN_TPS`; now 822 of 1125 counts per second). |
-| **IMU LOST** (long buzz) | ("Manual TeleOp") The drive is robot-relative (stick up = robot forward) until the gyro works again. If the screen says `IMU came back`, face the robot away from you, hold View, then press Menu. Tell a mentor. |
+| **IMU LOST** (long buzz) | ("Manual TeleOp") The drive is robot-relative (stick up = robot forward) until the gyro works again. If the screen says `IMU back`, face the robot away from you, hold View, then press Menu. Tell a mentor. |
 | `GYROS DISAGREE` ("BioBuzzRobot") | The Pinpoint and hub gyros turned differently. Keep driving. After the match check the Pinpoint cable (I2C bus 3) and tell a mentor. |
 | The `Position` line stays `UNKNOWN` | The camera must see 2 or more tags of one HIVE cell (back of the robot toward the HIVE). |
 | `NO SHOVEL SERVO` at INIT, or the shovel does not move | Add a **Servo** named `shovel` on Control Hub servo port 3 (servo mode: programmer "S"). Check its cable. Driving and shooting still work without it. Wrong side or wrong angle: "Shovel Servo Setup" ([after a change](#after-a-change-to-the-robot)). |

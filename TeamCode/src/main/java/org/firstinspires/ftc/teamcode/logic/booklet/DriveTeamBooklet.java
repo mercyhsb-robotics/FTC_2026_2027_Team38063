@@ -339,7 +339,7 @@ public final class DriveTeamBooklet {
         tick(b, "Look over wheels, roller, shovel, flywheel, gate arm, camera cable");
         b.append("</ul>\n</div>\n</div>\n");
         // its buttons, from Controls: its controller page is not printed
-        b.append("<p class=\"if\"><b>Backup:</b> <span class=\"ds\">LEGACY drive</span> or no camera? Use <b>\"Manual TeleOp\"</b> for this match: <b>")
+        b.append("<p class=\"if\"><b>Backup:</b> <span class=\"ds\">NO ODOMETRY</span> or no camera? Use <b>\"Manual TeleOp\"</b> for this match: <b>")
                 .append(esc(buttonName(Controls.MANUAL_SHOOT_BUTTON))).append("</b> shoot, <b>").append(esc(buttonName(Controls.SHOVEL_BUTTON)))
                 .append("</b> shovel + intake, <b>").append(esc(buttonName(Controls.SPEED_UP_BUTTON) + " / " + buttonName(Controls.SPEED_DOWN_BUTTON)
                         .replace("D-pad ", ""))).append("</b> speed + / −, <b>").append(esc(buttonName(Controls.SPEED_RESET_BUTTON)))
@@ -1035,17 +1035,17 @@ public final class DriveTeamBooklet {
         String jam = ControllerBindings.jamButtons();
         msg(b, "An OpMode refuses INIT (`... has errors`)", "Fix the setting it names, or **Revert** it on Kinetic.");
         msg(b, "No OpModes listed", "Build and deploy again.");
-        msg(b, "`LEGACY drive`, `odometry failed`", "Check the Pinpoint cable (I2C bus 3). Use \"Manual TeleOp\".");
-        msg(b, "`NO Limelight`, `NO LINK`, or `Camera` not `OK`", "Blue USB 3 port. Wait 20 s after power-on. Name must be `limelight`.");
+        msg(b, "`NO ODOMETRY`", "Check the Pinpoint cable (I2C bus 3). Use \"Manual TeleOp\".");
+        msg(b, "`NO CAMERA`, `Camera: no link`, or `Camera` not `OK`", "Blue USB 3 port. Wait 20 s after power-on. Name must be `limelight`.");
         msg(b, "Will not shoot", "Read the `Waiting:` or `Stopped:` line.");
         msg(b, "Flywheel slow", "Fresh battery. Check the flywheel encoder cable.");
-        msg(b, "Light dark, or `Light: not in the configuration`", "Servo `light`, Control Hub servo port 5.");
+        msg(b, "Light dark", "Servo `light`, Control Hub servo port 5.");
         msg(b, "`NO GATE SERVO`, gate arm still", "Servo `gate`, Control Hub servo port 4, servo mode. Run \"Gate Servo Setup\".");
         msg(b, "`NO SHOVEL SERVO`, shovel still", "Servo `shovel`, Control Hub servo port 3, servo mode. Run \"Shovel Servo Setup\".");
         msg(b, "POLLEN jammed", "Hold **" + jam.replace(" or ", "** or **") + "**. At the intake: **A**.");
         msg(b, "Shots high or short in \"Manual TeleOp\"", "**" + buttonName(Controls.SPEED_UP_BUTTON) + " / " + buttonName(Controls.SPEED_DOWN_BUTTON)
                 + "** until it scores (in BioBuzzRobot **" + buttonName(Controls.PARK_BUTTON) + "** parks). Write the speed down.");
-        msg(b, "`IMU LOST` in \"Manual TeleOp\" (long buzz)", "Drive is robot-centric by itself. On `IMU came back`: robot faces away, hold **"
+        msg(b, "`IMU LOST` in \"Manual TeleOp\" (long buzz)", "Drive is robot-centric by itself. On `IMU back`: robot faces away, hold **"
                 + buttonName(Controls.HEADING_RESET_BUTTON) + "**, press **" + buttonName(Controls.DRIVE_MODE_BUTTON) + "**. Tell a mentor.");
         msg(b, "`GYROS DISAGREE`", "Keep driving. After the match check the Pinpoint cable (I2C bus 3). Tell a mentor.");
         // the right column: camera and position rows, then the camera check

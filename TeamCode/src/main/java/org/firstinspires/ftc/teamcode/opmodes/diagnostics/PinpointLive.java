@@ -32,7 +32,7 @@ public class PinpointLive extends OpMode {
         DashboardHooks.loopTick();            // laptop dashboard loop time (ms) and the tab resend
         pinpoint.update();
         telemetry.addData("Pinpoint status", pinpoint.getDeviceStatus());
-        telemetry.addLine("Wait for READY, then PLAY. Motors stay off.");
+        telemetry.addLine("Wait for READY, then PLAY (motors off)");
     }
 
     @Override
@@ -50,12 +50,17 @@ public class PinpointLive extends OpMode {
         int sidewaysTicks = pinpoint.getEncoderY() - zeroY;
         telemetry.addData("Status", pinpoint.getDeviceStatus());
         // ticks, then inches for 4-bar pods | swingarm pods
-        telemetry.addData("Fwd", forwardTicks + " ticks  " + inches(forwardTicks, DiagnosticsSettings.PinpointLive.FOUR_BAR_TICKS_PER_MM)
-                + " | " + inches(forwardTicks, DiagnosticsSettings.PinpointLive.SWINGARM_TICKS_PER_MM) + " in");
-        telemetry.addData("Side", sidewaysTicks + " ticks  " + inches(sidewaysTicks, DiagnosticsSettings.PinpointLive.FOUR_BAR_TICKS_PER_MM)
-                + " | " + inches(sidewaysTicks, DiagnosticsSettings.PinpointLive.SWINGARM_TICKS_PER_MM) + " in");
+        telemetry.addLine(podLine("Fwd", forwardTicks));
+        telemetry.addLine(podLine("Side", sidewaysTicks));
         telemetry.addData("Heading", String.format("%.1f deg", pinpoint.getHeading(AngleUnit.DEGREES)));
-        telemetry.addLine("Push " + DiagnosticsSettings.PinpointLive.PUSH_DISTANCE_IN + " in: 4-bar | swingarm");
+        telemetry.addLine("Push " + DiagnosticsSettings.PinpointLive.PUSH_DISTANCE_IN + " in; in = 4-bar | swingarm");
+    }
+
+    // "Fwd: 1234 ticks = 12.3 | 5.4 in": the ticks, then inches for 4-bar pods | swingarm pods.
+    private static String podLine(String name, int ticks) {
+        return String.format(java.util.Locale.US, "%s: %d ticks = %.1f | %.1f in", name, ticks,
+                inches(ticks, DiagnosticsSettings.PinpointLive.FOUR_BAR_TICKS_PER_MM),
+                inches(ticks, DiagnosticsSettings.PinpointLive.SWINGARM_TICKS_PER_MM));
     }
 
     // Ticks of one pod as inches, using the pod kind's ticks per mm.

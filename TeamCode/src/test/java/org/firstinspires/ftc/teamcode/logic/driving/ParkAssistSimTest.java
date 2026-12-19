@@ -97,6 +97,9 @@ public class ParkAssistSimTest {
             in.poseTrusted = trusted;
             in.stickMagnitude = stick;
             last = assist.update(in);
+            // every Driver Station line fits the Driver Hub; the full text is the detail (match log)
+            assertTrue(last.message, last.message.length() <= org.firstinspires.ftc.teamcode.logic.text.ScreenText.MAX);
+            assertFalse(last.detail, last.detail.isEmpty());
             if (seen.isEmpty() || seen.get(seen.size() - 1) != last.state) {
                 seen.add(last.state);
             }
@@ -344,7 +347,8 @@ public class ParkAssistSimTest {
         assertEquals(ParkAssist.Fault.NO_POSE, s.last.fault);
         assertEquals(AutoShootController.DriveMode.MANUAL, s.last.driveMode);
         assertEquals(AutoShootController.Cue.FAULT, s.last.cue);
-        assertTrue(s.last.message, s.last.message.startsWith("Park refused: the robot does not know where it is"));
+        assertEquals("Park refused: position unknown", s.last.message);
+        assertTrue(s.last.detail, s.last.detail.startsWith("Park refused: the robot does not know where it is"));
         s.run(3.0);
         assertEquals(30.0, s.x, 1e-9);
         assertEquals(30.0, s.y, 1e-9);
@@ -416,7 +420,8 @@ public class ParkAssistSimTest {
         s.step();
         assertEquals(ParkAssist.State.IDLE, s.last.state);
         assertEquals(AutoShootController.DriveMode.MANUAL, s.last.driveMode);
-        assertTrue(s.last.message, s.last.message.startsWith("Park off: the shoot or jam-clearing button has priority"));
+        assertEquals("Park off: shoot/jam has priority", s.last.message);
+        assertTrue(s.last.detail, s.last.detail.startsWith("Park off: the shoot or jam-clearing button has priority"));
         s.other = false;
         s.run(1.0);
         assertEquals("still held from before: no start", ParkAssist.State.IDLE, s.assist.state());

@@ -162,7 +162,10 @@ public final class FlowerAssist {
         public int flower = -1;
         /** Gap (in) between the robot's front edge and that FLOWER's plate; NaN if unknown. */
         public double gapIn = Double.NaN;
+        /** One short Driver Station line (at most 42 characters). */
         public String message = "";
+        /** The same in full, with what to do (the match log). */
+        public String detail = "";
 
         /** The drive command for {@code PedroDrive.apply}. The waypoint list stays the same instance while the line-up is the same. */
         public AutoShootController.Outputs toDriveCommand() {
@@ -739,8 +742,56 @@ public final class FlowerAssist {
         out.flower = flower;
         int gapFlower = flower >= 0 ? flower : watch ? watchFlower : -1;
         out.gapIn = gapFlower >= 0 && in.pose != null ? gapIn(gapFlower, in.pose) : Double.NaN;
-        out.message = describe();
+        out.message = shortText();
+        out.detail = describe();
         return out;
+    }
+
+    /** The Driver Station line: at most 42 characters ({@link #describe} has the full text for the match log). */
+    private String shortText() {
+        String button = Controls.FLOWER_BUTTON == null ? "the button" : Controls.FLOWER_BUTTON.shortLabel();
+        switch (state) {
+            case IDLE:
+                if (handOut) {
+                    return "FLOWER: still OUT, let go of " + button + " to stow";
+                }
+                if (watch) {
+                    return "FLOWER: still OUT, drive straight back";
+                }
+                return blocked ? "FLOWER off: shoot/park/jam has priority" : "FLOWER ready: come EMPTY, hold " + button;
+            case LINE_UP:
+                return "FLOWER: lining up";
+            case EXTEND:
+                return "FLOWER: shovel going out";
+            case DRIVE_IN:
+                return "FLOWER: driving in slowly";
+            case COLLECT:
+                return "FLOWER: collecting, intake on";
+            case WIGGLE:
+                return "FLOWER: wiggling, intake on";
+            case BACK_OUT:
+                return Double.isNaN(sideMoveSince) ? "FLOWER: backing out, then stow" : "FLOWER: side-to-side wiggle, intake on";
+            case DONE:
+                return "FLOWER: done, let go of " + button;
+            case HAND:
+            default:
+                // the driver drives; holding the button keeps the shovel out and the intake on
+                switch (fault) {
+                    case NO_POSE:
+                        return "FLOWER by hand: position unknown";
+                    case TOO_FAR:
+                        return String.format(Locale.ROOT, "FLOWER by hand: none within %.0f in", cfg.maxRangeIn);
+                    case TIMEOUT:
+                        return "FLOWER by hand: lining up too long";
+                    case STUCK:
+                        return "FLOWER by hand: could not back out";
+                    case DRIVER_OVERRIDE:
+                        return "FLOWER by hand: you pushed the stick";
+                    case NONE:
+                    default:
+                        return "FLOWER by hand";
+                }
+        }
     }
 
     private String describe() {

@@ -28,6 +28,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.StartPlacement;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
 import org.firstinspires.ftc.teamcode.logic.routes.StepKind;
 import org.firstinspires.ftc.teamcode.logic.routes.TipCameraPolicy;
+import org.firstinspires.ftc.teamcode.logic.text.ScreenText;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
 /**
@@ -98,7 +99,7 @@ public final class RoutePicker {
     public static final class Readiness {
         /** Null if the robot may start; otherwise the reason it refuses, in plain words. */
         public final String refusal;
-        /** The same reason in a few words, for the menu's first line (null if the robot may start). */
+        /** The same reason in a few words, for the menu's first line after ">>> REFUSED: " (null if the robot may start). */
         public final String shortRefusal;
         /** Things that do not stop the robot but that the drive team should know. */
         public final List<String> warnings;
@@ -379,7 +380,10 @@ public final class RoutePicker {
         return null;
     }
 
-    /** "Park: RIGHT (HIVE end), planned; X: LEFT" or why the other side is not offered, or the fixed park of a team route. Null if the route never parks. */
+    /**
+     * "Park: RIGHT (HIVE end); X: LEFT", "...; LEFT: checking" (the other side is still being built), "...; LEFT not offered" (why:
+     * {@link #parkSideRefusal}, in the match log), or the fixed park of a team route. Null if the route never parks.
+     */
     public String parkLine() {
         ParkSide planned = plannedParkSide();
         if (planned == null) {
@@ -389,15 +393,14 @@ public final class RoutePicker {
             return "Park: " + planned.zoneEnd + ", fixed (partner plan)";
         }
         ParkSide side = parkSide();
-        String line = "Park: " + side.text() + (side == planned ? ", planned" : ", chosen");
+        String line = "Park: " + side.text() + "; ";
         if (!sidesChecked) {
-            return line + "; " + side.other().label + ": checking...";   // never waits for the warm-up's build
+            return line + side.other().label + ": checking";   // never waits for the warm-up's build
         }
-        String why = shortParkSideRefusal(side.other());
-        if (why == null) {
-            return line + "; " + Controls.MENU_PARK_SIDE_BUTTON.shortLabel() + ": " + side.other().label;
+        if (shortParkSideRefusal(side.other()) == null) {
+            return line + Controls.MENU_PARK_SIDE_BUTTON.shortLabel() + ": " + side.other().label;
         }
-        return line + "; " + side.other().label + " not offered: " + why;
+        return line + side.other().label + " not offered";
     }
 
     /** Goes {@code step} sets on (-1 = back), wrapping, to the route last chosen in that set. */
@@ -660,7 +663,7 @@ public final class RoutePicker {
         String refusal = null;
         String shortRefusal = null;
         if (c.errors > 0) {
-            shortRefusal = c.errors + " route ERROR" + (c.errors == 1 ? "" : "S") + ": pick another route";
+            shortRefusal = c.errors + " route ERROR" + (c.errors == 1 ? "" : "S");
             Issue first = null;
             for (Issue i : c.issues) {
                 if (i.isError()) {
@@ -685,8 +688,9 @@ public final class RoutePicker {
         }
         if (cameraRefusal != null) {
             refusal = refusal == null ? cameraRefusal : refusal + "  ALSO " + cameraRefusal;
-            String cameraShort = "camera not working, this route needs it";
-            shortRefusal = shortRefusal == null ? cameraShort : shortRefusal + "; " + cameraShort;
+            shortRefusal = shortRefusal == null ? "camera down, route needs it" : shortRefusal + ", camera down";
+        } else if (shortRefusal != null) {
+            shortRefusal += ": pick another";
         }
         if (c.warnings > 0) {
             warnings.add(c.warnings + " WARN" + (c.warnings == 1 ? "" : "S") + " from the route checker: probably fine, check them on the field.");
@@ -723,45 +727,75 @@ public final class RoutePicker {
     }
 
     /**
-     * The INIT screen, short: the verdict, alliance, route, where to place the robot, time and points, the buttons.
-     * Extra lines only when something is wrong. The full route checker findings are in docs/autos and on the laptop.
+     * The INIT screen, every line at most {@link ScreenText#MAX} characters: the verdict, a camera problem, the alliance, set, route,
+     * where to place the robot, time and points, the partner's tip deadline, the park, the buttons. A long route name or start wraps
+     * onto a second line. The full route checker findings are in docs/autos and on the laptop; the full refusal is in the match log.
      * @param odometryFailure null if Pedro and the Pinpoint started; otherwise why they did not (then EVERY route is refused).
      */
     public List<String> screen(VisionFrame.Status camera, String odometryFailure) {
         Choice c = choice();
         Readiness ready = readiness(camera);
-        List<String> out = new ArrayList<String>();
-        // The verdict goes first: the phone screen is short and this is the line the driver must see.
-        if (odometryFailure != null) {
-            out.add(">>> REFUSED, EVERY route: odometry failed (" + odometryFailure + "). Check \"" + HardwareNames.PINPOINT
-                    + "\" in the Robot Configuration and its cables, restart the app. Use Manual TeleOp meanwhile.");
-        } else {
-            out.add(ready.canStart() ? ">>> READY: place the robot, press PLAY" : ">>> REFUSED: " + ready.shortRefusal);
-        }
-        out.add(alliance + " alliance");
-        out.add(setLine());
-        out.add("Route " + (index + 1) + "/" + routes.size() + ": " + c.menuName);
-        String tile = c.route.startTile();
-        out.add("Start" + (tile.isEmpty() ? "" : " " + tile) + ": " + c.placementShort);
         RouteAnalysis a = c.analysis;
-        // the same rounding as the printed route pages
-        String plan = String.format(Locale.ROOT, "About %d s, %d points",
-                org.firstinspires.ftc.teamcode.logic.render.RouteStepList.aboutSeconds(a.totalSeconds()), a.points());
-        if (a.partnerTipAssumed() && !Double.isInfinite(a.latestPartnerTipSec())) {
-            // the latest tip less a little for the camera's frame timing: the time to tell the partner
-            plan += String.format(Locale.ROOT, ", partner's tip COMPLETE by %.1f s", PartnerTeamRoutes.quotedLatestTip(a));
-        }
-        out.add(plan);
-        String parkLine = parkLine();
-        if (parkLine != null) {
-            out.add(parkLine);
+        List<String> out = new ArrayList<String>();
+        // The verdict goes first: the screen is short and this is the line the driver must see.
+        if (odometryFailure != null) {
+            out.add(">>> REFUSED: NO ODOMETRY, every route");
+            out.add(odometryLine(odometryFailure));
+        } else {
+            out.add(ready.canStart() ? ">>> READY: place robot, press PLAY" : ">>> REFUSED: " + ready.shortRefusal);
         }
         String cameraLine = cameraLine(camera, ready.cameraWarning, hasTopUp(a));
         if (cameraLine != null) {
             out.add(cameraLine);
         }
+        out.add(allianceLine());
+        out.add(setLine());
+        out.addAll(ScreenText.wrap("Route " + (index + 1) + "/" + routes.size() + ": " + c.menuName));
+        String tile = c.route.startTile();
+        out.addAll(ScreenText.wrap("Start" + (tile.isEmpty() ? "" : " " + tile) + ": " + c.placementShort));
+        // the same rounding as the printed route pages
+        out.add(String.format(Locale.ROOT, "About %d s, %d points",
+                org.firstinspires.ftc.teamcode.logic.render.RouteStepList.aboutSeconds(a.totalSeconds()), a.points()));
+        if (a.partnerTipAssumed() && !Double.isInfinite(a.latestPartnerTipSec())) {
+            // the latest tip less a little for the camera's frame timing: the time to tell the partner
+            out.add(String.format(Locale.ROOT, "Partner tip COMPLETE by %.1f s", PartnerTeamRoutes.quotedLatestTip(a)));
+        }
+        String parkLine = parkLine();
+        if (parkLine != null) {
+            out.add(parkLine);
+        }
         out.add(buttonsLine());
         return out;
+    }
+
+    /** "RED alliance; D-pad right: BLUE": the alliance chosen and the button for the other one. */
+    String allianceLine() {
+        Alliance other = alliance.opposite();
+        String button = (other == Alliance.RED ? Controls.ALLIANCE_RED_BUTTON : Controls.ALLIANCE_BLUE_BUTTON).label();
+        return alliance + " alliance; " + button + ": " + other;
+    }
+
+    /**
+     * The second line of a REFUSED for no odometry, short: what failed and what to do. {@code failure} is the full reason
+     * ({@link #pinpointProblem}, the gyro check, or the drive that did not start), which goes to the match log.
+     */
+    public static String odometryLine(String failure) {
+        String reports = "the Pinpoint reports ";
+        if (failure.startsWith(reports)) {
+            int end = failure.indexOf(',', reports.length());
+            String status = "Pinpoint " + failure.substring(reports.length(), end < 0 ? failure.length() : end);
+            return status.length() + ": check cables".length() <= ScreenText.MAX ? status + ": check cables" : ScreenText.fit(status);
+        }
+        if (failure.startsWith("the Pinpoint cannot be read")) {
+            return "Pinpoint cannot be read: check cable";
+        }
+        if (failure.startsWith("the Pinpoint gyro drifts")) {
+            return "Gyro drifts: hands off, STOP, INIT again";
+        }
+        if (failure.startsWith("NO DRIVE")) {
+            return "NO DRIVE: check \"" + HardwareNames.PINPOINT + "\" config";
+        }
+        return ScreenText.fit(failure);
     }
 
     /**
@@ -772,13 +806,14 @@ public final class RoutePicker {
         if (camera == VisionFrame.Status.OK) {
             return null;
         }
-        String line = "Camera " + camera + ": check cable, power, name";
+        String line = "Camera " + camera;
         if (tipShotsSkipped) {
-            line += "; shots after a tip are skipped";
-        } else if (hasTopUp) {
-            line += "; the top-up volley is skipped";
+            return line + ": tip shots skipped";
         }
-        return line;
+        if (hasTopUp) {
+            return line + ": top-up skipped";
+        }
+        return line + ": check cable";
     }
 
     /** True if the route has a top-up volley (not after a tip, cell not up): the runner skips it with no camera. */
@@ -791,7 +826,7 @@ public final class RoutePicker {
         return false;
     }
 
-    /** "Set 2/4: PARTNER TIP (routes 2-3); LB/RB: set": the set shown, its route numbers and the set buttons. */
+    /** "Set 2/4: PARTNER TIP (routes 3-5, 11)": the set shown and its route numbers (the set buttons are on {@link #buttonsLine}). */
     public String setLine() {
         List<Integer> numbers = routeNumbersInSet();
         // runs of neighbours as "1-2", the rest by commas: "routes 1-2, 10" (since 2026-12-18 routes 10 to 12 close three sets)
@@ -804,7 +839,7 @@ public final class RoutePicker {
             which.append(k == 0 ? "" : ", ").append(numbers.get(k)).append(end > k ? "-" + numbers.get(end) : "");
             k = end + 1;
         }
-        return "Set " + (set + 1) + "/" + sets.size() + ": " + routeSet().title + " (" + which + "); " + setButtons() + ": set";
+        return "Set " + (set + 1) + "/" + sets.size() + ": " + routeSet().title + " (" + which + ")";
     }
 
     /** "LB/RB": the previous and next set buttons, short. */
@@ -812,18 +847,17 @@ public final class RoutePicker {
         return Controls.MENU_PREVIOUS_SET_BUTTON.shortLabel() + "/" + Controls.MENU_NEXT_SET_BUTTON.shortLabel();
     }
 
-    /** "D-pad up/down: route   left: RED   right: BLUE" (says "D-pad" once when all four buttons are on the D-pad). */
+    /**
+     * "LB/RB: set   D-pad up/down: route" (says "D-pad" once when both route buttons are on the D-pad). The alliance and park
+     * buttons are on their own lines.
+     */
     static String buttonsLine() {
         String prev = Controls.MENU_PREVIOUS_ROUTE_BUTTON.label();
         String next = Controls.MENU_NEXT_ROUTE_BUTTON.label();
-        String red = Controls.ALLIANCE_RED_BUTTON.label();
-        String blue = Controls.ALLIANCE_BLUE_BUTTON.label();
         String pad = "D-pad ";
-        if (prev.startsWith(pad) && next.startsWith(pad) && red.startsWith(pad) && blue.startsWith(pad)) {
+        if (prev.startsWith(pad) && next.startsWith(pad)) {
             next = next.substring(pad.length());
-            red = red.substring(pad.length());
-            blue = blue.substring(pad.length());
         }
-        return prev + "/" + next + ": route   " + red + ": RED   " + blue + ": BLUE";
+        return setButtons() + ": set   " + prev + "/" + next + ": route";
     }
 }

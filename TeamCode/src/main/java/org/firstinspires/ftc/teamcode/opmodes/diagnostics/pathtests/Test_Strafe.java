@@ -76,7 +76,7 @@ public class Test_Strafe extends OpMode {
         double movedIn = Math.hypot(current.x() - pose1.x(), current.y() - pose1.y());
         double legSec = (System.nanoTime() - legStartNanos) / 1.0e9;
         if ((pathState == 1 || pathState == 2) && follower.isBusy() && (legSec > LEG_TIMEOUT_SEC || movedIn > MAX_FROM_START_IN)) {
-            stopReason = String.format(Locale.US, "leg ran %.1f s and the position says %.0f in from the start", legSec, movedIn);
+            stopReason = String.format(Locale.US, "leg %.1f s, %.0f in from start", legSec, movedIn);   // too long or too far
             follower.stop();
             pathState = STOPPED;
             return;

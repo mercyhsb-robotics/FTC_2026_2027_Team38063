@@ -15,6 +15,7 @@ import org.firstinspires.ftc.teamcode.hardware.LimelightVision;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
+import org.firstinspires.ftc.teamcode.logic.text.ScreenText;
 import org.firstinspires.ftc.teamcode.logic.vision.CameraModel;
 import org.firstinspires.ftc.teamcode.logic.vision.ClusterAnalyzer;
 import org.firstinspires.ftc.teamcode.logic.vision.ClusterView;
@@ -51,8 +52,9 @@ public class LimelightDiagnostic extends OpMode {
             vision = new LimelightVision(hardwareMap, camera);
             vision.start();
         } catch (RuntimeException e) {
-            problem = "No Limelight: " + e.getMessage()
-                    + "  (add it in Configure Robot: scan for devices, it may be listed under Ethernet devices, and rename it '" + HardwareNames.LIMELIGHT + "')";
+            // the screen says what to do; the exception goes to the log
+            com.qualcomm.robotcore.util.RobotLog.ww("LimelightDiagnostic", "No Limelight: " + e.getMessage());
+            problem = "NO LIMELIGHT: in Configure Robot scan for devices (Ethernet), name it '" + HardwareNames.LIMELIGHT + "'";
         }
     }
 
@@ -65,14 +67,22 @@ public class LimelightDiagnostic extends OpMode {
         } else if (GamepadButtons.pressed(gamepad1, Controls.ALLIANCE_BLUE_BUTTON)) {
             alliance = Alliance.BLUE;
         }
-        telemetry.addData("Alliance", alliance + " (" + Controls.ALLIANCE_RED_BUTTON.label() + " red, "
-                + Controls.ALLIANCE_BLUE_BUTTON.label() + " blue)");
         if (vision != null) {
             vision.maintainPipeline();  // re-ask for pipeline 0 if the camera was still booting (blocking: fine in init_loop)
             // Camera status: connection, pipeline, frames per second, temperature, CPU load.
-            telemetry.addData("Limelight", vision.statusText() + (vision.pipelineSelected() ? "" : "  starting"));
+            addLines("Limelight: " + vision.statusText() + (vision.pipelineSelected() ? "" : "  starting"));
         } else {
-            telemetry.addLine(problem);
+            addLines(problem);
+        }
+        Alliance other = alliance.opposite();
+        telemetry.addLine(alliance + " alliance; "
+                + (other == Alliance.RED ? Controls.ALLIANCE_RED_BUTTON : Controls.ALLIANCE_BLUE_BUTTON).label() + ": " + other);
+    }
+
+    // Text in lines of at most ScreenText.MAX characters.
+    private void addLines(String text) {
+        for (String line : ScreenText.wrap(text)) {
+            telemetry.addLine(line);
         }
     }
 
@@ -91,9 +101,10 @@ public class LimelightDiagnostic extends OpMode {
         Pose2 stated = alliance.fromRed(Pose2.ofDegrees(AutoAimSettings.Positioning.DEFAULT_START_X_IN,
                 AutoAimSettings.Positioning.DEFAULT_START_Y_IN, AutoAimSettings.Positioning.DEFAULT_START_HEADING_DEG),
                 field.size());
-        telemetry.addData("Place robot at", alliance + " " + stated);
+        telemetry.addLine(String.format(java.util.Locale.US, "Place robot at %s %.0f, %.0f, %.0f deg", alliance, stated.x, stated.y,
+                stated.headingDegrees()));
         if (vision == null) {
-            telemetry.addLine(problem);
+            addLines(problem);
             return;
         }
 
@@ -102,10 +113,10 @@ public class LimelightDiagnostic extends OpMode {
         // frame age (ms)
         telemetry.addData("Frame", frame.status + String.format("  %.0f ms  tags %d", frame.ageSec * 1000, frame.tags.size()));
         if (!vision.lastProblem().isEmpty()) {
-            telemetry.addData("Problem", vision.lastProblem());
+            telemetry.addLine(ScreenText.fit("Problem: " + vision.lastProblem()));
         }
         if (vision.wrongTagFamily()) {
-            telemetry.addLine("WRONG TAG FAMILY: set " + HardwareNames.EXPECTED_TAG_FAMILY + " in the pipeline");
+            telemetry.addLine("WRONG TAG FAMILY: pipeline needs " + HardwareNames.EXPECTED_TAG_FAMILY);
         }
         for (TagObservation t : frame.tags) {
             if (!t.hasPosition) {

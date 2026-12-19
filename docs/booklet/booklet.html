@@ -276,7 +276,7 @@ table.timeline .bcol { width: 19pt; }
 </ul>
 </div>
 </div>
-<p class="if"><b>Backup:</b> <span class="ds">LEGACY drive</span> or no camera? Use <b>"Manual TeleOp"</b> for this match: <b>RT</b> shoot, <b>LT</b> shovel + intake, <b>D-pad up / down</b> speed + / −, <b>D-pad left</b> speed reset. <b>RB, Y, B, A</b> as in BioBuzzRobot.</p>
+<p class="if"><b>Backup:</b> <span class="ds">NO ODOMETRY</span> or no camera? Use <b>"Manual TeleOp"</b> for this match: <b>RT</b> shoot, <b>LT</b> shovel + intake, <b>D-pad up / down</b> speed + / −, <b>D-pad left</b> speed reset. <b>RB, Y, B, A</b> as in BioBuzzRobot.</p>
 </div>
 <footer><span class="ft">Mercy Bears 38063  ·  Drive Team Booklet</span><span class="pg">2</span></footer>
 </section>
@@ -12709,16 +12709,16 @@ table.timeline .bcol { width: 19pt; }
 <table class="md msg">
 <tr><td>An OpMode refuses INIT (<span class="ds">... has errors</span>)</td><td>Fix the setting it names, or <b>Revert</b> it on Kinetic.</td></tr>
 <tr><td>No OpModes listed</td><td>Build and deploy again.</td></tr>
-<tr><td><span class="ds">LEGACY drive</span>, <span class="ds">odometry failed</span></td><td>Check the Pinpoint cable (I2C bus 3). Use &quot;Manual TeleOp&quot;.</td></tr>
-<tr><td><span class="ds">NO Limelight</span>, <span class="ds">NO LINK</span>, or <span class="ds">Camera</span> not <span class="ds">OK</span></td><td>Blue USB 3 port. Wait 20 s after power-on. Name must be <span class="ds">limelight</span>.</td></tr>
+<tr><td><span class="ds">NO ODOMETRY</span></td><td>Check the Pinpoint cable (I2C bus 3). Use &quot;Manual TeleOp&quot;.</td></tr>
+<tr><td><span class="ds">NO CAMERA</span>, <span class="ds">Camera: no link</span>, or <span class="ds">Camera</span> not <span class="ds">OK</span></td><td>Blue USB 3 port. Wait 20 s after power-on. Name must be <span class="ds">limelight</span>.</td></tr>
 <tr><td>Will not shoot</td><td>Read the <span class="ds">Waiting:</span> or <span class="ds">Stopped:</span> line (page 23).</td></tr>
 <tr><td>Flywheel slow</td><td>Fresh battery. Check the flywheel encoder cable.</td></tr>
-<tr><td>Light dark, or <span class="ds">Light: not in the configuration</span></td><td>Servo <span class="ds">light</span>, Control Hub servo port 5.</td></tr>
+<tr><td>Light dark</td><td>Servo <span class="ds">light</span>, Control Hub servo port 5.</td></tr>
 <tr><td><span class="ds">NO GATE SERVO</span>, gate arm still</td><td>Servo <span class="ds">gate</span>, Control Hub servo port 4, servo mode. Run &quot;Gate Servo Setup&quot;.</td></tr>
 <tr><td><span class="ds">NO SHOVEL SERVO</span>, shovel still</td><td>Servo <span class="ds">shovel</span>, Control Hub servo port 3, servo mode. Run &quot;Shovel Servo Setup&quot;.</td></tr>
 <tr><td>POLLEN jammed</td><td>Hold <b>Y</b> or <b>B</b>. At the intake: <b>A</b>.</td></tr>
 <tr><td>Shots high or short in &quot;Manual TeleOp&quot;</td><td><b>D-pad up / D-pad down</b> until it scores (in BioBuzzRobot <b>D-pad down</b> parks). Write the speed down.</td></tr>
-<tr><td><span class="ds">IMU LOST</span> in &quot;Manual TeleOp&quot; (long buzz)</td><td>Drive is robot-centric by itself. On <span class="ds">IMU came back</span>: robot faces away, hold <b>View</b>, press <b>Menu</b>. Tell a mentor.</td></tr>
+<tr><td><span class="ds">IMU LOST</span> in &quot;Manual TeleOp&quot; (long buzz)</td><td>Drive is robot-centric by itself. On <span class="ds">IMU back</span>: robot faces away, hold <b>View</b>, press <b>Menu</b>. Tell a mentor.</td></tr>
 <tr><td><span class="ds">GYROS DISAGREE</span></td><td>Keep driving. After the match check the Pinpoint cable (I2C bus 3). Tell a mentor.</td></tr>
 </table>
 </div>

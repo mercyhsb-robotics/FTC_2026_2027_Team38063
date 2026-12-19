@@ -141,7 +141,8 @@ public class ShovelServoSetup extends OpMode {
         if (!Double.isNaN(zeroDeg) && !Double.isNaN(extendedDeg)) {
             telemetry.addLine(" EXTENDED_DEG = " + num(extendedDeg - zeroDeg));
         }
-        telemetry.addLine("D-pad jog, LB flip, X zero, B extended, A/Y test");
+        telemetry.addLine("D-pad jog  LB flip  X zero  B extended");
+        telemetry.addLine("A stowed  Y extended");
     }
 
     private static String num(double v) {

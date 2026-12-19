@@ -86,6 +86,12 @@ public final class StartAllianceCheck {
                 menu.opposite(), menu, toMirror, menu.opposite());
     }
 
+    /** The Driver Station line for a {@link #mismatch} warning: "CAMERA SAYS BLUE START, MENU SAYS RED" (the distance is for the log). */
+    public static String screenLine(String warning) {
+        int colon = warning.indexOf(':');
+        return colon < 0 ? warning : warning.substring(0, colon);
+    }
+
     /** The INIT light: orange, slow flash, while there is a {@code warning}; else {@code normal}. */
     public static LightPattern light(LightPattern normal, String warning) {
         return warning == null ? normal

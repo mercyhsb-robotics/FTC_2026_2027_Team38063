@@ -75,7 +75,7 @@ public class ParkCueTest {
     public void noPoseNoTime() {
         ParkCue cue = new ParkCue(ParkCue.Config.fromConstants(), TIMING);
         String line = cue.update(119.0, null, assist(Alliance.RED));
-        assertTrue(line, line.contains("field position"));
+        assertTrue(line, line.contains("needs position"));
         assertFalse(cue.rumbleNow());
     }
 

@@ -93,6 +93,9 @@ public class FlowerAssistTest {
             in.poseTrusted = trusted;
             in.stickMagnitude = stick;
             last = assist.update(in);
+            // every Driver Station line fits the Driver Hub; the full text is the detail (match log)
+            assertTrue(last.message, last.message.length() <= org.firstinspires.ftc.teamcode.logic.text.ScreenText.MAX);
+            assertFalse(last.detail, last.detail.isEmpty());
             move(last);
             t += DT;
             return last;

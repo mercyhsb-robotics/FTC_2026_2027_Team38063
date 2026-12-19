@@ -19,7 +19,7 @@ public final class DiagnosticsSettings {
     public static final double SHOOTER_TUNER_SPEED_STEP_TPS = 10.0;
     public static final double SHOOTER_TUNER_RANGE_STEP_IN = 1.0;
     /** FIXED: Driver Station line in INIT of the match OpModes while Kinetic competition mode is OFF (text). */
-    public static final String KINETIC_LINK_ON_LINE = "Kinetic laptop link ON: run 'Kinetic Competition Mode' before matches";
+    public static final String KINETIC_LINK_ON_LINE = "Kinetic link ON: run Competition Mode";
 
     /** 00 ROBOT CHECK (logic in logic/robotcheck/RobotCheck*.java). */
     @KineticTunable(label = "Robot Check",

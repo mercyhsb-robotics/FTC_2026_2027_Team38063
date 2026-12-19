@@ -27,6 +27,7 @@ import org.firstinspires.ftc.teamcode.hardware.LimelightVision;
 import org.firstinspires.ftc.teamcode.logic.robotcheck.RobotCheck;
 import org.firstinspires.ftc.teamcode.logic.robotcheck.RobotCheckConfig;
 import org.firstinspires.ftc.teamcode.logic.robotcheck.RobotCheckDevice;
+import org.firstinspires.ftc.teamcode.logic.text.ScreenText;
 import org.firstinspires.ftc.teamcode.logic.vision.CameraModel;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
@@ -262,13 +263,14 @@ public class RobotCheckOpMode extends OpMode {
             // Ask again for the AprilTag pipeline: the first ask fails while the Limelight is still starting (about 20 s).
             vision.maintainPipeline();
         }
-        telemetry.addLine("Gamepad 1 (Menu + A), wheels on blocks, then PLAY.");
+        for (String problem : configProblems) {
+            addLines("SETTINGS PROBLEM: " + problem);
+        }
         if (driveKind != RobotCheck.DriveKind.PEDRO) {
             telemetry.addLine("BACKUP drive: Pedro did not start");
         }
-        for (String problem : configProblems) {
-            telemetry.addLine("SETTINGS PROBLEM: " + problem);
-        }
+        telemetry.addLine("Wheels on blocks, then PLAY");
+        telemetry.addLine("Gamepad 1: Menu + A");
     }
 
     /** PLAY: starts the clock. Nothing moves yet. */
@@ -290,9 +292,9 @@ public class RobotCheckOpMode extends OpMode {
                 // A typo in DiagnosticsSettings.RobotCheck: run nothing, say what it is.
                 stopEverything();
                 for (String problem : configProblems) {
-                    telemetry.addLine("SETTINGS PROBLEM: " + problem);
+                    addLines("SETTINGS PROBLEM: " + problem);
                 }
-                telemetry.addLine("Fix DiagnosticsSettings.RobotCheck, then run again.");
+                telemetry.addLine("Fix DiagnosticsSettings.RobotCheck, rerun");
             } else if (faultText != null) {
                 showFault();
             } else {
@@ -300,9 +302,10 @@ public class RobotCheckOpMode extends OpMode {
                 readHardware(now);
                 RobotCheck.Outputs out = check.update(in);
                 applyCommands(out.commands);
-                telemetry.addLine(out.title);
+                // every line at most ScreenText.MAX characters: a long one goes on over the next line
+                addLines(out.title);
                 for (String line : out.lines) {
-                    telemetry.addLine(line);
+                    addLines(line);
                 }
             }
             completed = true;
@@ -321,8 +324,15 @@ public class RobotCheckOpMode extends OpMode {
 
     private void showFault() {
         stopEverything();
-        telemetry.addLine("ERROR, motors off. Press STOP, tell a mentor:");
-        telemetry.addLine(faultText);
+        telemetry.addLine("ERROR, motors off: STOP, tell a mentor");
+        addLines(faultText);
+    }
+
+    /** Text in lines of at most {@link ScreenText#MAX} characters. */
+    private void addLines(String text) {
+        for (String line : ScreenText.wrap(text)) {
+            telemetry.addLine(line);
+        }
     }
 
     /** Copies the gamepad and every sensor reading into the logic's inputs. */

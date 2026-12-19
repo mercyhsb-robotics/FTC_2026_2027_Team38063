@@ -135,7 +135,7 @@ public final class ParkCue {
             }
         }
         if (Double.isNaN(driveSec)) {
-            return pose == null ? "PARK: no time yet (needs the field position)"
+            return pose == null ? "PARK: no time yet (needs position)"
                     : busy ? "PARK: no time yet (an assist is driving)" : "PARK: no safe road from here yet";
         }
         double leaveIn = leaveInSec(nowSec);

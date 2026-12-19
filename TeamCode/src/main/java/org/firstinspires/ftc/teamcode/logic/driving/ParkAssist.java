@@ -127,7 +127,10 @@ public final class ParkAssist {
         public Fault fault = Fault.NONE;
         /** How deep the robot's outline overlaps the zone now (in; NaN while idle or without a pose). */
         public double overlapIn = Double.NaN;
+        /** One short Driver Station line (at most 42 characters). */
         public String message = "";
+        /** The same in full, with what to do (the match log). */
+        public String detail = "";
 
         /** The drive command for {@code PedroDrive.apply}. The waypoint list stays the same instance while the road is the same. */
         public AutoShootController.Outputs toDriveCommand() {
@@ -525,8 +528,40 @@ public final class ParkAssist {
         if (state != State.IDLE && in.pose != null) {
             out.overlapIn = overlapIn(in.pose);
         }
-        out.message = describe();
+        out.message = shortText();
+        out.detail = describe();
         return out;
+    }
+
+    /** The Driver Station line: at most 42 characters ({@link #describe} has the full text for the match log). */
+    private String shortText() {
+        switch (state) {
+            case IDLE:
+                return blocked ? "Park off: shoot/jam has priority" : "Park: hold " + Controls.PARK_BUTTON.shortLabel();
+            case PLAN:
+                return "Parking: planning";
+            case DRIVING:
+                return "Parking: driving to the LOADING ZONE";
+            case PARKED:
+                return "Parked: release the button";
+            case FAULT:
+            default:
+                switch (fault) {
+                    case NO_POSE:
+                        return "Park refused: position unknown";
+                    case NO_SAFE_ROUTE:
+                        return "Park refused: no safe route from here";
+                    case TIMEOUT:
+                        return "Park stopped: too slow (blocked?)";
+                    case STALLED:
+                        return "Park stopped: stuck (blocked?)";
+                    case DRIVER_OVERRIDE:
+                        return "Park cancelled: you pushed the stick";
+                    case NONE:
+                    default:
+                        return "Park stopped";
+                }
+        }
     }
 
     private String describe() {

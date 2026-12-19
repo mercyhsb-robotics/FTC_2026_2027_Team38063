@@ -186,20 +186,32 @@ public final class GyroStillCheck {
                 + " then STOP and INIT again; if it stays, check the Pinpoint", lastDriftDegS(), maxAttempts);
     }
 
-    /** One line for the INIT screen. */
+    /** One short line for the INIT screen (the drift and the zero count are in {@link #logLine}). */
     public String screenLine() {
         switch (state) {
             case ZEROING:
                 return "Gyro: zeroing, hands off";
             case MEASURING:
-                return "Gyro: checking the drift, hands off";
+                return "Gyro: checking drift, hands off";
+            case GOOD:
+                return "Gyro: OK";
+            case REFUSED:
+                return "Gyro: DRIFTING, REFUSED";
+            case WAITING_FOR_STILL:
+            default:
+                return "Gyro: waiting for still robot, hands off";
+        }
+    }
+
+    /** The same with the numbers, for the match log: "Gyro: OK, drift 0.03 deg/s (zeroed 2 times)". */
+    public String logLine() {
+        switch (state) {
             case GOOD:
                 return String.format(Locale.ROOT, "Gyro: OK, drift %.2f deg/s (zeroed %d times)", lastDriftDegS(), zeroCount);
             case REFUSED:
                 return String.format(Locale.ROOT, "Gyro: DRIFTING %.2f deg/s after %d zeros: REFUSED", lastDriftDegS(), maxAttempts);
-            case WAITING_FOR_STILL:
             default:
-                return "Gyro: waiting for the robot to be still (hands off)";
+                return screenLine();
         }
     }
 

@@ -170,28 +170,27 @@ public class RoutePickerSetsTest {
         }
     }
 
-    /** Situation: each set. Expected: the set line names the set, its routes and the set buttons. */
+    /** Situation: each set. Expected: the set line names the set and its routes (the set buttons are on the help line). */
     @Test
     public void theSetLineSaysTheSetItsRoutesAndTheButtons() {
         RoutePicker p = picker();
-        String buttons = Controls.MENU_PREVIOUS_SET_BUTTON.shortLabel() + "/" + Controls.MENU_NEXT_SET_BUTTON.shortLabel() + ": set";
-        assertEquals("LB/RB: set", buttons);
-        String[] lines = {"Set 1/4: SELF TIP (routes 1-2, 10); " + buttons, "Set 2/4: PARTNER TIP (routes 3-5, 11); " + buttons,
-                "Set 3/4: NO TIP (route 6); " + buttons, "Set 4/4: TEAM ROUTES (routes 7-9, 12); " + buttons};
+        String[] lines = {"Set 1/4: SELF TIP (routes 1-2, 10)", "Set 2/4: PARTNER TIP (routes 3-5, 11)",
+                "Set 3/4: NO TIP (route 6)", "Set 4/4: TEAM ROUTES (routes 7-9, 12)"};
         for (String line : lines) {
             assertEquals(line, p.setLine());
             assertEquals(line, p.screen(VisionFrame.Status.OK).get(2));
-            assertTrue(line + " fits on the phone", line.length() <= 50);
+            assertTrue(line + " fits on the Driver Hub", line.length() <= org.firstinspires.ftc.teamcode.logic.text.ScreenText.MAX);
             set(p, false, true);
         }
     }
 
-    /** Situation: the help line. Expected: it names the real route and alliance buttons from Controls. */
+    /** Situation: the help line. Expected: it names the real set and route buttons from Controls. */
     @Test
     public void theHelpLineNamesTheRealButtons() {
         String help = RoutePicker.buttonsLine();
-        assertEquals("D-pad up/down: route   left: RED   right: BLUE", help);
-        assertTrue(help, help.startsWith(Controls.MENU_PREVIOUS_ROUTE_BUTTON.label()));
+        assertEquals("LB/RB: set   D-pad up/down: route", help);
+        assertTrue(help, help.startsWith(Controls.MENU_PREVIOUS_SET_BUTTON.shortLabel() + "/" + Controls.MENU_NEXT_SET_BUTTON.shortLabel() + ": set"));
+        assertTrue(help, help.contains(Controls.MENU_PREVIOUS_ROUTE_BUTTON.label()));
         assertEquals("SELF TIP, PARTNER TIP, NO TIP, TEAM ROUTES", RoutePicker.setTitles());
     }
 

@@ -154,7 +154,7 @@ public class RoutePickerParkSideTest {
         assertFalse("another route", left == right);
         assertEquals(ParkSide.LEFT, ParkSide.of(left.route));
         assertEquals(0, left.errors);
-        assertTrue(p.parkLine(), p.parkLine().startsWith("Park: LEFT (corner end), chosen; " + Controls.MENU_PARK_SIDE_BUTTON.shortLabel() + ": RIGHT"));
+        assertEquals("Park: LEFT (corner end); " + Controls.MENU_PARK_SIDE_BUTTON.shortLabel() + ": RIGHT", p.parkLine());
         assertTrue(p.screen(OK).toString(), p.screen(OK).contains(p.parkLine()));
         assertTrue("may start", p.readiness(OK).canStart());
         // BLUE: the same end of the zone, turned half a turn
@@ -229,8 +229,9 @@ public class RoutePickerParkSideTest {
         assertEquals("not offered, so X does nothing", ParkSide.RIGHT, p.parkSide());
         assertFalse(p.setParkSide(ParkSide.LEFT));
         String line = p.parkLine();
-        assertTrue(line, line.startsWith("Park: RIGHT (HIVE end), planned; LEFT not offered: "));
-        assertTrue(line, line.length() <= 110);
+        // the screen says only that it is not offered; why (above) goes to the match log
+        assertEquals("Park: RIGHT (HIVE end); LEFT not offered", line);
+        assertTrue(line, line.length() <= org.firstinspires.ftc.teamcode.logic.text.ScreenText.MAX);
         assertTrue("the planned side still runs", p.readiness(OK).canStart());
     }
 

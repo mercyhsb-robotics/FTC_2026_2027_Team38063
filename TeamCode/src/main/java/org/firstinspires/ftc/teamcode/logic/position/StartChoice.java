@@ -118,6 +118,19 @@ public final class StartChoice {
         }
     }
 
+    /** The choice in a few words for the Driver Station (the pose itself is in {@link #describe}, for the match log). */
+    public String screenText() {
+        switch (option) {
+            case AUTO:
+                return "AUTO end pose";
+            case START_PLACE:
+                return "START PLACE (exact spot)";
+            case NONE:
+            default:
+                return "NONE (camera finds it)";
+        }
+    }
+
     /** x, y (in) and heading (deg) of a pose. */
     private static String text(Pose2 p) {
         return p == null ? "(none)" : String.format(Locale.US, "(x %.1f in, y %.1f in, heading %.0f deg)", p.x, p.y, p.headingDegrees());

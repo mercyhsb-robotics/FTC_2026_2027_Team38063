@@ -31,6 +31,8 @@ public class GyroStillCheckTest {
                 zeros++;
                 biasRadS = biasAfterZero;
             }
+            // every state's INIT line fits the Driver Hub (the numbers are in logLine, for the match log)
+            assertTrue(check.screenLine(), check.screenLine().length() <= org.firstinspires.ftc.teamcode.logic.text.ScreenText.MAX);
         }
     }
 
@@ -43,7 +45,8 @@ public class GyroStillCheckTest {
         assertEquals(GyroStillCheck.State.GOOD, check.state());
         assertEquals(1, zeros);
         assertNull(check.refusal());
-        assertTrue(check.screenLine(), check.screenLine().startsWith("Gyro: OK"));
+        assertEquals("Gyro: OK", check.screenLine());
+        assertTrue(check.logLine(), check.logLine().startsWith("Gyro: OK, drift "));
     }
 
     @Test

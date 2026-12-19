@@ -123,9 +123,10 @@ public class GateServoSetup extends OpMode {
         }
         telemetry.addData("Arm", String.format(Locale.US, "%s  pos %.3f", where, p));
         // target angles (deg up from straight left)
-        telemetry.addData("Want", "closed " + num(BioBuzzConstants.Gate.closedAboveLeftDeg()) + ", open "
-                + num(BioBuzzConstants.Gate.openAboveLeftDeg()) + " deg up from left");
-        telemetry.addLine("A open/close, Y middle, B swing video (light GREEN open, RED closed)");
+        telemetry.addLine("Want closed " + num(BioBuzzConstants.Gate.closedAboveLeftDeg()) + ", open "
+                + num(BioBuzzConstants.Gate.openAboveLeftDeg()) + " deg above left");
+        telemetry.addLine("A open/close  Y middle  B swing video");
+        telemetry.addLine("Light: GREEN open, RED closed");
         if (swingCommandsLeft > 0) {
             telemetry.addData("Swinging", "%d commands left", swingCommandsLeft);
         }

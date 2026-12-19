@@ -21,6 +21,7 @@ import org.firstinspires.ftc.teamcode.logic.driving.ImuReadGuard;
 import org.firstinspires.ftc.teamcode.logic.input.ButtonPress;
 import org.firstinspires.ftc.teamcode.logic.position.PoseStore;
 import org.firstinspires.ftc.teamcode.logic.shooting.ManualRules;
+import org.firstinspires.ftc.teamcode.logic.text.ScreenText;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Launcher;
 import org.firstinspires.ftc.teamcode.subsystems.MecanumDrive;
@@ -88,11 +89,17 @@ public class ManualTeleOp extends OpMode {
             throw new IllegalStateException("The manual-control settings (BioBuzzConstants, Controls) have errors: " + manual.errors);
         }
         manualWarnings = manual.warnings;
+        for (String w : manualWarnings) {
+            ActionLog.log("manual settings WARNING: " + w);   // the screen shows only how many
+        }
         // The other constants are checked for the screen only.
         fullReport = ConstantsCheck.run();
         // run() repeats the Manual checks (as warnings, BioBuzzRobot stops on them); they show once, as Manual warnings.
         fullReport.errors.removeAll(manualWarnings);
         fullReport.warnings.removeAll(manualWarnings);
+        for (String w : fullReport.warnings) {
+            ActionLog.log("settings WARNING: " + w);
+        }
         // Bulk caching: the hub sends all readings in one batch.
         for (LynxModule hub : hardwareMap.getAll(LynxModule.class)) {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
@@ -133,7 +140,7 @@ public class ManualTeleOp extends OpMode {
     @Override
     public void init_loop() {
         DashboardHooks.loopTick();             // laptop dashboard loop time (ms)
-        telemetry.addLine("Ready: press PLAY");
+        // Alerts first (each line at most ScreenText.MAX characters; the settings warnings are in the match log)
         if (gateMissing) {
             telemetry.addLine("NO GATE SERVO (port 4)");
         }
@@ -143,20 +150,23 @@ public class ManualTeleOp extends OpMode {
         if (autoShovelHold) {
             telemetry.addLine(shovelFromAutoLine());
         }
+        if (!manualWarnings.isEmpty()) {
+            telemetry.addLine("MANUAL " + ScreenText.settingsLine(manualWarnings.size()));
+        }
+        String settings = ScreenText.settingsLine(fullReport.warnings.size());
+        if (settings != null) {
+            telemetry.addLine(settings);
+        }
         if (kineticLinkOn()) {
             telemetry.addLine(DiagnosticsSettings.KINETIC_LINK_ON_LINE);
-        }
-        if (!manualWarnings.isEmpty()) {
-            telemetry.addData("WARN", manualWarnings);
-        }
-        if (!fullReport.warnings.isEmpty()) {
-            telemetry.addData("WARN", fullReport.warnings);
         }
         // Before PLAY: hold the heading reset button while the robot faces forward.
         readOrientation();
         handleHeadingReset();
         sendHeading();
-        showOrientation();
+        showImuAlerts();
+        telemetry.addLine("Ready: press PLAY");
+        showHeading();
     }
 
     /** PLAY: a button already held now does not count as a press until it is let go. */
@@ -229,8 +239,7 @@ public class ManualTeleOp extends OpMode {
 
     /** INIT and PLAY line while the shovel AUTO left in a FLOWER is held out. */
     static String shovelFromAutoLine() {
-        return "SHOVEL OUT from AUTO (in a FLOWER): back straight out, then press and let go of " + Controls.SHOVEL_BUTTON.label()
-                + " to stow it";
+        return "SHOVEL OUT from AUTO: back out, tap " + Controls.SHOVEL_BUTTON.shortLabel();   // press and let go to stow it
     }
 
     /** STOP: everything off, the flywheel brakes, the shovel stows (unless AUTO's shovel may still be in a FLOWER). */
@@ -333,22 +342,28 @@ public class ManualTeleOp extends OpMode {
         }
     }
 
-    /** Shows the heading, pitch and roll lines and the IMU warnings. */
-    private void showOrientation() {
+    /** Shows the heading line. */
+    private void showHeading() {
         telemetry.addData("Heading", String.format("%.0f deg", Math.toDegrees(headingRad)));
+    }
+
+    /** Shows the IMU warnings (first on the screen). */
+    private void showImuAlerts() {
         if (!imuOk) {
             telemetry.addLine("IMU FAILED: robot-centric only");
         }
         String zeroWarning = HeadingStatus.warning(imuOk, fieldCentric, headingZeroed,
                 Controls.HEADING_RESET_BUTTON, BioBuzzConstants.Driving.HEADING_RESET_HOLD_SEC);
         if (zeroWarning != null) {
-            telemetry.addLine(zeroWarning);
+            for (String line : ScreenText.wrap(zeroWarning)) {
+                telemetry.addLine(line);
+            }
         }
         if (imuOk && imuGuard.lost()) {
             telemetry.addLine("IMU LOST: robot-centric only");
         } else if (imuOk && imuGuard.jumped()) {
-            telemetry.addLine("IMU came back: hold " + Controls.HEADING_RESET_BUTTON.label() + " to zero, then "
-                    + Controls.DRIVE_MODE_BUTTON.label());
+            telemetry.addLine("IMU back: hold " + Controls.HEADING_RESET_BUTTON.shortLabel() + " to zero, then "
+                    + Controls.DRIVE_MODE_BUTTON.shortLabel());
         }
     }
 
@@ -391,13 +406,14 @@ public class ManualTeleOp extends OpMode {
         if (shovel.extended()) {
             doing += "  SHOVEL OUT";
         }
-        telemetry.addData("Now", doing);
         if (autoShovelHold) {
             telemetry.addLine(shovelFromAutoLine());
         }
+        showImuAlerts();
+        telemetry.addData("Now", doing);
         // set speed / flywheel now (ticks/s)
         telemetry.addData("Speed", String.format("%.0f / %.0f tps", shootTps, mechanisms.flywheelTps()));
         telemetry.addData("Drive", (fieldCentric ? "FIELD" : "robot") + (slow ? ", SLOW" : ""));
-        showOrientation();
+        showHeading();
     }
 }

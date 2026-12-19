@@ -40,7 +40,7 @@ public class PedroPoseLive extends OpMode {
         localizer.update();
         Pose p = localizer.pose();
         // x forward, y left (in); heading left = up (deg)
-        telemetry.addData("x / y / heading", String.format("%.1f / %.1f in / %.1f deg", p.x(), p.y(), Math.toDegrees(p.heading())));
+        telemetry.addLine(String.format("x %.1f  y %.1f in  heading %.1f deg", p.x(), p.y(), Math.toDegrees(p.heading())));
         // Kinetic laptop: the robot outline on the Drive tab's field (speed unknown here: NaN).
         DashboardHooks.pose(new Pose2(p.x(), p.y(), p.heading()), Double.NaN, Double.NaN, Double.NaN, 0);
         telemetry.update();

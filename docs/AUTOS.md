@@ -39,7 +39,7 @@ Go through these questions in order:
 
 1. **What does the partner's auto do?** Ask before the match: does it shoot into our HIVE, and when is the tip COMPLETE? Then pick the set (table above).
 2. **Does the Limelight work?** If not, only routes 1, 2 and 10 (they keep their 4 POLLEN when the camera cannot see the rear cell), route 6 and route 12.
-3. **Is the partner's tip early enough?** For a PARTNER TIP route, the partner's tip must be COMPLETE by the route's **tip by** time (table below, and `partner's tip COMPLETE by` on the Driver Station). Later: the LATE branch, 8 points (routes 3, 4 and 8 decide at the FLOWER collect and still run the full plan if it fits there).
+3. **Is the partner's tip early enough?** For a PARTNER TIP route, the partner's tip must be COMPLETE by the route's **tip by** time (table below, and `Partner tip COMPLETE by` on the Driver Station). Later: the LATE branch, 8 points (routes 3, 4 and 8 decide at the FLOWER collect and still run the full plan if it fits there).
 4. **Where does the partner park?** Our robot parks at one end of our LOADING ZONE and leaves the other end free. Take the end the partner does not use ([Park side](#park-side)).
 5. **Has the route passed its test box?** Prefer a route that has.
 6. **Look at both pictures.** The BLUE route is the RED one turned half a turn, not a mirror image.
@@ -72,27 +72,32 @@ The buttons are in [`CONTROLS.md`](CONTROLS.md#auto-route-picker). The match ste
 
 **LB / RB** = previous / next set, **D-pad up / down** = previous / next route in that set, **D-pad left / right** = RED / BLUE, **X** = park at the other end of the LOADING ZONE. Each set keeps the route last chosen in it, and each route keeps its park side.
 
-The INIT screen shows, one line each:
+The INIT screen shows one fact per line, at most 42 characters, so nothing wraps on the Driver Hub (a long route name or start goes on over a second line, indented). Alerts come first, only when something is wrong:
+`>>> CAMERA SAYS BLUE START, MENU SAYS RED`, a gyro line that is not OK yet (`Gyro: zeroing, hands off`), `PINPOINT RESTARTED`, `NO SHOVEL SERVO (port 3)`, `SETTINGS: 2 warnings (match log)`, `AprilTag odometry reset OFF`, a FLOWER trim, `Kinetic link ON: run Competition Mode`. Then:
 
-* `>>> READY: place the robot, press PLAY`, or `>>> REFUSED:` and the reason (for example `camera not working, this route needs it`);
-* `RED alliance` or `BLUE alliance`;
-* the set, for example `Set 1/4: SELF TIP (routes 1-2, 10); LB/RB: set`;
-* the route, for example `Route 1/12: SHOOT 4, SIDE FLOWER, SHOOT 4, FLOWER, PARK` (the number is the same in every set);
-* where to put the robot, for example `Start C1: front on audience wall, centered on C1`;
-* the time and points, for example `About 30 s, 28 points`, plus `partner's tip COMPLETE by 10.1 s` on a route that waits for the partner (route 3, RIGHT park). Tell the partner this time: it is the latest tip for the FULL plan, less 0.3 s to spare. It is not when the robot stops waiting: for a tip seen after 10.9 s route 3 decides at the FLOWER collect (the LATE branch only if the full plan no longer fits there) and waits for one until 16.3 s (LEFT park: 11.1 s and 16.5 s; [Route 3 decides in the match](#the-12-routes));
-* the park side, for example `Park: RIGHT (HIVE end), planned; X: LEFT` ([Park side](#park-side));
-* only when the Limelight is not OK: a camera line, for example `Camera NOT_CONNECTED: check cable, power, name`, and what the route loses.
+* `>>> READY: place robot, press PLAY`, or `>>> REFUSED:` and the reason in a few words (for example `camera down, route needs it`); the full reason is in the match log;
+* `Gyro: OK` (under the verdict once the gyro is zeroed);
+* only when the Limelight is not OK: a camera line, for example `Camera NOT_CONNECTED: check cable`, or what the route loses (`tip shots skipped`, `top-up skipped`);
+* `RED alliance; D-pad right: BLUE` (or `BLUE alliance; D-pad left: RED`);
+* the set, for example `Set 1/4: SELF TIP (routes 1-2, 10)`;
+* the route, for example `Route 1/12: SHOOT 4, SIDE FLOWER, SHOOT 4,` then `FLOWER, PARK` on the next line (the number is the same in every set);
+* where to put the robot, for example `Start C1: Front on audience wall,` then `centered on C1`;
+* the time and points, for example `About 30 s, 28 points`, and on its own line `Partner tip COMPLETE by 10.1 s` on a route that waits for the partner (route 3, RIGHT park). Tell the partner this time: it is the latest tip for the FULL plan, less 0.3 s to spare. It is not when the robot stops waiting: for a tip seen after 10.9 s route 3 decides at the FLOWER collect (the LATE branch only if the full plan no longer fits there) and waits for one until 16.3 s (LEFT park: 11.1 s and 16.5 s; [Route 3 decides in the match](#the-12-routes));
+* the park side, for example `Park: RIGHT (HIVE end); X: LEFT` ([Park side](#park-side));
+* the buttons: `LB/RB: set   D-pad up/down: route`.
+
+What the screen leaves out goes to the match log (robotControllerLog.txt, tag `ActionLog`): the full refusal, the odometry problem, why a park side is not offered, each settings warning, the gyro drift and zero count, the Pinpoint firmware, the drive and camera start-up.
 
 It opens on set 1 (SELF TIP), route 1, `self_flower_collect_park`, parking RIGHT. If route 1 cannot run, it opens on the next route that can.
 After an earlier INIT it opens on that INIT's route, alliance and park side instead, until the robot app restarts.
 
 **Why a route is REFUSED** (after PLAY the robot then stays still):
 
-* the route check found an **ERROR** in the route (for example `>>> REFUSED: 1 route ERROR: pick another route`);
-* the route **waits for the HIVE to tip** and the Limelight is not working (`camera not working, this route needs it`);
-* **odometry failed**: the odometry (Pinpoint and the path follower) did not start. Then **every** route is refused (`>>> REFUSED, EVERY route: odometry failed (...)`). Check the `pinpoint` name and cables, restart the robot app, use "Manual TeleOp".
+* the route check found an **ERROR** in the route (for example `>>> REFUSED: 1 route ERROR: pick another`);
+* the route **waits for the HIVE to tip** and the Limelight is not working (`camera down, route needs it`);
+* **odometry failed**: the odometry (Pinpoint and the path follower) did not start. Then **every** route is refused (`>>> REFUSED: NO ODOMETRY, every route`, and under it what failed, for example `Pinpoint NOT_READY: check cables` or `NO DRIVE: check "pinpoint" config`). Check the `pinpoint` name and cables, restart the robot app, use "Manual TeleOp".
 
-**During the run** the screen shows the step, what the robot is doing, the POLLEN it holds and the time left. A step that fails shows a `PROBLEM` line; the route skips that step and goes on.
+**During the run** the screen shows, alerts first: `STOPPED: ...`, up to two `PROBLEM: ...` lines (`+n more PROBLEMS (match log)`), `WARNING: PLAY before Gyro: OK`, `CHECK camera mount (match log)`, `Camera NOT_CONNECTED`; then the step (`Step 3/12: ...`), the time left and the POLLEN it holds (`22 s left   POLLEN 4`), what the robot is doing, `HIVE up: REAR (seen)` and the pose (`Pose 12, 46, 90 deg`). A step that fails shows a `PROBLEM` line; the route skips that step and goes on. The mechanisms, the shooter speeds during a volley, every runner event and the AprilTag resets are in the match log.
 A route that waits for a tip **never shoots because time has passed**: only when the camera has seen the cell UP and steady for 0.5 s. If the tip is not seen by the give-up time, it skips that volley and still leaves and parks.
 In a tip volley the feeder pauses on every bad camera frame. The volley stops only when the camera gives no usable frame for 0.5 s.
 While the robot stands still to shoot, it corrects its odometry x, y from the HIVE AprilTags, once per stop (at most 4 in; 3 camera frames that agree within 1 in; tags and Pinpoint heading within 3 deg; robot below 2 in/s and 10 deg/s; `Auto.ODOMETRY_FIX_*`). The heading stays the Pinpoint's. Not until the robot has once been 12 in from its start (`Run.ODOMETRY_FIX_LEAVE_START_IN`): near the start the odometry is the exact start pose, so the first stop of routes 1, 2, 4 and 5 (routes 4 and 5 wait and shoot 7.9 in from the start) and M^2's only stop keep it.
@@ -109,10 +114,10 @@ Every route, the TEAM ROUTES too, parks with the robot's nearest edge **2.0 in o
 
 Pick the end the partner does **not** park at. The `Park` line on the Driver Station says what you picked:
 
-* `Park: RIGHT (HIVE end), planned; X: LEFT` = the planned end; X gives the other one.
-* `Park: LEFT (corner end), chosen; X: RIGHT` = you pressed X.
-* `...; LEFT not offered: step 7 ...` = that end fails the route check (an ERROR) on RED or on BLUE, so X does nothing. The line names the first problem.
-* `...; LEFT: checking...` = the first seconds after the robot app starts: the other end is still being built and checked, so X does nothing until the line changes.
+* `Park: RIGHT (HIVE end); X: LEFT` = the robot parks at the HIVE end (the planned end of routes 1 to 6); X gives the other one.
+* `Park: LEFT (corner end); X: RIGHT` = you pressed X.
+* `...; LEFT not offered` = that end fails the route check (an ERROR) on RED or on BLUE, so X does nothing. The match log names the first problem (`park LEFT: not offered: ...`).
+* `...; LEFT: checking` = the first seconds after the robot app starts: the other end is still being built and checked, so X does nothing until the line changes.
 * `Park: corner end, fixed (partner plan)` = a TEAM ROUTE. Its park is agreed with that team: X does nothing.
 
 The code builds the route again for the other end and checks it with every plan (no tip, late tip) on both alliances. Only the drive into the zone changes, and with it the time (a few tenths of a second).
@@ -287,13 +292,13 @@ The Kinetic **Test Day** page can open this file as a checklist ([`KINETIC.md`](
 - [ ] **A0.2** Field reset. RED: the audience-side cell is UP with the 3 NECTAR in it. BLUE: the blue HIVE's rear cell is UP with the 3 NECTAR. The GARDEN and each FLOWER hold 4 POLLEN. The robot holds exactly 4 POLLEN.
 - [ ] **A0.3** INIT **"Auto Route Picker"**, gamepad 1 **Menu and A**. LB / RB to the set that holds the box's route, then D-pad up / down to its number. D-pad left = RED, D-pad right = BLUE.
   The `Park` line must say `RIGHT (HIVE end)`, or `LEFT (corner end)` when the box says LEFT (press **X**). A TEAM ROUTE says `fixed`.
-  You should see: `>>> READY`, the right alliance and `Route N/9: <menu name>`, and no `Camera ...` line. If not: `>>> REFUSED` = read the reason ([On the Driver Station](#on-the-driver-station)).
+  You should see: `>>> READY`, the right alliance and `Route N/12: <menu name>`, and no `Camera ...` line. If not: `>>> REFUSED` = read the reason ([On the Driver Station](#on-the-driver-station)).
 - [ ] **A0.4** Place the robot as the `Start <tile>:` line says ([Place the robot](#place-the-robot)). One person at the Driver Station **STOP**. Everyone else off the field (except the person who plays the partner). Film the run if you can.
-- [ ] **A0.5** During every volley read the **`Shooter`** line: measured / target tps, `at speed yes/no`, `gate ...`. `gate open` = the feeder may run; any other word is why not (`GATE_OPENING` = the gate arm waits for the robot to stand still, then swings open: about a quarter second).
-  A `CHECK: camera range X in vs odometry range Y in` line = the camera range is more than 3 in off: afterwards do the [camera check](../README.md#camera-check).
-- [ ] **A0.6** After every run write down: the last `Doing` line, every `PROBLEM` line, the time it stopped, and how far (tape) it stopped from the end spot.
+- [ ] **A0.5** After the run read the **`shooter:`** lines of each volley in the match log (tag `ActionLog`; the Driver Station no longer shows them): measured / target tps, `at speed yes/no`, `gate ...`. `gate open` = the feeder may run; any other word is why not (`GATE_OPENING` = the gate arm waits for the robot to stand still, then swings open: about a quarter second).
+  A `CHECK camera mount (match log)` line = the camera range is more than 3 in off (the match log has `CHECK: camera range X in vs odometry range Y in`): afterwards do the [camera check](../README.md#camera-check).
+- [ ] **A0.6** After every run write down: the last line under the step (what it was doing), every `PROBLEM` line, the time it stopped, and how far (tape) it stopped from the end spot.
 - [ ] **A0.7** After the first route that drives (once): when AUTO ends, the Driver Station has picked "BioBuzzRobot". Do not move the robot. Press INIT.
-  You should see: `START POSE: AUTO`. If an autonomous ended (or was stopped) less than 30 s ago, AUTO is already chosen (the order is NONE, AUTO, START PLACE). After PLAY the `Position` line is `KNOWN` near where the route ended.
+  You should see: `Start: AUTO end pose; RT: next`. If an autonomous ended (or was stopped) less than 30 s ago, AUTO is already chosen (the order is NONE, AUTO, START PLACE). After PLAY the `Position` line is `KNOWN` near where the route ended.
 
 **Playing the partner** (PARTNER TIP and TEAM ROUTES boxes): a person drops POLLEN by hand into the cell that is UP at the start (RED: audience side) at the time the box says, then steps off the field. Stand beside the HIVE, out of the path in the picture.
 
@@ -314,7 +319,7 @@ First: "Shovel Servo Setup" done and "00 Robot Check" step 9 passed (the shovel 
   Watch: 4 POLLEN fired, 3 or 4 land, the HIVE tips. The 4th POLLEN is probably fired after the tip (that is the WARN, and it is fine).
   Then the robot stops centered in front of the red-wall FLOWER, facing the wall, wedge tips about 8 in from the plate. Standing still it puts the shovel out (forward and down) and only then drives in, slowly, intake on, until the shovel stops against the FLOWER's back wall (at most 7.0 in, the power cut 0.5 in short: it rolls the rest).
   The wedges stop at the plate edge at the latest and never ride onto the plate or scrape the FLOWER's back legs; it waits about 1.0 s (the shovel jogs up 60 deg and down twice), wiggles once (backs about 2 in, pushes in again), backs straight out about 8 in, then with the shovel still out strafes about 1 in left, 1 in right and back to center, then the shovel swings in at once while it drives away.
-  Then the bank volley at the rear cell only after `HIVE up side` shows the rear cell `(seen)`; the rear FLOWER collected the same way; the park at the HIVE end, holding 4, before 30 s. About 28.9 s.
+  Then the bank volley at the rear cell only after the `HIVE up` line shows the rear cell `(seen)`; the rear FLOWER collected the same way; the park at the HIVE end, holding 4, before 30 s. About 28.9 s.
   You should see: 4 POLLEN in the robot after the collect, none after the bank, 4 after the rear FLOWER, parked. POLLEN in after each collect: ____ , ____ . Time: ____ s.
   If not: shots high or short = redo the shot table ([After a change to the robot](../README.md#after-a-change-to-the-robot)).
   **VERIFY (shovel, 2026-12-16):** shovel angles from "Shovel Servo Setup" (measured 2026-12-16: `Shovel.STOP_SERVO_DEG` 140, `Shovel.EXTENDED_DEG` 130 deg, `FORWARD_IS_HIGHER_POSITION` false; check out = plates flat on the floor).

@@ -59,6 +59,8 @@ public class ShooterTuner extends OpMode {
     private boolean prevFeeding;
     // Rows recorded with Y, as text to paste into the shot table.
     private final List<String> rows = new ArrayList<>();
+    // The newest rows shown on the Driver Station (the screen has room for about 13 lines).
+    private static final int SHOWN_ROWS = 5;
     // True when rows changed and must be sent to the dashboard again (sent once at the start too).
     private boolean rowsChanged = true;
 
@@ -195,9 +197,13 @@ public class ShooterTuner extends OpMode {
         // last dip depth (%)
         telemetry.addData("Shots", counter.count() + (Double.isNaN(lastDipDepthFrac) ? ""
                 : String.format(Locale.US, "  dip %.1f%%", lastDipDepthFrac * 100.0)));
+        // the last few rows only: every row is in the match log and on the laptop
         telemetry.addLine("Rows for Shooter.SHOT_TABLE:");
-        for (String r : rows) {
-            telemetry.addLine("  " + r);
+        if (rows.size() > SHOWN_ROWS) {
+            telemetry.addLine("  +" + (rows.size() - SHOWN_ROWS) + " earlier (match log)");
+        }
+        for (int i = Math.max(0, rows.size() - SHOWN_ROWS); i < rows.size(); i++) {
+            telemetry.addLine("  " + rows.get(i));
         }
     }
 

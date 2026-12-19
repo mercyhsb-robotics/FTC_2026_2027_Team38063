@@ -53,6 +53,7 @@ import org.firstinspires.ftc.teamcode.logic.shooting.Debounce;
 import org.firstinspires.ftc.teamcode.logic.shooting.PreSpin;
 import org.firstinspires.ftc.teamcode.logic.shooting.ScoringPlanner;
 import org.firstinspires.ftc.teamcode.logic.shooting.ShotTable;
+import org.firstinspires.ftc.teamcode.logic.text.ScreenText;
 import org.firstinspires.ftc.teamcode.logic.vision.CameraModel;
 import org.firstinspires.ftc.teamcode.logic.vision.ClusterAnalyzer;
 import org.firstinspires.ftc.teamcode.logic.vision.ClusterView;
@@ -80,7 +81,7 @@ public class BioBuzzRobot extends OpMode {
     /** The Driver Station reminder for a FLOWER collect: this TeleOp does not count the POLLEN on board (rule G407). */
     static final String FLOWER_EMPTY_NOTE = "FLOWER collect: come EMPTY (no POLLEN counter here; at most 4 balls under control, rule G407).";
     /** INIT and PLAY line while the shovel AUTO left in a FLOWER is held out. */
-    static final String SHOVEL_FROM_AUTO_LINE = "SHOVEL OUT from AUTO (in a FLOWER): drive straight back first, it stows when clear";
+    static final String SHOVEL_FROM_AUTO_LINE = "SHOVEL OUT from AUTO: drive straight back";
     // ---- mechanisms
     // Flywheel and the feeder servo that pushes a POLLEN into it.
     private Launcher launcher;
@@ -206,7 +207,6 @@ public class BioBuzzRobot extends OpMode {
     // Both filters' poses before this loop's camera image (null = unknown).
     private Pose2 curBeforeLoop;
     private Pose2 shadowBeforeLoop;
-    private String lastTagReset = "no AprilTag reset yet";
     /** Flywheel speed (ticks/s) read this loop for the auto-score; the telemetry reuses it (no second hub read). */
     private double flywheelTpsNow;
     // True while the hub IMU is not read because auto-aim owns the wheels (shorter loop = steadier camera aim).
@@ -297,6 +297,11 @@ public class BioBuzzRobot extends OpMode {
         }
         updateStartChoice();
         showAllianceColor();
+        // Details the INIT screen leaves out (it shows only what the drive team acts on): in the match log.
+        ActionLog.log("drive: " + driveNote + "; camera: " + visionNote);
+        for (String w : constantsReport.warnings) {
+            ActionLog.log("settings WARNING: " + w);
+        }
         // Laptop dashboard status line: sent once here, never built every loop.
         if (drive == null) {
             DashboardHooks.status("warn", "No Pedro/Pinpoint: legacy drive, no auto-shoot");
@@ -323,36 +328,50 @@ public class BioBuzzRobot extends OpMode {
         }
         updateStartChoice();
         light.show(LightPattern.init(alliance, true), System.nanoTime() / 1.0e9);
+        // The shoot button does nothing else before PLAY: a press steps through the start choices.
+        if (startPress.pressed(GamepadButtons.pressed(gamepad1, Controls.SHOOT_BUTTON))) {
+            startChoice.next();
+        }
+        ActionLog.change("start choice", startChoice.describe());   // the pose itself (the screen says only which choice)
+        if (vision != null) {
+            vision.maintainPipeline();        // camera may still be booting: ask again for pipeline 0
+        }
+        initScreen();
+    }
+
+    /** The INIT screen: alerts first (only when something is wrong), then the alliance and the start choice. */
+    private void initScreen() {
         if (launcher != null && !launcher.hasGate()) {
             telemetry.addLine("NO GATE SERVO (port 4)");
         }
         if (shovel != null && !shovel.present()) {
             telemetry.addLine("NO SHOVEL SERVO (port 3)");
         }
+        if (drive == null) {
+            telemetry.addLine("NO ODOMETRY: legacy drive, no auto-shoot");
+        }
+        // link = whether the Control Hub can reach the camera
+        if (vision == null) {
+            telemetry.addLine("NO CAMERA: no field position");
+        } else if (!vision.connected()) {
+            telemetry.addLine("Camera: no link");
+        } else if (!vision.pipelineSelected()) {
+            telemetry.addLine("Camera: starting");
+        }
         if (shovelFromAuto) {
             telemetry.addLine(SHOVEL_FROM_AUTO_LINE);
         }
-        // The shoot button does nothing else before PLAY: a press steps through the start choices.
-        if (startPress.pressed(GamepadButtons.pressed(gamepad1, Controls.SHOOT_BUTTON))) {
-            startChoice.next();
-        }
-
-        telemetry.addData("Alliance", alliance + " (" + Controls.ALLIANCE_RED_BUTTON.label() + " red, "
-                + Controls.ALLIANCE_BLUE_BUTTON.label() + " blue)");
-        telemetry.addData("Start", startChoice.describe() + " (" + Controls.SHOOT_BUTTON.label() + " next)");
-        telemetry.addData("Drive", driveNote);
-        if (!constantsReport.warnings.isEmpty()) {
-            telemetry.addData("WARN", constantsReport.warnings);
+        String settings = ScreenText.settingsLine(constantsReport.warnings.size());
+        if (settings != null) {
+            telemetry.addLine(settings);
         }
         if (kineticLinkOn()) {
             telemetry.addLine(DiagnosticsSettings.KINETIC_LINK_ON_LINE);
         }
-        if (vision != null) {
-            vision.maintainPipeline();        // camera may still be booting: ask again for pipeline 0
-        }
-        // link = whether the Control Hub can reach the camera.
-        telemetry.addData("Camera", visionNote + (vision != null ? (vision.connected() ? "" : "  NO LINK")
-                + (vision.pipelineSelected() ? "" : "  starting") : ""));
+        Alliance other = alliance.opposite();
+        telemetry.addLine(alliance + " alliance; "
+                + (other == Alliance.RED ? Controls.ALLIANCE_RED_BUTTON : Controls.ALLIANCE_BLUE_BUTTON).label() + ": " + other);
+        telemetry.addLine("Start: " + startChoice.screenText() + "; " + Controls.SHOOT_BUTTON.shortLabel() + ": next");
     }
 
     /**
@@ -496,7 +515,7 @@ public class BioBuzzRobot extends OpMode {
             } catch (RuntimeException ignored) {
                 // the light is optional
             }
-            telemetry.addData("Loop error", failedLoops + " in a row, sticks only: " + e);
+            telemetry.addLine("Loop error (" + failedLoops + " in a row): sticks only");
             telemetry.update();
         }
     }
@@ -778,7 +797,10 @@ public class BioBuzzRobot extends OpMode {
         ls.flower = flower != null ? flowerAssist.state() : null;
         ls.park = park != null ? park.state : null;
         light.show(LightPattern.teleOp(ls), now);
-        telemetry.addData("Light", light.status());
+        // the drive team sees the light itself; IndicatorLight.show logs what it means. A missing light: once in the match log
+        if (!light.present()) {
+            ActionLog.change("light missing", light.status());
+        }
         report(out, now);
     }
 
@@ -937,18 +959,18 @@ public class BioBuzzRobot extends OpMode {
     static String sticksLine(boolean legacy, boolean fieldCentric, boolean assistDriving, boolean headingKnown, boolean pinpointLost,
                              Button modeButton, Button headingButton, Button slowButton) {
         if (legacy) {
-            return "robot-centric, LEGACY (" + slowButton.label() + " slow)";
+            return "robot-centric, LEGACY (" + slowButton.shortLabel() + " slow)";
         }
         if (fieldCentric && assistDriving) {
             return "robot-centric (assist)";
         }
         if (fieldCentric && pinpointLost) {
-            return "robot-centric: Pinpoint NOT READY (field-centric is back when it is)";
+            return "robot-centric: Pinpoint NOT READY";   // field-centric is back when it is READY again
         }
         if (fieldCentric) {
-            return "FIELD (" + modeButton.label() + " robot)" + (headingKnown ? "" : "  hold " + headingButton.label() + " to set heading");
+            return headingKnown ? "FIELD (" + modeButton.shortLabel() + " robot)" : "FIELD; hold " + headingButton.shortLabel() + ": set heading";
         }
-        return "robot (" + modeButton.label() + " field)";
+        return "robot (" + modeButton.shortLabel() + " field)";
     }
 
     /**
@@ -1172,7 +1194,6 @@ public class BioBuzzRobot extends OpMode {
             return;           // the field pose follows Kinetic's filter, which already took these images
         }
         estimator.snapPosition(camera, odom, now);
-        lastTagReset = String.format(java.util.Locale.ROOT, "AprilTag reset at %.0f s: moved %.1f in", nowSec(), moved);
         ActionLog.log(String.format(java.util.Locale.ROOT, "AprilTag reset while shooting: moved %.1f in (x %+.1f, y %+.1f)", moved,
                 camera.x - before.x, camera.y - before.y));
     }
@@ -1270,48 +1291,64 @@ public class BioBuzzRobot extends OpMode {
         }
     }
 
-    /** Shows the key numbers on the Driver Station. README.md "Waiting and Stopped" explains each "Waiting:" and "Stopped:" line. */
+    /**
+     * Shows the key facts on the Driver Station, alerts first, every line at most {@link ScreenText#MAX} characters (the details
+     * are in the match log). README.md "Waiting and Stopped" explains each "Waiting:" and "Stopped:" line.
+     */
     private void report(AutoShootController.Outputs out, double now) {
-        reportPosition(now);
-        telemetry.addData("Sticks", sticksLine(drive == null, fieldCentric, assistDriving(), estimator.driveHeadingKnown(), pinpointLostNow,
-                Controls.DRIVE_MODE_BUTTON, Controls.HEADING_RESET_BUTTON, Controls.SLOW_MODE_BUTTON));
+        if (drive != null && estimator.gyrosDisagree()) {
+            telemetry.addLine("GYROS DISAGREE: check Pinpoint cable");
+        }
+        if (!shovel.present()) {
+            telemetry.addLine("NO SHOVEL SERVO (port 3)");
+        }
+        if (out == null) {
+            telemetry.addLine("AUTO-SHOOT OFF: no odometry");
+        }
+        if (!parkCueLine.isEmpty()) {
+            telemetry.addLine(parkCueLine);          // end game: "PARK: leave in X s (drive Y s)"
+        }
         if (unjamIndexerNow || unjamShooterNow) {
             telemetry.addLine("CLEARING A JAM");
         }
         if (mechanisms.reversingRoller()) {
             telemetry.addLine("REVERSING intake");
         }
-        if (out == null) {
-            telemetry.addLine("AUTO-SHOOT OFF: " + driveNote);
-        } else {
-            telemetry.addData("Shoot", out.message + (preSpin.active() ? "  PRE-SPIN" : ""));
+        if (autoShovelHold) {
+            telemetry.addLine(SHOVEL_FROM_AUTO_LINE);
+        }
+        if (lastPark != null && lastPark.state != ParkAssist.State.IDLE) {
+            telemetry.addLine(lastPark.message);
+        }
+        if (lastPark != null) {
+            ActionLog.change("park says", lastPark.detail);
+        }
+        // also while the shovel waits to stow: it says why RT and D-pad down do nothing
+        if (lastFlower != null && (lastFlower.state != FlowerAssist.State.IDLE || flowerBusy())) {
+            telemetry.addLine(lastFlower.message);
+        }
+        if (lastFlower != null) {
+            ActionLog.changeWords("FLOWER says", lastFlower.detail);
+        }
+        if (out != null) {
+            for (String line : ScreenText.wrap("Shoot: " + out.message + (preSpin.active() ? "  PRE-SPIN" : ""))) {
+                telemetry.addLine(line);
+            }
             if (out.state != AutoShootController.State.IDLE) {
-                // range (in), aim error (deg), flywheel now / target (ticks/s)
-                telemetry.addData("  shot", String.format(Locale.US, "%d/%d  %.0f in  %.1f deg  %.0f/%.0f tps", out.shotsFired,
-                        GameRules.POLLEN_CAPACITY, out.rangeIn, out.aimErrorDeg, flywheelTpsNow, out.flywheelTargetTps));
+                telemetry.addLine("Shots " + out.shotsFired + "/" + GameRules.POLLEN_CAPACITY);
+                // range (in), aim error (deg), flywheel now / target (ticks/s): in the match log at each shot
+                ActionLog.change("shots", String.valueOf(out.shotsFired), String.format(Locale.US, " (%.0f in, aim %.1f deg, %.0f/%.0f tps)",
+                        out.rangeIn, out.aimErrorDeg, flywheelTpsNow, out.flywheelTargetTps));
                 if (!Double.isNaN(out.rangeIn)) {
                     DashboardHooks.range(out.rangeIn);   // Kinetic Shooter & Vision: the range the shot table lookup used (ball exit to aim point)
                 }
             }
         }
-        if (lastPark != null && lastPark.state != ParkAssist.State.IDLE) {
-            telemetry.addData("Park", lastPark.message);
-        }
-        if (!parkCueLine.isEmpty()) {
-            telemetry.addLine(parkCueLine);          // end game: "PARK: leave in X s (drive Y s)"
-        }
-        if (autoShovelHold) {
-            telemetry.addLine(SHOVEL_FROM_AUTO_LINE);
-        }
-        // also while the shovel waits to stow: it says why RT and D-pad down do nothing
-        if (lastFlower != null && (lastFlower.state != FlowerAssist.State.IDLE || flowerBusy())) {
-            telemetry.addData("FLOWER", lastFlower.message);
-        }
-        if (!shovel.present()) {
-            telemetry.addLine("NO SHOVEL SERVO");
-        }
-        // e.g. "AUDIENCE ~1 more to tip (ours)": our POLLEN only, so it is the most still needed
-        telemetry.addData("HIVE up", tracker.upSide() + (tracker.confirmed() ? "" : " ?") + " " + hiveFill.text());
+        reportPosition(now);
+        telemetry.addLine("Sticks: " + sticksLine(drive == null, fieldCentric, assistDriving(), estimator.driveHeadingKnown(), pinpointLostNow,
+                Controls.DRIVE_MODE_BUTTON, Controls.HEADING_RESET_BUTTON, Controls.SLOW_MODE_BUTTON));
+        // e.g. "HIVE up: AUDIENCE ~1 more to tip": our POLLEN only, so it is the most still needed
+        telemetry.addLine("HIVE up: " + tracker.upSide() + (tracker.confirmed() ? "" : " ?") + " " + hiveFill.text());
     }
 
     /**
@@ -1361,24 +1398,19 @@ public class BioBuzzRobot extends OpMode {
         return new int[]{shotsFired, beforeTip};
     }
 
-    /** The position lines: known or not and why, what set it, the last camera fix, the gyros and the start choice. */
+    /** The position line: x, y, heading, or UNKNOWN (the AprilTag resets are in the match log; the gyro alert is at the top). */
     private void reportPosition(double now) {
         if (drive == null) {
-            telemetry.addData("Position", "no odometry");
+            telemetry.addLine("Position: no odometry");
             return;
         }
-        String where;
         if (estimator.poseKnown()) {
             Pose2 p = estimator.fieldPose();
             // x, y (in), heading (deg); "?" = start pose not yet checked by the camera
-            where = String.format(Locale.US, "%.0f, %.0f, %.0f deg", p.x, p.y, p.headingDegrees())
-                    + (estimator.cameraConfirmed() ? "" : " ?");
+            telemetry.addLine(String.format(Locale.US, "Position %.0f, %.0f, %.0f deg", p.x, p.y, p.headingDegrees())
+                    + (estimator.cameraConfirmed() ? "" : " ?"));
         } else {
-            where = "UNKNOWN: show a HIVE tag";
-        }
-        telemetry.addData("Position", where + "  |  " + lastTagReset);
-        if (estimator.gyrosDisagree()) {
-            telemetry.addLine("GYROS DISAGREE: check the Pinpoint cable");
+            telemetry.addLine("Position UNKNOWN: show a HIVE tag");
         }
     }
 

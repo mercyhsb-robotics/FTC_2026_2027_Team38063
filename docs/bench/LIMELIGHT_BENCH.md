@@ -125,12 +125,13 @@ Same wiring as section 3.4, the camera plugged in and green for 30 s, every time
 Screen:
 
 ```
-Lists only: changes nothing. A reboot restores stock.
-Signature : 1a2b3c4d  (same before and after reboot = stock)
-Routing : 5e6f7a8b  (same too)
+Lists only, changes nothing
+Same after a reboot = stock
+Signature: 1a2b3c4d
+Routing: 5e6f7a8b
 eth0 172.29.0.2
 wlan0 192.168.43.1
-Android networks : 2
+Android networks: 2
 Full listing in the log, tag LLBench
 ```
 

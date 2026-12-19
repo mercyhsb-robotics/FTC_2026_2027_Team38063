@@ -36,6 +36,7 @@ import org.firstinspires.ftc.teamcode.logic.run.RouteExecutor;
 import org.firstinspires.ftc.teamcode.logic.run.RoutePicker;
 import org.firstinspires.ftc.teamcode.logic.run.RunSettingsCheck;
 import org.firstinspires.ftc.teamcode.logic.run.StartAllianceCheck;
+import org.firstinspires.ftc.teamcode.logic.text.ScreenText;
 import org.firstinspires.ftc.teamcode.logic.vision.CameraModel;
 import org.firstinspires.ftc.teamcode.logic.vision.TagPoseSolver;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
@@ -86,14 +87,15 @@ public class AutoRoutePicker extends OpMode {
     private int failedLoops;
     /** Runner events already written to the match log. */
     private int loggedEvents;
-    // Driver Station: the newest runner event, and when the AprilTags last reset the odometry
-    private String lastEventLine = "";
-    private String lastResetLine = "no AprilTag reset yet";
-    /** The last exception a loop threw, for the screen (empty = none). */
+    /** The last exception a loop threw (empty = none); the screen only says a loop failed, the match log has it. */
     private String lastLoopError = "";
-    /** True once the camera range note went to the Kinetic event log (once per run). */
+    /** True once the camera range note went to the match log and the Kinetic event log (once per run). */
     private boolean rangeNoteLogged;
+    /** Runner problems already written to the match log (the screen shows only the first two). */
+    private int loggedProblems;
     private String refusedBecause = "";
+    /** {@link #refusedBecause} in a few words, for the screen (the full reason is in the match log). */
+    private String refusedShort = "";
     // goBILDA RGB indicator light (optional)
     private IndicatorLight light;
     /** INIT clock times (s) the camera was last OK and the Pinpoint last READY; NaN = never. */
@@ -164,6 +166,11 @@ public class AutoRoutePicker extends OpMode {
             visionNote = "NO Limelight (" + e.getMessage() + ")";
         }
         hubImu = new HubImu(hardwareMap);     // never throws; without it the heading cross-check is off
+        // Details the INIT screen leaves out (it shows only what the drive team acts on): in the match log.
+        ActionLog.log("drive: " + driveNote + "; camera: " + visionNote + "; hub IMU: " + (hubImu.ok() ? "ok" : hubImu.note()));
+        for (String w : constantsReport.warnings) {
+            ActionLog.log("settings WARNING: " + w);
+        }
         if (drive != null) {
             hardware = new RouteRunnerHardware(drive, launcher, intake, shovel, vision, pinpoint, localizer, hubImu);
         }
@@ -224,7 +231,8 @@ public class AutoRoutePicker extends OpMode {
         } catch (RuntimeException e) {
             startWarning = null;              // the check is only a warning
         }
-        ActionLog.change("camera start check", startWarning == null ? "ok" : startWarning.substring(0, Math.max(0, startWarning.indexOf(':'))));
+        ActionLog.change("camera start check", startWarning == null ? "ok" : StartAllianceCheck.screenLine(startWarning),
+                startWarning == null ? "" : " (" + startWarning + ")");
         String odometry = odometryProblem();
         if (pinpointInit != null) {
             pinpointInit.loop(secondsSince(initNanos));   // zeroes the gyro again once the robot is still (odometryProblem just read it)
@@ -239,44 +247,69 @@ public class AutoRoutePicker extends OpMode {
         // Light: alliance color when READY, orange flashing when REFUSED.
         light.show(StartAllianceCheck.light(LightPattern.init(picker.alliance(), odometry == null && picker.readiness(camera).canStart()),
                 startWarning), secondsSince(initNanos));
+        logInitDetails(camera, odometry);
+        // Alerts first (each line at most ScreenText.MAX characters), then the verdict and the choice (RoutePicker.screen).
         if (startWarning != null) {
-            telemetry.addLine(">>> " + startWarning);
+            telemetry.addLine(">>> " + StartAllianceCheck.screenLine(startWarning));
         }
-        // First line: READY or REFUSED (no odometry = every route refused). The drive and camera only when they failed.
-        for (String line : picker.screen(camera, odometry)) {
-            telemetry.addLine(line);
+        java.util.List<String> gyroLines = pinpointInit != null ? pinpointInit.screenLines() : java.util.Collections.<String>emptyList();
+        boolean gyroOk = pinpointInit != null && pinpointInit.gyroOk();
+        for (int i = gyroOk ? 1 : 0; i < gyroLines.size(); i++) {
+            telemetry.addLine(gyroLines.get(i));       // "Gyro: OK" goes under the verdict; anything else up here
         }
-        // the AUTO settings changed on the field: the AprilTag odometry reset and any FLOWER side trim
-        telemetry.addLine(org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Auto.ODOMETRY_FIX_MAX_IN > 0.0
-                ? "Odometry: AprilTags reset x, y at each shooting stop" : "Odometry: AprilTag reset OFF (Auto.ODOMETRY_FIX_MAX_IN = 0)");
+        if (!shovel.present()) {
+            telemetry.addLine("NO SHOVEL SERVO (port 3)");
+        }
+        if (!hubImu.ok()) {
+            telemetry.addLine("Hub IMU off: no heading cross-check");
+        }
+        String settings = ScreenText.settingsLine(constantsReport.warnings.size());
+        if (settings != null) {
+            telemetry.addLine(settings);
+        }
+        // the AUTO settings changed on the field: only when not the usual value
+        if (org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Auto.ODOMETRY_FIX_MAX_IN <= 0.0) {
+            telemetry.addLine("AprilTag odometry reset OFF");
+        }
         double trim1 = org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Shovel.COLLECT_FLOWER1_RIGHT_TRIM_IN;
         double trim2 = org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Shovel.COLLECT_FLOWER2_RIGHT_TRIM_IN;
         if (trim1 != 0.0 || trim2 != 0.0) {
-            telemetry.addLine(String.format(java.util.Locale.ROOT, "FLOWER side trim (in, + = robot's right): FLOWER 1 %+.2f, FLOWER 2 %+.2f", trim1, trim2));
-        }
-        if (pinpointInit != null) {
-            telemetry.addLine(pinpointInit.screenLine() + "   (Pinpoint firmware " + localizer.firmware()
-                    + (localizer.firmware() >= 3 ? ", CRC check)" : ")"));
-        }
-        if (drive == null) {
-            telemetry.addData("Drive", driveNote);
-        }
-        if (vision == null) {
-            telemetry.addData("Vision", visionNote);
-        }
-        if (!shovel.present()) {
-            telemetry.addLine("NO SHOVEL SERVO: add a \"Servo\" named \"" + HardwareNames.SHOVEL + "\" on Control Hub servo port 3 (the auto still runs).");
-        }
-        if (!hubImu.ok()) {
-            telemetry.addData("Hub IMU", hubImu.note() + " (heading cross-check off)");
-        }
-        for (String w : constantsReport.warnings) {
-            telemetry.addLine("Constants WARNING: " + w);
+            telemetry.addLine(String.format(java.util.Locale.ROOT, "FLOWER trim (in): 1 %+.2f, 2 %+.2f", trim1, trim2));
         }
         if (kineticLinkOn()) {
             telemetry.addLine(DiagnosticsSettings.KINETIC_LINK_ON_LINE);
         }
+        // READY or REFUSED (no odometry = every route refused), then the choice
+        java.util.List<String> screen = picker.screen(camera, odometry);
+        for (int i = 0; i < screen.size(); i++) {
+            telemetry.addLine(screen.get(i));
+            if (i == 0 && gyroOk) {
+                telemetry.addLine(gyroLines.get(0));
+            }
+        }
         telemetry.update();
+    }
+
+    /**
+     * The match log for what the INIT screen says short: the full refusal, the odometry problem, why the other park side is not
+     * offered, the Pinpoint firmware. Only changes are written.
+     */
+    private void logInitDetails(VisionFrame.Status camera, String odometry) {
+        try {
+            String refusal = picker.readiness(camera).refusal;
+            ActionLog.change("verdict", refusal == null ? "READY" : "REFUSED: " + refusal);
+            ActionLog.change("odometry", odometry == null ? "ok" : odometry);
+            ParkSide side = picker.parkSide();
+            if (side != null && picker.sidesChecked()) {
+                String why = picker.parkSideRefusal(side.other());
+                ActionLog.change("park " + side.other().label, why == null ? "offered" : "not offered: " + why);
+            }
+            if (localizer != null) {
+                ActionLog.change("Pinpoint firmware", localizer.firmware() + (localizer.firmware() >= 3 ? " (CRC check)" : ""));
+            }
+        } catch (RuntimeException ignored) {
+            // the log is optional
+        }
     }
 
     /**
@@ -334,10 +367,13 @@ public class AutoRoutePicker extends OpMode {
         }
         if (odometry != null) {
             refusedBecause = "there is no working odometry: " + odometry;
+            refusedShort = RoutePicker.odometryLine(odometry);
         } else if (!ready.canStart()) {
             refusedBecause = ready.refusal;
+            refusedShort = ready.shortRefusal;
         } else {
             refusedBecause = settingsRefusal();   // the laptop can edit settings after INIT
+            refusedShort = "settings invalid (match log)";
         }
         // The plan the robot runs (or refuses), on the dashboard's field once more at PLAY.
         DashboardHooks.plan(picker.choice(), picker.alliance());
@@ -348,6 +384,7 @@ public class AutoRoutePicker extends OpMode {
                 executor = new RouteExecutor(picker.choice().analysis);
             } catch (IllegalArgumentException e) {
                 refusedBecause = "a setting edited after INIT is invalid: " + e.getMessage();
+                refusedShort = "settings invalid (match log)";
             }
         }
         if (executor != null && refusedBecause.isEmpty()) {
@@ -361,7 +398,7 @@ public class AutoRoutePicker extends OpMode {
         // One line in the match log: what was chosen and how the odometry looked at PLAY (to compare with a bad run).
         RobotLog.ii(PinpointInit.TAG, "PLAY route=%s alliance=%s initSec=%.1f odometry=%s gyro=[%s] hubImu=%s refused=%s",
                 picker.choice().menuName, picker.alliance(), initSec, odometry == null ? "ok" : odometry,
-                pinpointInit != null ? pinpointInit.screenLine() : "none", hubImu != null ? hubImu.note() : "none",
+                pinpointInit != null ? pinpointInit.logLine() : "none", hubImu != null ? hubImu.note() : "none",
                 refusedBecause.isEmpty() ? "no" : refusedBecause);
         logEvent(refusedBecause.isEmpty() ? "info" : "error", "PLAY " + picker.choice().menuName + " (" + picker.alliance() + ", park "
                 + picker.parkSide() + ")" + (refusedBecause.isEmpty() ? "" : ": REFUSED, " + refusedBecause));
@@ -374,7 +411,7 @@ public class AutoRoutePicker extends OpMode {
         }
         if (pinpointInit != null && !pinpointInit.gyroOk()) {
             // ADD 2026-12-18 (12-18 12:27:45 and 12:28:10: PLAY 1.1 s and 0.8 s after INIT, gyro not OK): warn, hold the first drive a moment
-            gyroWarning = "PLAY before Gyro: OK (" + pinpointInit.screenLine() + "): the first drive waits up to "
+            gyroWarning = "PLAY before Gyro: OK (" + pinpointInit.logLine() + "): the first drive waits up to "
                     + AutoPlanning.Run.PLAY_GYRO_HOLD_SEC + " s for the zero (longer only while a zero finishes), then goes anyway";
             gyroHolding = AutoPlanning.Run.PLAY_GYRO_HOLD_SEC > 0.0;
             ActionLog.log("WARNING: " + gyroWarning);
@@ -398,13 +435,15 @@ public class AutoRoutePicker extends OpMode {
             hold = false;
         }
         if (hold) {
-            telemetry.addLine(">>> " + gyroWarning);
-            telemetry.addLine(pinpointInit.screenLine());
+            telemetry.addLine(">>> PLAY before Gyro: OK: waiting");
+            for (String line : pinpointInit.screenLines()) {
+                telemetry.addLine(line);
+            }
             telemetry.update();
             return true;
         }
         gyroHolding = false;
-        gyroWarning = String.format(java.util.Locale.ROOT, "PLAY before Gyro: OK, went after %.2f s: %s", sincePlay, pinpointInit.screenLine());
+        gyroWarning = String.format(java.util.Locale.ROOT, "PLAY before Gyro: OK, went after %.2f s: %s", sincePlay, pinpointInit.logLine());
         ActionLog.log("WARNING: " + gyroWarning);
         RobotLog.ww(PinpointInit.TAG, "%s", gyroWarning);
         return false;
@@ -441,12 +480,16 @@ public class AutoRoutePicker extends OpMode {
         if (!s.stoppedBy.isEmpty()) {
             ActionLog.change("stopped by", s.stoppedBy);
         }
+        // what the screen no longer shows: the mechanisms and the shooter during a volley
+        ActionLog.changeWords("mechanisms", mechanismsLine(out));   // words only: the flywheel target moves with the range
+        if (!executor.shooterLine().isEmpty()) {
+            ActionLog.changeWords("shooter", executor.shooterLine());
+        }
+        while (loggedProblems < s.problems.size()) {
+            ActionLog.log("PROBLEM: " + s.problems.get(loggedProblems++));
+        }
         while (loggedEvents < executor.events().size()) {
             RouteExecutor.Event e = executor.events().get(loggedEvents++);
-            lastEventLine = String.format(java.util.Locale.ROOT, "%.1f s: %s%s", e.timeSec, e.failure ? "PROBLEM: " : "", e.text);
-            if (e.text.startsWith("odometry reset")) {
-                lastResetLine = String.format(java.util.Locale.ROOT, "AprilTag reset at %.1f s", e.timeSec);
-            }
             ActionLog.log(String.format(java.util.Locale.ROOT, "event (runner %.2f s, step %d)%s: %s", e.timeSec, e.stepNumber,
                     e.failure ? " PROBLEM" : "", e.text));
         }
@@ -471,10 +514,9 @@ public class AutoRoutePicker extends OpMode {
         DashboardHooks.loopTick();            // laptop dashboard loop time (ms)
         if (!running) {
             light.show(LightPattern.auto(picker.alliance(), RouteExecutor.Phase.STOPPED), secondsSince(initNanos));
-            telemetry.addLine(">>> REFUSED, THE ROBOT STAYS STILL: " + refusedBecause);
-            if (!lastLoopError.isEmpty()) {
-                telemetry.addData("Error", lastLoopError);
-            }
+            // the full reason is in the match log ("REFUSED: ..." at PLAY, or the loop errors)
+            telemetry.addLine(">>> REFUSED: robot stays still");
+            telemetry.addLine(ScreenText.fit(refusedShort));
             telemetry.update();
             return;
         }
@@ -508,6 +550,7 @@ public class AutoRoutePicker extends OpMode {
             if (failedLoops >= MAX_FAILED_LOOPS) {
                 running = false;
                 refusedBecause = "the route stopped after " + failedLoops + " failed loops in a row";
+                refusedShort = "stopped: " + failedLoops + " failed loops";
                 try {
                     hardware.stopAll();
                 } catch (RuntimeException ignored) {
@@ -515,7 +558,7 @@ public class AutoRoutePicker extends OpMode {
                 }
                 logEvent("error", refusedBecause + ": " + lastLoopError);
             }
-            telemetry.addData("Loop error", failedLoops + " in a row: " + lastLoopError);
+            telemetry.addLine("Loop error (" + failedLoops + " in a row)");   // the exception is in the match log
             telemetry.update();
             return;
         }
@@ -529,39 +572,37 @@ public class AutoRoutePicker extends OpMode {
             savedAtEnd = true;
         }
         RouteExecutor.Status s = out.status;
-        telemetry.addData("Route", picker.choice().menuName + " (" + picker.alliance() + ")");
-        telemetry.addLine(String.format(java.util.Locale.ROOT, "Step %d/%d: %s  |  POLLEN %d  |  %.1f s left", s.stepNumber, s.stepCount,
-                s.stepText, s.pollenHeld, s.timeLeftSec));
-        telemetry.addData("Doing", s.doing);
-        if (!gyroWarning.isEmpty()) {
-            telemetry.addData("WARNING", gyroWarning);
-        }
-        if (!lastEventLine.isEmpty()) {
-            telemetry.addData("Last", lastEventLine);   // the newest runner event (a FLOWER stage with depth and offset, a reset, a volley)
-        }
-        telemetry.addData("Robot", mechanismsLine(out));
-        String shooter = executor.shooterLine();
-        if (!shooter.isEmpty()) {
-            telemetry.addData("Shooter", shooter);      // during a volley: measured / target tps, at speed, gate
-        }
         String rangeNote = executor.cameraRangeNote();
+        if (!rangeNote.isEmpty() && !rangeNoteLogged) {
+            rangeNoteLogged = true;
+            ActionLog.log("CHECK: " + rangeNote);   // once, for the review afterwards
+            logEvent("warn", rangeNote);
+        }
+        // Alerts first, each line at most ScreenText.MAX characters; the full texts are in the match log.
+        if (!s.stoppedBy.isEmpty()) {
+            telemetry.addLine(ScreenText.fit("STOPPED: " + s.stoppedBy));
+        }
+        for (int i = 0; i < s.problems.size() && i < 2; i++) {
+            telemetry.addLine(ScreenText.fit("PROBLEM: " + s.problems.get(i)));
+        }
+        if (s.problems.size() > 2) {
+            telemetry.addLine("+" + (s.problems.size() - 2) + " more PROBLEMS (match log)");
+        }
+        if (!gyroWarning.isEmpty()) {
+            telemetry.addLine("WARNING: PLAY before Gyro: OK");
+        }
         if (!rangeNote.isEmpty()) {
-            telemetry.addData("CHECK", rangeNote);      // the camera's range was more than 3 in from the route's
-            if (!rangeNoteLogged) {
-                rangeNoteLogged = true;
-                logEvent("warn", rangeNote);            // once, for the review afterwards (nothing in competition mode)
-            }
+            telemetry.addLine("CHECK camera mount (match log)");   // the camera's range was more than 3 in from the route's
         }
-        telemetry.addData("Pose", (in.pose == null ? "none" : String.format(java.util.Locale.ROOT, "x %.1f  y %.1f  heading %.0f deg",
-                in.pose.x, in.pose.y, Math.toDegrees(in.pose.heading))) + "  |  " + lastResetLine);
-        telemetry.addData("HIVE up side", executor.tracker().upSide() + (executor.tracker().confirmed() ? " (seen)" : " (not confirmed)")
-                + "   camera: " + in.frame.status);
-        if (!out.status.stoppedBy.isEmpty()) {
-            telemetry.addData("STOPPED", out.status.stoppedBy);
+        if (in.frame.status != VisionFrame.Status.OK) {
+            telemetry.addLine("Camera " + in.frame.status);
         }
-        for (String problem : out.status.problems) {
-            telemetry.addLine("PROBLEM: " + problem);
-        }
+        telemetry.addLine(ScreenText.fit(String.format(java.util.Locale.ROOT, "Step %d/%d: %s", s.stepNumber, s.stepCount, s.stepText)));
+        telemetry.addLine(String.format(java.util.Locale.ROOT, "%.0f s left   POLLEN %d", s.timeLeftSec, s.pollenHeld));
+        telemetry.addLine(ScreenText.fit(s.doing));
+        telemetry.addLine("HIVE up: " + executor.tracker().upSide() + (executor.tracker().confirmed() ? " (seen)" : " (not seen)"));
+        telemetry.addLine(in.pose == null ? "Pose: none" : String.format(java.util.Locale.ROOT, "Pose %.0f, %.0f, %.0f deg",
+                in.pose.x, in.pose.y, Math.toDegrees(in.pose.heading)));
         telemetry.update();
     }
 

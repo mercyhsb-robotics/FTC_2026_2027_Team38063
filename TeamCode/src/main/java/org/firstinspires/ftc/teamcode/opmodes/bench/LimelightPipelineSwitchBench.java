@@ -31,6 +31,7 @@ import org.firstinspires.ftc.teamcode.logic.bench.StreamVerdict;
 import org.firstinspires.ftc.teamcode.logic.bench.SwitchStats;
 import org.firstinspires.ftc.teamcode.logic.bench.TagPixels;
 import org.firstinspires.ftc.teamcode.logic.input.ButtonPress;
+import org.firstinspires.ftc.teamcode.logic.text.ScreenText;
 
 /**
  * FL-CP-4 and FL-CP-5 shop bench tests for the rear AprilTag backup design: ONE Limelight 3A (SWITCH_CAMERA: LL #2, or LL #1
@@ -237,24 +238,24 @@ public class LimelightPipelineSwitchBench extends OpMode {
         if (downPress.pressed(gamepad1.dpad_down)) {
             mode = Mode.values()[(mode.ordinal() + 1) % Mode.values().length];
         }
-        telemetry.addLine("Pipeline Switch bench (FL-CP-4/5). No motors.");
-        telemetry.addData("Mode", mode.label + "  (D-pad up/down)");
+        line("FL-CP-4/5 Pipeline Switch, no motors");
+        data("Mode", mode.label + "  (D-pad up/down)");
         if (ll == null) {
-            telemetry.addData("FAIL", problem);
+            data("FAIL", problem);
             return;
         }
-        telemetry.addData(camName, stream.status() + "  " + phase);
+        data(camName, stream.status() + "  " + phase);
         if (!ll1Refusal(mode).isEmpty()) {
-            telemetry.addData("FAIL at PLAY", Ll1Guard.SCREEN_TEXT);
+            data("FAIL at PLAY", Ll1Guard.SCREEN_TEXT);
         }
-        telemetry.addData("Pipes", String.format(Locale.ROOT, "ball %d, tag %d, %d switches at %.1f Hz", DiagnosticsSettings.Bench.BALL_PIPELINE,
+        data("Pipes", String.format(Locale.ROOT, "ball %d, tag %d, %d switches at %.1f Hz", DiagnosticsSettings.Bench.BALL_PIPELINE,
                 DiagnosticsSettings.Bench.TAG_PIPELINE, DiagnosticsSettings.Bench.SWITCHES, DiagnosticsSettings.Bench.SWITCH_HZ));
         if (mode.rear) {
-            telemetry.addData("Rear", String.format(Locale.ROOT, "lens %.0f mm, pitch %+.1f deg (+ up)", DiagnosticsSettings.Bench.REAR_LENS_HEIGHT_MM,
+            data("Rear", String.format(Locale.ROOT, "lens %.0f mm, pitch %+.1f deg (+ up)", DiagnosticsSettings.Bench.REAR_LENS_HEIGHT_MM,
                     DiagnosticsSettings.Bench.REAR_PITCH_DEG));
         }
-        telemetry.addData("IMU", imu.note());
-        telemetry.addLine("Log tag LLBench. Changes nothing on the hub.");
+        data("IMU", imu.note());
+        line("Log tag LLBench; changes nothing");
     }
 
     @Override
@@ -293,11 +294,11 @@ public class LimelightPipelineSwitchBench extends OpMode {
     public void loop() {
         double now = CameraStream.nowSec();
         if (ll == null) {
-            telemetry.addData("FAIL", problem);
+            data("FAIL", problem);
             return;
         }
         if (refused) {
-            telemetry.addLine(verdict);
+            line(verdict);
             return;
         }
         boolean posing = phase.startsWith("POSE");
@@ -320,10 +321,10 @@ public class LimelightPipelineSwitchBench extends OpMode {
             }
         }
         if (!verdict.isEmpty()) {
-            telemetry.addLine(verdict);
+            line(verdict);
         }
         if (!poseInfo.isEmpty()) {
-            telemetry.addLine(poseInfo);
+            line(poseInfo);
         }
         if (!posing || !switchDone) {
             showSwitch(now);
@@ -339,18 +340,18 @@ public class LimelightPipelineSwitchBench extends OpMode {
             return;
         }
         if (!switchDone) {
-            telemetry.addLine(String.format(Locale.ROOT, "RUNNING switch %d/%d -> pipe %d", switchNumber,
+            line(String.format(Locale.ROOT, "RUNNING switch %d/%d -> pipe %d", switchNumber,
                     DiagnosticsSettings.Bench.SWITCHES, lastRequested));
         }
         synchronized (lock) {
-            telemetry.addData("Settle ms", medP95Max(settleMs) + "  (med/p95/max)  t/o " + settleMs.timeouts());
-            telemetry.addData("Call ms", medP95Max(callMs) + "  fails " + callMs.failures());
-            telemetry.addData("Lost frames", medP95Max(lostTotal) + "  link drops " + notConnected);
+            data("Settle ms", medP95Max(settleMs) + "  (med/p95/max)  t/o " + settleMs.timeouts());
+            data("Call ms", medP95Max(callMs) + "  fails " + callMs.failures());
+            data("Lost frames", medP95Max(lostTotal) + "  link drops " + notConnected);
         }
-        telemetry.addData("Cold start", coldTimedOut ? "TIMEOUT" : Double.isNaN(coldSettleMs) ? "-"
+        data("Cold start", coldTimedOut ? "TIMEOUT" : Double.isNaN(coldSettleMs) ? "-"
                 : String.format(Locale.ROOT, "%.0f ms (1st ball switch, not in p95)", coldSettleMs));
-        telemetry.addLine("36h11 in Python OpenCV: web UI check, not here");
-        telemetry.addData(camName, stream.withStats(new CameraStream.StatsReader<String>() {
+        line("36h11 in Python: check in web UI");
+        data(camName, stream.withStats(new CameraStream.StatsReader<String>() {
             @Override
             public String read(StreamStats st) {
                 return String.format(Locale.ROOT, "%.1f Hz  drop %d  pipe %d%s", st.rateHz(now), st.dropouts(now), stream.pipeline(),
@@ -365,21 +366,21 @@ public class LimelightPipelineSwitchBench extends OpMode {
             showRear();
             return;
         }
-        telemetry.addLine(String.format(Locale.ROOT, "POSE: tags %d-%d %s %.2f mm, Full 3D on, pipe %d", firstTagId(), lastTagId(),
+        line(String.format(Locale.ROOT, "POSE: tags %d-%d %s %.2f mm, Full 3D on, pipe %d", firstTagId(), lastTagId(),
                 HardwareNames.EXPECTED_TAG_FAMILY, DiagnosticsSettings.Bench.TAG_MARKER_MM, DiagnosticsSettings.Bench.TAG_PIPELINE));
-        telemetry.addData("Tape", String.format(Locale.ROOT, "%.0f m (D-pad up/down)  A = record %d frames",
+        data("Tape", String.format(Locale.ROOT, "%.0f m (D-pad up/down)  A = record %d frames",
                 grid.rangeM(tapeIndex), DiagnosticsSettings.Bench.POSE_FRAMES));
-        telemetry.addData("Live", recording.isEmpty() ? live : recording);
-        telemetry.addData("Yaw sent", Double.isNaN(yawSentDeg) ? "none (no IMU yaw)" : String.format(Locale.ROOT, "%.1f deg", yawSentDeg));
+        data("Live", recording.isEmpty() ? live : recording);
+        data("Yaw sent", Double.isNaN(yawSentDeg) ? "none (no IMU yaw)" : String.format(Locale.ROOT, "%.1f deg", yawSentDeg));
         synchronized (lock) {
             for (int i = Math.max(0, records.size() - SCREEN_RECORDS); i < records.size(); i++) {
                 PoseRecord r = records.get(i);
-                telemetry.addLine(r.frames() == 0 ? String.format(Locale.ROOT, "%.0f m: no frames", r.tapeM)
+                line(r.frames() == 0 ? String.format(Locale.ROOT, "%.0f m: no frames", r.tapeM)
                         : String.format(Locale.ROOT, "%.0f m: err %+.0f mm  sd %.1f mm  MT2 %s", r.tapeM, r.distanceErrorMm(),
                         r.distanceStdMm(), r.poseFrames(true) == 0 ? "none" : String.format(Locale.ROOT, "sd %.0f mm", r.poseStdMm(true))));
             }
             if (!moveLines.isEmpty()) {
-                telemetry.addLine(moveLines.get(moveLines.size() - 1));
+                line(moveLines.get(moveLines.size() - 1));
             }
         }
     }
@@ -387,18 +388,18 @@ public class LimelightPipelineSwitchBench extends OpMode {
     /** The REAR TAG check lines (FL-CP-5): the clamp, the mark, the live reading, the grid count and the last marks. */
     private void showRear() {
         PoseGrid g = grid;
-        telemetry.addLine(String.format(Locale.ROOT, "REAR: lens %.0f mm, pitch %+.1f deg, tags %d-%d, pipe %d",
+        line(String.format(Locale.ROOT, "REAR: lens %.0f mm, pitch %+.1f deg, tags %d-%d, pipe %d",
                 DiagnosticsSettings.Bench.REAR_LENS_HEIGHT_MM, DiagnosticsSettings.Bench.REAR_PITCH_DEG, firstTagId(), lastTagId(),
                 DiagnosticsSettings.Bench.TAG_PIPELINE));
-        telemetry.addData("Mark", String.format(Locale.ROOT, "%.1f m x %.0f deg  A = record %d", g.rangeM(tapeIndex), g.angleDeg(angleIndex),
+        data("Mark", String.format(Locale.ROOT, "%.1f m x %.0f deg  A = record %d", g.rangeM(tapeIndex), g.angleDeg(angleIndex),
                 DiagnosticsSettings.Bench.POSE_FRAMES));
-        telemetry.addLine("D-pad up/down = slant m, left/right = angle");
-        telemetry.addData("Live", recording.isEmpty() ? live : recording);
+        line("D-pad up/down = slant m, left/right = angle");
+        data("Live", recording.isEmpty() ? live : recording);
         synchronized (lock) {
-            telemetry.addData("Marks", g.recorded() + "/" + g.size());
+            data("Marks", g.recorded() + "/" + g.size());
             for (int i = Math.max(0, records.size() - SCREEN_RECORDS); i < records.size(); i++) {
                 PoseRecord r = records.get(i);
-                telemetry.addLine(r.frames() == 0 ? String.format(Locale.ROOT, "%.1f m %.0f deg: no frames", r.tapeM, r.angleDeg)
+                line(r.frames() == 0 ? String.format(Locale.ROOT, "%.1f m %.0f deg: no frames", r.tapeM, r.angleDeg)
                         : String.format(Locale.ROOT, "%.1f m %.0f deg: XY %s  px %.0f/%.0f  err %+.0f mm", r.tapeM, r.angleDeg,
                         Double.isNaN(r.xySigmaMm()) ? "-" : String.format(Locale.ROOT, "%.0f mm %s", r.xySigmaMm(), r.xySource()),
                         r.pxLong(), r.pxShort(), r.distanceErrorMm()));
@@ -1077,5 +1078,17 @@ public class LimelightPipelineSwitchBench extends OpMode {
             BenchLog.log("camera left on pipe " + lastRequested + "; the match code selects pipe " + HardwareNames.PIPELINE_INDEX + " at INIT");
         }
         BenchLog.log("STOP: threads ended; nothing on the hub was changed");
+    }
+
+    /** "caption: value" in lines of at most ScreenText.MAX characters. */
+    private void data(String caption, Object value) {
+        line(caption + ": " + value);
+    }
+
+    /** Text in lines of at most ScreenText.MAX characters (a long one goes on over the next line). */
+    private void line(String text) {
+        for (String l : ScreenText.wrap(text)) {
+            telemetry.addLine(l);
+        }
     }
 }

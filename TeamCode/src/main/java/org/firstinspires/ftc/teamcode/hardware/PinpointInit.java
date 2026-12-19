@@ -69,12 +69,21 @@ public final class PinpointInit {
             }
             if (gyro.state() != loggedState) {
                 loggedState = gyro.state();
-                RobotLog.ii(TAG, "%s", gyro.screenLine());
+                RobotLog.ii(TAG, "%s", gyro.logLine());
             }
             error = "";
         } catch (RuntimeException e) {
-            error = "Pinpoint check failed: " + e.getMessage();
+            fail(e);
         }
+    }
+
+    /** Keeps the error for the screen; writes it to the match log when it is new. */
+    private void fail(RuntimeException e) {
+        String now = "Pinpoint check failed: " + e.getMessage();
+        if (!now.equals(error)) {
+            RobotLog.ww(TAG, "%s", now);
+        }
+        error = now;
     }
 
     /**
@@ -91,7 +100,7 @@ public final class PinpointInit {
                 EventLog.event("info", "pinpoint", "gyro zero " + gyro.zeroCount() + " sent at PLAY (robot still)");
             }
         } catch (RuntimeException e) {
-            error = "Pinpoint check failed: " + e.getMessage();
+            fail(e);
             return false;
         }
         return gyro.holdAtPlay(nowSec, sincePlaySec, maxHoldSec);
@@ -107,14 +116,27 @@ public final class PinpointInit {
         return gyro.refusal();
     }
 
-    /** Lines for the INIT screen. */
-    public String screenLine() {
-        String line = gyro.screenLine();
+    /** Short lines for the INIT screen: the gyro, then a restart or a failed check (the details are in {@link #logLine}). */
+    public java.util.List<String> screenLines() {
+        java.util.List<String> lines = new java.util.ArrayList<String>();
+        lines.add(gyro.screenLine());
         if (configResends > 0) {
-            line += String.format(Locale.ROOT, "   PINPOINT RESTARTED: settings sent again (%d)", configResends);
+            lines.add("PINPOINT RESTARTED (" + configResends + "): settings re-sent");
         }
         if (!error.isEmpty()) {
-            line += "   " + error;
+            lines.add("Pinpoint check failed (match log)");
+        }
+        return lines;
+    }
+
+    /** The gyro check with its numbers, restarts and the last error, for the match log. */
+    public String logLine() {
+        String line = gyro.logLine();
+        if (configResends > 0) {
+            line += String.format(Locale.ROOT, "; PINPOINT RESTARTED: settings sent again (%d)", configResends);
+        }
+        if (!error.isEmpty()) {
+            line += "; " + error;
         }
         return line;
     }

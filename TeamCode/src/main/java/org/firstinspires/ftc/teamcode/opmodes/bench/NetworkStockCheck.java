@@ -11,6 +11,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.config.DiagnosticsSettings;
 import org.firstinspires.ftc.teamcode.logic.bench.BenchNet;
+import org.firstinspires.ftc.teamcode.logic.text.ScreenText;
 
 /**
  * "Bench: Network Stock Check": ONLY lists the hub's network interfaces, Android networks and routes (read-only commands) to the
@@ -77,15 +78,16 @@ public class NetworkStockCheck extends OpMode {
     }
 
     private void show() {
-        telemetry.addLine("Lists only: changes nothing. A reboot restores stock.");
-        telemetry.addData("Signature", signature + "  (same before and after reboot = stock)");
-        telemetry.addData("Routing", routing + "  (same too)");
+        line("Lists only, changes nothing");
+        line("Same after a reboot = stock");
+        data("Signature", signature);
+        data("Routing", routing);
         List<String> up = upIpv4;
         for (int i = 0; i < Math.min(up.size(), SCREEN_INTERFACES); i++) {
-            telemetry.addLine(up.get(i));
+            line(up.get(i));
         }
-        telemetry.addData("Android networks", androidNetworks < 0 ? "..." : String.valueOf(androidNetworks));
-        telemetry.addLine("Full listing in the log, tag LLBench");
+        data("Android networks", androidNetworks < 0 ? "..." : String.valueOf(androidNetworks));
+        line("Full listing in the log, tag LLBench");
     }
 
     @Override
@@ -94,5 +96,17 @@ public class NetworkStockCheck extends OpMode {
             worker.stop(DiagnosticsSettings.Bench.STOP_WAIT_MS);
         }
         BenchLog.log("stock check STOP");
+    }
+
+    /** "caption: value" in lines of at most ScreenText.MAX characters. */
+    private void data(String caption, Object value) {
+        line(caption + ": " + value);
+    }
+
+    /** Text in lines of at most ScreenText.MAX characters (a long one goes on over the next line). */
+    private void line(String text) {
+        for (String l : ScreenText.wrap(text)) {
+            telemetry.addLine(l);
+        }
     }
 }

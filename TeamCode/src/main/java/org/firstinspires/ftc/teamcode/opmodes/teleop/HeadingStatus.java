@@ -21,7 +21,6 @@ public final class HeadingStatus {
         if (!needsWarning(imuOk, fieldCentric, headingZeroed)) {
             return null;
         }
-        return "HEADING NOT ZEROED: face the robot away from you and hold " + resetButton.label()
-                + " for " + RobotCheckText.f1(holdSec) + " s";
+        return "HEADING NOT ZEROED: face away, hold " + resetButton.shortLabel() + " for " + RobotCheckText.f1(holdSec) + " s";
     }
 }

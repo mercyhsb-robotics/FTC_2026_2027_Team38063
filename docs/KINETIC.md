@@ -233,7 +233,7 @@ Do not press **Create a starter checklist**: it writes a generic "Test day check
 The FTC rules allow only the Driver Station on the robot's Wi-Fi during a match (R704). Gamepads must be cabled (R904).
 
 * Every Kinetic call in our code does nothing in competition mode. Our OpModes take no laptop input then; "Auto Route Picker" follows the Driver Station menu only.
-* While competition mode is OFF, the INIT screens of "BioBuzzRobot", "Auto Route Picker" and "Manual TeleOp" show `Kinetic laptop link ON: run 'Kinetic Competition Mode' before matches`.
+* While competition mode is OFF, the INIT screens of "BioBuzzRobot", "Auto Route Picker" and "Manual TeleOp" show `Kinetic link ON: run Competition Mode` (run "Kinetic Competition Mode" before matches).
 * Values **saved on the robot** still apply in competition mode: write them to code first.
 
 The steps before and after an event are in [`README.md`](../README.md#before-an-event).

@@ -75,8 +75,8 @@ public class ParkCueBusyAndZoneTest {
         ParkCue cue = new ParkCue(ParkCue.Config.fromConstants(), TIMING);
         String line = cue.update(105.0, ROBOT, a, true);
         assertTrue(line, line.contains("an assist is driving"));
-        assertFalse(line, line.contains("field position"));
-        assertTrue(cue.update(105.0, null, a, true).contains("field position"));
+        assertFalse(line, line.contains("needs position"));
+        assertTrue(cue.update(105.0, null, a, true).contains("needs position"));
     }
 
     /**

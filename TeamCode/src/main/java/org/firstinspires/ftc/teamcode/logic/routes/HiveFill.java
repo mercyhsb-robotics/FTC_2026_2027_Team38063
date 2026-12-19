@@ -89,13 +89,13 @@ public final class HiveFill {
         return known ? TipModel.equivalentsText(nectar, pollenOurs) : "?";
     }
 
-    /** Short text for the Driver Hub: "~1 more to tip (ours)", "~0 more: tip not seen (ours)" or "? more to tip (ours)". */
+    /** Short text for the Driver Hub (our POLLEN only): "~1 more to tip", "~0: tip not seen" or "? more to tip". */
     public String text() {
         if (!known) {
-            return "? more to tip (ours)";
+            return "? more to tip";
         }
         int need = stillNeeded();
-        return need > 0 ? "~" + need + " more to tip (ours)" : "~0 more: tip not seen (ours)";
+        return need > 0 ? "~" + need + " more to tip" : "~0: tip not seen";
     }
 
     @Override
