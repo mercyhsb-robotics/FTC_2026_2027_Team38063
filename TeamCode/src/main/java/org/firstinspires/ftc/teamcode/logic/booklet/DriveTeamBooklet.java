@@ -903,12 +903,12 @@ public final class DriveTeamBooklet {
         // the drive line colors of RouteSvgRenderer: slow purple, half gold, full green
         b.append("<li>Drive line color is the speed: <b>purple</b> slow, <b>gold</b> half, <b>green</b> full speed.</li>\n");
         // the drive in (Shovel.COLLECT_DRIVE_IN_MAX_IN; the power is cut COLLECT_ROLL_ALLOWANCE_IN short) and the jog (COLLECT_JOG_DEG)
-        b.append("<li>A FLOWER collect: shovel out, in slowly ").append(sec(BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_MAX_IN))
+        b.append("<li>A FLOWER collect: shovel out, in slowly ").append(sec(BioBuzzConstants.Shovel.driveInMaxIn()))
                 .append(" in (").append(sec(BioBuzzConstants.Shovel.COLLECT_ROLL_ALLOWANCE_IN))
-                .append(" rolls), intake on, shovel jogs ").append(sec(BioBuzzConstants.Shovel.COLLECT_JOG_DEG))
-                .append(" deg ").append(times(BioBuzzConstants.Shovel.COLLECT_JOG_COUNT)).append(", wiggles back and in ")
-                .append(times(BioBuzzConstants.Shovel.COLLECT_WIGGLE_COUNT)).append(", out")
-                .append(BioBuzzConstants.Shovel.COLLECT_SIDE_WIGGLE_IN > 0.0 ? ", side to side" : "").append(", shovel in.</li>\n");
+                .append(" rolls), intake on, shovel jogs ").append(sec(BioBuzzConstants.Shovel.jogDeg()))
+                .append(" deg ").append(times(BioBuzzConstants.Shovel.jogCount())).append(", wiggles back and in ")
+                .append(times(BioBuzzConstants.Shovel.wiggleCount())).append(", out")
+                .append(BioBuzzConstants.Shovel.sideWiggleIn() > 0.0 ? ", side to side" : "").append(", shovel in.</li>\n");
         // the GARDEN slide onto the side wall before the drive in (Auto.GARDEN_SEAT_*, 2026-12-18)
         String seat = BioBuzzConstants.Auto.GARDEN_SEAT_TIMEOUT_SEC > 0.0 ? "GARDEN: it slides onto the side wall first. " : "";
         if (BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT > 0) {

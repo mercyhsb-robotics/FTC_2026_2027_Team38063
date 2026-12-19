@@ -15,6 +15,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.input.ButtonPress;
 import org.firstinspires.ftc.teamcode.logic.routes.AllianceField;
+import org.firstinspires.ftc.teamcode.logic.routes.ShovelClearance;
 import org.firstinspires.ftc.teamcode.logic.run.FlowerSeat;
 import org.firstinspires.ftc.teamcode.logic.shooting.AutoShootController;
 
@@ -83,7 +84,10 @@ public final class FlowerAssist {
         public double wiggleStallSec;
         /** Time (s) for the shovel to swing out; time (s) with the intake on at the back wall; shovel stays out at most this long after a let-go (s). */
         public double extendSec, collectSec, stowTimeoutSec;
+        /** The wall guard's margin (in, Shovel.WALL_GUARD_MARGIN_IN): the out shovel's least gap from a wall, the HIVE or a FLOWER once clear. */
+        public double wallGuardMarginIn;
 
+        /** The settings of the shovel on the robot ({@code Shovel.VERSION}: the swapped ones come from the Shovel accessors). */
         public static Config fromConstants() {
             Config c = new Config();
             c.maxRangeIn = AutoAimSettings.FlowerAssist.MAX_RANGE_IN;
@@ -97,14 +101,14 @@ public final class FlowerAssist {
             c.frontExtentIn = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
             c.plateEdgeFromWallIn = FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN;
             c.standoffIn = BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN;
-            c.driveInMaxIn = BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_MAX_IN;
+            c.driveInMaxIn = BioBuzzConstants.Shovel.driveInMaxIn();
             c.rollIn = BioBuzzConstants.Shovel.COLLECT_ROLL_ALLOWANCE_IN;
             c.clearIn = BioBuzzConstants.Shovel.CLEAR_BEFORE_STOW_IN;
-            c.wiggleIn = BioBuzzConstants.Shovel.COLLECT_WIGGLE_IN;
-            c.sideWiggleIn = BioBuzzConstants.Shovel.COLLECT_SIDE_WIGGLE_IN;
-            c.jogCount = BioBuzzConstants.Shovel.COLLECT_JOG_COUNT;
-            c.wiggleCount = BioBuzzConstants.Shovel.COLLECT_WIGGLE_COUNT;
-            c.jogHalfSec = BioBuzzConstants.Shovel.COLLECT_JOG_HALF_SEC;
+            c.wiggleIn = BioBuzzConstants.Shovel.wiggleIn();
+            c.sideWiggleIn = BioBuzzConstants.Shovel.sideWiggleIn();
+            c.jogCount = BioBuzzConstants.Shovel.jogCount();
+            c.wiggleCount = BioBuzzConstants.Shovel.wiggleCount();
+            c.jogHalfSec = BioBuzzConstants.Shovel.jogHalfSec();
             c.drivePower = BioBuzzConstants.Shovel.COLLECT_DRIVE_POWER;
             c.driveInPower = BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_POWER;
             c.centerKpPerIn = BioBuzzConstants.Shovel.COLLECT_CENTER_KP_PER_IN;
@@ -113,9 +117,10 @@ public final class FlowerAssist {
             c.progressIn = BioBuzzConstants.Shovel.COLLECT_PROGRESS_IN;
             c.stallSec = BioBuzzConstants.Shovel.COLLECT_STALL_SEC;
             c.wiggleStallSec = BioBuzzConstants.Shovel.COLLECT_WIGGLE_STALL_SEC;
-            c.extendSec = BioBuzzConstants.Shovel.EXTEND_SEC;
+            c.extendSec = BioBuzzConstants.Shovel.extendSec();
             c.collectSec = BioBuzzConstants.Shovel.COLLECT_SEC;
             c.stowTimeoutSec = BioBuzzConstants.Shovel.STOW_TIMEOUT_SEC;
+            c.wallGuardMarginIn = BioBuzzConstants.Shovel.WALL_GUARD_MARGIN_IN;
             return c;
         }
     }
@@ -164,6 +169,8 @@ public final class FlowerAssist {
         public double gapIn = Double.NaN;
         /** One short Driver Station line (at most 42 characters). */
         public String message = "";
+        /** One-time match log line when the wall guard stowed the shovel early ("shovel stowed early: ..."); empty otherwise. */
+        public String guardNote = "";
         /** The same in full, with what to do (the match log). */
         public String detail = "";
 
@@ -226,11 +233,15 @@ public final class FlowerAssist {
      */
     private boolean handOut;
     private AutoShootController.Cue pendingCue = AutoShootController.Cue.NONE;
+    /** The wall guard (Shovel.WALL_GUARD_MARGIN_IN): watches the shovel in the side-to-side wiggle, once the robot is clear. */
+    private final ShovelWallGuard wallGuard;
+    private String pendingGuardNote = "";
 
     /** {@code cfg} is normally {@link Config#fromConstants()}. */
     public FlowerAssist(AllianceField field, Config cfg) {
         this.field = field;
         this.cfg = cfg;
+        this.wallGuard = new ShovelWallGuard(field);
     }
 
     public State state() {
@@ -345,6 +356,7 @@ public final class FlowerAssist {
     /** Runs one loop and returns what to command. Call once per loop, even when the button is not held (it must see the release). */
     public Outputs update(Inputs in) {
         boolean rising = press.pressed(in.held);
+        wallGuard.observe(in.nowSec, in.poseTrusted ? in.pose : null);
         Outputs out = new Outputs();
         blocked = false;
 
@@ -597,6 +609,15 @@ public final class FlowerAssist {
     private void backOut(Inputs in, Outputs out) {
         boolean sideBegun = sideMove > 0 || !Double.isNaN(sideMoveSince);
         if (sideBegun || gapIn(flower, in.pose) >= cfg.clearIn) {
+            if (cfg.sideWiggleIn > 0.0 && sideMove < 3 && gapIn(flower, in.pose) >= cfg.clearIn) {
+                // the wall guard: the shovel, still out, would come within the margin of a wall, the HIVE or another FLOWER
+                // (counting the robot's motion while it swings in): the wiggle ends here and the shovel stows (DONE below)
+                ShovelClearance.Gap g = wallGuard.check(in.pose, flower, cfg.extendSec, cfg.wallGuardMarginIn);
+                if (g != null) {
+                    sideMove = 3;
+                    pendingGuardNote = ShovelWallGuard.logLine(g);
+                }
+            }
             if (cfg.sideWiggleIn > 0.0 && sideMove < 3) {
                 if (Double.isNaN(sideMoveSince)) {
                     sideMoveSince = in.nowSec;
@@ -739,6 +760,8 @@ public final class FlowerAssist {
         out.fault = fault;
         out.cue = pendingCue;
         pendingCue = AutoShootController.Cue.NONE;
+        out.guardNote = pendingGuardNote;
+        pendingGuardNote = "";
         out.flower = flower;
         int gapFlower = flower >= 0 ? flower : watch ? watchFlower : -1;
         out.gapIn = gapFlower >= 0 && in.pose != null ? gapIn(gapFlower, in.pose) : Double.NaN;

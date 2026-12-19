@@ -276,6 +276,8 @@ public class AutoRoutePicker extends OpMode {
         if (trim1 != 0.0 || trim2 != 0.0) {
             telemetry.addLine(String.format(java.util.Locale.ROOT, "FLOWER trim (in): 1 %+.2f, 2 %+.2f", trim1, trim2));
         }
+        // which shovel the FLOWER collects plan for (Shovel.VERSION); its numbers are in the match log
+        telemetry.addLine(org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Shovel.screenLine());
         if (kineticLinkOn()) {
             telemetry.addLine(DiagnosticsSettings.KINETIC_LINK_ON_LINE);
         }
@@ -299,6 +301,7 @@ public class AutoRoutePicker extends OpMode {
             String refusal = picker.readiness(camera).refusal;
             ActionLog.change("verdict", refusal == null ? "READY" : "REFUSED: " + refusal);
             ActionLog.change("odometry", odometry == null ? "ok" : odometry);
+            ActionLog.change("shovel version", org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Shovel.describe());
             ParkSide side = picker.parkSide();
             if (side != null && picker.sidesChecked()) {
                 String why = picker.parkSideRefusal(side.other());

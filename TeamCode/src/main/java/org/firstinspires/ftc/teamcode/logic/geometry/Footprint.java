@@ -107,20 +107,20 @@ public final class Footprint {
     }
 
     /**
-     * The extended shovel at a pose: from the frame front ({@code Robot.FRAME_FRONT_IN}) to its tip ({@code SHOVEL_EXTENDED_REACH_IN}),
-     * {@code SHOVEL_HALF_WIDTH_IN} each side of the center line. The route checker sweeps it over the AUTO FLOWER collect.
+     * The extended shovel at a pose: from the frame front ({@code Robot.FRAME_FRONT_IN}) to its tip ({@code Shovel.extendedReachIn()}),
+     * {@code Shovel.halfWidthIn()} each side of the center line. The route checker sweeps it over the AUTO FLOWER collect.
      */
     public static Footprint shovelOut(Pose2 pose) {
-        return shovel(pose, BioBuzzConstants.Robot.SHOVEL_EXTENDED_REACH_IN);
+        return shovel(pose, BioBuzzConstants.Shovel.extendedReachIn());
     }
 
-    /** As {@link #shovelOut}, but as far ahead as the shovel reaches while it swings out or in ({@code SHOVEL_SWING_REACH_IN}). */
+    /** As {@link #shovelOut}, but as far ahead as the shovel reaches while it swings out or in ({@code Shovel.swingReachIn()}). */
     public static Footprint shovelSwing(Pose2 pose) {
-        return shovel(pose, BioBuzzConstants.Robot.SHOVEL_SWING_REACH_IN);
+        return shovel(pose, BioBuzzConstants.Shovel.swingReachIn());
     }
 
     private static Footprint shovel(Pose2 pose, double reachIn) {
-        double half = BioBuzzConstants.Robot.SHOVEL_HALF_WIDTH_IN;
+        double half = BioBuzzConstants.Shovel.halfWidthIn();
         return new Footprint(pose, BioBuzzConstants.Robot.FRAME_FRONT_IN, reachIn, -half, half);
     }
 

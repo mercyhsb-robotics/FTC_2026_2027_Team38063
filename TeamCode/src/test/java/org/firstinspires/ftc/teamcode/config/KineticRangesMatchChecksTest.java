@@ -112,6 +112,7 @@ public class KineticRangesMatchChecksTest {
             new Rule(SHOVEL, "STOWED_DEG", Check.RUN, "Shovel.STOWED_DEG ("),
             new Rule(SHOVEL, "EXTENDED_DEG", Check.RUN, "Shovel.EXTENDED_DEG ("),
             new Rule(SHOVEL, "EXTEND_SEC", Check.RUN, "Shovel.EXTEND_SEC ("),
+            new Rule(SHOVEL, "V2_EXTEND_SEC", Check.RUN, "Shovel.V2_EXTEND_SEC ("),
             // ---- run(): robot size, camera mount, Limelight
             new Rule(VISION, "CAMERA_PITCH_UP_DEG", Check.RUN, "CAMERA_PITCH_UP_DEG is outside"),
             new Rule(VISION, "CAMERA_HEIGHT_IN", Check.RUN, "CAMERA_HEIGHT_IN must be positive"),
@@ -163,6 +164,7 @@ public class KineticRangesMatchChecksTest {
             new Rule(AUTO, "ODOMETRY_FIX_STILL_IN_S", Check.RUN, "Auto.ODOMETRY_FIX_STILL_IN_S ("),
             new Rule(AUTO, "ODOMETRY_FIX_STILL_DEG_S", Check.RUN, "Auto.ODOMETRY_FIX_STILL_DEG_S ("),
             new Rule(SHOVEL, "AUTO_STOW_DELAY_SEC", Check.RUN, "Shovel.AUTO_STOW_DELAY_SEC ("),
+            new Rule(SHOVEL, "WALL_GUARD_MARGIN_IN", Check.RUN, "Shovel.WALL_GUARD_MARGIN_IN ("),
             new Rule(SHOVEL, "COLLECT_FLOWER1_RIGHT_TRIM_IN", Check.RUN, "Shovel.COLLECT_FLOWER1_RIGHT_TRIM_IN ("),
             new Rule(SHOVEL, "COLLECT_FLOWER2_RIGHT_TRIM_IN", Check.RUN, "Shovel.COLLECT_FLOWER2_RIGHT_TRIM_IN ("),
             // ---- run(): game rules and the route checker
@@ -258,6 +260,14 @@ public class KineticRangesMatchChecksTest {
             new Rule(SHOVEL, "COLLECT_JOG_COUNT", Check.BIOBUZZ, "Shovel.COLLECT_JOG_COUNT ("),
             new Rule(SHOVEL, "COLLECT_JOG_HALF_SEC", Check.BIOBUZZ, "Shovel.COLLECT_JOG_HALF_SEC ("),
             new Rule(SHOVEL, "STOW_TIMEOUT_SEC", Check.BIOBUZZ, "Shovel.STOW_TIMEOUT_SEC ("),
+            // the v2 shovel's twins of the swapped settings (Shovel.V2_*): the same one-setting rules whichever shovel is on
+            new Rule(SHOVEL, "V2_COLLECT_DRIVE_IN_MAX_IN", Check.BIOBUZZ, "Shovel.V2_COLLECT_DRIVE_IN_MAX_IN ("),
+            new Rule(SHOVEL, "V2_COLLECT_WIGGLE_IN", Check.BIOBUZZ, "Shovel.V2_COLLECT_WIGGLE_IN ("),
+            new Rule(SHOVEL, "V2_COLLECT_WIGGLE_COUNT", Check.BIOBUZZ, "Shovel.V2_COLLECT_WIGGLE_COUNT ("),
+            new Rule(SHOVEL, "V2_COLLECT_SIDE_WIGGLE_IN", Check.BIOBUZZ, "Shovel.V2_COLLECT_SIDE_WIGGLE_IN ("),
+            new Rule(SHOVEL, "V2_COLLECT_JOG_DEG", Check.BIOBUZZ, "Shovel.V2_COLLECT_JOG_DEG ("),
+            new Rule(SHOVEL, "V2_COLLECT_JOG_COUNT", Check.BIOBUZZ, "Shovel.V2_COLLECT_JOG_COUNT ("),
+            new Rule(SHOVEL, "V2_COLLECT_JOG_HALF_SEC", Check.BIOBUZZ, "Shovel.V2_COLLECT_JOG_HALF_SEC ("),
             // ---- runBioBuzz(): the TeleOp pre-spin (BioBuzzRobot only)
             new Rule(SHOOT, "PRESPIN_MAX_RANGE_IN", Check.BIOBUZZ, "AutoShoot.PRESPIN_MAX_RANGE_IN ("),
             new Rule(SHOOT, "PRESPIN_HOLD_SEC", Check.BIOBUZZ, "AutoShoot.PRESPIN_HOLD_SEC ("),

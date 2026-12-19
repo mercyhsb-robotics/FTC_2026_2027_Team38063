@@ -158,9 +158,18 @@ public final class RouteWorld extends ShootWorld {
      * Shovel out and the front this close (in) to a FLOWER's plate, centered on it: its POLLEN roll in (the shovel reaches 4.4 in past
      * the front; 7 and 7.5 in drive-ins were tried on 2026-12-16). 2.75: 1.25 in before the drive in cuts the power (COLLECT_STANDOFF_IN
      * - COLLECT_DRIVE_IN_MAX_IN + COLLECT_ROLL_ALLOWANCE_IN = 8 - 7 + 0.5 = 1.5 in), as 2.0 was with the 7.25 in drive in and no roll
-     * allowance (cut at 0.75 in), so a cut at the wall still finds the POLLEN taken (2026-12-18).
+     * allowance (cut at 0.75 in), so a cut at the wall still finds the POLLEN taken (2026-12-18). For the CURRENT shovel; see
+     * {@link #flowerCollectGapIn()}.
      */
     private static final double FLOWER_COLLECT_GAP_IN = 2.75;
+
+    /**
+     * {@link #FLOWER_COLLECT_GAP_IN} for the shovel on the robot: the same tip depth in the FLOWER, so a shovel that reaches farther
+     * (v2: 0.175 in) takes the POLLEN that much farther out (and drives in that much less, Shovel.V2_COLLECT_DRIVE_IN_MAX_IN).
+     */
+    private static double flowerCollectGapIn() {
+        return FLOWER_COLLECT_GAP_IN + (BioBuzzConstants.Shovel.extendedReachIn() - BioBuzzConstants.Robot.SHOVEL_EXTENDED_REACH_IN);   // exactly 2.75 for CURRENT
+    }
     /** Seconds (s) per FLOWER POLLEN while it rolls in: all 4 in half the planned COLLECT_SEC. */
     private static final double FLOWER_SEC_PER_POLLEN = 0.5 * BioBuzzConstants.Shovel.COLLECT_SEC / GameRules.FLOWER_POLLEN;
     /** Seconds the intake ran while the robot held 4 or more POLLEN where it could take another (must be 0: G407). */
@@ -432,17 +441,18 @@ public final class RouteWorld extends ShootWorld {
     }
 
     /**
-     * Shovel out, lined up with a FLOWER: its tip (Robot.SHOVEL_EXTENDED_REACH_IN, 12.425 in ahead) cannot go past that FLOWER's wall.
+     * Shovel out, lined up with a FLOWER: its tip (Shovel.extendedReachIn(), 12.425 in ahead; v2 12.60) cannot go past that FLOWER's wall.
      * Moves the robot back out to the wall if it went past. @return true if it did.
      */
     private boolean shovelAtFlowerWall() {
         for (int f = 0; f < flowerBalls.length; f++) {
             Point2 c = new Point2(x, y);
-            if (Math.abs(allianceField.flowerLateral(f, c)) > BioBuzzConstants.Robot.SHOVEL_HALF_WIDTH_IN) {
+            if (Math.abs(allianceField.flowerLateral(f, c)) > BioBuzzConstants.Shovel.halfWidthIn()) {
                 continue;
             }
-            double past = BioBuzzConstants.Robot.SHOVEL_EXTENDED_REACH_IN - allianceField.flowerWallDistance(f, c);
-            if (past > 0.0 && past < BioBuzzConstants.Robot.SHOVEL_EXTENDED_REACH_IN) {
+            double reach = BioBuzzConstants.Shovel.extendedReachIn();
+            double past = reach - allianceField.flowerWallDistance(f, c);
+            if (past > 0.0 && past < reach) {
                 Point2 n = allianceField.flowerInward(f);
                 x += n.x * past;
                 y += n.y * past;
@@ -723,7 +733,7 @@ public final class RouteWorld extends ShootWorld {
             Pose2 p = pose();
             double gap = FlowerCollect.gapIn(allianceField, f, p, BioBuzzConstants.Robot.FRONT_EXTENT_IN, FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN);
             boolean centered = Math.abs(allianceField.flowerLateral(f, new Point2(p.x, p.y))) <= FieldGeometry.FLOWER_PLATE_ALONG_WALL_IN / 2.0;
-            if (flowerBalls[f] > 0 && gap <= FLOWER_COLLECT_GAP_IN && centered) {
+            if (flowerBalls[f] > 0 && gap <= flowerCollectGapIn() && centered) {
                 flowerProgress += DT;
                 if (flowerProgress >= FLOWER_SEC_PER_POLLEN) {
                     flowerProgress = 0.0;

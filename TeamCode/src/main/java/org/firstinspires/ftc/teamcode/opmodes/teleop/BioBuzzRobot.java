@@ -333,6 +333,7 @@ public class BioBuzzRobot extends OpMode {
             startChoice.next();
         }
         ActionLog.change("start choice", startChoice.describe());   // the pose itself (the screen says only which choice)
+        ActionLog.change("shovel version", BioBuzzConstants.Shovel.describe());   // the numbers of the shovel on the robot (the screen: which one)
         if (vision != null) {
             vision.maintainPipeline();        // camera may still be booting: ask again for pipeline 0
         }
@@ -368,6 +369,7 @@ public class BioBuzzRobot extends OpMode {
         if (kineticLinkOn()) {
             telemetry.addLine(DiagnosticsSettings.KINETIC_LINK_ON_LINE);
         }
+        telemetry.addLine(BioBuzzConstants.Shovel.screenLine());   // which shovel LT collects with (Shovel.VERSION)
         Alliance other = alliance.opposite();
         telemetry.addLine(alliance + " alliance; "
                 + (other == Alliance.RED ? Controls.ALLIANCE_RED_BUTTON : Controls.ALLIANCE_BLUE_BUTTON).label() + ": " + other);
@@ -691,6 +693,9 @@ public class BioBuzzRobot extends OpMode {
             fin.stickMagnitude = sticks[3];
             flower = flowerAssist.update(fin);
             lastFlower = flower;
+            if (!flower.guardNote.isEmpty()) {
+                ActionLog.log(flower.guardNote);      // the wall guard stowed the shovel early (Shovel.WALL_GUARD_MARGIN_IN)
+            }
         }
         boolean flowerDriving = flower != null && flowerAssist.driving();
         updateAutoShovelHold(odom, flowerHeld);
@@ -915,7 +920,7 @@ public class BioBuzzRobot extends OpMode {
      */
     static double autoShovelBackOutIn() {
         return BioBuzzConstants.Shovel.CLEAR_BEFORE_STOW_IN
-                + Math.max(0.0, BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_MAX_IN - BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN);
+                + Math.max(0.0, BioBuzzConstants.Shovel.driveInMaxIn() - BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN);
     }
 
     /**

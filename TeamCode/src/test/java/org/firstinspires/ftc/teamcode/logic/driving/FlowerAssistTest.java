@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.Test;
@@ -64,7 +65,7 @@ public class FlowerAssistTest {
         double t;
         int next;
         List<double[]> route;
-        final FlowerAssist assist = new FlowerAssist(field, cfg());
+        final FlowerAssist assist;
         FlowerAssist.Outputs last;
         boolean trusted = true;
         double stick;
@@ -79,6 +80,11 @@ public class FlowerAssistTest {
         double vlNow;
 
         Bot(Pose2 start) {
+            this(start, cfg());
+        }
+
+        Bot(Pose2 start, FlowerAssist.Config c) {
+            assist = new FlowerAssist(field, c);
             pose = start;
             step(false);              // the button is seen up once first
         }
@@ -429,6 +435,51 @@ public class FlowerAssistTest {
         assertEquals(FlowerAssist.State.DONE, b.last.state);
         assertFalse("then the shovel stows", b.last.shovelOut);
         assertEquals(AutoShootController.Cue.DONE, b.last.cue);
+    }
+
+    /**
+     * Situation (the wall guard, Shovel.WALL_GUARD_MARGIN_IN, 2026-12-19): a 7 in margin, more than the swing envelope keeps from the
+     * wall behind FLOWER 0 at the clearance (CURRENT 6.6 in, V2 5.8 in), a 1 in side-to-side wiggle, either shovel. Expected: the
+     * guard never acts in the line-up, drive in, wait, wiggle or back-out (the shovel is meant to be at the FLOWER there); at the
+     * clearance it ends the side-to-side wiggle before it starts: DONE, the shovel stows, one "shovel stowed early: ... from the
+     * field wall" note.
+     */
+    @Test
+    public void theWallGuardEndsTheSideWiggleButNeverTheCollect() {
+        try {
+            for (BioBuzzConstants.Shovel.Version v : BioBuzzConstants.Shovel.Version.values()) {
+                BioBuzzConstants.Shovel.VERSION = v;
+                FlowerAssist.Config c = cfg();
+                c.sideWiggleIn = 1.0;
+                c.wallGuardMarginIn = 7.0;
+                Bot b = new Bot(Pose2.ofDegrees(START_X + 4.0, FLOWER_Y - 5.0, 160.0), c);
+                b.wallX = START_X - 3.0;
+                List<String> notes = new ArrayList<String>();
+                boolean strafed = false;
+                FlowerAssist.State before = b.last.state;
+                while (b.step(true).state != FlowerAssist.State.DONE) {
+                    assertTrue(v + ": no note before the clearance", b.last.guardNote.isEmpty());
+                    assertEquals(v + ": no fault", FlowerAssist.Fault.NONE, b.last.fault);
+                    strafed |= b.last.state == FlowerAssist.State.BACK_OUT && b.last.cmdStrafe != 0.0 && b.last.cmdForward == 0.0;
+                    before = b.last.state;
+                    assertTrue(v + ": ends in time", b.t < 20.0);
+                }
+                notes.add(b.last.guardNote);
+                for (int i = 0; i < 10; i++) {
+                    notes.add(b.step(true).guardNote);
+                }
+                assertEquals(v + ": stowed straight from the back-out", FlowerAssist.State.BACK_OUT, before);
+                assertFalse(v + ": no side-to-side wiggle", strafed);
+                assertFalse(v + ": the shovel stows", b.last.shovelOut);
+                assertTrue(v + ": " + notes.get(0), notes.get(0).startsWith("shovel stowed early: ")
+                        && notes.get(0).endsWith(" in from the field wall"));
+                for (int i = 1; i < notes.size(); i++) {
+                    assertTrue(v + ": logged once", notes.get(i).isEmpty());
+                }
+            }
+        } finally {
+            BioBuzzConstants.Shovel.VERSION = BioBuzzConstants.Shovel.Version.CURRENT;
+        }
     }
 
     /**

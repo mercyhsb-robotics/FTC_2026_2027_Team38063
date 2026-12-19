@@ -168,11 +168,11 @@ public class FootprintShapesTest {
         Pose2 p = Pose2.ofDegrees(30, 40, 25);
         double[] out = extents(Footprint.shovelOut(p));
         assertEquals(FRAME, out[0], EPS);
-        assertEquals(BioBuzzConstants.Robot.SHOVEL_EXTENDED_REACH_IN, out[1], EPS);
-        assertEquals(-BioBuzzConstants.Robot.SHOVEL_HALF_WIDTH_IN, out[2], EPS);
-        assertEquals(BioBuzzConstants.Robot.SHOVEL_HALF_WIDTH_IN, out[3], EPS);
+        assertEquals(BioBuzzConstants.Shovel.extendedReachIn(), out[1], EPS);
+        assertEquals(-BioBuzzConstants.Shovel.halfWidthIn(), out[2], EPS);
+        assertEquals(BioBuzzConstants.Shovel.halfWidthIn(), out[3], EPS);
         assertEquals("3.786 in past the wedge tips", 3.786, out[1] - Footprint.frontExtentIn(), EPS);
-        assertEquals(BioBuzzConstants.Robot.SHOVEL_SWING_REACH_IN, extents(Footprint.shovelSwing(p))[1], EPS);
+        assertEquals(BioBuzzConstants.Shovel.swingReachIn(), extents(Footprint.shovelSwing(p))[1], EPS);
     }
 
     // ---- Off-center shapes ----
@@ -198,7 +198,7 @@ public class FootprintShapesTest {
         for (int k = 0; k < 600; k++) {
             Pose2 p = new Pose2(50 + rnd.nextGaussian() * 15, 50 + rnd.nextGaussian() * 15, rnd.nextDouble() * 6.2 - 3.1);
             Footprint shovel = Footprint.shovelOut(p);  // off center: all of it in front of the pose point
-            double mid = (FRAME + BioBuzzConstants.Robot.SHOVEL_EXTENDED_REACH_IN) / 2.0;
+            double mid = (FRAME + BioBuzzConstants.Shovel.extendedReachIn()) / 2.0;
             Rect box = Rect.centered(p.fieldX(mid, 0.0) + rnd.nextGaussian() * 6, p.fieldY(mid, 0.0) + rnd.nextGaussian() * 6,
                     1 + rnd.nextDouble() * 12, 1 + rnd.nextDouble() * 12);
             double gap = shovel.signedGap(box);

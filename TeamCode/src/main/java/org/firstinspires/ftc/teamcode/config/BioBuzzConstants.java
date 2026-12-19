@@ -74,6 +74,8 @@ public final class BioBuzzConstants {
         public static final double WEDGE_INNER_SIDE_IN = 5.197;
         /** CAD (2026-12-16): wedge outer edge and tip, from the center line (in, to the side). */
         public static final double WEDGE_OUTER_SIDE_IN = 8.583;
+        // The three SHOVEL_* numbers below are the CURRENT shovel's. Code reads them through Shovel.extendedReachIn(), swingReachIn()
+        // and halfWidthIn(), which give the V2 numbers (Shovel.V2_*) instead when Shovel.VERSION is V2.
         /** CAD (2026-12-16): shovel tip ahead of the center of rotation when extended, plates level (in). */
         public static final double SHOVEL_EXTENDED_REACH_IN = 12.425;
         /** CAD (2026-12-16): farthest the shovel reaches ahead while it swings out or in, 30 deg above the extended pose (in). */
@@ -421,6 +423,22 @@ public final class BioBuzzConstants {
         private Shovel() {
         }
 
+        /** Which shovel is on the robot: CURRENT (the one on it since 2026-12-16) or V2 (the new CAD, shovel-v2/shovel-v2.md). */
+        public enum Version {
+            CURRENT,
+            V2
+        }
+
+        /**
+         * TUNE: the shovel on the robot. CURRENT until v2 is printed and installed. V2 swaps every shovel-dependent number at once:
+         * the reach and swing (Robot.SHOVEL_* to V2_*), the drive in, the jog, the wiggles and the extend time (the V2 block below).
+         * The code reads them through the accessors at the end of this class (extendedReachIn(), driveInMaxIn(), jogDeg(), ...).
+         * The INIT screens show it ("Shovel: V2") and the match log lists the numbers in use. Locked while RUNNING.
+         */
+        @KineticTunable(label = "Shovel version", whileRunning = false,
+                description = "Which shovel is on the robot: CURRENT, or V2 (the new CAD); V2 swaps the reach, drive in, jog, wiggles and extend time.")
+        public static Version VERSION = Version.CURRENT;
+
         /** VERIFY: the servo's pulse range (us). goBILDA dual mode servo: 500-2500 us = its full 300 deg. */
         public static final double PWM_MIN_US = 500.0;
         public static final double PWM_MAX_US = 2500.0;
@@ -601,10 +619,169 @@ public final class BioBuzzConstants {
         @KineticTunable(units = "s", min = 0, max = 2,
                 description = "In AUTO the shovel stays down this long with the intake on after backing clear, pulling the last POLLEN in; 0 stows at once.")
         public static double AUTO_STOW_DELAY_SEC = 0.0;
+        /**
+         * TUNE (user 2026-12-19, the wall guard): least gap (in) the shovel keeps from a field wall, the HIVE or a FLOWER plate while it
+         * stays out after backing clear of a FLOWER (AUTO: the side-to-side wiggle and AUTO_STOW_DELAY_SEC; TeleOp: the LT collect's
+         * side-to-side wiggle). Every loop the guard (ShovelWallGuard) takes the shovel's swing envelope (swingReachIn() ahead,
+         * halfWidthIn() each side; the extended shovel is inside it) at the Pinpoint pose and where the robot's velocity takes it in the
+         * stow time (extendSec()); inside this margin it stows the shovel at once and logs it. Never during the FLOWER drive in, wait,
+         * wiggles or back-out. The route checker plans the stay-down with the same margin. 0.5 to 6.
+         */
+        @KineticTunable(units = "in", min = 0.5, max = 6,
+                description = "Least gap the out shovel keeps from a wall, the HIVE or a FLOWER after backing clear; closer and it stows at once.")
+        public static double WALL_GUARD_MARGIN_IN = 2.0;
         /** TUNE: after LT is let go mid-collect, the shovel stows anyway after this long (s) even if odometry never shows it clear. */
         @KineticTunable(units = "s", min = 0.5, max = 10,
                 description = "After LT is let go mid-collect, the shovel stows after this long even if odometry never shows it clear.")
         public static double STOW_TIMEOUT_SEC = 3.0;
+
+        // ==== SHOVEL V2: every number that differs from the CURRENT shovel, all in this one block. Used only when VERSION = V2. ====
+        // Source: the CAD (shovel-v2/shovel-v2.md, section 7 "Code settings to change with v2"). Each one is a one-line edit.
+        // Checked 2026-12-19 in the full robot CAD with the v2 shovel installed ("Shovel V2 <1>" in 38063-2026-A Bertrand): the same
+        // pose (146.26 deg from stowed) and every number below measured the same, so no value changed; the frame, the wedges
+        // (FRONT_EXTENT_IN 8.639, WEDGE_* 5.197 / 8.583), the rear 8.228 and the height 15.10 did not move either.
+        // Not here = the same for both shovels: the servo angles (the skids touch the floor at the same arm angle), the standoff and
+        // clear gaps, the roll allowance, the powers, gains, stall and wait times, and the plan times.
+        /**
+         * CAD (shovel-v2.md; robot CAD 2026-12-19: 12.600, the TPU lip tip; the rigid PETG tray edge 11.55): V2 lip tip ahead of the
+         * center of rotation, floor pose (in). CURRENT: Robot.SHOVEL_EXTENDED_REACH_IN 12.425.
+         */
+        public static final double V2_EXTENDED_REACH_IN = 12.60;
+        /**
+         * CAD (shovel-v2.md; robot CAD 2026-12-19: 13.8267 in at 34.25 deg above the floor pose, pivot radius 7.067): V2 farthest reach
+         * while it swings (in). CURRENT: 13.06.
+         */
+        public static final double V2_SWING_REACH_IN = 13.83;
+        /**
+         * CAD (shovel-v2.md; robot CAD 2026-12-19: leg outer faces 6.6024 left / 6.5945 right; the tray is L 4.803, the skids 6.584):
+         * V2 half width over its arms (in).
+         */
+        public static final double V2_HALF_WIDTH_IN = 6.60;
+        /**
+         * Derived: V2 least standoff and clear gap (in): it swings 13.83 - 8.639 = 5.19 in past the wedge tips, so at least 5.7 in
+         * (shovel-v2.md). CURRENT: ConstantsCheck.COLLECT_SWING_GAP_MIN_IN 4.5 (4.42 in swing).
+         */
+        public static final double V2_COLLECT_SWING_GAP_MIN_IN = 5.7;
+        /**
+         * Derived: V2 longest drive in (in), so the V2 tip stops where the CURRENT one does on the field (7.0 in, 2026-12-18): about
+         * 2.75 in from the wall at the power cut. Tip from the wall = plate edge 5.033 + standoff 8.0 - (drive in - roll 0.5) - (reach - 8.639).
+         * CURRENT: 5.033 + 8.0 - 6.5 - (12.425 - 8.639 = 3.786) = 2.747. V2 reaches 12.60 - 12.425 = 0.175 in farther, so it drives in
+         * 0.175 in less: 7.0 - 0.175 = 6.825 (5.033 + 8.0 - 6.325 - 3.961 = 2.747). The planned end is 2.247 in from the wall, 0.747 in
+         * in front of the FLOWER bar face (1.5 in; the INIT check wants 0.25 in). Robot CAD 2026-12-19: the reach measured 12.600, so
+         * 6.825 stays (the rigid PETG edge ends 3.297 in from the wall). shovel-v2.md keeps 7.0 (TPU tip 2.07 in from the wall
+         * at the planned end, 0.57 in from the bar, past the bottom POLLEN's center): raise this toward 7.0 on the field if POLLEN stay.
+         */
+        @KineticTunable(units = "in", min = 0.5, max = 24,
+                description = "V2 shovel only: hard limit on the collect drive in; 6.825 stops the longer V2 tip where 7.0 stops the current one.")
+        public static double V2_COLLECT_DRIVE_IN_MAX_IN = 6.825;
+        /** VERIFY (bench, shovel-v2.md "check"): V2 extend time (s); 392 g against 214 g, but the servo is far from its torque limit. */
+        @KineticTunable(units = "s", min = 0.05, max = 2,
+                description = "V2 shovel only: time from the extend command until the shovel is fully out; the collect waits this long for it.")
+        public static double V2_EXTEND_SEC = 0.55;
+        /** TUNE (shovel-v2.md: 8 to start): V2 jog (deg): the TPU lip clears the bar, lifts 0.8 in, and the rear edge stays at the roller. */
+        @KineticTunable(units = "deg", min = 0, max = 90,
+                description = "V2 shovel only: at the back wall the shovel lifts this far toward stowed and back down; 0 turns the jog off.")
+        public static double V2_COLLECT_JOG_DEG = 8.0;
+        /** TUNE (shovel-v2.md: 4, one ball per jog): V2 jogs at the back wall. */
+        @KineticTunable(min = 0, max = 4, description = "V2 shovel only: how many shovel jogs run at the back wall; 0 turns the jog off.")
+        public static int V2_COLLECT_JOG_COUNT = 4;
+        /**
+         * TUNE (shovel-v2.md: 0.15 to 0.2): V2 time up, then down, per jog (s). An 8 deg move takes about 0.05 s; 0.15 leaves time
+         * for a ball to roll, and 4 x 0.3 s = 1.2 s is the same wait at the back wall as the CURRENT 2 x 0.6 s.
+         */
+        @KineticTunable(units = "s", min = 0.05, max = 1,
+                description = "V2 shovel only: time up, then the same time back down, for one shovel jog.")
+        public static double V2_COLLECT_JOG_HALF_SEC = 0.15;
+        /** TUNE (shovel-v2.md keeps it): V2 wiggle back-up (in). 0 = no wiggle. */
+        @KineticTunable(units = "in", min = 0, max = 4,
+                description = "V2 shovel only: how far each wiggle backs up before pushing in again; 0 turns the wiggle off.")
+        public static double V2_COLLECT_WIGGLE_IN = 2.0;
+        /** TUNE (shovel-v2.md: 2, test 1 to 3): V2 wiggles; each re-seat puts the lip under the new bottom ball. */
+        @KineticTunable(min = 1, max = 4,
+                description = "V2 shovel only: how many back-and-in wiggles follow the wait at the back wall; each adds about 1.4 s.")
+        public static int V2_COLLECT_WIGGLE_COUNT = 2;
+        /** TUNE (shovel-v2.md: test 0): V2 side-to-side wiggle after the back-out (in); the walls hold the balls, so 0 saves about 1.2 s. */
+        @KineticTunable(units = "in", min = 0, max = 3,
+                description = "V2 shovel only: after backing clear, strafe this far left, then right, then back before it stows; 0 = none.")
+        public static double V2_COLLECT_SIDE_WIGGLE_IN = 0.0;
+        // ==== end of SHOVEL V2 ====
+
+        /** True when the robot has the v2 shovel ({@link #VERSION} V2). */
+        public static boolean isV2() {
+            return VERSION == Version.V2;
+        }
+
+        /** Shovel tip ahead of the center of rotation when extended (in): Robot.SHOVEL_EXTENDED_REACH_IN, or V2_EXTENDED_REACH_IN. */
+        public static double extendedReachIn() {
+            return isV2() ? V2_EXTENDED_REACH_IN : Robot.SHOVEL_EXTENDED_REACH_IN;
+        }
+
+        /** Farthest reach while the shovel swings (in): Robot.SHOVEL_SWING_REACH_IN, or V2_SWING_REACH_IN. */
+        public static double swingReachIn() {
+            return isV2() ? V2_SWING_REACH_IN : Robot.SHOVEL_SWING_REACH_IN;
+        }
+
+        /** Half the shovel's width from the center line (in): Robot.SHOVEL_HALF_WIDTH_IN, or V2_HALF_WIDTH_IN. */
+        public static double halfWidthIn() {
+            return isV2() ? V2_HALF_WIDTH_IN : Robot.SHOVEL_HALF_WIDTH_IN;
+        }
+
+        /** Time for the swing out (s): EXTEND_SEC, or V2_EXTEND_SEC. */
+        public static double extendSec() {
+            return isV2() ? V2_EXTEND_SEC : EXTEND_SEC;
+        }
+
+        /** Longest FLOWER drive in (in): COLLECT_DRIVE_IN_MAX_IN, or V2_COLLECT_DRIVE_IN_MAX_IN. */
+        public static double driveInMaxIn() {
+            return isV2() ? V2_COLLECT_DRIVE_IN_MAX_IN : COLLECT_DRIVE_IN_MAX_IN;
+        }
+
+        /** Jog at the back wall (deg up from EXTENDED): COLLECT_JOG_DEG, or V2_COLLECT_JOG_DEG. */
+        public static double jogDeg() {
+            return isV2() ? V2_COLLECT_JOG_DEG : COLLECT_JOG_DEG;
+        }
+
+        /** Jogs at the back wall: COLLECT_JOG_COUNT, or V2_COLLECT_JOG_COUNT. */
+        public static int jogCount() {
+            return isV2() ? V2_COLLECT_JOG_COUNT : COLLECT_JOG_COUNT;
+        }
+
+        /** Time up, then down, per jog (s): COLLECT_JOG_HALF_SEC, or V2_COLLECT_JOG_HALF_SEC. */
+        public static double jogHalfSec() {
+            return isV2() ? V2_COLLECT_JOG_HALF_SEC : COLLECT_JOG_HALF_SEC;
+        }
+
+        /** Wiggle back-up (in): COLLECT_WIGGLE_IN, or V2_COLLECT_WIGGLE_IN. */
+        public static double wiggleIn() {
+            return isV2() ? V2_COLLECT_WIGGLE_IN : COLLECT_WIGGLE_IN;
+        }
+
+        /** Wiggles after the wait: COLLECT_WIGGLE_COUNT, or V2_COLLECT_WIGGLE_COUNT. */
+        public static int wiggleCount() {
+            return isV2() ? V2_COLLECT_WIGGLE_COUNT : COLLECT_WIGGLE_COUNT;
+        }
+
+        /** Side-to-side wiggle after the back-out (in): COLLECT_SIDE_WIGGLE_IN, or V2_COLLECT_SIDE_WIGGLE_IN. */
+        public static double sideWiggleIn() {
+            return isV2() ? V2_COLLECT_SIDE_WIGGLE_IN : COLLECT_SIDE_WIGGLE_IN;
+        }
+
+        /** The setting's name in messages: "Shovel.NAME", or "Shovel.V2_NAME" when the v2 shovel is on (NAME = a swapped setting). */
+        public static String settingName(String name) {
+            return "Shovel." + (isV2() ? "V2_" : "") + name;
+        }
+
+        /** One INIT screen line (at most 42 characters): "Shovel: CURRENT" or "Shovel: V2 (new CAD)". */
+        public static String screenLine() {
+            return isV2() ? "Shovel: V2 (new CAD)" : "Shovel: CURRENT";
+        }
+
+        /** The numbers in use, for the match log, e.g. "CURRENT: reach 12.43 in (swing 13.06), drive in 7.00 in, jog 60 deg x 2 ...". */
+        public static String describe() {
+            return String.format(java.util.Locale.ROOT, "%s: reach %.2f in (swing %.2f), drive in %.3f in, jog %.0f deg x %d (%.2f s),"
+                            + " wiggle %.1f in x %d, side wiggle %.1f in, extend %.2f s", VERSION, extendedReachIn(), swingReachIn(),
+                    driveInMaxIn(), jogDeg(), jogCount(), jogHalfSec(), wiggleIn(), wiggleCount(), sideWiggleIn(), extendSec());
+        }
 
         /** Servo position (0-1) for a shovel {@code degFromStop} (deg) from the hard stop toward OUT (forward over the front), kept inside 0-1. */
         public static double positionFromStop(double degFromStop) {
@@ -623,9 +800,9 @@ public final class BioBuzzConstants {
             return positionFromStop(EXTENDED_DEG);
         }
 
-        /** Servo position (0-1) for a jog at the back wall: COLLECT_JOG_DEG up from EXTENDED (toward stowed). */
+        /** Servo position (0-1) for a jog at the back wall: jogDeg() (COLLECT_JOG_DEG, or the V2 one) up from EXTENDED (toward stowed). */
         public static double jogPosition() {
-            return positionFromStop(Math.max(STOWED_DEG, EXTENDED_DEG - COLLECT_JOG_DEG));
+            return positionFromStop(Math.max(STOWED_DEG, EXTENDED_DEG - jogDeg()));
         }
     }
 

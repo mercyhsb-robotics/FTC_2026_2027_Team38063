@@ -168,10 +168,10 @@ public final class FlowerCollect {
 
     /**
      * How close (in) to the collect spot the shovel may start out while the robot still seats: the swing reaches
-     * Robot.SHOVEL_SWING_REACH_IN - front (4.42 in) past the front, so the gap to the plate keeps 0.5 in spare; at most 1.5 in.
+     * Shovel.swingReachIn() - front (4.42 in; v2 shovel 5.19 in) past the front, so the gap to the plate keeps 0.5 in spare; at most 1.5 in.
      */
     public static double earlyOutIn(double standoffIn, double frontExtentIn) {
-        double swing = BioBuzzConstants.Robot.SHOVEL_SWING_REACH_IN - frontExtentIn;
+        double swing = BioBuzzConstants.Shovel.swingReachIn() - frontExtentIn;
         return Math.max(0.0, Math.min(EARLY_OUT_MAX_IN, standoffIn - swing - EARLY_OUT_SPARE_IN));
     }
 

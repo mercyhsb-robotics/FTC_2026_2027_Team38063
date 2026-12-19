@@ -430,6 +430,9 @@ public final class RouteAnalysis {
                         // FLOWER collect: move to the spot, shovel out, straight in, wait, straight out (the step ends at the clear pose).
                         // Its time follows below, once the POLLEN taken are known.
                         collect = FlowerCollectPlan.plan(field, flowerIndex);
+                        // the shovel swings in while the next leg starts: if that would reach into a wall, the HIVE or another
+                        // FLOWER, it stows standing at the clear pose first (Shovel.extendSec() more; the runner does the same)
+                        collect = collect.withStowFirst(ShovelClearance.stowFirst(field, flowerIndex, legAfter(route, i, skip, collect.clear)));
                         approach = approachOrNull(from, collect.spot);
                         to = collect.clear;
                     } else if (in.source() == IntakeSource.FLOWER) {
@@ -699,6 +702,28 @@ public final class RouteAnalysis {
     /** A robot this close (in, rad) to the straight line in of a GARDEN or floor pick-up is on it (the route put it there). */
     private static final double ON_LINE_TOL_IN = 1e-6;
     private static final double ON_LINE_TOL_RAD = 1e-9;
+
+    /**
+     * The leg of the first step after step {@code i} that is not skipped, starting at {@code from}: a DRIVE's path or a PARK's move;
+     * null for any other step (a volley, a wait, a pick-up: the route checker checks those with the step itself) or none.
+     */
+    static DrivePath legAfter(AutoRoute route, int i, boolean[] skip, Pose2 from) {
+        int j = i + 1;
+        while (j < route.size() && skip != null && skip[j]) {
+            j++;
+        }
+        if (j >= route.size()) {
+            return null;
+        }
+        Step next = route.step(j);
+        if (next instanceof Step.Drive) {
+            return DrivePath.of(from, (Step.Drive) next);
+        }
+        if (next instanceof Step.Park) {
+            return approachOrNull(from, ((Step.Park) next).pose());
+        }
+        return null;
+    }
 
     private static DrivePath approachOrNull(Pose2 from, Pose2 to) {
         boolean sameSpot = from.distanceTo(to) < 1e-6;

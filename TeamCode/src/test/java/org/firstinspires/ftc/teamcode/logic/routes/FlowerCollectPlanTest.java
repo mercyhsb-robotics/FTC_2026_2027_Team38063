@@ -103,20 +103,26 @@ public class FlowerCollectPlanTest {
     /**
      * Situation: after the collect the next drive turns to face the audience wall and ends with the shovel tip past it. The shovel
      * swings in while that drive starts (Shovel.EXTEND_SEC). Expected: with the shipped 0.55 s the shovel is in long before the end
-     * (no FLOWER_COLLECT error on that drive); a slow shovel (2 s) still swings at the end: an ERROR on the drive.
+     * (no FLOWER_COLLECT error on that drive, no stow first); a slow shovel (2 s) would still swing at the end, so (2026-12-19) the
+     * plan stows it standing at the clear pose first: 2 s more in the collect and still no ERROR on the drive.
      */
     @Test
     public void theNextDriveIsCheckedWhileTheShovelSwingsIn() {
         Pose2 clear = FlowerCollectPlan.plan(RED, 0).clear;
         AutoRoute r = emptyThenCollect().driveLinear(clear.x, 12.5, -90).build();
         assertEquals(0, collectErrorsAt(RouteValidator.check(r), 4));
-        double shipped = BioBuzzConstants.Shovel.EXTEND_SEC;
+        RouteAnalysis.StepInfo shipped = r.analyze().step(3);
+        assertFalse("the shipped shovel swings in on the way", shipped.collect.stowFirst);
+        double extend = BioBuzzConstants.Shovel.EXTEND_SEC;
         try {
             BioBuzzConstants.Shovel.EXTEND_SEC = 2.0;
             List<Issue> l = RouteValidator.check(r);
-            assertEquals(l.toString(), 1, collectErrorsAt(l, 4));
+            assertEquals(l.toString(), 0, collectErrorsAt(l, 4));
+            RouteAnalysis.StepInfo slow = r.analyze().step(3);
+            assertTrue("the slow shovel stows before the drive", slow.collect.stowFirst);
+            assertEquals("2 s more: 1.45 s more to swing out, 2 s to swing in", shipped.durationSec + (2.0 - extend) + 2.0, slow.durationSec, 1e-6);
         } finally {
-            BioBuzzConstants.Shovel.EXTEND_SEC = shipped;
+            BioBuzzConstants.Shovel.EXTEND_SEC = extend;
         }
     }
 

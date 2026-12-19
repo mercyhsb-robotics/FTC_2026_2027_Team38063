@@ -15,6 +15,7 @@ import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.field.Side;
 import org.firstinspires.ftc.teamcode.logic.driving.FlowerAssist;
 import org.firstinspires.ftc.teamcode.logic.driving.FlowerCollect;
+import org.firstinspires.ftc.teamcode.logic.driving.ShovelWallGuard;
 import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
 import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
@@ -31,6 +32,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.LegMotion;
 import org.firstinspires.ftc.teamcode.logic.routes.PathPlan;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteShotGeometry;
+import org.firstinspires.ftc.teamcode.logic.routes.ShovelClearance;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
 import org.firstinspires.ftc.teamcode.logic.routes.StepKind;
 import org.firstinspires.ftc.teamcode.logic.routes.StraightPickup;
@@ -514,6 +516,10 @@ public final class RouteExecutor {
     private double shovelDownUntilSec = Double.NEGATIVE_INFINITY;
     /** True this loop while the collect jogs the shovel up (set by the collect runner, cleared every loop). */
     private boolean shovelLift;
+    /** The wall guard (Shovel.WALL_GUARD_MARGIN_IN): watches the shovel while it stays out after backing clear of a FLOWER. */
+    private ShovelWallGuard wallGuard;
+    /** True once the wall guard stowed the shovel early; it stays in until the next FLOWER collect puts it out. */
+    private boolean wallGuardStowed;
 
     /** @param plan the route played through, IN THE FRAME OF THE ALLIANCE IT RUNS FOR ({@code route.forAlliance(alliance).analyze()}) */
     public RouteExecutor(RouteAnalysis plan) {
@@ -972,6 +978,20 @@ public final class RouteExecutor {
         }
         boolean pullingIn = now < shovelDownUntilSec && shovelFlower < 0 && stoppedBy.isEmpty() && !finished;
         out.shovelOut = shovelFlower >= 0 || pullingIn;
+        if (wallGuardWatches(out.shovelOut, pullingIn)) {
+            // the wall guard: out after backing clear (side-to-side wiggle or stay-down) and about to come within the margin of a
+            // wall, the HIVE or a FLOWER, counting the robot's motion while it swings in: stow it now
+            ShovelClearance.Gap g = wallGuard().check(pose, pullingIn ? -1 : shovelFlower, cfg.collect.extendSec, cfg.collect.wallGuardMarginIn);
+            if (g != null) {
+                wallGuardStowed = true;
+                shovelDownUntilSec = now;
+                event(Math.min(index, route.size() - 1) + 1, ShovelWallGuard.logLine(g));
+            }
+        }
+        if (wallGuardStowed) {
+            pullingIn = false;
+            out.shovelOut = false;
+        }
         out.intakeOn |= pullingIn;      // the last POLLEN on the shovel: already counted, so G407 still holds
         if (carryToVolley && (held <= 0 || !stoppedBy.isEmpty() || finished || !volleyAhead())) {
             carryToVolley = false;      // no volley next (LATE branch, give-up, park guard), empty, or stopped: the intake goes off
@@ -1000,6 +1020,28 @@ public final class RouteExecutor {
 
     private void event(int stepNumber, String text) {
         events.add(new Event(now, stepNumber, text, false));
+    }
+
+    /** The wall guard, made on first use (it needs the field). */
+    private ShovelWallGuard wallGuard() {
+        if (wallGuard == null) {
+            wallGuard = new ShovelWallGuard(plan.field());
+        }
+        return wallGuard;
+    }
+
+    /**
+     * Feeds the wall guard this loop's pose (it measures the velocity) and says if it watches the shovel now: out ({@code shovelOut})
+     * after backing clear of the FLOWER, so in the stay-down ({@code pullingIn}) or the side-to-side wiggle with the front still
+     * CLEAR_BEFORE_STOW_IN from the plate; never in the line-up, drive in, wait, wiggles or back-out. Needs good odometry.
+     */
+    private boolean wallGuardWatches(boolean shovelOut, boolean pullingIn) {
+        boolean poseOk = pose != null && !odometryFailed && stoppedBy.isEmpty();
+        wallGuard().observe(now, poseOk ? pose : null);
+        if (!shovelOut || !poseOk || wallGuardStowed) {
+            return false;
+        }
+        return pullingIn || (runner instanceof FlowerCollectRunner && ((FlowerCollectRunner) runner).clearAndWiggling());
     }
 
     /** True if the camera gave no usable frame for CAMERA_DEAD_SEC (one bad frame does not count). */
@@ -2461,6 +2503,7 @@ public final class RouteExecutor {
         private static final int WIGGLE_OUT = 6;
         private static final int WIGGLE_IN = 7;
         private static final int SIDE_WIGGLE = 8;
+        private static final int STOW_WAIT = 9;
         private final FlowerCollectPlan collect;
         /** POLLEN this collect takes: what the plan says the FLOWER still holds, as many as fit. */
         private final int take;
@@ -2618,11 +2661,12 @@ public final class RouteExecutor {
                 case SEAT: {
                     // slows down near the spot and brakes, so the shovel goes out centered and from rest
                     double[] a = seat.power(now, pose, spot(), BioBuzzConstants.Auto.FLOWER_SEAT_POSITION_TOLERANCE_IN);
-                    // within EARLY_OUT_IN the swing (4.42 in past the front) stays clear of the plate: the shovel starts out while it seats
+                    // within EARLY_OUT_IN the swing (4.42 in past the front; v2 shovel 5.19 in) stays clear of the plate: the shovel starts out while it seats
                     if (Double.isNaN(earlyOutSec) && pose.distanceTo(spot()) <= FlowerCollect.earlyOutIn(cfg.collect.standoffIn, cfg.collect.frontExtentIn)
                             && Angles.distance(pose.heading, spot().heading) <= Math.toRadians(cfg.turnDoneDeg)) {
                         earlyOutSec = now;
                         shovelFlower = collect.flower;
+                        wallGuardStowed = false;
                     }
                     if (!seat.seated() && now - stageSec < cfg.flowerSeatMaxSec) {
                         out.drive = DriveCommand.robot(pose, a[0], a[1], a[2]);
@@ -2647,6 +2691,7 @@ public final class RouteExecutor {
                     }
                     extendPose = here();
                     shovelFlower = collect.flower;
+                    wallGuardStowed = false;
                     next(EXTEND, "putting the shovel out, standing still");
                     phase = Phase.FLOWER_EXTEND;
                     return tick(out);
@@ -2736,6 +2781,13 @@ public final class RouteExecutor {
                     }
                     straight(out, cfg.collect.drivePower);
                     return false;
+                case STOW_WAIT:
+                    // the plan stows first: the robot holds the clear pose while the shovel swings in, then the next step starts
+                    if (now - stageSec < cfg.collect.extendSec) {
+                        out.drive = DriveCommand.hold(holdPose);
+                        return false;
+                    }
+                    return clearOfFlower(out);
                 case SIDE_WIGGLE: {
                     // each move ends within SIDE_DONE_IN of its line, or after SIDE_MOVE_TIMEOUT_SEC (blocked or slow)
                     if (!parkNow && (Math.abs(FlowerCollect.leftOfLineIn(plan.field(), collect.flower, pose, sideLineIn())) <= FlowerCollect.SIDE_DONE_IN
@@ -2743,11 +2795,12 @@ public final class RouteExecutor {
                         sideMove++;
                         stageSec = now;
                     }
-                    if (parkNow || sideMove > 2) {
-                        // done (or the park guard): the shovel stows if still clear; pushed or drifted back in, it backs out first
+                    if (parkNow || sideMove > 2 || wallGuardStowed) {
+                        // done (or the park guard, or the wall guard stowed the shovel): the shovel stows if still clear; pushed
+                        // or drifted back in, it backs out first
                         if (FlowerCollect.gapIn(plan.field(), collect.flower, pose, cfg.collect.frontExtentIn, cfg.collect.plateEdgeFromWallIn)
                                 >= cfg.collect.clearIn) {
-                            return clearOfFlower();
+                            return clearOfFlower(out);
                         }
                         sideMove = 3;
                         startStraight(BACK_OUT, "back under the clearance after the side-to-side wiggle: backing out until clear, then the shovel stows");
@@ -2773,7 +2826,7 @@ public final class RouteExecutor {
                             phase = Phase.FLOWER_SIDE_WIGGLE;
                             return tick(out);
                         }
-                        return clearOfFlower();
+                        return clearOfFlower(out);
                     }
                     if (depth() < startDepthIn) {
                         // still rolling in after the wiggle's push: measure the back out from the deepest point
@@ -2791,12 +2844,34 @@ public final class RouteExecutor {
             }
         }
 
-        /** Clear of the FLOWER: the next step starts now; the shovel stays down AUTO_STOW_DELAY_SEC more (not after a cut that took none). */
-        private boolean clearOfFlower() {
+        /**
+         * Clear of the FLOWER: the next step starts now; the shovel stays down AUTO_STOW_DELAY_SEC more (not after a cut that took none,
+         * nor once the wall guard stowed it; the wall guard watches that stay-down). If the plan stows first (FlowerCollectPlan.stowFirst:
+         * swinging in while the next leg starts would reach a wall, the HIVE or a FLOWER), the robot holds here while it swings in.
+         */
+        private boolean clearOfFlower(Outputs out) {
             shovelFlower = -1;
-            shovelDownUntilSec = now + (stowAtOnce ? 0.0 : cfg.shovelStowDelaySec);
             holdPose = here();
+            boolean stowFirst = stowsFirst();
+            if (stowFirst && stage != STOW_WAIT) {
+                shovelDownUntilSec = now;
+                next(STOW_WAIT, "the shovel swings in standing still: on the next step's way it would reach a wall, the HIVE or a FLOWER");
+                return tick(out);
+            }
+            shovelDownUntilSec = now + (stowAtOnce || stowFirst || wallGuardStowed ? 0.0 : cfg.shovelStowDelaySec);
             return true;
+        }
+
+        /** True if the plan (the one running now: the LATE plan may have taken over) stows the shovel before the next step. */
+        private boolean stowsFirst() {
+            FlowerCollectPlan planned = index < plan.steps().size() ? plan.step(index).collect : null;
+            return planned != null ? planned.stowFirst : collect.stowFirst;
+        }
+
+        /** True in the side-to-side wiggle with the front still CLEAR_BEFORE_STOW_IN from the plate: the wall guard watches the shovel. */
+        boolean clearAndWiggling() {
+            return collect != null && stage == SIDE_WIGGLE && pose != null && FlowerCollect.gapIn(plan.field(), collect.flower, pose,
+                    cfg.collect.frontExtentIn, cfg.collect.plateEdgeFromWallIn) >= cfg.collect.clearIn;
         }
 
         /** SIDE_WIGGLE: the line (in, + = the robot's right of the FLOWER's centerline) of the move under way, around the trimmed line. */

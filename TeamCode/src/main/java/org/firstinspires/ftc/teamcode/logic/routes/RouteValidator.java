@@ -322,8 +322,11 @@ public final class RouteValidator {
     /**
      * FLOWER collect checks besides the legs: the shovel swings out at the spot, standing still, and swings in at the clear pose
      * while the next step already starts (about Shovel.EXTEND_SEC: its turn on the spot and its first inches); while it swings it
-     * reaches {@code Robot.SHOVEL_SWING_REACH_IN} ahead. Nothing but the FLOWER it collects may be there: the field wall, the HIVE
-     * keep-out or another FLOWER is an ERROR.
+     * reaches {@code Shovel.swingReachIn()} ahead. Nothing but the FLOWER it collects may be there: the field wall, the HIVE
+     * keep-out or another FLOWER is an ERROR. A collect whose plan stows first ({@link FlowerCollectPlan#stowFirst}) swings in
+     * standing at the clear pose, so the next step starts with the shovel in. Then the wall guard (Shovel.WALL_GUARD_MARGIN_IN):
+     * while the shovel stays out after backing clear (the side-to-side wiggle, the planned AUTO stay-down) its swing envelope keeps
+     * the margin from every wall, the HIVE and the other FLOWER plates, else an ERROR (the guard would stow it early).
      */
     private void checkCollect(RouteAnalysis a, RouteAnalysis.StepInfo info, FlowerCollectPlan collect, List<Issue> out) {
         AllianceField f = a.field();
@@ -334,30 +337,23 @@ public final class RouteValidator {
             if (k == 1 && poses[1].distanceTo(poses[0]) < EPS) {
                 break;      // the same pose: already checked
             }
-            List<String> hits = swingHits(f, collect, poses[k]);
+            List<String> hits = ShovelClearance.swingHits(f, collect.flower, poses[k]);
             if (!hits.isEmpty()) {
                 out.add(error(info.index, Rule.FLOWER_COLLECT, what + ": the shovel " + names[k] + " at " + pose(poses[k]) + " and reaches "
-                        + in(BioBuzzConstants.Robot.SHOVEL_SWING_REACH_IN) + " ahead of the robot center, into " + String.join(", ", hits)
+                        + in(BioBuzzConstants.Shovel.swingReachIn()) + " ahead of the robot center, into " + String.join(", ", hits)
                         + "; only the FLOWER it collects may be in front of it"));
             }
         }
+        checkShovelStaysOut(a, info, collect, out);
         // the next step starts while the shovel swings in: its turn on the spot and the first inches it can drive from rest in that time
-        if (info.index + 1 >= a.steps().size()) {
+        RouteAnalysis.StepInfo next = nextMoving(a, info);
+        DrivePath leg = next == null ? null : next.path != null ? next.path : next.approach;
+        if (leg == null || collect.stowFirst) {
             return;
         }
-        RouteAnalysis.StepInfo next = a.step(info.index + 1);
-        DrivePath leg = next.path != null ? next.path : next.approach;
-        if (leg == null) {
-            return;
-        }
-        double stowSec = BioBuzzConstants.Shovel.EXTEND_SEC;
-        double firstIn = Math.min(leg.length(), 0.5 * BioBuzzConstants.Auto.ACCEL_IN_PER_SEC2 * stowSec * stowSec);
-        List<Pose2> start = new ArrayList<Pose2>(leg.turnInPlaceSamples(Math.toRadians(SWING_TURN_STEP_DEG)));
-        for (double s = 0.0; s <= firstIn + EPS; s += SWING_STEP_IN) {
-            start.add(leg.poseAt(Math.min(s, firstIn)));
-        }
-        for (Pose2 p : start) {
-            List<String> hits = swingHits(f, collect, p);
+        double stowSec = BioBuzzConstants.Shovel.extendSec();
+        for (Pose2 p : ShovelClearance.legStartPoses(leg, stowSec)) {
+            List<String> hits = ShovelClearance.swingHits(f, collect.flower, p);
             if (!hits.isEmpty()) {
                 out.add(error(next.index, Rule.FLOWER_COLLECT, describe(next) + ": starts while the shovel still swings in after the collect at"
                         + " FLOWER " + (collect.flower + 1) + " (about " + String.format(Locale.ROOT, "%.2f", stowSec) + " s); at " + pose(p) + " the shovel reaches into "
@@ -367,26 +363,59 @@ public final class RouteValidator {
         }
     }
 
-    /** Sample steps (deg, in) for the shovel swing at the start of the step after a collect (the swing reach is 1.3 in past the robot). */
-    private static final double SWING_TURN_STEP_DEG = 2.0;
-    private static final double SWING_STEP_IN = 0.25;
-
-    /** What the swinging shovel at {@code p} reaches into: the field wall, the HIVE keep-out or a FLOWER other than the collected one. */
-    private static List<String> swingHits(AllianceField f, FlowerCollectPlan collect, Pose2 p) {
-        Footprint swing = Footprint.shovelSwing(p);
-        List<String> hits = new ArrayList<String>();
-        if (swing.signedOvershoot(f.fieldRect()) > AutoPlanning.Checker.FIELD_BOUNDS_TOLERANCE_IN + EPS) {
-            hits.add("the field wall");
-        }
-        if (swing.signedGap(f.hiveKeepOut()) < -EPS) {
-            hits.add("the HIVE keep-out");
-        }
-        for (int i = 0; i < f.flowerPlates().size(); i++) {
-            if (i != collect.flower && swing.signedGap(f.flowerKeepOut(i)) < -EPS) {
-                hits.add("FLOWER " + (i + 1));
+    /** The first step after {@code info} that is not skipped, or null. */
+    private static RouteAnalysis.StepInfo nextMoving(RouteAnalysis a, RouteAnalysis.StepInfo info) {
+        for (int j = info.index + 1; j < a.steps().size(); j++) {
+            if (!a.step(j).skipped) {
+                return a.step(j);
             }
         }
-        return hits;
+        return null;
+    }
+
+    /**
+     * The wall guard's margin (Shovel.WALL_GUARD_MARGIN_IN) while the shovel stays out after backing clear of the FLOWER: the
+     * side-to-side wiggle at the clear pose (the collected FLOWER left out: the robot is still in front of it), then the AUTO stay-down
+     * at the start of the next leg and its swing in. The plan ends the stay-down where that leg would bring the swing envelope inside
+     * the margin ({@link ShovelClearance#stayDownMaxSec}), so only a stay-down that the plan cannot end in time is an ERROR.
+     */
+    private void checkShovelStaysOut(RouteAnalysis a, RouteAnalysis.StepInfo info, FlowerCollectPlan collect, List<Issue> out) {
+        AllianceField f = a.field();
+        double margin = BioBuzzConstants.Shovel.WALL_GUARD_MARGIN_IN;
+        String what = describeStep(info) + " at FLOWER " + (collect.flower + 1);
+        for (Pose2 p : ShovelClearance.sideWigglePoses(collect.clear, collect.sideWiggleIn)) {
+            ShovelClearance.Gap g = ShovelClearance.nearest(f, p, collect.flower);
+            if (g.gapIn < margin) {
+                out.add(error(info.index, Rule.FLOWER_COLLECT, what + ": in the side-to-side wiggle at " + pose(p) + " the shovel, still out,"
+                        + " is only " + in(g.gapIn) + " from " + g.what() + " (it swings in up to " + in(BioBuzzConstants.Shovel.swingReachIn())
+                        + " ahead of the robot center), inside the " + in(margin) + " wall guard margin (Shovel.WALL_GUARD_MARGIN_IN): the guard"
+                        + " would stow it early. Lower " + BioBuzzConstants.Shovel.settingName("COLLECT_SIDE_WIGGLE_IN")
+                        + " or collect this FLOWER from farther out"));
+                return;
+            }
+        }
+        if (collect.stowFirst || BioBuzzConstants.Shovel.AUTO_STOW_DELAY_SEC <= 0.0) {
+            return;     // the shovel stows at once when the robot is clear
+        }
+        RouteAnalysis.StepInfo next = nextMoving(a, info);
+        DrivePath leg = next == null ? null : next.path != null ? next.path : next.approach;
+        double stayDown = Math.min(BioBuzzConstants.Shovel.AUTO_STOW_DELAY_SEC,
+                ShovelClearance.stayDownMaxSec(f, collect.clear, leg, ShovelClearance.STAY_DOWN_CAP_SEC, margin));
+        if (stayDown <= 0.0) {
+            return;     // the plan stows it at once: nothing stays out
+        }
+        List<Pose2> poses = leg == null ? Collections.singletonList(collect.clear)
+                : ShovelClearance.legStartPoses(leg, stayDown + BioBuzzConstants.Shovel.extendSec());
+        for (Pose2 p : poses) {
+            ShovelClearance.Gap g = ShovelClearance.nearest(f, p, -1);
+            if (g.gapIn < margin) {
+                out.add(error(next != null ? next.index : info.index, Rule.FLOWER_COLLECT, what + ": the shovel stays down "
+                        + sec(stayDown) + " (Shovel.AUTO_STOW_DELAY_SEC) and swings in at the start of the next step; at " + pose(p)
+                        + " it is only " + in(g.gapIn) + " from " + g.what() + ", inside the " + in(margin) + " wall guard margin"
+                        + " (Shovel.WALL_GUARD_MARGIN_IN)"));
+                return;
+            }
+        }
     }
 
     // ---- 4. POLLEN (G407, 10.3.1, G402) ----

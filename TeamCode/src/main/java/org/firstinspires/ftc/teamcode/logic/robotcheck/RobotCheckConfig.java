@@ -94,7 +94,7 @@ public final class RobotCheckConfig {
     public double gateClosedAboveLeftDeg;
 
     // ---- shovel (s; deg from the hard stop)
-    /** Time the shovel needs to swing fully out ({@code Shovel.EXTEND_SEC}). */
+    /** Time the shovel needs to swing fully out ({@code Shovel.extendSec()}: EXTEND_SEC, or V2_EXTEND_SEC with the v2 shovel). */
     public double shovelExtendSec;
     /** Time it stays fully out (it must hold), then time it stays stowed before the question. */
     public double shovelHoldSec;
@@ -160,7 +160,7 @@ public final class RobotCheckConfig {
         c.gateClosedSec = DiagnosticsSettings.RobotCheck.GATE_CLOSED_SEC;
         c.gateOpenAboveLeftDeg = BioBuzzConstants.Gate.openAboveLeftDeg();
         c.gateClosedAboveLeftDeg = BioBuzzConstants.Gate.closedAboveLeftDeg();
-        c.shovelExtendSec = Math.max(0.0, BioBuzzConstants.Shovel.EXTEND_SEC);
+        c.shovelExtendSec = Math.max(0.0, BioBuzzConstants.Shovel.extendSec());
         c.shovelHoldSec = DiagnosticsSettings.RobotCheck.SHOVEL_HOLD_SEC;
         c.shovelStowedSec = DiagnosticsSettings.RobotCheck.SHOVEL_STOWED_SEC;
         c.shovelExtendedDeg = BioBuzzConstants.Shovel.EXTENDED_DEG;

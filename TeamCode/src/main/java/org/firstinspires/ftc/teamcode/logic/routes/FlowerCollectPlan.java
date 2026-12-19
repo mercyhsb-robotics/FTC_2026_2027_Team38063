@@ -39,6 +39,12 @@ public final class FlowerCollectPlan {
     public final DrivePath backOut;
     /** One half of the wiggle (collected to {@link #wiggleIn} further out); the robot drives it out and back in. Null if no wiggle. */
     public final DrivePath wiggleBack;
+    /**
+     * True if the shovel stows standing at {@link #clear} before the next step starts (Shovel.extendSec() more in the plan): swinging in
+     * while the next leg starts would reach into a wall, the HIVE or another FLOWER ({@link ShovelClearance#stowFirst}). Only a longer
+     * shovel needs it today (V2 on route 12); set by {@link RouteAnalysis} from the next leg.
+     */
+    public final boolean stowFirst;
 
     private FlowerCollectPlan(AllianceField field, int flower, double frontExtentIn, double standoffIn, double driveInIn, double clearIn,
                               double wiggleIn, double sideWiggleIn) {
@@ -57,18 +63,41 @@ public final class FlowerCollectPlan {
         this.wiggleBack = wiggleIn > 0.0
                 ? DrivePath.straight(collected, FlowerCollect.spot(field, flower, frontExtentIn, plateEdge, standoffIn - driveInIn + wiggleIn))
                 : null;
+        this.stowFirst = false;
     }
 
-    /** The collect at FLOWER {@code flower} with the real robot's numbers (Robot.FRONT_EXTENT_IN, Shovel.*). */
+    /** A copy of {@code o} with {@link #stowFirst} set. */
+    private FlowerCollectPlan(FlowerCollectPlan o, boolean stowFirst) {
+        this.flower = o.flower;
+        this.spot = o.spot;
+        this.collected = o.collected;
+        this.clear = o.clear;
+        this.standoffIn = o.standoffIn;
+        this.driveInIn = o.driveInIn;
+        this.clearIn = o.clearIn;
+        this.wiggleIn = o.wiggleIn;
+        this.sideWiggleIn = o.sideWiggleIn;
+        this.driveIn = o.driveIn;
+        this.backOut = o.backOut;
+        this.wiggleBack = o.wiggleBack;
+        this.stowFirst = stowFirst;
+    }
+
+    /** This collect with the shovel stowed at {@link #clear} before the next step if {@code stowFirst} (see {@link #stowFirst}). */
+    public FlowerCollectPlan withStowFirst(boolean stowFirst) {
+        return stowFirst == this.stowFirst ? this : new FlowerCollectPlan(this, stowFirst);
+    }
+
+    /** The collect at FLOWER {@code flower} with the real robot's numbers (Robot.FRONT_EXTENT_IN, Shovel.*, the shovel on the robot). */
     public static FlowerCollectPlan plan(AllianceField field, int flower) {
-        return plan(field, flower, BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN, BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_MAX_IN,
+        return plan(field, flower, BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN, BioBuzzConstants.Shovel.driveInMaxIn(),
                 BioBuzzConstants.Shovel.CLEAR_BEFORE_STOW_IN);
     }
 
     /** As {@link #plan(AllianceField, int)} with other distances (in): tests use it for a collect that is NOT the real one. */
     public static FlowerCollectPlan plan(AllianceField field, int flower, double standoffIn, double driveInIn, double clearIn) {
         return new FlowerCollectPlan(field, flower, BioBuzzConstants.Robot.FRONT_EXTENT_IN, standoffIn, driveInIn, clearIn,
-                BioBuzzConstants.Shovel.COLLECT_WIGGLE_IN, BioBuzzConstants.Shovel.COLLECT_SIDE_WIGGLE_IN);
+                BioBuzzConstants.Shovel.wiggleIn(), BioBuzzConstants.Shovel.sideWiggleIn());
     }
 
     /** The collect an INTAKE step makes, or null if it is not from a FLOWER or no FLOWER is near its target (the validator warns). */

@@ -65,7 +65,7 @@ public class Shovel {
         setExtended(out, false);
     }
 
-    /** As {@link #setExtended(boolean)}; {@code lift} = out but lifted COLLECT_JOG_DEG (a jog at the FLOWER's back wall). */
+    /** As {@link #setExtended(boolean)}; {@code lift} = out but lifted Shovel.jogDeg() (COLLECT_JOG_DEG, or the V2 one: a jog at the FLOWER's back wall). */
     public void setExtended(boolean out, boolean lift) {
         if (out && !extended) {
             enablePwm();
