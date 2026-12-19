@@ -18,6 +18,8 @@ public final class LegMotion {
     private static final double SOME_SHARE = 0.05;
     /** Speed (in/s) a gentle stop slows down to at the end point: Pedro's end brake stops the robot from there (a tiny push). */
     public static final double STOP_FLOOR_IN_S = 4.0;
+    /** Pieces a leg with speed zones is split into to find where the robot is at a given time ({@link #distanceAfter}). */
+    private static final int ZONE_SAMPLES = 400;
     /** Points checked along the start and the end of a leg for its front share. */
     private static final int SHARE_SAMPLES = 10;
     /** Top speed on the move (in/s): the leg's share of the cruise speed, lower if the robot must turn a lot on the way. */
@@ -212,7 +214,9 @@ public final class LegMotion {
         if (sec >= total) {
             return distanceIn;
         }
-        // speed zones: the same profile, stretched over the longer time
+        if (hasZones()) {
+            return zonedDistanceAfter(distanceIn, sec, total);
+        }
         sec *= plainSeconds(distanceIn) / total;
         total = plainSeconds(distanceIn);
         double peak = peakSpeed(distanceIn);
@@ -227,6 +231,38 @@ public final class LegMotion {
             return distanceIn - (end * left + 0.5 * endDecelInS2 * left * left);       // slowing down
         }
         return 0.5 * startAccelInS2 * upSec * upSec + peak * (sec - upSec);           // cruising
+    }
+
+    /**
+     * {@link #distanceAfter} for a leg with speed zones. FIX 2026-12-18: it stretched the plain profile over the longer time, so a slow
+     * zone at the END of a leg made its START look slow too (M^2's one curve to the park left the spill zone 0.25 s late on paper). Now
+     * the speed limit along the leg (speeding up from rest, the cruise speed, each zone with its slow-down before and speed-up after it,
+     * the end brake) is stepped through in {@link #ZONE_SAMPLES} pieces, and that profile is scaled to {@link #seconds}.
+     */
+    private double zonedDistanceAfter(double distanceIn, double sec, double total) {
+        double ds = distanceIn / ZONE_SAMPLES;
+        double[] dt = new double[ZONE_SAMPLES];
+        double sum = 0.0;
+        for (int i = 0; i < ZONE_SAMPLES; i++) {
+            double at = (i + 0.5) * ds;
+            double v = Math.min(Math.min(cruiseInS, Math.sqrt(2.0 * startAccelInS2 * at)), Math.min(zoneCapInS(at), stopCapInS(distanceIn - at)));
+            for (int k = 0; k < zoneCapInS.length; k++) {
+                if (at > zoneToIn[k]) {
+                    v = Math.min(v, Math.sqrt(zoneCapInS[k] * zoneCapInS[k] + 2.0 * startAccelInS2 * (at - zoneToIn[k])));
+                }
+            }
+            dt[i] = ds / Math.max(v, 1e-6);
+            sum += dt[i];
+        }
+        double want = sec * sum / total;
+        double t = 0.0;
+        for (int i = 0; i < ZONE_SAMPLES; i++) {
+            if (t + dt[i] >= want) {
+                return (i + (want - t) / dt[i]) * ds;
+            }
+            t += dt[i];
+        }
+        return distanceIn;
     }
 
     /** Top speed (in/s) of a move of {@code distanceIn}: the cruise speed, or less if the move is too short to reach it. */

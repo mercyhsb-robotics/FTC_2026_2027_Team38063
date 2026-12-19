@@ -86,13 +86,16 @@ public class PartnerTeamRoutesTest {
         return out;
     }
 
-    /** Situation: the menu. Expected: the team routes are the last three (5 to 7: WATER BEARS, M&Ms, M^2), each named for its route. */
+    /**
+     * Situation: the menu. Expected: the team routes are 7 to 9 (WATER BEARS, M&Ms, M^2) and, since 2026-12-18, 12 (M&Ms FIRST, added at the
+     * end so routes 1 to 9 keep their numbers), each named for its route.
+     */
     @Test
     public void bothRoutesAreTheLastTwoOfTheMenuAndNamedForTheirTeam() {
-        int n = RouteCatalog.all().size();
-        assertEquals(n - 2, RouteCatalog.menuNumber(PartnerTeamRoutes.WATER_BEARS));
-        assertEquals(n - 1, RouteCatalog.menuNumber(PartnerTeamRoutes.M_AND_MS));
-        assertEquals(n, RouteCatalog.menuNumber(PartnerTeamRoutes.M2));
+        assertEquals(7, RouteCatalog.menuNumber(PartnerTeamRoutes.WATER_BEARS));
+        assertEquals(8, RouteCatalog.menuNumber(PartnerTeamRoutes.M_AND_MS));
+        assertEquals(9, RouteCatalog.menuNumber(PartnerTeamRoutes.M2));
+        assertEquals(12, RouteCatalog.menuNumber(PartnerTeamRoutes.M_AND_MS_FIRST));
         AutoRoute mm = RouteCatalog.byId(PartnerTeamRoutes.M_AND_MS);
         assertTrue(RouteMenuNames.of(mm).startsWith("M&Ms:"));
         assertTrue(mm.title().startsWith("M&Ms:"));
@@ -163,18 +166,20 @@ public class PartnerTeamRoutesTest {
     }
 
     /**
-     * Situation: the steps. Expected: M^2: tiny settle move, wait, shoot 2, creep to the hold above the HIVE, hold until 14.5 s, one curve across and
-     * down the side (square to the rear wall until it is past the HIVE: a rotation target), slow slide, park (no FLOWER: it holds 2). WATER
+     * Situation: the steps. Expected: M^2: tiny settle move, wait, shoot 2, creep to the hold above the HIVE, hold until 14.5 s, one curve across,
+     * down the side and into the zone (square to the rear wall until it is past the HIVE: a rotation target; the end slow: a speed zone;
+     * 2026-12-18, was a stop below the zone and a separate slow slide), park (no FLOWER: it holds 2). WATER
      * BEARS (2026-12-16, 28 points): up the side and across early, up to the wall, wait, shoot ALL 4 (decision 27), hold until a clock
      * time (Coastside parked), rear FLOWER, back to the rear shot, shoot its 4 (our tip), park.
      */
     @Test
     public void theStepsComeInTheOrderTheUserGave() {
         // M^2: a WAIT until a clock time above the HIVE, until Team M is in its spot
-        assertEquals("START DRIVE WAIT_FOR_TIP SHOOT DRIVE WAIT DRIVE DRIVE PARK", kinds(m2()));
+        assertEquals("START DRIVE WAIT_FOR_TIP SHOOT DRIVE WAIT DRIVE PARK", kinds(m2()));
         Step.Drive corner = (Step.Drive) m2().step(6);
-        assertEquals("one curve, no stop at the corner", 2, corner.via().size());
+        assertEquals("one curve, no stop at the corner or below the zone", 2, corner.via().size());
         assertEquals(1, corner.plan().rotationTargets().size());
+        assertEquals("the slow end", 1, corner.plan().speedZones().size());
         assertEquals("START DRIVE DRIVE DRIVE WAIT_FOR_TIP SHOOT WAIT DRIVE INTAKE DRIVE SHOOT DRIVE PARK", kinds(waterBears()));
         RouteAnalysis a = m2().analyze();
         assertTrue(a.step(3).shootPose.distanceTo(PartnerTeamRoutes.M2_SHOT) < EPS);
@@ -278,23 +283,33 @@ public class PartnerTeamRoutesTest {
     }
 
     /**
-     * Situation (user, 2026-12-07): M^2 "slides into the LOADING ZONE too quickly". Expected: the last slide drives at
-     * Auto.M2_SLIDE_SPEED_FRACTION (0.4) of full speed, so it takes longer than at full speed; the texts say so; the route still fits
+     * Situation (user, 2026-12-07): M^2 "slides into the LOADING ZONE too quickly". Expected: the end of the one curve into the zone
+     * (2026-12-18: a speed zone from PartnerTeamRoutes.M2_SLIDE_FROM_SHARE to the end; was a separate slide leg) drives at
+     * Auto.M2_SLIDE_SPEED_FRACTION (0.4) of full speed, so the curve takes longer than with no zone; the texts say so; the route still fits
      * the 30 s time budget.
      */
     @Test
     public void m2SlidesSlowlyIntoTheZone() {
         AutoRoute r = m2();
-        Step.Drive slide = (Step.Drive) r.step(7);
-        assertEquals("slide into the zone", slide.label());
+        Step.Drive leg = (Step.Drive) r.step(6);
+        assertEquals("across, down the side and into the zone", leg.label());
         assertEquals(0.4, BioBuzzConstants.Auto.M2_SLIDE_SPEED_FRACTION, EPS);
-        assertEquals(BioBuzzConstants.Auto.M2_SLIDE_SPEED_FRACTION, slide.speedFraction(), EPS);
+        assertEquals("full speed until the slow end", 1.0, leg.speedFraction(), EPS);
+        PathPlan.SpeedZone zone = leg.plan().speedZones().get(0);
+        assertEquals(PartnerTeamRoutes.M2_SLIDE_FROM_SHARE, zone.from, EPS);
+        assertEquals(1.0, zone.to, EPS);
+        assertEquals(BioBuzzConstants.Auto.M2_SLIDE_SPEED_FRACTION, zone.speedFraction, EPS);
         RouteAnalysis a = r.analyze();
-        RouteAnalysis.StepInfo info = a.step(7);
-        double fullSpeed = a.timing().legSeconds(info.path, 1.0, info.pollenBefore > 0);
-        assertTrue(info.durationSec + " s vs " + fullSpeed + " s at full speed", info.durationSec > fullSpeed + 0.4);
-        assertTrue(r.description(), r.description().contains("Last it slides slowly (40% of full speed)"));
-        assertTrue(slide.note(), slide.note().startsWith("Slides slowly (40% of full speed)"));
+        RouteAnalysis.StepInfo info = a.step(6);
+        LegMotion motion = a.timing().motion(info.path, 1.0, info.pollenBefore > 0);
+        double len = info.path.length();
+        assertTrue("slow at the end: " + motion.zoneCapInS(0.95 * len),
+                motion.zoneCapInS(0.95 * len) <= BioBuzzConstants.Auto.M2_SLIDE_SPEED_FRACTION * BioBuzzConstants.Auto.CRUISE_SPEED_IN_PER_SEC + 1e-6);
+        // the same length with no zone (a straight leg, nothing held): the slow end costs time
+        double plainSec = a.timing().motion(DrivePath.straight(new Pose2(0.0, 0.0, 0.0), new Pose2(len, 0.0, 0.0)), 1.0, false).seconds(len);
+        assertTrue(motion.seconds(len) + " s vs " + plainSec + " s with no slow end", motion.seconds(len) > plainSec + 0.3);
+        assertTrue(r.description(), r.description().contains("The end of that curve is slow (40% of full speed)"));
+        assertTrue(leg.note(), leg.note().contains("is slow (40% of full speed): it slides slowly into the zone"));
         assertTrue("needed " + a.totalSeconds(), a.totalSeconds() <= RouteAnalysis.timeBudgetSec());
         assertTrue("total " + a.totalSeconds(), a.totalSeconds() <= GameRules.AUTO_DURATION_SEC);
     }
@@ -497,6 +512,27 @@ public class PartnerTeamRoutesTest {
         // WATER BEARS is at the wall long before the 8 s tip (2026-12-16: it crosses early) and waits until the camera saw it steady
         assertTrue(waitStep(w).startSec + "", waitStep(w).startSec < w.partnerTipSec());
         assertEquals(w.partnerTipSec() + w.tipSettleSec(), waitStep(w).endSec(), EPS);
+    }
+
+    /**
+     * Situation (2026-12-18): M^2 drives from the hold to the park in ONE leg. Expected: no stop between (one DRIVE after the hold, then the
+     * PARK), parked sooner than the old two legs (18.8 s), and Team M's approach window (the TELL TEAM M text) still ends when our robot
+     * reaches our LOADING ZONE, not at the start of that leg (the hold's end): the old cut at the last leg's start would now say 14.5 s.
+     */
+    @Test
+    public void m2DrivesFromTheHoldToTheParkInOneLegAndTheApproachWindowEndsAtTheZone() {
+        for (Alliance al : Alliance.values()) {
+            RouteAnalysis a = m2().forAlliance(al).analyze();
+            assertTrue(al + ": the leg after the hold ends at the park", a.step(7).step instanceof Step.Park);
+            assertEquals(al + ": the leg starts when the hold ends", PartnerTeamRoutes.M2_HOLD_UNTIL_SEC, a.step(6).startSec, 1e-6);
+            assertTrue(al + ": parked at " + a.totalSeconds(), a.totalSeconds() < 18.0);
+            double[] window = PartnerTeamRoutes.m2ApproachWindow(a);
+            double inZone = PartnerTeamRoutes.timesInOwnLoadingZone(a)[0];
+            assertTrue(al + ": in Team M's way after the volley", !Double.isNaN(window[0]) && window[0] < PartnerTeamRoutes.M2_HOLD_UNTIL_SEC);
+            assertTrue(al + ": the window ends " + window[1] + " s, after the hold " + PartnerTeamRoutes.M2_HOLD_UNTIL_SEC,
+                    window[1] > PartnerTeamRoutes.M2_HOLD_UNTIL_SEC + 0.5);
+            assertTrue(al + ": and no later than the zone " + inZone, window[1] <= inZone + 1e-9);
+        }
     }
 
     /**

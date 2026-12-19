@@ -23,6 +23,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
+import org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteMenuNames;
 import org.firstinspires.ftc.teamcode.logic.routes.StepKind;
@@ -567,11 +568,12 @@ public class RouteSvgPrintStyleTest {
                     }
                     assertTrue(key(r, a) + " step " + n + ": " + words, words.toString().trim().endsWith(" s)"));
                 }
-                // the partner line, only for a route that needs the partner's tip
+                // the partner line, only for a route that needs the partner's tip, and route 12 (2026-12-18: MERCY MECHS' brief for
+                // the second tip, when they may fire)
                 Element partner = byId(d, "partner-note");
                 RouteAnalysis analysis = r.forAlliance(a).analyze();
-                assertEquals(key(r, a), analysis.partnerTipAssumed(), partner != null);
-                if (partner != null && !Double.isInfinite(analysis.latestPartnerTipSec())) {
+                assertEquals(key(r, a), analysis.partnerTipAssumed() || r.id().equals(PartnerTeamRoutes.M_AND_MS_FIRST), partner != null);
+                if (partner != null && analysis.partnerTipAssumed() && !Double.isInfinite(analysis.latestPartnerTipSec())) {
                     assertTrue(partner.getTextContent(), partner.getTextContent().replaceAll("\\s+", " ").contains("Partner's tip must be COMPLETE by "));
                 }
             }
@@ -711,6 +713,15 @@ public class RouteSvgPrintStyleTest {
                 for (int i = 0; i < r.size(); i++) {
                     lastNoTip = r.giveUpOnly(i) ? i : lastNoTip;
                 }
+                // the first leg the no-tip run drives after its last no-tip step (where the give-up plan moves at all): the step right
+                // after it on route 5; on route 11 (2026-12-18) that step is skipped with no tip (the full plan drives it from the GARDEN
+                // SWEEP), so the first leg out is a later one
+                int firstOut = lastNoTip + 1;
+                RouteAnalysis giveUp = r.analyze().giveUpPlan();
+                while (lastNoTip >= 0 && giveUp != null && firstOut < r.size()
+                        && (giveUp.step(firstOut).path == null || giveUp.step(firstOut).path.length() < 1.0)) {
+                    firstOut++;
+                }
                 for (Alliance a : Alliance.values()) {
                     Document d = style.getValue().get(key(r, a));
                     String who = style.getKey() + " " + key(r, a);
@@ -726,8 +737,8 @@ public class RouteSvgPrintStyleTest {
                     // the no-tip run's own legs after its volley: the first right after it, then only later steps, no numbers of their own
                     List<Element> legOut = withClass(byId(d, "route"), "g", "no-tip-leg");
                     check(problems, who + ": " + legOut.size() + " no-tip legs out", lastNoTip >= 0 ? !legOut.isEmpty() : legOut.isEmpty());
-                    check(problems, who + ": the first no-tip leg out is not step " + (lastNoTip + 2),
-                            legOut.isEmpty() || legOut.get(0).getAttribute("data-step").equals(Integer.toString(lastNoTip + 2)));
+                    check(problems, who + ": the first no-tip leg out is not step " + (firstOut + 1),
+                            legOut.isEmpty() || legOut.get(0).getAttribute("data-step").equals(Integer.toString(firstOut + 1)));
                     int prev = lastNoTip + 1;
                     for (Element g : legOut) {
                         int step = Integer.parseInt(g.getAttribute("data-step"));
@@ -770,7 +781,8 @@ public class RouteSvgPrintStyleTest {
                     Document d = style.getValue().get(key(r, a));
                     String who = style.getKey() + " " + key(r, a);
                     Element inset = byId(d, "inset");
-                    boolean crowded = menu == 3 || menu == 4 || menu == 5 || menu == 7 || menu == 8;
+                    // route 11 (2026-12-18) is route 5's GARDEN SWEEP sibling: the same crowded start corner
+                    boolean crowded = menu == 3 || menu == 4 || menu == 5 || menu == 7 || menu == 8 || menu == 11;
                     check(problems, who + (crowded ? ": no inset" : ": an inset it does not need"), (inset != null) == crowded);
                     if (inset == null) {
                         continue;

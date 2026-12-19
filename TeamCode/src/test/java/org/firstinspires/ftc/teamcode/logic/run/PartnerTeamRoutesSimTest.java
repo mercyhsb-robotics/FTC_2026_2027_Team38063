@@ -156,11 +156,14 @@ public class PartnerTeamRoutesSimTest {
         assertTrue(what + ": off every wall (LEAVE) at " + w.pose(), b.minX >= m && b.minY >= m && b.maxX <= s - m && b.maxY <= s - m);
     }
 
-    /** The team routes where the partner tips first (M&Ms is ours to tip: the all-routes sim tests cover it). */
+    /**
+     * The team routes this test drives: M^2 and WATER BEARS (M&Ms has its own timing for 18233: the all-routes sim tests cover it; so
+     * does M&Ms FIRST, route 12, where we tip first).
+     */
     private static List<AutoRoute> partnerTipRoutes() {
         List<AutoRoute> out = new ArrayList<AutoRoute>();
         for (AutoRoute r : PartnerTeamRoutes.routes()) {
-            if (!r.id().equals(PartnerTeamRoutes.M_AND_MS)) {
+            if (!r.id().equals(PartnerTeamRoutes.M_AND_MS) && !r.id().equals(PartnerTeamRoutes.M_AND_MS_FIRST)) {
                 out.add(r);
             }
         }

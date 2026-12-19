@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.config.FieldGeometry;
  * Route names for the Driver Station menu (the full title is in docs/autos and on the laptop). The set line above the name
  * (SELF TIP, PARTNER TIP, NO TIP, TEAM ROUTES: {@link RouteSet}) already says who tips, so the name does not repeat it.
  * The name lists EVERY action step of the route, in order, made from the steps themselves so it can never miss one:
- * WAIT (for the partner's tip), SHOOT n, FLOWER or GARDEN (a collect), PARK. Drives and short holds are not named, nor the steps
+ * WAIT (for the partner's tip), SHOOT n, FLOWER, GARDEN or GARDEN SWEEP (a collect), PARK. Drives and short holds are not named, nor the steps
  * only for "no tip seen" ({@link AutoRoute#giveUpOnly}).
  * TEAM ROUTES start with the route's own name ("M^2:", "WATER BEARS:").
  * No tile names and no fixed walls (audience, rear, red, blue) here: BLUE turns the route half a turn, so these change with the
@@ -27,6 +27,7 @@ public final class RouteMenuNames {
         PREFIX.put(PartnerTeamRoutes.M2, "M^2: ");
         PREFIX.put(PartnerTeamRoutes.WATER_BEARS, "WATER BEARS: ");
         PREFIX.put(PartnerTeamRoutes.M_AND_MS, "M&Ms: ");
+        PREFIX.put(PartnerTeamRoutes.M_AND_MS_FIRST, "M&Ms FIRST: ");
     }
 
     private RouteMenuNames() {
@@ -50,7 +51,8 @@ public final class RouteMenuNames {
                 word = "SHOOT " + ((Step.Shoot) s).count();
             } else if (s instanceof Step.Intake) {
                 IntakeSource src = ((Step.Intake) s).source();
-                word = src == IntakeSource.GARDEN ? "GARDEN" : src == IntakeSource.FLOWER ? flowerWord(((Step.Intake) s).target()) : "PICK UP";
+                // a GARDEN SWEEP (along the row) has its own word, so its menu name differs from the straight-on sibling
+                word = src == IntakeSource.GARDEN ? (StraightPickup.isSweep((Step.Intake) s) ? "GARDEN SWEEP" : "GARDEN") : src == IntakeSource.FLOWER ? flowerWord(((Step.Intake) s).target()) : "PICK UP";
             } else if (s instanceof Step.Park) {
                 word = "PARK";
             }

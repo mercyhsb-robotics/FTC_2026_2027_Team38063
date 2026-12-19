@@ -452,23 +452,27 @@ public final class DriveTeamBooklet {
         return RouteSet.groupOf(r);
     }
 
-    private static String[] group(List<AutoRoute> routes, String name) {
-        for (String[] g : groups(routes)) {
-            if (g[0].equals(name)) {
-                return g;
+    /**
+     * The menu numbers of one picker set, in menu order. Since 2026-12-18 a set need not be one block of the menu (routes 10 to 12 were
+     * added at the end to keep the numbers of routes 1 to 9), so this collects every route of the set, not the first run.
+     */
+    private static List<Integer> group(List<AutoRoute> routes, String name) {
+        List<Integer> out = new ArrayList<Integer>();
+        for (int i = 0; i < routes.size(); i++) {
+            if (groupOf(routes.get(i)).equals(name)) {
+                out.add(i + 1);
             }
         }
-        throw new IllegalStateException("no route set " + name);
-    }
-
-    private static String range(String[] g) {
-        return g[1].equals(g[2]) ? "route " + g[1] : "routes " + g[1] + "\u2013" + g[2];
+        if (out.isEmpty()) {
+            throw new IllegalStateException("no route set " + name);
+        }
+        return out;
     }
 
     private static Page chooseGuide(Sources src, List<AutoRoute> routes, TimingModel timing, String teamPages) {
-        String[] tip1 = group(routes, RouteSet.SELF_TIP.title);
-        String[] tip2 = group(routes, RouteSet.PARTNER_TIP.title);
-        String[] noShot = group(routes, RouteSet.NO_TIP.title);
+        List<Integer> tip1 = group(routes, RouteSet.SELF_TIP.title);
+        List<Integer> tip2 = group(routes, RouteSet.PARTNER_TIP.title);
+        List<Integer> noShot = group(routes, RouteSet.NO_TIP.title);
         int m2 = RouteCatalog.menuNumber(PartnerTeamRoutes.M2);
         int wb = RouteCatalog.menuNumber(PartnerTeamRoutes.WATER_BEARS);
         int mm = RouteCatalog.menuNumber(PartnerTeamRoutes.M_AND_MS);
@@ -536,8 +540,18 @@ public final class DriveTeamBooklet {
     }
 
     /** "12–25" or "7". */
-    private static String shortRange(String[] g) {
-        return g[1].equals(g[2]) ? g[1] : g[1] + "\u2013" + g[2];
+    /** Menu numbers in short: runs of neighbours as "1\u20132", the rest by commas, e.g. "1\u20132, 10". */
+    private static String shortRange(List<Integer> g) {
+        StringBuilder b = new StringBuilder();
+        for (int k = 0; k < g.size(); ) {
+            int end = k;
+            while (end + 1 < g.size() && g.get(end + 1) == g.get(end) + 1) {
+                end++;
+            }
+            b.append(b.length() == 0 ? "" : ", ").append(g.get(k)).append(end > k ? "\u2013" + g.get(end) : "");
+            k = end + 1;
+        }
+        return b.toString();
     }
 
     private static void pick(StringBuilder b, String whenHtml, String whatHtml, String detail) {
@@ -550,10 +564,10 @@ public final class DriveTeamBooklet {
     }
 
     /** Earliest and latest "tip COMPLETE by" time (s) of a group of routes. */
-    private static double[] tipByRange(List<AutoRoute> routes, TimingModel timing, String[] g) {
+    private static double[] tipByRange(List<AutoRoute> routes, TimingModel timing, List<Integer> g) {
         double lo = Double.POSITIVE_INFINITY;
         double hi = Double.NEGATIVE_INFINITY;
-        for (int i = Integer.parseInt(g[1]); i <= Integer.parseInt(g[2]); i++) {
+        for (int i : g) {
             RouteAnalysis a = analysis(routes.get(i - 1), timing);
             if (a.partnerTipAssumed() && !Double.isInfinite(a.latestPartnerTipSec())) {
                 double t = PartnerTeamRoutes.quotedLatestTip(a);
@@ -564,8 +578,13 @@ public final class DriveTeamBooklet {
         return new double[] {lo, hi};
     }
 
+    /** A route index with more rows than this gets less padding per row (class "dense"). */
+    static final int DENSE_INDEX_ROWS = 9;
+
     private static Page routeIndex(List<AutoRoute> routes, TimingModel timing, int firstRoutePage, int wbPage, int mmPage, int m2Page) {
-        StringBuilder b = new StringBuilder("<table class=\"index\">\n<thead><tr><th class=\"n\">#</th><th>Route</th>")
+        // more rows than DENSE_INDEX_ROWS (12 routes since 2026-12-18): less padding, so the table still fits its page
+        StringBuilder b = new StringBuilder("<table class=\"index").append(routes.size() > DENSE_INDEX_ROWS ? " dense" : "")
+                .append("\">\n<thead><tr><th class=\"n\">#</th><th>Route</th>")
                 .append("<th>Start (RED / BLUE)</th><th>Time (about)</th><th class=\"n\">Points</th><th>Partner Tip Complete By</th><th>No Tip Seen</th>")
                 .append("<th class=\"n\">Page</th></tr></thead>\n<tbody>\n");
         String lastGroup = "";
@@ -623,10 +642,10 @@ public final class DriveTeamBooklet {
     // ------------------------------------------------------------------------------------------------ partners
 
     private static Page partnerPage(List<AutoRoute> routes, TimingModel timing, String teamPages) {
-        String[] tip1 = group(routes, RouteSet.SELF_TIP.title);
-        String[] tip2 = group(routes, RouteSet.PARTNER_TIP.title);
-        String[] noShot = group(routes, RouteSet.NO_TIP.title);
-        String[] teams = group(routes, RouteSet.TEAM_ROUTES.title);
+        List<Integer> tip1 = group(routes, RouteSet.SELF_TIP.title);
+        List<Integer> tip2 = group(routes, RouteSet.PARTNER_TIP.title);
+        List<Integer> noShot = group(routes, RouteSet.NO_TIP.title);
+        List<Integer> teams = group(routes, RouteSet.TEAM_ROUTES.title);
         double zoneFree = FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN - Footprint.of(ParkPoses.LOW_FACING_FIELD).bounds().maxY;
         double parkLength = Footprint.of(ParkPoses.LOW_FACING_FIELD).bounds().maxY - FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN;
         AutoRoute basic = RouteCatalog.byId(FlowerRoutes.FLOWER_COLLECT_PARK);
@@ -655,7 +674,7 @@ public final class DriveTeamBooklet {
         b.append("</ul>\n");
         b.append("</div>\n<div>\n<h2>PARTNER TIP: Your Tip Complete By</h2>\n");
         b.append("<table class=\"md tight\">\n<tr><th class=\"n\">#</th><th>Auto</th><th>Start (RED / BLUE)</th><th class=\"n\">We Wait From</th><th class=\"n\">Complete By</th></tr>\n");
-        for (int i = Integer.parseInt(tip2[1]); i <= Integer.parseInt(tip2[2]); i++) {
+        for (int i : tip2) {
             AutoRoute r = routes.get(i - 1);
             RouteAnalysis a = analysis(r, timing);
             b.append("<tr><td class=\"n\">").append(i).append("</td><td>").append(esc(RouteMenuNames.of(r)))
@@ -668,7 +687,11 @@ public final class DriveTeamBooklet {
                 .append(" shoots its 4 into our start UP cell first, if its camera sees that cell still UP.</p>\n");
         // parkLength and zoneFree run along the alliance wall (in): the zone is only about 11.6 in deep from the wall
         b.append("<h2>Where We End</h2>\n<ul class=\"plain\">\n");
-        b.append("<li><b>PARK, routes ").append(tip1[1]).append("\u2013").append(noShot[2]).append("</b>: we fill the HIVE end of our LOADING ZONE, ")
+        List<Integer> general = new ArrayList<Integer>(tip1);
+        general.addAll(tip2);
+        general.addAll(noShot);
+        Collections.sort(general);
+        b.append("<li><b>PARK, routes ").append(shortRange(general)).append("</b>: we fill the HIVE end of our LOADING ZONE, ")
                 .append(oneDecimal(parkLength)).append(" in along the wall (the rest of our robot sits outside the zone). The other ").append(oneDecimal(zoneFree)).append(" in (corner end) stay free for you.</li>\n");
         b.append("<li><b>Need the HIVE end?</b> Tell us: we park at the corner end instead.</li>\n");
         b.append("<li><b>").append(esc(RouteSet.TEAM_ROUTES.title)).append(" ").append(shortRange(teams)).append("</b>: the park is on your page.</li>\n</ul>\n");
@@ -1262,6 +1285,8 @@ public final class DriveTeamBooklet {
             + "table.index th { padding: 4pt 0.08in 6pt 0; font-size: 10.5pt; }\n"
             + "table.index td { padding: 8pt 0.08in 8pt 0; border-bottom: 0.75pt solid " + LINE + "; }\n"
             + "table.index tr.first td { border-top: 1.2pt solid " + INK + "; }\n"
+            + "table.index.dense { font-size: 11pt; }\n"
+            + "table.index.dense td { padding: 3pt 0.08in 3pt 0; }\n"
             + ".stats { display: flex; gap: 0.2in; margin-bottom: 12pt; }\n"
             + ".stats .stat { flex: 1 1 0; background: " + SURFACE + "; border-radius: 5pt; padding: 7pt 9pt; }\n"
             + ".stats .stat b { display: block; font-size: 14pt; line-height: 1.1; }\n"

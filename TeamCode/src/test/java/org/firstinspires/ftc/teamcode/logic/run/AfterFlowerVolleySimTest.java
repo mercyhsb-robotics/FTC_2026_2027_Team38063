@@ -171,7 +171,9 @@ public class AfterFlowerVolleySimTest {
             assertFalse(what + ": not called empty", said(w, "the hopper ran empty"));
             assertTrue(what + ": logged the longer wait", said(w, LONGER_WAIT));
             assertTrue(what + ": the intake pushed while it fed (" + v.intakeSec + " s)", v.intakeSec >= 2.0);
-            assertEquals(what + ": the intake never ran with the feeder off", 0.0, v.intakeWithoutFeederSec, 1e-9);
+            // 2026-12-18: the intake carry (Shooter.AUTO_INTAKE_CARRY_TO_VOLLEY) runs it from the FLOWER through the aim and spin-up
+            assertTrue(what + ": the intake carried from the FLOWER into the volley", v.intakeWithoutFeederSec > 0.0);
+            // the carry keeps the intake on between feeds too, until the last shot is counted
             assertEquals(what + ": the intake pushed whenever the feeder ran", 0.0, v.feederWithoutIntakeSec, 1e-9);
             assertTrue(what + ": still pushing after the first shot (" + v.intakeAfterFirstShotSec + " s)", v.intakeAfterFirstShotSec > 0.0);
             assertEquals(what + ": the intake is off once the last shot is counted", 0.0, v.intakeAfterLastShotSec, 1e-9);
@@ -182,6 +184,7 @@ public class AfterFlowerVolleySimTest {
 
             RouteExecutor.Config old = RouteExecutor.Config.fromConstants();
             old.afterFlowerFirstBallExtraSec = 0.0;
+            old.intakeCarryToVolley = false;   // the old rule had no intake carry either (2026-12-18)
             RouteWorld o = new RouteWorld(plan, old);
             runTo(o, second, 2.5);
             Volley ov = watch(o, second, LIMIT);
@@ -209,7 +212,9 @@ public class AfterFlowerVolleySimTest {
             assertEquals(what + ": nothing to fire", 0, v.shots);
             assertTrue(what + ": called empty", said(w, "the hopper ran empty after 0 counted shot(s)"));
             assertEquals(what + ": fed for the longer window", FLOWER_WINDOW_SEC, v.feederSec, 2.5 * RouteWorld.DT);
-            assertEquals(what + ": the intake pushed the whole time", v.feederSec, v.intakeSec, 2.5 * RouteWorld.DT);
+            // 2026-12-18: plus the intake carry before the feeding (the aim and spin-up); while it fed, it pushed the whole time
+            assertEquals(what + ": the intake pushed the whole time it fed", 0.0, v.feederWithoutIntakeSec, 2.5 * RouteWorld.DT);
+            assertTrue(what + ": and carried before", v.intakeSec > v.feederSec);
             assertEquals(what + ": holds none after the volley", 0, w.executor.pollenHeld());
             w.runUntilFinished(LIMIT);
             assertTrue(what + ": finished", w.executor.finished());
@@ -264,7 +269,9 @@ public class AfterFlowerVolleySimTest {
             assertTrue(what + ": all 4 counted", said(w, "volley done: 4 shot(s)"));
             assertTrue(what + ": logged the longer wait", said(w, LONGER_WAIT));
             assertEquals(what + ": the intake pushed whenever the feeder ran", 0.0, v.feederWithoutIntakeSec, 1e-9);
-            assertEquals(what + ": the intake never ran with the feeder off", 0.0, v.intakeWithoutFeederSec, 1e-9);
+            // 2026-12-18: the intake carry (Shooter.AUTO_INTAKE_CARRY_TO_VOLLEY) runs it from the FLOWER through the aim and spin-up,
+            // and between feeds, until the last shot is counted
+            assertTrue(what + ": the intake carried from the FLOWER into the volley", v.intakeWithoutFeederSec > 0.0);
             assertEquals(what + ": the intake is off once the 4th shot is counted", 0.0, v.intakeAfterLastShotSec, 1e-9);
             assertTrue(what + ": pushed through the slow gap (" + v.intakeSec + " s)", v.intakeSec >= SLOW_GAP_SEC);
             assertEquals(what + ": the runner's POLLEN count is the simulation's", w.balls, w.executor.pollenHeld());

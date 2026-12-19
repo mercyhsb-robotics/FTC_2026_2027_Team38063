@@ -76,9 +76,12 @@ public class SelfTipRoutesTest {
     @Test
     public void routesOneAndTwoAreTheSelfTipRoutes() {
         List<AutoRoute> all = routes();
-        assertEquals(2, all.size());
+        // 2026-12-18: route 10, the GARDEN SWEEP sibling of route 2, joined the self-tip routes (added at the end of the menu)
+        assertEquals(3, all.size());
         assertEquals(FlowerRoutes.FLOWER_COLLECT_PARK, all.get(0).id());
         assertEquals(SelfTipRoutes.GARDEN_BANK_PARK, all.get(1).id());
+        assertEquals(SelfTipRoutes.GARDEN_SIDE_BANK_PARK, all.get(2).id());
+        assertEquals(10, RouteCatalog.menuNumber(SelfTipRoutes.GARDEN_SIDE_BANK_PARK));
         for (AutoRoute r : all) {
             assertTrue(Pattern.compile("[a-z][a-z0-9_]*").matcher(r.id()).matches());
         }
@@ -323,7 +326,7 @@ public class SelfTipRoutesTest {
 
     /**
      * Situation: the shared poses.
-     * Expected: anchor start = the middle of tile C1, front on the wall; the low park is 6.5 in into the LOADING ZONE, 3.8 in off the red wall;
+     * Expected: anchor start = the middle of tile C1, front on the wall; the low park is 6.5 in into the LOADING ZONE, 2.0 in off the red wall;
      * the rear shot clears the plate, and the partner FLOWER route quotes the gap.
      */
     @Test
@@ -334,7 +337,8 @@ public class SelfTipRoutesTest {
         Pose2 park = ParkPoses.LOW_FACING_FIELD;
         double overlapY = park.y + BioBuzzConstants.Robot.LEFT_EXTENT_IN - FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN;
         assertEquals(6.5, overlapY, 1e-9);
-        assertEquals("the back bumper 3.8 in off the red wall (12.0 - 8.228)", 3.772, park.x - BioBuzzConstants.Robot.REAR_EXTENT_IN, 1e-9);
+        // 2026-12-18 (user): every park 2.0 in off the wall (ParkPoses.WALL_GAP_IN; was the back bumper 3.772 in off it)
+        assertEquals("the back bumper 2.0 in off the red wall", 2.0, park.x - BioBuzzConstants.Robot.REAR_EXTENT_IN, 1e-9);
         Pose2 rear = SelfTipRoutes.REAR_SHOT;
         double plateRight = FieldGeometry.FLOWER_CENTERS_IN[1][0] + FieldGeometry.FLOWER_PLATE_ALONG_WALL_IN / 2.0;
         double robotLeft = rear.x - BioBuzzConstants.Robot.LEFT_EXTENT_IN;
@@ -346,8 +350,8 @@ public class SelfTipRoutesTest {
             said |= s.note().contains("the left edge " + gap + " in right of the plate");
         }
         assertTrue("the note of the move says it", said);
-        // the wedge tips (8.639 in front) are 4.7 in off the rear wall (3.6 in with the old 9.744 in flat-wheel front)
-        assertEquals("the text says 4.7 in off the rear wall", 4.7,
+        // the wedge tips (8.639 in front) are 1.5 in off the rear wall (2026-12-18: the rear shot moved 3.2 in closer to the cell; was 4.7)
+        assertEquals("the text says 1.5 in off the rear wall", SelfTipRoutes.REAR_SHOT_WALL_GAP_IN,
                 FieldGeometry.SIZE_IN - (rear.y + BioBuzzConstants.Robot.FRONT_EXTENT_IN), 0.05);
     }
 }

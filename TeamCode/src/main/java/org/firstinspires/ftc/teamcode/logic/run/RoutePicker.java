@@ -794,15 +794,15 @@ public final class RoutePicker {
     /** "Set 2/4: PARTNER TIP (routes 2-3); LB/RB: set": the set shown, its route numbers and the set buttons. */
     public String setLine() {
         List<Integer> numbers = routeNumbersInSet();
-        int first = numbers.get(0);
-        int last = numbers.get(numbers.size() - 1);
-        String which;
-        if (numbers.size() == 1) {
-            which = "route " + first;
-        } else if (last - first + 1 == numbers.size()) {
-            which = "routes " + first + "-" + last;
-        } else {
-            which = numbers.size() + " routes";     // not side by side in the list (never with the catalog)
+        // runs of neighbours as "1-2", the rest by commas: "routes 1-2, 10" (since 2026-12-18 routes 10 to 12 close three sets)
+        StringBuilder which = new StringBuilder(numbers.size() == 1 ? "route " : "routes ");
+        for (int k = 0; k < numbers.size(); ) {
+            int end = k;
+            while (end + 1 < numbers.size() && numbers.get(end + 1) == numbers.get(end) + 1) {
+                end++;
+            }
+            which.append(k == 0 ? "" : ", ").append(numbers.get(k)).append(end > k ? "-" + numbers.get(end) : "");
+            k = end + 1;
         }
         return "Set " + (set + 1) + "/" + sets.size() + ": " + routeSet().title + " (" + which + "); " + setButtons() + ": set";
     }

@@ -93,7 +93,9 @@ public class MenuRulesTest {
      * Situation: any two menu routes. Expected: they differ in step kinds or in end pose (by 0.5 in or more), and no two routes outside
      * TEAM ROUTES share the same start, the same volleys (pose and count), the same POLLEN sources and the same end. A team route may
      * share them with another route: it differs in its timing for that partner (M&Ms is route 2 held until 18233 is parked). Route 2
-     * (GARDEN) shares route 1's start, volleys and end but takes its POLLEN from the GARDEN, for a partner who needs our FLOWER.
+     * (GARDEN) shares route 1's start, volleys and end but takes its POLLEN from the GARDEN, for a partner who needs our FLOWER. Routes 10
+     * and 11 (2026-12-18) are the GARDEN SWEEP siblings of routes 2 and 5: the same plan, but the GARDEN is swept along the audience wall
+     * from the side (a different pick-up, for a side-by-side field comparison), so a sweep counts as its own step kind and source here.
      */
     @Test
     public void noTwoRoutesAreNearDuplicates() {
@@ -116,22 +118,27 @@ public class MenuRulesTest {
     }
 
     /** Where each pick-up takes its POLLEN from (GARDEN, FLOWER, ...), in order. */
-    private static List<IntakeSource> sources(AutoRoute r) {
-        List<IntakeSource> out = new ArrayList<IntakeSource>();
+    private static List<String> sources(AutoRoute r) {
+        List<String> out = new ArrayList<String>();
         for (Step s : r.steps()) {
             if (s instanceof Step.Intake) {
-                out.add(((Step.Intake) s).source());
+                out.add(((Step.Intake) s).source() + sweepMark(s));
             }
         }
         return out;
     }
 
-    private static List<StepKind> kinds(AutoRoute r) {
-        List<StepKind> out = new ArrayList<StepKind>();
+    private static List<String> kinds(AutoRoute r) {
+        List<String> out = new ArrayList<String>();
         for (Step s : r.steps()) {
-            out.add(s.kind());
+            out.add(s.kind() + sweepMark(s));
         }
         return out;
+    }
+
+    /** " SWEEP" for a GARDEN pick-up swept from the side (StraightPickup.isSweep), else "". */
+    private static String sweepMark(Step s) {
+        return s instanceof Step.Intake && StraightPickup.isSweep((Step.Intake) s) ? " SWEEP" : "";
     }
 
     /** The volleys as text: where (to 0.5 in) and how many. */

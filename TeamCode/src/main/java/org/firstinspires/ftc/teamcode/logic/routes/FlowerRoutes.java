@@ -53,11 +53,21 @@ public final class FlowerRoutes {
      * keep-out until the robot's left edge is past the plate, then rises straight into the shot.
      */
     static final double REAR_SHOT_BEND_Y = 120.0;
+    /**
+     * Every leg into or out of {@link #REAR_FLOWER_SHOT} bends with its control point there TWICE (a "double" via): the robot then moves
+     * nearly straight up or down while it is high, and goes sideways only once its front is below the rear FLOWER plate's keep-out
+     * (2026-12-18: the shot moved 3.2 in closer to the rear wall, so a single via let the front corner clip the keep-out).
+     * The leg back to the shot after the rear FLOWER collect bends lower, at this y (in): the shovel still swings in during its first
+     * inches (Shovel.EXTEND_SEC), so the robot keeps that swing off the rear wall until it is stowed.
+     */
+    static final double BACK_TO_SHOT_BEND_Y = 116.0;
+    /** Exits from the rear shot keep the shot's heading to this share (0-1) of the leg, so they drop square away from the rear FLOWER. */
+    static final double EXIT_SQUARE_TO = 0.2;
     /** The bend (in) of the leg from the anchor to the red-wall FLOWER: beside the left corridor, still low by the audience wall. */
-    private static final double RED_FLOWER_BEND_X = SelfTipRoutes.CORRIDOR_X;
-    private static final double RED_FLOWER_BEND_Y = 14.0;
+    static final double RED_FLOWER_BEND_X = SelfTipRoutes.CORRIDOR_X;
+    static final double RED_FLOWER_BEND_Y = 14.0;
     /** Fraction (0-1) of that leg after which the robot starts its quarter turn toward the red wall (it first leaves the wall straight). */
-    private static final double RED_FLOWER_TURN_AT = 0.15;
+    static final double RED_FLOWER_TURN_AT = 0.15;
 
     private FlowerRoutes() {
     }
@@ -149,7 +159,7 @@ public final class FlowerRoutes {
         if (shots > 0) {
             Pose2 shot = SelfTipRoutes.REAR_SHOT;
             // one curve, one stop (2026-12-16: was two legs with a stop at the corridor top, 0.9 s slower)
-            b.driveLinear(shot.x, shot.y, shot.headingDegrees()).via(CORRIDOR_BEND_X, CORRIDOR_BEND_Y).via(shot.x, REAR_SHOT_RISE_Y)
+            b.driveLinear(shot.x, shot.y, shot.headingDegrees()).via(CORRIDOR_BEND_X, CORRIDOR_BEND_Y).via(shot.x, REAR_SHOT_RISE_Y).via(shot.x, REAR_SHOT_RISE_Y)
                     .label("up the corridor to the rear shot")
                     .note("One curve with no stop: up the left corridor beside the HIVE, across above it and up into the rear cell's shooting pose, turning "
                             + "a quarter turn on the way so it ends facing the rear wall (the back toward the HIVE). It rises into the shot only once the robot "
@@ -157,7 +167,7 @@ public final class FlowerRoutes {
             SelfTipRoutes.rearBankVolley(b, shots, GameRules.FLOWER_POLLEN);
             if (rearCollect) {
                 double[] rear = FieldGeometry.FLOWER_CENTERS_IN[REAR_WALL_FLOWER];
-                b.driveConstant(REAR_FLOWER_LINE_UP.x, REAR_FLOWER_LINE_UP.y, 90.0).via(shot.x, REAR_SHOT_BEND_Y).label("to the rear FLOWER")
+                b.driveConstant(REAR_FLOWER_LINE_UP.x, REAR_FLOWER_LINE_UP.y, 90.0).via(shot.x, REAR_SHOT_BEND_Y).via(shot.x, REAR_SHOT_BEND_Y).label("to the rear FLOWER")
                         .note("Down and left from the shooting pose to the collect spot centered in front of the rear-wall FLOWER.")
                         .intakeFlower(rear[0], rear[1], GameRules.FLOWER_POLLEN)
                         .note("The rear-wall FLOWER: the robot " + collectText() + ". It keeps these 4 for TELEOP.")
@@ -273,7 +283,7 @@ public final class FlowerRoutes {
                     .note("Front edge ON the rear wall, facing it, the robot's left edge on the A6/B6 seam, left of the rear-wall FLOWER.")
                 .driveConstant(B6_START.x, REAR_FLOWER_LINE_UP.y, 90.0).label("off the wall")
                     .note("Straight away from the wall, keeping the heading, so the front leaves the FLOWER's side before the robot goes east.")
-                .driveConstant(shot.x, shot.y, shot.headingDegrees()).via(shot.x, REAR_SHOT_BEND_Y).label("below the FLOWER")
+                .driveConstant(shot.x, shot.y, shot.headingDegrees()).via(shot.x, REAR_SHOT_BEND_Y).via(shot.x, REAR_SHOT_BEND_Y).label("below the FLOWER")
                     .note("East below the FLOWER plate, bending low and rising into the shooting pose right of the FLOWER only once it is past the plate (the front edge ends "
                             + plateEdgeText(FieldGeometry.SIZE_IN - FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN - (shot.y + FRONT))
                             + ", the left edge " + SelfTipRoutes.rearPlateGapText() + " in right of the plate). The ball leaves "
@@ -288,18 +298,20 @@ public final class FlowerRoutes {
         }
         return b.shootUp(shot.x, shot.y, shot.headingDegrees(), 4)
                     .note("4 POLLEN into the empty cell that came up: they do not tip it (it needs 8). The FLOWER's 4 come next.")
-                .driveConstant(REAR_FLOWER_LINE_UP.x, REAR_FLOWER_LINE_UP.y, 90.0).via(shot.x, REAR_SHOT_BEND_Y).label("to the FLOWER")
+                .driveConstant(REAR_FLOWER_LINE_UP.x, REAR_FLOWER_LINE_UP.y, 90.0).via(shot.x, REAR_SHOT_BEND_Y).via(shot.x, REAR_SHOT_BEND_Y).label("to the FLOWER")
                     .note("Down and left from the shooting pose to the collect spot centered in front of the rear-wall FLOWER, squaring up to the rear "
                             + "wall; the leg bends low, so the front stays below the plate until the robot is in front of the FLOWER.")
                 .intakeFlower(flower[0], flower[1], GameRules.FLOWER_POLLEN)
                     .note("The rear-wall FLOWER, straight ahead: the robot " + collectText() + ".")
-                .driveConstant(shot.x, shot.y, shot.headingDegrees()).via(shot.x, REAR_SHOT_BEND_Y).label("back to the shot").fullPlanOnly()
+                .driveConstant(shot.x, shot.y, shot.headingDegrees()).via(shot.x, BACK_TO_SHOT_BEND_Y).via(shot.x, BACK_TO_SHOT_BEND_Y).label("back to the shot").fullPlanOnly()
                     .note("FULL PLAN ONLY. Back to the same shooting pose, bending low below the FLOWER plate, aimed at the cell again. The flywheel spins up on the way.")
                 .shootUp(shot.x, shot.y, shot.headingDegrees(), 4).fullPlanOnly()
                     .note("FULL PLAN ONLY. The FLOWER's 4 POLLEN into the same cell: with the first 4 it holds 8, so it TIPS (our tip, +20). If the first volley was skipped "
                             + "(no tip seen) the robot never collected, so this volley is skipped too.")
-                .driveConstant(SelfTipRoutes.CORRIDOR_X, PartnerTipRoutes.EXIT_Y, 90.0).via(shot.x, PartnerTipRoutes.EXIT_Y).label("above the spill").fullPlanOnly()
-                    .note("FULL PLAN ONLY. One curved leg, facing the rear wall: down off the wall, then west above the spill zone of the cell that just tipped "
+                // the stop beside the HIVE stays (2026-12-18): a one-curve exit to the park reaches the spill zone before the tip's POLLEN are down (G409)
+                .driveConstant(SelfTipRoutes.CORRIDOR_X, PartnerTipRoutes.EXIT_Y, 90.0).via(shot.x, PartnerTipRoutes.EXIT_Y).via(shot.x, PartnerTipRoutes.EXIT_Y)
+                        .label("above the spill").fullPlanOnly()
+                    .note("FULL PLAN ONLY. One curved leg, facing the rear wall: straight down off the wall, then west above the spill zone of the cell that just tipped "
                             + "(its POLLEN fall between the robot and the HIVE, G409), until the robot is beside the HIVE.")
                 .driveLinear(park.x, park.y, park.headingDegrees()).label("to zone")
                     .note(PartnerTipRoutes.zoneNote() + " In the LATE branch (and with no tip) this leg starts at the rear FLOWER.")

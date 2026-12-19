@@ -21,14 +21,17 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteSet;
  */
 public class RouteSetDocsTest {
 
-    /** README and CONTROLS.md: "SELF TIP (route 1), PARTNER TIP (2–3), NO TIP (4), TEAM ROUTES (5–7)" (one route: no range). */
+    /**
+     * README and CONTROLS.md: "SELF TIP (routes 1–2, 10), PARTNER TIP (3–5, 11), NO TIP (6), TEAM ROUTES (7–9, 12)": runs of neighbours
+     * as a range, the rest by commas (2026-12-18: routes 10 to 12 close three sets; one route: no range).
+     */
     @Test
     public void readmeAndControlsListTheSetsAndTheirRoutes() throws IOException {
         List<String> parts = new ArrayList<String>();
         RoutePicker p = new RoutePicker(RouteCatalog.all(), Alliance.RED);
         for (int s = 0; s < p.setCount(); s++) {
             List<Integer> n = p.routeNumbersInSet();
-            String range = n.size() == 1 ? "" + n.get(0) : n.get(0) + "–" + n.get(n.size() - 1);     // en dash, as in the docs
+            String range = runs(n, "–");     // en dash, as in the docs
             String word = s > 0 ? "" : n.size() == 1 ? "route " : "routes ";
             parts.add(p.routeSet().title + " (" + word + range + ")");
             pressNextSet(p);
@@ -39,15 +42,17 @@ public class RouteSetDocsTest {
         }
     }
 
-    /** AUTOS.md's how-to-pick table: "**SELF TIP** (route 1)", "**PARTNER TIP** (routes 2 and 3)" ... "**TEAM ROUTES** (routes 5 to 7)". */
+    /**
+     * AUTOS.md's how-to-pick table: "**SELF TIP** (routes 1, 2 and 10)", "**PARTNER TIP** (routes 3 to 5 and 11)", "**NO TIP** (route 6)",
+     * "**TEAM ROUTES** (routes 7 to 9 and 12)" (a run of three or more as "a to b", the last item after "and").
+     */
     @Test
     public void autosTableNamesEachGroupsSetAndRoutes() throws IOException {
         String autos = flat(read("docs/AUTOS.md"));
         RoutePicker p = new RoutePicker(RouteCatalog.all(), Alliance.RED);
         for (int s = 0; s < p.setCount(); s++) {
             List<Integer> n = p.routeNumbersInSet();
-            String join = n.size() == 2 ? " and " : " to ";
-            String numbers = n.size() == 1 ? "route " + n.get(0) : "routes " + n.get(0) + join + n.get(n.size() - 1);
+            String numbers = (n.size() == 1 ? "route " : "routes ") + words(n);
             String row = "**" + p.routeSet().title + "** (" + numbers + ")";
             assertTrue("AUTOS.md must say '" + row + "'", autos.contains(row));
             pressNextSet(p);
@@ -61,6 +66,41 @@ public class RouteSetDocsTest {
         String start = "Set 1/" + p.setCount() + ": " + p.routeSet().title;
         assertTrue("README.md must say '" + start + "'", flat(read("README.md")).contains("`" + start + "`"));
         assertTrue("AUTOS.md must show '" + p.setLine() + "'", flat(read("docs/AUTOS.md")).contains("`" + p.setLine() + "`"));
+    }
+
+    /** Runs of neighbours joined by {@code dash}, the rest by commas: 1, 2, 10 = "1–2, 10". */
+    private static String runs(List<Integer> n, String dash) {
+        StringBuilder b = new StringBuilder();
+        for (int k = 0; k < n.size(); ) {
+            int end = k;
+            while (end + 1 < n.size() && n.get(end + 1) == n.get(end) + 1) {
+                end++;
+            }
+            b.append(k == 0 ? "" : ", ").append(n.get(k)).append(end > k ? dash + n.get(end) : "");
+            k = end + 1;
+        }
+        return b.toString();
+    }
+
+    /** In words: 1, 2, 10 = "1, 2 and 10"; 3, 4, 5, 11 = "3 to 5 and 11"; 2, 3 = "2 and 3". */
+    private static String words(List<Integer> n) {
+        List<String> items = new ArrayList<String>();
+        for (int k = 0; k < n.size(); ) {
+            int end = k;
+            while (end + 1 < n.size() && n.get(end + 1) == n.get(end) + 1) {
+                end++;
+            }
+            if (end - k >= 2) {
+                items.add(n.get(k) + " to " + n.get(end));
+            } else {
+                for (int i = k; i <= end; i++) {
+                    items.add("" + n.get(i));
+                }
+            }
+            k = end + 1;
+        }
+        return items.size() == 1 ? items.get(0)
+                : String.join(", ", items.subList(0, items.size() - 1)) + " and " + items.get(items.size() - 1);
     }
 
     /** One RB press (down, then up). */

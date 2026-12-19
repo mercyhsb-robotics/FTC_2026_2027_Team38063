@@ -28,6 +28,11 @@ public final class PartnerTipRoutes {
     public static final String B6_RED_FLOWER_TIP_PARK = "partner_b6_red_flower_tip_park";
     /** The same with the GARDEN instead of the side-wall FLOWER: for a partner that takes both FLOWERs. */
     public static final String B6_GARDEN_TIP_PARK = "partner_b6_garden_tip_park";
+    /**
+     * The same with a GARDEN SWEEP (2026-12-18): along the GARDEN row, the left side on the audience wall. For a side-by-side field
+     * comparison with {@link #B6_GARDEN_TIP_PARK}; the funnel (4 POLLEN past one wedge face) is unproven.
+     */
+    public static final String B6_GARDEN_SIDE_TIP_PARK = "partner_b6_garden_side_tip_park";
 
     /** Y (in) of a robot whose front edge is on the rear wall. */
     static final double REAR_WALL_FRONT_ON_Y = FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN;
@@ -70,6 +75,8 @@ public final class PartnerTipRoutes {
     private static final double RED_FLOWER_CORRIDOR_X = 26.0;
     /** Y (in) of the two bends of that leg: below the rear band, and above the side-wall FLOWER. */
     private static final double RED_FLOWER_TOP_Y = 110.0;
+    /** Route 11: the curve down the corridor to the GARDEN SWEEP line-up bends at this y (in) at the corridor's x before it turns along the wall. */
+    private static final double SWEEP_LINEUP_LOW_Y = 24.0;
     private static final double RED_FLOWER_LOW_Y = 60.0;
     /** Gap (in) between the front and the audience wall at the no-tip shot: the drive there never pushes on the wall. */
     private static final double NO_TIP_WALL_GAP_IN = 1.0;
@@ -90,8 +97,9 @@ public final class PartnerTipRoutes {
     /** Every route of this family, written for RED (BLUE is the half turn), parking at the {@code side} end of the LOADING ZONE. */
     public static List<AutoRoute> routes(ParkSide side) {
         List<AutoRoute> routes = new ArrayList<AutoRoute>();
-        routes.add(redFlowerTip(side, false));
-        routes.add(redFlowerTip(side, true));
+        routes.add(redFlowerTip(side, false, false));
+        routes.add(redFlowerTip(side, true, false));
+        routes.add(redFlowerTip(side, true, true));
         return routes;
     }
 
@@ -103,23 +111,27 @@ public final class PartnerTipRoutes {
      * park by the end of AUTO), a second draft the latest give-up of the late branch, then the text quotes the real numbers. The plan
      * assumes a partner early enough to keep the checker's slack ({@link #plannedPartnerTipSec}).
      */
-    private static AutoRoute redFlowerTip(ParkSide side, boolean garden) {
+    private static AutoRoute redFlowerTip(ParkSide side, boolean garden, boolean sweep) {
         // the steps after the wait do not depend on the tip time, so any draft tip finds the same switch time
-        RouteAnalysis draft = redFlowerTip(side, BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC, GameRules.AUTO_DURATION_SEC, Double.NaN, "", garden).analyze();
+        RouteAnalysis draft = redFlowerTip(side, BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC, GameRules.AUTO_DURATION_SEC, Double.NaN, "", garden, sweep).analyze();
         double settle = draft.tipSettleSec();
         double switchSec = switchSec(draft);
         double latestTip = switchSec - settle;
         double tipSec = plannedPartnerTipSec(latestTip, draft);
-        RouteAnalysis lateDraft = redFlowerTip(side, tipSec, GameRules.AUTO_DURATION_SEC, switchSec, "", garden).analyze();
+        RouteAnalysis lateDraft = redFlowerTip(side, tipSec, GameRules.AUTO_DURATION_SEC, switchSec, "", garden, sweep).analyze();
         // the give-up must let the late branch and the no-tip branch (GARDEN route) both end in time
         double latest = Math.min(latestGiveUp(lateDraft.latePlan()), lateDraft.giveUpBranchLatestSec(waitStep(lateDraft)));
         double giveUp = Math.max(Math.floor(latest * 10.0) / 10.0, switchSec + 0.1);
-        RouteAnalysis a = redFlowerTip(side, tipSec, giveUp, switchSec, "", garden).analyze();
+        RouteAnalysis a = redFlowerTip(side, tipSec, giveUp, switchSec, "", garden, sweep).analyze();
         RouteAnalysis l = a.latePlan();
         RouteAnalysis g = a.giveUpPlan();
-        String pickUp = garden ? "takes the " + BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN + " GARDEN POLLEN (drive in, wait, wiggle, back out)"
+        String pickUp = sweep ? "sweeps up the " + BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN + " GARDEN POLLEN along the row (seat on the audience wall, sweep, wait, wiggle, back out)"
+                : garden ? "takes the " + BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN + " GARDEN POLLEN (drive in, wait, wiggle, back out)"
                 : FlowerRoutes.collectText();
-        String text = String.format(Locale.ROOT, (garden ? "THE SECOND TIP WITH THE GARDEN, WHEN THE PARTNER TAKES BOTH FLOWERS, DECIDED IN THE MATCH. It needs a partner that tips our "
+        String text = String.format(Locale.ROOT, (sweep ? "THE GARDEN SWEEP SIBLING OF ROUTE 5, for a side-by-side field comparison (the same start, "
+                        + "volleys and park; only the GARDEN pick-up differs): the robot drives ALONG the GARDEN row, its left side on the audience wall, so "
+                        + "the left wedge's face must funnel all 4 POLLEN into the intake: UNPROVEN, try it on the practice field before a match. " : "")
+                        + (garden ? "THE SECOND TIP WITH THE GARDEN, WHEN THE PARTNER TAKES BOTH FLOWERS, DECIDED IN THE MATCH. It needs a partner that tips our "
                         + "HIVE first and takes the rear FLOWER (and the side-wall FLOWER if it likes) itself."
                         : "THE SECOND TIP WHEN THE PARTNER TAKES THE REAR FLOWER, DECIDED IN THE MATCH. It needs a partner that tips our "
                         + "HIVE first and takes the rear FLOWER itself.") + " Partner times here are when the tip is COMPLETE: the tipping POLLEN leave the shooter "
@@ -143,19 +155,20 @@ public final class PartnerTipRoutes {
                 garden ? noTipGardenText(giveUp, g) : String.format(Locale.ROOT, "NOT SEEN by %.1f s: no volley, no collect (it still holds 4, G407), it "
                         + "parks: %d points, ending at %.1f s.", giveUp, g.points(), g.totalSeconds()),
                 a.latestPartnerTipSec(), firstShootEnd(a), garden ? noTipPartnerText(giveUp) : "");
-        return redFlowerTip(side, tipSec, giveUp, switchSec, text, garden);
+        return redFlowerTip(side, tipSec, giveUp, switchSec, text, garden, sweep);
     }
 
-    private static AutoRoute redFlowerTip(ParkSide side, double tipSec, double giveUpSec, double switchSec, String description, boolean garden) {
+    private static AutoRoute redFlowerTip(ParkSide side, double tipSec, double giveUpSec, double switchSec, String description, boolean garden,
+                                          boolean sweep) {
         double[] flower = FieldGeometry.FLOWER_CENTERS_IN[FlowerRoutes.RED_WALL_FLOWER];
         Pose2 lineUp = FlowerRoutes.RED_FLOWER_LINE_UP;
         Pose2 park = ParkPoses.at(side, PARK_FACING_WALL);
         // the title quotes the latest tip that still gets the full plan (the drafts have no switch yet)
         double byTip = Double.isNaN(switchSec) ? tipSec : switchSec - AutoAimSettings.Tags.HIVE_STABLE_SEEN_SEC;
-        AutoRoute.Builder b = AutoRoute.builder(garden ? B6_GARDEN_TIP_PARK : B6_RED_FLOWER_TIP_PARK)
+        AutoRoute.Builder b = AutoRoute.builder(sweep ? B6_GARDEN_SIDE_TIP_PARK : garden ? B6_GARDEN_TIP_PARK : B6_RED_FLOWER_TIP_PARK)
                 .partnerTipsFirst(tipSec)
                 .title(garden
-                        ? "PARTNER TIP: partner tip complete by " + seconds(byTip) + ", partner takes the FLOWERs, turn, shoot 4, take the GARDEN POLLEN, "
+                        ? "PARTNER TIP: partner tip complete by " + seconds(byTip) + ", partner takes the FLOWERs, turn, shoot 4, " + (sweep ? "sweep" : "take") + " the GARDEN POLLEN, "
                                 + "shoot them (our tip), park; a later tip: GARDEN and park holding them; no tip: shoot 4 into the cell UP from the start, park"
                         : "PARTNER TIP: partner tip complete by " + seconds(byTip) + ", partner takes the FLOWER behind the cell, turn, shoot 4, collect our side-wall "
                         + "FLOWER, shoot its 4 (our tip), park; a later tip: collect and park holding 4")
@@ -178,7 +191,7 @@ public final class PartnerTipRoutes {
             b.lateAfter(switchSec);
         }
         if (garden) {
-            return gardenAfterTheTip(b, park);
+            return gardenAfterTheTip(b, park, sweep);
         }
         return b.shootUp(SHOOT_X_IN, SHOOT_Y_IN, SHOOT_HEADING_DEG, 4)
                     .note("4 POLLEN into the empty cell that came up: they do not tip it (it needs 8). The side-wall FLOWER's 4 come next.")
@@ -201,16 +214,33 @@ public final class PartnerTipRoutes {
     }
 
     /** The GARDEN variant after the wait: shoot 4, down the corridor to the GARDEN, take its POLLEN, back up, shoot them, park. */
-    private static AutoRoute gardenAfterTheTip(AutoRoute.Builder b, Pose2 park) {
+    private static AutoRoute gardenAfterTheTip(AutoRoute.Builder b, Pose2 park, boolean sweep) {
         int garden = BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN;
         b.shootUp(SHOOT_X_IN, SHOOT_Y_IN, SHOOT_HEADING_DEG, 4)
                     .note("4 POLLEN into the empty cell that came up: they do not tip it (it needs 8). The GARDEN's " + garden + " come next.")
                 .driveLinear(RED_FLOWER_CORRIDOR_X, SelfTipRoutes.GARDEN_EXIT_Y, -90.0).via(RED_FLOWER_CORRIDOR_X, RED_FLOWER_TOP_Y)
-                        .label("down the corridor")
-                    .note("Down the left corridor beside the HIVE, wide of its keep-out, the LOADING ZONE and the side-wall FLOWER, turning on the way to face "
-                            + "the audience wall.");
-        // no tip seen: the GARDEN is skipped (no drive, no time) and the 4 pre-loads go into the start UP cell instead
-        SelfTipRoutes.takeTheGarden(b, true);
+                        .label("down the corridor, no tip").giveUpOnly()
+                    .note("ONLY IF NO TIP IS SEEN. Down the left corridor beside the HIVE, wide of its keep-out, the LOADING ZONE and the side-wall FLOWER, "
+                            + "turning on the way to face the audience wall.");
+        if (sweep) {
+            // one curve from the shot to the GARDEN SWEEP line-up
+            b.driveLinear(SelfTipRoutes.GARDEN_SWEEP_LINEUP_X, SelfTipRoutes.GARDEN_SWEEP_ROBOT_Y, 180.0).via(RED_FLOWER_CORRIDOR_X, RED_FLOWER_TOP_Y)
+                        .via(RED_FLOWER_CORRIDOR_X, SWEEP_LINEUP_LOW_Y).label("down the corridor to the GARDEN").skippedOnGiveUp()
+                    .note("One curve with no stop: down the left corridor beside the HIVE, wide of its keep-out, the LOADING ZONE and the side-wall FLOWER, "
+                            + "turning on the way to face the red wall, to the GARDEN SWEEP line-up: the left bumper at the audience wall, the wedge tips short of "
+                            + "the POLLEN row. Skipped with no tip seen.");
+            SelfTipRoutes.sweepTheGarden(b, true);
+        } else {
+            // one curve from the shot to the GARDEN line-up (2026-12-18: was "down the corridor" and "line up in front of the GARDEN", a stop between)
+            b.driveLinear(SelfTipRoutes.GARDEN_ROBOT_X, SelfTipRoutes.GARDEN_LINEUP_Y, -90.0).via(RED_FLOWER_CORRIDOR_X, RED_FLOWER_TOP_Y)
+                        .via(RED_FLOWER_CORRIDOR_X, SelfTipRoutes.GARDEN_EXIT_Y).label("down the corridor to the GARDEN").skippedOnGiveUp()
+                    .note("One curve with no stop: down the left corridor beside the HIVE, wide of its keep-out, the LOADING ZONE and the side-wall FLOWER, "
+                            + "turning on the way to face the audience wall, then across to the spot IN FRONT of the GARDEN, the side bumper at the red wall, "
+                            + "the front edge " + oneDecimal(SelfTipRoutes.GARDEN_LINEUP_Y - BioBuzzConstants.Robot.FRONT_EXTENT_IN)
+                            + " in off the wall, above the POLLEN. Skipped with no tip seen.");
+            // no tip seen: the GARDEN is skipped (no drive, no time) and the 4 pre-loads go into the start UP cell instead
+            SelfTipRoutes.pickUpTheGarden(b, true);
+        }
         Pose2 s = NO_TIP_SHOT;
         b.driveConstant(s.x, s.y, s.headingDegrees()).label("to the anchor shot").giveUpOnly()
                     .note("ONLY IF NO TIP IS SEEN (the full plan and the LATE branch skip it). Sideways along the audience wall to tile C1, the anchor "
@@ -222,10 +252,14 @@ public final class PartnerTipRoutes {
                             + "that is the WARN on this step, and it is fine. The robot fires ONLY after its camera has seen this cell UP and steady (0.5 s): the "
                             + "partner may have tipped it while our camera missed it, and a DOWN cell must not be shot (G417). With no camera, or the cell "
                             + "seen DOWN, it does not fire and goes on to PARK.");
-        return b.driveConstant(RED_FLOWER_CORRIDOR_X, SelfTipRoutes.GARDEN_EXIT_Y, -90.0).label("off the GARDEN")
-                    .note("Sideways along the audience wall back to the bottom of the corridor, still facing the wall, clear of the side-wall FLOWER. "
-                            + "With no tip seen it starts at the anchor shot spot instead of the GARDEN.")
-                .driveLinear(SHOOT_X_IN, SHOOT_Y_IN, SHOOT_HEADING_DEG).via(RED_FLOWER_CORRIDOR_X, RED_FLOWER_TOP_Y + 2.0)
+        b.driveConstant(RED_FLOWER_CORRIDOR_X, SelfTipRoutes.GARDEN_EXIT_Y, -90.0).label(sweep ? "to the corridor, no tip" : "off the GARDEN")
+                    .note(sweep ? "ONLY IF NO TIP IS SEEN. Sideways along the audience wall from the anchor shot spot back to the bottom of the corridor, still "
+                            + "facing the wall." : "Sideways along the audience wall back to the bottom of the corridor, still facing the wall, clear of the side-wall FLOWER. "
+                            + "With no tip seen it starts at the anchor shot spot instead of the GARDEN.");
+        if (sweep) {
+            b.giveUpOnly();     // from the sweep line-up the full plan and the LATE branch go on directly
+        }
+        return b.driveLinear(SHOOT_X_IN, SHOOT_Y_IN, SHOOT_HEADING_DEG).via(RED_FLOWER_CORRIDOR_X, RED_FLOWER_TOP_Y + 2.0)
                         .label("back up the corridor").fullPlanOnly()
                     .note("FULL PLAN ONLY. Back up the same corridor to the same turned shooting pose, aimed at the cell again. The flywheel spins up on the way.")
                 .shootUp(SHOOT_X_IN, SHOOT_Y_IN, SHOOT_HEADING_DEG, garden).fullPlanOnly()

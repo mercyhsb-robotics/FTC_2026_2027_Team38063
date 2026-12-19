@@ -204,7 +204,9 @@ public final class RemovedRoutes {
         double robotY = FRONT + BioBuzzConstants.Auto.GARDEN_FRONT_GAP_IN;
         double lineUpY = robotY + BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN;
         Pose2 anchor = SelfTipRoutes.ANCHOR_START;
-        Pose2 rear = SelfTipRoutes.REAR_SHOT;
+        // its own rear shot and exit, as written (2026-12-16): the shared SelfTipRoutes.REAR_SHOT moved on 2026-12-18 (nearer the rear
+        // wall) and its exit now turns for a park facing the wall; this test route parks facing the field
+        Pose2 rear = Pose2.ofDegrees(60.2, 128.0, 90.0);
         int held = BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN;
         AutoRoute.Builder b = SelfTipRoutes.firstVolley(SelfTipRoutes.opening(REAR_BANK, anchor,
                 "TIP 1: shoot 4, take the 4 GARDEN POLLEN, bank them in the rear cell, park",
@@ -221,7 +223,12 @@ public final class RemovedRoutes {
                 // the half turn (180 deg) while it drives; the leg bends a little low so the front corner clears the plate
                 .driveLinear(rear.x, rear.y, rear.headingDegrees()).via(47.0, 120.0).label("to the rear shot")
                     .note("Across above the HIVE to the rear shot, turning to face the rear wall on the way.");
-        SelfTipRoutes.rearBankVolley(b, held, held);
-        return SelfTipRoutes.parkAfterTheRearBank(b, ParkPoses.LOW_FACING_FIELD, "Parks low in the LOADING ZONE, off the red wall (QA21).").build();
+        b.shootUp(rear.x, rear.y, rear.headingDegrees(), held)
+                    .note("THE BANK: the rear cell is UP after our tip; the POLLEN wait in it for TELEOP.");
+        Pose2 park = ParkPoses.LOW_FACING_FIELD;
+        return b.driveLinear(park.x, park.y, park.headingDegrees()).via(rear.x, 112.0).label("to the zone")
+                    .note("One curved leg down and round the top of the HIVE keep-out into the LOADING ZONE.")
+                .park(park.x, park.y, park.headingDegrees())
+                    .note("Parks low in the LOADING ZONE, off the red wall (QA21).").build();
     }
 }

@@ -16,7 +16,10 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteSet;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
-/** Tests the sets of the Auto Route Picker: LB / RB pick the set, the D-pad steps inside it, the route numbers stay 1-9. */
+/**
+ * Tests the sets of the Auto Route Picker: LB / RB pick the set, the D-pad steps inside it, the route numbers stay 1-12 (2026-12-18:
+ * routes 10 to 12 were added at the end of the menu, so SELF TIP is 1, 2, 10; PARTNER TIP 3-5, 11; TEAM ROUTES 7-9, 12).
+ */
 public class RoutePickerSetsTest {
 
     private static RoutePicker picker() {
@@ -81,17 +84,22 @@ public class RoutePickerSetsTest {
     @Test
     public void theRouteButtonsWrapInsideTheSet() {
         RoutePicker p = picker();
-        set(p, false, true);                       // PARTNER TIP: routes 3-5
+        set(p, false, true);                       // PARTNER TIP: routes 3-5, 11
         assertEquals("opens on its first route", 2, p.routeIndex());
         route(p, true, false);
-        assertEquals("up from route 3 wraps to route 5, not 2", 4, p.routeIndex());
+        assertEquals("up from route 3 wraps to route 11, not 2", 10, p.routeIndex());
         route(p, false, true);
-        assertEquals("down from route 5 wraps to route 3, not 6", 2, p.routeIndex());
-        for (int i = 0; i < 3; i++) {
+        assertEquals("down from route 11 wraps to route 3, not 12", 2, p.routeIndex());
+        route(p, false, true);
+        route(p, false, true);
+        route(p, false, true);
+        assertEquals("down from route 5 goes to route 11, not 6", 10, p.routeIndex());
+        route(p, false, true);
+        for (int i = 0; i < 4; i++) {
             assertEquals(RouteSet.PARTNER_TIP, p.routeSet());
             route(p, false, true);
         }
-        assertEquals("3 presses = one lap of the set", 2, p.routeIndex());
+        assertEquals("4 presses = one lap of the set", 2, p.routeIndex());
     }
 
     /** Situation: route 3 chosen, then another set, then back. Expected: back on route 3 (each set keeps its last route). */
@@ -118,7 +126,9 @@ public class RoutePickerSetsTest {
         route(p, false, true);
         assertEquals(8, p.routeIndex());
         route(p, false, true);
-        assertEquals("route 9 wraps to 7", 6, p.routeIndex());
+        assertEquals("route 9 goes on to 12 (2026-12-18)", 11, p.routeIndex());
+        route(p, false, true);
+        assertEquals("route 12 wraps to 7", 6, p.routeIndex());
         set(p, false, true);
         set(p, true, false);
         assertEquals("TEAM ROUTES remembers route 7", 6, p.routeIndex());
@@ -166,8 +176,8 @@ public class RoutePickerSetsTest {
         RoutePicker p = picker();
         String buttons = Controls.MENU_PREVIOUS_SET_BUTTON.shortLabel() + "/" + Controls.MENU_NEXT_SET_BUTTON.shortLabel() + ": set";
         assertEquals("LB/RB: set", buttons);
-        String[] lines = {"Set 1/4: SELF TIP (routes 1-2); " + buttons, "Set 2/4: PARTNER TIP (routes 3-5); " + buttons,
-                "Set 3/4: NO TIP (route 6); " + buttons, "Set 4/4: TEAM ROUTES (routes 7-9); " + buttons};
+        String[] lines = {"Set 1/4: SELF TIP (routes 1-2, 10); " + buttons, "Set 2/4: PARTNER TIP (routes 3-5, 11); " + buttons,
+                "Set 3/4: NO TIP (route 6); " + buttons, "Set 4/4: TEAM ROUTES (routes 7-9, 12); " + buttons};
         for (String line : lines) {
             assertEquals(line, p.setLine());
             assertEquals(line, p.screen(VisionFrame.Status.OK).get(2));
@@ -185,7 +195,10 @@ public class RoutePickerSetsTest {
         assertEquals("SELF TIP, PARTNER TIP, NO TIP, TEAM ROUTES", RoutePicker.setTitles());
     }
 
-    /** Situation: the worst case. Expected: 2 presses (2 set presses, or 1 set press + 1 route press; both ways wrap). */
+    /**
+     * Situation: the worst case. Expected: 3 presses (1 set press + 2 route presses in a 4-route set; 2026-12-18, was 2 with 3-route sets;
+     * both ways wrap).
+     */
     @Test
     public void anyRouteIsAFewPressesAway() {
         int worst = 0;
@@ -205,6 +218,6 @@ public class RoutePickerSetsTest {
             assertEquals(target, p.routeIndex());
             worst = Math.max(worst, setPresses + routePresses);
         }
-        assertEquals("worst case: 2 set presses (NO TIP), or 1 set press + 1 route press", 2, worst);
+        assertEquals("worst case: 1 set press + 2 route presses (PARTNER TIP and TEAM ROUTES have 4 routes)", 3, worst);
     }
 }

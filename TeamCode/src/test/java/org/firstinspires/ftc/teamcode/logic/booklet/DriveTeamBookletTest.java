@@ -185,7 +185,7 @@ public class DriveTeamBookletTest {
     @Test
     public void allRoutesArePrintedInMenuOrder() {
         List<AutoRoute> routes = RouteCatalog.all();
-        assertEquals("the 9-route menu (2026-12-16)", 9, routes.size());
+        assertEquals("the 12-route menu (2026-12-18: routes 10 to 12 added)", 12, routes.size());
         int first = -1;
         for (int i = 0; i < pages.size(); i++) {
             if (pages.get(i).id.equals("route-1")) {

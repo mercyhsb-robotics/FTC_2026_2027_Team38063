@@ -41,6 +41,11 @@ public final class Issue {
         PARK_ZONE("10.5.4", "PARK inside the LOADING ZONE"),
         /** 10.5.4 and QA21: LEAVE is judged at the end of AUTO; touching any perimeter wall (also in the LOADING ZONE) loses it. */
         LEAVE_QA21("10.5.4/QA21", "LEAVE needs the robot off every wall at the end"),
+        /**
+         * G402 and G409 (ADD 2026-12-18): a drive under the HIVE (allowUnderHive) only square to the lane (heading 0 or 180, no turn in it,
+         * the only way the robot fits our half), never before the partner's tip is confirmed or while our own tip's POLLEN fall.
+         */
+        HIVE_LANE("G402/G409", "drive under the HIVE only square to the lane and after the tips"),
         /** G409: do not catch or deflect what a tipped HIVE releases before it touches the floor. */
         SPILL_G409("G409", "stay out of where a tipped cell's POLLEN and NECTAR fall"),
         /** Design rule: the route must match who shoots the first tip. */

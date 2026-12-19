@@ -38,6 +38,7 @@ final class TipRules {
         checkGiveUpPlan(a, out);
         checkSpill(a, out);
         checkOpponentSpill(a, out);
+        checkLaneLegs(a, out);
     }
 
     /** The checks of the no-tip branch {@code g} (its give-up plan): volley size and facing of the steps that run, and falling POLLEN (G409). */
@@ -440,6 +441,99 @@ final class TipRules {
                 }
             }
         }
+    }
+
+    /** Most a lane leg's heading may be off 0 or 180 deg, or turn along the leg (deg). */
+    static final double LANE_SQUARE_TOL_DEG = 1.0;
+    /** Points along a lane leg (its length split this many times) for the heading and opponent spill-zone tests. */
+    private static final int LANE_SAMPLES = 40;
+
+    /**
+     * ADD 2026-12-18 (under-HIVE hardening, checker only; no menu route drives under the HIVE): every DRIVE with allowUnderHive.
+     * ERROR (HIVE_LANE) if its heading is not 0 or 180 deg or turns along the leg: our half of the lane (leg stub to center line, G402)
+     * only fits the robot square to it, front or back toward the alliance wall, with no turn there. ERROR if it starts before the
+     * partner's tip is confirmed (+ TIP_FALL_WINDOW_SEC; with no WAIT_FOR_TIP before it the robot cannot know the tip is over), or
+     * overlaps a fall window of our own tip: the lane lies inside our own spill zones everywhere. WARN: it passes within the x range
+     * of the opponent HIVE's spill zones, whose tip time is unknown (G409 counts any HIVE).
+     */
+    private static void checkLaneLegs(RouteAnalysis a, List<Issue> out) {
+        boolean waitedForTip = false;
+        for (RouteAnalysis.StepInfo info : a.steps()) {
+            if (info.step instanceof Step.WaitForTip && !info.skipped) {
+                waitedForTip = true;
+            }
+            if (info.skipped || !(info.step instanceof Step.Drive) || !((Step.Drive) info.step).allowsUnderHive() || info.path == null) {
+                continue;
+            }
+            DrivePath leg = info.path;
+            String what = RouteValidator.describe(info);
+            double worstOff = 0.0;
+            double turn = 0.0;
+            double start = leg.headingAt(0.0);
+            int n = LANE_SAMPLES;
+            for (int k = 0; k <= n; k++) {
+                double h = leg.headingAt(leg.length() * k / n);
+                double toAxis = Math.min(Math.abs(org.firstinspires.ftc.teamcode.logic.geometry.Angles.error(h, 0.0)),
+                        Math.abs(org.firstinspires.ftc.teamcode.logic.geometry.Angles.error(h, Math.PI)));
+                worstOff = Math.max(worstOff, Math.toDegrees(toAxis));
+                turn = Math.max(turn, Math.toDegrees(Math.abs(org.firstinspires.ftc.teamcode.logic.geometry.Angles.error(start, h))));
+            }
+            if (worstOff > LANE_SQUARE_TOL_DEG || turn > LANE_SQUARE_TOL_DEG) {
+                out.add(error(info.index, Rule.HIVE_LANE, what + String.format(Locale.ROOT, ": a drive under the HIVE must hold heading 0 or 180 deg"
+                        + " with no turn (it is up to %.1f deg off that and turns %.1f deg). On our half the lane is only %.1f in from the leg stub"
+                        + " to the center line (G402 holds under the HIVE too): turned 90 deg the robot needs %.1f in, turned 0 or 180 its frame"
+                        + " needs %.1f in (Checker.HIVE_LANE_MARGIN_IN at the leg and Checker.SIDE_LINE_MARGIN_IN at the line; the wedges sit lower,"
+                        + " where the lane is wider)", worstOff, turn,
+                        PartnerTeamRoutes.ownLaneWidth(a),
+                        AutoPlanning.Checker.HIVE_LANE_MARGIN_IN + org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Robot.WIDTH_IN
+                                + AutoPlanning.Checker.SIDE_LINE_MARGIN_IN,
+                        AutoPlanning.Checker.HIVE_LANE_MARGIN_IN + org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Robot.FRAME_FRONT_IN
+                                + org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Robot.REAR_EXTENT_IN + AutoPlanning.Checker.SIDE_LINE_MARGIN_IN)));
+            }
+            double from = info.startSec;
+            double to = info.endSec();
+            if (a.partnerTipAssumed()) {
+                double safe = a.partnerTipConfirmedSec() + GameRules.TIP_FALL_WINDOW_SEC;
+                if (!waitedForTip || from < safe - EPS) {
+                    out.add(error(info.index, Rule.HIVE_LANE, what + String.format(Locale.ROOT, ": a drive under the HIVE %s: the lane lies in"
+                                    + " both of our cells' spill zones, and the partner's real tip time is unknown. Drive under it only after a"
+                                    + " WAIT_FOR_TIP, from %.1f s (the tip confirmed at %.1f s + GameRules.TIP_FALL_WINDOW_SEC)",
+                            waitedForTip ? String.format(Locale.ROOT, "starts at %.1f s, before the partner's tip is confirmed and its POLLEN are down", from)
+                                    : "comes before any WAIT_FOR_TIP, so the robot cannot know the partner's tip is over",
+                            safe, a.partnerTipConfirmedSec())));
+                }
+            }
+            for (RouteAnalysis.TipEvent tip : a.tipEvents()) {
+                if (!tip.byPartner && from < fallEndSec(tip) - EPS && to > fallStartSec(tip) + EPS) {
+                    out.add(error(info.index, Rule.HIVE_LANE, what + String.format(Locale.ROOT, ": a drive under the HIVE from %.1f s to %.1f s"
+                            + " while the POLLEN of our own tip (step %d) fall (%.1f s to %.1f s): the lane lies inside our own spill zones"
+                            + " everywhere (G409)", from, to, tip.stepIndex + 1, fallStartSec(tip), fallEndSec(tip))));
+                }
+            }
+            double overlap = opponentSpillOverlapIn(a, leg);
+            if (overlap > EPS) {
+                out.add(warn(info.index, Rule.HIVE_LANE, what + String.format(Locale.ROOT, ": the drive under the HIVE reaches %.1f in into the x"
+                        + " range of the OPPONENT HIVE's spill zones for %.1f s; their tip time is unknown (G409 counts any HIVE): watch it on"
+                        + " the field", overlap, to - from)));
+            }
+        }
+    }
+
+    /** How far (in) the leg's footprint reaches into the x range of the opponent HIVE's spill zones (0 = never). */
+    private static double opponentSpillOverlapIn(RouteAnalysis a, DrivePath leg) {
+        Alliance them = a.field().alliance().opposite();
+        double worst = 0.0;
+        int n = LANE_SAMPLES;
+        for (int k = 0; k <= n; k++) {
+            Rect b = Footprint.of(leg.poseAt(leg.length() * k / n)).bounds();
+            for (Side side : Side.values()) {
+                Rect zone = a.field().spillZone(them, side);
+                if (b.maxY > zone.minY && b.minY < zone.maxY) {
+                    worst = Math.max(worst, Math.min(b.maxX, zone.maxX) - Math.max(b.minX, zone.minX));
+                }
+            }
+        }
+        return worst;
     }
 
     /**

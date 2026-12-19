@@ -2905,6 +2905,8 @@ public final class RouteSvgRenderer {
                 red = PartnerTeamRoutes.COASTSIDE_PARKED;
             } else if (route.id().equals(PartnerTeamRoutes.M_AND_MS)) {
                 red = PartnerTeamRoutes.T18233_PARKED;
+            } else if (route.id().equals(PartnerTeamRoutes.M_AND_MS_FIRST)) {
+                red = PartnerTeamRoutes.T18233_PARKED;
             } else {
                 return null;
             }

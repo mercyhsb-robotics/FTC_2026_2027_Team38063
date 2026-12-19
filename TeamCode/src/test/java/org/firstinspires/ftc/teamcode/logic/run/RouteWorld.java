@@ -23,6 +23,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.IntakeSource;
 import org.firstinspires.ftc.teamcode.logic.routes.LegMotion;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
+import org.firstinspires.ftc.teamcode.logic.routes.StraightPickup;
 import org.firstinspires.ftc.teamcode.logic.shooting.AutoShootController;
 import org.firstinspires.ftc.teamcode.logic.shooting.ShootWorld;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
@@ -48,6 +49,11 @@ public final class RouteWorld extends ShootWorld {
      * speed is what it really moved (so the GARDEN slide onto the side wall stalls there).
      */
     public boolean sideWallsStop = true;
+    /**
+     * True = the end walls (the audience wall y 0 and the rear wall y = the field size) stop the robot the same way (2026-12-18: the
+     * GARDEN SWEEP of routes 10 and 11 seats its side on the audience wall, as route 2 seats on the red wall).
+     */
+    public boolean endWallsStop = true;
     /** True = the robot cannot turn, whatever it is told. */
     public boolean headingFrozen;
     /**
@@ -168,6 +174,14 @@ public final class RouteWorld extends ShootWorld {
     public double intakePushWhileFeedingSec;
     /** True from a FLOWER or GARDEN POLLEN taken until the next ball leaves: only then is a push while feeding the accepted one. */
     private boolean collectPollenSinceShot;
+    /**
+     * Seconds the intake ran, not feeding, while the robot held 4 POLLEN taken from a FLOWER since the last ball left, away from that
+     * emptied FLOWER: the carry from a FLOWER collect to its volley ({@code Shooter.AUTO_INTAKE_CARRY_TO_VOLLEY}, 2026-12-18), a known,
+     * accepted small G407 risk counted on its own. Not counted in {@link #intakeOnWhenFullSec}.
+     */
+    public double intakeCarrySec;
+    /** True from a FLOWER POLLEN taken until the next ball leaves: only then is the intake running while full the accepted carry. */
+    private boolean flowerPollenSinceShot;
     /** Stiction for robot-centric power (0-1): a forward or sideways power below this does not move the robot (0 = off). */
     public double minDrivePower = 0.0;
     /** Ticks on which the robot's rectangle broke a field rule (wall, HIVE frame, chassis over a FLOWER plate). */
@@ -192,6 +206,12 @@ public final class RouteWorld extends ShootWorld {
     private double flowerProgress;
     // The GARDEN POLLEN the intake can reach: all 4, the wedges funnel the corner one in (Auto.GARDEN_REACHABLE_POLLEN).
     private int gardenBalls = BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN;
+    /** GARDEN SWEEP: POLLEN of the row whose center the wedge tips have passed with the intake on (each is taken once). */
+    private int gardenSweepPassed;
+    private static final int GARDEN_ROW_POLLEN = FieldGeometry.RED_GARDEN_POLLEN_X_IN.length;
+    private static final double GARDEN_PITCH_IN = FieldGeometry.RED_GARDEN_POLLEN_X_IN[1] - FieldGeometry.RED_GARDEN_POLLEN_X_IN[0];
+    private static final double GARDEN_ROW_SPAN_IN = FieldGeometry.RED_GARDEN_POLLEN_X_IN[GARDEN_ROW_POLLEN - 1]
+            - FieldGeometry.RED_GARDEN_POLLEN_X_IN[0] + FieldGeometry.POLLEN_DIAMETER_IN;
     private double gardenProgress;
 
     // the follower
@@ -349,6 +369,13 @@ public final class RouteWorld extends ShootWorld {
                 vx = (x - x0) / DT;
                 vy = (y - y0) / DT;
             }
+            double pastEndWall = endWallsStop ? pastEndWall() : 0.0;
+            if (pastEndWall != 0.0) {
+                // an end wall stops it the same way
+                y -= pastEndWall;
+                vx = (x - x0) / DT;
+                vy = (y - y0) / DT;
+            }
             if (out.shovelOut && shovelAtFlowerWall()) {
                 // the extended shovel hits the FLOWER's wall: the robot stops there (the stall the collect waits for)
                 vx = (x - x0) / DT;
@@ -395,6 +422,7 @@ public final class RouteWorld extends ShootWorld {
         shotTimes.add(t);
         shotSides.add(robotSide());
         collectPollenSinceShot = false; // the volley's first shot: a push holding 4 from here on (or in a later volley without a collect) is not the accepted one
+        flowerPollenSinceShot = false;
         double before = flyV;
         super.fire(out);
         if (missNextDip) {
@@ -441,6 +469,25 @@ public final class RouteWorld extends ShootWorld {
         }
         Rect box = field.fieldRect();
         return minX < box.minX ? minX - box.minX : maxX > box.maxX ? maxX - box.maxX : 0.0;
+    }
+
+    /** How far (in) the robot's outline is past an end wall: negative past y 0, positive past the field size, 0 inside. */
+    private double pastEndWall() {
+        double c = Math.cos(heading);
+        double sn = Math.sin(heading);
+        double minY = Double.POSITIVE_INFINITY;
+        double maxY = Double.NEGATIVE_INFINITY;
+        double[] ahead = {perimeter.frontIn(), -perimeter.rearIn()};
+        double[] left = {perimeter.leftIn(), -perimeter.rightIn()};
+        for (double f : ahead) {
+            for (double l : left) {
+                double cy = y + f * sn + l * c;
+                minY = Math.min(minY, cy);
+                maxY = Math.max(maxY, cy);
+            }
+        }
+        Rect box = field.fieldRect();
+        return minY < box.minY ? minY - box.minY : maxY > box.maxY ? maxY - box.maxY : 0.0;
     }
 
     // ---- the robot follows the command ----
@@ -665,6 +712,9 @@ public final class RouteWorld extends ShootWorld {
             if (feeding && collectPollenSinceShot && !noRisk) {
                 // the push of a volley after a collect: a known, accepted small risk (its TUNE comment), counted on its own
                 intakePushWhileFeedingSec += DT;
+            } else if (!feeding && flowerPollenSinceShot && !noRisk) {
+                // the carry from a FLOWER collect to its volley: the same accepted small risk, counted on its own
+                intakeCarrySec += DT;
             } else if (!noRisk) {
                 intakeOnWhenFullSec += DT;
             }
@@ -681,10 +731,29 @@ public final class RouteWorld extends ShootWorld {
                     balls++;                // the shovel collect keeps them: the robot holds them
                     takenFromFlowers++;
                     collectPollenSinceShot = true;
+                    flowerPollenSinceShot = true;
                 }
             }
         }
         Point2 garden = allianceField.ownGardenPollenCenter();
+        if (gardenSweep()) {
+            // a GARDEN SWEEP (2026-12-18) drives along the row: each POLLEN comes in when the wedge tips pass its center with the
+            // intake on (one each POLLEN pitch from the row's near end), as the runner counts them (RouteExecutor.GARDEN_POLLEN_PITCH_IN)
+            double along = GARDEN_ROW_SPAN_IN / 2.0 - FieldGeometry.POLLEN_DIAMETER_IN / 2.0;
+            double swept = BioBuzzConstants.Robot.FRONT_EXTENT_IN + FieldGeometry.POLLEN_DIAMETER_IN / 2.0 + along - pose().forwardOf(garden.x, garden.y);
+            int reached = swept < FieldGeometry.POLLEN_DIAMETER_IN / 2.0 ? 0
+                    : Math.min(GARDEN_ROW_POLLEN, 1 + (int) Math.floor((swept - FieldGeometry.POLLEN_DIAMETER_IN / 2.0) / GARDEN_PITCH_IN));
+            // the reach is from the row's middle: the sweep takes the near end's POLLEN half the row's span sooner
+            if (reached > gardenSweepPassed && gardenBalls > 0 && Math.hypot(x - garden.x, y - garden.y) <= gardenReachIn + along) {
+                gardenSweepPassed++;
+                gardenBalls--;
+                balls++;
+                takenFromGarden++;
+                collectPollenSinceShot = true;
+            }
+            maxHeld = Math.max(maxHeld, balls);
+            return;
+        }
         // the wedge tips must reach the POLLEN row (center at most 8.6 + 1.4 in in front of the row's middle), as in the runner
         boolean tipsThere = pose().forwardOf(garden.x, garden.y) <= BioBuzzConstants.Robot.FRONT_EXTENT_IN + FieldGeometry.POLLEN_DIAMETER_IN / 2.0;
         if (gardenBalls > 0 && Math.hypot(x - garden.x, y - garden.y) <= gardenReachIn && tipsThere) {
@@ -701,6 +770,16 @@ public final class RouteWorld extends ShootWorld {
     }
 
     // ---- the referee ----
+
+    /** True while the runner does a GARDEN SWEEP pick-up (StraightPickup.isSweep): its POLLEN come in by position, not by time. */
+    private boolean gardenSweep() {
+        int i = executor.stepIndex();
+        if (i < 0 || i >= plan.steps().size()) {
+            return false;
+        }
+        Step s = plan.step(i).step;
+        return s instanceof Step.Intake && StraightPickup.isSweep((Step.Intake) s);
+    }
 
     /** True while the runner drives a DRIVE step that may go under the HIVE (allowUnderHive): then only its feet and legs are solid. */
     private boolean underHiveLane() {

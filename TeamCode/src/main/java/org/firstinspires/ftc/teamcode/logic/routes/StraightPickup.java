@@ -16,6 +16,8 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
  * A GARDEN pick-up next to a side wall SEATS first ({@link #seats()}): from the line-up it slides sideways onto that wall (the wedge
  * tips are 4.4 in short of the POLLEN there), so the wall-side wedge tip is outboard of the corner POLLEN; its planned pick-up pose has
  * that side's bumper on the wall.
+ * A GARDEN SWEEP ({@link #sweep}, 2026-12-18) drives in ALONG the row instead (heading along the end wall), one side bumper seated on
+ * the end wall: its line-up is {@code Auto.GARDEN_SIDE_LINEUP_STANDOFF_IN} back and it drives at {@code Auto.GARDEN_SIDE_SPEED_FRACTION}.
  * A sideways move into the POLLEN row would knock the POLLEN away. Used by {@link RouteAnalysis}, the validator and the runner.
  */
 public final class StraightPickup {
@@ -41,26 +43,32 @@ public final class StraightPickup {
     /** One wiggle: the back-up from the pick-up pose, and the drive in again to it (null if no wiggle). */
     public final DrivePath wiggleOut;
     public final DrivePath wiggleIn;
+    /** True for a GARDEN SWEEP: a GARDEN pick-up driven in along the row (heading along the end wall), not straight at the wall. */
+    public final boolean sweep;
     /**
-     * GARDEN side-wall seat: the field x direction toward the side wall it seats on (-1 = the wall at x 0, +1 = the wall at the field
-     * size; 0 = no seat), and the robot's x with that side's bumper on it (NaN = no seat).
+     * GARDEN wall seat: the wall's axis (true = an end wall at y 0 or the field size, false = a side wall at x 0 or the field size), the
+     * direction toward it along that axis (-1 = the wall at 0, +1 = the wall at the field size; 0 = no seat), and the robot's coordinate
+     * on that axis with that side's bumper on it (NaN = no seat). (2026-12-18: was the side walls only.)
      */
-    private final int seatWallSignX;
-    private final double seatContactX;
+    private final boolean seatAxisY;
+    private final int seatWallSign;
+    private final double seatContact;
 
     /** A planned side bumper at most this far (in) off a side wall seats on it (the routes plan 0). */
     static final double SEAT_WALL_NEAR_IN = 3.0;
-    /** The robot's side counts as facing a side wall when its side direction is this square to the wall (deg). */
+    /** The robot's side counts as facing a wall when its side direction is this square to the wall (deg); a GARDEN pick-up this close to along the row is a sweep. */
     private static final double SEAT_SQUARE_DEG = 10.0;
 
     private StraightPickup(Pose2 pickUp, double standoffIn, Pose2 approachStart, boolean dwells, int wiggles, double wiggleBackIn) {
-        this(pickUp, standoffIn, approachStart, dwells, wiggles, wiggleBackIn, 0, Double.NaN);
+        this(pickUp, standoffIn, approachStart, dwells, wiggles, wiggleBackIn, false, false, 0, Double.NaN);
     }
 
     private StraightPickup(Pose2 pickUp, double standoffIn, Pose2 approachStart, boolean dwells, int wiggles, double wiggleBackIn,
-                           int seatWallSignX, double seatContactX) {
-        this.seatWallSignX = seatWallSignX;
-        this.seatContactX = seatContactX;
+                           boolean sweep, boolean seatAxisY, int seatWallSign, double seatContact) {
+        this.sweep = sweep;
+        this.seatAxisY = seatAxisY;
+        this.seatWallSign = seatWallSign;
+        this.seatContact = seatContact;
         this.pickUp = pickUp;
         this.standoffIn = standoffIn;
         this.dwells = dwells;
@@ -80,9 +88,23 @@ public final class StraightPickup {
         return new Pose2(p.x - in * Math.cos(p.heading), p.y - in * Math.sin(p.heading), p.heading);
     }
 
-    /** The straight pick-up of a GARDEN or floor INTAKE with the robot's standoff; null for a FLOWER (it has its own, {@link FlowerCollectPlan}). */
+    /**
+     * The straight pick-up of a GARDEN or floor INTAKE with the robot's standoff (a GARDEN SWEEP: its own); null for a FLOWER (it has its
+     * own, {@link FlowerCollectPlan}).
+     */
     public static StraightPickup of(Step.Intake step) {
-        return of(step, BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN);
+        return of(step, isSweep(step) ? BioBuzzConstants.Auto.GARDEN_SIDE_LINEUP_STANDOFF_IN : BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN);
+    }
+
+    /**
+     * True if this INTAKE is a GARDEN SWEEP: a GARDEN pick-up whose heading is within {@link #SEAT_SQUARE_DEG} of along the GARDEN row
+     * (the row lies along the end wall, x for both alliances: heading 0 or 180).
+     */
+    public static boolean isSweep(Step.Intake step) {
+        if (step.source() != IntakeSource.GARDEN || step.robotPose() == null) {
+            return false;
+        }
+        return Math.abs(Math.cos(step.robotPose().heading)) >= Math.cos(Math.toRadians(SEAT_SQUARE_DEG));
     }
 
     /** As {@link #of(Step.Intake)} with another standoff (in). */
@@ -92,61 +114,78 @@ public final class StraightPickup {
         }
         boolean garden = step.source() == IntakeSource.GARDEN;
         Pose2 p = step.robotPose();
-        // GARDEN: the side wall the robot seats on (the nearer one its left or right side faces, if near enough; never a floor pick-up)
+        // GARDEN: the wall the robot seats on (the nearer one its left or right side faces, if near enough; never a floor pick-up):
+        // a side wall for a straight-on pick-up, the end wall for a GARDEN SWEEP
+        boolean axisY = false;
         int sign = 0;
         double contact = Double.NaN;
         if (garden && BioBuzzConstants.Auto.GARDEN_SEAT_TIMEOUT_SEC > 0.0) {
             double best = Double.POSITIVE_INFINITY;
             for (int side = -1; side <= 1; side += 2) {
-                // the robot's left (+1) or right (-1) direction, field frame: only its x part counts (a side wall)
-                double dx = -side * Math.sin(p.heading);
-                if (Math.abs(dx) < Math.cos(Math.toRadians(SEAT_SQUARE_DEG))) {
-                    continue;
-                }
-                int s = dx < 0 ? -1 : 1;
+                // the robot's left (+1) or right (-1) direction, field frame: its x part faces a side wall, its y part an end wall
+                double[] dir = {-side * Math.sin(p.heading), side * Math.cos(p.heading)};
                 double extent = side > 0 ? BioBuzzConstants.Robot.LEFT_EXTENT_IN : BioBuzzConstants.Robot.RIGHT_EXTENT_IN;
-                double c = s < 0 ? extent : FieldGeometry.SIZE_IN - extent;
-                double gap = (c - p.x) * s;
-                if (gap >= -SEAT_WALL_NEAR_IN && gap <= SEAT_WALL_NEAR_IN && Math.abs(gap) < best) {
-                    best = Math.abs(gap);
-                    sign = s;
-                    contact = c;
+                for (int axis = 0; axis < 2; axis++) {
+                    if (Math.abs(dir[axis]) < Math.cos(Math.toRadians(SEAT_SQUARE_DEG))) {
+                        continue;
+                    }
+                    int s = dir[axis] < 0 ? -1 : 1;
+                    double c = s < 0 ? extent : FieldGeometry.SIZE_IN - extent;
+                    double gap = (c - (axis == 1 ? p.y : p.x)) * s;
+                    if (gap >= -SEAT_WALL_NEAR_IN && gap <= SEAT_WALL_NEAR_IN && Math.abs(gap) < best) {
+                        best = Math.abs(gap);
+                        axisY = axis == 1;
+                        sign = s;
+                        contact = c;
+                    }
                 }
             }
         }
         return new StraightPickup(p, standoffIn, null, !garden, garden ? BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT : 0,
-                BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN, sign, contact);
+                BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN, isSweep(step), axisY, sign, contact);
     }
 
-    /** True if this GARDEN pick-up slides onto a side wall from the line-up before the drive in (false for a floor pick-up). */
+    /** True if this GARDEN pick-up slides onto a wall from the line-up before the drive in (false for a floor pick-up). */
     public boolean seats() {
-        return seatWallSignX != 0;
+        return seatWallSign != 0;
+    }
+
+    /** True if the seat wall is an end wall (the robot's y is reset there); false for a side wall (x) or no seat. */
+    public boolean seatsOnEndWall() {
+        return seats() && seatAxisY;
     }
 
     /** Robot strafe power sign toward the seat wall (strafe + = left): -1 = to the robot's right, +1 = to its left; 0 = no seat. */
     public int seatStrafeSign() {
-        double left = -seatWallSignX * Math.sin(pickUp.heading);   // the robot-left part of the field direction (seatWallSignX, 0)
-        return seatWallSignX == 0 ? 0 : left < 0 ? -1 : 1;
+        // the robot-left part of the field direction toward the wall: (seatWallSign, 0) or (0, seatWallSign)
+        double left = seatAxisY ? seatWallSign * Math.cos(pickUp.heading) : -seatWallSign * Math.sin(pickUp.heading);
+        return seatWallSign == 0 ? 0 : left < 0 ? -1 : 1;
     }
 
-    /** {@code p} with the seat wall side's bumper on the side wall: x moved, same y and heading. {@code p} itself if there is no seat. */
+    /** {@code p} with the seat wall side's bumper on the wall: x (side wall) or y (end wall) moved, the rest kept. {@code p} itself if there is no seat. */
     public Pose2 onSeatWall(Pose2 p) {
-        return seats() ? new Pose2(seatContactX, p.y, p.heading) : p;
+        if (!seats()) {
+            return p;
+        }
+        return seatAxisY ? new Pose2(p.x, seatContact, p.heading) : new Pose2(seatContact, p.y, p.heading);
     }
 
-    /** {@code p} moved {@code in} inches toward the seat wall (x only; same y and heading). {@code p} itself if there is no seat. */
+    /** {@code p} moved {@code in} inches toward the seat wall (along the seat axis only). {@code p} itself if there is no seat. */
     public Pose2 towardSeatWall(Pose2 p, double in) {
-        return seats() ? new Pose2(p.x + seatWallSignX * in, p.y, p.heading) : p;
+        if (!seats()) {
+            return p;
+        }
+        return seatAxisY ? new Pose2(p.x, p.y + seatWallSign * in, p.heading) : new Pose2(p.x + seatWallSign * in, p.y, p.heading);
     }
 
     /** The same pick-up done the old way: it stands at the pick-up pose for the dwell, no wiggle (no route uses it for a GARDEN now). */
     public StraightPickup standing() {
-        return dwells ? this : new StraightPickup(pickUp, standoffIn, approach.start(), true, 0, 0.0, seatWallSignX, seatContactX);
+        return dwells ? this : new StraightPickup(pickUp, standoffIn, approach.start(), true, 0, 0.0, sweep, seatAxisY, seatWallSign, seatContact);
     }
 
     /** The same pick-up, but the drive in starts where {@code p} stands on the line (for a robot that is already on it). */
     public StraightPickup startingAt(Pose2 p) {
-        return new StraightPickup(pickUp, standoffIn, pointOnLine(p), dwells, wiggles, wiggleBackIn, seatWallSignX, seatContactX);
+        return new StraightPickup(pickUp, standoffIn, pointOnLine(p), dwells, wiggles, wiggleBackIn, sweep, seatAxisY, seatWallSign, seatContact);
     }
 
     /**
@@ -157,7 +196,7 @@ public final class StraightPickup {
         double left = lineUp.leftOf(p.x, p.y);   // + = robot is left of the line (in)
         double h = pickUp.heading;
         Pose2 moved = new Pose2(pickUp.x - left * Math.sin(h), pickUp.y + left * Math.cos(h), h);
-        return new StraightPickup(moved, standoffIn, null, dwells, wiggles, wiggleBackIn, seatWallSignX, seatContactX).startingAt(p);
+        return new StraightPickup(moved, standoffIn, null, dwells, wiggles, wiggleBackIn, sweep, seatAxisY, seatWallSign, seatContact).startingAt(p);
     }
 
     /** How far (in) {@code p} is past the line-up pose toward the pick-up pose: 0 at the line-up, {@link #standoffIn} at the pick-up. */

@@ -12,7 +12,8 @@ import org.junit.Test;
 public class RouteMenuNamesTest {
 
     /** One action word of a menu name. */
-    private static final String ACTION = "(WAIT|SHOOT \\d+|SIDE FLOWER|FLOWER|GARDEN|PICK UP|PARK)";
+    // GARDEN SWEEP (2026-12-18): routes 10 and 11 sweep the GARDEN from the side
+    private static final String ACTION = "(WAIT|SHOOT \\d+|SIDE FLOWER|FLOWER|GARDEN SWEEP|GARDEN|PICK UP|PARK)";
 
     /**
      * Situation: every catalog route. Expected: its menu name is made from its steps, not its title: an optional team name, then

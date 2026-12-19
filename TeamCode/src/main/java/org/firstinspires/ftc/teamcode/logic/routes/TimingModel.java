@@ -76,6 +76,10 @@ public final class TimingModel {
         public double collectDriveInExtraSec = BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_PLAN_EXTRA_SEC;
         /** Fraction of the cruise speed for the straight drive into a GARDEN or floor pick-up and the back-out. */
         public double intakeSpeedFraction = BioBuzzConstants.Auto.INTAKE_APPROACH_SPEED_FRACTION;
+        /** GARDEN SWEEP (side entry): fraction of the cruise speed for the sweep along the row and the back-out ({@code Auto.GARDEN_SIDE_SPEED_FRACTION}). */
+        public double gardenSideSpeedFraction = BioBuzzConstants.Auto.GARDEN_SIDE_SPEED_FRACTION;
+        /** GARDEN SWEEP: plan time (s) on top of its legs and stops ({@code Auto.GARDEN_SIDE_PLAN_EXTRA_SEC}). */
+        public double gardenSidePlanExtraSec = BioBuzzConstants.Auto.GARDEN_SIDE_PLAN_EXTRA_SEC;
         /** GARDEN: the stop (s) at the wall each time before it backs up ({@code Auto.GARDEN_WALL_PAUSE_SEC}). */
         public double gardenWallPauseSec = BioBuzzConstants.Auto.GARDEN_WALL_PAUSE_SEC;
         /**
@@ -122,6 +126,8 @@ public final class TimingModel {
             c.collectSideWiggleSec = collectSideWiggleSec;
             c.collectDriveInExtraSec = collectDriveInExtraSec;
             c.intakeSpeedFraction = intakeSpeedFraction;
+            c.gardenSideSpeedFraction = gardenSideSpeedFraction;
+            c.gardenSidePlanExtraSec = gardenSidePlanExtraSec;
             c.gardenWallPauseSec = gardenWallPauseSec;
             c.gardenSeatSec = gardenSeatSec;
             c.tipSettleSec = tipSettleSec;
@@ -276,7 +282,8 @@ public final class TimingModel {
 
     /**
      * Time of a GARDEN or floor pick-up after the line-up pose: the GARDEN slide onto the side wall ({@link #gardenSeatSeconds}), slow
-     * straight drive in, the time at the pick-up ({@link #atPickupSeconds}), slow straight back-out (s).
+     * straight drive in, the time at the pick-up ({@link #atPickupSeconds}), slow straight back-out, and for a GARDEN SWEEP its
+     * plan extra ({@code gardenSidePlanExtraSec}) (s).
      */
     public double straightPickupSeconds(StraightPickup pickup, Step.Intake step) {
         return straightPickupSeconds(pickup, step, false, false);
@@ -284,8 +291,13 @@ public final class TimingModel {
 
     /** As above; {@code heldIn} / {@code heldOut}: POLLEN held on the drive in / on the back-out (gentle push toward the front). */
     public double straightPickupSeconds(StraightPickup pickup, Step.Intake step, boolean heldIn, boolean heldOut) {
-        return gardenSeatSeconds(pickup) + legSeconds(pickup.approach, p.intakeSpeedFraction, heldIn) + atPickupSeconds(pickup, step, heldIn)
-                + legSeconds(pickup.retreatPath, p.intakeSpeedFraction, heldOut);
+        return gardenSeatSeconds(pickup) + legSeconds(pickup.approach, intakeSpeedFraction(pickup), heldIn) + atPickupSeconds(pickup, step, heldIn)
+                + legSeconds(pickup.retreatPath, intakeSpeedFraction(pickup), heldOut) + (pickup.sweep ? Math.max(0.0, p.gardenSidePlanExtraSec) : 0.0);
+    }
+
+    /** Fraction of the cruise speed for this pick-up's drive in, wiggles and back-out: the GARDEN SWEEP has its own. */
+    public double intakeSpeedFraction(StraightPickup pickup) {
+        return pickup.sweep ? p.gardenSideSpeedFraction : p.intakeSpeedFraction;
     }
 
     /**
@@ -317,8 +329,8 @@ public final class TimingModel {
         if (pickup.wiggles <= 0) {
             return 0.0;
         }
-        return pickup.wiggles * (legSeconds(pickup.wiggleOut, p.intakeSpeedFraction, pollenHeld)
-                + legSeconds(pickup.wiggleIn, p.intakeSpeedFraction, pollenHeld));
+        return pickup.wiggles * (legSeconds(pickup.wiggleOut, intakeSpeedFraction(pickup), pollenHeld)
+                + legSeconds(pickup.wiggleIn, intakeSpeedFraction(pickup), pollenHeld));
     }
 
     /**

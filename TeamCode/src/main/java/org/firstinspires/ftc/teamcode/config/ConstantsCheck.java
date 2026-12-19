@@ -285,7 +285,8 @@ public final class ConstantsCheck {
                 FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN, FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN);
 
         checkHiveSolid(r, AutoPlanning.Checker.HIVE_SOLID_HEIGHT_IN, Math.max(BioBuzzConstants.Robot.HEIGHT_IN, BioBuzzConstants.Vision.CAMERA_HEIGHT_IN),
-                FieldGeometry.HIVE_LOWEST_CELL_POINT_IN, AutoPlanning.Checker.HIVE_LANE_MARGIN_IN, BioBuzzConstants.Robot.WIDTH_IN);
+                FieldGeometry.HIVE_LOWEST_CELL_POINT_IN, AutoPlanning.Checker.HIVE_LANE_MARGIN_IN,
+                BioBuzzConstants.Robot.FRAME_FRONT_IN + BioBuzzConstants.Robot.REAR_EXTENT_IN);
         checkClusterGeometry(r, FieldGeometry.UP_CELL_TAG_ROW_OUT_IN, FieldGeometry.UP_CELL_TAG_ROW_Z_IN,
                 FieldGeometry.UP_CELL_ORIGIN_OUT_IN, FieldGeometry.UP_CELL_ORIGIN_Z_IN,
                 FieldGeometry.DOWN_CELL_TAG_ROW_OUT_IN, FieldGeometry.DOWN_CELL_TAG_ROW_Z_IN,
@@ -1223,10 +1224,14 @@ public final class ConstantsCheck {
     }
 
     /**
-     * The solid height must be at least the robot's tallest part and below the lowest cell. The lane between the feet must fit the robot
-     * plus the lane margin on both sides (a warning only).
+     * The solid height must be at least the robot's tallest part and below the lowest cell. OUR HALF of the lane between the feet must fit
+     * the robot's narrowest outline ({@code robotNarrowest}: across the lane at its best heading) plus the lane margin at the leg and
+     * Checker.SIDE_LINE_MARGIN_IN at the center line (G402: in AUTO the whole robot stays on our half, under the HIVE too); a warning only.
+     * FIX 2026-12-18: it tested the whole two-half lane (37.9 in) and ignored G402, so it never warned. {@code robotNarrowest} is the
+     * frame across the lane (heading 0 or 180: frame front to rear bumper, 15.3 in) at the solid's height; the wedges sit lower, where
+     * the lane is wider, and need their own test once Robot has a measured wedge top height (not done: there is no such constant yet).
      */
-    static void checkHiveSolid(Report r, double solidHeight, double robotTallest, double lowestCell, double laneMargin, double robotWidth) {
+    static void checkHiveSolid(Report r, double solidHeight, double robotTallest, double lowestCell, double laneMargin, double robotNarrowest) {
         if (solidHeight < robotTallest) {
             r.errors.add("AutoPlanning.Checker.HIVE_SOLID_HEIGHT_IN (" + solidHeight
                     + " in) is lower than the tallest part of the robot (" + robotTallest + " in, the camera included): the legs of the HIVE would look shorter than the robot can reach them.");
@@ -1236,11 +1241,15 @@ public final class ConstantsCheck {
                     + lowestCell + " in): the exact solid has no cells in it.");
             return;
         }
+        // centered on 0: our half runs from the leg stub tip (lane[0] < 0) to the center line (0)
         double[] lane = HiveSolid.of(0.0, solidHeight).narrowestLane();
-        double room = lane[1] - lane[0] - robotWidth - 2.0 * laneMargin;
+        double ownHalf = -lane[0];
+        double room = ownHalf - laneMargin - AutoPlanning.Checker.SIDE_LINE_MARGIN_IN - robotNarrowest;
         if (room <= 0.0) {
-            r.warnings.add("The lane under the HIVE (" + String.format(Locale.ROOT, "%.1f", lane[1] - lane[0]) + " in) is not wide enough for the robot ("
-                    + robotWidth + " in) with AutoPlanning.Checker.HIVE_LANE_MARGIN_IN (" + laneMargin + " in) on both sides: no route may use allowUnderHive.");
+            r.warnings.add("Our half of the lane under the HIVE (" + String.format(Locale.ROOT, "%.2f", ownHalf) + " in, leg stub to center line) is not wide enough for the robot ("
+                    + robotNarrowest + " in across it at its best heading) with AutoPlanning.Checker.HIVE_LANE_MARGIN_IN (" + laneMargin + " in) at the leg and "
+                    + "Checker.SIDE_LINE_MARGIN_IN (" + AutoPlanning.Checker.SIDE_LINE_MARGIN_IN + " in, G402) at the line: "
+                    + String.format(Locale.ROOT, "%.2f", -room) + " in short, so no route may use allowUnderHive.");
         }
     }
 

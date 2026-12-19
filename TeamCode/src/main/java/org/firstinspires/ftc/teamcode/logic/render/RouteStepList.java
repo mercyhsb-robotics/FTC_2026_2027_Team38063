@@ -276,6 +276,9 @@ public final class RouteStepList {
 
     /** What the alliance partner must do for this route, or "" if the route does not need the partner. */
     public String partnerNote() {
+        if (route.id().equals(PartnerTeamRoutes.M_AND_MS_FIRST)) {
+            return mAndMsFirstNote();
+        }
         if (!analysis.partnerTipAssumed()) {
             return "";
         }
@@ -315,6 +318,8 @@ public final class RouteStepList {
             sb.append(" Gray dotted box: COASTSIDE CIRCUITS parked.");
         } else if (route.id().equals(PartnerTeamRoutes.M_AND_MS)) {
             sb.append(" Gray dotted box: MERCY MECHS parked.");
+        } else if (route.id().equals(PartnerTeamRoutes.M_AND_MS_FIRST)) {
+            sb.append(" Gray dotted box: MERCY MECHS parked.");
         }
         return sb.toString();
     }
@@ -325,6 +330,9 @@ public final class RouteStepList {
      * does not need the partner. The gray dotted box of a team route is named with its team ({@code DriveTeamBooklet.teamNote}).
      */
     public String partnerNoteShort() {
+        if (route.id().equals(PartnerTeamRoutes.M_AND_MS_FIRST)) {
+            return mAndMsFirstNote();
+        }
         if (!analysis.partnerTipAssumed()) {
             return "";
         }
@@ -519,6 +527,10 @@ public final class RouteStepList {
             {"to the rear shot", "Drive to 2nd shot spot"},
             {"up the corridor to the rear shot", "Side corridor to 2nd shot spot"},
             {"down the corridor", "Drive the side corridor"},
+            {"down the corridor to the GARDEN", "Corridor to GARDEN"},
+            {"down the corridor, no tip", "Side corridor"},
+            {"to the corridor, no tip", "To the corridor"},
+            {"line up for the GARDEN sweep", "Line up for GARDEN SWEEP"},
             {"down the side corridor", "Drive the side corridor"},
             {"back up the corridor", "Corridor back to shot spot"},
             {"to the rear FLOWER", "Drive to 2nd FLOWER"},
@@ -545,9 +557,20 @@ public final class RouteStepList {
             {"up the side", "Drive up our side of HIVE"},
             {"down the side", "Down the side"},
             {"across and down the side", "Cross past TEAM M, down the side"},
+            {"across, down the side and into the zone", "Cross past TEAM M, slow into zone"},
             {"above the HIVE", "Drive above HIVE"},
             {"out of the corner", "Out of the corner"},
     };
+
+    /**
+     * Route 12 (M&Ms FIRST, 2026-12-18): MERCY MECHS' brief for the second tip. Their robot runs on timers, so fixed clock times: the earliest
+     * they may fire into the rear cell (our tip complete plus 1.0 s).
+     */
+    private String mAndMsFirstNote() {
+        return "MERCY MECHS shoot the SECOND tip: not into the rear cell before " + sec1(PartnerTeamRoutes.mmfRearVolleyFromSec(analysis))
+                + " s (our tip complete at " + sec1(analysis.lastTipCompleteSec()) + " s, plus " + sec1(PartnerTeamRoutes.T18233_SAFETY_MARGIN_SEC)
+                + " s); no latest from us (we stay out of the rear part of our half). Gray dotted box: MERCY MECHS parked.";
+    }
 
     /** How the last step ends: "stop", and what the robot still holds for TeleOp. */
     private static String lastDriveEnd(RouteAnalysis.StepInfo info) {

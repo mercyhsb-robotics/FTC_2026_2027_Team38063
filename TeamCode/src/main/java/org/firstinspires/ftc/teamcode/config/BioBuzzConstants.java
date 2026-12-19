@@ -280,6 +280,16 @@ public final class BioBuzzConstants {
         @KineticTunable(units = "s", min = 0.7, max = 3,
                 description = "Feeding time with no new ball before an AUTO volley holding collected POLLEN counts as empty; raise it if POLLEN are left.")
         public static double AFTER_COLLECT_EMPTY_AFTER_SHOT_SEC = 2.0;
+        /**
+         * User 2026-12-18: AUTO only. After a FLOWER collect that took POLLEN, the intake keeps running on the drive to the next
+         * volley (through the aim and spin-up) and through that volley until its counted shots reach what it held, so the first ball
+         * comes sooner. Only while the next step that runs is that volley: a LATE branch, a give-up or a park-guard cut (no volley next)
+         * turns it off at once, and so does a stop. Not after the GARDEN; the shovel still stows at once and the feeder creep stays
+         * shovel-out only. Small G407 risk, now over the drive too: a loose POLLEN met on the way could come in (none lie there on plan).
+         * false = off once clear of the FLOWER (before 2026-12-18).
+         */
+        @KineticTunable(description = "AUTO keeps the intake on from a FLOWER collect through the drive to the next volley and that volley; false turns it off once clear of the FLOWER.")
+        public static boolean AUTO_INTAKE_CARRY_TO_VOLLEY = true;
     }
 
     /** goBILDA RGB INDICATOR LIGHT (3118-0808-0002) on a servo port: the servo position picks the color. */
@@ -906,6 +916,26 @@ public final class BioBuzzConstants {
         public static final double INTAKE_LINEUP_STANDOFF_IN = 7.0;
         /** TUNE: share of cruise speed for the straight drive in (intake on) and the straight back-out (0-1). */
         public static final double INTAKE_APPROACH_SPEED_FRACTION = 0.3;
+        /**
+         * GARDEN SWEEP (side-entry GARDEN, routes 10 and 11, 2026-12-18): the line-up is this far (in) behind the pick-up pose, along the
+         * row. 14 = wedge tips 2.7 in clear of the row's far end while the robot seats on the end wall (13 leaves 1.7 in against odometry
+         * error). Unproven on the field: the 4 POLLEN must be funneled in by one wedge face.
+         */
+        public static final double GARDEN_SIDE_LINEUP_STANDOFF_IN = 14.0;
+        /**
+         * TUNE (2026-12-18): the GARDEN SWEEP's plan time (s) on top of its legs and stops. Its 14 in drive in and back-out at 0.3 of
+         * cruise run slower than the TimingModel's speed profile says (the simulation's realistic drive: 7.2 s for the pick-up, 6.2 s
+         * planned; the 7 in straight-on legs match it), so the plan, the partner's tip-by and the park guard count this much more.
+         * Re-measure on the field with the sweep (from the log: the pick-up step's start to its end) and set it to the real lag.
+         */
+        public static final double GARDEN_SIDE_PLAN_EXTRA_SEC = 1.0;
+        /**
+         * TUNE: GARDEN SWEEP: share of cruise speed (0-1) for the sweep along the row (intake on) and the back-out. 0.3 = the straight-on
+         * pick-up's speed (about 6 POLLEN a second pass the wedge); 0.2 for a first field test.
+         */
+        @KineticTunable(min = 0.1, max = 1.0,
+                description = "GARDEN SWEEP (routes 10, 11): share of cruise speed for the sweep along the GARDEN row and the back-out.")
+        public static double GARDEN_SIDE_SPEED_FRACTION = 0.3;
         /** TUNE: gap (in) from the wedge tips (front edge) to the audience wall at the GARDEN pick-up. 0.2 = almost on the wall, so the POLLEN reach the intake; 0 lets the robot's small overshoot touch the wall (2026-12-04). */
         public static final double GARDEN_FRONT_GAP_IN = 0.2;
         /**

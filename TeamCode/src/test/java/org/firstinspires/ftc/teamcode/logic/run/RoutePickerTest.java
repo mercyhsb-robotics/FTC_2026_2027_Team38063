@@ -153,7 +153,7 @@ public class RoutePickerTest {
         assertTrue("the verdict is the first line", lines.get(0).startsWith(">>> READY"));
         assertEquals("RED alliance", lines.get(1));
         assertEquals(p.setLine(), lines.get(2));
-        assertTrue(screen, lines.get(2).startsWith("Set 1/4: SELF TIP (routes 1-2)"));
+        assertTrue(screen, lines.get(2).startsWith("Set 1/4: SELF TIP (routes 1-2, 10)"));
         assertTrue(screen, lines.get(3).startsWith("Route ") && lines.get(3).endsWith(": " + RouteMenuNames.of(c.route)));
         assertTrue(screen, lines.get(4).startsWith("Start " + c.route.startTile() + ": ") && lines.get(4).contains(c.placementShort));
         assertTrue(screen, c.placementShort.toLowerCase().contains("front") && c.placementShort.contains("wall"));
@@ -360,8 +360,10 @@ public class RoutePickerTest {
         List<AutoRoute> all = RouteCatalog.all();
         List<AutoRoute> noFirstRuns = new ArrayList<AutoRoute>();
         for (AutoRoute r : all) {
-            // the GARDEN bank (route 2) is left out too: it is a TIP 1 route with no camera wait, so it would be taken first
-            if (!Arrays.asList(RoutePicker.FIRST_RUN_IDS).contains(r.id()) && !r.id().equals(SelfTipRoutes.GARDEN_BANK_PARK)) {
+            // the GARDEN banks (route 2 and its GARDEN SWEEP sibling, route 10, 2026-12-18) are left out too: TIP 1 routes with no
+            // camera wait, so one would be taken first
+            if (!Arrays.asList(RoutePicker.FIRST_RUN_IDS).contains(r.id()) && !r.id().equals(SelfTipRoutes.GARDEN_BANK_PARK)
+                    && !r.id().equals(SelfTipRoutes.GARDEN_SIDE_BANK_PARK)) {
                 noFirstRuns.add(r);
             }
         }

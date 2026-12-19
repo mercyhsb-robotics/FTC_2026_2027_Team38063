@@ -30,7 +30,7 @@ The other guides:
 | BioBuzzRobot | 0 Competition | **The competition TeleOp: use this in matches.** Hold RT to auto-aim and shoot, hold LT at a FLOWER to collect its POLLEN with the shovel, hold D-pad down to park, Menu switches field/robot-centric. The Auto Route Picker picks it after AUTO. |
 | 00 Robot Check | 1 Start here | A guided test of every part, robot on blocks. Run it after a change to a part or a cable. |
 | Pinpoint Live, Pedro Pose Live | 1 Start here | Show what the odometry counts while you push the robot. Motors stay off. |
-| Auto Route Picker | 2 Autonomous | **The way to run an auto.** Pick one of the 9 routes, the alliance and the park side at INIT ([`docs/AUTOS.md`](docs/AUTOS.md)). |
+| Auto Route Picker | 2 Autonomous | **The way to run an auto.** Pick one of the 12 routes, the alliance and the park side at INIT ([`docs/AUTOS.md`](docs/AUTOS.md)). |
 | Manual TeleOp | 3 Backup | The backup TeleOp: drive, aim and shoot by hand (no camera, no odometry). Only when BioBuzzRobot cannot run. |
 | Gate Servo Setup, Shovel Servo Setup | 4 Setup | Check the gate arm's closed and open positions; measure the FLOWER shovel's hard stop, out angle and direction. |
 | Shooter Tuner, Limelight Diagnostic | 5 Tuning | Build the shot table; check the camera. |
@@ -99,9 +99,9 @@ Step 1 in the pit, with no POLLEN in the robot. Steps 2 to 8 at the field, about
    Partner is COASTSIDE CIRCUITS: route 7 (WATER BEARS). Partner is MERCY MECHS: route 8 (M&Ms). Partner is TEAM M: route 9 (M²; the Driver Station writes M^2). See [TEAM ROUTES](docs/AUTOS.md#team-routes-routes-7-to-9).
    Shooter broken: route 6 `red_leave_park` (no shooting, no camera).
 2. Autonomous, group "2 Autonomous", **"Auto Route Picker"**. Check that the 30 s timer next to the OpMode name is ON (rule G305). INIT. Gamepad 1: **Menu and A** together.
-   The routes come in 4 sets: SELF TIP (routes 1–2), PARTNER TIP (3–5), NO TIP (6), TEAM ROUTES (7–9).
+   The routes come in 4 sets: SELF TIP (routes 1–2, 10), PARTNER TIP (3–5, 11), NO TIP (6), TEAM ROUTES (7–9, 12).
    **LB / RB** = previous / next set. **D-pad down / up** = next / previous route in that set (it wraps inside the set).
-   It opens on `Set 1/4: SELF TIP` and route 1 (`Route 1/9: SHOOT 4, SIDE FLOWER, SHOOT 4, FLOWER, PARK`). **D-pad left** = RED, **D-pad right** = BLUE.
+   It opens on `Set 1/4: SELF TIP` and route 1 (`Route 1/12: SHOOT 4, SIDE FLOWER, SHOOT 4, FLOWER, PARK`). **D-pad left** = RED, **D-pad right** = BLUE.
    After an earlier INIT (until the robot app restarts) it opens on that INIT's route, alliance and park side: check them.
    **X** = park at the other end of the LOADING ZONE (LEFT / RIGHT as you see it). The `Park` line shows the side. Ask the partner where it parks and take the other end ([Park side](docs/AUTOS.md#park-side)).
 3. **Place the robot** in the tile the `Start` line names, for example `Start C1: front on audience wall, centered on C1`.

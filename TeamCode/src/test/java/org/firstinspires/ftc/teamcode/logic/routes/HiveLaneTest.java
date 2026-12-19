@@ -73,7 +73,9 @@ public class HiveLaneTest {
 
     /**
      * Situation: lane leg at x = 64 with and without the flag. Expected: no flag = HIVE ERROR on step 3; flag = no HIVE ERROR, and the
-     * only finding is G402: at x = 64 the robot reaches over the center line (on our half the lane is too narrow for the margin).
+     * findings are G402 (at x = 64 the robot reaches over the center line: on our half the lane is too narrow for the margin) and,
+     * since 2026-12-18 (under-HIVE hardening), HIVE_LANE on the lane leg: it faces -90, not 0 or 180, and it passes the opponent's
+     * spill zones' x range.
      */
     @Test
     public void theLaneIsAnErrorByDefaultAndOnlyAWarningWithTheFlag() {
@@ -88,9 +90,99 @@ public class HiveLaneTest {
         List<Issue> on = validate(laneRoute(64.0, true));
         assertEquals(on.toString(), 0, count(on, Rule.HIVE_KEEPOUT, Severity.ERROR));
         for (Issue i : on) {
-            assertEquals("only the center line: " + on, Rule.SIDE_G402, i.rule);
+            assertTrue("only the center line and the lane rules: " + on, i.rule == Rule.SIDE_G402 || i.rule == Rule.HIVE_LANE);
+            if (i.rule == Rule.HIVE_LANE) {
+                assertEquals("on the lane leg: " + i, 2, i.stepIndex);
+            }
         }
         assertTrue(on.toString(), count(on, Rule.SIDE_G402, Severity.ERROR) >= 1);
+        assertEquals("facing -90 under the HIVE: " + on, 1, count(on, Rule.HIVE_LANE, Severity.ERROR));
+    }
+
+    /** The lane route facing the red wall (180 deg) all the way, the wall-side edge (the wedge) the lane margin from the stub tips. */
+    private static AutoRoute.Builder squareLaneRoute(AutoRoute.Builder start) {
+        double x = STUB_TIP + MARGIN + FRONT;
+        return start.driveConstant(x, 30.0, 180).label("to the lane")
+                .driveConstant(x, 108.0, 180).label("the lane").allowUnderHive()
+                .driveConstant(40.0, 120.0, 180).label("out");
+    }
+
+    private static List<Issue> laneRule(List<Issue> issues) {
+        List<Issue> out = new ArrayList<Issue>();
+        for (Issue i : issues) {
+            if (i.rule == Rule.HIVE_LANE) {
+                out.add(i);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Situation (2026-12-18 hardening): a lane leg square to the lane (180 deg, no turn) on a route with no tip at all. Expected: no
+     * HIVE_LANE ERROR (only the WARN for the opponent spill zones' x range, if it reaches it).
+     */
+    @Test
+    public void aSquareLaneLegWithNoTipHasNoLaneError() {
+        List<Issue> l = laneRule(validate(squareLaneRoute(AutoRoute.builder("square").start(30.0, FRONT, -90))));
+        assertEquals(l.toString(), 0, count(l, Rule.HIVE_LANE, Severity.ERROR));
+    }
+
+    /**
+     * Situation: the square lane leg after our own tipping volley from the anchor start, once its POLLEN are down (the drive to the
+     * lane takes longer than GameRules.TIP_FALL_WINDOW_SEC). Expected: no HIVE_LANE ERROR for our tip.
+     */
+    @Test
+    public void aLaneLegAfterOurOwnTipHasFallenIsNoError() {
+        AutoRoute.Builder b = AutoRoute.builder("own").start(SelfTipRoutes.ANCHOR_START.x, SelfTipRoutes.ANCHOR_START.y,
+                SelfTipRoutes.ANCHOR_START.headingDegrees()).shootUp(4);
+        AutoRoute r = squareLaneRoute(b).build();
+        RouteAnalysis a = r.analyze();
+        RouteAnalysis.StepInfo lane = a.step(3);
+        assertTrue(lane.step instanceof Step.Drive && ((Step.Drive) lane.step).allowsUnderHive());
+        for (RouteAnalysis.TipEvent tip : a.tipEvents()) {
+            assertTrue("premise: the lane leg starts after the fall", lane.startSec >= TipRules.fallEndSec(tip));
+        }
+        List<Issue> l = laneRule(validate(squareLaneRoute(AutoRoute.builder("own").start(SelfTipRoutes.ANCHOR_START.x,
+                SelfTipRoutes.ANCHOR_START.y, SelfTipRoutes.ANCHOR_START.headingDegrees()).shootUp(4))));
+        assertEquals(l.toString(), 0, count(l, Rule.HIVE_LANE, Severity.ERROR));
+    }
+
+    /**
+     * Situation: a partner-tips-first route that waits for the tip at the lane's start, then drives the square lane leg at once. Expected:
+     * a HIVE_LANE ERROR: the lane lies in both of our cells' spill zones and the partner's POLLEN may still fall
+     * (GameRules.TIP_FALL_WINDOW_SEC after the tip is confirmed).
+     */
+    @Test
+    public void aLaneLegRightAfterThePartnersTipIsSeenIsAnError() {
+        double x = STUB_TIP + MARGIN + FRONT;
+        AutoRoute.Builder b = AutoRoute.builder("partner_wait").partnerTipsFirst().start(30.0, FRONT, -90)
+                .driveConstant(x, 30.0, 180).label("to the lane")
+                .waitForTip(20.0)
+                .driveConstant(x, 108.0, 180).label("the lane").allowUnderHive()
+                .driveConstant(40.0, 120.0, 180).label("out");
+        List<Issue> l = laneRule(validate(b));
+        assertEquals(l.toString(), 1, count(l, Rule.HIVE_LANE, Severity.ERROR));
+        for (Issue i : l) {
+            if (i.severity == Severity.ERROR) {
+                assertTrue(i.message, i.message.contains("before the partner's tip is confirmed and its POLLEN are down"));
+            }
+        }
+    }
+
+    /**
+     * Situation: a partner-tips-first route whose square lane leg comes before any WAIT_FOR_TIP. Expected: a HIVE_LANE ERROR: the robot
+     * cannot know the partner's tip (and its falling POLLEN) is over.
+     */
+    @Test
+    public void aLaneLegBeforeThePartnersTipIsConfirmedIsAnError() {
+        AutoRoute.Builder b = AutoRoute.builder("partner").partnerTipsFirst().start(30.0, FRONT, -90);
+        List<Issue> l = laneRule(validate(squareLaneRoute(b)));
+        assertTrue(l.toString(), count(l, Rule.HIVE_LANE, Severity.ERROR) >= 1);
+        boolean named = false;
+        for (Issue i : l) {
+            named |= i.severity == Severity.ERROR && i.message.contains("WAIT_FOR_TIP");
+        }
+        assertTrue(l.toString(), named);
     }
 
     /**

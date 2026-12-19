@@ -97,9 +97,11 @@ public class PartnerTipRoutesTest {
             assertTrue(r.id() + " is lowercase with underscores", ID.matcher(r.id()).matches());
             ids.add(r.id());
         }
+        // 2026-12-18: route 11, the GARDEN SWEEP sibling of route 5, added at the end of the menu
         assertEquals(java.util.Arrays.asList(FlowerRoutes.PARTNER_FLOWER_PARK, PartnerTipRoutes.B6_RED_FLOWER_TIP_PARK,
-                PartnerTipRoutes.B6_GARDEN_TIP_PARK), ids);
-        assertEquals("PartnerTipRoutes holds the side-FLOWER and GARDEN routes", 2, PartnerTipRoutes.routes().size());
+                PartnerTipRoutes.B6_GARDEN_TIP_PARK, PartnerTipRoutes.B6_GARDEN_SIDE_TIP_PARK), ids);
+        assertEquals("PartnerTipRoutes holds the side-FLOWER, GARDEN and GARDEN SWEEP routes", 3, PartnerTipRoutes.routes().size());
+        assertEquals(11, RouteCatalog.menuNumber(PartnerTipRoutes.B6_GARDEN_SIDE_TIP_PARK));
         Set<String> catalog = new HashSet<String>();
         for (AutoRoute r : RouteCatalog.all()) {
             assertTrue("duplicate id in the catalog: " + r.id(), catalog.add(r.id()));

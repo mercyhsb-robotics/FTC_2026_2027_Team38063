@@ -72,16 +72,31 @@ public class ConstantsCheckFieldTest {
     }
 
     /**
-     * Situation: height 12.0 in (robot 13.0 in with camera) and 30.7 in (lowest cell); lane margin 12 in (robot 18.0 in, lane 40.1 in).
-     * Expected: shipped values give nothing; each height is an ERROR naming Checker.HIVE_SOLID_HEIGHT_IN; the margin is a lane WARN.
+     * Situation: height 12.0 in (robot 13.0 in with camera) and 30.7 in (lowest cell); lane margin 12 in; a 10 in robot with a 1 in
+     * margin. Expected: shipped values give nothing (UPDATED 2026-12-18: the check now tests OUR half of the lane, 18.9 in, with the G402
+     * line margin: the frame across the lane, 15.3 in, plus 3.0 + 0.5 in fits with about 0.1 in to spare; the whole robot across it,
+     * wedges too, 16.9 in, is a lane WARN; before, it tested both halves, 37.9 in, and never warned); each
+     * height is an ERROR naming Checker.HIVE_SOLID_HEIGHT_IN; the 12 in margin is a lane WARN; the small robot fits (no WARN).
      */
     @Test
     public void theHiveSolidHeightAndLaneMarginMustFit() {
         double tallest = Math.max(BioBuzzConstants.Robot.HEIGHT_IN, BioBuzzConstants.Vision.CAMERA_HEIGHT_IN);
+        // the frame across the lane at the solid's height (frame front to rear bumper); the wedges sit lower, where the lane is wider
+        double narrowest = BioBuzzConstants.Robot.FRAME_FRONT_IN + BioBuzzConstants.Robot.REAR_EXTENT_IN;
         ConstantsCheck.Report ok = new ConstantsCheck.Report();
         ConstantsCheck.checkHiveSolid(ok, AutoPlanning.Checker.HIVE_SOLID_HEIGHT_IN, tallest, FieldGeometry.HIVE_LOWEST_CELL_POINT_IN,
-                AutoPlanning.Checker.HIVE_LANE_MARGIN_IN, BioBuzzConstants.Robot.WIDTH_IN);
+                AutoPlanning.Checker.HIVE_LANE_MARGIN_IN, narrowest);
+        // 2026-12-18: the check now tests OUR half of the lane (G402); the shipped frame fits it with about 0.1 in to spare
         assertTrue(ok.errors.toString() + ok.warnings, ok.errors.isEmpty() && ok.warnings.isEmpty());
+        ConstantsCheck.Report wide = new ConstantsCheck.Report();
+        ConstantsCheck.checkHiveSolid(wide, AutoPlanning.Checker.HIVE_SOLID_HEIGHT_IN, tallest, FieldGeometry.HIVE_LOWEST_CELL_POINT_IN,
+                AutoPlanning.Checker.HIVE_LANE_MARGIN_IN, Math.min(BioBuzzConstants.Robot.WIDTH_IN, BioBuzzConstants.Robot.LENGTH_IN));
+        assertEquals("the whole robot (wedges too) does not fit our half: " + wide.warnings, 1, wide.warnings.size());
+        assertTrue(wide.warnings.get(0), wide.warnings.get(0).contains("Our half of the lane") && wide.warnings.get(0).contains("G402"));
+        ConstantsCheck.Report small = new ConstantsCheck.Report();
+        ConstantsCheck.checkHiveSolid(small, AutoPlanning.Checker.HIVE_SOLID_HEIGHT_IN, tallest, FieldGeometry.HIVE_LOWEST_CELL_POINT_IN,
+                1.0, 10.0);
+        assertTrue(small.errors.toString() + small.warnings, small.errors.isEmpty() && small.warnings.isEmpty());
         ConstantsCheck.Report low = new ConstantsCheck.Report();
         ConstantsCheck.checkHiveSolid(low, 12.0, tallest, FieldGeometry.HIVE_LOWEST_CELL_POINT_IN, AutoPlanning.Checker.HIVE_LANE_MARGIN_IN,
                 BioBuzzConstants.Robot.WIDTH_IN);
@@ -93,7 +108,7 @@ public class ConstantsCheckFieldTest {
         assertEquals(high.errors.toString(), 1, high.errors.size());
         ConstantsCheck.Report tight = new ConstantsCheck.Report();
         ConstantsCheck.checkHiveSolid(tight, AutoPlanning.Checker.HIVE_SOLID_HEIGHT_IN, tallest, FieldGeometry.HIVE_LOWEST_CELL_POINT_IN,
-                12.0, BioBuzzConstants.Robot.WIDTH_IN);
+                12.0, narrowest);
         assertTrue(tight.errors.isEmpty());
         assertEquals(tight.warnings.toString(), 1, tight.warnings.size());
         assertTrue(tight.warnings.get(0), tight.warnings.get(0).contains("allowUnderHive"));

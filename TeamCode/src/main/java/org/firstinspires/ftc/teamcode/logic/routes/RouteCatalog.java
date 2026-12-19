@@ -36,7 +36,8 @@ public final class RouteCatalog {
     /**
      * The Driver Station menu order (Route 1, 2, ...): SELF TIP routes (we tip first), then PARTNER TIP routes (the partner tips first),
      * then the NO TIP route, then the TEAM ROUTES. The diagrams are named by this number too. Each group is one Auto Route Picker set
-     * ({@link RouteSet}): keep a group together.
+     * ({@link RouteSet}). Routes 10 to 12 (2026-12-18) come last so routes 1 to 9 keep their numbers and diagram names; the picker still
+     * shows each in its own set (by what it does), in menu-number order.
      */
     static final String[] MENU_ORDER = {
             // SELF TIP (starts at the audience anchor, C1)
@@ -50,6 +51,8 @@ public final class RouteCatalog {
             RED_LEAVE_PARK,
             // TEAM ROUTES (one route per partner team, named for it)
             PartnerTeamRoutes.WATER_BEARS, PartnerTeamRoutes.M_AND_MS, PartnerTeamRoutes.M2,
+            // added 2026-12-18: the GARDEN SWEEP siblings of routes 2 and 5 (SELF TIP, PARTNER TIP) and route 8 with the tips flipped (TEAM ROUTES)
+            SelfTipRoutes.GARDEN_SIDE_BANK_PARK, PartnerTipRoutes.B6_GARDEN_SIDE_TIP_PARK, PartnerTeamRoutes.M_AND_MS_FIRST,
     };
 
     /**

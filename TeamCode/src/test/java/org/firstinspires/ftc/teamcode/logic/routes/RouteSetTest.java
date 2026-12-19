@@ -12,11 +12,15 @@ import org.junit.Test;
 /** Tests {@link RouteSet}: the 4 picker sets, taken from the menu groups. */
 public class RouteSetTest {
 
-    /** Situation: the catalog. Expected: the sets in menu order, each one block of routes: 1, 2-3, 4, 5-7 (2026-12-16). */
+    /**
+     * Situation: the catalog. Expected: the sets in menu order with exactly these routes. Until 2026-12-16 each set was one block (1-2,
+     * 3-5, 6, 7-9); on 2026-12-18 routes 10 to 12 were added at the end of the menu so routes 1 to 9 keep their numbers, so three sets
+     * now end with a route from the end of the menu.
+     */
     @Test
     public void theSetsAreBlocksOfTheMenuInOrder() {
         List<AutoRoute> all = RouteCatalog.all();
-        int[][] expected = {{1, 2}, {3, 5}, {6, 6}, {7, 9}};
+        int[][] expected = {{1, 2, 10}, {3, 4, 5, 11}, {6}, {7, 8, 9, 12}};
         for (RouteSet s : RouteSet.values()) {
             List<Integer> numbers = new ArrayList<Integer>();
             for (int i = 0; i < all.size(); i++) {
@@ -24,11 +28,11 @@ public class RouteSetTest {
                     numbers.add(i + 1);
                 }
             }
-            int first = expected[s.ordinal()][0];
-            int last = expected[s.ordinal()][1];
-            assertEquals(s + ": " + numbers, last - first + 1, numbers.size());
-            assertEquals(s + " is one block", first, (int) numbers.get(0));
-            assertEquals(s + " is one block", last, (int) numbers.get(numbers.size() - 1));
+            List<Integer> want = new ArrayList<Integer>();
+            for (int n : expected[s.ordinal()]) {
+                want.add(n);
+            }
+            assertEquals(s.toString(), want, numbers);
         }
     }
 
@@ -38,7 +42,8 @@ public class RouteSetTest {
         for (AutoRoute r : RouteCatalog.all()) {
             RouteSet s = RouteSet.of(r);
             if (s == RouteSet.TEAM_ROUTES) {
-                assertTrue(r.id(), Arrays.asList(PartnerTeamRoutes.M2, PartnerTeamRoutes.WATER_BEARS, PartnerTeamRoutes.M_AND_MS).contains(r.id()));
+                assertTrue(r.id(), Arrays.asList(PartnerTeamRoutes.M2, PartnerTeamRoutes.WATER_BEARS, PartnerTeamRoutes.M_AND_MS,
+                        PartnerTeamRoutes.M_AND_MS_FIRST).contains(r.id()));
             } else if (s == RouteSet.NO_TIP) {
                 assertTrue(r.id() + " never shoots", !r.shoots());
             } else {

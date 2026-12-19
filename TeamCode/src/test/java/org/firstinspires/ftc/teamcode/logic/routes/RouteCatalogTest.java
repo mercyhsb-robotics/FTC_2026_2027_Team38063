@@ -70,10 +70,13 @@ public class RouteCatalogTest {
                 "partner_a4_shoot_park", "partner_a2_shoot_park", "partner_b1_shoot_park", "partner_c1_shoot_park"}) {
             assertFalse("removed on 2026-12-16: " + removed, seen.contains(removed));
         }
-        assertEquals("the route of the catalog itself, the GARDEN bank, plus whatever the partner file, the FLOWER file and the PARTNER TEAMS file hold",
-                2 + PartnerTipRoutes.routes().size() + FlowerRoutes.routes().size() + PartnerTeamRoutes.routes().size(),
+        // 2026-12-18: the GARDEN file holds route 2 and its GARDEN SWEEP sibling (route 10)
+        assertEquals("the route of the catalog itself, plus whatever the GARDEN file, the partner file, the FLOWER file and the PARTNER TEAMS file hold",
+                1 + SelfTipRoutes.routes(ParkSide.RIGHT).size() + PartnerTipRoutes.routes().size() + FlowerRoutes.routes().size()
+                        + PartnerTeamRoutes.routes().size(),
                 RouteCatalog.all().size());
-        assertEquals("9 routes in the menu (Route 9/9)", 9, RouteCatalog.all().size());
+        // 2026-12-18: routes 10 to 12 added at the end, so routes 1 to 9 keep their numbers
+        assertEquals("12 routes in the menu (Route 12/12)", 12, RouteCatalog.all().size());
     }
 
     /** Situation: the menu. Expected: exactly the routes of the four places, each once, in RouteCatalog.MENU_ORDER (Route 1 = the FLOWER collect). */
@@ -81,6 +84,7 @@ public class RouteCatalogTest {
     public void theCatalogHoldsEveryRouteOnceInTheMenuOrder() {
         Set<String> expected = new HashSet<String>(Arrays.asList(OWN_ROUTES));
         expected.add(SelfTipRoutes.GARDEN_BANK_PARK);
+        expected.add(SelfTipRoutes.GARDEN_SIDE_BANK_PARK);
         for (List<AutoRoute> family : Arrays.asList(PartnerTipRoutes.routes(), FlowerRoutes.routes(), PartnerTeamRoutes.routes())) {
             for (AutoRoute r : family) {
                 assertTrue("duplicate id " + r.id(), expected.add(r.id()));
@@ -136,9 +140,19 @@ public class RouteCatalogTest {
         // FlowerRoutes: route 1 (we tip), then the partner FLOWER route
         assertEquals(FirstTip.SELF, RouteCatalog.byId(FlowerRoutes.FLOWER_COLLECT_PARK).firstTip());
         assertEquals(FirstTip.PARTNER, RouteCatalog.byId(FlowerRoutes.PARTNER_FLOWER_PARK).firstTip());
-        // PartnerTeamRoutes: the partner tips first in all three (M&Ms too since 2026-12-14: 18233 tips first)
+        // PartnerTeamRoutes: the partner tips first in routes 7 to 9 (M&Ms too since 2026-12-14: 18233 tips first); route 12 (M&Ms FIRST,
+        // 2026-12-18) is route 8 with the tips flipped, so it is the one team route where we tip first
+        List<AutoRoute> partnerFirst = new ArrayList<AutoRoute>();
+        for (AutoRoute r : PartnerTeamRoutes.routes()) {
+            if (r.id().equals(PartnerTeamRoutes.M_AND_MS_FIRST)) {
+                assertEquals(FirstTip.SELF, r.firstTip());
+            } else {
+                partnerFirst.add(r);
+            }
+        }
+        assertEquals(3, partnerFirst.size());
         assertEquals(Collections.<String>emptyList(),
-                RouteCatalog.familyProblems("PartnerTeamRoutes", PartnerTeamRoutes.routes(), FirstTip.PARTNER));
+                RouteCatalog.familyProblems("PartnerTeamRoutes", partnerFirst, FirstTip.PARTNER));
     }
 
     @Test

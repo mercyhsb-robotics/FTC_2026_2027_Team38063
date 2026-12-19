@@ -53,6 +53,12 @@ import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
  */
 public final class RouteExecutor {
 
+    /** GARDEN: the POLLEN row's span along the end wall (in), first POLLEN's outer edge to the last's (a GARDEN SWEEP passes all of it). */
+    private static final double GARDEN_ROW_SPAN_IN = FieldGeometry.RED_GARDEN_POLLEN_X_IN[FieldGeometry.RED_GARDEN_POLLEN_X_IN.length - 1]
+            - FieldGeometry.RED_GARDEN_POLLEN_X_IN[0] + FieldGeometry.POLLEN_DIAMETER_IN;
+    /** GARDEN: center to center of two POLLEN of the row (in): a GARDEN SWEEP's wedge tips pass one POLLEN per this much. */
+    static final double GARDEN_POLLEN_PITCH_IN = FieldGeometry.RED_GARDEN_POLLEN_X_IN[1] - FieldGeometry.RED_GARDEN_POLLEN_X_IN[0];
+
     /** What the runner is doing right now: for the screen and for the tests. */
     public enum Phase {
         START, TURNING, DRIVING, MOVING, WAITING, WAITING_FOR_TIP, CONFIRMING_TIP, SHOOTING,
@@ -115,6 +121,8 @@ public final class RouteExecutor {
         /** GARDEN or floor pick-up: lined up within this (in) of the straight line in, and the fraction of cruise speed in and out. */
         public double intakeLineUpTolIn;
         public double intakeSpeedFraction;
+        /** GARDEN SWEEP (side entry): fraction of the cruise speed along the row and out (Auto.GARDEN_SIDE_SPEED_FRACTION). */
+        public double gardenSideSpeedFraction;
         /** GARDEN pick-up: slower than this (in/s) near the wall for this long (s) = at the wall. */
         public double gardenWallStallSpeedInS;
         public double gardenWallStallSec;
@@ -138,6 +146,11 @@ public final class RouteExecutor {
         public double afterFlowerFirstBallExtraSec;
         /** Such a volley ends "empty" after this long (s) of feeding with no new ball, not Shooter.EMPTY_AFTER_LAST_SHOT_SEC. */
         public double afterCollectEmptyAfterShotSec;
+        /**
+         * After a FLOWER collect that took POLLEN the intake keeps running to the next volley and through it while that volley is the
+         * next step that runs (Shooter.AUTO_INTAKE_CARRY_TO_VOLLEY; false = off once clear of the FLOWER).
+         */
+        public boolean intakeCarryToVolley;
         /** One SHOOT step gives up after this many seconds. */
         public double shootStepTimeoutSec;
         /** The most POLLEN the robot may hold (G407: 4 SCORING ELEMENTS; we only take POLLEN). */
@@ -207,6 +220,7 @@ public final class RouteExecutor {
             c.odometryFixLeaveStartIn = AutoPlanning.Run.ODOMETRY_FIX_LEAVE_START_IN;
             c.intakeLineUpTolIn = AutoPlanning.Run.INTAKE_LINEUP_TOL_IN;
             c.intakeSpeedFraction = BioBuzzConstants.Auto.INTAKE_APPROACH_SPEED_FRACTION;
+            c.gardenSideSpeedFraction = BioBuzzConstants.Auto.GARDEN_SIDE_SPEED_FRACTION;
             c.gardenWallStallSpeedInS = BioBuzzConstants.Auto.GARDEN_WALL_STALL_SPEED_IN_S;
             c.gardenWallStallSec = BioBuzzConstants.Auto.GARDEN_WALL_STALL_SEC;
             c.gardenWallPauseSec = BioBuzzConstants.Auto.GARDEN_WALL_PAUSE_SEC;
@@ -217,6 +231,7 @@ public final class RouteExecutor {
             c.gardenSeatSpinupSec = BioBuzzConstants.Auto.GARDEN_SEAT_SPINUP_SEC;
             c.afterFlowerFirstBallExtraSec = BioBuzzConstants.Shooter.AFTER_FLOWER_FIRST_BALL_EXTRA_SEC;
             c.afterCollectEmptyAfterShotSec = BioBuzzConstants.Shooter.AFTER_COLLECT_EMPTY_AFTER_SHOT_SEC;
+            c.intakeCarryToVolley = BioBuzzConstants.Shooter.AUTO_INTAKE_CARRY_TO_VOLLEY;
             c.shootStepTimeoutSec = AutoPlanning.Run.SHOOT_STEP_TIMEOUT_SEC;
             c.capacity = GameRules.POLLEN_CAPACITY;
             c.idleFlywheelTps = BioBuzzConstants.Shooter.FLYWHEEL_IDLE_TPS;
@@ -458,6 +473,11 @@ public final class RouteExecutor {
      * and runs the intake IN until it has counted what it held (Config.afterFlowerFirstBallExtraSec). Cleared when a volley ends.
      */
     private boolean collectPollenAboard;
+    /**
+     * True from a FLOWER collect that took POLLEN (Config.intakeCarryToVolley on) until the next volley ends: the intake keeps running
+     * while that volley is the next step that runs ({@link #volleyAhead}); cleared as soon as none is (LATE branch, give-up, park guard).
+     */
+    private boolean carryToVolley;
     /** True once any volley of this run fired a POLLEN: only the route's first volley may go on a blind camera. */
     private boolean anyShotFired;
     /** True once the odometry showed the start pose after START (the start pose was taken). */
@@ -953,6 +973,11 @@ public final class RouteExecutor {
         boolean pullingIn = now < shovelDownUntilSec && shovelFlower < 0 && stoppedBy.isEmpty() && !finished;
         out.shovelOut = shovelFlower >= 0 || pullingIn;
         out.intakeOn |= pullingIn;      // the last POLLEN on the shovel: already counted, so G407 still holds
+        if (carryToVolley && (held <= 0 || !stoppedBy.isEmpty() || finished || !volleyAhead())) {
+            carryToVolley = false;      // no volley next (LATE branch, give-up, park guard), empty, or stopped: the intake goes off
+            event(Math.min(index, route.size() - 1) + 1, "intake carry off: no volley is next");
+        }
+        out.intakeOn |= carryToVolley;  // the collected POLLEN are already counted, so G407 still holds (small risk: a loose one on the way)
         out.feederCreep = out.shovelOut && out.intakeOn && !out.feederOn && !out.gateOpen && stoppedBy.isEmpty();
         out.shovelLift = out.shovelOut && shovelLift && stoppedBy.isEmpty();
         shovelLift = false;
@@ -1108,6 +1133,27 @@ public final class RouteExecutor {
             lateBranch |= fullPlan.lateBranchWait() != null;
             event(index + 1, "no tip seen: the robot follows the no-tip plan from here");
         }
+    }
+
+    /**
+     * True if the next step that runs from here is a volley: steps left out on this branch are passed over, and so are drives, holds
+     * and the FLOWER collect now running; anything else first (a pick-up, a tip wait, PARK) or the route's end: false.
+     */
+    private boolean volleyAhead() {
+        for (int j = index; j < route.size(); j++) {
+            if (skippedNow(j)) {
+                continue;
+            }
+            Step s = route.step(j);
+            if (s instanceof Step.Shoot) {
+                return true;
+            }
+            boolean collectNow = j == index && s instanceof Step.Intake && ((Step.Intake) s).source() == IntakeSource.FLOWER;
+            if (!(s instanceof Step.Drive) && !(s instanceof Step.Wait) && !collectNow) {
+                return false;
+            }
+        }
+        return false;
     }
 
     /**
@@ -1860,6 +1906,8 @@ public final class RouteExecutor {
         private boolean backUpAfterPause;
         /** When the G407 clock started (s); NaN = not yet (a GARDEN drive in before the wedge tips reach the POLLEN). */
         private double intakeOnSec;
+        /** GARDEN SWEEP with room for fewer than 4: the wedge tips passed the last POLLEN that fits (the intake stays off). */
+        private boolean sweepFull;
         /** When the drive in ended (s): the dwell clock of a standing pick-up. */
         private double dwellStartSec;
         /** When the GARDEN wiggle started (s), and its planned time (s): it stops when that is up, so it is never late. */
@@ -1902,8 +1950,10 @@ public final class RouteExecutor {
             // a GARDEN pick-up always wiggles (the plan does the same): its POLLEN come in once the wedge tips reach them, all 4 within
             // half the planned drive in time (s), so with room for fewer it stops early and may take fewer than fit (never more); a
             // standing pick-up takes them over the dwell
+            // a GARDEN SWEEP passes the POLLEN one by one: with room for fewer it goes by where the wedge tips are, not by time
+            // (intakeTimeUp)
             double fillSec = garden && !pickup.dwells
-                    ? 0.5 * plan.timing().legTravelSeconds(pickup.approach, cfg.intakeSpeedFraction, held > 0) : step.dwellSec();
+                    ? 0.5 * plan.timing().legTravelSeconds(pickup.approach, speedFraction(), held > 0) : step.dwellSec();
             this.intakeLimitSec = takesAll ? Double.POSITIVE_INFINITY
                     : fillSec * take / (garden ? reachable : step.expectedCount());
             if (take <= 0) {
@@ -1924,6 +1974,11 @@ public final class RouteExecutor {
                 phase = Phase.INTAKE_LINE_UP;
                 doing = "lining up in front of the " + step.source() + " POLLEN";
             }
+        }
+
+        /** Fraction of the cruise speed for the drive in, wiggles and back-out: the GARDEN SWEEP has its own (Auto.GARDEN_SIDE_SPEED_FRACTION). */
+        private double speedFraction() {
+            return pickup != null && pickup.sweep ? cfg.gardenSideSpeedFraction : cfg.intakeSpeedFraction;
         }
 
         /** True if this pick-up slides onto its side wall before the drive in (a GARDEN by a side wall, the seat not switched off). */
@@ -1958,8 +2013,8 @@ public final class RouteExecutor {
             // a GARDEN pick-up of all 4 ends the drive in at the wall (the pose, or stopped short on the wall); the loose 4 in rule is off.
             // After the seat it aims pressIn into the side wall, so the bumper stays on it.
             DrivePath in = pressIn > 0.0 ? DrivePath.straight(pressed(line.approach.start()), pressed(line.pickUp)) : line.approach;
-            approach = line.dwells ? new LegDrive(in, cfg.intakeSpeedFraction, cfg.arrivePosTolIn)
-                    : new LegDrive(in, cfg.intakeSpeedFraction, WALL_TOL_IN, WALL_TOL_IN, Double.NaN, cfg.gardenWallStallSec);
+            approach = line.dwells ? new LegDrive(in, speedFraction(), cfg.arrivePosTolIn)
+                    : new LegDrive(in, speedFraction(), WALL_TOL_IN, WALL_TOL_IN, Double.NaN, cfg.gardenWallStallSec);
             // GARDEN: no POLLEN can come in before the wedge tips reach them (4.4 in into a 7 in drive in), so the clock waits
             intakeOnSec = line.dwells ? now : Double.NaN;
             stage = 1;
@@ -2026,8 +2081,10 @@ public final class RouteExecutor {
          * {@code cfg.gardenSeatMaxCorrectionIn} and the Pinpoint is READY; else the odometry is kept.
          */
         private void resetXOnTheWall(Outputs out) {
+            // the seat axis: x on a side wall (straight-on), y on the end wall (GARDEN SWEEP); the line keeps "where=garden-seat"
             Pose2 wall = pickup.onSeatWall(pose);
-            double correction = wall.x - pose.x;
+            boolean endWall = pickup.seatsOnEndWall();
+            double correction = endWall ? wall.y - pose.y : wall.x - pose.x;
             note(String.format(Locale.ROOT, "RESET where=garden-seat applied=%s moved=%.2f cur=%s wall=%s",
                     out.setPose != null || faultLoopCount > 0 ? "skipped-not-ready" : Math.abs(correction) > cfg.gardenSeatMaxCorrectionIn
                             ? "skipped-too-far" : "wall", Math.abs(correction), KineticShadow.fmt(pose), KineticShadow.fmt(wall)));
@@ -2041,16 +2098,36 @@ public final class RouteExecutor {
                 return;
             }
             out.setPose = wall;
-            event(index + 1, String.format(Locale.ROOT, "GARDEN: against the side wall: odometry x reset by %+.1f in (x %.1f)", correction, wall.x));
+            event(index + 1, String.format(Locale.ROOT, "GARDEN: against the side wall: odometry %s reset by %+.1f in (%s %.1f)", endWall ? "y" : "x",
+                    correction, endWall ? "y" : "x", endWall ? wall.y : wall.x));
             if (shadow != null) {
                 shadow.odometrySet(pose, out.setPose);
             }
             pose = out.setPose;
         }
 
-        /** True once the intake has run as long as G407 allows. */
+        /**
+         * True once the intake has run as long as G407 allows. A GARDEN SWEEP with room for fewer than the row's 4: once the wedge tips
+         * pass the center of the last POLLEN that fits (they pass one each POLLEN pitch along the row), so it may take fewer, never
+         * more; it stays off from then on.
+         */
         private boolean intakeTimeUp() {
+            if (pickup != null && pickup.sweep && !Double.isInfinite(intakeLimitSec)) {
+                sweepFull |= sweptIn() >= (take - 1) * GARDEN_POLLEN_PITCH_IN + FieldGeometry.POLLEN_DIAMETER_IN / 2.0;
+                return sweepFull;
+            }
             return !Double.isNaN(intakeOnSec) && now - intakeOnSec >= intakeLimitSec;
+        }
+
+        /**
+         * GARDEN: how far (in) the wedge tips have passed the near side of the POLLEN row (negative = not there yet). Straight on: the
+         * near side of the row; a GARDEN SWEEP drives along the row, so the near edge of its first POLLEN (half the row's span before
+         * its middle).
+         */
+        private double sweptIn() {
+            Point2 row = step.target();
+            double along = pickup.sweep ? GARDEN_ROW_SPAN_IN / 2.0 - FieldGeometry.POLLEN_DIAMETER_IN / 2.0 : 0.0;
+            return BioBuzzConstants.Robot.FRONT_EXTENT_IN + FieldGeometry.POLLEN_DIAMETER_IN / 2.0 + along - pose.forwardOf(row.x, row.y);
         }
 
         /**
@@ -2058,8 +2135,7 @@ public final class RouteExecutor {
          * half a POLLEN, 8.6 + 1.4 in, in front of the row's middle).
          */
         private boolean tipsReachPollen() {
-            Point2 row = step.target();
-            return pose.forwardOf(row.x, row.y) <= BioBuzzConstants.Robot.FRONT_EXTENT_IN + FieldGeometry.POLLEN_DIAMETER_IN / 2.0;
+            return sweptIn() >= 0.0;
         }
 
         /** True once the robot drives in (or is in): a cut pick-up then backs out first (not while it lines up or seats). */
@@ -2080,14 +2156,14 @@ public final class RouteExecutor {
             TimingModel t = plan.timing();
             if (stage == 1) {
                 double in = pose.distanceTo(line.pickUp) > 1e-6
-                        ? t.legTravelSeconds(DrivePath.straight(here(), line.pickUp), cfg.intakeSpeedFraction, held > 0) : 0.0;
+                        ? t.legTravelSeconds(DrivePath.straight(here(), line.pickUp), speedFraction(), held > 0) : 0.0;
                 if (Double.isNaN(backOutLegSec)) {
-                    backOutLegSec = t.legSeconds(DrivePath.straight(line.pickUp, line.lineUp), cfg.intakeSpeedFraction, true);
+                    backOutLegSec = t.legSeconds(DrivePath.straight(line.pickUp, line.lineUp), speedFraction(), true);
                 }
                 return in + backOutLegSec;
             }
             return pose.distanceTo(line.lineUp) > 1e-6
-                    ? t.legSeconds(DrivePath.straight(here(), line.lineUp), cfg.intakeSpeedFraction, held + addsWhenCut() > 0) : 0.0;
+                    ? t.legSeconds(DrivePath.straight(here(), line.lineUp), speedFraction(), held + addsWhenCut() > 0) : 0.0;
         }
 
         @Override
@@ -2192,7 +2268,7 @@ public final class RouteExecutor {
                     if (!wiggleBacked) {
                         // backed up: drive in again at once until the wall (the pick-up pose, never deeper, or stopped on the wall)
                         wiggleBacked = true;
-                        wiggleLeg = new LegDrive(DrivePath.straight(here(), pressed(line.pickUp)), cfg.intakeSpeedFraction, WALL_TOL_IN, WALL_TOL_IN,
+                        wiggleLeg = new LegDrive(DrivePath.straight(here(), pressed(line.pickUp)), speedFraction(), WALL_TOL_IN, WALL_TOL_IN,
                                 wiggleLegTimeoutSec, cfg.gardenWallStallSec);
                         doing = String.format(Locale.ROOT, "GARDEN wiggle %d of %d: driving in again to the wall, intake on", wigglesDone + 1, line.wiggles);
                         return tick(out);
@@ -2258,7 +2334,7 @@ public final class RouteExecutor {
             wiggleStartSec = now;
             // the wiggle legs plus the wait at the wall after each drive in again (the plan's time)
             wiggleBudgetSec = t.gardenWiggleSeconds(line, held > 0) + line.wiggles * Math.max(0.0, cfg.gardenWallPauseSec);
-            wiggleLegTimeoutSec = WIGGLE_LEG_TIMEOUT_FACTOR * t.legSeconds(line.wiggleOut, cfg.intakeSpeedFraction);
+            wiggleLegTimeoutSec = WIGGLE_LEG_TIMEOUT_FACTOR * t.legSeconds(line.wiggleOut, speedFraction());
             backTolIn = Math.min(cfg.intakeLineUpTolIn, line.wiggleBackIn / 4);
             wigglesDone = 0;
             stage = 4;
@@ -2275,7 +2351,7 @@ public final class RouteExecutor {
             wiggleBacked = false;
             Pose2 at = new Pose2(pose.x, pose.y, line.pickUp.heading);
             double back = Math.min(line.wiggleBackIn, Math.max(0.0, line.alongIn(at)));
-            wiggleLeg = new LegDrive(DrivePath.straight(here(), pressed(StraightPickup.pointBehind(at, back))), cfg.intakeSpeedFraction, backTolIn,
+            wiggleLeg = new LegDrive(DrivePath.straight(here(), pressed(StraightPickup.pointBehind(at, back))), speedFraction(), backTolIn,
                     backTolIn, wiggleLegTimeoutSec, cfg.gardenWallStallSec);
             doing = String.format(Locale.ROOT, "GARDEN wiggle %d of %d: at the wall, backing up %.1f in with the intake on", wigglesDone + 1, line.wiggles, back);
         }
@@ -2285,7 +2361,7 @@ public final class RouteExecutor {
             held += take;
             collectPollenAboard |= take > 0;
             event(index + 1, "took " + take + " POLLEN from the " + step.source() + ": holds " + held);
-            retreat = new LegDrive(DrivePath.straight(here(), line.lineUp), cfg.intakeSpeedFraction, cfg.arrivePosTolIn);
+            retreat = new LegDrive(DrivePath.straight(here(), line.lineUp), speedFraction(), cfg.arrivePosTolIn);
             stage = 3;
             phase = Phase.INTAKE_RETREAT;
             doing = "backing straight out with the intake off";
@@ -2733,6 +2809,10 @@ public final class RouteExecutor {
         private boolean collected(Outputs out) {
             held += take;
             collectPollenAboard |= take > 0;
+            if (take > 0 && cfg.intakeCarryToVolley && volleyAhead()) {
+                carryToVolley = true;
+                event(index + 1, "intake stays on to the volley (Shooter.AUTO_INTAKE_CARRY_TO_VOLLEY)");
+            }
             double shortIn = deepestIn - plannedEndDepth();
             event(index + 1, String.format(Locale.ROOT, "collected %d POLLEN from FLOWER %d (assumed): holds %d; deepest %.1f in, %s", take,
                     collect.flower + 1, held, deepestIn, shortIn > SHORT_OF_PLAN_IN
@@ -3245,7 +3325,8 @@ public final class RouteExecutor {
             out.feederOn &= !noTipVolley || targetSeenUp();
             // after a collect: the intake pushes the POLLEN toward the feeder while it feeds, until the counted shots reach the POLLEN held
             // at the start (then off: G407); never in a pre-load volley (small G407 risk: a loose POLLEN at the shooting spot)
-            pushing = afterCollect && out.feederOn && co.shotsFired < held;
+            // a FLOWER collect's carry (Config.intakeCarryToVolley) keeps it on from the collect, through the aim and spin-up, too
+            pushing = (afterCollect && out.feederOn || carryToVolley) && co.shotsFired < held;
             out.intakeOn |= pushing;
             out.gateOpen = co.gateOpen;
             gateKept = true;              // the shooting sequence looks after the gate now
@@ -3300,6 +3381,7 @@ public final class RouteExecutor {
             held = Math.max(0, held - shots);
             anyShotFired |= shots > 0;
             collectPollenAboard = false;  // the next volley's POLLEN come from a new pick-up (or none)
+            carryToVolley = false;        // the carry ends with the volley it was for
             fill.fired(target, shots);
             // the count and the plan disagree (no tip seen during the volley): logged once per volley
             if (tracker.changeCount() == changesAtStart && shots > 0 && info.tipped != fill.full()) {
