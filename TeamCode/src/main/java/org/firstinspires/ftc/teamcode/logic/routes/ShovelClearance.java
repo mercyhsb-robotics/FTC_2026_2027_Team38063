@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.logic.routes;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
@@ -92,20 +91,22 @@ public final class ShovelClearance {
     }
 
     /**
-     * What the swinging shovel at {@code p} reaches into: the field wall (past the rounding tolerance), the HIVE keep-out or a FLOWER
-     * keep-out other than {@code skipFlower}. The route checker's swing rule (no margin), empty = clear.
+     * What the swinging shovel at {@code p} reaches into or comes within {@code Shovel.WALL_GUARD_MARGIN_IN} of (user 2026-12-19: the
+     * same 2.0 in as the wall guard): the field wall, the HIVE (its keep-out too) or a FLOWER plate (its keep-out too) other than
+     * {@code skipFlower}. The route checker's swing rule and the stow-first plan ({@link #stowFirst}) both use it, empty = clear.
      */
     public static List<String> swingHits(AllianceField f, int skipFlower, Pose2 p) {
+        double margin = BioBuzzConstants.Shovel.WALL_GUARD_MARGIN_IN;
         Footprint swing = Footprint.shovelSwing(p);
         List<String> hits = new ArrayList<String>();
-        if (swing.signedOvershoot(f.fieldRect()) > AutoPlanning.Checker.FIELD_BOUNDS_TOLERANCE_IN + EPS) {
+        if (-swing.signedOvershoot(f.fieldRect()) < margin - EPS) {
             hits.add("the field wall");
         }
-        if (swing.signedGap(f.hiveKeepOut()) < -EPS) {
+        if (swing.signedGap(f.hiveKeepOut()) < -EPS || swing.signedGap(f.hiveFrame()) < margin - EPS) {
             hits.add("the HIVE keep-out");
         }
         for (int i = 0; i < f.flowerPlates().size(); i++) {
-            if (i != skipFlower && swing.signedGap(f.flowerKeepOut(i)) < -EPS) {
+            if (i != skipFlower && (swing.signedGap(f.flowerKeepOut(i)) < -EPS || swing.signedGap(f.flowerPlate(i)) < margin - EPS)) {
                 hits.add("FLOWER " + (i + 1));
             }
         }
@@ -132,7 +133,8 @@ public final class ShovelClearance {
 
     /**
      * True if the shovel must stow standing at the clear pose of the collect at FLOWER {@code flower} before the next leg starts:
-     * swinging in (Shovel.extendSec()) while that leg starts would reach into a wall, the HIVE or another FLOWER ({@link #swingHits}).
+     * swinging in (Shovel.extendSec()) while that leg starts would reach into a wall, the HIVE or another FLOWER, or within
+     * Shovel.WALL_GUARD_MARGIN_IN of one ({@link #swingHits}).
      * The AUTO plan then waits that long at the clear pose (TimingModel.collectSeconds) and the runner does too. Null leg = false.
      */
     public static boolean stowFirst(AllianceField f, int flower, DrivePath next) {

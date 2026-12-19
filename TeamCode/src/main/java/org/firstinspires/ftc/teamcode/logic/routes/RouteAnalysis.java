@@ -430,8 +430,8 @@ public final class RouteAnalysis {
                         // FLOWER collect: move to the spot, shovel out, straight in, wait, straight out (the step ends at the clear pose).
                         // Its time follows below, once the POLLEN taken are known.
                         collect = FlowerCollectPlan.plan(field, flowerIndex);
-                        // the shovel swings in while the next leg starts: if that would reach into a wall, the HIVE or another
-                        // FLOWER, it stows standing at the clear pose first (Shovel.extendSec() more; the runner does the same)
+                        // the shovel swings in while the next leg starts: if that would reach into (or within
+                        // Shovel.WALL_GUARD_MARGIN_IN of) a wall, the HIVE or another FLOWER, it stows standing at the clear pose first (Shovel.extendSec() more; the runner does the same)
                         collect = collect.withStowFirst(ShovelClearance.stowFirst(field, flowerIndex, legAfter(route, i, skip, collect.clear)));
                         approach = approachOrNull(from, collect.spot);
                         to = collect.clear;

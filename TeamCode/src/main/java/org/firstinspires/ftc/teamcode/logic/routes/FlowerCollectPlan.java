@@ -41,8 +41,9 @@ public final class FlowerCollectPlan {
     public final DrivePath wiggleBack;
     /**
      * True if the shovel stows standing at {@link #clear} before the next step starts (Shovel.extendSec() more in the plan): swinging in
-     * while the next leg starts would reach into a wall, the HIVE or another FLOWER ({@link ShovelClearance#stowFirst}). Only a longer
-     * shovel needs it today (V2 on route 12); set by {@link RouteAnalysis} from the next leg.
+     * while the next leg starts would reach into a wall, the HIVE or another FLOWER, or within Shovel.WALL_GUARD_MARGIN_IN of one
+     * ({@link ShovelClearance#stowFirst}). Today route 12 needs it (both shovels), and routes 3, 7 and 8 with V2; set by {@link RouteAnalysis}
+     * from the next leg.
      */
     public final boolean stowFirst;
 

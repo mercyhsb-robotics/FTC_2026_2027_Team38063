@@ -323,7 +323,8 @@ public final class RouteValidator {
      * FLOWER collect checks besides the legs: the shovel swings out at the spot, standing still, and swings in at the clear pose
      * while the next step already starts (about Shovel.EXTEND_SEC: its turn on the spot and its first inches); while it swings it
      * reaches {@code Shovel.swingReachIn()} ahead. Nothing but the FLOWER it collects may be there: the field wall, the HIVE
-     * keep-out or another FLOWER is an ERROR. A collect whose plan stows first ({@link FlowerCollectPlan#stowFirst}) swings in
+     * keep-out or another FLOWER, or within Shovel.WALL_GUARD_MARGIN_IN of one ({@link ShovelClearance#swingHits}, the margin the
+     * stow-first plan uses too), is an ERROR. A collect whose plan stows first ({@link FlowerCollectPlan#stowFirst}) swings in
      * standing at the clear pose, so the next step starts with the shovel in. Then the wall guard (Shovel.WALL_GUARD_MARGIN_IN):
      * while the shovel stays out after backing clear (the side-to-side wiggle, the planned AUTO stay-down) its swing envelope keeps
      * the margin from every wall, the HIVE and the other FLOWER plates, else an ERROR (the guard would stow it early).
@@ -340,8 +341,8 @@ public final class RouteValidator {
             List<String> hits = ShovelClearance.swingHits(f, collect.flower, poses[k]);
             if (!hits.isEmpty()) {
                 out.add(error(info.index, Rule.FLOWER_COLLECT, what + ": the shovel " + names[k] + " at " + pose(poses[k]) + " and reaches "
-                        + in(BioBuzzConstants.Shovel.swingReachIn()) + " ahead of the robot center, into " + String.join(", ", hits)
-                        + "; only the FLOWER it collects may be in front of it"));
+                        + in(BioBuzzConstants.Shovel.swingReachIn()) + " ahead of the robot center, into or within " + in(BioBuzzConstants.Shovel.WALL_GUARD_MARGIN_IN)
+                        + " (Shovel.WALL_GUARD_MARGIN_IN) of " + String.join(", ", hits) + "; only the FLOWER it collects may be in front of it"));
             }
         }
         checkShovelStaysOut(a, info, collect, out);
@@ -356,8 +357,9 @@ public final class RouteValidator {
             List<String> hits = ShovelClearance.swingHits(f, collect.flower, p);
             if (!hits.isEmpty()) {
                 out.add(error(next.index, Rule.FLOWER_COLLECT, describe(next) + ": starts while the shovel still swings in after the collect at"
-                        + " FLOWER " + (collect.flower + 1) + " (about " + String.format(Locale.ROOT, "%.2f", stowSec) + " s); at " + pose(p) + " the shovel reaches into "
-                        + String.join(", ", hits) + ". Start this step straighter or farther from the FLOWER"));
+                        + " FLOWER " + (collect.flower + 1) + " (about " + String.format(Locale.ROOT, "%.2f", stowSec) + " s); at " + pose(p) + " the shovel reaches into or within "
+                        + in(BioBuzzConstants.Shovel.WALL_GUARD_MARGIN_IN) + " (Shovel.WALL_GUARD_MARGIN_IN) of " + String.join(", ", hits)
+                        + ". Start this step straighter or farther from the FLOWER"));
                 return;
             }
         }

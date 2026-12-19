@@ -2847,7 +2847,7 @@ public final class RouteExecutor {
         /**
          * Clear of the FLOWER: the next step starts now; the shovel stays down AUTO_STOW_DELAY_SEC more (not after a cut that took none,
          * nor once the wall guard stowed it; the wall guard watches that stay-down). If the plan stows first (FlowerCollectPlan.stowFirst:
-         * swinging in while the next leg starts would reach a wall, the HIVE or a FLOWER), the robot holds here while it swings in.
+         * swinging in while the next leg starts would come within Shovel.WALL_GUARD_MARGIN_IN of a wall, the HIVE or a FLOWER), the robot holds here while it swings in.
          */
         private boolean clearOfFlower(Outputs out) {
             shovelFlower = -1;

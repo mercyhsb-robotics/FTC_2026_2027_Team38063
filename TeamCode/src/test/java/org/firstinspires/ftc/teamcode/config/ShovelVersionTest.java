@@ -17,6 +17,7 @@ import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.routes.AllianceField;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.FlowerCollectPlan;
+import org.firstinspires.ftc.teamcode.logic.routes.FlowerRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes;
@@ -175,8 +176,8 @@ public class ShovelVersionTest {
 
     /**
      * Situation: every AUTO route, both alliances, with the CURRENT shovel and with the v2 shovel (it reaches 0.175 in and swings
-     * 0.77 in farther). Expected: no route ERROR at all with either (2026-12-19: route 12's "up the wall" no longer starts while the
-     * longer V2 swing could reach the red wall: the V2 plan stows the shovel at the clear pose first).
+     * 0.77 in farther). Expected: no route ERROR at all with either (2026-12-19: no next step starts while the swinging shovel could
+     * come within Shovel.WALL_GUARD_MARGIN_IN of a wall, the HIVE or a FLOWER: those plans stow the shovel at the clear pose first).
      */
     @Test
     public void everyRouteHasNoErrorWithEitherShovel() {
@@ -186,23 +187,63 @@ public class ShovelVersionTest {
     }
 
     /**
-     * Situation: route 12 (M&Ms FIRST), both alliances: after the side-wall FLOWER collect "up the wall" heads toward the red wall
-     * (CURRENT: the swing stays 0.44 in inside it at worst; V2 would reach 0.33 in past it). Expected: CURRENT swings in on the way
-     * (no stow first, the plan and the pictures unchanged); V2 stows standing at the clear pose first, Shovel.V2_EXTEND_SEC more.
-     * No other route stows first with either shovel.
+     * Situation: every AUTO route, both alliances; the swing check keeps Shovel.WALL_GUARD_MARGIN_IN (2.0 in, user 2026-12-19). Route
+     * 12 (M&Ms FIRST): after the side-wall FLOWER collect "up the wall" heads toward the red wall (CURRENT: the swing would come 0.44
+     * in from it; V2 would reach 0.33 in past it). Expected: CURRENT stows first only on route 12 (Shovel.EXTEND_SEC more); V2 also on
+     * routes 3, 7 and 8 (their swing in would come inside the margin too).
      */
     @Test
-    public void onlyRoute12StowsFirstAndOnlyWithV2() {
-        List<String> current = stowFirstCollects();
-        assertTrue(current.toString(), current.isEmpty());
+    public void theRoutesThatStowFirstWithEachShovel() {
         double currentSec = RouteCatalog.byId(PartnerTeamRoutes.M_AND_MS_FIRST).forAlliance(Alliance.RED).analyze().totalSeconds();
-        useV2();
         assertEquals(Arrays.asList(PartnerTeamRoutes.M_AND_MS_FIRST + " RED step 4", PartnerTeamRoutes.M_AND_MS_FIRST + " BLUE step 4"),
                 stowFirstCollects());
-        RouteAnalysis v2 = RouteCatalog.byId(PartnerTeamRoutes.M_AND_MS_FIRST).forAlliance(Alliance.RED).analyze();
-        assertTrue(v2.totalSeconds() + " s", v2.totalSeconds() <= 30.0);
-        assertTrue("V2 adds the swing in standing still: " + currentSec + " -> " + v2.totalSeconds(),
-                v2.totalSeconds() > currentSec + BioBuzzConstants.Shovel.V2_EXTEND_SEC - 0.3);
+        assertTrue(currentSec + " s", currentSec <= 30.0);
+        useV2();
+        assertEquals(Arrays.asList(FlowerRoutes.PARTNER_FLOWER_PARK + " RED step 7", FlowerRoutes.PARTNER_FLOWER_PARK + " BLUE step 7",
+                PartnerTeamRoutes.WATER_BEARS + " RED step 9", PartnerTeamRoutes.WATER_BEARS + " BLUE step 9",
+                PartnerTeamRoutes.M_AND_MS + " RED step 7", PartnerTeamRoutes.M_AND_MS + " BLUE step 7",
+                PartnerTeamRoutes.M_AND_MS_FIRST + " RED step 4", PartnerTeamRoutes.M_AND_MS_FIRST + " BLUE step 4"), stowFirstCollects());
+        for (AutoRoute r : RouteCatalog.all()) {
+            double sec = r.forAlliance(Alliance.RED).analyze().totalSeconds();
+            assertTrue(r.id() + ": " + sec + " s", sec <= 30.0);
+        }
+    }
+
+    /**
+     * Situation: route 12 with the CURRENT shovel, its plan with the stow first and the same plan swinging in on the way. Expected:
+     * the stow first adds exactly Shovel.EXTEND_SEC (the swing in standing still).
+     */
+    @Test
+    public void theStowFirstAddsTheSwingInStandingStill() {
+        RouteAnalysis a = RouteCatalog.byId(PartnerTeamRoutes.M_AND_MS_FIRST).forAlliance(Alliance.RED).analyze();
+        FlowerCollectPlan stow = a.step(3).collect;
+        assertTrue(stow.stowFirst);
+        TimingModel t = new TimingModel(new TimingModel.Params());
+        assertEquals(BioBuzzConstants.Shovel.EXTEND_SEC,
+                t.collectSeconds(stow, false) - t.collectSeconds(stow.withStowFirst(false), false), 1e-9);
+    }
+
+    /**
+     * Situation: route 12 with the CURRENT shovel (the swing in would come 0.44 in from the red wall) and Shovel.WALL_GUARD_MARGIN_IN
+     * changed (Kinetic) to 0.4 in. Expected: the plan and the route checker both read it: no stow first, still no route ERROR; back
+     * at 2.0 in it stows first again.
+     */
+    @Test
+    public void theStowFirstAndTheCheckerFollowTheMargin() {
+        double margin = BioBuzzConstants.Shovel.WALL_GUARD_MARGIN_IN;
+        try {
+            BioBuzzConstants.Shovel.WALL_GUARD_MARGIN_IN = 0.4;
+            for (Alliance a : Alliance.values()) {
+                AutoRoute r = RouteCatalog.byId(PartnerTeamRoutes.M_AND_MS_FIRST).forAlliance(a);
+                assertTrue(a + ": swings in on the way", !r.analyze().step(3).collect.stowFirst);
+                for (Issue i : RouteValidator.check(r)) {
+                    assertTrue(a + ": " + i.message, !i.isError());
+                }
+            }
+        } finally {
+            BioBuzzConstants.Shovel.WALL_GUARD_MARGIN_IN = margin;
+        }
+        assertTrue(RouteCatalog.byId(PartnerTeamRoutes.M_AND_MS_FIRST).forAlliance(Alliance.RED).analyze().step(3).collect.stowFirst);
     }
 
     /** "id ALLIANCE step N" of every FLOWER collect (main plan) whose plan stows the shovel before the next step. */
