@@ -147,11 +147,11 @@ public final class RouteMenuSync {
             lastRoute = ids[picker.routeIndex()];
             lastAlliance = picker.alliance().name();
             Kinetic.put(ROUTE, lastRoute);
-            // The chip follows the robot; set in competition mode too (nothing is sent then).
+            // The chip follows the robot; set in competition mode too (nothing is sent then, but the chip keeps it).
             Kinetic.setAlliance(lastAlliance);
+            sentAlliance = lastAlliance;
             if (!Kinetic.isCompetitionMode()) {   // in competition mode put() writes nothing
                 sentRoute = lastRoute;
-                sentAlliance = lastAlliance;
             }
             RoutePicker.Choice c = picker.choice();
             Kinetic.put("Auto/Set", picker.routeSet().title);

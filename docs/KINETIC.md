@@ -54,7 +54,7 @@ The robot keeps the last value of every topic until the robot app restarts, so a
 | `Field/Robot`, `Robot/Velocity` | robot pose (in, Pedro frame) and speed (in/s, rad/s) | "BioBuzzRobot", "Auto Route Picker" after PLAY | **Field**, **Position**, **Speed** |
 | `Field/Start`, `Field/Target`, `Field/Path` | poses and paths (in); `Field/Target` has role targetPose (dashed outline) | "Auto Route Picker" INIT; Pedro moves; auto-score | **Field** |
 | `Field/Auto`, `Field/AutoStep` | route plan, step running now | "Auto Route Picker" | **Field** |
-| `Auto/Route`, `Match/Alliance` | the route dropdown and Kinetic's match-wide **Red / Blue** chip in the connection bar (Kinetic 1.9.6; the laptop can pick too; the last change wins). The routes are in menu order, set by set; a route picked here picks its set too. At INIT: a pick made on the laptop since the last INIT wins over the menu the last INIT ended on; without one, that menu stays; the gamepad in INIT always wins and shows on the laptop | robot app start (so the drive coach can pick before INIT); "Auto Route Picker" INIT | **Auto choices**, **Choosers** |
+| `Auto/Route`, `Match/Alliance` | the route dropdown and Kinetic's match-wide **Red / Blue** chip in the connection bar (Kinetic 1.9.6; the laptop can pick too; the last change wins). The routes are in menu order, set by set; a route picked here picks its set too. At INIT: a pick made on the laptop since the last INIT wins over the menu the last INIT ended on; without one, that menu stays; the gamepad in INIT always wins and shows on the laptop | robot app start (so the drive coach can pick before INIT); "Auto Route Picker" INIT | **Auto choices**, **Choosers** (route); the connection bar chip (alliance) |
 | `Drive/Mode`, `Drive/Mode request` | drive mode (`field` / `robot`) and the laptop's request | "BioBuzzRobot" (every loop; each run starts in `FIELD_CENTRIC_START`'s mode, Menu still switches it) | **Drive mode** (Kinetic 1.9.6; no Reset heading button: hold View) |
 | `Auto/Set`, `Auto/Title`, `Auto/Placement`, `Auto/Park`, `Auto/Errors`, `Auto/Warnings` | plain readouts (no role); `Auto/Set` is the picker set, for example `PARTNER TIP`; `Auto/Park` is the `Park` line (park side, X = other end) | "Auto Route Picker" INIT | the topic list |
 | `Drive/frontLeft/power` and 3 more | wheel power (-1 to 1) | "Manual TeleOp"; "BioBuzzRobot" only in LEGACY drive | **Drive** |
@@ -86,9 +86,9 @@ Our layout ships in the APK (`TeamCode/src/main/assets/kinetic/layout.json`). Th
 | Tab | Opens | Cards |
 |---|---|---|
 | **Pit** | no OpMode running | Robot status, Alerts, OpMode, Camera, Loop time. |
-| **Route** | "Auto Route Picker" at INIT | **Field** (the route picked), Route and alliance (picker), Place robot, Route check (set, route, errors, warnings). |
+| **Route** | "Auto Route Picker" at INIT | **Field** (the route picked), Route (picker; the alliance is the **Red / Blue** chip in the connection bar), Place robot, Route check (set, route, errors, warnings). |
 | **Auto** | an Autonomous OpMode ("Auto Route Picker": at PLAY) | **Field** (route and a 30 s trail), AUTO time, Flywheel, Camera, Flywheel speed (graph with a mark at each shot). |
-| **TeleOp** | a TeleOp OpMode | **Field**, TeleOp time, Flywheel, Camera, Range (robot center to nearest tag; shots score at 33 to 43 in), Shots (since INIT). |
+| **TeleOp** | a TeleOp OpMode | **Field**, TeleOp time, Flywheel, Camera, Range (robot center to nearest tag; shots score at 33 to 43 in), Drive mode ("BioBuzzRobot"; Shots are on the Flywheel tab). |
 | **Flywheel** | "Shooter Tuner" | **Flywheel tuner**, Controls (flywheel on, speed), Shots, Dip. |
 | **Shot table** | by hand | **Shot table**, Range (slider), Recorded rows. |
 | **Vision** | "Limelight Diagnostic" | **Limelight stream**, Target (tx, ty, area, fps, latency, range, tag numbers), Camera (status, tags seen, forward, left, height), Aim error (tx, ty graph). |

@@ -30,6 +30,9 @@ public class Robot3dCameraTest {
 
     private static KineticRobot.Parsed load() throws Exception {
         File f = new File(FILE);
+        if (!f.isFile()) {
+            f = new File("TeamCode/" + FILE);   // run from the repo root (IDE)
+        }
         assumeTrue("no " + FILE + " yet (Kinetic 3D Field page: Points of interest, then Align and save)", f.isFile());
         KineticRobot.Parsed robot = KineticRobot.parse(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
         assertTrue(robot.error(), robot.ok());

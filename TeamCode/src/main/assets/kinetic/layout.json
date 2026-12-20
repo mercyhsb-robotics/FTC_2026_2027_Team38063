@@ -392,18 +392,14 @@
      }
     },
     {
-     "id": "w-38063-teleop-shots",
-     "type": "number",
-     "title": "Shots",
+     "id": "w-38063-teleop-drivemode",
+     "type": "driveMode",
+     "title": "Drive mode",
      "x": 12,
      "y": 6,
      "w": 4,
      "h": 3,
-     "config": {
-      "topic": "Shooter/Shots",
-      "units": "",
-      "precision": 0
-     }
+     "config": {}
     }
    ]
   },

@@ -231,7 +231,10 @@ public class BioBuzzRobot extends OpMode {
     public void init() {
         ActionLog.start("BioBuzzRobot: INIT");
         // Every run starts in FIELD_CENTRIC_START's mode, also on the Kinetic Drive mode card (its pick lasts the app session).
-        Kinetic.setDriveMode(fieldCentric ? Kinetic.DriveMode.FIELD : Kinetic.DriveMode.ROBOT);
+        // driveMode() first drops a card click left over from before this run.
+        Kinetic.DriveMode startMode = fieldCentric ? Kinetic.DriveMode.FIELD : Kinetic.DriveMode.ROBOT;
+        Kinetic.driveMode(startMode);
+        Kinetic.setDriveMode(startMode);
         constantsReport = ConstantsCheck.runBioBuzz();
         if (!constantsReport.ok()) {
             throw new IllegalStateException("BioBuzzConstants has errors: " + constantsReport.errors);
@@ -320,6 +323,8 @@ public class BioBuzzRobot extends OpMode {
     @Override
     public void init_loop() {
         DashboardHooks.loopTick();            // laptop dashboard loop time (ms)
+        // A Drive mode card click during INIT counts (no buzz yet); the card shows the mode PLAY starts in.
+        fieldCentric = Kinetic.driveMode(fieldCentric ? Kinetic.DriveMode.FIELD : Kinetic.DriveMode.ROBOT) == Kinetic.DriveMode.FIELD;
         // Only on a change, so the light is not rewritten every loop.
         if (GamepadButtons.pressed(gamepad1, Controls.ALLIANCE_RED_BUTTON) && alliance != Alliance.RED) {
             alliance = Alliance.RED;

@@ -210,13 +210,42 @@ public class RouteMenuSyncTest {
     public void competitionModeTakesNothing() {
         earlierInit(1, Alliance.BLUE);
         Kinetic.put(ROUTE, routes.get(2).id());
+        Kinetic.setAlliance("red");
         Kinetic.competitionMode(true);
 
         RoutePicker p = newPicker();
         MenuMemory.restoreInto(p);
-        assertEquals("", new RouteMenuSync(routes).adoptLaptopPick(p));
+        RouteMenuSync sync = new RouteMenuSync(routes);
+        assertEquals("", sync.adoptLaptopPick(p));
         assertEquals(1, p.routeIndex());
         assertEquals(Alliance.BLUE, p.alliance());
+        sync.sync(p);
+        assertEquals(Alliance.BLUE, p.alliance());
+    }
+
+    /**
+     * Situation: an INIT in competition mode ended BLUE (the chip keeps it), competition mode off, then RED on the chip.
+     * Expected: the next INIT takes the laptop's RED over MenuMemory's BLUE.
+     */
+    @Test
+    public void aChipPickAfterACompetitionModeInitWins() {
+        earlierInit(1, Alliance.RED);
+        Kinetic.competitionMode(true);
+        RoutePicker p = newPicker();
+        RouteMenuSync sync = new RouteMenuSync(routes);
+        sync.adoptLaptopPick(p);
+        p.setAlliance(Alliance.BLUE);
+        sync.sync(p);
+        MenuMemory.remember(p);
+        Kinetic.competitionMode(false);
+        assertEquals("BLUE", chip());
+        Kinetic.setAlliance("red");
+
+        RoutePicker next = newPicker();
+        MenuMemory.restoreInto(next);
+        assertEquals(Alliance.BLUE, next.alliance());
+        new RouteMenuSync(routes).adoptLaptopPick(next);
+        assertEquals(Alliance.RED, next.alliance());
     }
 
     /** Situation: the rule on its own. Expected: a laptop pick only when the robot wrote a different value before. */
