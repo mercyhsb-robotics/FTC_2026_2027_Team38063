@@ -230,6 +230,8 @@ public class BioBuzzRobot extends OpMode {
     @Override
     public void init() {
         ActionLog.start("BioBuzzRobot: INIT");
+        // Every run starts in FIELD_CENTRIC_START's mode, also on the Kinetic Drive mode card (its pick lasts the app session).
+        Kinetic.setDriveMode(fieldCentric ? Kinetic.DriveMode.FIELD : Kinetic.DriveMode.ROBOT);
         constantsReport = ConstantsCheck.runBioBuzz();
         if (!constantsReport.ok()) {
             throw new IllegalStateException("BioBuzzConstants has errors: " + constantsReport.errors);
@@ -1102,8 +1104,13 @@ public class BioBuzzRobot extends OpMode {
      */
     private void applyFieldCentric(double[] sticks, Pose2 odom, double headingRad, double now) {
         boolean auto = autoActive();
+        boolean wasField = fieldCentric;
         if (fieldPress.pressed(GamepadButtons.pressed(gamepad1, Controls.DRIVE_MODE_BUTTON))) {
-            fieldCentric = !fieldCentric;
+            Kinetic.toggleDriveMode();
+        }
+        // The Kinetic Drive mode card can switch it too (not in competition mode); the card shows the mode used here.
+        fieldCentric = Kinetic.driveMode(fieldCentric ? Kinetic.DriveMode.FIELD : Kinetic.DriveMode.ROBOT) == Kinetic.DriveMode.FIELD;
+        if (fieldCentric != wasField) {
             if (fieldCentric) {
                 gamepad1.rumble(Controls.RUMBLE_STARTED_MS);
             } else {

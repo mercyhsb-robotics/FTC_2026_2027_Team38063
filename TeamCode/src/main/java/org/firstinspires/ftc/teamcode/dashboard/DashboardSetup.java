@@ -70,8 +70,8 @@ public final class DashboardSetup {
     }
 
     /**
-     * The startup parts that take seconds, off the main thread: the Auto Route Picker's "Auto/Route" and "Auto/Alliance"
-     * dropdowns (picked on the laptop in the pit or queue, they win over the last INIT's menu at the next INIT, RouteMenuSync),
+     * The startup parts that take seconds, off the main thread: the Auto Route Picker's "Auto/Route" dropdown and
+     * Kinetic's alliance chip (picked on the laptop in the pit or queue, they win over the last INIT's menu at the next INIT, RouteMenuSync),
      * then the status line (after tunables: saved values count). Never throws.
      */
     static void registerSlowParts() {

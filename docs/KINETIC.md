@@ -4,8 +4,8 @@ Kinetic is a laptop app that shows what the robot is doing, live, over the robot
 **Never during a match** (rules R704 and R904): see [Competition mode](#competition-mode).
 The robot behaves the same with or without the laptop. The Driver Station is always the emergency stop.
 
-Our code is checked against Kinetic **1.8.3** (`DashboardSetup.CHECKED_KINETIC_VERSION`). The Kinetic guides are in its **Help** menu.
-Nothing on this page has been checked on our robot with 1.8.3 yet: see [Kinetic checks to do later](#kinetic-checks-to-do-later). Treat every hub warning as advice until then.
+Our code is checked against Kinetic **1.9.8** (`DashboardSetup.CHECKED_KINETIC_VERSION`). The Kinetic guides are in its **Help** menu.
+Nothing on this page has been checked on our robot with 1.9.8 yet: see [Kinetic checks to do later](#kinetic-checks-to-do-later). Treat every hub warning as advice until then.
 
 **Contents**
 
@@ -31,9 +31,9 @@ Nothing on this page has been checked on our robot with 1.8.3 yet: see [Kinetic 
 
 | File (in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/`) | What it does |
 |---|---|
-| [`dashboard/DashboardSetup.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/DashboardSetup.java) | Runs once when the robot app starts: field frame (Pedro), robot outline (distances from the turning point to each side, `Robot.*_EXTENT_IN`), the 8 `config/` classes for tuning, the controller labels, the `Auto/Route` and `Auto/Alliance` dropdowns, and a status line from the settings check. Holds `CHECKED_KINETIC_VERSION`. |
+| [`dashboard/DashboardSetup.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/DashboardSetup.java) | Runs once when the robot app starts: field frame (Pedro), robot outline (distances from the turning point to each side, `Robot.*_EXTENT_IN`), the 8 `config/` classes for tuning, the controller labels, the `Auto/Route` dropdown and the alliance chip's topic, and a status line from the settings check. Holds `CHECKED_KINETIC_VERSION`. |
 | [`dashboard/DashboardHooks.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/DashboardHooks.java) | Every value our code sends, each with a **role** so the app's cards find it. `loopTick()` calls `Kinetic.loop()` (loop time). |
-| [`dashboard/RouteMenuSync.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/RouteMenuSync.java), [`dashboard/AutoPlan.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/AutoPlan.java) | The route and alliance dropdowns of "Auto Route Picker", and the route drawn on the **Field** card. |
+| [`dashboard/RouteMenuSync.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/RouteMenuSync.java), [`dashboard/AutoPlan.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/AutoPlan.java) | The route dropdown and the alliance chip of "Auto Route Picker", and the route drawn on the **Field** card. |
 | [`dashboard/ControlLabels.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/ControlLabels.java) | The gamepad labels for the **Controllers** page (same words as [`CONTROLS.md`](CONTROLS.md)). |
 | [`dashboard/EventLog.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/EventLog.java) | Event lines for the Kinetic log (**Logs & Recordings**), always next to the robot log line ([Robot log](#robot-log)). |
 | `config/*.java` | `@KineticTunable` lines give a setting its units, its allowed range, or a lock ([Tunables](#tunables)). |
@@ -54,7 +54,8 @@ The robot keeps the last value of every topic until the robot app restarts, so a
 | `Field/Robot`, `Robot/Velocity` | robot pose (in, Pedro frame) and speed (in/s, rad/s) | "BioBuzzRobot", "Auto Route Picker" after PLAY | **Field**, **Position**, **Speed** |
 | `Field/Start`, `Field/Target`, `Field/Path` | poses and paths (in); `Field/Target` has role targetPose (dashed outline) | "Auto Route Picker" INIT; Pedro moves; auto-score | **Field** |
 | `Field/Auto`, `Field/AutoStep` | route plan, step running now | "Auto Route Picker" | **Field** |
-| `Auto/Route`, `Auto/Alliance` | dropdowns (the laptop can pick too; the last change wins). The routes are in menu order, set by set; a route picked here picks its set too. At INIT: a pick made on the laptop since the last INIT wins over the menu the last INIT ended on; without one, that menu stays; the gamepad in INIT always wins and shows on the laptop | robot app start (so the drive coach can pick before INIT); "Auto Route Picker" INIT | **Auto choices**, **Choosers** |
+| `Auto/Route`, `Match/Alliance` | the route dropdown and Kinetic's match-wide **Red / Blue** chip in the connection bar (Kinetic 1.9.6; the laptop can pick too; the last change wins). The routes are in menu order, set by set; a route picked here picks its set too. At INIT: a pick made on the laptop since the last INIT wins over the menu the last INIT ended on; without one, that menu stays; the gamepad in INIT always wins and shows on the laptop | robot app start (so the drive coach can pick before INIT); "Auto Route Picker" INIT | **Auto choices**, **Choosers** |
+| `Drive/Mode`, `Drive/Mode request` | drive mode (`field` / `robot`) and the laptop's request | "BioBuzzRobot" (every loop; each run starts in `FIELD_CENTRIC_START`'s mode, Menu still switches it) | **Drive mode** (Kinetic 1.9.6; no Reset heading button: hold View) |
 | `Auto/Set`, `Auto/Title`, `Auto/Placement`, `Auto/Park`, `Auto/Errors`, `Auto/Warnings` | plain readouts (no role); `Auto/Set` is the picker set, for example `PARTNER TIP`; `Auto/Park` is the `Park` line (park side, X = other end) | "Auto Route Picker" INIT | the topic list |
 | `Drive/frontLeft/power` and 3 more | wheel power (-1 to 1) | "Manual TeleOp"; "BioBuzzRobot" only in LEGACY drive | **Drive** |
 | `Shooter/TargetTps`, `Shooter/VelocityTps`, `Shooter/AtSpeed` | mechanism "Shooter": target, measured (ticks/s), at speed | every OpMode with the flywheel, after PLAY | **Mechanisms**, **Target vs. actual**, **At speed**, **Flywheel tuner**, **Shot table** |
@@ -295,3 +296,9 @@ Robot on blocks, no POLLEN unless a box says so. One person at the Driver Statio
   You should see: every tab without scrolling; no card says **Waiting** after its OpMode ran (except the Drive tab's **Wheels** before Manual TeleOp ran). Write down any card that is empty, cut off or too small ____ .
 - [ ] **K16** No OpMode running. **Hardware** page (Kinetic 1.8.3).
   You should see: the Pinpoint on the Control Hub, I2C bus 3; the Limelight as a USB network device; no "Control Hub Portal" row. In the topic list, `Kinetic/RobotSize` = 17.992, 16.867, 8.639, 8.228, 8.996, 8.996 (in) before any OpMode runs.
+- [ ] **K17** INIT and PLAY "BioBuzzRobot" (Kinetic 1.9.6). **TeleOp** tab, **Drive mode** card; press Menu, then **Field-centric** / **Robot-centric** on the card.
+  You should see: the card follows Menu, the robot follows the card (one buzz = field-centric, two blips = robot-centric), and the next run starts robot-centric again. STOP.
+- [ ] **K18** INIT "Auto Route Picker" (do not PLAY). Click the **Red / Blue** chip in the connection bar, then change the alliance with the gamepad.
+  You should see: both ways change the picker's alliance and the chip; while it runs the chip is locked. STOP.
+- [ ] **K19** Optional (Kinetic 1.9.8): **3D Field** page, **Import CAD** of the robot, **Points of interest**: a point named `Camera` on the Limelight lens, then **Align and save** (writes `TeamCode/src/main/assets/kinetic/robot/robot3d.json`).
+  You should see: `Robot3dCameraTest` runs (it skips without the file) and passes: the CAD lens within 0.5 in of `Vision.CAMERA_FORWARD_IN` / `LEFT_IN` / `HEIGHT_IN` and facing backward. The robot never reads the file.

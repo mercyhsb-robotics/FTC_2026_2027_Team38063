@@ -9,8 +9,8 @@ import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.run.RoutePicker;
 
 /**
- * Lets the Kinetic dashboard pick the Auto Route Picker's route and alliance (two dropdowns, "Auto/Route" and
- * "Auto/Alliance"), while the gamepad keeps working: whichever changed last wins. The route list is in menu order, so it is
+ * Lets the Kinetic dashboard pick the Auto Route Picker's route (the "Auto/Route" dropdown) and alliance (Kinetic's match-wide
+ * Red / Blue chip, {@code Kinetic.alliance()}, since Kinetic 1.9.6), while the gamepad keeps working: whichever changed last wins. The route list is in menu order, so it is
  * grouped by set; a route picked here also picks its set. Also shows the set ("Auto/Set"), the park side ("Auto/Park"), the chosen route's start pose,
  * its plan ("Field/Auto") and its verdict text. Call {@link #sync} once per INIT loop, after {@code picker.buttons(...)}.
  *
@@ -25,12 +25,11 @@ import org.firstinspires.ftc.teamcode.logic.run.RoutePicker;
  */
 public final class RouteMenuSync {
     private static final String ROUTE = "Auto/Route";
-    private static final String ALLIANCE = "Auto/Alliance";
-    private static final String[] ALLIANCES = {Alliance.RED.name(), Alliance.BLUE.name()};
 
     /**
-     * Route id and alliance the robot last wrote to the two dropdowns (startup or {@link #sync}), kept from one INIT to the next.
-     * A dropdown that reads something else at INIT was changed on the laptop since. Null = not written yet.
+     * Route id and alliance ("RED", "BLUE", "" = none) the robot last wrote to the dropdown and the alliance chip (startup or
+     * {@link #sync}), kept from one INIT to the next. One that reads something else at INIT was changed on the laptop since.
+     * Null = not written yet.
      */
     private static volatile String sentRoute;
     private static volatile String sentAlliance;
@@ -55,8 +54,8 @@ public final class RouteMenuSync {
     }
 
     /**
-     * Startup (DashboardSetup): creates the "Auto/Route" and "Auto/Alliance" dropdowns before any OpMode runs, with the same option
-     * arrays as {@link #sync} (different arrays would redefine each other's options). Nothing in competition mode; never throws.
+     * Startup (DashboardSetup): creates the "Auto/Route" dropdown (same option array as {@link #sync}; a different array would
+     * redefine its options) and Kinetic's alliance chip topic before any OpMode runs. Nothing in competition mode; never throws.
      *
      * @param routes the list the picker is built from (RouteCatalog.all())
      */
@@ -67,7 +66,7 @@ public final class RouteMenuSync {
             }
             String[] ids = idsOf(routes);
             sentRoute = Kinetic.chooser(ROUTE, ids, ids[0]);
-            sentAlliance = Kinetic.chooser(ALLIANCE, ALLIANCES, ALLIANCES[0]);
+            sentAlliance = dashAlliance();
         } catch (Throwable ignored) {
             // the dashboard is optional
         }
@@ -93,8 +92,8 @@ public final class RouteMenuSync {
                 picker.select(route);
                 taken = dashRoute;
             }
-            String dashAlliance = Kinetic.chooser(ALLIANCE, ALLIANCES, picker.alliance().name());
-            if (pickedOnLaptop(dashAlliance, sentAlliance) && indexOf(ALLIANCES, dashAlliance) >= 0) {
+            String dashAlliance = dashAlliance();
+            if (pickedOnLaptop(dashAlliance, sentAlliance) && !dashAlliance.isEmpty()) {
                 picker.setAlliance(Alliance.valueOf(dashAlliance));
                 taken = taken.isEmpty() ? dashAlliance : taken + ", " + dashAlliance;
             }
@@ -102,6 +101,12 @@ public final class RouteMenuSync {
         } catch (Throwable t) {
             return "";
         }
+    }
+
+    /** Kinetic's match-wide alliance as "RED", "BLUE", or "" (none picked yet). */
+    private static String dashAlliance() {
+        String a = Kinetic.alliance();
+        return a == null ? "" : a.toUpperCase(java.util.Locale.ROOT);
     }
 
     /** True if the dropdown reads a value the robot did not write last (the laptop changed it). False before the robot wrote it. */
@@ -127,9 +132,8 @@ public final class RouteMenuSync {
     public void sync(RoutePicker picker) {
         try {
             String robotRoute = ids[picker.routeIndex()];
-            String robotAlliance = picker.alliance().name();
             String dashRoute = Kinetic.chooser(ROUTE, ids, robotRoute);
-            String dashAlliance = Kinetic.chooser(ALLIANCE, ALLIANCES, robotAlliance);
+            String dashAlliance = dashAlliance();
             if (lastRoute != null && dashRoute != null && !dashRoute.equals(lastRoute)) {
                 for (int i = 0; i < ids.length; i++) {
                     if (ids[i].equals(dashRoute)) {
@@ -137,13 +141,14 @@ public final class RouteMenuSync {
                     }
                 }
             }
-            if (lastAlliance != null && dashAlliance != null && !dashAlliance.equals(lastAlliance)) {
+            if (lastAlliance != null && !dashAlliance.isEmpty() && !dashAlliance.equals(lastAlliance)) {
                 picker.setAlliance(Alliance.valueOf(dashAlliance));
             }
             lastRoute = ids[picker.routeIndex()];
             lastAlliance = picker.alliance().name();
             Kinetic.put(ROUTE, lastRoute);
-            Kinetic.put(ALLIANCE, lastAlliance);
+            // The chip follows the robot; set in competition mode too (nothing is sent then).
+            Kinetic.setAlliance(lastAlliance);
             if (!Kinetic.isCompetitionMode()) {   // in competition mode put() writes nothing
                 sentRoute = lastRoute;
                 sentAlliance = lastAlliance;

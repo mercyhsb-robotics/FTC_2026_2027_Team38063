@@ -23,17 +23,18 @@ import org.firstinspires.ftc.teamcode.logic.run.RoutePicker;
 
 /**
  * Tests {@link RouteMenuSync}'s order of precedence when an INIT opens (Kinetic brief item 1): a laptop pick made since the robot last
- * wrote the "Auto/Route" and "Auto/Alliance" dropdowns wins over MenuMemory; without one, MenuMemory's choice stays; the gamepad during
+ * wrote the "Auto/Route" dropdown or Kinetic's alliance chip wins over MenuMemory; without one, MenuMemory's choice stays; the gamepad during
  * INIT always wins and is pushed back to the laptop. Kinetic is one shared object, so each test reads the dropdowns it wrote itself.
+ * A laptop alliance pick is played by {@code Kinetic.setAlliance} from the test (anything RouteMenuSync did not write).
  */
 public class RouteMenuSyncTest {
     private static final String ROUTE = "Auto/Route";
-    private static final String ALLIANCE = "Auto/Alliance";
 
     private final List<AutoRoute> routes = RouteCatalog.all();
 
     @Before
     public void fresh() {
+        Kinetic.setAlliance(null);
         RouteMenuSync.resetSent();
         MenuMemory.clear();
     }
@@ -41,6 +42,7 @@ public class RouteMenuSyncTest {
     @After
     public void restore() {
         Kinetic.competitionMode(false);
+        Kinetic.setAlliance(null);
         RouteMenuSync.resetSent();
         MenuMemory.clear();
     }
@@ -49,6 +51,12 @@ public class RouteMenuSyncTest {
         Topic t = KineticCore.get().topics().get(name);
         assertNotNull(name + " was published", t);
         return String.valueOf(t.value());
+    }
+
+    /** Kinetic's alliance chip as "RED", "BLUE" or "". */
+    private static String chip() {
+        String a = Kinetic.alliance();
+        return a == null ? "" : a.toUpperCase(java.util.Locale.ROOT);
     }
 
     private RoutePicker newPicker() {
@@ -65,7 +73,7 @@ public class RouteMenuSyncTest {
         sync.sync(p);
         MenuMemory.remember(p);
         assertEquals(routes.get(index).id(), dropdown(ROUTE));
-        assertEquals(alliance.name(), dropdown(ALLIANCE));
+        assertEquals(alliance.name(), chip());
     }
 
     /** A route index whose id is not {@code id}. */
@@ -86,7 +94,7 @@ public class RouteMenuSyncTest {
     public void aLaptopPickSinceTheLastInitWinsOverMenuMemory() {
         earlierInit(1, Alliance.BLUE);
         Kinetic.put(ROUTE, routes.get(2).id());
-        Kinetic.put(ALLIANCE, Alliance.RED.name());
+        Kinetic.setAlliance("RED");
 
         RoutePicker p = newPicker();
         assertTrue(MenuMemory.restoreInto(p));
@@ -98,7 +106,7 @@ public class RouteMenuSyncTest {
         assertTrue(taken, taken.contains(routes.get(2).id()) && taken.contains("RED"));
         new RouteMenuSync(routes).sync(p);
         assertEquals(routes.get(2).id(), dropdown(ROUTE));
-        assertEquals("RED", dropdown(ALLIANCE));
+        assertEquals("RED", chip());
     }
 
     /** Situation: the last INIT ended on route 1, BLUE; nothing was picked on the laptop since. Expected: the next INIT keeps route 1, BLUE. */
@@ -120,7 +128,7 @@ public class RouteMenuSyncTest {
     @Test
     public void eachDropdownIsJudgedOnItsOwn() {
         earlierInit(1, Alliance.RED);
-        Kinetic.put(ALLIANCE, Alliance.BLUE.name());
+        Kinetic.setAlliance("BLUE");
 
         RoutePicker p = newPicker();
         assertTrue(MenuMemory.restoreInto(p));
@@ -138,8 +146,9 @@ public class RouteMenuSyncTest {
         RouteMenuSync.registerChoosers(routes);
         int wanted = otherThan(dropdown(ROUTE));
         Kinetic.put(ROUTE, routes.get(wanted).id());
-        Kinetic.put(ALLIANCE, "RED".equals(dropdown(ALLIANCE)) ? "BLUE" : "RED");
-        String alliance = dropdown(ALLIANCE);
+        assertEquals("no alliance picked at startup", "", chip());
+        Kinetic.setAlliance("blue");
+        String alliance = "BLUE";
 
         RoutePicker p = newPicker();
         assertFalse(MenuMemory.restoreInto(p));
@@ -169,17 +178,31 @@ public class RouteMenuSyncTest {
         assertEquals(byGamepad, p.routeIndex());
         assertEquals(Alliance.BLUE, p.alliance());
         assertEquals(routes.get(byGamepad).id(), dropdown(ROUTE));
-        assertEquals("BLUE", dropdown(ALLIANCE));
+        assertEquals("BLUE", chip());
         // A later INIT loop: the gamepad again.
         p.setAlliance(Alliance.RED);
         sync.sync(p);
         assertEquals(Alliance.RED, p.alliance());
-        assertEquals("RED", dropdown(ALLIANCE));
+        assertEquals("RED", chip());
         // Then the laptop: taken by the next sync.
         int byLaptop = otherThan(routes.get(byGamepad).id());
         Kinetic.put(ROUTE, routes.get(byLaptop).id());
         sync.sync(p);
         assertEquals(byLaptop, p.routeIndex());
+    }
+
+    /** Situation: INIT loops running, then BLUE picked on Kinetic's alliance chip. Expected: the next sync takes it. */
+    @Test
+    public void theAllianceChipDuringInitIsTaken() {
+        RoutePicker p = newPicker();
+        RouteMenuSync sync = new RouteMenuSync(routes);
+        sync.adoptLaptopPick(p);
+        sync.sync(p);
+        assertEquals(Alliance.RED, p.alliance());
+        Kinetic.setAlliance("blue");
+        sync.sync(p);
+        assertEquals(Alliance.BLUE, p.alliance());
+        assertEquals("BLUE", chip());
     }
 
     /** Situation: a laptop pick, then competition mode on before INIT. Expected: nothing is taken, the picker keeps MenuMemory's choice. */

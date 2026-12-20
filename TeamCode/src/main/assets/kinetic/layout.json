@@ -131,15 +131,14 @@
     {
      "id": "w-38063-route-choices",
      "type": "chooserGroup",
-     "title": "Route and alliance",
+     "title": "Route",
      "x": 8,
      "y": 0,
      "w": 8,
      "h": 3,
      "config": {
       "topics": [
-       "Auto/Route",
-       "Auto/Alliance"
+       "Auto/Route"
       ]
      }
     },
