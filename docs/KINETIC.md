@@ -4,8 +4,8 @@ Kinetic is a laptop app that shows what the robot is doing, live, over the robot
 **Never during a match** (rules R704 and R904): see [Competition mode](#competition-mode).
 The robot behaves the same with or without the laptop. The Driver Station is always the emergency stop.
 
-Our code is checked against Kinetic **1.9.9** (`DashboardSetup.CHECKED_KINETIC_VERSION`). The Kinetic guides are in its **Help** menu.
-Nothing on this page has been checked on our robot with 1.9.9 yet: see [Kinetic checks to do later](#kinetic-checks-to-do-later). Treat every hub warning as advice until then.
+Our code is checked against Kinetic **1.9.10** (`DashboardSetup.CHECKED_KINETIC_VERSION`). The Kinetic guides are in its **Help** menu.
+Nothing on this page has been checked on our robot with 1.9.10 yet: see [Kinetic checks to do later](#kinetic-checks-to-do-later). Treat every hub warning as advice until then.
 
 **Contents**
 
