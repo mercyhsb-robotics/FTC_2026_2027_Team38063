@@ -486,7 +486,7 @@ public final class BioBuzzConstants {
          */
         @KineticTunable(units = "in", min = 0.5, max = 24,
                 description = "Hard limit on the collect drive in if the shovel never hits the FLOWER back wall; keep it at most COLLECT_STANDOFF_IN.")
-        public static double COLLECT_DRIVE_IN_MAX_IN = 7.0;
+        public static double COLLECT_DRIVE_IN_MAX_IN = 6.5;
         /**
          * TUNE: roll allowance (in): the FLOWER drive in and each wiggle's push in cut the power this much short of the planned end,
          * because the robot rolls on after the power is cut. 0.5 (user field test 2026-12-18: at 7.25 in with no allowance the jog
@@ -550,14 +550,14 @@ public final class BioBuzzConstants {
         /** TUNE: time (s) the robot waits against the back wall with the intake on while the POLLEN roll down into it. */
         @KineticTunable(units = "s", min = 0, max = 10,
                 description = "Time the robot waits at the back wall with the intake on while POLLEN roll in; raising it collects more but costs time.")
-        public static double COLLECT_SEC = 1.0;
+        public static double COLLECT_SEC = 1.5;
         /**
          * TUNE: after the wait, back up this far (in) and push in again, COLLECT_WIGGLE_COUNT times, shovel out, to knock POLLEN into the
          * intake. 0 = no wiggle. 2 (user 2026-12-18, was 4).
          */
         @KineticTunable(units = "in", min = 0, max = 4,
                 description = "How far each wiggle backs up before pushing in again to knock POLLEN into the intake; 0 turns the wiggle off.")
-        public static double COLLECT_WIGGLE_IN = 2.0;
+        public static double COLLECT_WIGGLE_IN = 0.0;
         /** TUNE: how many wiggles (back and in again) after the wait. 1 (user 2026-12-18, was 2). */
         @KineticTunable(min = 1, max = 4,
                 description = "How many back-and-in wiggles follow the wait at the back wall; each one adds about 1.4 s to the collect.")
@@ -569,7 +569,7 @@ public final class BioBuzzConstants {
          */
         @KineticTunable(units = "in", min = 0, max = 3,
                 description = "After backing clear of the FLOWER, shovel out: strafe this far left, then right, then back to center before it stows; 0 = none.")
-        public static double COLLECT_SIDE_WIGGLE_IN = 1.0;
+        public static double COLLECT_SIDE_WIGGLE_IN = 0.0;
         /**
          * TUNE: at the back wall, lift the shovel this far (deg, toward stowed) and back down, COLLECT_JOG_COUNT times. 0 = no jog.
          * 60 (user field test 2026-12-18). History: 60, then 90 (2026-12-16: aimed past the FLOWER's middle plate so the plate stops
@@ -577,16 +577,16 @@ public final class BioBuzzConstants {
          */
         @KineticTunable(units = "deg", min = 0, max = 90,
                 description = "At the back wall the shovel lifts this far toward stowed and back down to shake POLLEN loose; 0 turns the jog off.")
-        public static double COLLECT_JOG_DEG = 60.0;
+        public static double COLLECT_JOG_DEG = 30.0;
         @KineticTunable(min = 0, max = 4, description = "How many shovel jogs run at the back wall during the COLLECT_SEC wait; 0 turns the jog off.")
-        public static int COLLECT_JOG_COUNT = 2;
+        public static int COLLECT_JOG_COUNT = 1;
         /**
          * TUNE: time (s) up, then the same time back down, for one jog. Runs inside the COLLECT_SEC wait. 0.3 (was 0.15, too short).
          * The servo needs about 0.2-0.25 s for the 60 deg jog (0.3-0.4 s for 90 deg), so 0.3 s reaches the top.
          */
         @KineticTunable(units = "s", min = 0.05, max = 1,
                 description = "Time up, then the same time back down, for one shovel jog; raise it if the shovel does not reach the plate.")
-        public static double COLLECT_JOG_HALF_SEC = 0.3;
+        public static double COLLECT_JOG_HALF_SEC = 0.5;
         /** MEASURED: time (s) the plan gives the seating on the FLOWER before the shovel goes out. Field 0.29-0.33 (2026-12-16 logs). */
         @KineticTunable(units = "s",
                 description = "Time the route plan allows for seating on the FLOWER before the shovel goes out; it changes only the time estimate.")
