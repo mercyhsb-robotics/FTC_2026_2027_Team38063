@@ -42,8 +42,6 @@ public final class AutoAimSettings {
         // ---- fixed ----
         /** TUNE: TeleOp clearance from the HIVE frame and FLOWERS (in); autos use Checker.HIVE_KEEPOUT_MARGIN_IN. */
         public static final double KEEPOUT_MARGIN_IN = 1.5;
-        /** TUNE (G409, G417): may the planner drive under the HIVE between its foot bars? Keep false. */
-        public static final boolean ALLOW_UNDER_HIVE = false;
         /** TUNE: closest the robot's edge may stand to a wall (in; 0 = touching). */
         public static final double WALL_CLEARANCE_IN = 0.25;
         /** TUNE: search step over the cone (deg). */

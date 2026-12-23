@@ -1,101 +1,57 @@
 package org.firstinspires.ftc.teamcode.logic.shooting;
 
 /**
- * Counts POLLEN launched by watching the flywheel speed dip each time a ball is pulled through it (no ball sensor).
- * A dip counts only if the shooter was at speed and the feeder runs. Then it waits for ready speed, for the speed to climb back
- * above the arm line, and for a quiet time: one ball counts once.
- * A flywheel that is at speed but sits under the dip line (inside the at-speed window) still arms: its dip is then measured from
- * the top speed since arming, one full dip deep, so every ball it fires can be counted.
+ * Counts POLLEN launched by the flywheel speed dip each ball makes (no ball sensor). After a counted dip it waits for a quiet time and
+ * for the speed to climb back, so one ball counts once. Speeds are in ticks/s, times in s.
  */
 public final class ShotCounter {
+    /** A dip counts if the feeder ran within this (s): a one-loop feeder pause must not lose a ball. */
+    private static final double FEED_GRACE_SEC = 0.3;
+
     private final double dipFrac;
     private final double floorTps;
     private final double refractorySec;
-    // Lowest speed below the target that may arm, as a fraction of the target (the at-speed window; never above the dip line).
     private final double armBelowFrac;
-
-    // Shots counted since start().
     private int count;
-    // True when the next dip will be counted as a shot.
+    // Armed = the next dip is counted. The top speed and whether the feeder ran since then.
     private boolean armed;
-    // Top measured speed (ticks/s) since the counter armed.
     private double armedTopTps;
-    // True once the feeder ran since the counter armed.
     private boolean fedSinceArmed;
-    // Time (seconds) of the last counted shot; NaN until there is one.
-    private double lastShotSec = Double.NaN;
-    /** Last time (s) the feeder ran: a dip just after a short feeder pause still counts. */
-    private double lastFeedSec = Double.NaN;
-    /** A dip counts if the feeder ran within this (s): a one-loop feeder pause (a refusal flicker) must not lose a ball. */
-    private static final double FEED_GRACE_SEC = 0.3;
-    // Time (seconds) when start() was called; NaN before the first start().
-    private double startSec = Double.NaN;
+    private double lastShotSec;
+    private double lastFeedSec;
 
     /**
-     * @param dipFrac       dip size below the target speed, as a fraction of the target (must be smaller than the
-     *                      at-speed window of {@link FlywheelReady})
-     * @param floorTps      extra slack, ticks/s (covers encoder noise)
-     * @param refractorySec seconds after a counted shot during which the counter stays disarmed
-     */
-    public ShotCounter(double dipFrac, double floorTps, double refractorySec) {
-        this(dipFrac, floorTps, refractorySec, dipFrac);
-    }
-
-    /**
-     * Same, but the counter may also arm down to the bottom of the at-speed window.
-     *
-     * @param armBelowFrac how far below the target the flywheel still counts as at speed, as a fraction of the target
-     *                     ({@link FlywheelReady}'s below fraction)
+     * @param dipFrac       dip below the target that counts as a ball, as a fraction of the target
+     * @param floorTps      extra slack for encoder noise, ticks/s
+     * @param refractorySec quiet time after a counted ball, s
+     * @param armBelowFrac  how far below the target the flywheel still counts as at speed ({@link FlywheelReady}): it may arm there
      */
     public ShotCounter(double dipFrac, double floorTps, double refractorySec, double armBelowFrac) {
         this.dipFrac = dipFrac;
         this.floorTps = floorTps;
         this.refractorySec = refractorySec;
         this.armBelowFrac = armBelowFrac;
+        start(0.0);
     }
 
-    /** Starts a new volley: zero shots, disarmed until the shooter reports ready. */
+    /** Starts a new volley: zero shots, disarmed until the flywheel is at speed (the time is not used). */
     public void start(double nowSec) {
         count = 0;
         armed = false;
-        lastShotSec = Double.NaN;
-        lastFeedSec = Double.NaN;
-        startSec = nowSec;
+        lastShotSec = Double.NEGATIVE_INFINITY;
+        lastFeedSec = Double.NEGATIVE_INFINITY;
     }
 
-    /** Speed (ticks/s) below which a feeding flywheel has just launched a ball. */
-    public double dipThreshold(double targetTps) {
-        return targetTps * (1.0 - dipFrac) - floorTps;
+    /** True if a ball fed now would be counted: armed, or it would arm on this loop (same inputs as {@link #update}). */
+    public boolean canCount(double nowSec, boolean atSpeed, double targetTps, double measuredTps) {
+        double armLine = Math.min(dipLine(targetTps), targetTps * (1.0 - armBelowFrac) - floorTps);
+        return armed || (atSpeed && nowSec - lastShotSec >= refractorySec && measuredTps >= armLine);
     }
 
-    /** Lowest speed (ticks/s) at which the counter may arm: the dip line, or the bottom of the at-speed window if that is lower. */
-    public double armThreshold(double targetTps) {
-        return Math.min(dipThreshold(targetTps), targetTps * (1.0 - armBelowFrac) - floorTps);
-    }
-
-    /**
-     * Dip line (ticks/s) for the armed counter. Armed at or above the dip line: the dip line. Armed under it (a flywheel that settles
-     * low): one full dip (target minus dip line) below the top speed since arming, so a steady low speed is not a ball.
-     */
-    private double armedDipLine(double targetTps) {
-        double line = dipThreshold(targetTps);
-        return armedTopTps >= line ? line : armedTopTps - (targetTps - line);
-    }
-
-    /**
-     * Call once per loop. Returns true on the loop in which a new shot was counted.
-     *
-     * @param nowSec      logic clock, s
-     * @param feeding     true while the feeder pushes a ball
-     * @param atSpeed     debounced ready flag from {@link FlywheelReady}
-     * @param targetTps   commanded flywheel speed, ticks/s
-     * @param measuredTps measured flywheel speed, ticks/s
-     */
+    /** Call once per loop; true on the loop in which a new shot was counted. */
     public boolean update(double nowSec, boolean feeding, boolean atSpeed, double targetTps, double measuredTps) {
-        boolean refractoryOver = Double.isNaN(lastShotSec) || nowSec - lastShotSec >= refractorySec;
-        // Disarmed: wait for ready speed, speed back above the arm line, and the quiet time.
         if (!armed) {
-            if (atSpeed && refractoryOver && measuredTps >= armThreshold(targetTps)) {
+            if (canCount(nowSec, atSpeed, targetTps, measuredTps)) {
                 armed = true;
                 armedTopTps = measuredTps;
                 fedSinceArmed = false;
@@ -103,16 +59,17 @@ public final class ShotCounter {
             return false;
         }
         armedTopTps = Math.max(armedTopTps, measuredTps);
-        fedSinceArmed |= feeding;
         if (feeding) {
+            fedSinceArmed = true;
             lastFeedSec = nowSec;
         }
-        boolean fedJustNow = !Double.isNaN(lastFeedSec) && nowSec - lastFeedSec <= FEED_GRACE_SEC;
-        // Armed under the dip line: the dip leaves the at-speed window (the feeder pauses) before it is deep enough, so a feed
-        // since arming is enough. Otherwise the feeder must have run in the last FEED_GRACE_SEC.
-        boolean fed = armedTopTps < dipThreshold(targetTps) ? fedSinceArmed : fedJustNow;
-        // Armed: a dip after a feed means a ball just left.
-        if (fed && targetTps > 0.0 && measuredTps < armedDipLine(targetTps)) {
+        // A flywheel that settles under the dip line: a ball is one full dip below its top speed. That dip leaves the at-speed window
+        // (the feeder pauses) before it is deep enough, so any feed since arming is enough.
+        double line = dipLine(targetTps);
+        boolean settledLow = armedTopTps < line;
+        boolean fed = settledLow ? fedSinceArmed : nowSec - lastFeedSec <= FEED_GRACE_SEC;
+        double ballLine = settledLow ? armedTopTps - (targetTps - line) : line;
+        if (fed && targetTps > 0.0 && measuredTps < ballLine) {
             count++;
             lastShotSec = nowSec;
             armed = false;
@@ -126,23 +83,7 @@ public final class ShotCounter {
         return count;
     }
 
-    /** Seconds since the last counted shot (or since the volley started). Used to detect an empty hopper. */
-    public double secondsSinceLastShot(double nowSec) {
-        double from = Double.isNaN(lastShotSec) ? startSec : lastShotSec;
-        return Double.isNaN(from) ? 0.0 : nowSec - from;
-    }
-
-    /** True if the next dip would be counted. */
-    public boolean armed() {
-        return armed;
-    }
-
-    /**
-     * True if a ball fed now would be counted: armed, or it would arm on this loop (same inputs as {@link #update}).
-     * A flywheel under the arm line (or inside the quiet time) is not counted yet, so a ball fed then would leave uncounted.
-     */
-    public boolean canCount(double nowSec, boolean atSpeed, double targetTps, double measuredTps) {
-        boolean refractoryOver = Double.isNaN(lastShotSec) || nowSec - lastShotSec >= refractorySec;
-        return armed || (atSpeed && refractoryOver && measuredTps >= armThreshold(targetTps));
+    private double dipLine(double targetTps) {
+        return targetTps * (1.0 - dipFrac) - floorTps;
     }
 }

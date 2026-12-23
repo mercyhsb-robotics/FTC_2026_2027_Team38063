@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.config.Controls;
  */
 public class ManualRulesTest {
 
-    /** Situation: all 32 combinations of the five inputs. Expected: no combination breaks the priority rules. */
+    /** All 32 combinations of the five inputs. Expected: no combination breaks the priority rules. */
     @Test
     public void everyCombinationFollowsThePriorityRules() {
         for (int bits = 0; bits < 32; bits++) {
@@ -45,31 +45,26 @@ public class ManualRulesTest {
         }
     }
 
-    /** Situation: intake button and roller reverse held. Expected: the roller pushes out. */
+    /** Intake button and roller reverse held. Expected: the roller pushes out. */
     @Test
     public void theReverseButtonBeatsPullingIn() {
         ManualRules.Decision d = ManualRules.decide(false, true, false, false, true);
         assertEquals(-1, d.rollerDirection);
-        assertTrue(d.pushingOut());
         assertFalse(d.pullingIn());
     }
 
-    /** Situation: only the intake button held. Expected: the roller pulls POLLEN in (direction 1), nothing else runs. */
+    /** Only the intake button held. Expected: the roller pulls POLLEN in (direction 1), nothing else runs. */
     @Test
     public void theIntakeButtonAlonePullsIn() {
         ManualRules.Decision d = ManualRules.decide(false, true, false, false, false);
         assertEquals(1, d.rollerDirection);
         assertTrue(d.pullingIn());
-        assertFalse(d.pushingOut());
         assertFalse(d.shoot);
         assertFalse(d.reverseIndexer);
         assertFalse(d.reverseShooter);
     }
 
-    /**
-     * Situation: feeder gate (flywheel speed in ticks/s needed before feeding) at different shooting speeds.
-     * Expected: normal speed gives MANUAL_MIN_TPS; at any trimmed speed the gate is the same share of it, always below it.
-     */
+    /** Feeder gate (flywheel speed in ticks/s needed before feeding) at different shooting speeds. */
     @Test
     public void theFeederGateFollowsTheShootingSpeed() {
         double min = BioBuzzConstants.Shooter.MANUAL_MIN_TPS;
@@ -84,17 +79,14 @@ public class ManualRulesTest {
         assertTrue("a trimmed-down speed lowers the gate", ManualRules.feedThresholdTps(800.0, min, normal) < min);
     }
 
-    /** Situation: the Manual-only startup check with the shipped constants. Expected: no errors. */
+    /** The Manual-only startup check with the shipped constants. Expected: no errors. */
     @Test
     public void theShippedManualSettingsPassTheManualOnlyCheck() {
         ConstantsCheck.Report report = ConstantsCheck.runManual();
         assertTrue(report.errors.toString(), report.ok());
     }
 
-    /**
-     * Situation: trigger threshold and jam powers, good and bad values.
-     * Expected: shipped values pass; a threshold of 0, 1 or more, or below 0, and a jam power of zero or above the limit are reported.
-     */
+    /** Trigger threshold and jam powers, good and bad values. */
     @Test
     public void theTriggerThresholdAndJamPowersAreChecked() {
         ConstantsCheck.Report good = new ConstantsCheck.Report();
@@ -113,7 +105,7 @@ public class ManualRulesTest {
         assertContains(jam.errors.toString(), "FLYWHEEL_UNJAM_POWER");
     }
 
-    /** Situation: shoot trigger and the intake reverse button held. Expected: it shoots and the intake pushes out. */
+    /** Shoot trigger and the intake reverse button held. Expected: it shoots and the intake pushes out. */
     @Test
     public void pushingOutWorksWhileShooting() {
         ManualRules.Decision d = ManualRules.decide(true, false, false, false, true);
@@ -121,7 +113,7 @@ public class ManualRulesTest {
         assertEquals(-1, d.rollerDirection);
     }
 
-    /** Situation: nothing held. Expected: no shooting, intake or jam clearing (the flywheel is told to stop, so it brakes). */
+    /** Nothing held. Expected: no shooting, intake or jam clearing (the flywheel is told to stop, so it brakes). */
     @Test
     public void whenNothingIsHeldNothingRuns() {
         ManualRules.Decision d = ManualRules.decide(false, false, false, false, false);
@@ -131,14 +123,14 @@ public class ManualRulesTest {
         assertFalse(d.reverseShooter);
     }
 
-    /** Situation: shoot trigger held, then released. Expected: shoot is true while held and false as soon as it is released. */
+    /** Shoot trigger held, then released. Expected: shoot is true while held and false as soon as it is released. */
     @Test
     public void shootingStopsTheMomentTheTriggerIsReleased() {
         assertTrue(ManualRules.decide(true, false, false, false, false).shoot);
         assertFalse(ManualRules.decide(false, false, false, false, false).shoot);
     }
 
-    /** Situation: shooting speed raised and lowered with the speed buttons. Expected: one step per press, inside the allowed range. */
+    /** Shooting speed raised and lowered with the speed buttons. Expected: one step per press, inside the allowed range. */
     @Test
     public void theShootingSpeedStepsAndStaysInsideTheRange() {
         double step = BioBuzzConstants.Shooter.MANUAL_SPEED_STEP_TPS;
@@ -159,7 +151,7 @@ public class ManualRulesTest {
         assertEquals("a thousand presses down stop at the minimum", min, speed, 1e-9);
     }
 
-    /** Situation: shipped Manual TeleOp and jam button settings. Expected: no startup-check error, ten different buttons. */
+    /** Shipped Manual TeleOp and jam button settings. Expected: no startup-check error, ten different buttons. */
     @Test
     public void theShippedManualSettingsPassTheStartupCheck() {
         ConstantsCheck.Report report = ConstantsCheck.run();
@@ -179,10 +171,7 @@ public class ManualRulesTest {
         }
     }
 
-    /**
-     * Situation: bad values (zero slow mode, reversed range, unreachable maximum, speed outside range, big step, same button twice).
-     * Expected: each is reported by name.
-     */
+    /** Bad values (zero slow mode, reversed range, unreachable maximum, speed outside range, big step, same button twice). */
     @Test
     public void badManualSettingsAreReported() {
         Button[] twoSame = {Button.LEFT_BUMPER, Button.LEFT_BUMPER};
@@ -202,10 +191,7 @@ public class ManualRulesTest {
         assertContains(same.errors.toString(), "two jobs on one button");
     }
 
-    /**
-     * Situation: the roller reverse power, good and bad.
-     * Expected: the shipped value and 1.0 pass; zero, negative and above 1 are reported.
-     */
+    /** The roller reverse power, good and bad. Expected: the shipped value and 1.0 pass; zero, negative and above 1 are reported. */
     @Test
     public void theReversePowerMustBeBetweenZeroAndOne() {
         ConstantsCheck.Report good = new ConstantsCheck.Report();

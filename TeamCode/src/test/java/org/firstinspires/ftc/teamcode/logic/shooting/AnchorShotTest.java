@@ -22,10 +22,7 @@ import org.firstinspires.ftc.teamcode.logic.field.Side;
 import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 
-/**
- * The anchor shot: front against the audience wall, in line with the HIVE, the POLLEN scores at about 1125 ticks/s (squishy flywheel + weight).
- * Its range (40.14 in with the wedges, 2026-12-16; ball exit to cell opening center) is computed, not taped; the shot table must cover it.
- */
+/** The anchor shot: front against the audience wall, in line with the HIVE, scores at 1125 ticks/s; the shot table must cover its range. */
 public class AnchorShotTest {
     /** Wording the guide and the constants must contain: check the computed anchor distance with a tape. */
     private static final String REMEASURE = "re-measure the distance from the ball exit to the cell opening center with a tape";
@@ -50,10 +47,7 @@ public class AnchorShotTest {
                 cell.originX, cell.originY);
     }
 
-    /**
-     * Situation: anchor pose, field numbers and the measured ball exit.
-     * Expected: range = 40.14 in (8.639 front + 5.381 exit = 14.02 in from the wall), aim off only by the ball's sideways offset, table gives 1125 ticks/s (the measured speed).
-     */
+    /** Anchor pose, field numbers and the measured ball exit. */
     @Test
     public void theModelsRangeForTheAnchorSpotFollowsFromTheFieldAndRobotNumbers() {
         Pose2 pose = anchorPose();
@@ -83,10 +77,7 @@ public class AnchorShotTest {
         assertEquals(1125.0, table.velocityAt(range), 15.0);
     }
 
-    /**
-     * Situation: same pose with the drawing's ball exit (the frame back, 8.031 in behind the center of rotation) and the measured one (5.381 in behind).
-     * Expected: the measured exit is 2.65 in nearer the front, so the ball is 2.65 in farther from the HIVE.
-     */
+    /** Same pose with the drawing's ball exit (8.031 in behind the center of rotation) and the measured one (5.381 in). */
     @Test
     public void theMeasuredExitIsNearerTheFrontThanTheDrawingsAndThatMovesTheRange() {
         CellSpec cell = cell();
@@ -98,15 +89,11 @@ public class AnchorShotTest {
         assertEquals("2.65 in nearer the front", 2.65, modelRange() - drawingRange, 0.01);
     }
 
-    /**
-     * Situation: the shot table and the two anchor-range constants.
-     * Expected: the table gives 1125 ticks/s at the model's range. PREFERRED_RANGE_IN and TUNER_START_RANGE_IN stay 39.0 in (the
-     * range of the old flat-wheel front): 1.14 in short of the anchor start, inside the same flat 1125 ticks/s part of the table.
-     */
+    /** The shot table and the two anchor-range constants. */
     @Test
     public void theAnchorRowOfTheShotTableFollowsTheModelsRange() {
         double range = modelRange();
-        assertTrue("the anchor range is inside the table", table.inRange(range, 0.0));
+        assertTrue("the anchor range is inside the table", table.inRange(range));
         assertEquals("at the speed the team measured", 1125.0, table.velocityAt(range), 1e-9);
         assertEquals(39.0, AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN, 1e-9);
         assertEquals(AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN, BioBuzzConstants.Shooter.TUNER_START_RANGE_IN, 1e-9);
@@ -114,20 +101,14 @@ public class AnchorShotTest {
         assertEquals("same speed there", table.velocityAt(range), table.velocityAt(AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN), 1e-9);
     }
 
-    /**
-     * Situation: the route validator's standoff band and the anchor spot.
-     * Expected: the spot is inside [SHOOT_STANDOFF_MIN_IN, SHOOT_STANDOFF_MAX_IN].
-     */
+    /** The route validator's standoff band and the anchor spot. */
     @Test
     public void theStandoffBandReachesTheAnchorSpot() {
         double range = modelRange();
         assertTrue("range " + range, range >= AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN && range <= AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN);
     }
 
-    /**
-     * Situation: the guide and the shot-table Javadoc are read as text.
-     * Expected: both say the tape phrase; neither quotes the old 37.7 in.
-     */
+    /** The guide and the shot-table Javadoc are read as text. Expected: both say the tape phrase; neither quotes the old 37.7 in. */
     @Test
     public void theChecklistAndTheConstantsTellTheTeamToCheckTheComputedAnchorWithATape() throws IOException {
         String checklist = flat(read("README.md"));
@@ -138,10 +119,7 @@ public class AnchorShotTest {
         assertFalse("the constants must not quote the old 37.7 in", constants.contains("37.7"));
     }
 
-    /**
-     * Situation: the planner is asked, from the anchor pose, where to stand for the audience cell.
-     * Expected: it moves less than 2.5 in, picks a range within 1.5 in of the model's, and keeps the front edge out of the wall.
-     */
+    /** The planner is asked, from the anchor pose, where to stand for the audience cell. */
     @Test
     public void theTeleOpPlannerKeepsTheAnchorSpotAsItsAnswerWithinTheWallClearance() {
         ScoringPlanner planner = new ScoringPlanner(field, ScoringPlanner.Config.fromConstants(table));
@@ -151,8 +129,6 @@ public class AnchorShotTest {
         assertEquals(modelRange(), s.rangeIn, 1.5);
         assertTrue("the front edge is not through the wall", Footprint.of(s.pose).bounds().minY >= -1e-9);
     }
-
-    // ---- reading repo files
 
     /** A repo file as text (Gradle starts in TeamCode, an IDE may start in the repository root). */
     private static String read(String relativeToRepoRoot) throws IOException {

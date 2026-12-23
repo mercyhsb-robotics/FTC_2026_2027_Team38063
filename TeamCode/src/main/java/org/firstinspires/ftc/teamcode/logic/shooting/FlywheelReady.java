@@ -1,9 +1,6 @@
 package org.firstinspires.ftc.teamcode.logic.shooting;
 
-/**
- * Says whether the flywheel is "at speed": measured speed inside a window around the target for long enough, so no ball leaves
- * a flywheel that is still spinning up. Speeds are in ticks per second (tps). {@link Debounce} stops flicker.
- */
+/** Says whether the flywheel is "at speed": inside a window around the target for long enough. Speeds are in ticks/s. */
 public final class FlywheelReady {
     private final double belowFrac;
     private final double aboveFrac;
@@ -11,11 +8,11 @@ public final class FlywheelReady {
     private final Debounce debounce;
 
     /**
-     * @param belowFrac how far BELOW the target still counts as ready, as a fraction of the target
-     * @param aboveFrac how far ABOVE the target still counts as ready, as a fraction of the target
-     * @param floorTps  slack added to both ends of the window, in ticks per second
-     * @param riseSec   seconds inside the window before "ready"
-     * @param fallSec   seconds outside the window before "not ready" (keep short)
+     * @param belowFrac how far below the target still counts, as a fraction of the target
+     * @param aboveFrac how far above it still counts
+     * @param floorTps  slack added to both ends of the window, ticks/s
+     * @param riseSec   time inside the window before "ready", s
+     * @param fallSec   time outside it before "not ready", s
      */
     public FlywheelReady(double belowFrac, double aboveFrac, double floorTps, double riseSec, double fallSec) {
         this.belowFrac = belowFrac;
@@ -24,12 +21,12 @@ public final class FlywheelReady {
         this.debounce = new Debounce(riseSec, fallSec);
     }
 
-    /** Lowest speed that still counts as inside the window for this target, in ticks per second. */
+    /** Lowest speed inside the window. */
     public double lowerBound(double targetTps) {
         return targetTps * (1.0 - belowFrac) - floorTps;
     }
 
-    /** Highest speed that still counts as inside the window for this target, in ticks per second. */
+    /** Highest speed inside the window. */
     public double upperBound(double targetTps) {
         return targetTps * (1.0 + aboveFrac) + floorTps;
     }
@@ -39,16 +36,12 @@ public final class FlywheelReady {
         return targetTps > 0.0 && measuredTps >= lowerBound(targetTps) && measuredTps <= upperBound(targetTps);
     }
 
-    /**
-     * Call once per loop; returns the debounced answer (true = at speed).
-     * {@code running} false = the flywheel is not asked to spin (the answer heads to "not ready").
-     */
+    /** Call once per loop; true = at speed. {@code running} false = the flywheel is not asked to spin. */
     public boolean update(double nowSec, boolean running, double targetTps, double measuredTps) {
-        boolean raw = running && rawInWindow(targetTps, measuredTps);
-        return debounce.update(raw, nowSec);
+        return debounce.update(running && rawInWindow(targetTps, measuredTps), nowSec);
     }
 
-    /** Back to "not ready" until the speed has been inside the window for the rise time again. */
+    /** Back to "not ready". */
     public void reset() {
         debounce.reset();
     }

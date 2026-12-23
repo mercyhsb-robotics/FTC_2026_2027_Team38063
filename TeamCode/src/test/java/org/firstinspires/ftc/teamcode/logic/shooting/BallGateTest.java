@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 
 /** Tests the gate arm timing ({@link BallGate}) and the servo positions in {@code BioBuzzConstants.Gate}. */
 public class BallGateTest {
-    /** Situation: shooting asked, flywheel not yet at speed. Expected: the gate stays closed and the feeder may not run. */
+    /** Shooting asked, flywheel not yet at speed. Expected: the gate stays closed and the feeder may not run. */
     @Test
     public void staysClosedUntilTheFlywheelIsAtSpeed() {
         BallGate g = new BallGate(0.25);
@@ -20,7 +20,7 @@ public class BallGateTest {
         assertFalse(g.fullyOpen());
     }
 
-    /** Situation: at speed at t = 1.0 s, open time 0.25 s. Expected: open command at once, fully open only from 1.25 s. */
+    /** At speed at t = 1.0 s, open time 0.25 s. Expected: open command at once, fully open only from 1.25 s. */
     @Test
     public void theFeederWaitsForTheOpeningTime() {
         BallGate g = new BallGate(0.25);
@@ -33,7 +33,7 @@ public class BallGateTest {
         assertTrue(g.fullyOpen());
     }
 
-    /** Situation: open, then the speed dips after a ball (not at speed). Expected: it stays open (closing on the next ball would jam). */
+    /** Open, then the speed dips after a ball (not at speed). Expected: it stays open (closing on the next ball would jam). */
     @Test
     public void aSpeedDipDoesNotCloseIt() {
         BallGate g = new BallGate(0.25);
@@ -43,7 +43,7 @@ public class BallGateTest {
         assertTrue(g.fullyOpen());
     }
 
-    /** Situation: shooting ends, then starts again. Expected: closed at once; the next opening waits the full time again. */
+    /** Shooting ends, then starts again. Expected: closed at once; the next opening waits the full time again. */
     @Test
     public void endingClosesItAndTheNextOpeningWaitsAgain() {
         BallGate g = new BallGate(0.25);
@@ -55,8 +55,6 @@ public class BallGateTest {
         g.update(1.3, true, true);
         assertTrue(g.fullyOpen());
     }
-
-    // ---- the still rule (with a speed reading): open time 0.25 s, still below 3 in/s and 15 deg/s for 0.1 s
 
     private static final double LOOP = 0.02;     // s per loop in these tests
 
@@ -74,10 +72,7 @@ public class BallGateTest {
         return t - LOOP;
     }
 
-    /**
-     * Situation: the robot drives (10 in/s) until 1.0 s, then stands still; the flywheel is never at speed.
-     * Expected: closed while it moves and for the first 0.1 s still; open from 1.1 s; fully open only 0.25 s after that.
-     */
+    /** The robot drives (10 in/s) until 1.0 s, then stands still; the flywheel is never at speed. */
     @Test
     public void opensEarlyOnlyOnceTheRobotStoodStill() {
         BallGate g = stillGate();
@@ -93,11 +88,7 @@ public class BallGateTest {
         assertTrue(g.fullyOpen());
     }
 
-    /**
-     * Situation: open after standing still, then the robot moves (5 in/s, or a drive command, or a 20 deg/s turn) before any POLLEN
-     * was fed. Expected: it closes at once; once still again it opens again only after the still time, and is fully open only the
-     * whole 0.25 s after that new opening.
-     */
+    /** Open after standing still, then the robot moves (5 in/s, or a drive command, or a 20 deg/s turn) before any POLLEN was fed. */
     @Test
     public void movingBeforeTheFirstPollenClosesItAndTheOpeningStartsOver() {
         double[][] moves = {{5.0, 0.0, 0.0}, {0.0, 0.0, 1.0}, {0.0, 20.0, 0.0}};
@@ -119,7 +110,7 @@ public class BallGateTest {
         }
     }
 
-    /** Situation: speed 0 and turn 0, but the drive is told to move, for 2 s. Expected: it never opens. */
+    /** Speed 0 and turn 0, but the drive is told to move, for 2 s. Expected: it never opens. */
     @Test
     public void aDriveCommandCountsAsMoving() {
         BallGate g = stillGate();
@@ -127,10 +118,7 @@ public class BallGateTest {
         assertFalse(g.commandedOpen());
     }
 
-    /**
-     * Situation: feederRan() while still closed, then the robot moves. Expected: ignored (not "fed"), so moving still keeps it closed.
-     * Then open, a POLLEN fed, and the robot moves and the speed dips. Expected: it stays open for the rest of this shooting.
-     */
+    /** FeederRan() while still closed, then the robot moves. */
     @Test
     public void onceFedItStaysOpenThroughMovesAndSpeedDips() {
         BallGate g = stillGate();
@@ -145,7 +133,7 @@ public class BallGateTest {
         assertTrue("fed: moves and speed dips do not close it", g.fullyOpen());
     }
 
-    /** Situation: fed and open, then shooting ends (or close()). Expected: closed; the next shot waits the still and opening time again. */
+    /** Fed and open, then shooting ends (or close()). Expected: closed; the next shot waits the still and opening time again. */
     @Test
     public void endingTheShotResetsEverything() {
         for (int way = 0; way < 2; way++) {
@@ -168,10 +156,7 @@ public class BallGateTest {
         }
     }
 
-    /**
-     * Situation: still for a long time, close() (the auto-shoot left ALIGN), then a single still reading at once.
-     * Expected: it does not open at once: the still time is counted again from that reading.
-     */
+    /** Still for a long time, close() (the auto-shoot left ALIGN), then a single still reading at once. */
     @Test
     public void closeRestartsTheStillClock() {
         BallGate g = stillGate();
@@ -185,10 +170,7 @@ public class BallGateTest {
         assertTrue(g.commandedOpen());
     }
 
-    /**
-     * Situation: still, then no update for 2 s (nobody watched the robot), then still readings again. Expected: the still clock
-     * starts over, so it opens only 0.1 s after the first new reading.
-     */
+    /** Still, then no update for 2 s (nobody watched the robot), then still readings again. */
     @Test
     public void aGapWithoutUpdatesRestartsTheStillClock() {
         BallGate g = stillGate();
@@ -201,10 +183,7 @@ public class BallGateTest {
         assertTrue(g.commandedOpen());
     }
 
-    /**
-     * Situation: speed NaN, or turn NaN, alone (no working odometry). Expected: the old rule: closed until the flywheel is at speed,
-     * then open (and a move or a dip does not close it).
-     */
+    /** Speed NaN, or turn NaN, alone (no working odometry). */
     @Test
     public void anUnknownSpeedOrTurnUsesTheOldAtSpeedRule() {
         double[][] motions = {{Double.NaN, 0.0}, {0.0, Double.NaN}};
@@ -219,10 +198,7 @@ public class BallGateTest {
         }
     }
 
-    /**
-     * Situation: the edges. Exactly at the speed and turn limits counts as still; negative speed and turn use their size; the
-     * Kinetic edges STILL_SEC 0.05 and 1.0, STILL_SPEED/TURN 0.01.
-     */
+    /** Exactly at the limits counts as still; negative speed and turn use their size; the Kinetic edges of STILL_*. */
     @Test
     public void theEdgesOfTheStillRule() {
         BallGate g = stillGate();
@@ -254,10 +230,7 @@ public class BallGateTest {
         assertTrue(g.commandedOpen());
     }
 
-    /**
-     * Situation: the live settings (no numbers given) with Gate.STILL_* set above the feeder's limits (AutoShoot.SHOT_MAX_*).
-     * Expected: the gate uses the feeder's limits, so a robot moving at 4 in/s or turning at 20 deg/s never opens it.
-     */
+    /** The live settings (no numbers given) with Gate.STILL_* set above the feeder's limits (AutoShoot.SHOT_MAX_*). */
     @Test
     public void theLiveStillLimitsAreNeverLooserThanTheFeeders() {
         double speed = BioBuzzConstants.Gate.STILL_SPEED_IN_PER_SEC;
@@ -276,10 +249,7 @@ public class BallGateTest {
         }
     }
 
-    /**
-     * Situation: the shipped angles (closed 20 deg up from left = 70 deg from middle; open 60 deg up from left = 30 deg from middle).
-     * Expected: on the 300 deg servo, closed = 0.5 -/+ 70/300 and open = 0.5 -/+ 0.1 (both on the left side), a 40 deg swing.
-     */
+    /** The shipped angles (closed 20 deg up from left = 70 deg from middle; open 60 deg up from left = 30 deg from middle). */
     @Test
     public void theShippedAnglesGiveTheRightServoPositions() {
         double sign = BioBuzzConstants.Gate.LEFT_IS_LOWER_POSITION ? -1.0 : 1.0;

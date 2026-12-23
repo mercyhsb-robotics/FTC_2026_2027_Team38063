@@ -16,10 +16,7 @@ import org.firstinspires.ftc.teamcode.config.Controls;
  */
 public class UnjamControlsTest {
 
-    /**
-     * Situation: the shipped constants.
-     * Expected: both reverse powers are above zero and at most {@code Controls.UNJAM_MAX_POWER}, so they run but stay slow.
-     */
+    /** The shipped constants. */
     @Test
     public void bothReversePowersAreSlowButRun() {
         double limit = Controls.UNJAM_MAX_POWER;
@@ -31,10 +28,7 @@ public class UnjamControlsTest {
         assertTrue("the shooter reverse power must be slow (at most " + limit + "): " + wheel, wheel <= limit);
     }
 
-    /**
-     * Situation: the shipped button choices.
-     * Expected: the two jam buttons differ from each other and from the shoot, HIVE-toggle and heading-reset buttons.
-     */
+    /** The shipped button choices. */
     @Test
     public void theJamButtonsAreNotUsedForAnythingElse() {
         Button indexer = Controls.UNJAM_INDEXER_BUTTON;
@@ -47,10 +41,7 @@ public class UnjamControlsTest {
         }
     }
 
-    /**
-     * Situation: the constants checker that runs when the TeleOp starts.
-     * Expected: it reports no error about the jam-clearing settings.
-     */
+    /** The constants checker that runs when the TeleOp starts. Expected: it reports no error about the jam-clearing settings. */
     @Test
     public void theStartupCheckAcceptsTheShippedJamSettings() {
         ConstantsCheck.Report report = ConstantsCheck.run();

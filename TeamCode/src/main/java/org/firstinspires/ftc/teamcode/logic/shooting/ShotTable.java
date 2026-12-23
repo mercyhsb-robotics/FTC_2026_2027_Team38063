@@ -3,20 +3,13 @@ package org.firstinspires.ftc.teamcode.logic.shooting;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.ConstantsCheck;
 
-/**
- * Flywheel speed (ticks/s) for a range (in) from ball exit to cell aim point; the rows are in {@code BioBuzzConstants.Shooter.SHOT_TABLE}.
- * Straight-line interpolation between rows. Outside the table the nearest row is used and {@link #inRange} is false (no shot out of range).
- */
+/** Flywheel speed (ticks/s) for a range (in) from ball exit to cell aim point: straight lines between measured rows. */
 public final class ShotTable {
-    // Parallel arrays: range[i] (in) goes with velocity[i] (ticks/s); range is strictly increasing.
+    // range[i] goes with velocity[i]
     private final double[] range;
     private final double[] velocity;
 
-    /**
-     * @param rows each row is {range_in, velocity_tps}, with strictly increasing range
-     * @throws IllegalArgumentException if the table is empty or a row is malformed (checked at INIT by
-     *         {@link ConstantsCheck})
-     */
+    /** Each row is {range_in, velocity_tps}, with strictly increasing range; throws on a bad table ({@link ConstantsCheck} runs it). */
     public ShotTable(double[][] rows) {
         if (rows == null || rows.length == 0) {
             throw new IllegalArgumentException("The shot table needs at least one row");
@@ -43,11 +36,6 @@ public final class ShotTable {
         return new ShotTable(BioBuzzConstants.Shooter.SHOT_TABLE);
     }
 
-    /** Number of rows (measured distances). */
-    public int rows() {
-        return range.length;
-    }
-
     /** The shortest measured range, in inches. */
     public double minRange() {
         return range[0];
@@ -58,31 +46,24 @@ public final class ShotTable {
         return range[range.length - 1];
     }
 
-    /** True if the range is between the first and last rows, shrunk by {@code margin} (in) at each end. */
-    public boolean inRange(double rangeIn, double margin) {
-        return rangeIn >= range[0] + margin && rangeIn <= range[range.length - 1] - margin;
-    }
-
-    /** {@link #inRange(double, double)} with no margin: between the first and last measured rows, inclusive. */
+    /** True if the range is between the first and last rows, inclusive. */
     public boolean inRange(double rangeIn) {
-        return inRange(rangeIn, 0.0);
+        return rangeIn >= minRange() && rangeIn <= maxRange();
     }
 
-    /** Interpolated flywheel speed for a range, in ticks per second; clamps to the first/last row outside the table. */
+    /** Flywheel speed for a range (ticks/s); the first or last row's outside the table. */
     public double velocityAt(double rangeIn) {
-        if (rangeIn <= range[0]) {
+        if (rangeIn <= minRange()) {
             return velocity[0];
         }
-        int last = range.length - 1;
-        if (rangeIn >= range[last]) {
-            return velocity[last];
+        if (rangeIn >= maxRange()) {
+            return velocity[velocity.length - 1];
         }
-        // First row at or beyond this range; the answer lies between it and the row before.
+        // first row at or beyond this range
         int i = 1;
         while (range[i] < rangeIn) {
             i++;
         }
-        // t: 0..1, how far the range is from the lower row toward the upper row.
         double t = (rangeIn - range[i - 1]) / (range[i] - range[i - 1]);
         return velocity[i - 1] + t * (velocity[i] - velocity[i - 1]);
     }

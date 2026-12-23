@@ -85,19 +85,6 @@ public final class BioBuzzConstants {
         private Shooter() {
         }
 
-        /** How the number of POLLEN fired is decided (SHOT_COUNT_MODE). */
-        public enum ShotCountMode {
-            TIMED,  // feed a fixed time per ball, at most GameRules.POLLEN_CAPACITY balls; never faults
-            DIP,    // count the speed dip of each ball; faults if no dip is ever seen
-            HYBRID  // count dips, but also stop at a timeout; never faults
-        }
-
-        /** How the feeder follows the flywheel (FEED_MODE). */
-        public enum FeedMode {
-            CONTINUOUS,     // after the first ball, keep feeding until the volley ends
-            GATED_PER_BALL  // feed only while the flywheel is at speed, so every ball leaves at full speed
-        }
-
         // ---- live on Kinetic ----
         /** TUNE: hand shot speed (ticks/s), set separately from SHOT_TABLE. Keep it above MANUAL_MIN_TPS. */
         @KineticTunable(label = "Hand shot speed", units = "ticks/s", min = 2, max = Shooter.FLYWHEEL_MAX_TPS,
@@ -212,13 +199,9 @@ public final class BioBuzzConstants {
         public static final double FLYWHEEL_UNJAM_POWER = 0.15;
         /** VERIFY: true if "forward" feeds the ball the wrong way. */
         public static final boolean FEEDER_INVERTED = false;
-        /** TUNE: how shots are counted. */
-        public static final ShotCountMode SHOT_COUNT_MODE = ShotCountMode.HYBRID;
-        /** TUNE: how the feeder follows the flywheel. */
-        public static final FeedMode FEED_MODE = FeedMode.GATED_PER_BALL;
         /** TUNE: no second shot is counted this soon after a dip (s); keep below the time between balls. */
         public static final double SHOT_REFRACTORY_SEC = 0.15;
-        /** TUNE: feeder time per ball in TIMED and HYBRID mode (s). */
+        /** TUNE: feeder time per ball, to notice missed dips (s). */
         public static final double FEED_SECONDS_PER_SHOT = 0.9;
         /** TUNE: AUTO: a volley of collected POLLEN waits this much longer for its first ball (s) and runs the intake to push them up; 0 = off. */
         public static final double AFTER_FLOWER_FIRST_BALL_EXTRA_SEC = 1.5;

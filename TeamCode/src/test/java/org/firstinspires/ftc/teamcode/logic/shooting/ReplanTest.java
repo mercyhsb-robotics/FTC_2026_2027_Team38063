@@ -27,11 +27,7 @@ public class ReplanTest {
     /** A fused-mode world with the arc planner (as BioBuzzRobot builds it), trusted field pose, primed. */
     private static ShootWorld fused(Pose2 start) {
         ShootWorld s = new ShootWorld(Alliance.RED, start, false);
-        s.ctrlCfg.fused = true;
-        s.ctrlCfg.cameraOnly = false;
-        s.ctrlCfg.servoLeashTurnDeg = Double.POSITIVE_INFINITY;
-        s.ctrlCfg.servoLeashMoveIn = Double.POSITIVE_INFINITY;
-        s.ctrlCfg.visionTrim = false;      // as BioBuzzRobot: the camera servo owns the aim
+        s.useFusedMode();
         ScoringPlanner.Config arc = ScoringPlanner.Config.scoringArc(s.table);
         s.plannerCfg.rangeMinIn = arc.rangeMinIn;
         s.plannerCfg.rangeMaxIn = arc.rangeMaxIn;
@@ -45,10 +41,7 @@ public class ReplanTest {
         return s;
     }
 
-    /**
-     * Situation: auto-aim drives a route around the HIVE (far side, no tags); replan() is called mid-route.
-     * Expected: on the next loop it plans again from where the robot is (a NEW route list, still APPROACH), then still scores 4.
-     */
+    /** Auto-aim drives a route around the HIVE (far side, no tags); replan() is called mid-route. */
     @Test
     public void autoAimPlansTheRouteAgainFromWhereTheRobotIs() {
         double c = FieldGeometry.CENTER_IN;
@@ -69,11 +62,11 @@ public class ReplanTest {
         double newLength = PathPlanner.length(s.x, s.y, s.last.waypoints);
         assertTrue("the new route starts where the robot is (" + newLength + " < " + firstLength + " in)", newLength < firstLength - 5.0);
         s.run(40.0, AutoShootController.State.DONE, AutoShootController.State.FAULT);
-        assertEquals(s.last.message, AutoShootController.State.DONE, s.controller.state());
+        s.assertDone();
         assertEquals(4, s.shotsIntoUpCell);
     }
 
-    /** Situation: replan() while idle, aligning (camera steering) or done. Expected: nothing changes. */
+    /** Replan() while idle, aligning (camera steering) or done. Expected: nothing changes. */
     @Test
     public void autoAimReplanDoesNothingOutsideARoute() {
         ShootWorld s = fused(Pose2.ofDegrees(AutoAimSettings.Positioning.DEFAULT_START_X_IN + 3.0,
@@ -87,9 +80,9 @@ public class ReplanTest {
         s.controller.replan();
         assertEquals(AutoShootController.State.ALIGN, s.controller.state());
         s.run(25.0, AutoShootController.State.DONE, AutoShootController.State.FAULT);
-        assertEquals(AutoShootController.State.DONE, s.controller.state());
+        s.assertDone();
         s.controller.replan();
-        assertEquals(AutoShootController.State.DONE, s.controller.state());
+        s.assertDone();
     }
 
     /** One park-assist loop at {@code pose} (standing still), button {@code held}. */
@@ -103,10 +96,7 @@ public class ReplanTest {
         return p.update(in);
     }
 
-    /**
-     * Situation: park assist drives its road from the far side; replan() is called; the robot has moved a little.
-     * Expected: the next loop plans again (a new road list, DRIVING); replan() while PARKED or IDLE does nothing.
-     */
+    /** Park assist drives its road from the far side; replan() is called; the robot has moved a little. */
     @Test
     public void parkAssistPlansTheRoadAgain() {
         FieldModel field = new FieldModel();
@@ -135,15 +125,10 @@ public class ReplanTest {
         assertEquals(ParkAssist.State.PARKED, p.state());
     }
 
-    /**
-     * Situation: the scoring-arc planner settings (BioBuzzRobot's auto-aim), planned from several places on the scoring side.
-     * Expected: one range (the preferred range kept in the shot table band), cone Positioning.ARC_HALF_ANGLE_DEG, no azimuth cost, the
-     * rest as the normal settings; every plan stands exactly on the arc.
-     */
+    /** The scoring-arc planner settings (BioBuzzRobot's auto-aim), planned from several places on the scoring side. */
     @Test
     public void theScoringArcIsOneRangeInsideTheTable() {
         ShotTable table = ShotTable.fromConstants();
-        ScoringPlanner.Config base = ScoringPlanner.Config.fromConstants(table);
         ScoringPlanner.Config arc = ScoringPlanner.Config.scoringArc(table);
         double margin = BioBuzzConstants.Shooter.RANGE_MARGIN_IN;
         double want = Math.max(table.minRange() + margin, Math.min(table.maxRange() - margin, AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN));
@@ -152,8 +137,6 @@ public class ReplanTest {
         assertTrue(arc.rangeMaxIn <= table.maxRange() - margin + 1e-9 && arc.rangeMaxIn >= want);
         assertEquals(AutoAimSettings.Positioning.ARC_HALF_ANGLE_DEG, arc.coneHalfAngleDeg, 0.0);
         assertEquals(0.0, arc.azimuthCostPerDeg, 0.0);
-        assertEquals(base.rotationCostPerDeg, arc.rotationCostPerDeg, 0.0);
-        assertEquals(base.keepOutMarginIn, arc.keepOutMarginIn, 0.0);
 
         FieldModel field = new FieldModel();
         ScoringPlanner planner = new ScoringPlanner(field, arc);

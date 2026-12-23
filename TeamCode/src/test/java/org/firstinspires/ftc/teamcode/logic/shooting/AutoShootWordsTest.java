@@ -25,9 +25,9 @@ public class AutoShootWordsTest {
 
     /** Never shown in TeleOp: BioBuzzRobot feeds until RT is let go, so the shot limit and the feed time limits are AUTO only. */
     private static final List<Enum<?>> AUTO_ONLY = Arrays.<Enum<?>>asList(AutoShootController.Refusal.VOLLEY_COMPLETE,
-            AutoShootController.Fault.SPINUP_TIMEOUT, AutoShootController.Fault.FEED_TIMEOUT);
+            AutoShootController.Fault.SPINUP_TIMEOUT);
 
-    /** Situation: every refusal and fault. Expected: plain words (not the code name), 1 to 28 characters. */
+    /** Every refusal and fault. Expected: plain words (not the code name), 1 to 28 characters. */
     @Test
     public void everyReasonHasShortPlainWords() {
         for (AutoShootController.Refusal r : AutoShootController.Refusal.values()) {
@@ -42,7 +42,7 @@ public class AutoShootWordsTest {
         }
     }
 
-    /** Situation: README.md "Waiting and Stopped". Expected: its first column lists every TeleOp line, no old words, and names no code. */
+    /** README.md "Waiting and Stopped". Expected: its first column lists every TeleOp line, no old words, and names no code. */
     @Test
     public void theReadmeTableListsEveryLineBioBuzzRobotShows() throws IOException {
         String firstColumn = firstColumn(read("README.md"));

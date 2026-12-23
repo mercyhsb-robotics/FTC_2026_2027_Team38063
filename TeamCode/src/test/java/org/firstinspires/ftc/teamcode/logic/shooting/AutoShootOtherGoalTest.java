@@ -19,9 +19,8 @@ import org.firstinspires.ftc.teamcode.logic.vision.TagObservation;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
 /**
- * ADD 2026-12-18 (field log 12-18 12:17:50: the robot ran the RED route on the BLUE start). AUTO's first volley trusts the start belief
- * when the camera sees none of our tags (blindTrusted). That must not happen while the camera sees the OTHER alliance's HIVE tags:
- * the robot then stands where the other alliance's goal is in view, so it says so and does not shoot.
+ * AUTO's first volley trusts the start belief when the camera sees none of our tags, but not while it sees the OTHER alliance's tags:
+ * the robot then runs the wrong route, says so and does not shoot.
  */
 public class AutoShootOtherGoalTest {
     private static final AutoShootController.State DONE = AutoShootController.State.DONE;
@@ -52,11 +51,7 @@ public class AutoShootOtherGoalTest {
         return s;
     }
 
-    /**
-     * Situation: AUTO first volley, our tags never seen, the BLUE HIVE's tags in view.
-     * Expected: no blind trust: FAULT HIVE_NOT_VISIBLE, nothing fired; the waiting line, the DS stop line and the hub log fault text
-     * say "camera sees the OTHER goal".
-     */
+    /** AUTO first volley, our tags never seen, the BLUE HIVE's tags in view. */
     @Test
     public void theOtherAlliancesTagsStopTheBlindTrust() {
         ShootWorld s = world(true);
@@ -67,19 +62,14 @@ public class AutoShootOtherGoalTest {
             s.step();
             sawTheNote |= s.last.message.contains("camera sees the OTHER goal");
         }
-        assertEquals(s.last.message, FAULT, s.controller.state());
-        assertEquals(AutoShootController.Fault.HIVE_NOT_VISIBLE, s.controller.fault());
+        s.assertFault(AutoShootController.Fault.HIVE_NOT_VISIBLE);
         assertEquals("nothing fired", 0, s.shotsFired);
         assertTrue("the waiting line names the other goal", sawTheNote);
         assertEquals("Stopped: camera sees the OTHER goal", s.last.message);
         assertTrue(s.controller.faultText(), s.controller.faultText().contains("HIVE_NOT_VISIBLE (camera sees the OTHER goal)"));
     }
 
-    /**
-     * Situation: AUTO first volley, our tags hidden (a partner robot in the line of sight), and one tag of the BLUE cell NEXT to ours
-     * (25.5 in along the same HIVE face) seen off to the side of the aim, where it really is from the C1 start.
-     * Expected: that is not "aimed at the OTHER goal": the blind trust still shoots all 4.
-     */
+    /** AUTO first volley, our tags hidden, one tag of the BLUE cell NEXT to ours seen off to the side of the aim, as from C1. */
     @Test
     public void theNeighbouringOtherCellOffToTheSideKeepsTheBlindTrust() {
         Pose2 c1 = C1;
@@ -106,20 +96,18 @@ public class AutoShootOtherGoalTest {
         s.ctrlCfg.maxUnseenFlips = 0;
         s.dropoutRate = 1.0;
         s.step();
-        s.held = true;
-        s.run(40, DONE, FAULT);
-        assertEquals(s.last.message, DONE, s.controller.state());
+        s.shoot(40);
+        s.assertDone();
         assertEquals(4, s.shotsIntoUpCell);
     }
 
-    /** Situation: the same without the other alliance's tags (a camera that sees nothing). Expected: the blind trust still shoots all 4. */
+    /** The same without the other alliance's tags (a camera that sees nothing). Expected: the blind trust still shoots all 4. */
     @Test
     public void withoutTheOtherAlliancesTagsTheBlindTrustStillShoots() {
         ShootWorld s = world(false);
         s.step();
-        s.held = true;
-        s.run(40, DONE, FAULT);
-        assertEquals(s.last.message, DONE, s.controller.state());
+        s.shoot(40);
+        s.assertDone();
         assertEquals(4, s.shotsIntoUpCell);
     }
 }

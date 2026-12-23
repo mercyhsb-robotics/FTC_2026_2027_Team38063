@@ -1,18 +1,13 @@
 package org.firstinspires.ftc.teamcode.logic.shooting;
 
-/**
- * Manual-control decisions (no FTC SDK; {@code ManualMechanisms} calls it). Priority: clear a jam, then shoot, then pull in.
- * The reverse button pushes POLLEN out at any time. With nothing asked, everything is off and the flywheel brakes.
- */
+/** Manual-control decisions. Priority: clear a jam, then shoot, then pull in. The reverse button pushes POLLEN out at any time. */
 public final class ManualRules {
     private ManualRules() {
     }
 
-    /** What the mechanisms do this loop. Directions: 1 = pull POLLEN in, -1 = push out, 0 = off. */
+    /** What the mechanisms do this loop. Roller: 1 = pull POLLEN in, -1 = push out, 0 = off. */
     public static final class Decision {
-        /** Spin up the flywheel and feed (the feeder still waits for the flywheel speed). */
         public final boolean shoot;
-        /** Intake roller at the front. */
         public final int rollerDirection;
         /** Run the feeder (indexer) slowly backward. */
         public final boolean reverseIndexer;
@@ -30,14 +25,9 @@ public final class ManualRules {
         public boolean pullingIn() {
             return rollerDirection > 0;
         }
-
-        /** True if the intake pushes POLLEN out. */
-        public boolean pushingOut() {
-            return rollerDirection < 0;
-        }
     }
 
-    /** Decides what to do from the held buttons: a jam button beats shoot, shoot beats intake. */
+    /** Decides what to do from the held buttons. */
     public static Decision decide(boolean shootAsked, boolean intakeAsked, boolean indexerJam, boolean shooterJam,
                                   boolean rollerReverseAsked) {
         boolean clearing = indexerJam || shooterJam;
@@ -52,26 +42,16 @@ public final class ManualRules {
         return shootTps * minTps / normalTps;
     }
 
-    /**
-     * New shooting speed (ticks/s) after one press, kept within {@code minTps..maxTps}; {@code direction}: +1 = faster, -1 = slower.
-     * A range with min not below max (a bad setting, the INIT screen warns) is ignored: the speed stays as it is.
-     */
+    /** Shooting speed (ticks/s) after one press; {@code direction}: +1 = faster, -1 = slower. A bad range (min not below max): no change. */
     public static double trimShootSpeed(double currentTps, int direction, double stepTps, double minTps, double maxTps) {
         if (!(minTps < maxTps)) {
             return currentTps;
         }
-        double wanted = currentTps + direction * stepTps;
-        return Math.max(minTps, Math.min(maxTps, wanted));
+        return Math.max(minTps, Math.min(maxTps, currentTps + direction * stepTps));
     }
 
-    /**
-     * Normal shooting speed (ticks/s): {@code targetTps} kept within {@code minTps..maxTps}.
-     * A range with min not below max (a bad setting, the INIT screen warns) is ignored: the target is used as it is.
-     */
+    /** Normal shooting speed (ticks/s): the target kept within the range. */
     public static double normalShootSpeed(double targetTps, double minTps, double maxTps) {
-        if (!(minTps < maxTps)) {
-            return targetTps;
-        }
-        return Math.max(minTps, Math.min(maxTps, targetTps));
+        return trimShootSpeed(targetTps, 0, 0.0, minTps, maxTps);
     }
 }

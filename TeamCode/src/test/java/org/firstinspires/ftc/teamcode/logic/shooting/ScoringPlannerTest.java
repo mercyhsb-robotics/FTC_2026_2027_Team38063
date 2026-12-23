@@ -49,12 +49,7 @@ public class ScoringPlannerTest {
         return Pose2.ofDegrees(35.0, Footprint.frontExtentIn(), -90);
     }
 
-    // ---------------------------------------------------------------- ShotGeometry
-
-    /**
-     * Situation: the robot at the C1 start (58, 8.639) facing -90 degrees (front edge on the audience wall), RED audience cell.
-     * Expected: range about 39.01 in; shooter points within 3.5 degrees of the aim point (heading = bearing + half a turn).
-     */
+    /** The robot at the C1 start (58, 8.639) facing -90 degrees (front edge on the audience wall), RED audience cell. */
     @Test
     public void shooterPointsAtTheAimPointWhenHeadingIsBearingPlusHalfATurn() {
         // At C1 facing -90 the back faces +y, straight at the aim point.
@@ -70,10 +65,7 @@ public class ScoringPlannerTest {
         assertTrue("C1 is nearly in line: " + err, Math.abs(err) < 3.5);
     }
 
-    /**
-     * Situation: ball exit at (50, 20), aim point (57.924, 54.156), launch point 8.9 in behind and 1.5 in left of center.
-     * Expected: the pose gives back the ball exit (50, 20) and a zero aim error (forward and backward maths agree).
-     */
+    /** Ball exit at (50, 20), aim point (57.924, 54.156), launch point 8.9 in behind and 1.5 in left of center. */
     @Test
     public void poseForLaunchPointRoundTripsTheExitAndAimDirection() {
         Pose2 p = ShotGeometry.poseForLaunchPoint(50, 20, 57.924, 54.156, -8.9, 1.5);
@@ -81,8 +73,6 @@ public class ScoringPlannerTest {
         assertEquals(20, ShotGeometry.launchY(p, -8.9, 1.5), EPS);
         assertEquals(0.0, ShotGeometry.aimError(p, -8.9, 1.5, 57.924, 54.156), EPS);
     }
-
-    // ---------------------------------------------------------------- PathPlanner
 
     /** The 20 x 20 in box in the middle of the 100 x 100 in test field. */
     private static Rect box() {
@@ -94,10 +84,7 @@ public class ScoringPlannerTest {
         return new PathPlanner(new Rect(0, 100, 0, 100), Collections.singletonList(box()));
     }
 
-    /**
-     * Situation: 100 x 100 in field with a 20 x 20 in box in the middle; start (10, 10), goal (90, 20) misses the box.
-     * Expected: the route is just the goal point (no detours).
-     */
+    /** 100 x 100 in field with a 20 x 20 in box in the middle; start (10, 10), goal (90, 20) misses the box. */
     @Test
     public void straightRouteWhenNothingIsInTheWay() {
         PathPlanner pp = boxField();
@@ -108,10 +95,7 @@ public class ScoringPlannerTest {
         assertEquals(20, r.get(0)[1], EPS);
     }
 
-    /**
-     * Situation: the same field; start (10, 50), goal (90, 50), box directly in between.
-     * Expected: at least 2 points, length between 80 in (blocked straight line) and 95 in, and no leg crosses the box.
-     */
+    /** The same field; start (10, 50), goal (90, 50), box directly in between. */
     @Test
     public void routeBendsAroundAnObstacleThroughItsCorners() {
         PathPlanner pp = boxField();
@@ -131,7 +115,7 @@ public class ScoringPlannerTest {
         }
     }
 
-    /** Situation: a goal inside the box, and a goal outside the field. Expected: plan() returns null (no route) for both. */
+    /** A goal inside the box, and a goal outside the field. Expected: plan() returns null (no route) for both. */
     @Test
     public void noRouteIntoAnObstacleOrOutOfBounds() {
         PathPlanner pp = boxField();
@@ -139,10 +123,7 @@ public class ScoringPlannerTest {
         assertNull(pp.plan(10, 10, 150, 50));     // goal outside
     }
 
-    /**
-     * Situation: the START point (42, 50) is inside the box.
-     * Expected: the first waypoint is just outside the box and the route goes on to the goal.
-     */
+    /** The START point (42, 50) is inside the box. */
     @Test
     public void startInsideAnObstacleStepsOutFirst() {
         PathPlanner pp = boxField();
@@ -153,17 +134,12 @@ public class ScoringPlannerTest {
         assertFalse(box().containsStrictly(first[0], first[1]));
     }
 
-    /**
-     * Situation: a barrier spanning the whole field width between start (50, 10) and goal (50, 90).
-     * Expected: plan() returns null.
-     */
+    /** A barrier spanning the whole field width between start (50, 10) and goal (50, 90). Expected: plan() returns null. */
     @Test
     public void wallsOffGoalIsUnreachable() {
         PathPlanner pp = new PathPlanner(new Rect(0, 100, 0, 100), Arrays.asList(new Rect(-5, 105, 45, 55)));
         assertNull(pp.plan(50, 10, 50, 90));
     }
-
-    // ---------------------------------------------------------------- ScoringPlanner
 
     /** Checks the rules every answer must obey (range band, cone, aim, clear footprint, route end, exit side). */
     private void assertGoodSolution(ScoringPlanner.Solution s, CellSpec cell) {
@@ -191,10 +167,7 @@ public class ScoringPlannerTest {
         }
     }
 
-    /**
-     * Situation: the robot starts at the C1 start (58, 8.639, -90), almost in place for the RED audience cell.
-     * Expected: a good solution, under 5 in of travel, final heading within 4 degrees of -90 (no big pointless moves).
-     */
+    /** The robot starts at the C1 start (58, 8.639, -90), almost in place for the RED audience cell. */
     @Test
     public void fromTheC1StartTheRedAudienceCellNeedsAlmostNoMovement() {
         Pose2 c1 = c1Start();
@@ -205,10 +178,7 @@ public class ScoringPlannerTest {
         assertEquals(-90.0, s.pose.headingDegrees(), 4.0);
     }
 
-    /**
-     * Situation: the robot starts at the B1 start (35, 8.639, -90), on the red-wall side of the HIVE axis (x = 57.92).
-     * Expected: a good solution ending nearer the HIVE axis (larger x) with under 25 in of travel.
-     */
+    /** The robot starts at the B1 start (35, 8.639, -90), on the red-wall side of the HIVE axis (x = 57.92). */
     @Test
     public void fromTheB1StartTheRobotMovesTowardTheCellAxisAndStaysInTheCone() {
         Pose2 b1 = b1Start();
@@ -219,10 +189,7 @@ public class ScoringPlannerTest {
         assertTrue("travel " + s.travelIn, s.travelIn < 25.0);
     }
 
-    /**
-     * Situation: a RED start (40, 15, -100) and the half-turned BLUE start, for the RED audience and BLUE rear cells.
-     * Expected: the blue answer is the red answer turned half a turn about the field center (same range).
-     */
+    /** A RED start (40, 15, -100) and the half-turned BLUE start, for the RED audience and BLUE rear cells. */
     @Test
     public void theBlueSolutionIsTheHalfTurnOfTheRedSolution() {
         Pose2 red = Pose2.ofDegrees(40.0, 15.0, -100);
@@ -237,10 +204,7 @@ public class ScoringPlannerTest {
         assertEquals(sr.rangeIn, sb.rangeIn, 1e-6);
     }
 
-    /**
-     * Situation: each alliance and each of its two cells (4 cases) starts from that alliance's C1 start pose.
-     * Expected: all four get a good solution (covers the far-side cells and the rotated blue geometry).
-     */
+    /** Each alliance and each of its two cells (4 cases) starts from that alliance's C1 start pose. */
     @Test
     public void everyCellOfEveryAlliancePlansFromItsOwnStartingCorner() {
         for (Alliance a : Alliance.values()) {
@@ -253,10 +217,7 @@ public class ScoringPlannerTest {
         }
     }
 
-    /**
-     * Situation: from the C1 start to the RED REAR cell, on the other side of the HIVE.
-     * Expected: a route of at least 2 points around the frame, ending beyond it at about +90 degrees; 100 to 175 in of travel.
-     */
+    /** From the C1 start to the RED REAR cell, on the other side of the HIVE. */
     @Test
     public void reachingTheFarSideGoesAroundTheHiveFrameAndStaysClear() {
         cfg.coneHalfAngleDeg = 30.0;   // fixed 30 deg cone: the heading check below (90 +- 30 deg) is that cone, not the shipped one
@@ -279,10 +240,7 @@ public class ScoringPlannerTest {
         }
     }
 
-    /**
-     * Situation: a test-only setting insists on shooting from 45 to 60 in away, from C1 at the audience wall.
-     * Expected: status NO_FEASIBLE_POSE and ok() is false (it says 'impossible' rather than break a rule).
-     */
+    /** A test-only setting insists on shooting from 45 to 60 in away, from C1 at the audience wall. */
     @Test
     public void aRangeBandBeyondWhatTheWallAllowsHasNoFeasiblePose() {
         // The audience wall limits the range to about 40 in, so a 45-60 in band cannot be reached.
@@ -296,10 +254,7 @@ public class ScoringPlannerTest {
         assertFalse(s.ok());
     }
 
-    /**
-     * Situation: ranges from 36 to 60 in are allowed, but only in line with the opening (cone of 0 degrees), from C1.
-     * Expected: a pose is found and its range is not longer than the wall allows (40.14 in): the limit comes from the wall.
-     */
+    /** Ranges from 36 to 60 in are allowed, but only in line with the opening (cone of 0 degrees), from C1. */
     @Test
     public void theWallLimitOnRangeMatchesTheVerifiedGeometry() {
         // Farthest in-line range = aim point (54.156) minus the ball exit's distance from the wall (8.639 + 5.381 = 14.02) = 40.14 in.
@@ -315,10 +270,7 @@ public class ScoringPlannerTest {
         assertTrue("range " + s.rangeIn + " against the wall's " + wallRange, s.rangeIn <= wallRange + 0.05);
     }
 
-    /**
-     * Situation: front against the audience wall, in line with the RED audience cell (the anchor shot).
-     * Expected: range 40.14 in (1.14 in past PREFERRED_RANGE_IN, same 1125 ticks/s); planner moves under 2.5 in, range within 1.1 in of the wall one.
-     */
+    /** Front against the audience wall, in line with the RED audience cell (the anchor shot). */
     @Test
     public void theRobotFrontAgainstTheWallInLineIsTheAnchorShot() {
         CellSpec cell = field.cell(Alliance.RED, Side.AUDIENCE);
@@ -338,10 +290,7 @@ public class ScoringPlannerTest {
         assertEquals(range, s.rangeIn, 1.1);
     }
 
-    /**
-     * Situation: the axis-aligned box (lined up with x and y) around the real robot at (60, 50), turned different ways.
-     * Expected: it is NOT centered on the position (front reaches farther than rear) and grows when the robot turns.
-     */
+    /** The axis-aligned box (lined up with x and y) around the real robot at (60, 50), turned different ways. */
     @Test
     public void footprintBoxIsNotCenteredOnThePositionAndGrowsWhenTheRobotIsTurned() {
         RobotShape robot = cfg.robot;
@@ -382,10 +331,7 @@ public class ScoringPlannerTest {
         assertTrue("a turned robot needs a bigger box", turned.maxX - turned.minX > Math.max(robot.lengthIn(), robot.widthIn()) + 1.0);
     }
 
-    /**
-     * Situation: standAt for a route pose in open floor (35 in out, turned 10 deg off the aim) and for the C1 start (front on the wall).
-     * Expected: the same spot both times; open floor: turned onto the aim point; on the wall: the route's own heading kept.
-     */
+    /** StandAt for a route pose in open floor (35 in out, turned 10 deg off the aim) and for the C1 start (front on the wall). */
     @Test
     public void standAtKeepsTheRoutesSpotAndAimsOnlyWhenTheTurnIsSafe() {
         CellSpec cell = field.cell(Alliance.RED, Side.AUDIENCE);
@@ -405,7 +351,7 @@ public class ScoringPlannerTest {
         assertTrue("aimed only if the turn is safe", aimed ? planner.holdIsSafe(wall, w.pose) : w.pose.heading == wall.heading);
     }
 
-    /** Situation: ranges at, just inside and just outside both ends of the band. Expected: inBand is true only inside. */
+    /** Ranges at, just inside and just outside both ends of the band. Expected: inBand is true only inside. */
     @Test
     public void inBandIsTheShotTableLessTheMarginAtEachEnd() {
         assertTrue(planner.inBand(cfg.rangeMinIn));
@@ -416,11 +362,7 @@ public class ScoringPlannerTest {
         assertFalse("the table's own end is outside the band", planner.inBand(table.minRange() + 0.14));
     }
 
-    /**
-     * Situation: TeleOp scoring arc, match-start UP cell, robot 20/30/40 in out facing the shot heading: on the center line, and
-     * 6/12/18 in to each side. Expected: on the line it shoots straight on; each side start stays on its own side; mirrored starts
-     * get mirrored choices (within 7.5 deg: a FLOWER blocks +27.5/+30).
-     */
+    /** TeleOp scoring arc: 20/30/40 in out facing the shot heading, on the center line and 6/12/18 in to each side. */
     @Test
     public void scoringArcPicksStraightOnAndTheNearSide() {
         FieldModel field = new FieldModel();
@@ -448,10 +390,7 @@ public class ScoringPlannerTest {
         }
     }
 
-    /**
-     * Situation: the cell UP after a tip (RED REAR, BLUE AUDIENCE), robot 30 in out and 12 in to the right of the center line.
-     * Expected: at 38-39 in the FLOWER blocks the right side, but the whole range band opens it: the robot stays on the right.
-     */
+    /** The cell UP after a tip (RED REAR, BLUE AUDIENCE), robot 30 in out and 12 in to the right of the center line. */
     @Test
     public void scoringArcOpensTheRightSideAfterATip() {
         FieldModel field = new FieldModel();

@@ -22,9 +22,8 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 import org.junit.Test;
 
 /**
- * TeleOp "fused" auto-aim: with a trusted FIELD pose the planner picks the closest spot on the 39 in arc (driving around the HIVE when
- * needed) and the camera steers whenever it sees the UP cell; without one it works exactly like camera-only. Run in {@link ShootWorld},
- * whose pose is the true field pose and whose camera sees only tags in view.
+ * TeleOp "fused" auto-aim: with a trusted field pose the planner picks the closest spot on the 39 in arc and the camera steers whenever
+ * it sees the UP cell; without one it works like camera-only.
  */
 public class FusedAutoAimTest {
     private static final AutoShootController.State APPROACH = AutoShootController.State.APPROACH;
@@ -41,10 +40,7 @@ public class FusedAutoAimTest {
         return Math.max(table.minRange() + margin, Math.min(table.maxRange() - margin, AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN));
     }
 
-    /**
-     * The planner settings BioBuzzRobot uses in fused mode: one range (the arc), cone ARC_HALF_ANGLE_DEG, no azimuth cost, so the answer
-     * is the closest feasible point on the arc. ScoringPlanner reads these on every solve(), so changing ShootWorld's config works.
-     */
+    /** One range (the arc), cone ARC_HALF_ANGLE_DEG, no azimuth cost. */
     private static void useArc(ScoringPlanner.Config c, ShotTable table) {
         c.rangeMinIn = arcRange(table);
         c.rangeMaxIn = arcRange(table);
@@ -55,11 +51,7 @@ public class FusedAutoAimTest {
     /** A fused-mode world (no leash, arc planner), primed with one button-up loop AFTER the settings, as at INIT. */
     private static ShootWorld fused(Alliance alliance, Pose2 start, boolean poseTrusted) {
         ShootWorld s = new ShootWorld(alliance, start, false);
-        s.ctrlCfg.fused = true;
-        s.ctrlCfg.cameraOnly = false;
-        s.ctrlCfg.servoLeashTurnDeg = Double.POSITIVE_INFINITY;
-        s.ctrlCfg.servoLeashMoveIn = Double.POSITIVE_INFINITY;
-        s.ctrlCfg.visionTrim = false;      // as BioBuzzRobot: the camera servo owns the aim
+        s.useFusedMode();
         useArc(s.plannerCfg, s.table);
         s.poseTrusted = poseTrusted;
         s.step();
@@ -99,10 +91,8 @@ public class FusedAutoAimTest {
     }
 
     /**
-     * Runs up to {@code seconds} (stops at DONE or FAULT) and checks, with the wall-safety sims' independent checker:
-     * every tick, that no part of the simulated robot is in the HIVE frame or a FLOWER plate; and every NEW route the controller sends,
-     * walked the way the drive follows it (with its turn window), against the walls, the HIVE frame and the FLOWER plates.
-     * Returns the first clip, or null if none.
+     * Runs to DONE or FAULT, checking every tick (HIVE frame, FLOWER plates) and every new route (also the walls) with the independent
+     * checker; returns the first clip, or null.
      */
     private static String runCheckingClips(ShootWorld s, double seconds) {
         double tol = AutoAimSettings.AutoShoot.PATH_SWEEP_TOLERANCE_IN;
@@ -133,11 +123,7 @@ public class FusedAutoAimTest {
         return first;
     }
 
-    /**
-     * (a) Situation: scoring side, field pose trusted, but the robot faces away (no tag in view); both alliances, two starts.
-     * Expected: it drives by the field pose (APPROACH) onto the 39 in arc, the camera takes over there, DONE with 4 balls in the UP cell,
-     * final range within 2.5 in of 39.
-     */
+    /** Scoring side, field pose trusted, but the robot faces away (no tag in view); both alliances, two starts. */
     @Test
     public void facingAwayOnTheScoringSideItDrivesByThePoseAndScoresAllFour() {
         for (Alliance a : Alliance.values()) {
@@ -158,11 +144,7 @@ public class FusedAutoAimTest {
         }
     }
 
-    /**
-     * (b) Situation: the robot is on the far (DOWN) side of the HIVE, field pose trusted; both alliances, two starts.
-     * Expected: it follows a route around the HIVE (APPROACH) without any part of it entering the HIVE frame or a FLOWER, then DONE with
-     * 4 balls in the UP cell.
-     */
+    /** The robot is on the far (DOWN) side of the HIVE, field pose trusted; both alliances, two starts. */
     @Test
     public void onTheFarSideItDrivesAroundTheHiveWithoutClippingAndScoresAllFour() {
         double c = FieldGeometry.CENTER_IN;
@@ -185,24 +167,17 @@ public class FusedAutoAimTest {
         }
     }
 
-    /**
-     * (c) Situation: field pose NOT trusted, the camera sees the UP cell from off the anchor.
-     * Expected: exactly the camera-only behaviour: no route, the same path tick for tick and the same 4 balls as cameraOnly mode.
-     */
+    /** Field pose NOT trusted, the camera sees the UP cell from off the anchor. */
     @Test
     public void withoutAFieldPoseItIsExactlyCameraOnly() {
         ShootWorld camOnly = new ShootWorld(Alliance.RED, offTheAnchor());
         camOnly.ctrlCfg.cameraOnly = true;
-        camOnly.held = true;
-        camOnly.run(25, DONE, FAULT);
+        camOnly.shoot(25);
 
         ShootWorld s = fused(Alliance.RED, offTheAnchor(), false);
-        s.held = true;
-        s.run(25, DONE, FAULT);
+        s.shoot(25);
 
-        assertEquals(s.last.message, DONE, s.controller.state());
-        assertEquals(4, s.shotsIntoUpCell);
-        assertEquals(0, s.badShots);
+        s.assertAllScored();
         assertFalse("no route without a field pose", s.visited.contains(APPROACH));
         assertNull("no plan without a field pose", s.controller.solution());
         assertEquals(camOnly.controller.state(), s.controller.state());
@@ -213,11 +188,7 @@ public class FusedAutoAimTest {
         assertEquals(camOnly.shotsIntoUpCell, s.shotsIntoUpCell);
     }
 
-    /**
-     * (d) Situation: field pose NOT trusted and no tag in view (facing away).
-     * Expected: it stands still while the camera gets its chance (not an instant fault), then FAULT NO_POSE with a message that says the
-     * position is unknown; it moved less than 1 in and fired nothing.
-     */
+    /** Field pose NOT trusted and no tag in view (facing away). */
     @Test
     public void withoutAFieldPoseAndNoTagsItStopsWithNoPoseAndDoesNotMove() {
         Pose2 start = scoringSideFacingTheHive();
@@ -225,30 +196,23 @@ public class FusedAutoAimTest {
         s.held = true;
         double pressedAt = s.t;
         s.run(10, DONE, FAULT);
-        assertEquals(FAULT, s.controller.state());
-        assertEquals(AutoShootController.Fault.NO_POSE, s.controller.fault());
+        s.assertFault(AutoShootController.Fault.NO_POSE);
         assertTrue(s.last.message, s.last.message.contains("position unknown"));
         assertTrue("faulted after " + (s.t - pressedAt) + " s", s.t - pressedAt >= s.ctrlCfg.gapMaxSec);
         assertTrue("moved " + s.pose().distanceTo(start) + " in", s.pose().distanceTo(start) < 1.0);
         assertEquals(0, s.shotsFired);
     }
 
-    /**
-     * (e) Situation: field pose trusted AND the camera sees the UP cell.
-     * Expected: no route at all: the camera steers straight in (as camera-only), 4 balls, final range within 2.5 in, and it ends within
-     * 1 in of where camera-only mode ends.
-     */
+    /** Field pose trusted AND the camera sees the UP cell. */
     @Test
     public void withTagsInViewTheCameraSteersStraightInWithoutARoute() {
         ShootWorld camOnly = new ShootWorld(Alliance.RED, offTheAnchor());
         camOnly.ctrlCfg.cameraOnly = true;
-        camOnly.held = true;
-        camOnly.run(25, DONE, FAULT);
+        camOnly.shoot(25);
 
         ShootWorld s = fused(Alliance.RED, offTheAnchor(), true);
-        s.held = true;
-        s.run(25, DONE, FAULT);
-        assertEquals(s.last.message, DONE, s.controller.state());
+        s.shoot(25);
+        s.assertDone();
         assertFalse("the camera saw the cell: no route", s.visited.contains(APPROACH));
         assertNotNull("a plan exists (field pose trusted)", s.controller.solution());
         assertEquals(4, s.shotsIntoUpCell);
@@ -257,31 +221,22 @@ public class FusedAutoAimTest {
         assertTrue("ended " + s.pose().distanceTo(camOnly.pose()) + " in from camera-only", s.pose().distanceTo(camOnly.pose()) < 1.0);
     }
 
-    /**
-     * Situation: no field pose and no tag in view, button held; after 1 s the field pose becomes known (another cell's tags, say).
-     * Expected: no fault: it plans from the new pose, drives onto the arc and scores 4.
-     */
+    /** No field pose and no tag in view, button held; after 1 s the field pose becomes known (another cell's tags, say). */
     @Test
     public void whenTheFieldPoseArrivesMidPressItPlansAndScores() {
         ShootWorld s = fused(Alliance.RED, scoringSideFacingTheHive(), false);
-        s.held = true;
-        s.run(1.0, DONE, FAULT);
+        s.shoot(1.0);
         assertEquals(ALIGN, s.controller.state());
         s.poseTrusted = true;
         s.run(30, DONE, FAULT);
-        assertEquals(s.last.message, DONE, s.controller.state());
+        s.assertDone();
         assertFalse(s.visited.contains(FAULT));
         assertTrue(s.visited.contains(APPROACH));
         assertEquals(4, s.shotsIntoUpCell);
         assertEquals(arcRange(s.table), trueRange(s), RANGE_TOL_IN);
     }
 
-    /**
-     * Situation: no field pose (the odometry frame is 30 in and 20 in off the field); the camera sees the UP cell and steers. The field
-     * pose is found mid-ALIGN (after the camera steered; on a loop with a new image and on one without) and mid-FEED (feeder on).
-     * Expected: the camera alignment carries on: no new PLAN, no second ARRIVED cue, the servo command does not drop back toward 0,
-     * the feeder stays on, and FEED holds where the robot is in the new frame. Then DONE with 4 balls.
-     */
+    /** No field pose (the odometry frame is 30 in and 20 in off the field). */
     @Test
     public void whenTheFieldPoseArrivesWhileTheCameraAlignsItCarriesOn() {
         AutoShootController.State[] cases = {ALIGN, ALIGN, AutoShootController.State.FEED};
@@ -333,34 +288,25 @@ public class FusedAutoAimTest {
         }
     }
 
-    /**
-     * Situation: field pose trusted, the camera is steering, then every image comes without tags for 0.6 s.
-     * Expected: as in camera-only mode the Pinpoint carries the aim point, so the camera servo keeps driving (no pose hold, no route),
-     * then DONE with 4 balls in the UP cell at the 39 in range.
-     */
+    /** Field pose trusted, the camera is steering, then every image comes without tags for 0.6 s. */
     @Test
     public void aShortCameraBlackoutWhileSteeringIsBridgedAsInCameraOnly() {
         ShootWorld s = fused(Alliance.RED, offTheAnchor(), true);
-        s.held = true;
-        s.run(0.3, DONE, FAULT);
+        s.shoot(0.3);
         assertEquals(ALIGN, s.controller.state());
         s.dropoutRate = 1.0;
         runInMode(s, 0.6, AutoShootController.DriveMode.ROBOT);
         assertEquals("no tip suspected", s.trueUp, s.tracker.upSide());
         s.dropoutRate = 0.0;
         s.run(25, DONE, FAULT);
-        assertEquals(s.last.message, DONE, s.controller.state());
+        s.assertDone();
         assertFalse(s.visited.contains(APPROACH));
         assertEquals(4, s.shotsIntoUpCell);
         assertEquals(0, s.badShots);
         assertEquals(arcRange(s.table), trueRange(s), RANGE_TOL_IN);
     }
 
-    /**
-     * Situation: field pose trusted, gap bridge shortened to 0.3 s; the camera steers from about 9 in too close, then is blind for 1.5 s.
-     * Expected: when the bridge runs out it is still far from the range, so it plans again by the field pose and drives the route
-     * (APPROACH); no fault; once the tags are back, DONE with 4 balls at the 39 in range.
-     */
+    /** Field pose trusted, gap bridge shortened to 0.3 s; the camera steers from about 9 in too close, then is blind for 1.5 s. */
     @Test
     public void whenTheBridgeRunsOutFarFromTheRangeItPlansAgainByThePose() {
         // 10 in off the start (40.14 in range): about 30 in, 9 in short of the 39 in arc
@@ -368,8 +314,7 @@ public class FusedAutoAimTest {
                 AutoAimSettings.Positioning.DEFAULT_START_Y_IN + 10.0, AutoAimSettings.Positioning.DEFAULT_START_HEADING_DEG + 5.0);
         ShootWorld s = fused(Alliance.RED, close, true);
         s.ctrlCfg.gapMaxSec = 0.3;
-        s.held = true;
-        s.run(0.1, DONE, FAULT);
+        s.shoot(0.1);
         assertEquals(ALIGN, s.controller.state());
         ScoringPlanner.Solution first = s.controller.solution();
         s.dropoutRate = 1.0;
@@ -380,18 +325,11 @@ public class FusedAutoAimTest {
         assertEquals("no tip suspected (tags seen too briefly)", s.trueUp, s.tracker.upSide());
         s.dropoutRate = 0.0;
         s.run(25, DONE, FAULT);
-        assertEquals(s.last.message, DONE, s.controller.state());
-        assertEquals(4, s.shotsIntoUpCell);
-        assertEquals(0, s.badShots);
+        s.assertAllScored();
         assertEquals(arcRange(s.table), trueRange(s), RANGE_TOL_IN);
     }
 
-    /**
-     * Situation: field pose trusted, gap bridge shortened to 0.2 s; the camera steers in and is lost once the range is within 2.5 in of 39
-     * (lost for less than HIVE_LOST_SEC, so it is not taken for a tip).
-     * Expected: when the bridge runs out it holds where it is (HOLD at that pose, same plan, no route); once the tags are back, DONE with
-     * 4 balls at the 39 in range.
-     */
+    /** Field pose trusted, gap bridge shortened to 0.2 s. */
     @Test
     public void whenTheBridgeRunsOutNearlyThereItHoldsWhereItIs() {
         ShootWorld s = fused(Alliance.RED, offTheAnchor(), true);
@@ -415,7 +353,7 @@ public class FusedAutoAimTest {
         assertEquals("no tip suspected", s.trueUp, s.tracker.upSide());
         s.dropoutRate = 0.0;
         s.run(25, DONE, FAULT);
-        assertEquals(s.last.message, DONE, s.controller.state());
+        s.assertDone();
         assertFalse(s.visited.contains(APPROACH));
         assertEquals(4, s.shotsIntoUpCell);
         assertEquals(0, s.badShots);
@@ -436,30 +374,20 @@ public class FusedAutoAimTest {
         return Math.abs(Math.toDegrees(ShotGeometry.azimuthOffAxis(s.pose(), s.plannerCfg.launchForwardIn, s.plannerCfg.launchLeftIn, cell)));
     }
 
-    /**
-     * Situation: field pose trusted, the camera sees the UP cell, the robot 40 deg off the cell's center line (inside the 50 deg cone),
-     * 39 in out, aimed.
-     * Expected: the camera steers at once (no route), DONE with 4 good balls, still inside the cone.
-     */
+    /** Pose trusted, UP cell seen, 40 deg off the cell's center line (inside the 50 deg cone), 39 in out, aimed. */
     @Test
     public void insideTheConeTheCameraSteersWithoutARoute() {
         ShootWorld probe = fused(Alliance.RED, offTheAnchor(), true);
         ShootWorld s = fused(Alliance.RED, offAxisShot(probe, 40.0, 39.0), true);
-        s.held = true;
-        s.run(25, DONE, FAULT);
-        assertEquals(s.last.message, DONE, s.controller.state());
+        s.shoot(25);
+        s.assertDone();
         assertFalse("inside the cone: no route", s.visited.contains(APPROACH));
         assertEquals(4, s.shotsIntoUpCell);
         assertEquals(0, s.badShots);
         assertTrue("off the axis " + trueOffAxisDeg(s) + " deg", trueOffAxisDeg(s) <= s.plannerCfg.coneHalfAngleDeg);
     }
 
-    /**
-     * Situation: field pose trusted, the camera sees the UP cell, but the robot is 62 deg off the cell's center line (outside the
-     * 50 deg cone), 39 in out, aimed.
-     * Expected: no camera shortcut: it drives the route to the planned spot inside the cone first (APPROACH), then DONE with 4 good
-     * balls shot from inside the cone. (Before 2026-12-17 the camera steered from 62 deg off and shot outside the cone.)
-     */
+    /** Pose trusted, UP cell seen, but 62 deg off the cell's center line (outside the 50 deg cone), 39 in out, aimed. */
     @Test
     public void outsideTheConeItDrivesIntoTheConeFirst() {
         ShootWorld probe = fused(Alliance.RED, offTheAnchor(), true);
@@ -471,9 +399,7 @@ public class FusedAutoAimTest {
                 Math.abs(s.controller.solution().azimuthDeg) <= s.plannerCfg.coneHalfAngleDeg + 1e-6);
         String clip = runCheckingClips(s, 30.0);
         assertNull("clipped: " + clip, clip);
-        assertEquals(s.last.message, DONE, s.controller.state());
-        assertEquals(4, s.shotsIntoUpCell);
-        assertEquals(0, s.badShots);
+        s.assertAllScored();
         assertTrue("off the axis " + trueOffAxisDeg(s) + " deg", trueOffAxisDeg(s) <= s.plannerCfg.coneHalfAngleDeg + 1.0);
     }
 }

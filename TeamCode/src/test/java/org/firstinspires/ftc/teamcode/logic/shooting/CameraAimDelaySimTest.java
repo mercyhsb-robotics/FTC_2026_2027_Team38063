@@ -19,9 +19,7 @@ import org.firstinspires.ftc.teamcode.logic.vision.TagObservation;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
 /**
- * The TeleOp camera aim on a robot with real delays: the image is 60-100 ms old when it arrives, the drive command reaches the wheels one
- * loop late, and a slow turn command does not turn the robot at all (stiction). Today's robot report: the aim hunted left-right at the
- * aim point. These tests check that the camera aim settles without hunting and still shoots.
+ * The TeleOp camera aim with real delays (image 60-100 ms old, drive command one loop late, stiction) settles without hunting.
  */
 public class CameraAimDelaySimTest {
     private static final AutoShootController.State ALIGN = AutoShootController.State.ALIGN;
@@ -65,7 +63,6 @@ public class CameraAimDelaySimTest {
 
     /** What one press did. */
     private static final class Result {
-        String what;
         int signChanges;
         double secToFeed = Double.NaN;
         double worstAimWhileFeedingDeg;
@@ -81,11 +78,7 @@ public class CameraAimDelaySimTest {
         s.commandDelayTicks = 1;
         s.minTurnRateRadS = STICTION_RAD_S;
         if (fused) {
-            s.ctrlCfg.fused = true;
-            s.ctrlCfg.cameraOnly = false;
-            s.ctrlCfg.visionTrim = false;
-            s.ctrlCfg.servoLeashTurnDeg = Double.POSITIVE_INFINITY;
-            s.ctrlCfg.servoLeashMoveIn = Double.POSITIVE_INFINITY;
+            s.useFusedMode();
         } else {
             s.ctrlCfg.cameraOnly = true;
         }
@@ -104,9 +97,8 @@ public class CameraAimDelaySimTest {
      * Presses and holds until DONE or FAULT. Counts the camera turn's sign changes after the TRUE aim error first gets inside the servo's
      * dead band (each change = one swing back), the time to FEED, and the worst true aim error while the feeder ran.
      */
-    private static Result press(World s, String what) {
+    private static Result press(World s) {
         Result r = new Result();
-        r.what = what;
         r.s = s;
         s.held = true;
         double pressAt = s.t;
@@ -134,19 +126,14 @@ public class CameraAimDelaySimTest {
         return r;
     }
 
-    /**
-     * Situation: camera-only and fused (BioBuzzRobot), images 60 and 100 ms old, commands one loop late, stiction; the robot starts 3, 8
-     * and 20 deg off either way. Expected: at most ONE turn sign change after the aim first gets inside the dead band (no hunting), FEED
-     * well before the ALIGN time-out (aimed for real, not by the time-out rule), DONE with 4 balls in the UP cell, and the feeder never
-     * runs while the aim is outside the shot tolerance.
-     */
+    /** Camera-only and fused (BioBuzzRobot), images 60 and 100 ms old, commands one loop late, stiction. */
     @Test
     public void withCameraDelayAndStictionTheAimSettlesWithoutHuntingAndShoots() {
         for (boolean fused : new boolean[]{false, true}) {
             for (double latency : new double[]{0.06, 0.10}) {
                 for (double off : new double[]{3.0, -3.0, 8.0, -8.0, 20.0, -20.0}) {
                     String what = (fused ? "fused" : "camera-only") + ", image " + latency + " s old, " + off + " deg off";
-                    Result r = press(world(fused, latency, off), what);
+                    Result r = press(world(fused, latency, off));
                     assertTrue(what + ": " + r.signChanges + " turn sign changes after reaching the dead band", r.signChanges <= 1);
                     assertTrue(what + ": FEED after " + r.secToFeed + " s", r.secToFeed < AutoAimSettings.AutoShoot.ALIGN_TIMEOUT_SEC);
                     assertEquals(what + ": " + r.s.last.message, DONE, r.s.controller.state());
@@ -159,11 +146,7 @@ public class CameraAimDelaySimTest {
         }
     }
 
-    /**
-     * Situation: the same robot with 100 ms old images, but every frame claims to be brand new, so the controller cannot take off the
-     * turn made since the image, and no coast time (TURN_COAST_SEC 0): the behaviour before the fix. Expected: it hunts (2 or more turn
-     * sign changes): the simulation can see the robot's problem, so the test above means something.
-     */
+    /** 100 ms old images that claim to be brand new, and no coast time (TURN_COAST_SEC 0): the robot hunts. */
     @Test
     public void withoutTheDelayFixTheSameRobotHunts() {
         int worst = 0;
@@ -171,15 +154,12 @@ public class CameraAimDelaySimTest {
             World s = world(false, 0.10, off);
             s.hideFrameAge = true;
             s.ctrlCfg.servo.turnCoastSec = 0.0;
-            worst = Math.max(worst, press(s, "no delay fix, " + off + " deg off").signChanges);
+            worst = Math.max(worst, press(s).signChanges);
         }
         assertTrue("turn sign changes without the delay fix: " + worst, worst >= 2);
     }
 
-    /**
-     * Situation: 100 ms old images, the robot turning toward the aim point. Expected (sign convention): the aim error the servo acts on
-     * is the camera's minus the turn made since the image, so it is SMALLER than the image's error and close to the true error now.
-     */
+    /** 100 ms old images while turning: the servo acts on the image's error minus the turn made since. */
     @Test
     public void theTurnUsesTheAimErrorNowNotTheOneInTheImage() {
         World s = world(false, 0.10, 15.0);
@@ -205,29 +185,23 @@ public class CameraAimDelaySimTest {
         assertTrue("checked " + checked + " loops", checked >= 3);
     }
 
-    /**
-     * Situation: a robot that turns 3 times as fast (3 x MAX_OMEGA), images 80 ms old, commands one loop late, stiction. Its
-     * TURN_MIN_POWER is set to a third, so its slowest turn is the same as today's robot (at 0.10 it would hunt at that power whatever
-     * the coast time), and TURN_COAST_SEC is set to the simulated drive lag (0.12 s).
-     * Expected: at most ONE swing back past the aim point (out of the dead band on the other side), DONE with 4 balls, and the feeder
-     * never runs outside the shot tolerance. With no coast time the same robot swings back twice or more (the setting matters).
-     */
+    /** A robot that turns 3 times as fast (3 x MAX_OMEGA), images 80 ms old, commands one loop late, stiction. */
     @Test
     public void aFastTurningRobotSettlesWithTheCoastTimeSetToItsLag() {
         int worstWithoutCoast = 0;
         for (double off : new double[]{8.0, -8.0, 20.0, -20.0}) {
             String what = "3 x turn rate, " + off + " deg off";
             World s = fastTurningWorld(off, 0.12);
-            Result r = press(s, what);
-            int swings = swingsBack(s);
+            Result r = press(s);
+            int swings = s.swings;
             assertTrue(what + ": " + swings + " swings back past the aim point", swings <= 1);
             assertEquals(what + ": " + r.s.last.message, DONE, r.s.controller.state());
             assertEquals(what, 4, r.s.shotsIntoUpCell);
             assertTrue(what + ": aim while feeding " + r.worstAimWhileFeedingDeg + " deg",
                     r.worstAimWhileFeedingDeg <= AutoAimSettings.AutoShoot.SHOT_HEADING_TOL_DEG);
             World none = fastTurningWorld(off, 0.0);
-            press(none, what + ", no coast time");
-            worstWithoutCoast = Math.max(worstWithoutCoast, swingsBack(none));
+            press(none);
+            worstWithoutCoast = Math.max(worstWithoutCoast, none.swings);
         }
         assertTrue("swings back with no coast time: " + worstWithoutCoast, worstWithoutCoast >= 2);
     }
@@ -242,17 +216,7 @@ public class CameraAimDelaySimTest {
         return s;
     }
 
-    /** Swings back past the aim point the world saw: the true aim error left the dead band on the other side. */
-    private static int swingsBack(World s) {
-        return s.swings;
-    }
-
-    /**
-     * Situation: the robot turned 10 deg (in place) while a 100 ms old image arrived; the analyzer used this loop's heading for its
-     * offsets (sticker, tag row to aim point), as on the robot. One edge tag, then every tag in view.
-     * Expected: the aim error the servo acts on is the true error NOW within 0.05 deg (turning the whole camera vector instead would
-     * be off by about the offsets x the turn).
-     */
+    /** The robot turned 10 deg (in place) while a 100 ms old image arrived. */
     @Test
     public void theAimNowTurnsOnlyTheTagsNotTheAnalyzersOffsets() {
         for (boolean oneTag : new boolean[]{true, false}) {

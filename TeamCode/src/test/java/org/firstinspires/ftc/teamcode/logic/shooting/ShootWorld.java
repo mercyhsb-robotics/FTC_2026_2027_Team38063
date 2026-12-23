@@ -1,6 +1,9 @@
 package org.firstinspires.ftc.teamcode.logic.shooting;
 
+import static org.junit.Assert.assertEquals;
+
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Random;
@@ -21,34 +24,20 @@ import org.firstinspires.ftc.teamcode.logic.vision.TagObservation;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
 /**
- * Simulated robot, flywheel, HIVE and camera wired to the real shooting controller as the TeleOp wires it; shared by the closed-loop tests.
- * Each {@link #step()} is one 20 ms tick. Set the public fields for a situation, set {@code held} to press the button, call {@link #run}.
+ * Simulated robot, flywheel, HIVE and camera around the real shooting controller; shared by the closed-loop tests.
+ * Set the public fields for a situation, then {@link #shoot} (or {@code held} = the button, and {@link #run}).
  */
 public class ShootWorld {
-    /** The real field map. */
     public final FieldModel field = new FieldModel();
-    /** The real shot table: flywheel speed for each range. */
     public final ShotTable table = ShotTable.fromConstants();
-    /** The real camera model, used by the virtual camera. */
     public final CameraModel camera = CameraModel.fromConstants();
-    /** Turns the virtual camera's tags into ClusterViews. */
     public final ClusterAnalyzer analyzer = new ClusterAnalyzer(field, ClusterAnalyzer.Config.fromConstants());
-    /** Planner settings (also used to score shots). */
-    public final ScoringPlanner.Config plannerCfg = ScoringPlanner.Config.fromConstants(table);
-    /** Controller settings, from BioBuzzConstants. */
-    public final AutoShootController.Config ctrlCfg = poseBased(AutoShootController.Config.fromConstants());
+    public final ScoringPlanner.Config plannerCfg;
+    /** {@code cameraOnly} is off; the camera-only tests switch it on. */
+    public final AutoShootController.Config ctrlCfg = AutoShootController.Config.fromConstants();
 
-    /** The closed-loop tests of the planner path run the pose-based controller; the camera-only tests switch {@code cameraOnly} on. */
-    private static AutoShootController.Config poseBased(AutoShootController.Config c) {
-        c.cameraOnly = false;
-        return c;
-    }
-
-    /** Alliance of the simulated robot. */
     public final Alliance alliance;
-    /** The robot's belief about which cell is UP. */
     public final HiveTracker tracker;
-    /** The real controller under test. */
     public final AutoShootController controller;
 
     /** True pose (x, y in in; heading in rad) and velocity (vx, vy in in/s; omega in rad/s). */
@@ -59,17 +48,11 @@ public class ShootWorld {
     public int hitsIntoUp;
     /** Balls needed to tip the HIVE; 1000 = never tips. The real HIVE tips after about 8. */
     public int tipAfterHits = 1000;
-    /**
-     * Balls needed for each tip after the first, if above 0 (0 = same number every time).
-     * The first cell starts with NECTAR (real first tip: 3 POLLEN); a cell that comes up after a tip holds none (later tips: 8).
-     */
+    /** Balls needed for each tip after the first (0 = same number every time). */
     public int tipAfterHitsLater = 0;
     /** Seconds a ball is in the air. 0 = it lands the instant it leaves; real is about 0.5 s ({@code Auto.BALL_FLIGHT_SEC}). */
     public double flightSec = 0.0;
-    /**
-     * Seconds the HIVE takes to swing over after the tipping ball lands (0 = the other cell is up at once).
-     * The camera sees the old cluster for the first half of the swing, then no tags.
-     */
+    /** Seconds the HIVE takes to swing over (0 = at once). The camera sees the old cluster for the first half, then no tags. */
     public double swingSec = 0.0;
     /** Seconds of feeding between two balls (0.45 = the fast pace most tests use). */
     public double feedSecPerBall = 0.45;
@@ -95,10 +78,7 @@ public class ShootWorld {
     public double dropoutRate = 0.0;
     /** Random error (in) added to the measured tag positions (0 = perfect). */
     public double visionNoiseIn = 0.0;
-    /**
-     * Seconds from taking an image to the robot reading it: the tags show the pose of this long ago (the real Limelight: about
-     * 60-100 ms with the loop). The frame's age says so too, plus the time since the image while the camera repeats it.
-     */
+    /** Seconds from taking an image to the robot reading it (the real Limelight: about 0.06-0.10 with the loop); the frame age says so. */
     public double cameraLatencySec = 0.05;
     /** Camera range error (in): every tag looks this much farther from the camera (a wrong mount or tag size); the bearing stays right. */
     public double cameraRangeBiasIn = 0.0;
@@ -157,7 +137,7 @@ public class ShootWorld {
     /** How far the driver pushes the translation stick (0 to 1). */
     public double stick;
 
-    /** Length of one tick (s): 20 ms. */
+    /** One tick (s). */
     public static final double DT = 0.02;
     /** Time between new camera frames (s): 25 frames per second. */
     public static final double FRAME_PERIOD = 0.04;
@@ -173,6 +153,13 @@ public class ShootWorld {
 
     /** Robot starts at the given pose (alliance frame). {@code primed} runs one loop with the button up first, like before START. */
     public ShootWorld(Alliance alliance, Pose2 startInAllianceFrame, boolean primed) {
+        this(alliance, startInAllianceFrame, primed, ScoringPlanner.Config.fromConstants(ShotTable.fromConstants()));
+    }
+
+    /** The same with these planner settings. */
+    protected ShootWorld(Alliance alliance, Pose2 startInAllianceFrame, boolean primed, ScoringPlanner.Config plannerCfg) {
+        this.plannerCfg = plannerCfg;
+        ctrlCfg.cameraOnly = false;
         this.alliance = alliance;
         this.x = startInAllianceFrame.x;
         this.y = startInAllianceFrame.y;
@@ -186,9 +173,17 @@ public class ShootWorld {
         }
     }
 
-    /** The robot's true pose as a Pose2. */
     public Pose2 pose() {
         return new Pose2(x, y, heading);
+    }
+
+    /** The controller settings of BioBuzzRobot's TeleOp: planner and camera together. Call before the first step. */
+    public void useFusedMode() {
+        ctrlCfg.fused = true;
+        ctrlCfg.cameraOnly = false;
+        ctrlCfg.servoLeashTurnDeg = Double.POSITIVE_INFINITY;
+        ctrlCfg.servoLeashMoveIn = Double.POSITIVE_INFINITY;
+        ctrlCfg.visionTrim = false;
     }
 
     /** Which side of the HIVE the robot is standing on (AUDIENCE or REAR). */
@@ -205,18 +200,15 @@ public class ShootWorld {
         if (t >= cameraDeadFrom) {
             return VisionFrame.unavailable(VisionFrame.Status.STALLED, t);
         }
-        // New image only every FRAME_PERIOD; 1e-9 s of slack stops rounding from skipping a frame.
         boolean newFrame = t - lastFrameAt >= FRAME_PERIOD - 1e-9;
         if (newFrame) {
             lastFrameAt = t;
         }
         double ageSec = cameraLatencySec + (t - lastFrameAt);
         if (!newFrame) {
-            // Like LimelightVision: the last image's tags again, a little older.
             return new VisionFrame(VisionFrame.Status.OK, false, ageSec, t, lastTags);
         }
         List<TagObservation> tags = new ArrayList<TagObservation>();
-        // Tags appear only on a new frame that is not dropped, from the UP side; a swing hides them after its first half.
         boolean swingHidesTheTags = swinging() && t >= swingStartedAt + 0.5 * swingSec;
         if (rng.nextDouble() >= dropoutRate && robotSide() == trueUp && !swingHidesTheTags) {
             CellSpec cell = field.cell(alliance, trueUp);
@@ -311,36 +303,24 @@ public class ShootWorld {
         applyFlywheelAndFeeder(out);
     }
 
-    /**
-     * Moves the robot as commanded: FOLLOW drives the waypoints, HOLD pulls to the hold pose, ROBOT drives the given power, MANUAL stops.
-     * Simplified: speed changes follow a smooth curve (0.12 s time constant); no collisions or wheel slip.
-     */
+    /** Moves the robot as commanded, with a 0.12 s lag; no collisions or wheel slip. */
     public void applyDrive(AutoShootController.Outputs out) {
         double tvx = 0, tvy = 0, tw = 0;
-        if (out.driveMode == AutoShootController.DriveMode.FOLLOW && out.holdPose != null) {
-            double[] wp = nextWaypoint(out);
-            double dx = wp[0] - x;
-            double dy = wp[1] - y;
+        boolean follow = out.driveMode == AutoShootController.DriveMode.FOLLOW;
+        if ((follow || out.driveMode == AutoShootController.DriveMode.HOLD) && out.holdPose != null) {
+            double[] to = follow ? nextWaypoint(out)
+                    : new double[]{out.holdPose.x - (shifted ? odomShiftX : 0.0), out.holdPose.y - (shifted ? odomShiftY : 0.0)};
+            double dx = to[0] - x;
+            double dy = to[1] - y;
             double dist = Math.hypot(dx, dy);
-            boolean isLast = wp == out.waypoints.get(out.waypoints.size() - 1);
-            double speed = isLast ? Math.min(MAX_SPEED, 4.0 * dist) : MAX_SPEED;
+            boolean isLast = follow && to == out.waypoints.get(out.waypoints.size() - 1);
+            double speed = !follow ? Math.min(20.0, 5.0 * dist) : isLast ? Math.min(MAX_SPEED, 4.0 * dist) : MAX_SPEED;
             if (dist > 1e-6) {
                 tvx = speed * dx / dist;
                 tvy = speed * dy / dist;
             }
-            tw = Math.max(-MAX_OMEGA, Math.min(MAX_OMEGA, 5.0 * Angles.error(heading, out.holdPose.heading)));
-        } else if (out.driveMode == AutoShootController.DriveMode.HOLD && out.holdPose != null) {
-            double dx = out.holdPose.x - (shifted ? odomShiftX : 0.0) - x;
-            double dy = out.holdPose.y - (shifted ? odomShiftY : 0.0) - y;
-            double dist = Math.hypot(dx, dy);
-            double speed = Math.min(20.0, 5.0 * dist);
-            if (dist > 1e-6) {
-                tvx = speed * dx / dist;
-                tvy = speed * dy / dist;
-            }
-            tw = Math.max(-MAX_OMEGA, Math.min(MAX_OMEGA, 6.0 * Angles.error(heading, out.holdPose.heading)));
+            tw = Math.max(-MAX_OMEGA, Math.min(MAX_OMEGA, (follow ? 5.0 : 6.0) * Angles.error(heading, out.holdPose.heading)));
         } else if (out.driveMode == AutoShootController.DriveMode.ROBOT) {
-            // Robot-centric power: forward / left in the robot frame, turned into the field frame by the heading.
             double vf = out.cmdForward * MAX_SPEED;
             double vl = out.cmdStrafe * MAX_SPEED;
             tvx = vf * Math.cos(heading) - vl * Math.sin(heading);
@@ -350,7 +330,6 @@ public class ShootWorld {
                 tw = 0.0;                     // stiction: too little power to start turning
             }
         }
-        // Lag: each tick the velocity closes part of the gap to the target velocity.
         double a = Math.min(1.0, DT / 0.12);
         vx += (tvx - vx) * a;
         vy += (tvy - vy) * a;
@@ -381,7 +360,6 @@ public class ShootWorld {
     /** Spins the flywheel toward the commanded speed and, while the feeder runs, releases a ball every {@link #feedSecPerBall}. */
     public void applyFlywheelAndFeeder(AutoShootController.Outputs out) {
         double target = out.flywheelTargetTps * flyMaxFrac;
-        // Lag again: the flywheel closes part of the gap each tick (time constant flyTauSec).
         flyV += (target - flyV) * (1.0 - Math.exp(-DT / flyTauSec));
         if (out.feederOn) {
             if (Double.isNaN(firstFeedAt)) {
@@ -401,10 +379,7 @@ public class ShootWorld {
         }
     }
 
-    /**
-     * One ball leaves and the flywheel dips 10%. At a DOWN cell: counted in shotsAtDownCell (foul). At an UP cell but too slow,
-     * out of range or badly aimed: badShots. Otherwise a good shot; enough good shots tip the HIVE.
-     */
+    /** One ball leaves, the flywheel dips 10% and the shot is judged; enough good shots tip the HIVE. */
     public void fire(AutoShootController.Outputs out) {
         balls--;
         shotsFired++;
@@ -416,12 +391,9 @@ public class ShootWorld {
                 plannerCfg.launchLeftIn, aimed.originX, aimed.originY)));
         double az = Math.abs(Math.toDegrees(ShotGeometry.azimuthOffAxis(pose(), plannerCfg.launchForwardIn,
                 plannerCfg.launchLeftIn, aimed)));
-        // speedOk: the speed before the dip was at least 90% of the shot table speed for this range.
         boolean speedOk = flyV / 0.90 >= 0.9 * table.velocityAt(range);
-        // geometryOk: in table range, aimed within 6 deg, inside the shooting cone plus 5 deg of slack.
-        // Looser than the controller's own heading gate, so a shot is bad only if the gate let something clearly wrong through.
+        // looser than the controller's own limits: bad only if they let something clearly wrong through
         boolean geometryOk = table.inRange(range) && aimErr <= 6.0 && az <= plannerCfg.coneHalfAngleDeg + 5.0;
-        // The robot stands on the side of a DOWN cell: this ball is a foul (G417).
         if (robotSide != trueUp) {
             shotsAtDownCell++;
             return;
@@ -430,7 +402,6 @@ public class ShootWorld {
             badShots++;
             return;
         }
-        // A ball launched during the swing goes into a cell that is already tipping down.
         if (swinging()) {
             shotsIntoSwingingCell++;
             return;
@@ -492,16 +463,37 @@ public class ShootWorld {
         }
     }
 
+    /** Holds the button and runs until the volley is DONE or a FAULT, for up to {@code seconds}. */
+    public void shoot(double seconds) {
+        held = true;
+        run(seconds, AutoShootController.State.DONE, AutoShootController.State.FAULT);
+    }
+
+    /** The volley ended normally. */
+    public void assertDone() {
+        assertEquals(last.message, AutoShootController.State.DONE, controller.state());
+    }
+
+    /** The volley ended normally with all four POLLEN in the UP cell. */
+    public void assertAllScored() {
+        assertDone();
+        assertEquals("into the UP cell", 4, shotsIntoUpCell);
+        assertEquals("bad shots", 0, badShots);
+        assertEquals("at a DOWN cell", 0, shotsAtDownCell);
+    }
+
+    /** The sequence stopped for this reason. */
+    public void assertFault(AutoShootController.Fault fault) {
+        assertEquals(last.message, AutoShootController.State.FAULT, controller.state());
+        assertEquals(fault, controller.fault());
+    }
+
     /** Runs for up to {@code seconds}, stopping early once the controller reaches one of the given states. */
     public void run(double seconds, AutoShootController.State... until) {
         double end = t + seconds;
-        Set<AutoShootController.State> stop = EnumSet.noneOf(AutoShootController.State.class);
-        for (AutoShootController.State s : until) {
-            stop.add(s);
-        }
         while (t < end) {
             step();
-            if (stop.contains(controller.state())) {
+            if (Arrays.asList(until).contains(controller.state())) {
                 return;
             }
         }

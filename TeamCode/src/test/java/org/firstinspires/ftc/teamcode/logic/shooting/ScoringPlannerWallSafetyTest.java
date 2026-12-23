@@ -57,8 +57,6 @@ public class ScoringPlannerWallSafetyTest {
         return BruteForceFootprint.firstClip(driven(start, s), robot, field.fieldRect(), field.hardObstacles(), tol);
     }
 
-    // ------------------------------------------------------------------ the starting poses (see WallStarts)
-
     /** A robot against a wall: 0 audience, 1 rear, 2 red, 3 blue; {@code gapIn} inches off it (0 = touching). */
     private Pose2 againstWall(int wall, double along, double headingDeg, double gapIn) {
         return WallStarts.againstWall(field, robot, wall, along, headingDeg, gapIn);
@@ -69,12 +67,7 @@ public class ScoringPlannerWallSafetyTest {
         return WallStarts.all(field, robot);
     }
 
-    // ------------------------------------------------------------------ tests
-
-    /**
-     * Situation: 384 starts (walls and corners, 12 headings, touching and 1.5 in off), both alliances, both cells: 1536 plans.
-     * Expected: every OK plan is clear for the referee and ends in the cone; at least 90% are OK; some needed a repair.
-     */
+    /** 384 starts (walls and corners, 12 headings, touching and 1.5 in off), both alliances, both cells: 1536 plans. */
     @Test
     public void everyRouteFromEveryWallAndCornerIsClearOfTheWallsTheHiveAndTheFlowers() {
         int plans = 0;
@@ -108,10 +101,7 @@ public class ScoringPlannerWallSafetyTest {
         assertTrue("the repair code never ran (" + repaired + ")", repaired > 0);
     }
 
-    /**
-     * Situation: 600 random starts (fixed seed) clear of the HIVE and FLOWERS, any heading, both alliances, both cells.
-     * Expected: every OK plan is clear of walls, HIVE and FLOWERS (referee); at least 95% are OK.
-     */
+    /** 600 random starts (fixed seed) clear of the HIVE and FLOWERS, any heading, both alliances, both cells. */
     @Test
     public void randomStartsAnywhereOnTheFieldNeverClip() {
         Random rng = new Random(7);
@@ -142,10 +132,7 @@ public class ScoringPlannerWallSafetyTest {
         assertTrue("planner refused too many starts: " + ok + " of " + plans, ok >= 0.95 * plans);
     }
 
-    /**
-     * Situation: the same 1536 plans with the wall-safety check switched off (huge tolerance).
-     * Expected: the referee finds at least 20 clipping routes, so the clean result above means something.
-     */
+    /** The same 1536 plans with the wall-safety check switched off (huge tolerance). */
     @Test
     public void withoutTheCheckTheSameStartsDoClip() {
         ScoringPlanner unchecked = uncheckedPlanner();
@@ -163,10 +150,7 @@ public class ScoringPlannerWallSafetyTest {
         assertTrue("only " + clipping + " clipping routes without the check", clipping >= 20);
     }
 
-    /**
-     * Situation: robot 0.3 to 1.5 in off the audience wall, 4 headings, 21 places (x 57 to 59 in), RED audience cell.
-     * Expected: every OK plan is clear (referee), even the in-place spin of a route with no legs; check off: some clip.
-     */
+    /** Robot 0.3 to 1.5 in off the audience wall, 4 headings, 21 places (x 57 to 59 in), RED audience cell. */
     @Test
     public void aShortRouteThatTurnsTheRobotNextToTheWallIsNeverPlannedUnlessTheSpinIsClear() {
         CellSpec cell = field.cell(Alliance.RED, Side.AUDIENCE);
@@ -208,10 +192,7 @@ public class ScoringPlannerWallSafetyTest {
                 + emptySpinsThatClipWithoutTheCheck + ")", emptySpinsThatClipWithoutTheCheck > 0);
     }
 
-    /**
-     * Situation: the TeleOp default start (tile C1, facing -90) and the anchor shot, both for the RED audience cell.
-     * Expected: no turn window or detour; under 2.5 in of travel; range at most the wall's, within 2.5 in of it; no clip.
-     */
+    /** The TeleOp default start (tile C1, facing -90) and the anchor shot, both for the RED audience cell. */
     @Test
     public void theDefaultStartAndTheAnchorShotPlanWithoutAnyRepair() {
         CellSpec cell = field.cell(Alliance.RED, Side.AUDIENCE);
@@ -231,10 +212,7 @@ public class ScoringPlannerWallSafetyTest {
         }
     }
 
-    /**
-     * Situation: a RED robot at the audience wall below the HIVE, facing +90 degrees, must flip 180 degrees to shoot.
-     * Expected: it keeps its heading while leaving the wall (hold above 0), then turns; no clip. With the check off it clips.
-     */
+    /** A RED robot at the audience wall below the HIVE, facing +90 degrees, must flip 180 degrees to shoot. */
     @Test
     public void aRobotFlippingAgainstTheWallGoesOutToOpenFloorBeforeItTurns() {
         CellSpec cell = field.cell(Alliance.RED, Side.AUDIENCE);
@@ -253,10 +231,7 @@ public class ScoringPlannerWallSafetyTest {
         assertNotNull("the unchecked route must clip, or this test proves nothing", clip(start, unchecked));
     }
 
-    /**
-     * Situation: the same flip, but the robot can hardly turn while driving (1/1000 degree per inch).
-     * Expected: NO_FEASIBLE_POSE (the controller stops with a fault); with the real setting the same start plans.
-     */
+    /** The same flip, but the robot can hardly turn while driving (1/1000 degree per inch). */
     @Test
     public void whenNoSafeRepairExistsTheCandidateIsRejected() {
         CellSpec cell = field.cell(Alliance.RED, Side.AUDIENCE);
@@ -271,10 +246,7 @@ public class ScoringPlannerWallSafetyTest {
         assertEquals(ScoringPlanner.Status.NO_FEASIBLE_POSE, s.status);
     }
 
-    /**
-     * Situation: every start of the big sweep, RED robot and RED cells only.
-     * Expected: turns in a turn window stay within PATH_MAX_TURN_DEG_PER_IN (degrees per inch), the most the robot can follow.
-     */
+    /** Every start of the big sweep, RED robot and RED cells only. */
     @Test
     public void aSqueezedTurnIsNeverFasterThanTheRobotCanFollow() {
         int windowed = 0;
@@ -291,10 +263,7 @@ public class ScoringPlannerWallSafetyTest {
         assertTrue("no window was ever used (" + windowed + ")", windowed > 0);
     }
 
-    /**
-     * Situation: a RED robot flipping at the audience wall (RED AUDIENCE cell) and its half-turn image (BLUE, BLUE REAR cell).
-     * Expected: the BLUE plan is the RED plan turned half a turn about the field center (same pose, hold and settle distances).
-     */
+    /** A RED robot flipping at the audience wall (RED AUDIENCE cell) and its half-turn image (BLUE, BLUE REAR cell). */
     @Test
     public void theBlueRepairIsTheHalfTurnOfTheRedRepair() {
         Pose2 red = againstWall(0, 40.0, 150.0, 0.0);
@@ -310,10 +279,7 @@ public class ScoringPlannerWallSafetyTest {
         assertEquals(sr.waypoints.size(), sb.waypoints.size());
     }
 
-    /**
-     * Situation: front on the audience wall at B1, the spot 5 in away and 25 degrees turned; then the same move in open floor.
-     * Expected: HOLD is not safe at the wall (a turn on the spot pokes a corner through it), so ALIGN must wait; in open floor it is.
-     */
+    /** Front on the audience wall at B1, the spot 5 in away and 25 degrees turned; then the same move in open floor. */
     @Test
     public void holdMayNotTurnTheRobotOnTheSpotAgainstAWall() {
         double front = robot.frontIn();

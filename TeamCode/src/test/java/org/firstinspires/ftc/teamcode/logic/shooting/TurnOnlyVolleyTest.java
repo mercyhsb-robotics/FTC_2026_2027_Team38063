@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.logic.shooting;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.List;
@@ -19,7 +20,6 @@ import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
 /**
  * The autonomous volley at a route pose: the camera only TURNS the robot (servoMove false), the route decides where it stands.
- * Today's robot report: the flywheel spun but the feeder never ran. One camera frame's range above 43 in refused the whole volley.
  */
 public class TurnOnlyVolleyTest {
     private static final AutoShootController.State DONE = AutoShootController.State.DONE;
@@ -59,29 +59,31 @@ public class TurnOnlyVolleyTest {
         return s;
     }
 
-    /**
-     * Situation: an autonomous volley at the anchor; the camera reads every range 7 in too long along its line of sight (about 47 in,
-     * past the 43 in end of the shot table) or 7 in too short (about 33 in). Expected: the range is frozen from the route's geometry
-     * (about 40 in), not the camera; the camera's own range is kept for the log; DONE with 4 balls in the UP cell.
-     */
+    /** Shoots to DONE or FAULT; returns the shot range, the camera's and the odometry's (in) as FEED began. */
+    private static double[] rangesAtFeed(ShootWorld s) {
+        double[] ranges = null;
+        s.held = true;
+        while (s.t < 15.0 && s.controller.state() != DONE && s.controller.state() != FAULT) {
+            s.step();
+            if (ranges == null && s.controller.state() == AutoShootController.State.FEED) {
+                ranges = new double[]{s.controller.shotRangeAtFeed(), s.controller.cameraRangeAtFeed(), s.controller.odometryRangeAtFeed()};
+            }
+        }
+        assertNotNull("never reached FEED: " + s.last.message, ranges);
+        return ranges;
+    }
+
+    /** An autonomous volley at the anchor, the camera reading 7 in long or short. */
     @Test
     public void anAutoVolleyFreezesTheRoutesRangeNotOneCameraFrame() {
         for (double bias : new double[]{7.0, -7.0}) {
             ShootWorld s = autoAtTheAnchor(bias);
-            s.held = true;
-            double frozen = Double.NaN;
-            double camera = Double.NaN;
-            while (s.t < 15.0 && s.controller.state() != DONE && s.controller.state() != FAULT) {
-                s.step();
-                if (Double.isNaN(frozen) && s.controller.state() == AutoShootController.State.FEED) {
-                    frozen = s.controller.shotRangeAtFeed();
-                    camera = s.controller.cameraRangeAtFeed();
-                }
-            }
+            double[] ranges = rangesAtFeed(s);
+            double camera = ranges[1];
             String what = "camera range error " + bias + " in";
             assertEquals(what + ": " + s.last.message, DONE, s.controller.state());
             assertEquals(what, 4, s.shotsIntoUpCell);
-            assertEquals(what + ": frozen range", ANCHOR_RANGE_IN, frozen, 1.0);
+            assertEquals(what + ": frozen range", ANCHOR_RANGE_IN, ranges[0], 1.0);
             assertEquals(what + ": the camera's range is kept for the log", ANCHOR_RANGE_IN + bias, camera, 2.0);
             if (bias > 0) {
                 assertTrue(what + ": the camera range " + camera + " in is past the shot table", camera > s.table.maxRange());
@@ -89,10 +91,7 @@ public class TurnOnlyVolleyTest {
         }
     }
 
-    /**
-     * Situation: camera-only TeleOp (BioBuzzRobot on robot day), the camera reads 2 in long. Expected: TeleOp still freezes the CAMERA
-     * range (it drove until the camera said the wanted range).
-     */
+    /** Camera-only TeleOp (BioBuzzRobot on robot day), the camera reads 2 in long. */
     @Test
     public void theTeleOpStillFreezesTheCameraRange() {
         Pose2 start = Pose2.ofDegrees(AutoAimSettings.Positioning.DEFAULT_START_X_IN, AutoAimSettings.Positioning.DEFAULT_START_Y_IN,
@@ -101,24 +100,12 @@ public class TurnOnlyVolleyTest {
         s.ctrlCfg.cameraOnly = true;
         s.cameraRangeBiasIn = 2.0;
         s.step();
-        s.held = true;
-        double frozen = Double.NaN;
-        double camera = Double.NaN;
-        while (s.t < 15.0 && s.controller.state() != DONE && s.controller.state() != FAULT) {
-            s.step();
-            if (Double.isNaN(frozen) && s.controller.state() == AutoShootController.State.FEED) {
-                frozen = s.controller.shotRangeAtFeed();
-                camera = s.controller.cameraRangeAtFeed();
-            }
-        }
-        assertEquals(s.last.message, DONE, s.controller.state());
-        assertEquals("TeleOp: frozen = the camera's range", camera, frozen, 1e-9);
+        double[] ranges = rangesAtFeed(s);
+        s.assertDone();
+        assertEquals("TeleOp: frozen = the camera's range", ranges[1], ranges[0], 1e-9);
     }
 
-    /**
-     * Situation: an autonomous volley at the anchor, but the shot table only covers 30-35 in, so the route's 40 in is outside it.
-     * Expected (fail-closed): the gate refuses OUT_OF_RANGE, the feeder never runs, and the volley stops with SPINUP_TIMEOUT naming it.
-     */
+    /** The shot table only covers 30-35 in, the route's 40 in is outside it: OUT_OF_RANGE, the feeder never runs. */
     @Test
     public void aFrozenRouteRangeOutsideTheShotTableStillRefuses() {
         ShootWorld s = new ShootWorld(Alliance.RED, anchor(), false);
@@ -142,11 +129,7 @@ public class TurnOnlyVolleyTest {
         assertEquals(0, s.shotsFired);
     }
 
-    /**
-     * Situation: an autonomous volley at the anchor, the robot set down 12 deg off, so the camera turns it. While it turns it is pushed
-     * 2.2 in off the route pose, then 2 in more. Expected: the camera keeps turning at 2.2 in (no hand-over at ALIGN_POS_TOL_IN 1.5 in:
-     * hysteresis); past 2.5 x the tolerance the pose hold takes over (no camera steering), and it still ends DONE with 4 balls.
-     */
+    /** An autonomous volley at the anchor, the robot set down 12 deg off, so the camera turns it. */
     @Test
     public void aSmallPushDoesNotTakeTheTurnFromTheCameraButABigOneDoes() {
         Pose2 crooked = new Pose2(anchor().x, anchor().y, anchor().heading + Math.toRadians(12.0));
@@ -172,16 +155,11 @@ public class TurnOnlyVolleyTest {
         s.step();
         assertEquals("pushed past 2.5 x the tolerance: the pose hold takes over", AutoShootController.DriveMode.HOLD, s.last.driveMode);
         s.run(15.0, DONE, FAULT);
-        assertEquals(s.last.message, DONE, s.controller.state());
+        s.assertDone();
         assertEquals(4, s.shotsIntoUpCell);
     }
 
-    /**
-     * Situation: an autonomous volley at the anchor, set down 6 deg off either way. Once the camera turns, the robot is pushed 2 to
-     * 3.5 in sideways (still under 2.5 x ALIGN_POS_TOL_IN, so the camera keeps the turn).
-     * Expected: it never feeds from there with a heading aimed from the wrong spot: DONE with 4 balls in the UP cell, no bad shot, and
-     * the aim error while the feeder runs stays inside ALIGN_HEADING_TOL_DEG x DEADBAND_EXIT_RATIO (3.2 deg).
-     */
+    /** An autonomous volley at the anchor, set down 6 deg off either way. */
     @Test
     public void aRobotPushedOffTheSpotWhileTheCameraTurnsStillFeedsAimed() {
         double limit = AutoAimSettings.AutoShoot.ALIGN_HEADING_TOL_DEG * BioBuzzConstants.CameraServo.DEADBAND_EXIT_RATIO;
@@ -212,20 +190,14 @@ public class TurnOnlyVolleyTest {
         }
     }
 
-    /**
-     * Situation: an autonomous volley, the robot set down 1.4 in sideways off the anchor (inside ALIGN_POS_TOL_IN, so the camera turns
-     * from there) and 6 deg off, both ways. FEED holds the planned spot.
-     * Expected: the hold heading is turned for the planned spot, so the aim stays good after the move back: DONE with 4 balls, never a
-     * SPINUP_TIMEOUT.
-     */
+    /** AUTO volley, 1.4 in sideways off the anchor (inside ALIGN_POS_TOL_IN) and 6 deg off, both ways. FEED holds the planned spot. */
     @Test
     public void aRobotSetDownBesideTheSpotFeedsAfterTheMoveBack() {
         for (double dx : new double[]{1.4, -1.4}) {
             for (double startDeg : new double[]{6.0, -6.0}) {
                 String what = dx + " in sideways, " + startDeg + " deg off";
                 ShootWorld s = autoNearTheAnchor(0.0, dx, 0.0, startDeg);
-                s.held = true;
-                s.run(15.0, DONE, FAULT);
+                s.shoot(15.0);
                 assertEquals(what + ": " + s.last.message, DONE, s.controller.state());
                 assertEquals(what, 4, s.shotsIntoUpCell);
                 assertEquals(what, 0, s.badShots);
@@ -233,11 +205,7 @@ public class TurnOnlyVolleyTest {
         }
     }
 
-    /**
-     * Situation: an autonomous volley, the robot 1.4 in sideways off the anchor and 3.5 deg off, and it cannot turn at all (heavy
-     * stiction), so ALIGN times out with the aim at 3.5 deg (inside the 4 deg shot tolerance). FEED then moves it back onto the spot.
-     * Expected: the hold heading keeps the 3.5 deg aim after the move (not 3.5 deg plus the change from the move): DONE with 4 balls.
-     */
+    /** AUTO volley, 1.4 in sideways and 3.5 deg off, unable to turn: ALIGN times out inside the 4 deg shot tolerance. */
     @Test
     public void aTimeOutHandOverNearTheShotToleranceStillFeedsFromTheSpot() {
         for (double dx : new double[]{1.4, -1.4}) {
@@ -246,37 +214,26 @@ public class TurnOnlyVolleyTest {
                 ShootWorld s = autoNearTheAnchor(0.0, dx, 0.0, 0.0);
                 turnToAimError(s, startDeg);
                 s.minTurnRateRadS = 100.0;           // the camera's turn power never moves this robot
-                s.held = true;
-                s.run(15.0, DONE, FAULT);
+                s.shoot(15.0);
                 assertEquals(what + ": " + s.last.message, DONE, s.controller.state());
                 assertEquals(what, 4, s.shotsIntoUpCell);
             }
         }
     }
 
-    /**
-     * Situation: ALIGN_HEADING_TOL_DEG set above SHOT_HEADING_TOL_DEG in the Kinetic app (5 vs 4), an autonomous volley at the anchor
-     * set down 4.6 deg off (between the two) or 12 deg off. Expected: the turn does not stop until inside the shot tolerance (both bands
-     * are capped there), so FEED can open the gate: DONE with 4 balls.
-     */
+    /** ALIGN_HEADING_TOL_DEG above SHOT_HEADING_TOL_DEG (5 vs 4), set down 4.6 deg off (between the two) or 12 deg off. */
     @Test
     public void anAlignToleranceAboveTheShotToleranceStillFeeds() {
         for (double startDeg : new double[]{4.6, -4.6, 12.0, -12.0}) {
             ShootWorld s = autoNearTheAnchor(0.0, 0.0, 0.0, startDeg);
             s.ctrlCfg.alignHeadingTolDeg = s.ctrlCfg.shotHeadingTolDeg + 1.0;
-            s.held = true;
-            s.run(15.0, DONE, FAULT);
+            s.shoot(15.0);
             assertEquals(startDeg + " deg: " + s.last.message, DONE, s.controller.state());
             assertEquals(4, s.shotsIntoUpCell);
         }
     }
 
-    /**
-     * Situation: an autonomous volley, the robot set down 8 deg off and unable to turn until 3.3 s into ALIGN (after the 3 s time-out,
-     * inside the 1 s grace). One camera frame is lost at 3.2 s.
-     * Expected: the lost frame does not end ALIGN (no ALIGN_TIMEOUT, no feed on the odometry aim); the camera aims once the robot can
-     * turn, and the volley ends DONE with 4 balls.
-     */
+    /** AUTO volley, 8 deg off, unable to turn until 3.3 s into ALIGN (3 s time-out + 1 s grace); one frame lost at 3.2 s. */
     @Test
     public void oneLostFrameInsideTheTimeOutGraceDoesNotEndTheAlignment() {
         ShootWorld s = autoNearTheAnchor(0.0, 0.0, 0.0, 8.0);
@@ -302,33 +259,18 @@ public class TurnOnlyVolleyTest {
             }
         }
         assertTrue("a frame was lost", lost);
-        assertEquals(s.last.message, DONE, s.controller.state());
+        s.assertDone();
         assertEquals(4, s.shotsIntoUpCell);
     }
 
-    /**
-     * Situation: an autonomous volley, the robot set down 1.4 in off the anchor along the range line (toward the HIVE), no camera error.
-     * Expected: the volley uses the route's 40.14 in, and the camera's range is compared with the odometry range from the SAME spot
-     * (within 1 in), so a good camera never looks 1.4 in off.
-     */
+    /** An autonomous volley, the robot set down 1.4 in off the anchor along the range line (toward the HIVE), no camera error. */
     @Test
     public void theCameraRangeIsComparedWithTheOdometryRangeFromTheSameSpot() {
         ShootWorld s = autoNearTheAnchor(0.0, 0.0, 1.4, 5.0);
-        s.held = true;
-        double frozen = Double.NaN;
-        double camera = Double.NaN;
-        double odometry = Double.NaN;
-        while (s.t < 15.0 && s.controller.state() != DONE && s.controller.state() != FAULT) {
-            s.step();
-            if (Double.isNaN(frozen) && s.controller.state() == AutoShootController.State.FEED) {
-                frozen = s.controller.shotRangeAtFeed();
-                camera = s.controller.cameraRangeAtFeed();
-                odometry = s.controller.odometryRangeAtFeed();
-            }
-        }
-        assertEquals(s.last.message, DONE, s.controller.state());
-        assertEquals("the route's range", ANCHOR_RANGE_IN, frozen, 1.0);
-        assertEquals("camera vs odometry from the same spot", odometry, camera, 1.0);
+        double[] ranges = rangesAtFeed(s);
+        s.assertDone();
+        assertEquals("the route's range", ANCHOR_RANGE_IN, ranges[0], 1.0);
+        assertEquals("camera vs odometry from the same spot", ranges[2], ranges[1], 1.0);
     }
 
     /** Turns the robot in place (before the press) until its true aim error at the UP cell is {@code deg} (counter-clockwise +). */
