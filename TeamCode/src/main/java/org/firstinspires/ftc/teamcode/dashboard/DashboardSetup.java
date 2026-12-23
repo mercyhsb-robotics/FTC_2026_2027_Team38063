@@ -22,7 +22,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
  */
 public final class DashboardSetup {
     /** The Kinetic version this code was checked against. After an update: docs/KINETIC.md "After a Kinetic update", then change this. */
-    public static final String CHECKED_KINETIC_VERSION = "1.9.16";
+    public static final String CHECKED_KINETIC_VERSION = "1.9.17";
 
     private static boolean registered;
 
