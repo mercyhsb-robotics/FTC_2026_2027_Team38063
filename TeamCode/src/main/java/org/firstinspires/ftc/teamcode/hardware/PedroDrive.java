@@ -26,22 +26,20 @@ import org.firstinspires.ftc.teamcode.logic.routes.LegMotion;
 import org.firstinspires.ftc.teamcode.logic.run.DriveCommand;
 
 /**
- * The only class that talks to Pedro Pathing (the path library). It owns the drive motors: never write drive power from another class.
- * Units: inches, radians, odometry frame (the field frame, except in BioBuzzRobot, which keeps the field pose apart).
- * {@link #apply} picks robot-centric power, waypoints, one DRIVE leg, or holding one pose.
- * AUTO moves carry speed limits ({@link LegMotion}, gentle with POLLEN held); TeleOp moves never do.
+ * The only class that talks to Pedro Pathing. It owns the drive motors: never write drive power from another class.
+ * Inches, radians, odometry frame. AUTO moves carry speed limits ({@link LegMotion}); TeleOp moves never do.
  */
 public final class PedroDrive {
     /** Re-issue a hold only if the target moved more than this (in, rad); re-issuing resets Pedro. */
     private static final double HOLD_REISSUE_IN = 0.05;
     private static final double HOLD_REISSUE_RAD = Math.toRadians(0.25);
 
-    // What we last told the follower (NONE = nothing yet, or the pose was just reset).
+    // What we last told the follower (NONE = nothing, or the pose was just reset).
     private enum Applied { NONE, MANUAL, FOLLOW, HOLD, LEG }
 
     private final Follower follower;
     private Applied applied = Applied.NONE;
-    // The command being run: only the one that matches `applied` is set. Lists and legs are compared by identity.
+    // The command being run (only the one matching `applied`); lists and legs are compared by identity.
     private List<double[]> activeRoute;
     private DrivePath activeLeg;
     private Pose2 lastHold;
@@ -50,7 +48,7 @@ public final class PedroDrive {
     // The speed limit of the AUTO move being driven (null = none), and the path length after each of its pieces (in).
     private LegLimits limits;
     private double[] lengthAfterIn;
-    // False = draw nothing on the laptop dashboard (BioBuzzRobot draws the FIELD pose itself; this class only knows odometry).
+    // False = draw nothing on the laptop (BioBuzzRobot draws the field pose itself).
     private boolean dashboard = true;
 
     public PedroDrive(Follower follower) {
@@ -58,10 +56,7 @@ public final class PedroDrive {
         LegLimits.revertLeftover();       // an auto that stopped mid-move must not leave its limits for this OpMode
     }
 
-    /**
-     * AUTO only: lets each route move set Pedro's max velocity (in/s) every loop while it runs, so it gets its top speed, a gentle
-     * start and a gentle stop (without it: full power). Returns this.
-     */
+    /** AUTO only: lets each move set Pedro's max velocity (in/s) for its top speed, gentle start and stop. Returns this. */
     public PedroDrive withAutoLimits(ConfigVar<Double> maxVelocityConstraint) {
         this.maxVelocity = maxVelocityConstraint;
         return this;
@@ -72,7 +67,7 @@ public final class PedroDrive {
         LegLimits.revertLeftover();
     }
 
-    /** Stops this class drawing the odometry pose, targets and routes on the dashboard (the OpMode draws field poses). Returns this. */
+    /** Draw nothing on the laptop dashboard. Returns this. */
     public PedroDrive withoutDashboard() {
         this.dashboard = false;
         return this;
@@ -85,8 +80,7 @@ public final class PedroDrive {
         }
         follower.update();
         if (dashboard) {
-            // Robot and its speed (in/s, rad/s; same frame as the pose) on the laptop dashboard's field. No extra hub read.
-            // 0 tags: this is odometry only, never corrected by the camera, so it is never drawn as a tag fix.
+            // 0 tags: odometry only. No extra hub read.
             Velocity v = follower.velocity();
             DashboardHooks.pose(pose(), v.vx, v.vy, v.omega, 0);
         }
@@ -95,56 +89,49 @@ public final class PedroDrive {
     /** Odometry pose: inches and radians, heading in (-PI, PI]. */
     public Pose2 pose() {
         Pose p = follower.pose();
-        // Pose2 wraps Pedro's heading [0, 2*PI) into (-PI, PI].
         return new Pose2(p.x(), p.y(), p.heading());
     }
 
-    /** Translation speed in inches per second. */
+    /** in/s */
     public double speedInPerSec() {
         return Math.hypot(follower.velocity().vx, follower.velocity().vy);
     }
 
-    /** Speed along the odometry x axis, inches per second (no hub read). */
+    /** in/s along odometry x */
     public double vxInPerSec() {
         return follower.velocity().vx;
     }
 
-    /** Speed along the odometry y axis, inches per second (no hub read). */
+    /** in/s along odometry y */
     public double vyInPerSec() {
         return follower.velocity().vy;
     }
 
-    /** Turn rate in radians per second (callers only use its size). */
+    /** rad/s (callers only use its size) */
     public double omegaRadPerSec() {
         return follower.velocity().omega;
     }
 
-    /** Tells odometry the real pose (inches and radians). Used at the start (BioBuzzRobot: only at PLAY). */
+    /** Tells odometry the real pose (in, rad). */
     public void setPose(Pose2 pose) {
         follower.setPose(new Pose(pose.x, pose.y, pose.heading));
         applied = Applied.NONE;
     }
 
-    /** Robot-centric stick power (forward +, strafe + = left, turn + = counter-clockwise; each -1 to 1). The TeleOp's fallback after a loop error. */
+    /** Robot-centric power, each -1..1: forward +, strafe + = LEFT, turn + = counter-clockwise. */
     public void manualPower(double forward, double strafe, double turn) {
-        manual(forward, strafe, turn);
-    }
-
-    /** Robot-centric drive: +forward, +strafe LEFT, +turn counter-clockwise, each -1..1 (fraction of full power). */
-    private void manual(double forward, double strafe, double turn) {
-        // Pedro's motors KEEP their last power on NaN (CachedMotor skips it), so a NaN would turn "stop" into "keep turning".
+        // Pedro's motors KEEP their last power on NaN, so a NaN would turn "stop" into "keep turning".
         follower.manual(finiteOrZero(forward), finiteOrZero(strafe), finiteOrZero(turn));
         remember(Applied.MANUAL, null, null, null);
     }
 
     /** 0 for NaN or infinite, else the value. */
-    static double finiteOrZero(double v) {
+    private static double finiteOrZero(double v) {
         return Double.isNaN(v) || Double.isInfinite(v) ? 0.0 : v;
     }
 
     /** Holds a pose. Re-issued only when the target moves (re-issuing resets Pedro). */
     private void hold(Pose2 target) {
-        // Same hold as before? Target barely moved and the follower still holds.
         boolean same = applied == Applied.HOLD && lastHold != null
                 && lastHold.distanceTo(target) <= HOLD_REISSUE_IN
                 && Angles.distance(lastHold.heading, target.heading) <= HOLD_REISSUE_RAD
@@ -160,16 +147,11 @@ public final class PedroDrive {
     }
 
     /**
-     * Follows {@code {x, y}} waypoints (in, last = destination), ending at {@code endHeadingRad}. The same list object again does
-     * nothing. Keeps the start heading for the first {@code turnHoldIn} in, finishes turning by the last {@code turnSettleIn} in.
+     * Follows {@code {x, y}} waypoints (in, last = destination), ending at {@code endHeadingRad}. Keeps the start heading for the
+     * first {@code turnHoldIn} in, done turning by the last {@code turnSettleIn} in. {@code motion} (AUTO, may be null) limits speed.
      */
-    private void follow(List<double[]> waypoints, double endHeadingRad, double turnHoldIn, double turnSettleIn) {
-        follow(waypoints, endHeadingRad, turnHoldIn, turnSettleIn, null);
-    }
-
-    /** As above; {@code motion} (AUTO only, null = none) limits the speed of the move. */
     private void follow(List<double[]> waypoints, double endHeadingRad, double turnHoldIn, double turnSettleIn, LegMotion motion) {
-        // Same list object = route already being driven: do nothing, so the path is not rebuilt every loop.
+        // same list = already driving it
         if (applied == Applied.FOLLOW && waypoints == activeRoute) {
             return;
         }
@@ -179,8 +161,8 @@ public final class PedroDrive {
             return;
         }
         Path path = buildPath(start, waypoints, endHeadingRad, turnHoldIn, turnSettleIn);
+        double[] last = waypoints.get(waypoints.size() - 1);
         if (path == null) {
-            double[] last = waypoints.get(waypoints.size() - 1);
             hold(new Pose2(last[0], last[1], endHeadingRad));
             return;
         }
@@ -188,35 +170,32 @@ public final class PedroDrive {
         follower.follow(withLimits(path, motion, Math.atan2(first[1] - start.y, first[0] - start.x)));
         if (dashboard) {
             DashboardHooks.route(start, waypoints);
-            double[] last = waypoints.get(waypoints.size() - 1);
-            DashboardHooks.target(new Pose2(last[0], last[1], endHeadingRad));   // the dashed Target: where this route ends
+            DashboardHooks.target(new Pose2(last[0], last[1], endHeadingRad));
         }
         remember(Applied.FOLLOW, waypoints, null, null);
     }
 
     /**
-     * Follows one DRIVE leg ({@link DrivePath}) as one Pedro path. Calls with the same leg do nothing.
-     * @param motion its top speed, start and stop limits (needs {@link #withAutoLimits}); null = a plain cap at {@code speedFraction}
-     * @param speedFraction fraction (0, 1] of {@code Auto.CRUISE_SPEED_IN_PER_SEC}, used only without {@code motion}
+     * Follows one DRIVE leg as one Pedro path. {@code motion} = top speed, start and stop limits; null = a cap at
+     * {@code speedFraction} (0-1] of the cruise speed.
      */
     private void followLeg(DrivePath leg, double speedFraction, LegMotion motion) {
         if (applied == Applied.LEG && leg == activeLeg) {
             return;
         }
         if (leg.length() < AutoAimSettings.AutoShoot.PATH_MIN_LEG_IN) {
-            hold(leg.end());                     // zero-length leg: Pedro cannot follow it
+            hold(leg.end());                     // Pedro cannot follow a zero-length leg
             return;
         }
         LegMotion m = motion;
         if (m == null && speedFraction < 1.0) {
-            // safety net (the route runner always sends a motion): a plain cap at the leg's speed
             double a = BioBuzzConstants.Auto.ACCEL_IN_PER_SEC2;
             m = new LegMotion(BioBuzzConstants.Auto.CRUISE_SPEED_IN_PER_SEC * speedFraction, a, a, false, false);
         }
         follower.follow(withLimits(legPath(leg), m, leg.directionAt(0.0)));
         if (dashboard) {
             DashboardHooks.leg(leg);
-            DashboardHooks.target(leg.end());    // the dashed Target: where this leg ends
+            DashboardHooks.target(leg.end());
         }
         remember(Applied.LEG, null, leg, null);
     }
@@ -231,8 +210,8 @@ public final class PedroDrive {
                 followLeg(command.leg, command.speedFraction, command.motion);
                 break;
             case ROBOT:
-                // Robot-centric power, no odometry needed: the camera steers a volley's aim, or 0, 0, 0 when the odometry is bad.
-                manual(command.forward, command.strafe, command.turn);
+                // no odometry needed: camera aim, or 0, 0, 0 when odometry is bad
+                manualPower(command.forward, command.strafe, command.turn);
                 break;
             case HOLD:
             default:
@@ -245,19 +224,17 @@ public final class PedroDrive {
     public void apply(AutoShootController.Outputs out, double manualForward, double manualStrafe, double manualTurn) {
         switch (out.driveMode) {
             case FOLLOW:
-                follow(out.waypoints, out.holdPose.heading, out.turnHoldIn, out.turnSettleIn);
+                follow(out.waypoints, out.holdPose.heading, out.turnHoldIn, out.turnSettleIn, null);
                 break;
             case HOLD:
                 hold(out.holdPose);
                 break;
             case ROBOT:
-                // The camera steers: robot-centric power (forward +, strafe + = left, turn + = counter-clockwise).
-                manual(out.cmdForward, out.cmdStrafe, out.cmdTurn);
+                manualPower(out.cmdForward, out.cmdStrafe, out.cmdTurn);
                 break;
             case MANUAL:
             default:
-                // Manual is also the fallback for an unexpected mode.
-                manual(manualForward, manualStrafe, manualTurn);
+                manualPower(manualForward, manualStrafe, manualTurn);
                 break;
         }
     }
@@ -265,22 +242,18 @@ public final class PedroDrive {
     /** Stops the drive and sends zero power to the motors. */
     public void stop() {
         follower.stop();
-        // update() writes the motor power, so call it once more to send the zero now.
+        // update() writes the motor power: send the zero now
         follower.update();
         remember(Applied.NONE, null, null, null);
     }
 
-    /**
-     * Adds the AUTO speed limits of one move to its Pedro path (Pedro removes them when the move ends). {@code startDirection}: the
-     * direction the move starts in (rad, odometry frame), for the speed the robot already has along it. No limits: the path as it is.
-     */
+    /** Adds the AUTO speed limits of one move to its path. {@code startDirection} (rad) is for the speed already had along it. */
     private Path withLimits(Path path, LegMotion motion, double startDirection) {
         limits = null;
         lengthAfterIn = null;
         if (motion == null || maxVelocity == null) {
             return path;
         }
-        // the path length after each piece, for the distance left on the whole path
         List<PathSegment> pieces = path.getSegments();
         double[] after = new double[pieces.size()];
         double total = 0.0;
@@ -295,11 +268,10 @@ public final class PedroDrive {
         return path.with(limits);
     }
 
-    /** Distance left (in) on the whole path being followed: the rest of the piece the robot is on, plus the pieces after it. */
+    /** Distance left (in) on the whole path: the rest of this piece plus the pieces after it. */
     private double remainingOnPathIn() {
         try {
-            // Never follower.currentCurve(): Pedro 3.0.1 throws a NullPointerException there once the last piece is
-            // done (no segment left). currentSegment() returns null then.
+            // Never follower.currentCurve(): Pedro 3.0.1 throws there once the last piece is done.
             PathSegment segment = follower.currentSegment();
             Curve piece = segment == null ? null : segment.curve;
             int i = follower.pathIndex();
@@ -310,14 +282,13 @@ public final class PedroDrive {
             double t = Math.max(0.0, Math.min(1.0, piece.closestParameter(follower.pose().toVector2D(), guess)));
             return piece.remainingDistance(t) + lengthAfterIn[i];
         } catch (RuntimeException e) {
-            return 0.0;   // a Pedro problem here must never stop the OpMode: 0 = at the end, slow down
+            return 0.0;   // never stop the OpMode; 0 = at the end, so slow down
         }
     }
 
-    // Records the command just sent to the follower.
     private void remember(Applied mode, List<double[]> route, DrivePath leg, Pose2 holdPose) {
         if (mode != Applied.FOLLOW && mode != Applied.LEG) {
-            limits = null;                // Pedro has already put the old value back (clearState)
+            limits = null;                // Pedro already put the old value back
             lengthAfterIn = null;
         }
         applied = mode;
@@ -337,7 +308,7 @@ public final class PedroDrive {
         Pose2 start = leg.start();
         Pose2 end = leg.end();
         if (leg.plan().steersHeading()) {
-            // rotation targets or point-towards zones: Pedro asks the leg for the heading at each share of the path
+            // rotation targets or point-towards zones
             final DrivePath planned = leg;
             return path.heading((curve, t) -> planned.headingAt(curve.pathCompletion(t) * planned.length()));
         }
@@ -354,8 +325,7 @@ public final class PedroDrive {
             }
             case LINEAR:
             default: {
-                // Heading turns evenly by the leg's own turn: the planned way, even near 180 deg (Pedro's linear always goes the short way).
-                // The turn is done by LINEAR_TURN_DONE_SHARE of the leg (as the plan), then holds.
+                // turns the planned way even near 180 deg (Pedro's linear() always goes the short way)
                 final double from = start.heading;
                 final double turn = leg.linearTurnRadians();
                 return path.heading((curve, t) -> Angle.normalize(from + turn * DrivePath.linearTurnShare(curve.pathCompletion(t))));
@@ -370,7 +340,6 @@ public final class PedroDrive {
         if (profile.isEmpty()) {
             return null;
         }
-        // One straight leg per pair of corners; Pedro blends the heading along each leg.
         Path[] legs = new Path[profile.vertexCount() - 1];
         for (int i = 0; i < legs.length; i++) {
             Pose a = new Pose(profile.x(i), profile.y(i), profile.headingAtVertex(i));

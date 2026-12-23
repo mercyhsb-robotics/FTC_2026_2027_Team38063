@@ -10,19 +10,12 @@ import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 import org.firstinspires.ftc.teamcode.config.HardwareNames;
 import org.firstinspires.ftc.teamcode.subsystems.MecanumDrive;
 
-/**
- * The Control Hub's built-in gyro (IMU), a second gyro next to the Pinpoint's. Mounting: {@code HardwareNames.HUB_LOGO_FACING}
- * and {@code HUB_USB_FACING} (same as MecanumDrive). Never throws: a missing or failed IMU reads NaN.
- */
+/** The Control Hub's IMU, a second gyro next to the Pinpoint's. Never throws: a missing or failed IMU reads NaN. */
 public final class HubImu {
-    // null when the configuration has no IMU.
     private final IMU imu;
-    // False if the IMU is missing or did not start.
     private final boolean ok;
-    // Short status line for the screen.
     private final String note;
 
-    /** Finds the IMU named {@code HardwareNames.IMU} and tells it how the hub is mounted. Call from init(). */
     public HubImu(HardwareMap hardwareMap) {
         IMU found = null;
         boolean started = false;
@@ -35,7 +28,7 @@ public final class HubImu {
                 RevHubOrientationOnRobot mount = new RevHubOrientationOnRobot(
                         MecanumDrive.logoDirection(HardwareNames.HUB_LOGO_FACING),
                         MecanumDrive.usbDirection(HardwareNames.HUB_USB_FACING));
-                // initialize() returns false (does not throw) if the IMU firmware is not running.
+                // returns false (no throw) if the IMU firmware is not running
                 started = found.initialize(new IMU.Parameters(mount));
                 why = started ? "hub IMU ok" : "hub IMU did not start";
             }
@@ -47,17 +40,16 @@ public final class HubImu {
         this.note = why;
     }
 
-    /** True if the IMU started. */
     public boolean ok() {
         return ok;
     }
 
-    /** One short line for the screen: ok, or why there is no IMU. */
+    /** Ok, or why there is no IMU. */
     public String note() {
         return note;
     }
 
-    /** Yaw in rad, counter-clockwise positive, any zero. NaN if the IMU is missing or a read failed. */
+    /** Yaw in rad, counter-clockwise positive, any zero; NaN if missing or failed. */
     public double yawRad() {
         if (!ok) {
             return Double.NaN;

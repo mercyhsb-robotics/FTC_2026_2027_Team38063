@@ -12,10 +12,6 @@ import org.firstinspires.ftc.teamcode.config.HubFacing;
 /** Tests that each {@link HubFacing} maps to the SDK direction of the same name; a missing name would crash the TeleOp at INIT. */
 public class HubDirectionMappingTest {
 
-    /**
-     * Situation: every direction is mapped to the SDK logo and USB direction.
-     * Expected: no exception; the SDK direction has the same name.
-     */
     @Test
     public void everyDirectionExistsInTheSdk() {
         for (HubFacing f : HubFacing.values()) {
@@ -24,7 +20,6 @@ public class HubDirectionMappingTest {
         }
     }
 
-    /** Situation: the shipped hub mount is mapped. Expected: logo LEFT and USB BACKWARD. */
     @Test
     public void theShippedMountMapsToLogoLeftUsbBackward() {
         assertEquals(RevHubOrientationOnRobot.LogoFacingDirection.LEFT,

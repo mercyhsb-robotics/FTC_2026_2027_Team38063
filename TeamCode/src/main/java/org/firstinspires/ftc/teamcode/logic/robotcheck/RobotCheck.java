@@ -1,8 +1,5 @@
 package org.firstinspires.ftc.teamcode.logic.robotcheck;
 
-import static org.firstinspires.ftc.teamcode.logic.robotcheck.RobotCheckText.f0;
-import static org.firstinspires.ftc.teamcode.logic.robotcheck.RobotCheckText.f1;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -19,23 +16,22 @@ import org.firstinspires.ftc.teamcode.logic.vision.TagObservation;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
 /**
- * The guided robot check (steps 0 safety to 11 summary). The OpMode passes readings to {@link #update} and applies the motor commands.
- * Fail safe: motors run only while a step runs (NO button stops it); power is clamped to
- * {@code DiagnosticsSettings.RobotCheck.POWER_LIMIT}.
+ * The guided robot check (steps 0 safety to the summary). The OpMode passes readings to {@link #update} and applies the commands.
+ * Fail safe: motors run only while a step runs (NO stops it); power is clamped to POWER_LIMIT. Screen text: RobotCheckScreen.
  */
 public final class RobotCheck {
 
-    /** A step's outcome: PASS, WARN (works, look at it), FAIL (fix it) or SKIPPED. */
+    /** WARN = works, look at it; FAIL = fix it. */
     public enum Verdict {
         NOT_RUN, PASS, WARN, FAIL, SKIPPED
     }
 
-    /** Which drive the check moves: Pedro with the Pinpoint, or MecanumDrive if Pedro failed (LEGACY). */
+    /** LEGACY = MecanumDrive, used if Pedro failed. */
     public enum DriveKind {
         PEDRO, LEGACY
     }
 
-    /** The steps, in the order shown. */
+    /** In the order shown. */
     public enum StepId {
         SAFETY("Safety first"),
         BATTERY("Battery"),
@@ -58,72 +54,64 @@ public final class RobotCheck {
         }
     }
 
-    /** "No wheel is being driven" in {@link Commands#wheel}. */
     public static final int NO_WHEEL = -1;
 
     /** Everything the OpMode measures, refreshed every loop. */
     public static final class Inputs {
-        /** Clock (s), counting up from any start. */
         public double nowSec;
         public final Set<Button> buttons = EnumSet.noneOf(Button.class);
-        /** The two triggers: true while pulled past their threshold. */
+        /** Pulled past the threshold. */
         public boolean leftTrigger;
         public boolean rightTrigger;
-        /** Controller type the Driver Station reports (display only), e.g. SONY_PS4. */
+        /** Display only, e.g. SONY_PS4. */
         public String gamepadType = "";
 
-        /** Devices found in the robot configuration (starts as all of them). */
+        /** Devices found in the robot configuration. */
         public final Set<RobotCheckDevice> present = EnumSet.allOf(RobotCheckDevice.class);
-        /** The drive the TeleOp would use and, for the backup drive, why Pedro could not start. */
         public DriveKind driveKind = DriveKind.PEDRO;
         public String driveNote = "";
 
-        /** Battery voltage (V), or NaN if it could not be read. */
+        /** V; NaN = unreadable. */
         public double batteryVolts = Double.NaN;
 
-        /** False if Pedro / the Pinpoint could not start; {@link #poseProblem} says why. */
+        /** False if Pedro / the Pinpoint could not start ({@link #poseProblem} says why). */
         public boolean poseAvailable;
         public String poseProblem = "";
-        /** The pose: x and y in inches, heading in radians (counter-clockwise positive). */
+        /** in, in, rad (counter-clockwise +). */
         public double poseXIn;
         public double poseYIn;
         public double poseHeadingRad;
-        /** The Pinpoint's status name (e.g. READY or FAULT_X_POD_NOT_DETECTED); empty if unknown. */
+        /** e.g. READY or FAULT_X_POD_NOT_DETECTED; "" = unknown. */
         public String pinpointStatus = "";
 
-        /** Measured flywheel speed (ticks/s). */
+        /** ticks/s */
         public double flywheelTps;
-        /** Encoder speed of each wheel motor (ticks/s, same order as the wheel tests) and of the intake roller; NaN = not read. */
+        /** Encoder speeds (ticks/s; wheels in test order); NaN = not read. */
         public final double[] wheelTps = {Double.NaN, Double.NaN, Double.NaN, Double.NaN};
         public double intakeMotorTps = Double.NaN;
 
-        /** Whether the hub can reach the Limelight, camera pictures received in total, and the latest result. */
         public boolean visionConnected;
+        /** Camera frames received in total. */
         public int visionFrames;
-        /** The latest camera result; null if there is no camera object. */
+        /** Null if there is no camera object. */
         public VisionFrame frame;
     }
 
     /** What the hardware must do now (all zero when no test runs). The OpMode applies ALL of these every loop. */
     public static final class Commands {
-        /** Wheel to spin (0 front-left, 1 back-left, 2 front-right, 3 back-right) or {@link #NO_WHEEL}. */
+        /** 0 front-left, 1 back-left, 2 front-right, 3 back-right, or {@link #NO_WHEEL}. */
         public int wheel = NO_WHEEL;
-        /** Wheel power, -1 to 1, already signed for the drive in use (the backup drive goes forward with negative power). */
+        /** -1 to 1, already signed for the drive in use. */
         public double wheelPower;
         public double intakeMotorPower;
-        /** Flywheel target speed (ticks/s); 0 = stopped. */
+        /** ticks/s; 0 = stopped */
         public double flywheelTps;
-        /** Feeder servo power; positive = forward (toward the flywheel). */
+        /** + = toward the flywheel */
         public double feederPower;
-        /** True = gate arm OPEN; false = CLOSED (its INIT and safe place). */
+        /** false = CLOSED, the safe place */
         public boolean gateOpen;
-        /** True = shovel OUT (forward and down over the front); false = STOWED (its INIT and safe place). */
+        /** false = STOWED, the safe place */
         public boolean shovelExtended;
-
-        public boolean anyOn() {
-            return wheel != NO_WHEEL || intakeMotorPower != 0.0 || flywheelTps != 0.0 || feederPower != 0.0 || gateOpen
-                    || shovelExtended;
-        }
 
         private static double clamp(double v, double limit) {
             return Math.max(-limit, Math.min(limit, v));
@@ -139,31 +127,29 @@ public final class RobotCheck {
     /** What to show and what to do after one {@link #update}. */
     public static final class Outputs {
         public final StepId step;
-        /** For example "Step 3 of 12: Drive wheels". */
+        /** e.g. "Step 3 of 12: Drive wheels" */
         public final String title;
-        /** Text for the Driver Station, one short plain sentence per line. */
+        /** One short sentence per Driver Station line. */
         public final List<String> lines;
         public final Commands commands;
-        public final boolean finished;
 
-        Outputs(StepId step, String title, List<String> lines, Commands commands, boolean finished) {
+        Outputs(StepId step, String title, List<String> lines, Commands commands) {
             this.step = step;
             this.title = title;
             this.lines = Collections.unmodifiableList(lines);
             this.commands = commands;
-            this.finished = finished;
         }
     }
 
-    private enum Phase {
+    enum Phase {
         READY, RUNNING, ASKING, WAITING, RESULT
     }
 
-    /** Button presses of this update (up to down), after the lockout (presses just after a screen change are ignored). */
+    /** This update's new presses, after the lockout. */
     private static final class Edges {
         boolean yes;
         boolean no;
-        // The no button pressed while a motor runs stops it at once, so the lockout does not apply.
+        // NO while a motor runs: no lockout
         boolean stop;
         boolean skip;
         boolean repeat;
@@ -172,103 +158,77 @@ public final class RobotCheck {
         boolean down;
     }
 
-    /** Where each wheel is, for the "which wheel is next" sentence (seen from behind the robot, looking forward). */
-    private static final String[] WHEEL_PLACE = {
-            "the wheel at the FRONT on the robot's LEFT side", "the wheel at the BACK on the robot's LEFT side",
-            "the wheel at the FRONT on the robot's RIGHT side", "the wheel at the BACK on the robot's RIGHT side"};
-
     private static final int WHEEL_COUNT = 4;
-    private static final int INTAKE_PARTS = 1;
 
     private final RobotCheckConfig cfg;
     private final RobotCheckJudge judge;
     private final FlywheelReady flywheelReady;
-    // Gate step: the shooting logic's own gate (opens at once, fully open after Gate.OPEN_SEC).
-    private final BallGate gateArm;
+    // the shooting logic's own gate (fully open after Gate.OPEN_SEC)
+    final BallGate gateArm;
+    private final RobotCheckScreen screen;
 
-    private StepId step = StepId.SAFETY;
-    private Phase phase = Phase.READY;
-    // Which wheel or intake part is being tested; and which part of a step (push or turn, check or tag wait).
-    private int trial;
-    private int part;
+    // the fields the screen reads are package-private
+    StepId step = StepId.SAFETY;
+    Phase phase = Phase.READY;
+    int trial;          // wheel being tested
+    int part;           // part of a step: push / turn, camera check / tag wait
     private boolean started;
-    // Clock when the screen last changed (for the lockout), and when the current run or wait began.
-    private double screenSince;
-    private double runStart;
-    private final Judgement[] results = new Judgement[StepId.values().length];
+    private double screenSince;     // for the lockout
+    double runStart;                // start of the current run or wait
+    final Judgement[] results = new Judgement[StepId.values().length];
     private final boolean[] answers = new boolean[WHEEL_COUNT];
-    private final boolean[] tested = new boolean[WHEEL_COUNT];
-    // Fastest encoder speed (ticks/s) of each wheel or intake part while it had power; NaN = not read.
+    // fastest encoder speed (tps) while each motor had power; NaN = not read
     private final double[] encoderPeakTps = new double[WHEEL_COUNT];
-    private String notice = "";
+    String notice = "";
 
     private final Set<Button> prevButtons = EnumSet.noneOf(Button.class);
     private boolean prevLeftTrigger;
     private boolean prevRightTrigger;
-    private DriveKind driveKind = DriveKind.PEDRO;
-    private String driveNote = "";
+    DriveKind driveKind = DriveKind.PEDRO;
+    String driveNote = "";
 
-    // Pinpoint step: pose when the current part began, and the verdict of part 1.
+    // Pinpoint: pose when the part began, and part 1's verdict
     private double baseX;
     private double baseY;
     private double baseHeading;
     private Judgement pushJudgement;
-    // Flywheel step.
-    private double flyLast;
+    double flyLast;
     private double flyPeak;
     private double flyLowest;
-    // Limelight step.
-    private int framesAtStart;
+    int framesAtStart;
     private int wrongTagId = -1;
-    // Gamepad step.
     private final Set<Button> seen = EnumSet.noneOf(Button.class);
     private boolean seenLeftTrigger;
     private boolean seenRightTrigger;
-    // Summary.
-    private int scroll;
+    int scroll;       // summary
 
-    /** A check with the real values from the config/ settings files. */
-    public RobotCheck() {
-        this(RobotCheckConfig.fromConstants());
-    }
-
-    /** A check with the given settings (tests use this to try other numbers). */
     public RobotCheck(RobotCheckConfig cfg) {
         this.cfg = cfg;
         this.judge = new RobotCheckJudge(cfg);
         this.flywheelReady = new FlywheelReady(cfg.atSpeedBelowFrac, cfg.atSpeedAboveFrac, cfg.atSpeedFloorTps,
                 cfg.atSpeedRiseSec, cfg.atSpeedFallSec);
         this.gateArm = new BallGate(cfg.gateOpenSec);
-        Arrays.fill(tested, true);
+        this.screen = new RobotCheckScreen(this, cfg, judge);
     }
 
-    public StepId currentStep() {
-        return step;
-    }
-
-    /** The verdict of a step, or NOT_RUN if it has no result yet. */
     public Verdict verdict(StepId id) {
         Judgement j = results[id.ordinal()];
         return j == null ? Verdict.NOT_RUN : j.verdict;
     }
 
-    /** What was seen in a step ("" if it has no result yet). */
+    /** "" until the step has a result. */
     public String detail(StepId id) {
         Judgement j = results[id.ordinal()];
         return j == null ? "" : j.detail;
     }
 
-    /** The one thing to do about a step ("" for a PASS or no result yet). */
+    /** The one thing to do ("" for a PASS). */
     public String advice(StepId id) {
         Judgement j = results[id.ordinal()];
         return j == null ? "" : j.advice;
     }
 
-    public boolean finished() {
-        return step == StepId.SUMMARY;
-    }
-
-    /** How many of the real steps (0 to 10) have this verdict. */
+    /** Steps (not the summary) with this verdict. */
     public int count(Verdict v) {
         int n = 0;
         for (StepId id : StepId.values()) {
@@ -279,12 +239,7 @@ public final class RobotCheck {
         return n;
     }
 
-    /** True if the summary is showing and no step failed and none was skipped (warnings do not stop it). */
-    public boolean allClear() {
-        return finished() && count(Verdict.FAIL) == 0 && count(Verdict.SKIPPED) == 0 && count(Verdict.NOT_RUN) == 0;
-    }
-
-    /** Call once per loop with the newest readings; show {@link Outputs#lines} and apply {@link Outputs#commands}. */
+    /** Call once per loop; show the lines and apply the commands. */
     public Outputs update(Inputs in) {
         double now = in.nowSec;
         if (!started) {
@@ -304,7 +259,7 @@ public final class RobotCheck {
         c.limit(cfg.powerLimit);
         int last = StepId.SUMMARY.ordinal();
         String title = "Step " + step.ordinal() + " of " + last + ": " + step.title;
-        return new Outputs(step, title, screen(in, now), c, finished());
+        return new Outputs(step, title, screen.lines(in, now), c);
     }
 
     private boolean rising(Inputs in, Button b) {
@@ -314,7 +269,7 @@ public final class RobotCheck {
     private Edges readEdges(Inputs in, double now) {
         Edges e = new Edges();
         e.stop = rising(in, cfg.no);
-        // Lockout: presses right after a screen change are ignored, so a double click cannot start a motor.
+        // so a double click cannot start a motor
         if (now - screenSince < cfg.lockoutSec) {
             return e;
         }
@@ -383,7 +338,6 @@ public final class RobotCheck {
         pushJudgement = null;
         results[next.ordinal()] = null;
         Arrays.fill(answers, false);
-        Arrays.fill(tested, true);
         Arrays.fill(encoderPeakTps, Double.NaN);
         switch (next) {
             case DRIVE_WHEELS:
@@ -396,9 +350,8 @@ public final class RobotCheck {
                 break;
             }
             case INTAKE:
-                skipMissingIntakeParts(in);
-                if (trial >= INTAKE_PARTS) {
-                    finish(judge.intake(answers, tested), now);
+                if (!in.present.contains(RobotCheckDevice.INTAKE_MOTOR)) {
+                    finish(judge.intake(false, false), now);
                 }
                 break;
             case GATE:
@@ -438,7 +391,6 @@ public final class RobotCheck {
         return out;
     }
 
-    /** Handles the result screen: yes goes on, repeat does the step again. */
     private void tickResult(Inputs in, Edges e, double now) {
         if (e.yes) {
             nextStep(in, now);
@@ -458,7 +410,7 @@ public final class RobotCheck {
         }
     }
 
-    /** Steps with no motor and an instant answer: battery and hardware names. */
+    /** Battery and hardware names: no motor, instant answer. */
     private void tickInstant(Inputs in, Edges e, double now) {
         if (phase == Phase.RESULT) {
             tickResult(in, e, now);
@@ -477,14 +429,7 @@ public final class RobotCheck {
     }
 
     private int trialCount() {
-        switch (step) {
-            case DRIVE_WHEELS:
-                return WHEEL_COUNT;
-            case INTAKE:
-                return INTAKE_PARTS;
-            default:
-                return 1;
-        }
+        return step == StepId.DRIVE_WHEELS ? WHEEL_COUNT : 1;
     }
 
     private double runSeconds() {
@@ -502,25 +447,17 @@ public final class RobotCheck {
         }
     }
 
-    /** Gate step: time (s) from the start until the arm closes again: its opening time, then the hold fully open. */
+    /** s until the arm closes again: opening, then the hold. */
     private double gateOpenPhaseSec() {
         return cfg.gateOpenSec + cfg.gateHoldSec;
     }
 
-    /** Shovel step: time (s) from the start until it is stowed again: its swing out, then the hold fully out. */
-    private double shovelOutPhaseSec() {
+    /** s until the shovel stows: swing out, then the hold. */
+    double shovelOutPhaseSec() {
         return cfg.shovelExtendSec + cfg.shovelHoldSec;
     }
 
-    /** Intake parts whose device is missing cannot be tested: they are marked "not tested" and skipped. */
-    private void skipMissingIntakeParts(Inputs in) {
-        while (trial < INTAKE_PARTS && !in.present.contains(RobotCheckJudge.intakePartDevice(trial))) {
-            tested[trial] = false;
-            trial++;
-        }
-    }
-
-    /** Wheels, the intake roller, the feeder, the gate arm and the shovel: ready, run, ask, then the next one. */
+    /** Wheels, intake, feeder, gate and shovel: ready, run, ask. */
     private void tickTrials(Inputs in, Edges e, double now) {
         switch (phase) {
             case READY:
@@ -533,13 +470,12 @@ public final class RobotCheck {
                 }
                 break;
             case RUNNING:
-                // Watch the encoder once the motor had time to start.
+                // once the motor had time to start
                 double tps = encoderTps(in);
                 if (now - runStart >= cfg.encoderCheckAfterSec && !Double.isNaN(tps)) {
                     double peak = encoderPeakTps[trial];
                     encoderPeakTps[trial] = Double.isNaN(peak) ? Math.abs(tps) : Math.max(peak, Math.abs(tps));
                 }
-                // The no button stops the motor at once; otherwise it runs for its fixed time.
                 if (e.stop || now - runStart >= runSeconds()) {
                     goTo(Phase.ASKING, now);
                 }
@@ -552,9 +488,6 @@ public final class RobotCheck {
                 } else if (e.yes || e.no) {
                     answers[trial] = e.yes;
                     trial++;
-                    if (step == StepId.INTAKE) {
-                        skipMissingIntakeParts(in);
-                    }
                     if (trial >= trialCount()) {
                         finish(trialsVerdict(), now);
                     } else {
@@ -573,8 +506,7 @@ public final class RobotCheck {
             case DRIVE_WHEELS:
                 return judge.withSilentEncoders(judge.wheels(Arrays.copyOf(answers, WHEEL_COUNT), driveKind), silentEncoders());
             case INTAKE:
-                return judge.withSilentEncoders(judge.intake(Arrays.copyOf(answers, INTAKE_PARTS), Arrays.copyOf(tested, INTAKE_PARTS)),
-                        silentEncoders());
+                return judge.withSilentEncoders(judge.intake(answers[0], true), silentEncoders());
             case GATE:
                 return judge.gate(answers[0]);
             case SHOVEL:
@@ -584,44 +516,43 @@ public final class RobotCheck {
         }
     }
 
-    /** Encoder speed (ticks/s) of the motor under test now: a wheel or the intake roller; NaN for a servo. */
+    /** Of the motor under test (ticks/s); NaN for a servo. */
     private double encoderTps(Inputs in) {
         if (step == StepId.DRIVE_WHEELS) {
             return in.wheelTps[trial];
         }
-        return step == StepId.INTAKE && trial == 0 ? in.intakeMotorTps : Double.NaN;
+        return step == StepId.INTAKE ? in.intakeMotorTps : Double.NaN;
     }
 
-    /** Motors the student saw turn but whose encoder stayed near 0 (a motor that did not move gives no encoder speed anyway). */
+    /** Motors the student saw turn but whose encoder stayed near 0. */
     private List<RobotCheckDevice> silentEncoders() {
         List<RobotCheckDevice> out = new ArrayList<RobotCheckDevice>();
         for (int i = 0; i < trialCount(); i++) {
             if (answers[i] && judge.encoderSilent(encoderPeakTps[i])) {
-                out.add(step == StepId.INTAKE ? RobotCheckJudge.intakePartDevice(i) : RobotCheckDevice.WHEELS[i]);
+                out.add(step == StepId.INTAKE ? RobotCheckDevice.INTAKE_MOTOR : RobotCheckDevice.WHEELS[i]);
             }
         }
         return out;
     }
 
-    /** Forward distance (in) moved since the baseline pose; {@code leftSince} is the same to the left. */
-    private double forwardSince(Inputs in) {
+    /** in moved since the baseline pose */
+    double forwardSince(Inputs in) {
         double dx = in.poseXIn - baseX;
         double dy = in.poseYIn - baseY;
         return dx * Math.cos(baseHeading) + dy * Math.sin(baseHeading);
     }
 
-    private double leftSince(Inputs in) {
+    double leftSince(Inputs in) {
         double dx = in.poseXIn - baseX;
         double dy = in.poseYIn - baseY;
         return -dx * Math.sin(baseHeading) + dy * Math.cos(baseHeading);
     }
 
-    /** Straight-line distance (in) moved since the baseline pose. */
-    private double movedSince(Inputs in) {
+    double movedSince(Inputs in) {
         return Math.hypot(in.poseXIn - baseX, in.poseYIn - baseY);
     }
 
-    private double turnedDegSince(Inputs in) {
+    double turnedDegSince(Inputs in) {
         return Math.toDegrees(Angles.error(baseHeading, in.poseHeadingRad));
     }
 
@@ -673,7 +604,7 @@ public final class RobotCheck {
         }
     }
 
-    /** A reason the Pinpoint step cannot even start (missing, did not start, or reports a fault), or null if it can. */
+    /** Why the Pinpoint step cannot start, or null. */
     private Judgement pinpointBlocked(Inputs in) {
         List<RobotCheckDevice> m = missing(in, RobotCheckDevice.PINPOINT);
         if (!m.isEmpty()) {
@@ -691,7 +622,7 @@ public final class RobotCheck {
                 if (e.skip) {
                     skipStep(in, now);
                 } else if (e.yes) {
-                    // Launcher starts the flywheel and the feeder together, so both names are needed.
+                    // Launcher needs both names
                     List<RobotCheckDevice> m = missing(in, RobotCheckDevice.FLYWHEEL, RobotCheckDevice.FEEDER);
                     if (!m.isEmpty()) {
                         finish(judge.deviceMissing(m), now);
@@ -709,7 +640,7 @@ public final class RobotCheck {
                 flyLast = in.flywheelTps;
                 flyPeak = Math.max(flyPeak, flyLast);
                 flyLowest = Math.min(flyLowest, flyLast);
-                // The same "at speed" rule the TeleOp uses: inside the window for a short time, not just passing through.
+                // the TeleOp's "at speed" rule
                 boolean atSpeed = flywheelReady.update(now, true, cfg.flywheelTargetTps, flyLast);
                 if (atSpeed) {
                     finish(judge.flywheel(true, flyLast, flyPeak, flyLowest, false), now);
@@ -726,7 +657,6 @@ public final class RobotCheck {
         }
     }
 
-    /** The first HIVE tag in the frame, or null. */
     private TagObservation hiveTag(Inputs in) {
         if (in.frame == null) {
             return null;
@@ -760,7 +690,7 @@ public final class RobotCheck {
                 if (e.skip) {
                     skipStep(in, now);
                 } else if (part == 0) {
-                    // First half: watch the camera for a moment (are pictures arriving on the right pipeline?).
+                    // are pictures arriving on the right pipeline?
                     if (now - runStart >= cfg.limelightCheckSec) {
                         VisionFrame.Status status = in.frame == null ? VisionFrame.Status.NOT_CONNECTED : in.frame.status;
                         Judgement link = judge.limelightLink(in.visionConnected, in.visionFrames - framesAtStart, status);
@@ -772,7 +702,7 @@ public final class RobotCheck {
                         }
                     }
                 } else {
-                    // Second half: wait for the student to hold a HIVE tag in front of the camera.
+                    // wait for a HIVE tag
                     TagObservation tag = hiveTag(in);
                     if (tag != null) {
                         finish(judge.limelightTag(tag), now);
@@ -792,18 +722,18 @@ public final class RobotCheck {
         }
     }
 
-    /** Remembers the id of a tag that is not a HIVE tag, so the advice can name it. */
+    /** So the advice can name a non-HIVE tag. */
     private void noteOtherTag(Inputs in) {
         if (in.frame != null && !in.frame.tags.isEmpty()) {
             wrongTagId = in.frame.tags.get(0).id;
         }
     }
 
-    private int gamepadTotal() {
+    int gamepadTotal() {
         return cfg.gamepadButtons.length + 2;
     }
 
-    private List<String> gamepadNotSeen() {
+    List<String> gamepadNotSeen() {
         List<String> out = new ArrayList<String>();
         for (Button b : cfg.gamepadButtons) {
             if (!seen.contains(b)) {
@@ -833,7 +763,7 @@ public final class RobotCheck {
                 }
                 break;
             case WAITING: {
-                // Only NEW presses count. No lockout: every button, even yes / no / skip / repeat, is being tested and must not act.
+                // no lockout: yes / no / skip / repeat are being tested too and must not act
                 for (Button b : cfg.gamepadButtons) {
                     if (rising(in, b)) {
                         seen.add(b);
@@ -865,13 +795,13 @@ public final class RobotCheck {
     private Commands commandsNow(double now) {
         Commands c = new Commands();
         if (phase != Phase.RUNNING) {
-            gateArm.close();                      // no step runs: the arm goes back CLOSED
+            gateArm.close();
             return c;
         }
         switch (step) {
             case DRIVE_WHEELS:
                 c.wheel = trial;
-                // Pedro drives forward with positive power; the backup MecanumDrive with negative power.
+                // the backup MecanumDrive drives forward with negative power
                 c.wheelPower = (driveKind == DriveKind.PEDRO ? 1.0 : -1.0) * cfg.drivePower;
                 break;
             case INTAKE:
@@ -881,12 +811,11 @@ public final class RobotCheck {
                 c.feederPower = now - runStart < cfg.feederForwardSec ? cfg.feederPower : -cfg.feederPower;
                 break;
             case GATE:
-                // Open as for a shot (ready at once), hold it open, then close it for the rest of the run.
+                // open as for a shot, hold, then close
                 gateArm.update(now, now - runStart < gateOpenPhaseSec(), true);
                 c.gateOpen = gateArm.commandedOpen();
                 break;
             case SHOVEL:
-                // Out, held fully out, then stowed for the rest of the run.
                 c.shovelExtended = now - runStart < shovelOutPhaseSec();
                 break;
             case FLYWHEEL:
@@ -896,307 +825,5 @@ public final class RobotCheck {
                 break;
         }
         return c;
-    }
-
-    private List<String> screen(Inputs in, double now) {
-        List<String> l = new ArrayList<String>();
-        if (!notice.isEmpty()) {
-            l.add(notice);
-        }
-        if (step == StepId.SUMMARY) {
-            summary(l);
-            return l;
-        }
-        switch (phase) {
-            case READY:
-                ready(l);
-                break;
-            case RUNNING:
-                running(l, now);
-                break;
-            case ASKING:
-                asking(l);
-                break;
-            case WAITING:
-                waiting(l, in, now);
-                break;
-            default:
-                result(l);
-                break;
-        }
-        return l;
-    }
-
-    private static String b(Button button) {
-        return button.label();
-    }
-
-    private String startOrSkip(String what) {
-        return b(cfg.yes) + " " + what + ", " + b(cfg.skip) + " skip";
-    }
-
-    private String driveInUse() {
-        if (driveKind == DriveKind.PEDRO) {
-            return "Drive: Pedro";
-        }
-        return "Drive: BACKUP (Pedro did not start" + (driveNote.isEmpty() ? ")" : ": " + driveNote + ")");
-    }
-
-    private void ready(List<String> l) {
-        switch (step) {
-            case SAFETY:
-                l.add("Robot on blocks, no POLLEN, hands clear, someone on STOP.");
-                l.add(b(cfg.yes) + " start");
-                break;
-            case BATTERY:
-                l.add("Reads the battery (V). Nothing moves.");
-                l.add(startOrSkip("read"));
-                break;
-            case HARDWARE_NAMES:
-                l.add("Checks the device names in the robot config. Nothing moves.");
-                l.add(startOrSkip("check"));
-                break;
-            case DRIVE_WHEELS:
-                if (trial == 0) {
-                    l.add(driveInUse());
-                    l.add("Each wheel spins " + f1(cfg.driveSec) + " s. Top of wheel should move toward the FRONT (intake).");
-                }
-                l.add("Next: " + RobotCheckText.wheel(trial) + " (" + WHEEL_PLACE[trial] + ")");
-                l.add(startOrSkip("spin"));
-                break;
-            case INTAKE:
-                if (trial == 0) {
-                    l.add("Spins " + f1(cfg.intakeSec) + " s. Should pull INWARD.");
-                }
-                l.add("Next: " + RobotCheckJudge.intakePartName(trial));
-                l.add(startOrSkip("spin"));
-                break;
-            case FLYWHEEL:
-                l.add("Spins up to " + f0(cfg.flywheelTargetTps) + " ticks/s, " + f1(cfg.flywheelTimeoutSec) + " s max. Pass "
-                        + f0(judge.flywheelLowerTps()) + "-" + f0(judge.flywheelUpperTps()) + " ticks/s.");
-                l.add(startOrSkip("spin"));
-                break;
-            case FEEDER:
-                l.add("Feeder turns toward the flywheel " + f1(cfg.feederForwardSec) + " s, then back " + f1(cfg.feederReverseSec) + " s.");
-                l.add(startOrSkip("run"));
-                break;
-            case GATE:
-                l.add("Gate opens (" + f0(cfg.gateOpenAboveLeftDeg) + " deg), holds " + f1(cfg.gateHoldSec) + " s, closes ("
-                        + f0(cfg.gateClosedAboveLeftDeg) + " deg).");
-                l.add(startOrSkip("move"));
-                break;
-            case SHOVEL:
-                l.add("Shovel swings out " + f0(cfg.shovelExtendedDeg) + " deg, holds " + f1(cfg.shovelHoldSec) + " s (push it: must not flop), stows.");
-                l.add(startOrSkip("move"));
-                break;
-            case PINPOINT:
-                l.add("Robot on the floor. Push it forward " + f0(cfg.pushDistanceIn) + " in, then turn it " + f0(cfg.turnDeg)
-                        + " deg counter-clockwise.");
-                l.add(startOrSkip("start"));
-                break;
-            case LIMELIGHT:
-                l.add("Checks the camera " + f1(cfg.limelightCheckSec) + " s, then hold a HIVE tag (" + cfg.tagIdMin + "-" + cfg.tagIdMax
-                        + ") at arm's length behind the robot.");
-                l.add(startOrSkip("start"));
-                break;
-            case GAMEPAD:
-                l.add("Press every button and both triggers once. " + b(cfg.gamepadFinish) + " finishes early.");
-                l.add(startOrSkip("start"));
-                break;
-            default:
-                break;
-        }
-    }
-
-    private void running(List<String> l, double now) {
-        double elapsed = now - runStart;
-        String stop = b(cfg.no) + " stop";
-        switch (step) {
-            case DRIVE_WHEELS:
-                l.add(RobotCheckText.wheel(trial) + ": top toward FRONT?  " + f1(elapsed) + " / " + f1(cfg.driveSec) + " s");
-                l.add(stop);
-                break;
-            case INTAKE:
-                l.add(RobotCheckJudge.intakePartName(trial) + ": pulling inward?  " + f1(elapsed) + " / " + f1(cfg.intakeSec) + " s");
-                l.add(stop);
-                break;
-            case FEEDER:
-                l.add(elapsed < cfg.feederForwardSec ? "Feeder FORWARD" : "Feeder BACK");
-                l.add(stop);
-                break;
-            case GATE:
-                if (!gateArm.commandedOpen()) {
-                    l.add("Gate CLOSED");
-                } else if (gateArm.fullyOpen()) {
-                    l.add("Gate OPEN");
-                } else {
-                    l.add("Gate opening");
-                }
-                l.add(stop);
-                break;
-            case SHOVEL:
-                if (elapsed >= shovelOutPhaseSec()) {
-                    l.add("Shovel STOWED");
-                } else if (elapsed >= cfg.shovelExtendSec) {
-                    l.add("Shovel OUT, holding " + f1(elapsed - cfg.shovelExtendSec) + " / " + f1(cfg.shovelHoldSec) + " s");
-                } else {
-                    l.add("Shovel swinging out");
-                }
-                l.add(stop);
-                break;
-            case FLYWHEEL:
-                l.add("Flywheel " + f0(flyLast) + " ticks/s (pass " + f0(judge.flywheelLowerTps()) + "-" + f0(judge.flywheelUpperTps())
-                        + ")  " + f1(elapsed) + " / " + f1(cfg.flywheelTimeoutSec) + " s");
-                l.add(stop);
-                break;
-            default:
-                break;
-        }
-    }
-
-    private void asking(List<String> l) {
-        switch (step) {
-            case DRIVE_WHEELS:
-                l.add("Did the " + RobotCheckText.wheel(trial) + " wheel turn FORWARD?");
-                break;
-            case INTAKE:
-                l.add("Did the " + RobotCheckJudge.intakePartName(trial) + " pull INWARD?");
-                break;
-            case GATE:
-                l.add("Did the gate open and close?");
-                break;
-            case SHOVEL:
-                l.add("Did the shovel swing out, hold firm and stow?");
-                break;
-            default:
-                l.add("Did the feeder turn forward, then back?");
-                break;
-        }
-        l.add(b(cfg.yes) + " yes, " + b(cfg.no) + " no, " + b(cfg.repeat) + " again, " + b(cfg.skip) + " skip");
-    }
-
-    private void waiting(List<String> l, Inputs in, double now) {
-        switch (step) {
-            case PINPOINT:
-                waitingPinpoint(l, in);
-                break;
-            case LIMELIGHT:
-                waitingLimelight(l, in, now);
-                break;
-            default:
-                waitingGamepad(l, in, now);
-                break;
-        }
-    }
-
-    private void waitingPinpoint(List<String> l, Inputs in) {
-        if (!in.poseAvailable) {
-            l.add("No pose: Pinpoint did not start" + (in.poseProblem == null || in.poseProblem.isEmpty() ? "" : " (" + in.poseProblem + ")"));
-        }
-        if (in.pinpointStatus != null && !in.pinpointStatus.isEmpty()) {
-            l.add("Pinpoint: " + in.pinpointStatus);
-        }
-        if (part == 0) {
-            l.add("1/2: push forward " + f0(cfg.pushDistanceIn) + " in. So far: fwd " + f1(forwardSince(in)) + ", left "
-                    + f1(leftSince(in)) + " in");
-        } else {
-            l.add("2/2: turn " + f0(cfg.turnDeg) + " deg counter-clockwise. So far: " + f0(turnedDegSince(in)) + " deg, moved "
-                    + f1(movedSince(in)) + " in");
-        }
-        l.add("Let go, then " + b(cfg.yes) + ".  " + b(cfg.no) + " problem, " + b(cfg.skip) + " skip");
-    }
-
-    private void waitingLimelight(List<String> l, Inputs in, double now) {
-        if (part == 0) {
-            l.add("Checking camera... connected " + (in.visionConnected ? "yes" : "NO") + ", frames " + (in.visionFrames - framesAtStart));
-            l.add(b(cfg.skip) + " skip");
-            return;
-        }
-        l.add("Camera OK. Hold a HIVE tag (" + cfg.tagIdMin + "-" + cfg.tagIdMax + ") in front of it.");
-        if (in.frame != null && !in.frame.tags.isEmpty()) {
-            TagObservation t = in.frame.tags.get(0);
-            l.add("Sees tag " + t.id + " (tx " + f1(t.txDeg) + ", ty " + f1(t.tyDeg) + " deg)");
-        } else {
-            l.add("No tag yet");
-        }
-        l.add(f0(Math.max(0.0, cfg.limelightTagTimeoutSec - (now - runStart))) + " s left.  " + b(cfg.no) + " can't, "
-                + b(cfg.skip) + " skip");
-    }
-
-    private void waitingGamepad(List<String> l, Inputs in, double now) {
-        List<String> holding = new ArrayList<String>();
-        for (Button x : in.buttons) {
-            holding.add(b(x));
-        }
-        if (in.leftTrigger) {
-            holding.add("left trigger (LT)");
-        }
-        if (in.rightTrigger) {
-            holding.add("right trigger (RT)");
-        }
-        l.add("Pressing: " + (holding.isEmpty() ? "nothing" : RobotCheckText.join(holding, ", ")));
-        List<String> notSeen = gamepadNotSeen();
-        l.add("SEEN " + (gamepadTotal() - notSeen.size()) + "/" + gamepadTotal() + ". NOT YET: "
-                + (notSeen.isEmpty() ? "none" : RobotCheckText.join(notSeen, ", ")));
-        l.add(b(cfg.gamepadFinish) + " finish, " + f0(Math.max(0.0, cfg.gamepadTimeoutSec - (now - runStart))) + " s left");
-    }
-
-    private void result(List<String> l) {
-        Judgement j = results[step.ordinal()];
-        l.add(j.verdict.name());
-        l.addAll(RobotCheckText.lines(j.detail));
-        if (!j.advice.isEmpty()) {
-            l.add("Fix: " + j.advice);
-        }
-        l.add(b(cfg.yes) + " next, " + b(cfg.repeat) + " again");
-    }
-
-    private static String firstLine(String text) {
-        List<String> lines = RobotCheckText.lines(text);
-        return lines.isEmpty() ? "" : lines.get(0);
-    }
-
-    /** The whole summary before it is cut into pages: counts, the verdict, the steps that need attention, then the passes. */
-    private List<String> summaryAll() {
-        List<String> all = new ArrayList<String>();
-        all.add(count(Verdict.PASS) + " PASS, " + count(Verdict.WARN) + " WARN, " + count(Verdict.FAIL) + " FAIL, "
-                + count(Verdict.SKIPPED) + " SKIPPED");
-        if (count(Verdict.FAIL) > 0) {
-            all.add("NOT READY: fix the FAILs, run again");
-        } else if (count(Verdict.SKIPPED) > 0 || count(Verdict.NOT_RUN) > 0) {
-            all.add("NOT FULLY CHECKED: run again without skipping");
-        } else {
-            all.add("All clear");
-        }
-        // Problems first (the team must act on them), each with its one thing to do; passes last.
-        Verdict[] order = {Verdict.FAIL, Verdict.WARN, Verdict.SKIPPED, Verdict.NOT_RUN, Verdict.PASS};
-        for (Verdict wanted : order) {
-            for (StepId id : StepId.values()) {
-                if (id == StepId.SUMMARY || verdict(id) != wanted) {
-                    continue;
-                }
-                all.add((wanted == Verdict.NOT_RUN ? "NOT RUN" : wanted.name()) + "  " + id.title + " - " + firstLine(detail(id)));
-                if (wanted != Verdict.PASS && !advice(id).isEmpty()) {
-                    all.add("  Fix: " + advice(id));
-                }
-            }
-        }
-        return all;
-    }
-
-    private void summary(List<String> l) {
-        List<String> all = summaryAll();
-        int perPage = cfg.summaryLinesPerPage;
-        if (all.size() <= perPage) {
-            scroll = 0;
-            l.addAll(all);
-            return;
-        }
-        // Too long for one screen: show a window of it, one line left for the "more" hint.
-        int window = perPage - 1;
-        scroll = Math.max(0, Math.min(scroll, all.size() - window));
-        l.addAll(all.subList(scroll, scroll + window));
-        l.add((scroll + 1) + "-" + (scroll + window) + " of " + all.size() + "  " + b(cfg.scrollDown) + " more, "
-                + b(cfg.scrollUp) + " back");
     }
 }

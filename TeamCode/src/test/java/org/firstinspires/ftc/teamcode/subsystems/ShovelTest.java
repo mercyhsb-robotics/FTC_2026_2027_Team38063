@@ -4,7 +4,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,43 +38,30 @@ public class ShovelTest {
 
     /** A pretend Servo that is also a PwmControl, like the hub's servos. */
     private Servo pretendServo() {
-        return (Servo) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{Servo.class, PwmControl.class},
-                (proxy, method, args) -> {
-                    switch (method.getName()) {
-                        case "setPosition":
-                            log.add("position " + args[0]);
-                            return null;
-                        case "setPwmRange":
-                            PwmControl.PwmRange r = (PwmControl.PwmRange) args[0];
-                            log.add("range " + r.usPulseLower + "-" + r.usPulseUpper);
-                            return null;
-                        case "setPwmEnable":
-                            pwmOn = true;
-                            log.add("enable");
-                            return null;
-                        case "setPwmDisable":
-                            pwmOn = false;
-                            log.add("disable");
-                            return null;
-                        case "isPwmEnabled":
-                            return pwmOn;
-                        default:
-                            return defaultFor(method.getReturnType());
-                    }
-                });
-    }
-
-    private static Object defaultFor(Class<?> type) {
-        if (type == boolean.class) {
-            return false;
-        }
-        if (type == double.class) {
-            return 0.0;
-        }
-        if (type == int.class) {
-            return 0;
-        }
-        return null;
+        return Pretend.device(Servo.class, (proxy, method, args) -> {
+            switch (method.getName()) {
+                case "setPosition":
+                    log.add("position " + args[0]);
+                    break;
+                case "setPwmRange":
+                    PwmControl.PwmRange r = (PwmControl.PwmRange) args[0];
+                    log.add("range " + r.usPulseLower + "-" + r.usPulseUpper);
+                    break;
+                case "setPwmEnable":
+                    pwmOn = true;
+                    log.add("enable");
+                    break;
+                case "setPwmDisable":
+                    pwmOn = false;
+                    log.add("disable");
+                    break;
+                case "isPwmEnabled":
+                    return pwmOn;
+                default:
+                    break;
+            }
+            return null;
+        }, PwmControl.class);
     }
 
     private int count(String prefix) {
@@ -92,11 +78,6 @@ public class ShovelTest {
         return log.isEmpty() ? "(nothing)" : log.get(log.size() - 1);
     }
 
-    /**
-     * Situation: INIT with a shovel servo.
-     * Expected: the goBILDA pulse range 500-2500 us is set, then STOWED is sent at once (powered, so it holds), a few degrees off the
-     * hard stop: not the stop itself, so the servo never stalls against it.
-     */
     @Test
     public void initSetsTheRangeAndHoldsItStowedJustOffTheStop() {
         Shovel s = new Shovel();
@@ -112,10 +93,6 @@ public class ShovelTest {
         assertEquals("no pulses switched off", 0, count("disable"));
     }
 
-    /**
-     * Situation: the shipped angles (stop at the servo's end, out 135 deg, a higher position = out).
-     * Expected: EXTENDED is 135/300 of the travel past the stop; STOWED 3/300.
-     */
     @Test
     public void extendedIsTheExtendedAngleFromTheStop() {
         BioBuzzConstants.Shovel.STOP_SERVO_DEG = 0.0;
@@ -126,10 +103,6 @@ public class ShovelTest {
         assertEquals((30.0 + BioBuzzConstants.Shovel.EXTENDED_DEG) / 300.0, BioBuzzConstants.Shovel.extendedPosition(), EPS);
     }
 
-    /**
-     * Situation: FORWARD_IS_HIGHER_POSITION flipped (the servo is mounted the other way).
-     * Expected: the same angles from the other end: position 1 is the stop, and right is LOWER.
-     */
     @Test
     public void theDirectionSwitchMirrorsThePositions() {
         BioBuzzConstants.Shovel.STOP_SERVO_DEG = 0.0;
@@ -143,11 +116,6 @@ public class ShovelTest {
         assertEquals("never outside 0-1", 0.0, BioBuzzConstants.Shovel.positionFromStop(400.0), EPS);
     }
 
-    /**
-     * Situation: out, out, out (every loop), then stowed, stowed.
-     * Expected: one position per change, nothing in between (no needless writes to the hub every loop).
-     */
-    /** Situation: the collect jogs the shovel at the back wall. Expected: lifted = COLLECT_JOG_DEG toward stowed; never lifted when stowed. */
     @Test
     public void aJogLiftsTheOutShovelSlightly() {
         Shovel s = new Shovel();
@@ -183,10 +151,6 @@ public class ShovelTest {
         assertEquals(0, count("disable"));
     }
 
-    /**
-     * Situation: the angle is changed live (Kinetic) while the shovel is out.
-     * Expected: the next loop sends the new position.
-     */
     @Test
     public void aLiveAngleChangeIsSentOnTheNextLoop() {
         Shovel s = new Shovel();
@@ -197,10 +161,6 @@ public class ShovelTest {
         assertEquals("position " + BioBuzzConstants.Shovel.extendedPosition(), last());
     }
 
-    /**
-     * Situation: something switched the servo's pulses off (a limp servo cannot hold the shovel), then it is put out.
-     * Expected: the pulses are switched back on BEFORE the position is sent, and the position is sent even though it was sent before.
-     */
     @Test
     public void puttingItOutSwitchesThePulsesBackOn() {
         Shovel s = new Shovel();
@@ -218,10 +178,6 @@ public class ShovelTest {
         assertTrue("pulses on: nothing more to send", log.isEmpty());
     }
 
-    /**
-     * Situation: no "shovel" in the robot configuration.
-     * Expected: every call is safe and does nothing; the robot still runs.
-     */
     @Test
     public void aMissingServoIsSafe() {
         Shovel s = new Shovel();

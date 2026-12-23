@@ -5,18 +5,12 @@ import com.qualcomm.robotcore.hardware.Gamepad;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.Button;
 
-/**
- * Reads a {@link Button} from the SDK's Gamepad, so button assignments can live in constants
- * ({@code Controls}). The only place that maps the {@link Button} enum to SDK fields like {@code dpad_up}.
- */
+/** The only place that maps the {@link Button} enum to the SDK's Gamepad fields. */
 public final class GamepadButtons {
     private GamepadButtons() {
     }
 
-    /**
-     * True for as long as the button is held (a level, not a "just pressed" edge). To detect a press, compare with the
-     * previous loop. A trigger counts as held past Driving.TRIGGER_THRESHOLD (0-1).
-     */
+    /** True while held (not an edge); a trigger is held past Driving.TRIGGER_THRESHOLD (0-1). */
     public static boolean pressed(Gamepad g, Button b) {
         switch (b) {
             case DPAD_UP:
@@ -54,7 +48,6 @@ public final class GamepadButtons {
             case RIGHT_TRIGGER:
                 return g.right_trigger > BioBuzzConstants.Driving.TRIGGER_THRESHOLD;
             default:
-                // Unknown button: "not pressed" is the safe answer.
                 return false;
         }
     }

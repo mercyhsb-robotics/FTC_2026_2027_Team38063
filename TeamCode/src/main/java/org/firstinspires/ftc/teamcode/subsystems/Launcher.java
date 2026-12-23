@@ -16,35 +16,23 @@ import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 import org.firstinspires.ftc.teamcode.hardware.ActionLog;
 
 /**
- * The launcher: a flywheel (closed-loop speed in ticks/s, "tps", positive = FORWARD, max near 2800), a feeder servo (power -1..1)
- * and the gate arm between them (closed at INIT; see {@code BioBuzzConstants.Gate}). It fires out the BACK. The angle is fixed, so flywheel speed sets the distance ({@code SHOT_TABLE}). It only commands and measures.
+ * Flywheel (closed loop, ticks/s "tps", max near 2800), feeder servo (-1..1) and the gate arm between them (closed at INIT).
+ * Fires out the BACK at a fixed angle, so speed sets the distance. It only commands and measures.
  */
 public class Launcher {
 
-    // The flywheel motor (DcMotorEx: the SDK motor type with velocity control).
     private DcMotorEx flywheel;
-    // The feeder servo. Positive power pushes a POLLEN toward the flywheel (Shooter.FEEDER_INVERTED flips this).
     private CRServo feeder;
-
-    // Last commanded flywheel speed, ticks per second (0 = off). Not the measured speed: see velocity().
-    private double targetTps;
-    // Last feeder power: positive = toward the flywheel, negative = backward, 0 = stopped.
-    private double feederPower;
-    // True while the flywheel runs slowly backward to clear a jam.
-    private boolean flywheelReversing;
-    // True while the flywheel is in plain power mode (RUN_WITHOUT_ENCODER). That is how it stops: zero power + BRAKE stops it fast.
-    // The next forward speed request turns speed control back on.
-    private boolean openLoop;
-    // The gate servo arm (null = not in the robot configuration: the robot still runs, the INIT screen warns).
-    private Servo gate;
-    // True while the shooting logic wants the gate open.
+    private double targetTps;          // last commanded speed (0 = off)
+    private double feederPower;        // + = toward the flywheel
+    private boolean flywheelReversing; // unjamming
+    private boolean openLoop;          // plain power mode: how the flywheel stops (BRAKE)
+    private Servo gate;                // null = not configured (INIT warns)
     private boolean gateWanted;
-    // The gate position last sent (NaN = none sent yet).
     private double gateSent = Double.NaN;
-    // The flywheel gains last sent to the hub: P, I, D, F (NaN = none sent yet). Gains are re-sent only when one changes.
-    private final double[] appliedPidf = {Double.NaN, Double.NaN, Double.NaN, Double.NaN};
+    private final double[] appliedPidf = {Double.NaN, Double.NaN, Double.NaN, Double.NaN};   // P, I, D, F on the hub
 
-    /** Finds the flywheel and feeder (names in HardwareNames) and sets them up; leaves both stopped. Call once, from init(). */
+    /** Sets everything up and leaves it stopped. */
     public void init(HardwareMap hardwareMap) {
         configure(hardwareMap.get(DcMotorEx.class, HardwareNames.FLYWHEEL),
                 hardwareMap.get(CRServo.class, HardwareNames.FEEDER));
@@ -52,8 +40,8 @@ public class Launcher {
     }
 
     /**
-     * Sets up the gate servo (null = no gate) and CLOSES it: the starting configuration. Uses the goBILDA pulse range
-     * ({@code Gate.PWM_MIN_US}-{@code PWM_MAX_US}) so position 0-1 covers the servo's whole 300 deg. Public for unit tests.
+     * Sets up the gate servo (null = no gate) with the goBILDA pulse range (position 0-1 = 300 deg) and CLOSES it: the starting
+     * configuration. Public for tests.
      */
     public void configureGate(Servo gateServo) {
         gate = gateServo;
@@ -65,21 +53,17 @@ public class Launcher {
         applyGate();
     }
 
-    /** The rest of init(). Public so a unit test can pass pretend motors. */
+    /** The rest of init(); public for tests. */
     public void configure(DcMotorEx flywheelMotor, CRServo feederServo) {
         flywheel = flywheelMotor;
-        // RUN_USING_ENCODER: closed loop, the controller holds the speed we ask for (setVelocity() needs it).
         flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        // What the motor does when told to stop: BRAKE resists turning, FLOAT lets the flywheel coast down.
         flywheel.setZeroPowerBehavior(BioBuzzConstants.Shooter.FLYWHEEL_BRAKE_ON_STOP
                 ? DcMotor.ZeroPowerBehavior.BRAKE : DcMotor.ZeroPowerBehavior.FLOAT);
-        // PIDF = the motor's speed controller: P reacts to the error, I fixes a steady error, D damps changes,
-        // F is the base power a speed needs.
         Arrays.fill(appliedPidf, Double.NaN);
         applyPidfIfChanged();
 
         feeder = feederServo;
-        // Direction is set ONCE; reversing uses the sign of the power.
+        // set once; reversing uses the sign of the power
         feeder.setDirection(BioBuzzConstants.Shooter.FEEDER_INVERTED
                 ? CRServo.Direction.REVERSE : CRServo.Direction.FORWARD);
         feeder.setPower(0.0);
@@ -87,15 +71,14 @@ public class Launcher {
         feederPower = 0.0;
         flywheelReversing = false;
         openLoop = false;
-        // Shooter/AtSpeed on the dashboard uses the AT_SPEED window as it is now, like the robot's own at-speed logic.
         DashboardHooks.resetAtSpeedWindow();
     }
 
     // ------------------------------------------------------------------------------------ flywheel
 
     /**
-     * Sets the flywheel speed in ticks/s; zero or less STOPS it. Talks to the hub only when the target changes: safe every loop.
-     * Stopping BRAKES the wheel (if {@code Shooter.FLYWHEEL_BRAKE_ON_STOP}): a coasting flywheel can throw out a loose POLLEN.
+     * Flywheel speed (tps); 0 or less stops it, BRAKING (a coasting flywheel can throw out a loose POLLEN). Safe every loop:
+     * talks to the hub only on a change.
      */
     public void setTargetVelocity(double tps) {
         double wanted = Math.max(0.0, tps);
@@ -110,15 +93,13 @@ public class Launcher {
                 flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
                 openLoop = false;
             }
-            // Closed loop: hold this many ticks per second.
             flywheel.setVelocity(wanted);
         } else {
             stopFlywheelPower();
         }
     }
 
-    // Zero power in plain power mode: brakes (or floats, if FLYWHEEL_BRAKE_ON_STOP is false). Power is zeroed before AND
-    // after the mode change so no old speed command is applied.
+    // Power is zeroed before AND after the mode change so no old speed command is applied.
     private void stopFlywheelPower() {
         flywheel.setPower(0.0);
         if (!openLoop) {
@@ -128,10 +109,7 @@ public class Launcher {
         flywheel.setPower(0.0);
     }
 
-    /**
-     * Runs the flywheel slowly BACKWARD (true) to free a jammed POLLEN, or brakes to a stop (false). Never while shooting.
-     * Power is {@code Shooter.FLYWHEEL_UNJAM_POWER}, no speed control. Safe to call every loop.
-     */
+    /** Slowly BACKWARD (true) to free a jam, or brake (false). Never while shooting. Safe every loop. */
     public void reverseFlywheel(boolean on) {
         try {
             reverseFlywheelPower(on);
@@ -143,7 +121,7 @@ public class Launcher {
     private void reverseFlywheelPower(boolean on) {
         if (on) {
             if (!flywheelReversing) {
-                // Forget the forward target and leave speed control: a speed controller would fight a plain reverse power.
+                // leave speed control: it would fight a plain reverse power
                 targetTps = 0.0;
                 stopFlywheelPower();
                 flywheelReversing = true;
@@ -157,65 +135,36 @@ public class Launcher {
         }
     }
 
-    /** True while the flywheel is run backward by hand. */
-    public boolean flywheelReversing() {
-        return flywheelReversing;
-    }
-
-    /** Last commanded flywheel speed, ticks per second (0 = stopped). Measured speed: velocity(). */
-    public double targetVelocity() {
-        return targetTps;
-    }
-
-    /**
-     * Measured flywheel speed in ticks per second (a hub read: call once per loop). Also sends new PIDF gains if one was
-     * changed live on the dashboard (no hub write when they did not change).
-     */
+    /** Measured tps (a hub read: once per loop). Also sends PIDF gains changed live. */
     public double velocity() {
         applyPidfIfChanged();
         double v = flywheel.getVelocity();
-        DashboardHooks.shooter(targetTps, v, feederPower > 0.0);   // laptop dashboard graph and shot count (no extra hub read)
+        DashboardHooks.shooter(targetTps, v, feederPower > 0.0);
         return v;
     }
 
-    /**
-     * Sends the 4 flywheel gains (FLYWHEEL_PIDF_P/I/D/F) to the hub if FLYWHEEL_APPLY_PIDF is on and one changed since the
-     * last send. In a match nothing changes, so this sends nothing after INIT.
-     */
     private void applyPidfIfChanged() {
         if (!BioBuzzConstants.Shooter.FLYWHEEL_APPLY_PIDF) {
             return;
         }
-        double p = BioBuzzConstants.Shooter.FLYWHEEL_PIDF_P;
-        double i = BioBuzzConstants.Shooter.FLYWHEEL_PIDF_I;
-        double d = BioBuzzConstants.Shooter.FLYWHEEL_PIDF_D;
-        double f = BioBuzzConstants.Shooter.FLYWHEEL_PIDF_F;
-        if (same(p, appliedPidf[0]) && same(i, appliedPidf[1]) && same(d, appliedPidf[2]) && same(f, appliedPidf[3])) {
+        double[] wanted = {BioBuzzConstants.Shooter.FLYWHEEL_PIDF_P, BioBuzzConstants.Shooter.FLYWHEEL_PIDF_I,
+                BioBuzzConstants.Shooter.FLYWHEEL_PIDF_D, BioBuzzConstants.Shooter.FLYWHEEL_PIDF_F};
+        if (Arrays.equals(wanted, appliedPidf)) {     // NaN equals NaN here, so a NaN gain is not re-sent every loop
             return;
         }
-        flywheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(p, i, d, f));
-        appliedPidf[0] = p;
-        appliedPidf[1] = i;
-        appliedPidf[2] = d;
-        appliedPidf[3] = f;
-    }
-
-    // Same number (NaN counts as equal to NaN, so a NaN gain is not re-sent every loop).
-    private static boolean same(double a, double b) {
-        return Double.compare(a, b) == 0;
+        flywheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
+                new PIDFCoefficients(wanted[0], wanted[1], wanted[2], wanted[3]));
+        System.arraycopy(wanted, 0, appliedPidf, 0, wanted.length);
     }
 
     // -------------------------------------------------------------------------------------- feeder
 
-    /** Runs the feeder forward (pushes a POLLEN to the flywheel) at {@code Shooter.FEEDER_FORWARD_POWER}, or stops it. Safe every loop. */
+    /** Feeds toward the flywheel, or stops. Safe every loop. */
     public void setFeederOn(boolean on) {
         setFeederForward(on ? BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER : 0.0);
     }
 
-    /**
-     * Feeds at {@code Shooter.FEEDER_FORWARD_POWER} if {@code feed}, else creeps forward at {@code Shooter.FEEDER_FLOWER_CREEP_POWER}
-     * if {@code creep} (a FLOWER collect, gate closed), else stops. Safe every loop.
-     */
+    /** Feeds if {@code feed}, else creeps forward if {@code creep} (FLOWER collect, gate closed), else stops. */
     public void setFeeder(boolean feed, boolean creep) {
         setFeederForward(feed ? BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER
                 : creep ? BioBuzzConstants.Shooter.FEEDER_FLOWER_CREEP_POWER : 0.0);
@@ -231,7 +180,7 @@ public class Launcher {
         applyGate();          // a jam clear just ended: the gate may close again
     }
 
-    /** Runs the feeder backward at {@code Shooter.FEEDER_REVERSE_POWER} to clear a jam. */
+    /** Backward, to clear a jam. */
     public void feederReverse() {
         feederPower = -BioBuzzConstants.Shooter.FEEDER_REVERSE_POWER;
         ActionLog.change("feeder", String.format(java.util.Locale.ROOT, "BACKWARD %.2f (unjam)", -feederPower));
@@ -239,7 +188,6 @@ public class Launcher {
         applyGate();
     }
 
-    /** Stops the feeder. */
     public void feederStop() {
         feederPower = 0.0;
         ActionLog.change("feeder", "off");
@@ -247,7 +195,7 @@ public class Launcher {
         applyGate();
     }
 
-    /** Stops the flywheel and the feeder and closes the gate. */
+    /** Stops flywheel and feeder and closes the gate. */
     public void stop() {
         gateWanted = false;
         reverseFlywheel(false);
@@ -257,27 +205,22 @@ public class Launcher {
 
     // ---------------------------------------------------------------------------------------- gate
 
-    /**
-     * Opens (true) or closes (false) the gate arm. The shooting logic ({@code BallGate}) decides: open early while the robot
-     * aims or spins up standing still (no speed reading: once the flywheel is at speed), closed when shooting ends. Safe every
-     * loop (the hub hears only changes).
-     */
+    /** Opens or closes the gate arm ({@code BallGate} decides). Safe every loop. */
     public void setGateOpen(boolean open) {
         gateWanted = open;
         applyGate();
     }
 
-    /** True if the gate servo is in the robot configuration. */
     public boolean hasGate() {
         return gate != null;
     }
 
-    /** True while the arm is sent to OPEN: shooting wants it, or a jam is being cleared (the POLLEN must pass back through). */
+    /** Open for a shot, or for a jam clear (the POLLEN must pass back through). */
     public boolean gateOpen() {
         return gateWanted || flywheelReversing || feederPower < 0.0;
     }
 
-    // Sends the open or closed position when it changes (also when Kinetic changes the angles).
+    // sends only a change (Kinetic may change the angles)
     private void applyGate() {
         ActionLog.change("gate", gateOpen() ? "OPEN" : "closed");
         double wanted = gateOpen() ? BioBuzzConstants.Gate.openPosition() : BioBuzzConstants.Gate.closedPosition();

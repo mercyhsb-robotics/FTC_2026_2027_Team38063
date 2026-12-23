@@ -13,94 +13,82 @@ import org.firstinspires.ftc.teamcode.config.HubFacing;
 import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 import org.firstinspires.ftc.teamcode.logic.driving.FieldCentric;
 
-/**
- * Mecanum drive without odometry: turns forward, strafe (sideways) and rotate requests into power for the four wheels.
- * Main drive of Manual TeleOp. BioBuzzRobot and 00 Robot Check use it only if Pedro or the Pinpoint fails to start.
- */
+/** Mecanum drive without odometry: Manual TeleOp, and the backup if Pedro or the Pinpoint fails to start. */
 public class MecanumDrive {
     private DcMotor frontLeftMotor;
     private DcMotor backLeftMotor;
     private DcMotor frontRightMotor;
     private DcMotor backRightMotor;
 
-    // The Control Hub's built-in IMU (gyroscope); only field-centric driving uses its heading.
     private IMU imu;
-    // False if the IMU could not be started. The heading would then read 0 forever, so field-centric drive would silently
-    // act like robot-centric drive: the OpMode checks this and says so.
+    // false: field-centric would silently act robot-centric, so the OpMode says so
     private boolean imuOk = true;
 
-    /** Finds the four motors and the IMU and sets them up. Call once, from init(). */
     public void init(HardwareMap hardwareMap) {
         configureMotors(hardwareMap.get(DcMotor.class, HardwareNames.FRONT_LEFT_MOTOR),
                 hardwareMap.get(DcMotor.class, HardwareNames.BACK_LEFT_MOTOR),
                 hardwareMap.get(DcMotor.class, HardwareNames.FRONT_RIGHT_MOTOR),
                 hardwareMap.get(DcMotor.class, HardwareNames.BACK_RIGHT_MOTOR));
 
-        // IMU heading for field-centric driving. tryGet gives null (no crash) if the configuration has no "imu": field-centric is off.
         imu = hardwareMap.tryGet(IMU.class, HardwareNames.IMU);
         if (imu == null) {
             imuOk = false;
             return;
         }
 
-        // Tells the IMU how the Control Hub is mounted (logo and USB port directions): HardwareNames.HUB_LOGO_FACING and HUB_USB_FACING.
         RevHubOrientationOnRobot revOrientation = new RevHubOrientationOnRobot(
                 logoDirection(HardwareNames.HUB_LOGO_FACING),
                 usbDirection(HardwareNames.HUB_USB_FACING));
 
-        // initialize() returns false (does not throw) if the IMU is missing or its firmware is not running.
+        // returns false (no throw) if the IMU is missing or its firmware is not running
         imuOk = imu.initialize(new IMU.Parameters(revOrientation));
     }
 
-    /** True if the IMU started. If false, field-centric drive cannot work. */
+    /** If false, field-centric drive cannot work. */
     public boolean imuOk() {
         return imuOk;
     }
 
-    /** Converts a {@link HubFacing} to the SDK's logo direction (same names). Also used by HubImu. */
+    /** SDK direction of the same name (also used by HubImu). */
     public static RevHubOrientationOnRobot.LogoFacingDirection logoDirection(HubFacing facing) {
         return RevHubOrientationOnRobot.LogoFacingDirection.valueOf(facing.name());
     }
 
-    /** Converts a {@link HubFacing} to the SDK's USB direction (same names). Also used by HubImu. */
     public static RevHubOrientationOnRobot.UsbFacingDirection usbDirection(HubFacing facing) {
         return RevHubOrientationOnRobot.UsbFacingDirection.valueOf(facing.name());
     }
 
-    /** Sets up the four wheel motors: directions, speed-regulated mode and braking. Public so a unit test can pass pretend motors. */
+    /** Directions, speed control and braking; public for tests. */
     public void configureMotors(DcMotor frontLeft, DcMotor backLeft, DcMotor frontRight, DcMotor backRight) {
         frontLeftMotor = frontLeft;
         backLeftMotor = backLeft;
         frontRightMotor = frontRight;
         backRightMotor = backRight;
 
-        // Left side FORWARD, right side REVERSE (mirror images). With this, a NEGATIVE power drives the robot forward (see drive()).
+        // With these, a NEGATIVE power drives the robot forward.
         frontLeftMotor.setDirection(DcMotor.Direction.FORWARD);
         backLeftMotor.setDirection(DcMotor.Direction.FORWARD);
         frontRightMotor.setDirection(DcMotor.Direction.REVERSE);
         backRightMotor.setDirection(DcMotor.Direction.REVERSE);
 
         for (DcMotor motor : new DcMotor[]{frontLeftMotor, backLeftMotor, frontRightMotor, backRightMotor}) {
-            // RUN_USING_ENCODER: the controller regulates the wheel's speed (power is a fraction of top speed).
-            // A loose encoder cable makes that wheel run away: Robot Check step 3 tests every wheel encoder.
+            // a loose encoder cable makes a wheel run away: Robot Check step 3 tests them
             motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-            // BRAKE: at zero power the motor resists turning, so the robot stops quickly instead of coasting.
             motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         }
     }
 
     /**
-     * Drives from raw stick values, each -1..1. Signs: forward NEGATIVE = forward (raw stick Y), strafe + = right, rotate + = clockwise.
-     * Pedro uses other signs: forward +, strafe + = LEFT, turn + = counter-clockwise.
+     * Raw stick values, each -1..1: forward NEGATIVE = forward, strafe + = right, rotate + = clockwise.
+     * (Pedro differs: forward +, strafe + = LEFT, turn + = counter-clockwise.)
      */
     public void drive(double forward, double strafe, double rotate) {
-        // Mix the three requests into power for each wheel.
         double frontLeftPower = forward - strafe - rotate;
         double backLeftPower = forward + strafe - rotate;
         double frontRightPower = forward + strafe + rotate;
         double backRightPower = forward - strafe + rotate;
 
-        // Normalize: if any wheel would pass 1.0, divide all four by the largest so the direction stays the same (only slower).
+        // scale all four so none passes 1.0
         double maxPower = Math.max(1.0, Math.max(Math.max(Math.abs(frontLeftPower), Math.abs(backLeftPower)),
                 Math.max(Math.abs(frontRightPower), Math.abs(backRightPower))));
 
@@ -112,37 +100,32 @@ public class MecanumDrive {
         backLeftMotor.setPower(bl);
         frontRightMotor.setPower(fr);
         backRightMotor.setPower(br);
-        // Laptop dashboard Drive card (-1..1). The card wants + = pushes the robot forward; here NEGATIVE drives forward, so flip.
+        // the dashboard wants + = forward
         DashboardHooks.wheels(-fl, -fr, -bl, -br);
     }
 
     /**
-     * FIELD-CENTRIC drive ({@link FieldCentric}): forward = away from the driver, right = the driver's right. Inputs -1..1.
-     * Unlike {@link #drive}, forward is POSITIVE for stick up. Rotate + = clockwise. {@code headingRad} in rad, counter-clockwise +.
+     * Field-centric ({@link FieldCentric}): right = driver's right, forward (+, unlike {@link #drive}) = away from the driver,
+     * rotate + = clockwise, {@code headingRad} counter-clockwise +.
      */
     public void driveFieldCentric(double right, double forward, double rotate, double headingRad) {
         FieldCentric.Push push = FieldCentric.toRobotFrame(right, forward, headingRad);
-        // drive() wants the RAW forward value (negative = forward), so the sign is flipped back.
         drive(-push.forward, push.right, rotate);
     }
 
-    /**
-     * Field-centric drive from the RAW stick values (left_stick_y NEGATIVE = up). {@code scale} multiplies every request: 1 = full speed.
-     * {@code headingRad} in rad, counter-clockwise +.
-     */
+    /** Field-centric from the raw sticks (left_stick_y NEGATIVE = up); {@code scale} 1 = full speed. */
     public void driveFieldCentricFromSticks(double rawLeftX, double rawLeftY, double rawRightX, double scale, double headingRad) {
         driveFieldCentric(rawLeftX * scale, -rawLeftY * scale, rawRightX * scale, headingRad);
     }
 
-    /** Robot-centric drive from the RAW stick values, like {@link #drive}, with a speed scale for slow mode. */
+    /** Robot-centric from the raw sticks, scaled for slow mode. */
     public void driveRobotCentricFromSticks(double rawLeftX, double rawLeftY, double rawRightX, double scale) {
         drive(rawLeftY * scale, rawLeftX * scale, rawRightX * scale);
     }
 
     /**
-     * IMU {heading, pitch, roll} in rad: heading counter-clockwise positive, pitch + = front tips up, roll + = left side tips up.
-     * Pitch and roll near zero on level ground; if not, check HardwareNames.HUB_LOGO_FACING and HUB_USB_FACING.
-     * A failed read gives all three NaN (see {@link #toOrientationRad}).
+     * IMU {heading, pitch, roll} in rad: heading counter-clockwise +, pitch + = front up, roll + = left side up. All NaN if the
+     * read failed. Pitch and roll not near 0 on level ground: check HardwareNames.HUB_LOGO_FACING and HUB_USB_FACING.
      */
     public double[] orientationRad() {
         if (imu == null) {
@@ -151,10 +134,7 @@ public class MecanumDrive {
         return toOrientationRad(imu.getRobotYawPitchRollAngles());
     }
 
-    /**
-     * {heading, pitch, roll} in rad from one IMU read, or all NaN if the read failed. The SDK does not throw on a failed read:
-     * it gives 0 angles with acquisition time 0 (same check as HubImu). Public so a unit test can check it.
-     */
+    /** The SDK does not throw on a failed read: it gives 0 angles with acquisition time 0. */
     public static double[] toOrientationRad(YawPitchRollAngles a) {
         if (a == null || a.getAcquisitionTime() == 0) {
             return new double[]{Double.NaN, Double.NaN, Double.NaN};
@@ -166,7 +146,7 @@ public class MecanumDrive {
         return new double[]{yaw, a.getPitch(AngleUnit.RADIANS), a.getRoll(AngleUnit.RADIANS)};
     }
 
-    /** The IMU heading in rad, counter-clockwise positive. Zero after {@link #resetHeading}, not after INIT. 0 if there is no IMU. */
+    /** rad, counter-clockwise +; zero after {@link #resetHeading}, not after INIT. 0 if there is no IMU. */
     public double headingRad() {
         if (imu == null) {
             return 0.0;
@@ -174,7 +154,7 @@ public class MecanumDrive {
         return imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
     }
 
-    /** Makes the way the robot faces now the new "forward" for field-centric driving (heading becomes zero). */
+    /** The way the robot faces now becomes field-centric "forward". */
     public void resetHeading() {
         if (imu != null) {
             imu.resetYaw();

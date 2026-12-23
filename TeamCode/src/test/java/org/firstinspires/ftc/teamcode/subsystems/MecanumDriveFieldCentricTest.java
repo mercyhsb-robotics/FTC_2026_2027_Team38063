@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.subsystems;
 
 import static org.junit.Assert.assertEquals;
 
-import java.lang.reflect.Proxy;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 
@@ -24,10 +23,6 @@ public class MecanumDriveFieldCentricTest {
         drive.configureMotors(pretendMotor(0), pretendMotor(1), pretendMotor(2), pretendMotor(3));
     }
 
-    /**
-     * Situation: heading 0, stick pushed forward.
-     * Expected: same powers as robot-centric forward ({@code drive(-1, 0, 0)}: all four wheels -1).
-     */
     @Test
     public void atHeadingZeroItIsTheSameAsRobotCentric() {
         drive.driveFieldCentric(0.0, 1.0, 0.0, 0.0);
@@ -39,10 +34,6 @@ public class MecanumDriveFieldCentricTest {
         }
     }
 
-    /**
-     * Situation: robot turned 90 degrees counter-clockwise, stick forward.
-     * Expected: same powers as robot-centric "strafe right" ({@code drive(0, 1, 0)}): field-forward is now the robot's right.
-     */
     @Test
     public void turnedLeftTheForwardStickStrafesRight() {
         drive.driveFieldCentric(0.0, 1.0, 0.0, Math.PI / 2.0);
@@ -51,10 +42,6 @@ public class MecanumDriveFieldCentricTest {
         assertPowers(fieldCentric, power);
     }
 
-    /**
-     * Situation: the right stick turns the robot at an odd heading.
-     * Expected: same powers as robot-centric turning (heading does not change a turn).
-     */
     @Test
     public void turningDoesNotDependOnTheHeading() {
         drive.driveFieldCentric(0.0, 0.0, 0.5, 1.234);
@@ -63,10 +50,6 @@ public class MecanumDriveFieldCentricTest {
         assertPowers(fieldCentric, power);
     }
 
-    /**
-     * Situation: RAW left stick all the way up (the SDK gives -1), robot not turned.
-     * Expected: all four wheels -1 (a dropped minus sign would drive backward).
-     */
     @Test
     public void theRawStickUpDrivesForwardWhenNotTurned() {
         drive.driveFieldCentricFromSticks(0.0, -1.0, 0.0, 1.0, 0.0);
@@ -75,10 +58,6 @@ public class MecanumDriveFieldCentricTest {
         }
     }
 
-    /**
-     * Situation: raw stick up, robot turned 90 degrees counter-clockwise (+90), then clockwise (-90).
-     * Expected: +90 gives the "strafe right" pattern (front-left -1, back-left +1, front-right +1, back-right -1); -90 gives its mirror.
-     */
     @Test
     public void theRawStickUpFollowsTheHeading() {
         drive.driveFieldCentricFromSticks(0.0, -1.0, 0.0, 1.0, Math.PI / 2.0);
@@ -87,10 +66,6 @@ public class MecanumDriveFieldCentricTest {
         assertWheels(1.0, -1.0, -1.0, 1.0);
     }
 
-    /**
-     * Situation: raw stick right, then the turn stick right.
-     * Expected: strafe right, then a clockwise turn (left wheels -1, right +1); heading does not matter.
-     */
     @Test
     public void theOtherStickAxesKeepTheirMeaning() {
         drive.driveFieldCentricFromSticks(1.0, 0.0, 0.0, 1.0, 0.0);
@@ -99,10 +74,6 @@ public class MecanumDriveFieldCentricTest {
         assertWheels(-1.0, -1.0, 1.0, 1.0);
     }
 
-    /**
-     * Situation: robot-centric raw-stick drive, with and without slow mode.
-     * Expected: stick up = all wheels -1 (-0.40 in slow mode), same as {@code drive(rawY, rawX, rawTurn)}.
-     */
     @Test
     public void theRobotCentricRawStickDriveIsTheOldDrive() {
         drive.driveRobotCentricFromSticks(0.0, -1.0, 0.0, 1.0);
@@ -126,17 +97,9 @@ public class MecanumDriveFieldCentricTest {
     }
 
     private DcMotor pretendMotor(int index) {
-        return (DcMotor) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{DcMotor.class}, (proxy, method, args) -> {
+        return Pretend.device(DcMotor.class, (proxy, method, args) -> {
             if (method.getName().equals("setPower")) {
                 power[index] = (Double) args[0];
-            }
-            Class<?> type = method.getReturnType();
-            if (type == double.class) {
-                return 0.0;
-            } else if (type == boolean.class) {
-                return false;
-            } else if (type == int.class) {
-                return 0;
             }
             return null;
         });

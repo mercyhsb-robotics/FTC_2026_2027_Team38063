@@ -12,24 +12,23 @@ import org.firstinspires.ftc.teamcode.pedro.procedures.PinpointTuner;
 import org.firstinspires.ftc.teamcode.pedro.procedures.Tests;
 
 /**
- * Pedro tuning list: each {@code @Tuner} method is one menu procedure (the web page http://192.168.43.1:10158; README "After a change to the robot"). Run them in order.
- * SAFETY: charged battery, clear about 6 ft of floor ahead and to the side: every run ends with the robot coasting past its target.
+ * Pedro's tuning menu (http://192.168.43.1:10158): run the {@code @Tuner} steps in order; results go in {@link Constants}.
+ * SAFETY: charged battery, about 6 ft clear ahead and to the side: every run ends coasting past its target.
  */
 public class Tuning {
-    // Step 1: finds the wheel motor directions (result goes to Constants.drivetrainConfig).
+    // Step 1: wheel directions
     @Tuner
     public static Procedure mecanumTuner() {
         return new MecanumTuner();
     }
 
-    // Step 2: checks the Pinpoint pods and measures their offsets (result goes to Constants.localizerConfig).
+    // Step 2: Pinpoint pods and offsets
     @Tuner
     public static Procedure pinpointTuner() {
         return new PinpointTuner();
     }
 
-    // Step 3: measures speed, braking and gains (result goes to Constants.foresightConfig).
-    // The two lambdas build the localizer and drivetrain from Constants.
+    // Step 3: speed, braking and gains
     @Tuner
     public static Procedure foresightTuner() {
         return new ForesightTuner(
@@ -37,7 +36,7 @@ public class Tuning {
                 hardwareMap -> new Mecanum(hardwareMap, Constants.drivetrainConfig));
     }
 
-    // Step 4: hold test, line test and so on, using the tuned values. Builds the same parts from Constants.
+    // Step 4: hold test, line test and so on
     @Tuner
     public static Procedure tests() {
         return new Tests(

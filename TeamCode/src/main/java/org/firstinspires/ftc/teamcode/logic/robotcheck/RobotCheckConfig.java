@@ -13,169 +13,97 @@ import org.firstinspires.ftc.teamcode.config.DiagnosticsSettings;
 import org.firstinspires.ftc.teamcode.config.HardwareNames;
 
 /**
- * Every number and button the Robot Check uses, copied from the config/ settings files so a test can use other values.
- * Speeds are in ticks/s (encoder counts per second); a fraction is 0 to 1. The robot always uses {@link #fromConstants()}.
+ * Every number and button the Robot Check uses, from the config/ settings files (a test can change them).
+ * Speeds in ticks/s; a fraction is 0 to 1.
  */
 public final class RobotCheckConfig {
     // ---- buttons
-    /** Yes / continue. */
-    public Button yes;
-    /** No / there is a problem (also stops a running motor at once). */
-    public Button no;
-    /** Skip the step (never the safety step). */
-    public Button skip;
-    /** Do this part again. */
-    public Button repeat;
-    /** Finishes the gamepad step early. */
-    public Button gamepadFinish;
-    /** Summary scroll buttons. */
-    public Button scrollUp;
-    public Button scrollDown;
-    /** Buttons the gamepad step asks to press once (the two triggers are always checked too). */
-    public Button[] gamepadButtons;
-    /** Presses closer than this to a screen change are ignored (s). */
-    public double lockoutSec;
+    public Button yes = Controls.ROBOT_CHECK_YES_BUTTON;
+    public Button no = Controls.ROBOT_CHECK_NO_BUTTON;
+    public Button skip = Controls.ROBOT_CHECK_SKIP_BUTTON;
+    public Button repeat = Controls.ROBOT_CHECK_REPEAT_BUTTON;
+    public Button gamepadFinish = Controls.ROBOT_CHECK_GAMEPAD_FINISH_BUTTON;
+    public Button scrollUp = Controls.ROBOT_CHECK_SCROLL_UP_BUTTON;
+    public Button scrollDown = Controls.ROBOT_CHECK_SCROLL_DOWN_BUTTON;
+    public Button[] gamepadButtons = Controls.GAMEPAD_BUTTONS_TO_CHECK.clone();
+    public double lockoutSec = DiagnosticsSettings.RobotCheck.BUTTON_LOCKOUT_SEC;
 
-    // ---- safety
-    /** No power in any command may exceed this fraction (0 to 1). */
-    public double powerLimit;
+    // ---- safety: no power may exceed this (0-1)
+    public double powerLimit = DiagnosticsSettings.RobotCheck.POWER_LIMIT;
 
-    // ---- battery (volts)
-    public double batteryPassVolts;
-    public double batteryFailVolts;
+    // ---- battery (V)
+    public double batteryPassVolts = DiagnosticsSettings.RobotCheck.BATTERY_PASS_VOLTS;
+    public double batteryFailVolts = DiagnosticsSettings.RobotCheck.BATTERY_FAIL_VOLTS;
 
     // ---- drive wheels
-    public double drivePower;
-    public double driveSec;
+    public double drivePower = DiagnosticsSettings.RobotCheck.DRIVE_TEST_POWER;
+    public double driveSec = DiagnosticsSettings.RobotCheck.DRIVE_TEST_SEC;
 
-    // ---- wheel and intake roller encoders (ticks per second, seconds)
-    public double encoderSilentTps;
-    public double encoderCheckAfterSec;
+    // ---- wheel and roller encoders (ticks/s, s)
+    public double encoderSilentTps = DiagnosticsSettings.RobotCheck.ENCODER_SILENT_TPS;
+    public double encoderCheckAfterSec = DiagnosticsSettings.RobotCheck.ENCODER_CHECK_AFTER_SEC;
 
-    // ---- Pinpoint (inches, degrees)
-    public double pushDistanceIn;
-    public double pushToleranceIn;
-    public double pushSidewaysMaxIn;
-    public double noMovementIn;
-    public double turnDeg;
-    public double turnToleranceDeg;
-    public double noTurnDeg;
-    public double turnDriftWarnIn;
+    // ---- Pinpoint (in, deg)
+    public double pushDistanceIn = DiagnosticsSettings.RobotCheck.PINPOINT_PUSH_DISTANCE_IN;
+    public double pushToleranceIn = DiagnosticsSettings.RobotCheck.PINPOINT_PUSH_TOLERANCE_IN;
+    public double pushSidewaysMaxIn = DiagnosticsSettings.RobotCheck.PINPOINT_PUSH_SIDEWAYS_MAX_IN;
+    public double noMovementIn = DiagnosticsSettings.RobotCheck.PINPOINT_NO_MOVEMENT_IN;
+    public double turnDeg = DiagnosticsSettings.RobotCheck.PINPOINT_TURN_DEG;
+    public double turnToleranceDeg = DiagnosticsSettings.RobotCheck.PINPOINT_TURN_TOLERANCE_DEG;
+    public double noTurnDeg = DiagnosticsSettings.RobotCheck.PINPOINT_NO_TURN_DEG;
+    public double turnDriftWarnIn = DiagnosticsSettings.RobotCheck.PINPOINT_TURN_DRIFT_WARN_IN;
 
     // ---- intake roller
-    public double intakeMotorPower;
-    public double intakeSec;
+    public double intakeMotorPower = DiagnosticsSettings.RobotCheck.INTAKE_MOTOR_POWER;
+    public double intakeSec = DiagnosticsSettings.RobotCheck.INTAKE_RUN_SEC;
 
-    // ---- flywheel (ticks per second; fractions of the target)
-    public double flywheelTargetTps;
-    public double flywheelTimeoutSec;
-    public double flywheelNotTurningTps;
-    public double atSpeedBelowFrac;
-    public double atSpeedAboveFrac;
-    public double atSpeedFloorTps;
-    public double atSpeedRiseSec;
-    public double atSpeedFallSec;
+    // ---- flywheel (ticks/s; fractions of the target)
+    public double flywheelTargetTps = BioBuzzConstants.Shooter.MANUAL_TARGET_TPS;
+    public double flywheelTimeoutSec = AutoAimSettings.AutoShoot.SPINUP_TIMEOUT_SEC;
+    public double flywheelNotTurningTps = DiagnosticsSettings.RobotCheck.FLYWHEEL_NOT_TURNING_TPS;
+    public double atSpeedBelowFrac = BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC;
+    public double atSpeedAboveFrac = BioBuzzConstants.Shooter.AT_SPEED_ABOVE_FRAC;
+    public double atSpeedFloorTps = BioBuzzConstants.Shooter.AT_SPEED_FLOOR_TPS;
+    public double atSpeedRiseSec = BioBuzzConstants.Shooter.AT_SPEED_RISE_SEC;
+    public double atSpeedFallSec = BioBuzzConstants.Shooter.AT_SPEED_FALL_SEC;
 
     // ---- feeder
-    public double feederPower;
-    public double feederForwardSec;
-    public double feederReverseSec;
-    /** Current {@code Shooter.FEEDER_INVERTED}, so the advice can say what to change it to. */
-    public boolean feederInverted;
+    public double feederPower = DiagnosticsSettings.RobotCheck.FEEDER_TEST_POWER;
+    public double feederForwardSec = DiagnosticsSettings.RobotCheck.FEEDER_FORWARD_SEC;
+    public double feederReverseSec = DiagnosticsSettings.RobotCheck.FEEDER_REVERSE_SEC;
+    public boolean feederInverted = BioBuzzConstants.Shooter.FEEDER_INVERTED;
 
     // ---- gate arm (s; deg up from straight left)
-    /** Time the arm needs to swing fully open ({@code Gate.OPEN_SEC}): the shooting logic waits this long too. */
-    public double gateOpenSec;
-    /** Time it stays fully open, then time it stays closed before the question. */
-    public double gateHoldSec;
-    public double gateClosedSec;
-    /** Where the arm should be, for the screen: OPEN and CLOSED, in deg up from straight left. */
-    public double gateOpenAboveLeftDeg;
-    public double gateClosedAboveLeftDeg;
+    public double gateOpenSec = Math.max(0.0, BioBuzzConstants.Gate.OPEN_SEC);
+    public double gateHoldSec = DiagnosticsSettings.RobotCheck.GATE_OPEN_HOLD_SEC;
+    public double gateClosedSec = DiagnosticsSettings.RobotCheck.GATE_CLOSED_SEC;
+    public double gateOpenAboveLeftDeg = BioBuzzConstants.Gate.openAboveLeftDeg();
+    public double gateClosedAboveLeftDeg = BioBuzzConstants.Gate.closedAboveLeftDeg();
 
     // ---- shovel (s; deg from the hard stop)
-    /** Time the shovel needs to swing fully out ({@code Shovel.extendSec()}: EXTEND_SEC, or V2_EXTEND_SEC with the v2 shovel). */
-    public double shovelExtendSec;
-    /** Time it stays fully out (it must hold), then time it stays stowed before the question. */
-    public double shovelHoldSec;
-    public double shovelStowedSec;
-    /** Where the shovel should be when out, for the screen: deg from the hard stop, forward over the front. */
-    public double shovelExtendedDeg;
+    public double shovelExtendSec = Math.max(0.0, BioBuzzConstants.Shovel.extendSec());
+    public double shovelHoldSec = DiagnosticsSettings.RobotCheck.SHOVEL_HOLD_SEC;
+    public double shovelStowedSec = DiagnosticsSettings.RobotCheck.SHOVEL_STOWED_SEC;
+    public double shovelExtendedDeg = BioBuzzConstants.Shovel.EXTENDED_DEG;
 
     // ---- Limelight
-    public double limelightCheckSec;
-    public int limelightMinNewFrames;
-    public double limelightTagTimeoutSec;
-    public int pipelineIndex;
-    public int tagIdMin;
-    public int tagIdMax;
+    public double limelightCheckSec = DiagnosticsSettings.RobotCheck.LIMELIGHT_CHECK_SEC;
+    public int limelightMinNewFrames = DiagnosticsSettings.RobotCheck.LIMELIGHT_MIN_NEW_FRAMES;
+    public double limelightTagTimeoutSec = DiagnosticsSettings.RobotCheck.LIMELIGHT_TAG_TIMEOUT_SEC;
+    public int pipelineIndex = HardwareNames.PIPELINE_INDEX;
+    public int tagIdMin = DiagnosticsSettings.RobotCheck.HIVE_TAG_ID_MIN;
+    public int tagIdMax = DiagnosticsSettings.RobotCheck.HIVE_TAG_ID_MAX;
 
     // ---- gamepad and summary
-    public double gamepadTimeoutSec;
-    public int summaryLinesPerPage;
+    public double gamepadTimeoutSec = DiagnosticsSettings.RobotCheck.GAMEPAD_TIMEOUT_SEC;
+    public int summaryLinesPerPage = DiagnosticsSettings.RobotCheck.SUMMARY_LINES_PER_PAGE;
 
-    /** A Config with the real values from the config/ settings files. */
+    /** The values from the config/ settings files, read now. */
     public static RobotCheckConfig fromConstants() {
-        RobotCheckConfig c = new RobotCheckConfig();
-        c.yes = Controls.ROBOT_CHECK_YES_BUTTON;
-        c.no = Controls.ROBOT_CHECK_NO_BUTTON;
-        c.skip = Controls.ROBOT_CHECK_SKIP_BUTTON;
-        c.repeat = Controls.ROBOT_CHECK_REPEAT_BUTTON;
-        c.gamepadFinish = Controls.ROBOT_CHECK_GAMEPAD_FINISH_BUTTON;
-        c.scrollUp = Controls.ROBOT_CHECK_SCROLL_UP_BUTTON;
-        c.scrollDown = Controls.ROBOT_CHECK_SCROLL_DOWN_BUTTON;
-        c.gamepadButtons = Controls.GAMEPAD_BUTTONS_TO_CHECK.clone();
-        c.lockoutSec = DiagnosticsSettings.RobotCheck.BUTTON_LOCKOUT_SEC;
-        c.powerLimit = DiagnosticsSettings.RobotCheck.POWER_LIMIT;
-        c.batteryPassVolts = DiagnosticsSettings.RobotCheck.BATTERY_PASS_VOLTS;
-        c.batteryFailVolts = DiagnosticsSettings.RobotCheck.BATTERY_FAIL_VOLTS;
-        c.drivePower = DiagnosticsSettings.RobotCheck.DRIVE_TEST_POWER;
-        c.driveSec = DiagnosticsSettings.RobotCheck.DRIVE_TEST_SEC;
-        c.encoderSilentTps = DiagnosticsSettings.RobotCheck.ENCODER_SILENT_TPS;
-        c.encoderCheckAfterSec = DiagnosticsSettings.RobotCheck.ENCODER_CHECK_AFTER_SEC;
-        c.pushDistanceIn = DiagnosticsSettings.RobotCheck.PINPOINT_PUSH_DISTANCE_IN;
-        c.pushToleranceIn = DiagnosticsSettings.RobotCheck.PINPOINT_PUSH_TOLERANCE_IN;
-        c.pushSidewaysMaxIn = DiagnosticsSettings.RobotCheck.PINPOINT_PUSH_SIDEWAYS_MAX_IN;
-        c.noMovementIn = DiagnosticsSettings.RobotCheck.PINPOINT_NO_MOVEMENT_IN;
-        c.turnDeg = DiagnosticsSettings.RobotCheck.PINPOINT_TURN_DEG;
-        c.turnToleranceDeg = DiagnosticsSettings.RobotCheck.PINPOINT_TURN_TOLERANCE_DEG;
-        c.noTurnDeg = DiagnosticsSettings.RobotCheck.PINPOINT_NO_TURN_DEG;
-        c.turnDriftWarnIn = DiagnosticsSettings.RobotCheck.PINPOINT_TURN_DRIFT_WARN_IN;
-        c.intakeMotorPower = DiagnosticsSettings.RobotCheck.INTAKE_MOTOR_POWER;
-        c.intakeSec = DiagnosticsSettings.RobotCheck.INTAKE_RUN_SEC;
-        c.flywheelTargetTps = BioBuzzConstants.Shooter.MANUAL_TARGET_TPS;
-        c.flywheelTimeoutSec = AutoAimSettings.AutoShoot.SPINUP_TIMEOUT_SEC;
-        c.flywheelNotTurningTps = DiagnosticsSettings.RobotCheck.FLYWHEEL_NOT_TURNING_TPS;
-        c.atSpeedBelowFrac = BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC;
-        c.atSpeedAboveFrac = BioBuzzConstants.Shooter.AT_SPEED_ABOVE_FRAC;
-        c.atSpeedFloorTps = BioBuzzConstants.Shooter.AT_SPEED_FLOOR_TPS;
-        c.atSpeedRiseSec = BioBuzzConstants.Shooter.AT_SPEED_RISE_SEC;
-        c.atSpeedFallSec = BioBuzzConstants.Shooter.AT_SPEED_FALL_SEC;
-        c.feederPower = DiagnosticsSettings.RobotCheck.FEEDER_TEST_POWER;
-        c.feederForwardSec = DiagnosticsSettings.RobotCheck.FEEDER_FORWARD_SEC;
-        c.feederReverseSec = DiagnosticsSettings.RobotCheck.FEEDER_REVERSE_SEC;
-        c.feederInverted = BioBuzzConstants.Shooter.FEEDER_INVERTED;
-        c.gateOpenSec = Math.max(0.0, BioBuzzConstants.Gate.OPEN_SEC);
-        c.gateHoldSec = DiagnosticsSettings.RobotCheck.GATE_OPEN_HOLD_SEC;
-        c.gateClosedSec = DiagnosticsSettings.RobotCheck.GATE_CLOSED_SEC;
-        c.gateOpenAboveLeftDeg = BioBuzzConstants.Gate.openAboveLeftDeg();
-        c.gateClosedAboveLeftDeg = BioBuzzConstants.Gate.closedAboveLeftDeg();
-        c.shovelExtendSec = Math.max(0.0, BioBuzzConstants.Shovel.extendSec());
-        c.shovelHoldSec = DiagnosticsSettings.RobotCheck.SHOVEL_HOLD_SEC;
-        c.shovelStowedSec = DiagnosticsSettings.RobotCheck.SHOVEL_STOWED_SEC;
-        c.shovelExtendedDeg = BioBuzzConstants.Shovel.EXTENDED_DEG;
-        c.limelightCheckSec = DiagnosticsSettings.RobotCheck.LIMELIGHT_CHECK_SEC;
-        c.limelightMinNewFrames = DiagnosticsSettings.RobotCheck.LIMELIGHT_MIN_NEW_FRAMES;
-        c.limelightTagTimeoutSec = DiagnosticsSettings.RobotCheck.LIMELIGHT_TAG_TIMEOUT_SEC;
-        c.pipelineIndex = HardwareNames.PIPELINE_INDEX;
-        c.tagIdMin = DiagnosticsSettings.RobotCheck.HIVE_TAG_ID_MIN;
-        c.tagIdMax = DiagnosticsSettings.RobotCheck.HIVE_TAG_ID_MAX;
-        c.gamepadTimeoutSec = DiagnosticsSettings.RobotCheck.GAMEPAD_TIMEOUT_SEC;
-        c.summaryLinesPerPage = DiagnosticsSettings.RobotCheck.SUMMARY_LINES_PER_PAGE;
-        return c;
+        return new RobotCheckConfig();
     }
 
-    /** One plain message per value that cannot work (empty list = fine); the OpMode then refuses to start the check. */
+    /** One message per value that cannot work (empty = fine); the OpMode then refuses to run the check. */
     public List<String> problems() {
         List<String> p = new ArrayList<String>();
         if (yes == null || no == null || skip == null || repeat == null || gamepadFinish == null
@@ -183,7 +111,6 @@ public final class RobotCheckConfig {
             p.add("RobotCheck: a button is missing in Controls (the ROBOT_CHECK_ buttons).");
             return p;
         }
-        // The four answer buttons must differ, or one press would mean two things.
         Set<Button> answers = EnumSet.noneOf(Button.class);
         answers.add(yes);
         answers.add(no);

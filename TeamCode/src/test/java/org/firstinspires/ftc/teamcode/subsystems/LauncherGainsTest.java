@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.subsystems;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -53,7 +52,6 @@ public class LauncherGainsTest {
         BioBuzzConstants.Shooter.FLYWHEEL_PIDF_F = savedF;
     }
 
-    /** Situation: set up with the shipped gains. Expected: exactly one PIDF command, with the 4 shipped gains, for speed control. */
     @Test
     public void setUpSendsTheGainsOnce() {
         BioBuzzConstants.Shooter.FLYWHEEL_APPLY_PIDF = true;
@@ -63,7 +61,6 @@ public class LauncherGainsTest {
         assertEquals(entry(savedP, savedI, savedD, savedF), pidfLog.get(0));
     }
 
-    /** Situation: 10 loops read the speed and no gain changed. Expected: still only the one PIDF command from set-up. */
     @Test
     public void unchangedGainsAreNotResent() {
         BioBuzzConstants.Shooter.FLYWHEEL_APPLY_PIDF = true;
@@ -76,7 +73,6 @@ public class LauncherGainsTest {
         assertEquals(pidfLog.toString(), 1, pidfLog.size());
     }
 
-    /** Situation: P is changed on the dashboard, then the next loop reads the speed. Expected: a second PIDF command with the new P. */
     @Test
     public void aChangedGainIsSentOnTheNextLoop() {
         BioBuzzConstants.Shooter.FLYWHEEL_APPLY_PIDF = true;
@@ -90,7 +86,6 @@ public class LauncherGainsTest {
         assertEquals(entry(savedP + 5.0, savedI, savedD, savedF), pidfLog.get(1));
     }
 
-    /** Situation: FLYWHEEL_APPLY_PIDF is off, then a gain changes. Expected: no PIDF command at all (the motor keeps its own gains). */
     @Test
     public void applyOffSendsNothing() {
         BioBuzzConstants.Shooter.FLYWHEEL_APPLY_PIDF = false;
@@ -107,35 +102,17 @@ public class LauncherGainsTest {
         return DcMotor.RunMode.RUN_USING_ENCODER + " " + p + " " + i + " " + d + " " + f;
     }
 
-    // ---- pretend devices: they write down the PIDF commands ----
-
     private DcMotorEx pretendFlywheel() {
-        return (DcMotorEx) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{DcMotorEx.class}, (proxy, method, args) -> {
+        return Pretend.device(DcMotorEx.class, (proxy, method, args) -> {
             if (method.getName().equals("setPIDFCoefficients")) {
                 PIDFCoefficients c = (PIDFCoefficients) args[1];
                 pidfLog.add(args[0] + " " + c.p + " " + c.i + " " + c.d + " " + c.f);
             }
-            return defaultFor(method.getReturnType());
+            return null;
         });
     }
 
     private CRServo pretendFeeder() {
-        return (CRServo) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{CRServo.class},
-                (proxy, method, args) -> defaultFor(method.getReturnType()));
-    }
-
-    private static Object defaultFor(Class<?> type) {
-        if (type == boolean.class) {
-            return false;
-        } else if (type == double.class) {
-            return 0.0;
-        } else if (type == int.class) {
-            return 0;
-        } else if (type == long.class) {
-            return 0L;
-        } else if (type == float.class) {
-            return 0.0f;
-        }
-        return null;
+        return Pretend.device(CRServo.class, (proxy, method, args) -> null);
     }
 }

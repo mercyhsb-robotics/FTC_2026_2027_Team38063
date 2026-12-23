@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.subsystems;
 
 import static org.junit.Assert.assertEquals;
 
-import java.lang.reflect.Proxy;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -17,10 +16,6 @@ import org.junit.Test;
 public class MecanumDriveDirectionsTest {
     private final DcMotorSimple.Direction[] direction = new DcMotorSimple.Direction[4];   // front-left, back-left, front-right, back-right
 
-    /**
-     * Situation: someone flips one wheel in pedro/Constants.java but not in MecanumDrive (or the other way).
-     * Expected: this test fails, so Manual TeleOp never drives with a wheel the wrong way.
-     */
     @Test
     public void eachWheelIsTheOppositeOfThePedroSetting() {
         new MecanumDrive().configureMotors(pretendMotor(0), pretendMotor(1), pretendMotor(2), pretendMotor(3));
@@ -37,17 +32,9 @@ public class MecanumDriveDirectionsTest {
     }
 
     private DcMotor pretendMotor(int index) {
-        return (DcMotor) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{DcMotor.class}, (proxy, method, args) -> {
+        return Pretend.device(DcMotor.class, (proxy, method, args) -> {
             if (method.getName().equals("setDirection")) {
                 direction[index] = (DcMotorSimple.Direction) args[0];
-            }
-            Class<?> type = method.getReturnType();
-            if (type == double.class) {
-                return 0.0;
-            } else if (type == boolean.class) {
-                return false;
-            } else if (type == int.class) {
-                return 0;
             }
             return null;
         });

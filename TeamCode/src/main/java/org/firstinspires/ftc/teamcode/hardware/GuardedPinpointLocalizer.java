@@ -7,16 +7,12 @@ import com.pedropathing.revhub.localizers.PinpointConfig;
 import com.pedropathing.revhub.localizers.PinpointLocalizer;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.qualcomm.robotcore.util.RobotLog;
 
-import org.firstinspires.ftc.teamcode.dashboard.EventLog;
 import org.firstinspires.ftc.teamcode.logic.position.PoseGuard;
 
 /**
- * Pedro's {@link PinpointLocalizer} with a {@link PoseGuard} in front: a reading that is not READY, exactly (0, 0, 0), or farther than
- * the robot can move is never handed to Pedro (it keeps the last good one, as the driver itself does on firmware 1 and 2). Each
- * refused reading is reported by {@link #rejection()} so the route runner counts it as an odometry fault.
- * Also turns on the driver's CRC check on firmware 3 or newer (it throws on older firmware, so it is never set there).
+ * Pedro's {@link PinpointLocalizer} behind a {@link PoseGuard}: a refused reading never reaches Pedro (it keeps the last good one)
+ * and {@link #rejection()} reports it. Turns on the CRC check on firmware 3+ (older firmware throws if asked).
  */
 public final class GuardedPinpointLocalizer implements Localizer {
     /** Extra distance (in) and turn (deg) a reading may move beyond top speed x time (sensor noise, one late read). */
@@ -30,10 +26,7 @@ public final class GuardedPinpointLocalizer implements Localizer {
     private MotionState good;
     private String rejection = "";
 
-    /**
-     * @param maxSpeedInS fastest the robot drives (in/s), with a margin
-     * @param maxTurnDegS fastest the robot turns (deg/s), with a margin
-     */
+    /** @param maxSpeedInS and @param maxTurnDegS fastest the robot can move (in/s, deg/s), with a margin */
     public GuardedPinpointLocalizer(HardwareMap hardwareMap, PinpointConfig config, double maxSpeedInS, double maxTurnDegS) {
         inner = new PinpointLocalizer(hardwareMap, config);
         pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, config.name.get());
@@ -45,12 +38,10 @@ public final class GuardedPinpointLocalizer implements Localizer {
                 pinpoint.setErrorDetectionType(GoBildaPinpointDriver.ErrorDetectionType.CRC);
             }
         } catch (RuntimeException e) {
-            RobotLog.ww(PinpointInit.TAG, "Pinpoint firmware version unreadable: %s", e.getMessage());
-            EventLog.event("warn", "pinpoint", "Pinpoint firmware version unreadable: " + e.getMessage());
+            PinpointReport.warn("Pinpoint firmware version unreadable: %s", e.getMessage());
         }
         firmware = version;
-        RobotLog.ii(PinpointInit.TAG, "Pinpoint firmware version %d, error check %s", firmware, firmware >= 3 ? "CRC" : "LOCAL_TEST");
-        EventLog.event("info", "pinpoint", "Pinpoint firmware version " + firmware + ", error check " + (firmware >= 3 ? "CRC" : "LOCAL_TEST"));
+        PinpointReport.info("Pinpoint firmware version %d, error check %s", firmware, firmware >= 3 ? "CRC" : "LOCAL_TEST");
         good = inner.state();
     }
 
@@ -96,7 +87,7 @@ public final class GuardedPinpointLocalizer implements Localizer {
         return rejection;
     }
 
-    /** The Pinpoint firmware version register (0 if it could not be read). 3 or more: CRC check on. */
+    /** Pinpoint firmware version (0 = unreadable). */
     public int firmware() {
         return firmware;
     }

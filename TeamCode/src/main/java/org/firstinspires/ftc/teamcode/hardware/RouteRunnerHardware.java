@@ -9,9 +9,8 @@ import org.firstinspires.ftc.teamcode.subsystems.Launcher;
 import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 
 /**
- * Glue between the route runner ({@link RouteExecutor}, plain Java) and the robot; it decides nothing.
- * Each loop: {@link #sense} (also runs Pedro), {@code executor.update(inputs)}, then {@link #act}.
- * The shovel is held STOWED except while the runner asks for it out (a FLOWER collect).
+ * Glue between {@link RouteExecutor} and the robot; it decides nothing. Each loop: {@link #sense} (runs Pedro),
+ * {@code executor.update}, then {@link #act}.
  */
 public final class RouteRunnerHardware {
     private final PedroDrive drive;
@@ -23,17 +22,10 @@ public final class RouteRunnerHardware {
     private final GuardedPinpointLocalizer localizer;
     private final HubImu imu;
 
-    // The intake motor is written only when this changes.
     private boolean intakeIsOn;
-    private boolean shovelIsOut;      // last asked: out (in a FLOWER), so a stop does not swing it up into the plate
+    private boolean shovelIsOut;
 
-    /**
-     * @param shovel the FLOWER shovel, already STOWED at INIT (a missing servo is fine)
-     * @param vision the Limelight camera, or null if it did not start
-     * @param pinpoint the odometry computer Pedro reads (only its status is read here)
-     * @param localizer Pedro's guarded localizer (a refused reading counts as a fault), or null
-     * @param imu the Control Hub IMU, a second gyro for the heading cross-check, or null
-     */
+    /** {@code vision}, {@code localizer} and {@code imu} may be null. The shovel is already STOWED. */
     public RouteRunnerHardware(PedroDrive drive, Launcher launcher, Intake intake, Shovel shovel,
                                LimelightVision vision, GoBildaPinpointDriver pinpoint,
                                GuardedPinpointLocalizer localizer, HubImu imu) {
@@ -47,10 +39,7 @@ public final class RouteRunnerHardware {
         this.imu = imu;
     }
 
-    /**
-     * Runs the drive (Pedro's follower) and reads the robot for the runner.
-     * Clocks in s: {@code routeClockSec} since PLAY, {@code visionClockSec} since INIT (spots a frozen camera).
-     */
+    /** Runs Pedro and reads the robot. Clocks (s): route since PLAY, vision since INIT (spots a frozen camera). */
     public RouteExecutor.Inputs sense(double routeClockSec, double visionClockSec) {
         drive.update();
         RouteExecutor.Inputs in = new RouteExecutor.Inputs();
@@ -59,13 +48,13 @@ public final class RouteRunnerHardware {
         in.odometryFault = odometryFault();
         in.speedInS = drive.speedInPerSec();
         in.omegaRadS = drive.omegaRadPerSec();
-        in.imuYawRad = imu != null ? imu.yawRad() : Double.NaN;   // one I2C read; NaN if it failed
+        in.imuYawRad = imu != null ? imu.yawRad() : Double.NaN;
         in.flywheelTps = launcher.velocity();
         in.frame = camera(visionClockSec);
         return in;
     }
 
-    /** "" if the Pinpoint is READY (status from Pedro's read this loop, no extra I2C read); otherwise what is wrong. */
+    /** "" if the Pinpoint is READY (from Pedro's read, no extra I2C read); otherwise what is wrong. */
     private String odometryFault() {
         if (pinpoint == null) {
             return "no Pinpoint";
@@ -82,22 +71,20 @@ public final class RouteRunnerHardware {
         }
     }
 
-    /** This loop's camera frame; "not connected" if there is no Limelight. */
     public VisionFrame camera(double visionClockSec) {
         return vision != null ? vision.read(visionClockSec) : VisionFrame.unavailable(VisionFrame.Status.NOT_CONNECTED, visionClockSec);
     }
 
-    /** Carries out what the runner asked for. */
     public void act(RouteExecutor.Outputs out) {
         if (out.setPose != null) {
             drive.setPose(out.setPose);       // first, so the drive command below uses the new pose
         }
         launcher.setTargetVelocity(out.flywheelTps);
-        launcher.setGateOpen(out.gateOpen);       // before the feeder: closed = the feeder never pushes into it
-        launcher.setFeeder(out.feederOn, out.feederCreep);      // creep: slow push while the shovel collects (gate closed)
+        launcher.setGateOpen(out.gateOpen);       // before the feeder: it must never push into a closed gate
+        launcher.setFeeder(out.feederOn, out.feederCreep);
         setIntake(out.intakeOn);
         shovelIsOut = out.shovelOut;
-        shovel.setExtended(out.shovelOut, out.shovelLift);    // out only at a FLOWER collect (lifted while it jogs); else held stowed
+        shovel.setExtended(out.shovelOut, out.shovelLift);
         drive.apply(out.drive);
     }
 
@@ -113,16 +100,16 @@ public final class RouteRunnerHardware {
         }
     }
 
-    /** True if the runner last asked for the shovel out (it may be inside a FLOWER): saved for the TeleOp at the end. */
+    /** The shovel was last asked out (it may be in a FLOWER): saved for the TeleOp. */
     public boolean shovelOut() {
         return shovelIsOut;
     }
 
-    /** Stops flywheel, feeder, intake, drive and camera; the shovel is stowed (held), unless it is out in a FLOWER. Safe to call twice. */
+    /** Stops everything. Safe to call twice. */
     public void stopAll() {
         setIntake(false);
         if (!shovelIsOut) {
-            shovel.stow();            // out in a FLOWER: stays out, stowing there would hit the plate
+            shovel.stow();            // never stow in a FLOWER: it would hit the plate
         }
         launcher.stop();
         drive.stop();

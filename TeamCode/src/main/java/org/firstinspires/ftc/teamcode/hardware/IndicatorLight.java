@@ -8,23 +8,19 @@ import org.firstinspires.ftc.teamcode.logic.light.LightPattern;
 
 /** The goBILDA RGB indicator light. Optional: if "light" is not in the robot configuration, nothing happens. */
 public final class IndicatorLight {
-    // null = not configured
-    private final Servo servo;
-    // Last position sent (NaN = none), so the servo is only written when it changes.
-    private double sent = Double.NaN;
-    // What the light shows now, for the Driver Station.
+    private final Servo servo;                // null = not configured
+    private double sent = Double.NaN;         // write the servo only on change
     private String meaning = "";
 
     public IndicatorLight(HardwareMap hardwareMap) {
         servo = hardwareMap.tryGet(Servo.class, HardwareNames.LIGHT);
     }
 
-    /** True if the light is in the robot configuration. */
     public boolean present() {
         return servo != null;
     }
 
-    /** Shows the pattern at time {@code nowSec} (s, any clock): call every loop so flashing works. */
+    /** Call every loop so flashing works ({@code nowSec}: s, any clock). */
     public void show(LightPattern pattern, double nowSec) {
         meaning = pattern.meaning;
         ActionLog.change("light", meaning);
@@ -38,7 +34,6 @@ public final class IndicatorLight {
         }
     }
 
-    /** Words for the Driver Station line. */
     public String status() {
         return present() ? meaning : "not in the configuration (add a Servo named \"" + HardwareNames.LIGHT + "\")";
     }

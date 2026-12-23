@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.hardware;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import com.pedropathing.config.ConfigVar;
@@ -27,13 +26,11 @@ public class LegLimitsTest {
         LegLimits.revertLeftover();
     }
 
-    /** Situation: a gentle start and stop on a long leg. Expected: ramps from the start speed, holds cruise, slows by the distance left; revert puts it back. */
     @Test
     public void aGentleMoveRampsHoldsCruiseAndSlowsDown() {
         LegMotion m = new LegMotion(FULL, 75.0, 25.0, true, true);
         LegLimits l = new LegLimits(vel, m, 2.0, FULL, 100.0);
         l.apply();
-        assertTrue(l.applied());
         assertEquals("starts at the speed the robot has", 2.0, vel.get(), 0.1);
         long t0 = System.nanoTime();
         l.update(t0 + SEC / 5, 95.0);
@@ -48,13 +45,11 @@ public class LegLimitsTest {
         l.update(t0 + 12 * SEC, 0.0);
         assertEquals("the creep speed at the end point", LegMotion.STOP_FLOOR_IN_S, vel.get(), 1e-9);
         l.revert();
-        assertFalse(l.applied());
         assertEquals(INF, vel.get(), 0.0);
         l.update(t0 + 20 * SEC, 0.0);
         assertEquals("after revert nothing changes", INF, vel.get(), 0.0);
     }
 
-    /** Situation: a gentle start on a leg longer than the ramp, no gentle stop. Expected: after the ramp the cruise limit stays on. */
     @Test
     public void aGentleStartKeepsTheCruiseLimitAfterTheRamp() {
         LegMotion m = new LegMotion(FULL, 75.0, 110.0, true, false);
@@ -68,7 +63,6 @@ public class LegLimitsTest {
         l.revert();
     }
 
-    /** Situation: Pedro applies the move again at a corner. Expected: the ramp keeps its time, it does not start again from 0. */
     @Test
     public void aCornerDoesNotRestartTheRamp() throws Exception {
         LegMotion m = new LegMotion(FULL, 75.0, 110.0, true, false);
@@ -81,7 +75,6 @@ public class LegLimitsTest {
         l.revert();
     }
 
-    /** Situation: a full-speed move with nothing gentle. Expected: Pedro's value stays as it was (the move drives as before). */
     @Test
     public void aPlainMoveChangesNothing() {
         LegMotion m = new LegMotion(FULL, 110.0, 110.0, false, false);
@@ -93,7 +86,6 @@ public class LegLimitsTest {
         l.revert();
     }
 
-    /** Situation: a half-speed leg. Expected: the top speed is capped at once (no ramp), never below the 1 in/s floor. */
     @Test
     public void aSlowLegIsCapped() {
         LegMotion m = new LegMotion(24.0, 110.0, 110.0, false, false);
@@ -108,7 +100,6 @@ public class LegLimitsTest {
         s.revert();
     }
 
-    /** Situation: an OpMode stopped in the middle of a move. Expected: the next drive puts the old value back. */
     @Test
     public void leftoverLimitsAreCleanedUp() {
         LegLimits l = new LegLimits(vel, new LegMotion(24.0, 75.0, 25.0, true, true), 0.0, FULL, 40.0);

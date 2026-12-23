@@ -12,18 +12,15 @@ import org.firstinspires.ftc.teamcode.logic.shooting.FlywheelReady;
 import org.firstinspires.ftc.teamcode.logic.vision.TagObservation;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
-/**
- * Every PASS / WARN / FAIL decision of the Robot Check, with plain advice. {@link RobotCheck} decides WHEN; this class decides WHAT
- * a reading or answer means, and returns a {@link Judgement}. Thresholds: {@link RobotCheckConfig}. Numbers shown to students carry a unit.
- */
+/** Every PASS / WARN / FAIL decision of the Robot Check, with plain advice. {@link RobotCheck} decides when. */
 public final class RobotCheckJudge {
 
-    /** The outcome of one step: verdict, what was seen, and the one thing to do (empty advice = PASS). */
+    /** One step's outcome. */
     public static final class Judgement {
         public final Verdict verdict;
-        /** What was seen, in plain words (may be several lines). */
+        /** What was seen (may be several lines). */
         public final String detail;
-        /** The one thing to do. Empty for a PASS. */
+        /** The one thing to do; "" for a PASS. */
         public final String advice;
 
         public Judgement(Verdict verdict, String detail, String advice) {
@@ -38,7 +35,6 @@ public final class RobotCheckJudge {
         }
     }
 
-    // Advice used in more than one place.
     private static final String PINPOINT_NO_POSE_ADVICE = "Check that the Pinpoint has power (its light is on) and its cable is plugged in,"
             + " that both pods touch the floor (the robot must be OFF the blocks), and the name '" + RobotCheckDevice.PINPOINT.configName
             + "' in Configure Robot.";
@@ -48,7 +44,7 @@ public final class RobotCheckJudge {
             + " page to see if it is running.";
 
     private final RobotCheckConfig cfg;
-    // Gives the lowest and highest speeds that count as at speed (same window as the TeleOp).
+    // the TeleOp's at-speed window
     private final FlywheelReady window;
 
     public RobotCheckJudge(RobotCheckConfig cfg) {
@@ -74,12 +70,10 @@ public final class RobotCheckJudge {
                 "Run this check again and do this step before a match.");
     }
 
-    /** The safety step has no measurement: pressing the yes button is the confirmation. */
     public Judgement safetyConfirmed() {
         return pass("You confirmed the robot was on blocks and everyone was clear.");
     }
 
-    /** Step 1: PASS at or above the pass voltage, FAIL below the fail voltage, WARN in between (or if no voltage was read). */
     public Judgement battery(double volts) {
         if (Double.isNaN(volts) || volts <= 0) {
             return warn("The Control Hub did not report a battery voltage.",
@@ -99,7 +93,6 @@ public final class RobotCheckJudge {
                         + " and the robot may restart.");
     }
 
-    /** Step 2: FAIL if a needed device is missing, WARN if only optional ones (IMU, gate, shovel, Limelight), PASS if none. */
     public Judgement names(int total, List<RobotCheckDevice> missing) {
         if (missing.isEmpty()) {
             return pass("All " + total + " names from HardwareNames are in the robot configuration.");
@@ -124,7 +117,6 @@ public final class RobotCheckJudge {
         return anyRequired ? fail(detail, advice) : warn(detail, advice);
     }
 
-    /** A step that cannot run because a device it needs is missing from the robot configuration. */
     public Judgement deviceMissing(List<RobotCheckDevice> missing) {
         List<String> names = new ArrayList<String>();
         for (RobotCheckDevice d : missing) {
@@ -134,10 +126,7 @@ public final class RobotCheckJudge {
                 "Fix the missing name first (step 2: Driver Station > Configure Robot), then run this step again.");
     }
 
-    /**
-     * Step 3: the student's four answers. {@code turnedForward} is per wheel (front-left, back-left, front-right, back-right);
-     * {@code kind} is the drive the TeleOp really uses (Pedro or the backup MecanumDrive).
-     */
+    /** {@code turnedForward} per wheel (test order); {@code kind} = the drive the TeleOp uses. */
     public Judgement wheels(boolean[] turnedForward, DriveKind kind) {
         List<String> bad = new ArrayList<String>();
         List<String> advice = new ArrayList<String>();
@@ -172,7 +161,6 @@ public final class RobotCheckJudge {
                 + other;
     }
 
-    /** The Pinpoint (or Pedro) could not be started at all: FAIL. */
     public Judgement pinpointUnavailable(String reason) {
         String why = reason == null || reason.isEmpty() ? "" : " (" + reason + ")";
         return fail("Pedro could not start the Pinpoint" + why + ", so the robot does not know where it is.",
@@ -180,7 +168,7 @@ public final class RobotCheckJudge {
                         + " Pinpoint is named '" + RobotCheckDevice.PINPOINT.configName + "' there, then run the check again.");
     }
 
-    /** FAIL that explains a Pinpoint fault; null if the status is not a fault. */
+    /** Null if the status is not a fault. */
     public Judgement pinpointFault(String status) {
         if (status == null || !status.startsWith("FAULT")) {
             return null;
@@ -206,10 +194,7 @@ public final class RobotCheckJudge {
         return fail("The Pinpoint " + what + " (it says " + status + ").", advice);
     }
 
-    /**
-     * Part 1 of the Pinpoint step: the robot was pushed forward by hand. {@code forwardIn} and {@code sidewaysIn} are measured along the
-     * robot's own forward and left directions (in; negative = backward / right).
-     */
+    /** Pushed forward by hand: in along the robot's forward and left (negative = backward / right). */
     public Judgement pinpointPush(double forwardIn, double sidewaysIn) {
         double want = cfg.pushDistanceIn;
         double tol = cfg.pushToleranceIn;
@@ -239,10 +224,7 @@ public final class RobotCheckJudge {
                 + " Press " + cfg.repeat.label() + " and push along a ruler.");
     }
 
-    /**
-     * Part 2 of the Pinpoint step: the robot was turned by hand a quarter turn counter-clockwise. {@code headingChangeDeg} in deg
-     * (counter-clockwise positive); {@code driftIn} = how far the position moved (in), which should stay small.
-     */
+    /** A quarter turn counter-clockwise by hand (deg, CCW +); {@code driftIn} should stay small. */
     public Judgement pinpointTurn(double headingChangeDeg, double driftIn) {
         double want = cfg.turnDeg;
         double tol = cfg.turnToleranceDeg;
@@ -268,7 +250,6 @@ public final class RobotCheckJudge {
                 + cfg.repeat.label() + "). If it still disagrees, ask a mentor to check the Pinpoint's gyro.");
     }
 
-    /** The student pressed the 'problem' button during one part of the Pinpoint step. */
     public Judgement pinpointProblemReported(int part) {
         if (part == 0) {
             return fail("You reported that the pose did not follow the push.", PINPOINT_NO_POSE_ADVICE);
@@ -276,7 +257,6 @@ public final class RobotCheckJudge {
         return fail("You reported that the heading did not follow the turn.", PINPOINT_NO_TURN_ADVICE + ".");
     }
 
-    /** Puts the push and the turn together: the worst verdict wins, both pieces of advice are kept. */
     public Judgement pinpointBoth(Judgement push, Judgement turn) {
         Verdict worst = worse(push.verdict, turn.verdict);
         List<String> advice = new ArrayList<String>();
@@ -306,51 +286,31 @@ public final class RobotCheckJudge {
         }
     }
 
-    /** Plain name of intake part {@code part} (0 = the roller, the only part: passive wedges sit in the corners). */
-    public static String intakePartName(int part) {
-        return "front roller motor (the big roller across the front)";
-    }
+    /** The intake's only powered part (passive wedges sit in the corners). */
+    static final String ROLLER = "front roller motor (the big roller across the front)";
 
-    public static RobotCheckDevice intakePartDevice(int part) {
-        return RobotCheckDevice.INTAKE_MOTOR;
-    }
-
-    private String intakeAdvice(int part) {
-        RobotCheckDevice d = intakePartDevice(part);
-        return "Did it not move at all? Check its cable and that '" + d.configName + "' is in Configure Robot."
-                + " Did it push POLLEN OUT instead of in? Open subsystems/Intake.java and add"
-                + " intakeMotor.setDirection(DcMotor.Direction.REVERSE); at the end of configure().";
-    }
-
-    /** Step 5: answers for the intake parts (the roller). {@code tested[i]} is false if part i could not run (device missing; counts as a FAIL). */
-    public Judgement intake(boolean[] pulledInward, boolean[] tested) {
-        List<String> bad = new ArrayList<String>();
-        List<String> advice = new ArrayList<String>();
-        for (int i = 0; i < pulledInward.length; i++) {
-            if (!tested[i]) {
-                String name = intakePartDevice(i).configName;
-                bad.add("the " + intakePartName(i) + " (not tested: '" + name + "' is missing)");
-                advice.add("Fix the missing name '" + name + "' first (step 2: Configure Robot).");
-            } else if (!pulledInward[i]) {
-                bad.add("the " + intakePartName(i));
-                advice.add("The " + intakePartName(i) + " did not pull inward. " + intakeAdvice(i));
-            }
-        }
-        if (bad.isEmpty()) {
+    /** {@code tested} false = the motor is missing, which also FAILS. */
+    public Judgement intake(boolean pulledInward, boolean tested) {
+        if (tested && pulledInward) {
             return pass("The front roller pulled inward.");
         }
-        return fail("These did not pull inward: " + RobotCheckText.join(bad, "; ") + ".", RobotCheckText.join(advice, " "));
+        String name = RobotCheckDevice.INTAKE_MOTOR.configName;
+        if (!tested) {
+            return fail("These did not pull inward: the " + ROLLER + " (not tested: '" + name + "' is missing).",
+                    "Fix the missing name '" + name + "' first (step 2: Configure Robot).");
+        }
+        return fail("These did not pull inward: the " + ROLLER + ".",
+                "The " + ROLLER + " did not pull inward. Did it not move at all? Check its cable and that '" + name
+                        + "' is in Configure Robot. Did it push POLLEN OUT instead of in? Open subsystems/Intake.java and add"
+                        + " intakeMotor.setDirection(DcMotor.Direction.REVERSE); at the end of configure().");
     }
 
-    /** True if a motor's fastest encoder speed (ticks/s) while it had power stayed under ENCODER_SILENT_TPS. NaN (not read) = false. */
+    /** The fastest speed under power stayed below ENCODER_SILENT_TPS. NaN (not read) = false. */
     public boolean encoderSilent(double peakTps) {
         return !Double.isNaN(peakTps) && peakTps < cfg.encoderSilentTps;
     }
 
-    /**
-     * Steps 3 and 5: a motor that turned but whose encoder stayed silent makes {@code j} a FAIL (in speed control the hub sees 0 speed
-     * and gives that motor full power). {@code silent} empty = {@code j} unchanged.
-     */
+    /** A turning motor with a silent encoder is a FAIL: in speed control the hub would give it full power. */
     public Judgement withSilentEncoders(Judgement j, List<RobotCheckDevice> silent) {
         if (silent.isEmpty()) {
             return j;
@@ -369,20 +329,17 @@ public final class RobotCheckJudge {
         return fail(detail, RobotCheckText.join(advice, " ") + more);
     }
 
-    /** Slowest speed that counts as "at speed" for the check's target (ticks/s). */
+    /** ticks/s */
     public double flywheelLowerTps() {
         return window.lowerBound(cfg.flywheelTargetTps);
     }
 
-    /** Fastest speed that counts as "at speed" (ticks/s). */
+    /** ticks/s */
     public double flywheelUpperTps() {
         return window.upperBound(cfg.flywheelTargetTps);
     }
 
-    /**
-     * Step 6: did the flywheel get within the at-speed window? Speeds are in ticks/s ({@code lowestTps} negative = turned backward);
-     * {@code reached} = inside the window long enough; {@code stoppedEarly} = the student stopped the run.
-     */
+    /** Speeds in ticks/s ({@code lowestTps} negative = backward); {@code reached} = inside the window long enough. */
     public Judgement flywheel(boolean reached, double lastTps, double peakTps, double lowestTps, boolean stoppedEarly) {
         String goal = "goal: between " + f0(flywheelLowerTps()) + " and " + f0(flywheelUpperTps()) + " ticks per second";
         if (reached) {
@@ -410,7 +367,6 @@ public final class RobotCheckJudge {
                         + " BioBuzzConstants.Shooter.FLYWHEEL_PIDF_P and FLYWHEEL_PIDF_F.");
     }
 
-    /** Step 7: the student's answer to "did the feeder turn forward and then back?". */
     public Judgement feeder(boolean turnedRightWay) {
         if (turnedRightWay) {
             return pass("The feeder turned forward (toward the flywheel) and then back.");
@@ -421,7 +377,6 @@ public final class RobotCheckJudge {
                         + cfg.feederInverted + " to " + !cfg.feederInverted + ".");
     }
 
-    /** Step 8: the student's answer to "did the gate arm swing open and then back closed?". */
     public Judgement gate(boolean openedAndClosed) {
         if (openedAndClosed) {
             return pass("The gate arm swung open and then back closed.");
@@ -432,7 +387,7 @@ public final class RobotCheckJudge {
                         + " and check BioBuzzConstants.Gate: LEFT_IS_LOWER_POSITION, CLOSED_FROM_MIDDLE_DEG and OPEN_FROM_MIDDLE_DEG.");
     }
 
-    /** The gate servo is not in the robot configuration. WARN, like INIT: the robot still shoots without it. */
+    /** WARN, like INIT: the robot still shoots without it. */
     public Judgement gateMissing() {
         return warn("The robot configuration has no servo called '" + RobotCheckDevice.GATE.configName
                         + "'. The robot still shoots without it, but the arm is not moved.",
@@ -440,7 +395,6 @@ public final class RobotCheckJudge {
                         + "' on Control Hub servo port 4 (HardwareNames.GATE), then run this step again.");
     }
 
-    /** Step 9: the student's answer to "did the shovel swing forward, hold out, then swing back stowed?". */
     public Judgement shovel(boolean outHeldAndStowed) {
         if (outHeldAndStowed) {
             return pass("The shovel swung out forward over the front, held firmly and swung back stowed.");
@@ -453,7 +407,7 @@ public final class RobotCheckJudge {
                         + " Did it flop when pushed? The servo is not powered: check the cable and the hub's servo power.");
     }
 
-    /** The shovel servo is not in the robot configuration. WARN, like INIT: the robot still runs without it. */
+    /** WARN, like INIT: the robot still runs without it. */
     public Judgement shovelMissing() {
         return warn("The robot configuration has no servo called '" + RobotCheckDevice.SHOVEL.configName
                         + "'. The robot still runs without it, but there is no FLOWER collect.",
@@ -461,7 +415,7 @@ public final class RobotCheckJudge {
                         + "' on Control Hub servo port 3 (HardwareNames.SHOVEL), then run this step again.");
     }
 
-    /** The Limelight is not in the robot configuration, or the hub cannot reach it. WARN: the robot works without it. */
+    /** WARN: the robot works without it. */
     public Judgement limelightMissing(boolean inConfiguration) {
         if (!inConfiguration) {
             return warn("The robot configuration has no Limelight called '" + RobotCheckDevice.LIMELIGHT.configName
@@ -475,7 +429,7 @@ public final class RobotCheckJudge {
                         + " switching on, then repeat (press " + cfg.repeat.label() + ").");
     }
 
-    /** First half of the Limelight step: are pictures arriving on the right pipeline? Null if all is well, else the verdict. */
+    /** Are pictures arriving on the right pipeline? Null if all is well. */
     public Judgement limelightLink(boolean connected, int newFrames, VisionFrame.Status status) {
         if (!connected || status == VisionFrame.Status.NOT_CONNECTED) {
             return limelightMissing(true);
@@ -501,7 +455,6 @@ public final class RobotCheckJudge {
         return null;
     }
 
-    /** A HIVE tag was seen: PASS (WARN if it has no distance because 'Full 3D' is off). */
     public Judgement limelightTag(TagObservation tag) {
         String seen = "Saw HIVE tag number " + tag.id + ": tx = " + f1(tag.txDeg) + " degrees (positive means right of the picture's middle), ty = "
                 + f1(tag.tyDeg) + " degrees (positive means above the middle).";
@@ -512,10 +465,7 @@ public final class RobotCheckJudge {
         return pass(seen);
     }
 
-    /**
-     * No HIVE tag was found. {@code otherTagId} is a seen tag that is not a HIVE tag (-1 if none); {@code gaveUp} is true if the student
-     * pressed the problem button, false if time ran out.
-     */
+    /** {@code otherTagId}: a non-HIVE tag seen (-1 = none); {@code gaveUp}: the problem button, not the timeout. */
     public Judgement limelightNoTag(int otherTagId, boolean gaveUp) {
         String range = cfg.tagIdMin + " to " + cfg.tagIdMax;
         if (otherTagId >= 0) {
@@ -529,7 +479,6 @@ public final class RobotCheckJudge {
                         + range + ", family 36h11, and the exposure.");
     }
 
-    /** Step 11: PASS if every control was seen; otherwise FAIL naming the missing ones. */
     public Judgement gamepad(List<String> notSeen, int total) {
         if (notSeen.isEmpty()) {
             return pass("All " + total + " controls (buttons and triggers) were seen.");

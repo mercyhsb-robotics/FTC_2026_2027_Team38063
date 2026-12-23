@@ -7,20 +7,17 @@ import com.qualcomm.robotcore.util.RobotLog;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
-import org.firstinspires.ftc.teamcode.dashboard.EventLog;
 import org.firstinspires.ftc.teamcode.logic.position.GyroStillCheck;
 
 import java.util.Locale;
 
 /**
- * AUTO INIT care of the Pinpoint, after Pedro has built its localizer: zeroes the gyro again once the robot is still
- * ({@link GyroStillCheck}), and spots a Pinpoint that restarted in INIT (static, a loose cable, a low battery), which loses its pod
- * offsets, encoder directions and resolution (goBILDA Pinpoint guide p. 2): it sends them again. Never throws.
- * Log tag {@value #TAG} in robotControllerLog.txt and the match log.
+ * AUTO INIT care of the Pinpoint: zeroes the gyro once the robot is still, and re-sends the settings if the Pinpoint restarted
+ * (it then loses pod offsets, directions and resolution; goBILDA guide p. 2). Never throws.
  */
 public final class PinpointInit {
     public static final String TAG = "AutoSpin";
-    /** Time (s) between two reads of the pod offsets (each is its own I2C read). */
+    /** Time (s) between two reads of the pod offsets (each is an I2C read). */
     private static final double CONFIG_CHECK_EVERY_SEC = 1.0;
     /** An offset read back this far (in) from the setting means the Pinpoint lost its settings. */
     private static final double OFFSET_TOL_IN = 0.01;
@@ -47,10 +44,8 @@ public final class PinpointInit {
             GoBildaPinpointDriver.DeviceStatus status = pinpoint.getDeviceStatus();
             boolean ready = status == GoBildaPinpointDriver.DeviceStatus.READY;
             if (wasReady && status == GoBildaPinpointDriver.DeviceStatus.NOT_READY) {
-                // NOT_READY is the power-up state (our own zero shows CALIBRATING), but one failed read also reads NOT_READY.
-                // Check the settings now: a real restart lost them, and checkConfig then zeroes again once still.
-                RobotLog.ww(TAG, "Pinpoint went from READY to NOT_READY in INIT (a restart, or one failed read): checking its settings");
-                EventLog.event("warn", "pinpoint", "Pinpoint went from READY to NOT_READY in INIT (a restart, or one failed read): checking its settings");
+                // power-up state, or just one failed read: check the settings now
+                PinpointReport.warn("Pinpoint went from READY to NOT_READY in INIT (a restart, or one failed read): checking its settings");
                 nextConfigCheckSec = nowSec;
             }
             if (status != null && !gyro.zeroing(nowSec)) {
@@ -62,10 +57,8 @@ public final class PinpointInit {
             }
             if (gyro.update(nowSec, pinpoint.getEncoderX(), pinpoint.getEncoderY(), pinpoint.getHeading(AngleUnit.RADIANS), ready)) {
                 pinpoint.recalibrateIMU();
-                RobotLog.ii(TAG, "gyro zero %d sent (robot still for %.1f s; last drift %.3f deg/s)", gyro.zeroCount(),
-                        AutoPlanning.Run.GYRO_STILL_SEC, gyro.lastDriftDegS());
-                EventLog.event("info", "pinpoint", String.format(Locale.ROOT, "gyro zero %d sent (robot still for %.1f s; last drift %.3f deg/s)",
-                        gyro.zeroCount(), AutoPlanning.Run.GYRO_STILL_SEC, gyro.lastDriftDegS()));
+                PinpointReport.info("gyro zero %d sent (robot still for %.1f s; last drift %.3f deg/s)",
+                        gyro.zeroCount(), AutoPlanning.Run.GYRO_STILL_SEC, gyro.lastDriftDegS());
             }
             if (gyro.state() != loggedState) {
                 loggedState = gyro.state();
@@ -87,8 +80,8 @@ public final class PinpointInit {
     }
 
     /**
-     * ADD 2026-12-18 (PLAY before "Gyro: OK"): one loop of the hold at PLAY, right after {@code pinpoint.update()}. Keeps the INIT check
-     * going and zeroes a still robot that still needs its zero at once. True = keep holding the first drive (at most {@code maxHoldSec}, plus the rest of a zero still settling then).
+     * One loop of the hold at PLAY (before "Gyro: OK"): keeps the INIT check going and zeroes a still robot that needs it.
+     * True = keep holding the first drive, at most {@code maxHoldSec} plus the rest of a zero still settling.
      */
     public boolean holdAtPlay(double nowSec, double sincePlaySec, double maxHoldSec) {
         loop(nowSec);
@@ -96,8 +89,7 @@ public final class PinpointInit {
             boolean ready = pinpoint.getDeviceStatus() == GoBildaPinpointDriver.DeviceStatus.READY;
             if (gyro.zeroNowAtPlay(nowSec, pinpoint.getEncoderX(), pinpoint.getEncoderY(), ready)) {
                 pinpoint.recalibrateIMU();
-                RobotLog.ii(TAG, "gyro zero %d sent at PLAY (robot still)", gyro.zeroCount());
-                EventLog.event("info", "pinpoint", "gyro zero " + gyro.zeroCount() + " sent at PLAY (robot still)");
+                PinpointReport.info("gyro zero %d sent at PLAY (robot still)", gyro.zeroCount());
             }
         } catch (RuntimeException e) {
             fail(e);
@@ -111,12 +103,12 @@ public final class PinpointInit {
         return gyro.state() == GyroStillCheck.State.GOOD;
     }
 
-    /** Null if a route may run; otherwise why not (a gyro that kept drifting after every zero). */
+    /** Null if a route may run; otherwise why not (the gyro kept drifting). */
     public String refusal() {
         return gyro.refusal();
     }
 
-    /** Short lines for the INIT screen: the gyro, then a restart or a failed check (the details are in {@link #logLine}). */
+    /** Short lines for the INIT screen. */
     public java.util.List<String> screenLines() {
         java.util.List<String> lines = new java.util.ArrayList<String>();
         lines.add(gyro.screenLine());
@@ -164,10 +156,8 @@ public final class PinpointInit {
         pinpoint.setEncoderDirections(config.xPodDirection.get(), config.yPodDirection.get());
         configResends++;
         gyro.markRestart();
-        RobotLog.ww(TAG, "Pinpoint offsets read %.3f, %.3f (set %.3f, %.3f): settings lost, sent again (%d)", x, y,
-                config.xPodOffset.get(), config.yPodOffset.get(), configResends);
-        EventLog.event("warn", "pinpoint", String.format(Locale.ROOT, "Pinpoint offsets read %.3f, %.3f (set %.3f, %.3f): settings lost, sent again (%d)",
-                x, y, config.xPodOffset.get(), config.yPodOffset.get(), configResends));
+        PinpointReport.warn("Pinpoint offsets read %.3f, %.3f (set %.3f, %.3f): settings lost, sent again (%d)",
+                x, y, config.xPodOffset.get(), config.yPodOffset.get(), configResends);
     }
 
     /** True if both offsets read back (in the config's unit) match the settings. */

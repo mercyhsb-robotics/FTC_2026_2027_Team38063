@@ -20,13 +20,9 @@ import org.firstinspires.ftc.teamcode.config.HardwareNames;
 import org.firstinspires.ftc.teamcode.hardware.GuardedPinpointLocalizer;
 import org.firstinspires.ftc.teamcode.hardware.PedroDrive;
 
-/**
- * Pedro Pathing settings, and {@link #create}, which builds Pedro's {@code Follower} (reads the odometry, powers the wheels) from them.
- * Pedro's tuners write this file in order: Mecanum, Pinpoint ({@link #localizerConfig}), Foresight ({@link #foresightConfig}), then Tests.
- */
+/** Pedro Pathing settings and {@link #create}. Pedro's tuners give the numbers, in order: Mecanum, Pinpoint, Foresight. */
 public class Constants {
-    // Drivetrain (Mecanum Tuner): the four motor names (must match the robot configuration) and which way each turns.
-    // Pedro drives forward with POSITIVE power, so a motor whose wheel then turns backward needs REVERSE.
+    // Pedro drives forward with POSITIVE power: a wheel that then turns backward needs REVERSE.
     public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
         c.frontLeftName.set(HardwareNames.FRONT_LEFT_MOTOR);
         c.frontRightName.set(HardwareNames.FRONT_RIGHT_MOTOR);
@@ -38,83 +34,62 @@ public class Constants {
         c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
     });
 
-    // Localizer (Pinpoint Tuner): the Pinpoint is a goBILDA odometry computer with two pods (small wheels that roll on the floor)
-    // and a gyro. Re-run the tuner after moving the pods. The "x pod" is the FORWARD pod, the "y pod" is the STRAFE (sideways) pod.
+    // "x pod" = the FORWARD pod, "y pod" = the STRAFE pod. Re-run the Pinpoint Tuner after moving a pod.
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
         c.name.set(HardwareNames.PINPOINT);
-        // Kind of goBILDA pod fitted; it sets how many encoder ticks make one inch.
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        // MEASURED: pod offsets from the center of rotation, in inches (Pinpoint Tuner, 2026-12-16: median of 3 runs,
-        // x 2.69-3.11, y -2.30 to -3.06). Use these, not tape values.
-        // xPodOffset: positive = forward pod is LEFT of center. yPodOffset: positive = strafe pod is FORWARD of center.
+        // MEASURED: pod offsets from the center of rotation (in; median of 3 tuner runs). Use these, not tape values.
+        // x + = forward pod LEFT of center; y + = strafe pod FORWARD of center.
         c.xPodOffset.set(2.9625023068405514);
         c.yPodOffset.set(-3.0018880048136074);
-        // Pod counting direction: FORWARD = keep, REVERSED = flip (x pod counts negative when pushed forward, y pod when pushed left).
+        // REVERSED = the pod counts negative when pushed forward (x) or left (y).
         c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
         c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
-        // Units: inches, for positions and for the offsets.
         c.globalDistanceUnit.set(DistanceUnit.INCH);
         c.offsetUnits.set(DistanceUnit.INCH);
     });
 
-    // Foresight (turns "be at this point" into motor powers): Foresight Tuner result, 2026-12-16.
-    // Units: distances in inches, speeds in inches per second, turn angles in radians.
+    // Foresight Tuner result (measured). Inches, in/s, rad.
     public static ForesightConfig foresightConfig = new ForesightConfig(c -> {
-        // Position correction (forward and sideways): output = error x kP. The smaller kP is used under 2.5 in of error.
+        // position kP; the smaller one under 2.5 in of error
         Controller forwardPrimary = Controller.proportional(0.22928821179419717);
         Controller forwardSecondary = Controller.proportional(0.08471586756409978);
         Controller strafePrimary = Controller.proportional(0.3218892820991616);
         Controller strafeSecondary = Controller.proportional(0.1189294886956149);
         c.forwardTranslational.set(Controller.piecewise(forwardSecondary).put(2.5, forwardPrimary));
         c.strafeTranslational.set(Controller.piecewise(strafeSecondary).put(2.5, strafePrimary));
-        // Feedforward: the power a given speed needs (kV = power per unit of speed).
-        // "coast" is for cruising along a path, "brake" for slowing down.
+        // power per unit of speed: cruising, slowing down
         c.coast.set(Controller.proportionalFeedforward(0.01740645641083253));
         c.brake.set(Controller.proportionalFeedforward(0.01479548794920765));
-        // How hard the robot turns to correct a heading error (proportional kP).
         c.headingFeedback.set(Controller.proportional(4.221320655109951));
-        // Turning after power is cut: angle (rad) = first number x turn speed + second number x turn speed squared (rad/s).
+        // turn after power is cut (rad) = a x rad/s + b x (rad/s)^2
         c.headingBrakeCoefficients.set(Vector2D.cartesian(0.03929125583076746, 0.006678248292155735));
-        // Sliding after power is cut: braking distance (inches) = linear number x speed + quadratic number x speed squared.
-        // In each pair the first value is FORWARD, the second STRAFE (sideways).
+        // slide after power is cut (in) = linear x speed + quadratic x speed^2; pairs are FORWARD, STRAFE
         c.linearBrakeCoefficients.set(Matrix.diag(0.05533718335339771, 0.052862515707894624));
         c.quadraticBrakeCoefficients.set(Matrix.diag(0.0016282039534484167, 0.0016215772671324213));
-        // Top speed the robot can really reach, in inches per second (forward, then sideways).
+        // top speed (in/s)
         c.maxAchievableForwardVelocity.set(60.62760367627694);
         c.maxAchievableStrafeVelocity.set(50.62044943738876);
-        // How fast the robot slows down by itself with the motors off, in inches per second per second (forward, then sideways).
+        // slow-down with motors off (in/s^2)
         c.naturalForwardDeceleration.set(38.751561795454);
         c.naturalStrafeDeceleration.set(59.75351857534271);
     });
 
-    /**
-     * Builds the Follower from the settings above (Pinpoint localizer, mecanum drivetrain, Foresight). Call once per OpMode, in init.
-     * Throws if a device is missing from the robot configuration; {@code BioBuzzRobot} catches that and falls back to MecanumDrive.
-     */
+    /** The Follower with Pedro's own Pinpoint localizer. Throws if a device is missing. */
     public static Follower create(HardwareMap hardwareMap) {
-        PedroDrive.releaseAutoLimits();      // an AUTO stopped mid-move must not leave its speed limit for this OpMode (tuners too)
-        return new Follower(
-            new PinpointLocalizer(hardwareMap, localizerConfig),
-            new Mecanum(hardwareMap, drivetrainConfig),
-            new Foresight(foresightConfig)
-        );
+        return create(hardwareMap, new PinpointLocalizer(hardwareMap, localizerConfig));
     }
 
-    /**
-     * As {@link #create(HardwareMap)}, with the given localizer (AUTO passes {@link #guardedLocalizer}). Call once per OpMode, in init.
-     */
+    /** The Follower with the given localizer (AUTO passes {@link #guardedLocalizer}). Call once per OpMode, in init. */
     public static Follower create(HardwareMap hardwareMap, Localizer localizer) {
-        PedroDrive.releaseAutoLimits();
+        PedroDrive.releaseAutoLimits();      // an AUTO stopped mid-move must not leave its speed limit behind
         return new Follower(localizer, new Mecanum(hardwareMap, drivetrainConfig), new Foresight(foresightConfig));
     }
 
-    /** Fastest the robot turns, with a margin (deg/s): a heading reading that changes faster than this is refused. */
+    /** Fastest the robot turns, with a margin (deg/s): a faster heading change is refused. */
     public static final double GUARD_MAX_TURN_DEG_S = 540.0;
 
-    /**
-     * The Pinpoint localizer behind a pose guard: a bad read (not READY, exactly 0, 0, 0, or a jump faster than the robot can move) is
-     * never handed to Pedro. Top speed for the guard: the measured top speeds above, plus 25 percent.
-     */
+    /** The Pinpoint behind a pose guard. Guard top speed: the measured top speeds plus 25 percent. */
     public static GuardedPinpointLocalizer guardedLocalizer(HardwareMap hardwareMap) {
         double maxSpeedInS = 1.25 * Math.hypot(foresightConfig.maxAchievableForwardVelocity.get(),
                 foresightConfig.maxAchievableStrafeVelocity.get());

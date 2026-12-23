@@ -51,7 +51,6 @@ public class PedroLegPathTest {
         }
     }
 
-    /** Situation: a curve with a rotation target and one with a point-towards zone. Expected: Pedro asks the leg, same heading. */
     @Test
     public void aPlannedLegHeadingIsTheSameOnPedro() {
         assertSame("rotation target", leg(new Pose2(30, 30, 0), route().driveTangent(80, 60).via(60, 20).rotationTarget(0.5, 90.0)), 12);

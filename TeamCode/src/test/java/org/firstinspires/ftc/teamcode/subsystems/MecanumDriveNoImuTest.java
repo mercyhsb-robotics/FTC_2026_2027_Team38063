@@ -7,10 +7,6 @@ import org.junit.Test;
 
 /** A drive that never got an IMU (the configuration has no "imu") must not crash: heading 0, no turning, nothing to reset. */
 public class MecanumDriveNoImuTest {
-    /**
-     * Situation: a MecanumDrive whose init never found an IMU.
-     * Expected: orientation and heading read 0 and resetHeading does nothing; none of them throws.
-     */
     @Test
     public void noImuReadsZeroAndNeverThrows() {
         MecanumDrive drive = new MecanumDrive();

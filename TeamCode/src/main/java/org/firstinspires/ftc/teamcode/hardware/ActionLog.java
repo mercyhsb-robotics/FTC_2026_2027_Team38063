@@ -20,17 +20,11 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The action log: one line in the match log (tag "Act") for every action of the robot, AUTO and TELEOP. A line is written only when
- * something CHANGES (a motor or servo command, a button, a state), never every loop, so the log stays short. Each line has the
- * time since PLAY (s; since INIT in an OpMode that does not call {@link #start} at PLAY) and the robot's last known pose
- * (in, in, deg). Pull it from the hub: /sdcard/FIRST/matchlogs/.
- * Every OpMode starts a clean log at its INIT on its own ({@link #register}), so a diagnostic OpMode never shows the last OpMode's
- * pose or clock. Never throws: logging must not stop the robot.
+ * One match log line (tag "Act") each time something changes (command, button, state), with the time (s) since start and the pose
+ * (in, in, deg). Hub folder: /sdcard/FIRST/matchlogs/. Every INIT starts a new log. Never throws.
  */
 public final class ActionLog {
-    /** Nanoseconds in one second (System.nanoTime() to s). */
     private static final double NANOS_PER_SEC = 1e9;
-
     private static final String TAG = "Act";
     private static final String POSE_TAG = "PoseCmp";
     /** A stick counts as moved past this (0-1). */
@@ -41,10 +35,9 @@ public final class ActionLog {
     private static long kineticSecond;
     private static int kineticLines;
     private static long startNanos = System.nanoTime();
-    private static Pose2 pose;            // formatted only when a line is written (not every loop)
+    private static Pose2 pose;
     private static boolean poseKnown;
     private static final Map<String, String> LAST = new HashMap<String, String>();
-    /** Numbers in a text (compiled once: changeWords runs every loop). */
     private static final java.util.regex.Pattern NUMBER = java.util.regex.Pattern.compile("[0-9]+(\\.[0-9]+)?");
     /** The OpMode manager {@link #register} listens to (a robot restart makes a new one). */
     private static OpModeManagerImpl hooked;
@@ -52,13 +45,13 @@ public final class ActionLog {
     private ActionLog() {
     }
 
-    /** The SDK calls this once at startup: every OpMode's INIT then starts a new log (name of the OpMode, clock 0, no pose). */
+    /** The SDK calls this once at startup, so every OpMode's INIT starts a new log. */
     @OnCreateEventLoop
     public static void register(Context context, FtcEventLoop eventLoop) {
         try {
             final OpModeManagerImpl manager = eventLoop.getOpModeManager();
             if (manager == null || manager == hooked) {
-                return;           // already listening: one "----" line per INIT
+                return;
             }
             hooked = manager;
             manager.registerListener(new OpModeManagerNotifier.Notifications() {
@@ -87,7 +80,7 @@ public final class ActionLog {
         }
     }
 
-    /** Starts a new log (INIT or PLAY of an OpMode): the clock restarts at 0 and every value counts as new. */
+    /** Starts a new log: clock 0, no pose, every value counts as new. */
     public static void start(String what) {
         startNanos = System.nanoTime();
         LAST.clear();
@@ -96,7 +89,7 @@ public final class ActionLog {
         log("---- " + what);
     }
 
-    /** The robot's pose for the next lines (in, in, rad heading); null = unknown. */
+    /** The robot's pose for the next lines (in, in, rad); null = unknown. */
     public static void pose(Pose2 p) {
         pose = p;
         poseKnown = true;
@@ -109,22 +102,23 @@ public final class ActionLog {
         return pose == null ? " @?" : String.format(Locale.ROOT, " @(%.1f, %.1f, %.0f deg)", pose.x, pose.y, Math.toDegrees(pose.heading));
     }
 
+    private static double seconds() {
+        return (System.nanoTime() - startNanos) / NANOS_PER_SEC;
+    }
+
     /** Writes one line now. */
     public static void log(String what) {
         try {
-            RobotLog.ii(TAG, String.format(Locale.ROOT, "%7.2f s %s%s", (System.nanoTime() - startNanos) / NANOS_PER_SEC, what, poseText()));
-            if (!Kinetic.isCompetitionMode()) {   // competition mode: no Kinetic line, so build no string for it
-                toKinetic(what + poseText());   // the Kinetic log has its own clock
+            RobotLog.ii(TAG, String.format(Locale.ROOT, "%7.2f s %s%s", seconds(), what, poseText()));
+            if (!Kinetic.isCompetitionMode()) {
+                toKinetic(what + poseText());
             }
         } catch (Throwable ignored) {
-            // no Android log (unit tests) or a format problem: never stop the robot for a log line
+            // no Android log (unit tests): never stop the robot for a log line
         }
     }
 
-    /**
-     * The same line in the Kinetic log (source "action"), at most {@link #KINETIC_LINES_PER_SEC} a second: a loop that fails every
-     * time ("LOOP FAILED ... in a row") must not flood it. The robot log above keeps every line.
-     */
+    /** The same line in the Kinetic log, rate limited so a loop that fails every time cannot flood it. */
     private static synchronized void toKinetic(String line) {
         long second = (long) (System.nanoTime() / NANOS_PER_SEC);
         if (second != kineticSecond) {
@@ -136,33 +130,28 @@ public final class ActionLog {
         }
     }
 
-    /** Writes one pose-filter comparison line (tag "PoseCmp", same clock; tools/compare-pose-logs.py reads them). */
+    /** One pose-filter comparison line (tag "PoseCmp"; tools/compare-pose-logs.py reads them). */
     public static void poseCompare(String what) {
         try {
-            RobotLog.ii(POSE_TAG, String.format(Locale.ROOT, "%7.2f s %s", (System.nanoTime() - startNanos) / NANOS_PER_SEC, what));
+            RobotLog.ii(POSE_TAG, String.format(Locale.ROOT, "%7.2f s %s", seconds(), what));
         } catch (Throwable ignored) {
             // never stop the robot for a log line
         }
     }
 
-    /** Writes "{@code key}: {@code value}" only if the value changed since the last call with this key. */
+    /** Writes "key: value" only if the value changed since the last call with this key. */
     public static void change(String key, String value) {
-        if (!value.equals(LAST.put(key, value))) {
-            log(key + ": " + value);
-        }
+        change(key, value, "");
     }
 
-    /** As {@link #change(String, String)}, with {@code detail} added to the line but not compared (a number at the moment of the change). */
+    /** As {@link #change(String, String)}; {@code detail} is added to the line but not compared. */
     public static void change(String key, String value, String detail) {
         if (!value.equals(LAST.put(key, value))) {
             log(key + ": " + value + detail);
         }
     }
 
-    /**
-     * As {@link #change(String, String)} for a text with live numbers in it (a range, a time left): written only when the words change,
-     * not every time a number moves.
-     */
+    /** For text with live numbers in it: written only when the words change. */
     public static void changeWords(String key, String value) {
         String words = NUMBER.matcher(value).replaceAll("#");
         if (!words.equals(LAST.put(key + " (words)", words))) {
@@ -170,12 +159,7 @@ public final class ActionLog {
         }
     }
 
-    /** As {@link #change(String, String)} for a number, rounded to {@code decimals}. */
-    public static void change(String key, double value, int decimals) {
-        change(key, String.format(Locale.ROOT, "%." + decimals + "f", value));
-    }
-
-    /** Logs every button press and release of a gamepad ("gamepad1 buttons: A, left bumper"), and when a stick starts or stops moving. */
+    /** Logs a gamepad's button changes, and when a stick starts or stops moving. */
     public static void gamepad(String name, Gamepad g) {
         if (g == null) {
             return;

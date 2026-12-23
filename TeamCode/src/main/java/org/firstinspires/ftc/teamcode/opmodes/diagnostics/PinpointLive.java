@@ -11,25 +11,25 @@ import org.firstinspires.ftc.teamcode.config.DiagnosticsSettings;
 import org.firstinspires.ftc.teamcode.config.HardwareNames;
 
 /**
- * "Pinpoint Live": shows what the odometry pods measure, motors OFF. Push it straight forward, then left, {@code PUSH_DISTANCE_IN} (in).
- * Ticks stuck at 0 or FAULT_... = loose pod cable (X port = forward pod, Y = sideways). The pod kind that matches goes in {@code podType}.
+ * What the odometry pods measure; motors OFF. Push straight forward, then left. Ticks stuck at 0 or FAULT_... = loose pod cable
+ * (X port = forward pod, Y = sideways). The pod kind that matches the distance goes in {@code podType}.
  */
 @TeleOp(name = "Pinpoint Live", group = "1 Start here")
 public class PinpointLive extends OpMode {
     private GoBildaPinpointDriver pinpoint;
-    // Pod counts at PLAY, so each push starts from zero.
+    // pod counts at PLAY
     private int zeroX;
     private int zeroY;
 
     @Override
     public void init() {
-        DashboardHooks.tab(DashboardHooks.TAB_DRIVE);   // Kinetic laptop: open our "Drive" tab
+        DashboardHooks.tab(DashboardHooks.TAB_DRIVE);
         pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, HardwareNames.PINPOINT);
     }
 
     @Override
     public void init_loop() {
-        DashboardHooks.loopTick();            // laptop dashboard loop time (ms) and the tab resend
+        DashboardHooks.loopTick();
         pinpoint.update();
         telemetry.addData("Pinpoint status", pinpoint.getDeviceStatus());
         telemetry.addLine("Wait for READY, then PLAY (motors off)");
@@ -44,12 +44,11 @@ public class PinpointLive extends OpMode {
 
     @Override
     public void loop() {
-        DashboardHooks.loopTick();            // laptop dashboard loop time (ms) and the tab resend
+        DashboardHooks.loopTick();
         pinpoint.update();
         int forwardTicks = pinpoint.getEncoderX() - zeroX;
         int sidewaysTicks = pinpoint.getEncoderY() - zeroY;
         telemetry.addData("Status", pinpoint.getDeviceStatus());
-        // ticks, then inches for 4-bar pods | swingarm pods
         telemetry.addLine(podLine("Fwd", forwardTicks));
         telemetry.addLine(podLine("Side", sidewaysTicks));
         telemetry.addData("Heading", String.format("%.1f deg", pinpoint.getHeading(AngleUnit.DEGREES)));
@@ -63,7 +62,6 @@ public class PinpointLive extends OpMode {
                 inches(ticks, DiagnosticsSettings.PinpointLive.SWINGARM_TICKS_PER_MM));
     }
 
-    // Ticks of one pod as inches, using the pod kind's ticks per mm.
     private static double inches(int ticks, double ticksPerMm) {
         return DistanceUnit.MM.toInches(ticks / ticksPerMm);
     }

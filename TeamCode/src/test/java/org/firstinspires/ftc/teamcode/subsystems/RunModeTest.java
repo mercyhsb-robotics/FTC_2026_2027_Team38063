@@ -4,7 +4,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,7 +17,6 @@ import org.junit.Test;
  */
 public class RunModeTest {
 
-    /** Situation: the four drive motors are set up. Expected: each uses speed control with BRAKE, never plain power. */
     @Test
     public void driveWheelsUseSpeedControlAndBrake() {
         List<List<String>> logs = new ArrayList<>();
@@ -36,7 +34,6 @@ public class RunModeTest {
         }
     }
 
-    /** Situation: the intake roller is set up. Expected: speed control, as before. */
     @Test
     public void intakeRollerUsesSpeedControl() {
         List<String> log = new ArrayList<>();
@@ -44,18 +41,10 @@ public class RunModeTest {
         assertEquals("[setMode RUN_USING_ENCODER]", log.toString());
     }
 
-    private DcMotor pretendMotor(List<String> log) {
-        return (DcMotor) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{DcMotor.class}, (proxy, method, args) -> {
+    private static DcMotor pretendMotor(List<String> log) {
+        return Pretend.device(DcMotor.class, (proxy, method, args) -> {
             if (method.getName().equals("setMode") || method.getName().equals("setZeroPowerBehavior")) {
                 log.add(method.getName() + " " + args[0]);
-            }
-            Class<?> type = method.getReturnType();
-            if (type == double.class) {
-                return 0.0;
-            } else if (type == boolean.class) {
-                return false;
-            } else if (type == int.class) {
-                return 0;
             }
             return null;
         });

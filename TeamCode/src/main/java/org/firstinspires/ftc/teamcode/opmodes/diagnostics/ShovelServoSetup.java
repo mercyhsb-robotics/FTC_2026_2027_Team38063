@@ -12,19 +12,14 @@ import org.firstinspires.ftc.teamcode.config.HardwareNames;
 import org.firstinspires.ftc.teamcode.logic.input.ButtonPress;
 
 /**
- * Measures the FLOWER shovel (servo "shovel", Control Hub servo port 3). No motors move.
- * The servo stays limp until the first button after PLAY.
- * A = STOWED, Y = EXTENDED, D-pad up / down = 1 deg, right / left = 10 deg (hold to repeat), LB = flip direction,
- * X = record ZERO (shovel just touching the hard stop), B = record EXTENDED (fully out).
- * The jog covers the servo's whole 300 deg both ways until ZERO is recorded, so a wrong direction or a wrong
- * STOP_SERVO_DEG can no longer pin the shovel against the hard stop. LB keeps the servo where it is.
+ * Measures the FLOWER shovel (servo "shovel", hub port 3). No motors move; the servo is limp until the first button.
+ * A = STOWED, Y = EXTENDED, D-pad up/down = 1 deg, right/left = 10 deg (hold), LB = flip direction, X = record ZERO (touching the
+ * hard stop), B = record EXTENDED. Until ZERO is recorded the jog covers the whole 300 deg, so a wrong setting cannot pin it.
  */
 @TeleOp(name = "Shovel Servo Setup", group = "4 Setup")
 public class ShovelServoSetup extends OpMode {
-    // D-pad steps (deg).
     private static final double SMALL_STEP_DEG = 1.0;
     private static final double BIG_STEP_DEG = 10.0;
-    // Held D-pad right / left repeats every this long (s).
     private static final double REPEAT_SEC = 0.15;
 
     private Servo shovel;
@@ -35,14 +30,12 @@ public class ShovelServoSetup extends OpMode {
     private final ButtonPress upPress = new ButtonPress();
     private final ButtonPress downPress = new ButtonPress();
     private final ButtonPress lbPress = new ButtonPress();
-    // Last big step time (s).
     private double lastBigSec = -1.0;
-    // Servo angle (deg, 0-300) counted from the servo's end that FORWARD_IS_HIGHER_POSITION calls 0; NaN = limp.
+    // servo angle (deg, 0-300); NaN = limp
     private double servoDeg = Double.NaN;
-    // Recorded hard stop and full extension (servo deg); NaN = not yet.
+    // recorded hard stop and full extension (servo deg); NaN = not yet
     private double zeroDeg = Double.NaN;
     private double extendedDeg = Double.NaN;
-    // FORWARD_IS_HIGHER_POSITION at INIT: put back at STOP, so a flip here never changes the other OpModes
     private boolean forwardHigherAtInit;
 
     @Override
@@ -50,7 +43,6 @@ public class ShovelServoSetup extends OpMode {
         forwardHigherAtInit = BioBuzzConstants.Shovel.FORWARD_IS_HIGHER_POSITION;
         shovel = hardwareMap.tryGet(Servo.class, HardwareNames.SHOVEL);
         if (shovel instanceof PwmControl) {
-            // Position 0-1 = the servo's whole 300 deg.
             ((PwmControl) shovel).setPwmRange(new PwmControl.PwmRange(BioBuzzConstants.Shovel.PWM_MIN_US, BioBuzzConstants.Shovel.PWM_MAX_US));
         }
         show();
@@ -149,7 +141,7 @@ public class ShovelServoSetup extends OpMode {
         return String.format(Locale.US, "%.0f", v);
     }
 
-    /** Puts FORWARD_IS_HIGHER_POSITION back: a flip here is only a test (type the value into BioBuzzConstants to keep it). */
+    /** A flip here is only a test: it must not change the other OpModes (type it into BioBuzzConstants to keep it). */
     @Override
     public void stop() {
         BioBuzzConstants.Shovel.FORWARD_IS_HIGHER_POSITION = forwardHigherAtInit;

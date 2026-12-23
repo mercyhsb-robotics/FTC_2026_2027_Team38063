@@ -14,7 +14,6 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
@@ -36,103 +35,91 @@ import org.firstinspires.ftc.teamcode.subsystems.MecanumDrive;
 import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 
 /**
- * "00 Robot Check": run it first on the real robot (robot on blocks). It tests each part step by step and ends with a PASS / FAIL list.
- * SAFETY: nothing moves until A (continue); tests are short and low power; B stops all motors at once. Y = skip a step, X = redo it.
+ * "00 Robot Check": run it first on the real robot (on blocks). Tests each part and ends with a PASS / FAIL list.
+ * SAFETY: nothing moves until A; tests are short and low power; B stops all motors at once. Y = skip a step, X = redo it.
  */
 @TeleOp(name = "00 Robot Check", group = "1 Start here")
 public class RobotCheckOpMode extends OpMode {
-    // The settings (DiagnosticsSettings.RobotCheck) and any problems found in them.
     private RobotCheckConfig cfg;
     private List<String> configProblems = new ArrayList<String>();
-    // The logic, and the readings we hand it every loop.
     private RobotCheck check;
     private final RobotCheck.Inputs in = new RobotCheck.Inputs();
 
-    // ---- drive and odometry
-    // The four wheel motors: front-left, back-left, front-right, back-right (null = not in the configuration).
+    // Devices are null if missing. Wheels in RobotCheckDevice.WHEELS order.
     private final DcMotor[] wheels = new DcMotor[RobotCheckDevice.WHEELS.length];
-    // Which drive the TeleOp would use, and why Pedro could not start (empty if it did).
     private RobotCheck.DriveKind driveKind = RobotCheck.DriveKind.PEDRO;
-    private String driveNote = "";
-    // Reads the Pinpoint through Pedro's settings (pedro/Constants.java); null if it could not be created.
+    private String driveNote = "";          // why Pedro could not start
     private PinpointLocalizer localizer;
-    // The Pinpoint itself, only to read its status (e.g. "FAULT_X_POD_NOT_DETECTED").
-    private GoBildaPinpointDriver pinpoint;
-
-    // ---- mechanisms
+    private GoBildaPinpointDriver pinpoint; // only to read its status
     private DcMotor intakeMotor;
-    // The real shooter class: sets up the flywheel speed control and the feeder direction; null if the flywheel or feeder is missing.
-    private Launcher launcher;
+    private Launcher launcher;              // null if the flywheel or feeder is missing
     private CRServo feederServo;
-    // Moves the gate arm with the Launcher's own open / close positions (Gate settings); null if there is no gate servo.
-    private Launcher gateMover;
-    // The FLOWER shovel, the real class (held STOWED from INIT, Shovel settings); does nothing if there is no shovel servo.
+    private Launcher gateMover;             // the Launcher's open / close positions
     private final Shovel shovel = new Shovel();
-
-    // ---- camera
     private LimelightVision vision;
 
-    // System.nanoTime() (ns) at PLAY.
     private long startNanos;
-    // Set if the loop threw an error: the text shown until STOP.
-    private String faultText;
+    private String faultText;               // the loop threw: shown until STOP
 
     // ------------------------------------------------------------------------------------------ INIT
 
-    /** INIT: finds every device (a missing one is not an error), sets the parts up, leaves everything off. */
+    /** Finds every device (a missing one is not an error) and leaves everything off. */
     @Override
     public void init() {
-        DashboardHooks.tab(DashboardHooks.TAB_HEALTH);   // Kinetic laptop: open our "Health" tab
+        DashboardHooks.tab(DashboardHooks.TAB_HEALTH);
         cfg = RobotCheckConfig.fromConstants();
         configProblems = cfg.problems();
         check = new RobotCheck(cfg);
 
-        // Bulk caching, as in the TeleOp: the hub sends all its readings in one batch.
+        // bulk caching, as in the TeleOp
         for (LynxModule hub : hardwareMap.getAll(LynxModule.class)) {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
         }
 
-        // Which named devices are in the robot configuration? tryGet answers null instead of throwing.
         in.present.clear();
         for (RobotCheckDevice d : RobotCheckDevice.values()) {
-            if (isInConfiguration(d)) {
+            if (find(sdkType(d.kind), d.configName) != null) {
                 in.present.add(d);
             }
         }
 
-        // Each part is set up on its own, so one problem never stops the others from being checked.
+        // each part on its own, so one problem never stops the other checks
         setUpDrive();
         setUpMechanisms();
         setUpCamera();
         stopEverything();
     }
 
-    /** True if the robot configuration has a device of the right type with this name. */
-    private boolean isInConfiguration(RobotCheckDevice d) {
+    /** The device, or null if it is not in the configuration (or the lookup throws). */
+    private <T> T find(Class<? extends T> type, String name) {
         try {
-            switch (d.kind) {
-                case MOTOR:
-                    return hardwareMap.tryGet(DcMotor.class, d.configName) != null;
-                case CONTINUOUS_SERVO:
-                    return hardwareMap.tryGet(CRServo.class, d.configName) != null;
-                case SERVO:
-                    return hardwareMap.tryGet(Servo.class, d.configName) != null;
-                case ODOMETRY_COMPUTER:
-                    return hardwareMap.tryGet(GoBildaPinpointDriver.class, d.configName) != null;
-                case IMU:
-                    return hardwareMap.tryGet(IMU.class, d.configName) != null;
-                default:
-                    return hardwareMap.tryGet(Limelight3A.class, d.configName) != null;
-            }
+            return hardwareMap.tryGet(type, name);
         } catch (RuntimeException e) {
-            return false;
+            return null;
         }
     }
 
-    /** Picks the drive like BioBuzzRobot (Pedro, else the backup MecanumDrive) and gives the wheels that drive's directions. */
+    private static Class<?> sdkType(RobotCheckDevice.Kind kind) {
+        switch (kind) {
+            case MOTOR:
+                return DcMotor.class;
+            case CONTINUOUS_SERVO:
+                return CRServo.class;
+            case SERVO:
+                return Servo.class;
+            case ODOMETRY_COMPUTER:
+                return GoBildaPinpointDriver.class;
+            case IMU:
+                return IMU.class;
+            default:
+                return Limelight3A.class;
+        }
+    }
+
+    /** Picks the drive like BioBuzzRobot (Pedro, else the backup MecanumDrive) and sets that drive's wheel directions. */
     private void setUpDrive() {
         try {
-            // Pedro builds its Pinpoint localizer from pedro/Constants.java (pod directions and offsets); it does not move the wheels.
+            // does not move the wheels
             localizer = new PinpointLocalizer(hardwareMap, Constants.localizerConfig);
             driveKind = RobotCheck.DriveKind.PEDRO;
         } catch (RuntimeException e) {
@@ -140,31 +127,21 @@ public class RobotCheckOpMode extends OpMode {
             driveKind = RobotCheck.DriveKind.LEGACY;
             driveNote = String.valueOf(e.getMessage());
         }
-        try {
-            pinpoint = hardwareMap.tryGet(GoBildaPinpointDriver.class, HardwareNames.PINPOINT);
-        } catch (RuntimeException e) {
-            pinpoint = null;
-        }
+        pinpoint = find(GoBildaPinpointDriver.class, HardwareNames.PINPOINT);
 
         if (driveKind == RobotCheck.DriveKind.LEGACY) {
-            // The backup drive sets its own motor directions in init(); calling it gives the wheels those.
+            // its init() sets the motor directions
             try {
                 new MecanumDrive().init(hardwareMap);
             } catch (RuntimeException ignored) {
-                // A missing motor or IMU: the check reports it in plain words.
+                // the check reports a missing motor or IMU
             }
         }
         for (int i = 0; i < wheels.length; i++) {
-            try {
-                wheels[i] = hardwareMap.tryGet(DcMotor.class, RobotCheckDevice.WHEELS[i].configName);
-            } catch (RuntimeException e) {
-                wheels[i] = null;
-            }
+            wheels[i] = find(DcMotor.class, RobotCheckDevice.WHEELS[i].configName);
             if (wheels[i] != null) {
-                // Brake at zero power, so a wheel stops at once at the end of its test.
                 wheels[i].setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
                 if (driveKind == RobotCheck.DriveKind.PEDRO) {
-                    // Power is a plain fraction of full power; the direction is the one in pedro/Constants.java.
                     wheels[i].setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
                 }
             }
@@ -183,7 +160,7 @@ public class RobotCheckOpMode extends OpMode {
         }
     }
 
-    /** Sets up the shooter and the gate arm with the real Launcher class, the shovel with the real Shovel class, and finds the intake motor. */
+    /** Uses the real Launcher, Intake and Shovel classes, so their settings are what gets tested. */
     private void setUpMechanisms() {
         if (in.present.contains(RobotCheckDevice.FLYWHEEL) && in.present.contains(RobotCheckDevice.FEEDER)) {
             try {
@@ -193,19 +170,14 @@ public class RobotCheckOpMode extends OpMode {
                 launcher = null;
             }
         }
-        feederServo = tryServo(RobotCheckDevice.FEEDER);
+        feederServo = find(CRServo.class, RobotCheckDevice.FEEDER.configName);
         if (launcher == null && feederServo != null) {
-            // Launcher.init normally sets this; without it, set it here so the feeder test still turns the right way.
+            // normally set by Launcher.init
             feederServo.setDirection(BioBuzzConstants.Shooter.FEEDER_INVERTED
                     ? CRServo.Direction.REVERSE : CRServo.Direction.FORWARD);
         }
-        try {
-            intakeMotor = hardwareMap.tryGet(DcMotor.class, RobotCheckDevice.INTAKE_MOTOR.configName);
-        } catch (RuntimeException e) {
-            intakeMotor = null;
-        }
+        intakeMotor = find(DcMotor.class, RobotCheckDevice.INTAKE_MOTOR.configName);
         if (intakeMotor != null) {
-            // Set up by the real Intake class, so a direction set in Intake.java is the one this check tests.
             new Intake().configure(intakeMotor);
         }
         setUpGate();
@@ -216,7 +188,7 @@ public class RobotCheckOpMode extends OpMode {
         }
     }
 
-    /** The gate arm: the Launcher already has it (closed at INIT); without a Launcher, one that only sets up the gate. */
+    /** The Launcher already has the gate (closed at INIT); without one, a Launcher that only sets up the gate. */
     private void setUpGate() {
         if (!in.present.contains(RobotCheckDevice.GATE)) {
             return;
@@ -234,15 +206,6 @@ public class RobotCheckOpMode extends OpMode {
         }
     }
 
-    private CRServo tryServo(RobotCheckDevice d) {
-        try {
-            return hardwareMap.tryGet(CRServo.class, d.configName);
-        } catch (RuntimeException e) {
-            return null;
-        }
-    }
-
-    /** Starts the Limelight like the TeleOp (AprilTag pipeline, polling). A missing camera is fine. */
     private void setUpCamera() {
         if (!in.present.contains(RobotCheckDevice.LIMELIGHT)) {
             return;
@@ -255,12 +218,11 @@ public class RobotCheckOpMode extends OpMode {
         }
     }
 
-    /** INIT loop: tells the team what to do first. */
     @Override
     public void init_loop() {
-        DashboardHooks.loopTick();            // laptop dashboard loop time (ms) and the tab resend
+        DashboardHooks.loopTick();
         if (vision != null) {
-            // Ask again for the AprilTag pipeline: the first ask fails while the Limelight is still starting (about 20 s).
+            // the first ask fails while the Limelight is still starting (about 20 s)
             vision.maintainPipeline();
         }
         for (String problem : configProblems) {
@@ -273,7 +235,6 @@ public class RobotCheckOpMode extends OpMode {
         telemetry.addLine("Gamepad 1: Menu + A");
     }
 
-    /** PLAY: starts the clock. Nothing moves yet. */
     @Override
     public void start() {
         startNanos = System.nanoTime();
@@ -282,14 +243,13 @@ public class RobotCheckOpMode extends OpMode {
 
     // ------------------------------------------------------------------------------------------ LOOP
 
-    /** PLAY loop: read the hardware, ask the logic, apply the motor commands, show the text. */
     @Override
     public void loop() {
-        DashboardHooks.loopTick();            // laptop dashboard loop time (ms) and the tab resend
+        DashboardHooks.loopTick();
         boolean completed = false;
         try {
             if (!configProblems.isEmpty()) {
-                // A typo in DiagnosticsSettings.RobotCheck: run nothing, say what it is.
+                // bad settings: run nothing
                 stopEverything();
                 for (String problem : configProblems) {
                     addLines("SETTINGS PROBLEM: " + problem);
@@ -302,7 +262,6 @@ public class RobotCheckOpMode extends OpMode {
                 readHardware(now);
                 RobotCheck.Outputs out = check.update(in);
                 applyCommands(out.commands);
-                // every line at most ScreenText.MAX characters: a long one goes on over the next line
                 addLines(out.title);
                 for (String line : out.lines) {
                     addLines(line);
@@ -310,7 +269,7 @@ public class RobotCheckOpMode extends OpMode {
             }
             completed = true;
         } catch (RuntimeException e) {
-            // Anything unexpected: every motor off first, then say what happened.
+            // every motor off first
             stopEverything();
             faultText = e.getClass().getSimpleName() + ": " + e.getMessage();
             showFault();
@@ -328,14 +287,12 @@ public class RobotCheckOpMode extends OpMode {
         addLines(faultText);
     }
 
-    /** Text in lines of at most {@link ScreenText#MAX} characters. */
     private void addLines(String text) {
         for (String line : ScreenText.wrap(text)) {
             telemetry.addLine(line);
         }
     }
 
-    /** Copies the gamepad and every sensor reading into the logic's inputs. */
     private void readHardware(double now) {
         in.nowSec = now;
         in.buttons.clear();
@@ -378,7 +335,7 @@ public class RobotCheckOpMode extends OpMode {
         }
     }
 
-    /** The lowest hub voltage, in volts (NaN if none can be read): the lowest is the one that matters. */
+    /** The lowest hub voltage (V); NaN if none can be read. */
     private double readBatteryVolts() {
         double lowest = Double.NaN;
         for (VoltageSensor sensor : hardwareMap.voltageSensor) {
@@ -390,7 +347,7 @@ public class RobotCheckOpMode extends OpMode {
         return lowest;
     }
 
-    /** Reads the Pinpoint pose through Pedro's localizer: x and y in inches, heading in radians. */
+    /** Pose through Pedro's localizer (in, rad). */
     private void readPose() {
         in.poseAvailable = false;
         if (localizer == null) {
@@ -419,7 +376,7 @@ public class RobotCheckOpMode extends OpMode {
         }
     }
 
-    /** Applies EVERY command every loop, so a zero really switches that part off. */
+    /** Every command every loop, so a zero really switches that part off. */
     private void applyCommands(RobotCheck.Commands c) {
         for (int i = 0; i < wheels.length; i++) {
             if (wheels[i] != null) {
@@ -443,7 +400,6 @@ public class RobotCheckOpMode extends OpMode {
 
     // ------------------------------------------------------------------------------------------ STOP
 
-    /** STOP: everything off, camera stopped. */
     @Override
     public void stop() {
         stopEverything();
@@ -452,43 +408,31 @@ public class RobotCheckOpMode extends OpMode {
         }
     }
 
-    /**
-     * Switches off every motor and servo, closes the gate arm and stows the shovel (still held), each on its own so one problem never
-     * leaves another running. Never throws.
-     */
+    /** Everything off, gate closed, shovel stowed, each on its own so one failure never leaves another running. Never throws. */
     private void stopEverything() {
-        for (DcMotor wheel : wheels) {
-            switchOff(wheel);
-        }
-        switchOff(intakeMotor);
-        try {
-            if (launcher != null) {
-                launcher.stop();
+        for (final DcMotor wheel : wheels) {
+            if (wheel != null) {
+                quietly(() -> wheel.setPower(0.0));
             }
-        } catch (RuntimeException ignored) {
-            // keep switching the others off
         }
-        switchOff(feederServo);
-        try {
-            if (gateMover != null) {
-                gateMover.setGateOpen(false);   // CLOSED, as at INIT
-            }
-        } catch (RuntimeException ignored) {
-            // keep switching the others off
+        if (intakeMotor != null) {
+            quietly(() -> intakeMotor.setPower(0.0));
         }
-        try {
-            shovel.stow();                      // STOWED, as at INIT
-        } catch (RuntimeException ignored) {
-            // nothing else left to switch off
+        if (launcher != null) {
+            quietly(() -> launcher.stop());
         }
+        if (feederServo != null) {
+            quietly(() -> feederServo.setPower(0.0));
+        }
+        if (gateMover != null) {
+            quietly(() -> gateMover.setGateOpen(false));
+        }
+        quietly(shovel::stow);
     }
 
-    /** Sets one motor or servo to zero power; a missing one or an error is skipped. */
-    private static void switchOff(DcMotorSimple device) {
+    private static void quietly(Runnable off) {
         try {
-            if (device != null) {
-                device.setPower(0.0);
-            }
+            off.run();
         } catch (RuntimeException ignored) {
             // keep switching the others off
         }
