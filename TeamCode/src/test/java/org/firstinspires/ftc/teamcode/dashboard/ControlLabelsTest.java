@@ -123,8 +123,6 @@ public class ControlLabelsTest {
         files.put(ControlLabels.LIMELIGHT_DIAGNOSTIC, "opmodes/diagnostics/LimelightDiagnostic.java");
         files.put(ControlLabels.GATE_SERVO_SETUP, "opmodes/diagnostics/GateServoSetup.java");
         files.put(ControlLabels.SHOVEL_SERVO_SETUP, "opmodes/diagnostics/ShovelServoSetup.java");
-        files.put(ControlLabels.PIPELINE_SWITCH_BENCH, "opmodes/bench/LimelightPipelineSwitchBench.java");
-        files.put(ControlLabels.PYTHON_BENCH, "opmodes/bench/LimelightPythonBench.java");
         Pattern name = Pattern.compile("@(?:TeleOp|Autonomous)\\(name\\s*=\\s*\"([^\"]+)\"");
         assertEquals(files.size() + 1, ControlLabels.all().size());   // + the Default map (no OpMode)
         for (ControlLabels.Sheet s : ControlLabels.all()) {
@@ -385,7 +383,7 @@ public class ControlLabelsTest {
             opModes++;
             assertTrue(file.getName() + ": \"" + m.group(1) + "\" has no control map", known.contains(m.group(1)));
         }
-        assertTrue("found only " + opModes + " OpModes", opModes >= 15);
+        assertTrue("found only " + opModes + " OpModes", opModes >= 12);
     }
 
     /** Adds the .java files of a folder and its sub-folders. */

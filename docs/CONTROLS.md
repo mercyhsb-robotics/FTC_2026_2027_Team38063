@@ -1,7 +1,7 @@
 # Controller map
 
 Every button of every OpMode, in one place. The buttons are set in
-[`config/Controls.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/config/Controls.java) (Shooter Tuner's, Gate Servo Setup's, Shovel Servo Setup's and the "Bench" OpModes' buttons are fixed in their code).
+[`config/Controls.java`](../TeamCode/src/main/java/org/firstinspires/ftc/teamcode/config/Controls.java) (Shooter Tuner's, Gate Servo Setup's and Shovel Servo Setup's buttons are fixed in their code).
 How the robot drives (slow speed, stick signs) is the `Driving` group of `BioBuzzConstants`; intake and reverse powers are `IntakePower`.
 
 **Printed sheet:** the Kinetic laptop app's **Controllers** page shows the same labels (badge **From robot**) and prints them (**Export PNG**): see [`KINETIC.md`](KINETIC.md#printed-controller-sheet).
@@ -201,27 +201,6 @@ full extension, press B. Type the lines on the screen into `BioBuzzConstants.Sho
 TeleOp, group "5 Tuning". During INIT: D-pad left = RED, D-pad right = BLUE (`Controls.ALLIANCE_*_BUTTON`).
 No other buttons. The robot does not drive.
 
-## "Bench: Pipeline Switch"
-
-TeleOp, group "Bench". Shop bench only. Gamepad 1. No motors or servos; the camera switches pipelines and gets the hub IMU yaw.
-
-| Control | What it does | Setting |
-|---|---|---|
-| D-pad up / down (press, INIT) | Pick the mode: SWITCH run, POSE check, SWITCH run then POSE check, or REAR TAG check (FL-CP-5). | fixed in code |
-| D-pad up / down (press, POSE check) | Tape-measured camera-to-tag distance: 1, 2 or 3 m. | fixed in code; distances `Bench.POSE_TAPE_M` |
-| D-pad up / down (press, REAR TAG check) | Tape-measured slant range, lens to tag center: 1.0, 1.6, 2.0 or 2.6 m. | fixed in code; ranges `Bench.REAR_SLANT_M` |
-| D-pad left / right (press, REAR TAG check) | Angle off the tag normal: 0, 30 or 60 deg. | fixed in code; angles `Bench.REAR_ANGLE_DEG` |
-| A (press, POSE or REAR TAG check) | Record `Bench.POSE_FRAMES` frames of one tag at that mark. | fixed in code |
-
-## "Bench: Python Pipeline (FL-CP-2)"
-
-TeleOp, group "Bench". Shop bench only. Gamepad 1. No motors or servos; the camera switches to the Python pipeline and gets the script's inputs.
-
-| Control | What it does | Setting |
-|---|---|---|
-| D-pad up / down (press) | Tape-measured distance, camera lens to the ball or sign: 1, 2, 3 or 4 m. | fixed in code; distances `Bench.PY_MARK_M` |
-| A (press, after the length sweep) | Record `Bench.PY_MARK_FRAMES` frames at that distance and log what was found. | fixed in code |
-
 ## No buttons
 
 - "Pinpoint Live" and "Pedro Pose Live" (group "1 Start here"): the motors stay off; you push the robot by hand.
@@ -229,7 +208,6 @@ TeleOp, group "Bench". Shop bench only. Gamepad 1. No motors or servos; the came
 - "Kinetic Device Tester" (group "Kinetic"): the Kinetic laptop app's **Hardware** page runs it.
 - "Kinetic Drive Tuning" (group "Kinetic"): the Kinetic laptop app's **Drive Tuning** page runs it ([`KINETIC.md`](KINETIC.md#kinetic-drive-tuning)).
 - "Kinetic Mechanism Tuning" (group "Kinetic"): the Kinetic laptop app's **Mechanisms** page runs it ([`KINETIC.md`](KINETIC.md#mechanism-tuning)).
-- "Bench: Network Stock Check" (group "Bench", shop bench only): no buttons; it only lists the network setup.
 - "Kinetic Competition Mode" (group "Kinetic"): INIT shows whether the Kinetic laptop link is off for competition and any tuned values that differ from the code; PLAY switches it. Run it before an event ([`README.md`](../README.md#before-an-event)).
 
 ## Indicator light (goBILDA RGB light 3118-0808-0002)
