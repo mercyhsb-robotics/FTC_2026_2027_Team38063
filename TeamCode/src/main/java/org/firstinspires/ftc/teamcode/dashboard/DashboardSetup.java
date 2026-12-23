@@ -10,11 +10,7 @@ import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.ConstantsCheck;
-import org.firstinspires.ftc.teamcode.config.Controls;
 import org.firstinspires.ftc.teamcode.config.DiagnosticsSettings;
-import org.firstinspires.ftc.teamcode.config.FieldGeometry;
-import org.firstinspires.ftc.teamcode.config.GameRules;
-import org.firstinspires.ftc.teamcode.config.HardwareNames;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 
 /**
@@ -43,8 +39,7 @@ public final class DashboardSetup {
         registered = true;
         // Poses use Pedro's field frame (inches from the RED audience corner).
         Kinetic.setFieldFrame("pedro");
-        Kinetic.tunables(BioBuzzConstants.class, Controls.class, AutoAimSettings.class, AutoPlanning.class, DiagnosticsSettings.class,
-                GameRules.class, FieldGeometry.class, HardwareNames.class);
+        Kinetic.tunables(BioBuzzConstants.class, AutoAimSettings.class, AutoPlanning.class, DiagnosticsSettings.class);
         try {
             // Robot box on the Field widget: distances (in) from the center of rotation (the pose) to the front, rear, left and
             // right edges. That point is not the middle of the robot, so the box is drawn where the robot really is.

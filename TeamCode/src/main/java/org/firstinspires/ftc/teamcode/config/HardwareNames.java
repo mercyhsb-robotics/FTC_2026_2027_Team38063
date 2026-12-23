@@ -44,13 +44,9 @@ public final class HardwareNames {
     /** FIXED by the setup checklist: the AprilTag pipeline index. */
     public static final int PIPELINE_INDEX = 0;
     /** TUNE: how often the hub polls the Limelight (1-250 Hz; read at start). */
-    @KineticTunable(units = "Hz", min = 1, max = 250, whileRunning = false,  // read at INIT: Kinetic locks it while RUNNING
-            description = "How often the hub polls the Limelight, read at INIT; raising it gives fresher frames but loads the hub more.")
-    public static int POLL_RATE_HZ = 50;
+    public static final int POLL_RATE_HZ = 50;
     /** VERIFY: the tag family text the Limelight reports for 36h11 tags. */
-    @KineticTunable(description = "Tag family text the Limelight must report; a tag of any other family shows a wrong-tag-family warning.")
-    public static String EXPECTED_TAG_FAMILY = "36H11C";
+    public static final String EXPECTED_TAG_FAMILY = "36H11C";
     /** TUNE: during INIT, ask again this often until the camera accepts the pipeline (s). */
-    @KineticTunable(units = "s", description = "Wait between INIT requests until the Limelight accepts the AprilTag pipeline; raising it asks less often.")
-    public static double PIPELINE_RETRY_SEC = 2.0;
+    public static final double PIPELINE_RETRY_SEC = 2.0;
 }
