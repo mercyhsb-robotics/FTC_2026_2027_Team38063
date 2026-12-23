@@ -73,7 +73,7 @@ public final class DashboardHooks {
     private static final class Topics {
         static final KineticTopic HEADING = Kinetic.topic("Robot/HeadingDeg").role(KineticRoles.HEADING).group("Robot").units("deg");
         static final KineticOdometry ODOMETRY = Kinetic.odometry("Robot");
-        static final KineticDrive DRIVE = Kinetic.drive("Drive");
+        static final KineticDrive DRIVE = Kinetic.drive("Drive").type(KineticDrive.Type.MECANUM);
         static final KineticMechanism SHOOTER = Kinetic.mechanism("Shooter").names("TargetTps", "VelocityTps", "AtSpeed").units("ticks/s");
         static final KineticTopic SHOOTER_RANGE = Kinetic.topic("Shooter/RangeIn").role(KineticRoles.TARGET_RANGE).group("Shooter").units("in");
         /** POLLEN launched in this OpMode: Kinetic's Practice Match page and shot log follow it. */
