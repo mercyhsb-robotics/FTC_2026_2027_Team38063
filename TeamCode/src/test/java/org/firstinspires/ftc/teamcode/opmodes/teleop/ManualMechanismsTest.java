@@ -47,17 +47,14 @@ public class ManualMechanismsTest {
         clearLogs();
     }
 
-    /**
-     * Situation: the driver was shooting, then lets go of everything.
-     * Expected: the flywheel brakes; feeder and roller get zero power.
-     */
+    /** The driver was shooting, then lets go of everything: the flywheel brakes. */
     @Test
     public void releasingTheShootTriggerBrakesTheFlywheelAndStopsTheFeeder() {
         pretendFlywheelSpeed = 1500.0;
-        mechanisms.apply(decide(true, false, false, false, false), 1200.0);
+        hand(1200.0, true, false, false, false, false);
         clearLogs();
 
-        mechanisms.apply(decide(false, false, false, false, false), 1200.0);
+        hand(1200.0, false, false, false, false, false);
 
         assertEquals(Arrays.asList("power 0.0", "mode RUN_WITHOUT_ENCODER", "power 0.0"), flywheelLog);
         assertEquals("power 0.0", last(feederLog));
@@ -65,109 +62,93 @@ public class ManualMechanismsTest {
         assertFalse(mechanisms.shooting());
     }
 
-    /**
-     * Situation: BioBuzzRobot's pre-spin asks for 1125 ticks/s while nothing is held, then while only the intake is held, then a jam
-     * button, then nothing, then the pre-spin ends (0).
-     * Expected: the flywheel keeps 1125 with the feeder off (also while intaking); the jam button still reverses it; 0 brakes it.
-     */
+    /** The flywheel keeps 1125 with the feeder off (also while intaking). */
     @Test
     public void aPreSpinSpeedIsKeptWhileNothingShootsWithTheFeederOff() {
         pretendFlywheelSpeed = 1100.0;
         mechanisms.setIdleSpeed(1125.0);
-        mechanisms.apply(decide(false, false, false, false, false), 1200.0);
+        hand(1200.0, false, false, false, false, false);
         assertEquals("velocity 1125.0", last(flywheelLog));
         assertFalse("the feeder never runs", feederLog.contains("power " + BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER));
         assertFalse(mechanisms.shooting());
         assertFalse(mechanisms.feeding());
 
-        mechanisms.apply(decide(false, true, false, false, false), 1200.0);
+        hand(1200.0, false, true, false, false, false);
         assertEquals("no pause for intake", "velocity 1125.0", last(flywheelLog));
         assertFalse(mechanisms.feeding());
         assertFalse(feederLog.contains("power " + BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER));
         assertEquals("power 1.0", last(rollerLog));
 
-        mechanisms.apply(decide(false, false, false, true, false), 1200.0);
+        hand(1200.0, false, false, false, true, false);
         assertEquals("a jam button still wins", "power " + (-BioBuzzConstants.Shooter.FLYWHEEL_UNJAM_POWER), last(flywheelLog));
 
-        mechanisms.apply(decide(false, false, false, false, false), 1200.0);
+        hand(1200.0, false, false, false, false, false);
         assertEquals("jam let go: the pre-spin speed again", "velocity 1125.0", last(flywheelLog));
         mechanisms.setIdleSpeed(0.0);
-        mechanisms.apply(decide(false, false, false, false, false), 1200.0);
+        hand(1200.0, false, false, false, false, false);
         assertEquals("no pre-spin: the flywheel brakes", "power 0.0", last(flywheelLog));
     }
 
-    /**
-     * Situation: the shoot trigger is held while the flywheel is slow, then fast, at the normal speed and at a trimmed speed.
-     * Expected: the feeder stays off until the flywheel passes the feed gate: about 877 at 1200, higher at 1600 (ticks/s).
-     */
+    /** The feeder stays off until the flywheel passes the feed gate: about 877 at 1200, higher at 1600 (ticks/s). */
     @Test
     public void theFeederWaitsForTheFlywheelToBeFastEnough() {
         double feed = BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER;
 
         pretendFlywheelSpeed = 500.0;
-        mechanisms.apply(decide(true, false, false, false, false), 1200.0);
+        hand(1200.0, true, false, false, false, false);
         assertFalse("too slow to feed", mechanisms.feeding());
         assertFalse(feederLog.contains("power " + feed));
         assertEquals("velocity 1200.0", last(flywheelLog));
 
         pretendFlywheelSpeed = 1000.0;
-        mechanisms.apply(decide(true, false, false, false, false), 1200.0);
+        hand(1200.0, true, false, false, false, false);
         assertTrue("1000 is above the gate of about 877", mechanisms.feeding());
         assertEquals("power " + feed, last(feederLog));
 
         clearLogs();
         pretendFlywheelSpeed = 1000.0;
-        mechanisms.apply(decide(true, false, false, false, false), 1600.0);
+        hand(1600.0, true, false, false, false, false);
         assertFalse("1000 is far too slow for a shot at 1600", mechanisms.feeding());
         assertEquals("power 0.0", last(feederLog));
 
         pretendFlywheelSpeed = 1400.0;
-        mechanisms.apply(decide(true, false, false, false, false), 1600.0);
+        hand(1600.0, true, false, false, false, false);
         assertTrue("1400 is above the gate for 1600", mechanisms.feeding());
     }
 
-    /**
-     * Situation: shoot and the shooter jam button (B) are held; then the indexer jam button (Y) is held.
-     * Expected: the flywheel runs backward at the unjam power, then the feeder at the reverse power; a jam button beats shooting.
-     */
+    /** The flywheel runs backward at the unjam power, then the feeder at the reverse power. */
     @Test
     public void theJamButtonsReverseTheFlywheelAndTheFeeder() {
-        mechanisms.apply(decide(true, false, false, true, false), 1200.0);
+        hand(1200.0, true, false, false, true, false);
         assertEquals("power " + (-BioBuzzConstants.Shooter.FLYWHEEL_UNJAM_POWER), last(flywheelLog));
         assertEquals("power 0.0", last(feederLog));
         assertTrue(mechanisms.unjammingShooter());
         assertFalse("a jam button beats shooting", mechanisms.shooting());
 
         clearLogs();
-        mechanisms.apply(decide(false, false, true, false, false), 1200.0);
+        hand(1200.0, false, false, true, false, false);
         assertEquals("power " + (-BioBuzzConstants.Shooter.FEEDER_REVERSE_POWER), last(feederLog));
         assertTrue(mechanisms.unjammingIndexer());
     }
 
-    /**
-     * Situation: the intake button, then the intake reverse button.
-     * Expected: pull-in = roller +1; reverse = negative roller power (ROLLER_REVERSE_POWER).
-     */
+    /** The intake button, then the intake reverse button: pull-in = roller +1. */
     @Test
     public void theIntakeAndItsReverseTurnTheRightWay() {
-        mechanisms.apply(decide(false, true, false, false, false), 1200.0);
+        hand(1200.0, false, true, false, false, false);
         assertEquals("power 1.0", last(rollerLog));
         assertTrue(mechanisms.intaking());
 
         clearLogs();
-        mechanisms.apply(decide(false, false, false, false, true), 1200.0);
+        hand(1200.0, false, false, false, false, true);
         assertEquals("power " + (-BioBuzzConstants.IntakePower.ROLLER_REVERSE_POWER), last(rollerLog));
         assertTrue(mechanisms.reversingRoller());
         assertFalse(mechanisms.intaking());
     }
 
-    /**
-     * Situation: {@code clearStatus()} after a loop that was reversing.
-     * Expected: the screen flags are cleared and no device gets a command.
-     */
+    /** {@code clearStatus()} after a loop that was reversing: the screen flags are cleared and no device gets a command. */
     @Test
     public void clearStatusTouchesNoHardware() {
-        mechanisms.apply(decide(false, false, false, false, true), 1200.0);
+        hand(1200.0, false, false, false, false, true);
         clearLogs();
 
         mechanisms.clearStatus();
@@ -176,58 +157,54 @@ public class ManualMechanismsTest {
         assertTrue(flywheelLog.isEmpty() && feederLog.isEmpty() && rollerLog.isEmpty());
     }
 
-    /**
-     * Situation: hand shooting with a real gate (0.25 s to open) on the robot; the flywheel is first too slow, then fast enough.
-     * Expected: the gate stays closed while too slow; it opens once fast enough, but the feeder waits 0.25 s for it; letting go closes it.
-     */
+    /** Hand shooting with a real gate (0.25 s to open) on the robot: the gate stays closed while too slow. */
     @Test
     public void theGateOpensAtSpeedAndTheFeederWaitsUntilItIsFullyOpen() {
         List<String> gateLog = new ArrayList<>();
-        Launcher launcher = new Launcher();
-        launcher.configure(pretendFlywheel(), pretendServo(feederLog));
-        launcher.configureGate(pretendGate(gateLog));
-        Intake intake = new Intake();
-        intake.configure(pretendRoller());
-        ManualMechanisms m = new ManualMechanisms(launcher, intake, new BallGate(0.25), () -> clock);
+        ManualMechanisms m = gateMechanisms(gateLog, new BallGate(0.25));
         String closed = "position " + BioBuzzConstants.Gate.closedPosition();
         String open = "position " + BioBuzzConstants.Gate.openPosition();
         assertEquals("closed at INIT", closed, last(gateLog));
 
         clock = 0.0;
         pretendFlywheelSpeed = 500.0;
-        m.apply(decide(true, false, false, false, false), 1200.0);
+        m.apply(decide(true, false, false, false, false), 1200.0, Double.NaN, Double.NaN, false);
         assertEquals("too slow: gate stays closed", closed, last(gateLog));
         assertFalse(m.feeding());
 
         clock = 0.1;
         pretendFlywheelSpeed = 1200.0;
-        m.apply(decide(true, false, false, false, false), 1200.0);
+        m.apply(decide(true, false, false, false, false), 1200.0, Double.NaN, Double.NaN, false);
         assertEquals("fast enough: gate opens", open, last(gateLog));
         assertFalse("the gate is still swinging open", m.feeding());
 
         clock = 0.3;
-        m.apply(decide(true, false, false, false, false), 1200.0);
+        m.apply(decide(true, false, false, false, false), 1200.0, Double.NaN, Double.NaN, false);
         assertFalse("0.2 s is not long enough", m.feeding());
 
         clock = 0.36;
-        m.apply(decide(true, false, false, false, false), 1200.0);
+        m.apply(decide(true, false, false, false, false), 1200.0, Double.NaN, Double.NaN, false);
         assertTrue("fully open after 0.25 s: feed", m.feeding());
         assertEquals("power " + BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER, last(feederLog));
 
         clock = 0.4;
-        m.apply(decide(false, false, false, false, false), 1200.0);
+        m.apply(decide(false, false, false, false, false), 1200.0, Double.NaN, Double.NaN, false);
         assertEquals("let go: gate closes", closed, last(gateLog));
         assertEquals("power 0.0", last(feederLog));
     }
 
     /** A hand shoot setup with a real gate: 0.25 s to open, still below 3 in/s and 15 deg/s for 0.1 s; its servo commands go to {@code gateLog}. */
     private ManualMechanisms stillGateMechanisms(List<String> gateLog) {
+        return gateMechanisms(gateLog, new BallGate(0.25, 3.0, 15.0, 0.1));
+    }
+
+    private ManualMechanisms gateMechanisms(List<String> gateLog, BallGate gate) {
         Launcher launcher = new Launcher();
         launcher.configure(pretendFlywheel(), pretendServo(feederLog));
         launcher.configureGate(pretendGate(gateLog));
         Intake intake = new Intake();
         intake.configure(pretendRoller());
-        return new ManualMechanisms(launcher, intake, new BallGate(0.25, 3.0, 15.0, 0.1), () -> clock);
+        return new ManualMechanisms(launcher, intake, gate, () -> clock);
     }
 
     /** Runs hand shoot loops every 0.02 s from {@code from} to {@code to} (s) with this motion (in/s, deg/s, drive command). */
@@ -238,11 +215,7 @@ public class ManualMechanismsTest {
         clock -= 0.02;
     }
 
-    /**
-     * Situation: hand shoot (BioBuzzRobot, speed known) while the robot stands still and the flywheel is still slow, then fast.
-     * Expected: the gate opens 0.1 s after the shot starts, before the flywheel is fast enough; the feeder waits until the gate is
-     * fully open AND the flywheel is fast enough.
-     */
+    /** The gate opens 0.1 s after the shot starts, before the flywheel is fast enough. */
     @Test
     public void theHandShootGateOpensEarlyWhileStillAndTheFeederStillWaitsForSpeed() {
         List<String> gateLog = new ArrayList<>();
@@ -260,11 +233,7 @@ public class ManualMechanismsTest {
         assertTrue("fully open and fast enough: feed", m.feeding());
     }
 
-    /**
-     * Situation: hand shoot while the robot moves (10 in/s), or is told to move (sticks), before the first POLLEN; then it stops.
-     * Then, after the first POLLEN, the sticks move the robot. Expected: closed while moving (no feed though fast enough); once
-     * still it opens and the feeder waits the full 0.25 s; after the first POLLEN a move does not close it.
-     */
+    /** Closed while moving (no feed though fast enough). */
     @Test
     public void theHandShootGateWaitsWhileTheRobotMovesUntilTheFirstPollen() {
         boolean[] driveCommands = {false, true};
@@ -288,11 +257,7 @@ public class ManualMechanismsTest {
         }
     }
 
-    /**
-     * Situation: hand shoot fed POLLEN, then RT auto-score took over (BioBuzzRobot calls clearStatus() each loop), then the hand
-     * shoot button is used again at once. Expected: the hand shoot gate starts over closed: no feed until the robot was still 0.1 s
-     * and the gate had 0.25 s to open again.
-     */
+    /** The hand shoot gate starts over closed: no feed until the robot was still 0.1 s and the gate had 0.25 s to open again. */
     @Test
     public void clearStatusResetsTheHandShootGate() {
         List<String> gateLog = new ArrayList<>();
@@ -319,6 +284,11 @@ public class ManualMechanismsTest {
             }
             return defaultFor(method.getReturnType());
         });
+    }
+
+    /** One loop of {@code mechanisms} without a speed reading. */
+    private void hand(double shootTps, boolean shoot, boolean intake, boolean indexerJam, boolean shooterJam, boolean rollerReverse) {
+        mechanisms.apply(decide(shoot, intake, indexerJam, shooterJam, rollerReverse), shootTps, Double.NaN, Double.NaN, false);
     }
 
     private static ManualRules.Decision decide(boolean shoot, boolean intake, boolean indexerJam, boolean shooterJam,

@@ -8,7 +8,7 @@ import org.junit.Test;
 
 /** Trips when the Kinetic library copy changes, so every update gets the "After a Kinetic update" checklist. */
 public class KineticVersionTest {
-    /** Situation: the library copy in TeamCode. Expected: the version this code was last checked against. */
+    /** The library copy in TeamCode: the version this code was last checked against. */
     @Test
     public void kineticVersionWasChecked() {
         assertEquals("Kinetic library changed: work through docs/KINETIC.md 'After a Kinetic update', then bump"

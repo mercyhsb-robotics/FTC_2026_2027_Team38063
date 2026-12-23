@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.opmodes.teleop;
 
-import com.kinetic.Kinetic;
-import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -22,50 +20,42 @@ import org.firstinspires.ftc.teamcode.logic.input.ButtonPress;
 import org.firstinspires.ftc.teamcode.logic.position.PoseStore;
 import org.firstinspires.ftc.teamcode.logic.shooting.ManualRules;
 import org.firstinspires.ftc.teamcode.logic.text.ScreenText;
+import org.firstinspires.ftc.teamcode.opmodes.OpModeSetup;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Launcher;
 import org.firstinspires.ftc.teamcode.subsystems.MecanumDrive;
 import org.firstinspires.ftc.teamcode.subsystems.Shovel;
 
 /**
- * "Manual TeleOp": simple BACKUP OpMode (the competition TeleOp is BioBuzzRobot). The driver aims and shoots by hand (no odometry, camera or auto-shoot). Field-centric drive.
- * Left stick drives, right stick turns, right trigger = SHOOT, right bumper = INTAKE, left trigger = shovel out + INTAKE. All buttons:
- * {@code Controls}.
+ * "Manual TeleOp": the BACKUP TeleOp (the competition one is BioBuzzRobot). The driver aims and shoots by hand; no odometry or camera.
+ * All buttons: {@code Controls}.
  */
 @TeleOp(name = "Manual TeleOp", group = "3 Backup")
 public class ManualTeleOp extends OpMode {
     private MecanumDrive drive;
     private ManualMechanisms mechanisms;
-    // The FLOWER shovel: held STOWED from INIT, out while the shovel button is held (does nothing if the servo is missing).
+    // Held STOWED from INIT; out while the shovel button is held.
     private Shovel shovel;
-    // True = AUTO left the shovel out in a FLOWER: held out (no intake) until the shovel button is pressed; then out while held.
+    // AUTO left the shovel out in a FLOWER: held out until the shovel button is pressed.
     private boolean autoShovelHold;
-    // Whole constants check, shown on the screen at INIT only.
+    private boolean gateMissing;
+    // The whole constants check, and the warnings of the manual controls' own check. This OpMode still runs with either.
     private ConstantsCheck.Report fullReport;
-    // Warnings of the Manual TeleOp check (for example the RT feed gate): this OpMode still runs, shown at INIT.
     private List<String> manualWarnings;
 
-    // Flywheel shooting speed (ticks/s); Controls.SPEED_UP/DOWN/RESET_BUTTON change it.
+    // Flywheel shooting speed (ticks/s).
     private double shootTps = normalShootTps();
-    // True = field-centric drive, false = robot-centric.
     private boolean fieldCentric = BioBuzzConstants.Driving.FIELD_CENTRIC_START;
-    // Gyro heading (rad), read once per loop.
     private double headingRad;
-    // Pitch and roll (rad) from the same IMU read; near zero on a level floor.
-    private double pitchRad;
-    private double rollRad;
-    // False if the IMU did not start: field-centric drive is off and the screen says so.
     private boolean imuOk = true;
-    // Last good heading and failed reads (a failed read keeps the last good heading). Too many in a row = IMU LOST: robot-centric.
-    // Enough good reads in a row end IMU LOST (see readOrientation).
+    // Keeps the last good heading over failed reads. Too many in a row = IMU LOST: robot-centric until enough good reads.
     private final ImuReadGuard imuGuard = new ImuReadGuard(BioBuzzConstants.Driving.IMU_LOST_AFTER_FAILED_READS,
             BioBuzzConstants.Driving.IMU_BACK_AFTER_GOOD_READS, Math.toRadians(BioBuzzConstants.Driving.IMU_BACK_MAX_JUMP_DEG));
-    // Drive mode just before IMU LOST: true = it goes back to field-centric when the IMU comes back without a jump.
     private boolean fieldCentricBeforeLoss;
-    // getRuntime time (s) when the heading reset button was first held; NaN = not held. Done = fired for this hold.
+    // When the heading reset button was first held (s, NaN = not held), and whether it already fired for this hold.
     private double headingResetHeldSince = Double.NaN;
     private boolean headingResetDone;
-    // True once the button zeroed the heading this run; the screen warns until then (field-centric only).
+    // True once the heading was zeroed this run; the screen warns until then.
     private boolean headingZeroed;
     // One per button and gamepad, so a press counts once.
     private final ButtonPress modeOn1 = new ButtonPress();
@@ -76,34 +66,26 @@ public class ManualTeleOp extends OpMode {
     private final ButtonPress normalOn1 = new ButtonPress();
     private final ButtonPress normalOn2 = new ButtonPress();
 
-    // True if the gate servo is not in the robot configuration (INIT warns).
-    private boolean gateMissing;
-
     /** INIT: checks the constants and finds the hardware. */
     @Override
     public void init() {
         ActionLog.start("Manual TeleOp: INIT");
-        // Fail early with a message that names the wrong setting.
         ConstantsCheck.Report manual = ConstantsCheck.runManual();
         if (!manual.ok()) {
             throw new IllegalStateException("The manual-control settings (BioBuzzConstants, Controls) have errors: " + manual.errors);
         }
         manualWarnings = manual.warnings;
         for (String w : manualWarnings) {
-            ActionLog.log("manual settings WARNING: " + w);   // the screen shows only how many
+            ActionLog.log("manual settings WARNING: " + w);
         }
-        // The other constants are checked for the screen only.
         fullReport = ConstantsCheck.run();
-        // run() repeats the Manual checks (as warnings, BioBuzzRobot stops on them); they show once, as Manual warnings.
+        // run() repeats the manual checks: they show once, as Manual warnings
         fullReport.errors.removeAll(manualWarnings);
         fullReport.warnings.removeAll(manualWarnings);
         for (String w : fullReport.warnings) {
             ActionLog.log("settings WARNING: " + w);
         }
-        // Bulk caching: the hub sends all readings in one batch.
-        for (LynxModule hub : hardwareMap.getAll(LynxModule.class)) {
-            hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
-        }
+        OpModeSetup.bulkCaching(hardwareMap);
         Launcher launcher = new Launcher();
         launcher.init(hardwareMap);
         Intake intake = new Intake();
@@ -122,7 +104,6 @@ public class ManualTeleOp extends OpMode {
         if (!imuOk) {
             fieldCentric = false;          // without the IMU only robot-centric drive can work
         }
-        // Laptop dashboard status line: sent once here, never built every loop.
         if (!imuOk) {
             DashboardHooks.status("warn", "No IMU: robot-centric only");
         } else if (!manualWarnings.isEmpty()) {
@@ -139,8 +120,7 @@ public class ManualTeleOp extends OpMode {
     /** While waiting for PLAY: shows the checks and the buttons. */
     @Override
     public void init_loop() {
-        DashboardHooks.loopTick();             // laptop dashboard loop time (ms)
-        // Alerts first (each line at most ScreenText.MAX characters; the settings warnings are in the match log)
+        DashboardHooks.loopTick();
         if (gateMissing) {
             telemetry.addLine("NO GATE SERVO (port 4)");
         }
@@ -157,7 +137,7 @@ public class ManualTeleOp extends OpMode {
         if (settings != null) {
             telemetry.addLine(settings);
         }
-        if (kineticLinkOn()) {
+        if (DashboardHooks.linkOn()) {
             telemetry.addLine(DiagnosticsSettings.KINETIC_LINK_ON_LINE);
         }
         // Before PLAY: hold the heading reset button while the robot faces forward.
@@ -182,7 +162,7 @@ public class ManualTeleOp extends OpMode {
     /** After PLAY, many times a second: read the sticks and buttons, drive, shoot. */
     @Override
     public void loop() {
-        DashboardHooks.loopTick();             // laptop dashboard loop time (ms)
+        DashboardHooks.loopTick();
         ActionLog.gamepad("gamepad1", gamepad1);
         ActionLog.gamepad("gamepad2", gamepad2);
         boolean slow = pressedAny(Controls.SLOW_MODE_BUTTON);
@@ -190,7 +170,7 @@ public class ManualTeleOp extends OpMode {
         readOrientation();
         handleHeadingReset();
         sendHeading();
-        // Mode button: field-centric or robot-centric. One buzz = field-centric, two blips = robot-centric. No IMU = robot-centric only.
+        // One buzz = field-centric, two blips = robot-centric.
         if (modeOn1.pressed(GamepadButtons.pressed(gamepad1, Controls.DRIVE_MODE_BUTTON))) {
             if (!imuOk || imuGuard.lost()) {
                 gamepad1.rumble(Controls.RUMBLE_FAULT_MS);          // refused: no IMU or IMU lost
@@ -204,13 +184,11 @@ public class ManualTeleOp extends OpMode {
             }
         }
         if (fieldCentric) {
-            // The sticks mean field directions (see MecanumDriveFieldCentricTest).
             drive.driveFieldCentricFromSticks(gamepad1.left_stick_x, gamepad1.left_stick_y, gamepad1.right_stick_x, scale, headingRad);
         } else {
             drive.driveRobotCentricFromSticks(gamepad1.left_stick_x, gamepad1.left_stick_y, gamepad1.right_stick_x, scale);
         }
 
-        // Shooting speed: each press on either gamepad counts once.
         boolean faster = pressedOnEither(fasterOn1, fasterOn2, Controls.SPEED_UP_BUTTON);
         boolean slower = pressedOnEither(slowerOn1, slowerOn2, Controls.SPEED_DOWN_BUTTON);
         boolean normal = pressedOnEither(normalOn1, normalOn2, Controls.SPEED_RESET_BUTTON);
@@ -231,7 +209,6 @@ public class ManualTeleOp extends OpMode {
             PoseStore.clearShovelOut();
         }
         shovel.setExtended(shovelOut || autoShovelHold);
-        // Shooter and intake (rules in ManualMechanisms).
         mechanisms.update(gamepad1, gamepad2, shootTps, shovelOut, Controls.MANUAL_SHOOT_BUTTON);
 
         report(slow);
@@ -257,10 +234,7 @@ public class ManualTeleOp extends OpMode {
         }
     }
 
-    /**
-     * Hold the heading reset button ({@code Driving.HEADING_RESET_HOLD_SEC}) while the robot faces forward to zero the heading.
-     * Two blips confirm.
-     */
+    /** Holding the heading reset button (Driving.HEADING_RESET_HOLD_SEC) with the robot facing forward zeroes the heading; two blips. */
     private void handleHeadingReset() {
         if (!imuOk) {
             return;
@@ -284,11 +258,7 @@ public class ManualTeleOp extends OpMode {
         }
     }
 
-    /**
-     * Reads heading, pitch and roll (rad) from the IMU. A failed read (throws, or NaN) keeps the last good heading.
-     * Too many failed reads in a row: IMU LOST, drive switches to robot-centric with a long rumble.
-     * Enough good reads in a row: the IMU is back (see the end of this method).
-     */
+    /** Reads the IMU heading (rad). IMU LOST switches to robot-centric with a long rumble; see {@link ImuReadGuard}. */
     private void readOrientation() {
         double[] o;
         try {
@@ -299,11 +269,8 @@ public class ManualTeleOp extends OpMode {
         boolean wasLost = imuGuard.lost();
         boolean good = imuGuard.read(o == null ? Double.NaN : o[0]);
         headingRad = imuGuard.headingRad();
-        if (good) {
-            pitchRad = o[1];
-            rollRad = o[2];
-        } else if (imuGuard.failures() == 1) {
-            DashboardHooks.status("warn", "IMU read failed: heading kept at the last good value");   // once, on the first failure
+        if (!good && imuGuard.failures() == 1) {
+            DashboardHooks.status("warn", "IMU read failed: heading kept at the last good value");
         }
         if (imuOk && !wasLost && imuGuard.lost()) {
             fieldCentricBeforeLoss = fieldCentric;
@@ -326,28 +293,16 @@ public class ManualTeleOp extends OpMode {
         }
     }
 
-    /** The IMU heading (from the driver's zero) on the laptop dashboard. Nothing without an IMU. */
     private void sendHeading() {
         if (imuOk) {
             DashboardHooks.heading(headingRad);
         }
     }
 
-    /** True while Kinetic competition mode is OFF (the laptop link is on). False if Kinetic cannot answer. */
-    private static boolean kineticLinkOn() {
-        try {
-            return !Kinetic.isCompetitionMode();
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    /** Shows the heading line. */
     private void showHeading() {
         telemetry.addData("Heading", String.format("%.0f deg", Math.toDegrees(headingRad)));
     }
 
-    /** Shows the IMU warnings (first on the screen). */
     private void showImuAlerts() {
         if (!imuOk) {
             telemetry.addLine("IMU FAILED: robot-centric only");
@@ -376,19 +331,18 @@ public class ManualTeleOp extends OpMode {
         return on1.pressed(GamepadButtons.pressed(gamepad1, b)) | on2.pressed(GamepadButtons.pressed(gamepad2, b));
     }
 
-    /** The normal shooting speed (ticks/s): MANUAL_TARGET_TPS kept between MANUAL_SPEED_MIN_TPS and MANUAL_SPEED_MAX_TPS. */
+    /** MANUAL_TARGET_TPS (ticks/s), kept between MANUAL_SPEED_MIN_TPS and MANUAL_SPEED_MAX_TPS. */
     private static double normalShootTps() {
         return ManualRules.normalShootSpeed(BioBuzzConstants.Shooter.MANUAL_TARGET_TPS,
                 BioBuzzConstants.Shooter.MANUAL_SPEED_MIN_TPS, BioBuzzConstants.Shooter.MANUAL_SPEED_MAX_TPS);
     }
 
-    /** The shooting speed one step faster (+1) or slower (-1), kept between MANUAL_SPEED_MIN_TPS and MANUAL_SPEED_MAX_TPS. */
+    /** The shooting speed one step faster (+1) or slower (-1), kept between the same limits. */
     private double trimmedShootTps(int direction) {
         return ManualRules.trimShootSpeed(shootTps, direction, BioBuzzConstants.Shooter.MANUAL_SPEED_STEP_TPS,
                 BioBuzzConstants.Shooter.MANUAL_SPEED_MIN_TPS, BioBuzzConstants.Shooter.MANUAL_SPEED_MAX_TPS);
     }
 
-    /** The Driver Station screen while driving: shooter state and shooting speed. */
     private void report(boolean slow) {
         String doing;
         if (mechanisms.unjammingIndexer() || mechanisms.unjammingShooter()) {

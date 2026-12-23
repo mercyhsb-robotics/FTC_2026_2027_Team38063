@@ -40,7 +40,7 @@ public class EventLogTest {
         return out;
     }
 
-    /** Situation: one warning event. Expected: one Kinetic log line, level warn, source "pinpoint", the same text. */
+    /** One warning event: one Kinetic log line, level warn, source "pinpoint", the same text. */
     @Test
     public void anEventIsOneKineticLogLine() {
         List<String> got = pinpointLines(new Runnable() {
@@ -53,7 +53,7 @@ public class EventLogTest {
         assertEquals("warn|settings lost, sent again (1)", got.get(0));
     }
 
-    /** Situation: competition mode on, then an event. Expected: nothing reaches the Kinetic log, and nothing throws. */
+    /** Competition mode on, then an event: nothing reaches the Kinetic log, and nothing throws. */
     @Test
     public void competitionModeSendsNothing() {
         Kinetic.competitionMode(true);

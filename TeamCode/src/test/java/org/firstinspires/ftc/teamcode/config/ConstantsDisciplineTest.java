@@ -155,9 +155,11 @@ public class ConstantsDisciplineTest {
             addJavaFiles(source(dir), true, out);
         }
         addJavaFiles(source("opmodes/diagnostics"), false, out);
-        File bioBuzzRobot = source("opmodes/teleop/BioBuzzRobot.java");
-        assertTrue("BioBuzzRobot.java is missing", bioBuzzRobot.isFile());
-        out.add(bioBuzzRobot);
+        for (String name : new String[]{"BioBuzzRobot", "TeleOpRules", "TeleOpPosition", "HiveFillTracker", "AutoShovelHold"}) {
+            File f = source("opmodes/teleop/" + name + ".java");
+            assertTrue(f + " is missing", f.isFile());
+            out.add(f);
+        }
         return out;
     }
 

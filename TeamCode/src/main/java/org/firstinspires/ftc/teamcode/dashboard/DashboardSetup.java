@@ -14,16 +14,11 @@ import org.firstinspires.ftc.teamcode.config.DiagnosticsSettings;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 
 /**
- * Connects the robot code to the Kinetic dashboard (laptop app). The SDK calls {@link #register} once at startup.
- * Registers the config/ classes for live tuning: every non-final value can be changed from the laptop, saved on the robot,
- * or written back into its .java file (values read at INIT apply at the next INIT). Telemetry, OpModes, devices and the
- * Limelight stream need no code here.
+ * Connects the robot code to the Kinetic dashboard (laptop app). The SDK calls {@link #register} once at startup. Every non-final
+ * value in the config/ classes can then be tuned live (values read at INIT apply at the next INIT).
  */
 public final class DashboardSetup {
-    /**
-     * The Kinetic library version this code was last checked against. KineticVersionTest fails when the library copy
-     * changes: work through docs/KINETIC.md "After a Kinetic update", then change this.
-     */
+    /** The Kinetic version this code was checked against. After an update: docs/KINETIC.md "After a Kinetic update", then change this. */
     public static final String CHECKED_KINETIC_VERSION = "1.9.11";
 
     private static boolean registered;
@@ -40,57 +35,33 @@ public final class DashboardSetup {
         // Poses use Pedro's field frame (inches from the RED audience corner).
         Kinetic.setFieldFrame("pedro");
         Kinetic.tunables(BioBuzzConstants.class, AutoAimSettings.class, AutoPlanning.class, DiagnosticsSettings.class);
-        try {
-            // Robot box on the Field widget: distances (in) from the center of rotation (the pose) to the front, rear, left and
-            // right edges. That point is not the middle of the robot, so the box is drawn where the robot really is.
-            Kinetic.setRobotExtents(BioBuzzConstants.Robot.FRONT_EXTENT_IN, BioBuzzConstants.Robot.REAR_EXTENT_IN,
-                    BioBuzzConstants.Robot.LEFT_EXTENT_IN, BioBuzzConstants.Robot.RIGHT_EXTENT_IN);
-        } catch (Throwable ignored) {
-            // the dashboard is optional
-        }
-        try {
-            // Gamepad labels for the app's Controllers page (after tunables, so saved button changes show).
-            ControlLabels.publishAll();
-        } catch (Throwable ignored) {
-            // the dashboard is optional
-        }
-        // FIX 2026-12-18: the route dropdowns (building RouteCatalog takes about 2.5 s) and the settings check run on a background
-        // thread. On the main thread they held up the app's start, and a Toast then crashed (BadTokenException, field log
-        // 15:16:53). An INIT that comes first waits for RouteCatalog's class setup; until the dropdowns exist, no laptop pick is
-        // taken (RouteMenuSync.pickedOnLaptop needs what the robot wrote).
+        // Robot box on the Field card: inches from the center of rotation (the pose, not the middle of the robot) to each edge.
+        Kinetic.setRobotExtents(BioBuzzConstants.Robot.FRONT_EXTENT_IN, BioBuzzConstants.Robot.REAR_EXTENT_IN,
+                BioBuzzConstants.Robot.LEFT_EXTENT_IN, BioBuzzConstants.Robot.RIGHT_EXTENT_IN);
+        ControlLabels.publishAll();        // after tunables, so saved button changes show
+        // RouteCatalog takes about 2.5 s to build: on the main thread it held up the app's start and crashed a Toast.
         Thread slow = new Thread(DashboardSetup::registerSlowParts, "DashboardSetup slow parts");
         slow.setDaemon(true);
         slow.setPriority(Thread.MIN_PRIORITY);
         slow.start();
     }
 
-    /**
-     * The startup parts that take seconds, off the main thread: the Auto Route Picker's "Auto/Route" dropdown and
-     * Kinetic's alliance chip (picked on the laptop in the pit or queue, they win over the last INIT's menu at the next INIT, RouteMenuSync),
-     * then the status line (after tunables: saved values count). Never throws.
-     */
+    /** The startup parts that take seconds: the route dropdown with the alliance chip, then the status line. Never throws. */
     static void registerSlowParts() {
         try {
-            RouteMenuSync.registerChoosers(RouteCatalog.all());
+            RouteMenuSync.registerChoosers(RouteCatalog.all());   // builds the catalog in competition mode too: INIT needs it
         } catch (Throwable ignored) {
             // the dashboard is optional
         }
         sendSettingsStatus();
     }
 
-    /**
-     * The app's "Robot says" line at startup: the settings check every OpMode runs at INIT (ConstantsCheck.run). Nothing in
-     * competition mode; never throws.
-     */
+    /** The app's "Robot says" line at startup: the settings check every OpMode runs at INIT. */
     static void sendSettingsStatus() {
-        try {
-            if (!Kinetic.isCompetitionMode()) {
-                ConstantsCheck.Report report = ConstantsCheck.run();
-                Kinetic.status(report.ok() ? "ok" : "warn",
-                        report.ok() ? "Settings check passed" : "Settings check: " + report.errors.size() + " problem(s)");
-            }
-        } catch (Throwable ignored) {
-            // the dashboard is optional
-        }
+        DashboardHooks.send(() -> {
+            ConstantsCheck.Report report = ConstantsCheck.run();
+            Kinetic.status(report.ok() ? "ok" : "warn",
+                    report.ok() ? "Settings check passed" : "Settings check: " + report.errors.size() + " problem(s)");
+        });
     }
 }

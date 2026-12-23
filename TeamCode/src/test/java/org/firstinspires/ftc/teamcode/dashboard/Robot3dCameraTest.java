@@ -39,13 +39,13 @@ public class Robot3dCameraTest {
         return robot;
     }
 
-    /** Situation: robot3d.json in the project. Expected: Kinetic can read it. */
+    /** robot3d.json in the project: Kinetic can read it. */
     @Test
     public void theFileIsReadable() throws Exception {
         load();
     }
 
-    /** Situation: a "Camera" point in robot3d.json. Expected: the lens within 0.5 in and facing within 5 deg of our settings. */
+    /** A "Camera" point in robot3d.json: the lens within 0.5 in and facing within 5 deg of our settings. */
     @Test
     public void theCadCameraMatchesOurCameraSettings() throws Exception {
         KineticRobot.Poi cam = load().poi("Camera");

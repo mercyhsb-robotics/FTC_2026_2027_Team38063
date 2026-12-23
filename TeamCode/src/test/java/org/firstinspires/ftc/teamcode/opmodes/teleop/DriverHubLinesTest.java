@@ -25,7 +25,7 @@ public class DriverHubLinesTest {
         assertTrue(line.length() + " characters: " + line, line.length() <= ScreenText.MAX);
     }
 
-    /** Situation: every sticks mode with the real buttons and the longest ones. Expected: "Sticks: ..." fits. */
+    /** Every sticks mode, with the real buttons and the longest ones. */
     @Test
     public void everySticksLineFits() {
         Button[][] buttons = {{Controls.DRIVE_MODE_BUTTON, Controls.HEADING_RESET_BUTTON, Controls.SLOW_MODE_BUTTON},
@@ -37,7 +37,7 @@ public class DriverHubLinesTest {
                     for (boolean assist : tf) {
                         for (boolean known : tf) {
                             for (boolean lost : tf) {
-                                fits("Sticks: " + BioBuzzRobot.sticksLine(legacy, field, assist, known, lost, b[0], b[1], b[2]));
+                                fits("Sticks: " + TeleOpRules.sticksLine(legacy, field, assist, known, lost, b[0], b[1], b[2]));
                             }
                         }
                     }
@@ -46,7 +46,6 @@ public class DriverHubLinesTest {
         }
     }
 
-    /** Situation: the fixed alert lines of the three match OpModes. Expected: each fits. */
     @Test
     public void theAlertLinesFit() {
         fits(BioBuzzRobot.SHOVEL_FROM_AUTO_LINE);
@@ -57,7 +56,7 @@ public class DriverHubLinesTest {
         }
     }
 
-    /** Situation: every start choice and both HIVE sides with every fill text. Expected: the BioBuzzRobot lines fit. */
+    /** Every start choice, and both HIVE sides with every fill text. */
     @Test
     public void theStartAndHiveLinesFit() {
         StartChoice c = new StartChoice();

@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.firstinspires.ftc.teamcode.dashboard.KineticTopics.source;
 
 import java.io.File;
 import java.io.IOException;
@@ -58,7 +59,7 @@ public class ControlLabelsTest {
         Controls.INTAKE_BUTTON = INTAKE;
     }
 
-    // ------------------------------------------------------------------------------------------------ helpers
+    // ---- helpers
 
     /** The published map as parsed JSON. */
     private static Map<String, Object> map(String name) {
@@ -98,20 +99,9 @@ public class ControlLabelsTest {
         return b;
     }
 
-    /** Finds a main-source file whether tests start in TeamCode or in the repository root. */
-    private static String source(String relative) throws IOException {
-        String path = "org/firstinspires/ftc/teamcode/" + relative;
-        File f = new File("src/main/java/" + path);
-        if (!f.isFile()) {
-            f = new File("TeamCode/src/main/java/" + path);
-        }
-        assertTrue("Cannot find " + relative + " from " + new File(".").getAbsolutePath(), f.isFile());
-        return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-    }
+    // ---- tests
 
-    // ------------------------------------------------------------------------------------------------ tests
-
-    /** Situation: each OpMode's @TeleOp / @Autonomous line read as text. Expected: its name equals the map name. */
+    /** Each OpMode's @TeleOp / @Autonomous line read as text: its name equals the map name. */
     @Test
     public void mapNamesEqualTheDriverStationNames() throws IOException {
         Map<String, String> files = new HashMap<String, String>();
@@ -137,7 +127,7 @@ public class ControlLabelsTest {
         }
     }
 
-    /** Situation: publishAll with the shipped buttons. Expected: Manual TeleOp has every Controls button it uses, on the right gamepads. */
+    /** publishAll with the shipped buttons: Manual TeleOp has every Controls button it uses, on the right gamepads. */
     @Test
     public void manualTeleOpListsEveryButtonItUses() {
         ControlLabels.publishAll();
@@ -167,7 +157,7 @@ public class ControlLabelsTest {
         assertEquals(KineticControls.HOLD, mustFind(m, 1, Controls.INTAKE_BUTTON).get("mode"));
     }
 
-    /** Situation: publishAll. Expected: the Auto Route Picker map has all seven INIT buttons, the set buttons naming the sets. */
+    /** the Auto Route Picker map has all seven INIT buttons, the set buttons naming the sets. */
     @Test
     public void autoRoutePickerListsTheSetRouteAndAllianceButtons() {
         ControlLabels.publishAll();
@@ -183,7 +173,7 @@ public class ControlLabelsTest {
         assertTrue(String.valueOf(next), String.valueOf(next.get("note")).contains("PARTNER TIP"));
     }
 
-    /** Situation: publishAll. Expected: every map is sent and stays inside Kinetic's limits with known controls and modes. */
+    /** every map is sent and stays inside Kinetic's limits with known controls and modes. */
     @Test
     public void everyMapStaysInsideKineticLimits() {
         ControlLabels.publishAll();
@@ -218,7 +208,7 @@ public class ControlLabelsTest {
         }
     }
 
-    /** Situation: BioBuzzRobot uses the shoot button in INIT (start pose) and after PLAY (auto-score). Expected: one merged line. */
+    /** BioBuzzRobot uses the shoot button in INIT (start pose) and after PLAY (auto-score): one merged line. */
     @Test
     public void aButtonUsedInInitAndPlayGetsOneLine() {
         ControlLabels.publishAll();
@@ -235,7 +225,7 @@ public class ControlLabelsTest {
         }
     }
 
-    /** Situation: the merge rules on their own. Expected: play first, INIT after; INIT only alone; mixed modes = other. */
+    /** The merge rules on their own: play first, INIT after. */
     @Test
     public void sheetMergesLabelsOnOneControl() {
         ControlLabels.Sheet s = new ControlLabels.Sheet("test");
@@ -261,7 +251,7 @@ public class ControlLabelsTest {
         assertEquals(KineticControls.OTHER, a.mode());
     }
 
-    /** Situation: the intake button is moved to the Xbox button. Expected: the label moves with it. */
+    /** The intake button is moved to the Xbox button: the label moves with it. */
     @Test
     public void labelsFollowAButtonChange() {
         Controls.INTAKE_BUTTON = Button.GUIDE;
@@ -276,7 +266,7 @@ public class ControlLabelsTest {
         }
     }
 
-    /** Situation: competition mode on, then a button change and publishAll. Expected: the published map does not change. */
+    /** Competition mode on, then a button change and publishAll: the published map does not change. */
     @Test
     public void competitionModeSendsNothing() {
         ControlLabels.publishAll();
@@ -287,7 +277,7 @@ public class ControlLabelsTest {
         assertEquals(before, json(ControlLabels.MANUAL_TELEOP));
     }
 
-    /** Situation: the two TeleOp maps and the booklet's controller table. Expected: the same controls, gamepads and actions. */
+    /** The two TeleOp maps and the booklet's controller table: the same controls, gamepads and actions. */
     @Test
     public void teleOpMapsAreTheBookletTable() {
         for (ControllerBindings.OpMode m : ControllerBindings.OpMode.values()) {
@@ -319,9 +309,7 @@ public class ControlLabelsTest {
         }
     }
 
-    /**
-     * Situation: publishAll. Expected: a "Default" map (no OpMode: shown while none runs) with exactly the BioBuzzRobot labels.
-     */
+    /** a "Default" map (no OpMode: shown while none runs) with exactly the BioBuzzRobot labels. */
     @Test
     public void theDefaultMapIsTheBioBuzzRobotLayout() {
         ControlLabels.publishAll();
@@ -332,10 +320,6 @@ public class ControlLabelsTest {
         assertEquals(bindings(map(ControlLabels.BIOBUZZ_ROBOT)), bindings(def));
     }
 
-    /**
-     * Situation: publishAll. Expected: each OpMode in NO_LABELS has its own empty map (so it never shows the Default labels), and all
-     * maps together stay inside Kinetic's 32.
-     */
     @Test
     public void opModesWithoutButtonsGetAnEmptyMap() {
         ControlLabels.publishAll();
@@ -356,10 +340,7 @@ public class ControlLabelsTest {
         assertTrue(ControlLabels.NO_LABELS.contains(KineticCore.MECHANISM_TUNING_OPMODE));
     }
 
-    /**
-     * Situation: every @TeleOp / @Autonomous name under opmodes/, read as text. Expected: each has a map with labels or is in
-     * NO_LABELS, so no team OpMode falls back to the Default (competition) labels by mistake.
-     */
+    /** Every @TeleOp / @Autonomous name under opmodes/, read as text. */
     @Test
     public void everyTeamOpModeHasAMapOrAnEmptyOne() throws IOException {
         Set<String> known = new HashSet<String>(ControlLabels.NO_LABELS);
@@ -401,7 +382,7 @@ public class ControlLabelsTest {
         }
     }
 
-    /** Situation: small numbers in labels. Expected: no useless ".0". Button ids are Kinetic ids. */
+    /** Small numbers in labels: no useless ".0". Button ids are Kinetic ids. */
     @Test
     public void numbersAndIdsAreWrittenPlainly() {
         assertEquals("25", ControlLabels.num(25.0));

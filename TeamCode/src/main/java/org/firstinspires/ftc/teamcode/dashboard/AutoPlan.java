@@ -18,20 +18,19 @@ import org.firstinspires.ftc.teamcode.logic.routes.Step;
 import org.firstinspires.ftc.teamcode.logic.run.RouteExecutor;
 
 /**
- * One autonomous route as a Kinetic {@link RoutePlan} ("Field/Auto") for the dashboard's Field widget, plus the table from
- * the executor's step index to the plan step to highlight. INTAKE, SHOOT and PARK get a "drive" step for the move to their
- * pose, then the action. Times come from the route analysis. Inches, route alliance's frame. Pure Java: PC unit tested.
+ * One autonomous route as a Kinetic {@link RoutePlan} for the Field card, plus the table from the executor's step index to the plan
+ * step to highlight. INTAKE, SHOOT and PARK get a "drive" step for the move to their pose, then the action.
  */
-public final class AutoPlan {
+final class AutoPlan {
     /** Inches between the points sent for a drive leg. */
-    public static final double SAMPLE_IN = 2.0;
-    /** Upper bound on points sent for one leg. */
-    public static final int MAX_POINTS = 200;
+    private static final double SAMPLE_IN = 2.0;
+    /** Most points sent for one leg. */
+    static final int MAX_POINTS = 200;
     /** A move shorter than this (in; a turn in place) gets no drive step. */
     private static final double MIN_APPROACH_IN = 0.5;
 
     /** The plan, ready to {@link RoutePlan#send()}. */
-    public final RoutePlan plan;
+    final RoutePlan plan;
     /** Route step index to the plan index of its action (or its drive leg). */
     private final int[] mainIndex;
     /** Route step index to the plan index of its approach drive, or -1 if it has none. */
@@ -46,11 +45,8 @@ public final class AutoPlan {
         this.endIndex = endIndex;
     }
 
-    /**
-     * Builds the plan. {@code topic} is the name under "Field/" (e.g. "Auto"), {@code a} is in {@code alliance}'s frame,
-     * {@code issues} are the checker's findings (null = none).
-     */
-    public static AutoPlan of(String topic, RouteAnalysis a, List<Issue> issues, Alliance alliance) {
+    /** Builds the plan "Field/{@code topic}". {@code a} is in {@code alliance}'s frame; {@code issues} = the checker's findings or null. */
+    static AutoPlan of(String topic, RouteAnalysis a, List<Issue> issues, Alliance alliance) {
         RoutePlan p = Kinetic.route(topic, "pedro");   // our points are in Pedro's frame, whatever the global frame is
         List<RouteAnalysis.StepInfo> infos = a.steps();
         int[] main = new int[infos.size()];
@@ -82,7 +78,7 @@ public final class AutoPlan {
                 }
                 case INTAKE: {
                     Step.Intake in = (Step.Intake) info.step;
-                    // move time = step time minus the pick-up (FLOWER: shovel out, straight in, wait, out; GARDEN, floor: straight in, dwell or GARDEN wiggle, out)
+                    // move time = step time minus the pick-up
                     approachSec = info.durationSec - (info.collect != null || info.straightPickup != null ? info.pickupSec : in.dwellSec());
                     approach[i] = addApproach(p, info, lineUpLabel(info, in), approachSec);
                     Pose2 stance = info.collect != null ? info.collect.collected : in.robotPose();
@@ -148,7 +144,6 @@ public final class AutoPlan {
         return new AutoPlan(p, main, approach, p.size() - 1);
     }
 
-    /** The label of the move before an INTAKE: to the FLOWER collect spot, or to the line-up in front of the GARDEN or floor POLLEN. */
     private static String lineUpLabel(RouteAnalysis.StepInfo info, Step.Intake in) {
         if (info.collect != null) {
             return "Line up at the FLOWER";
@@ -187,10 +182,7 @@ public final class AutoPlan {
         return false;
     }
 
-    /**
-     * Tooltip: what a WAIT_FOR_TIP waits for, the route's note (RED words, so BLUE leaves it out), and checker ERRORs.
-     * Null if there is nothing to say.
-     */
+    /** Tooltip: what a WAIT_FOR_TIP waits for, the route's note (RED words, so BLUE leaves it out), checker ERRORs. Null = nothing. */
     private static String note(RouteAnalysis.StepInfo info, List<Issue> issues, boolean red) {
         StringBuilder s = new StringBuilder();
         if (info.step instanceof Step.WaitForTip) {
@@ -211,7 +203,7 @@ public final class AutoPlan {
     }
 
     /** A leg as [x0, y0, x1, y1, ...], one point every {@link #SAMPLE_IN} inches (2 to {@link #MAX_POINTS} points). */
-    public static double[] sample(DrivePath leg) {
+    static double[] sample(DrivePath leg) {
         double length = leg.length();
         int n = (int) Math.min(MAX_POINTS, Math.max(2, Math.ceil(length / SAMPLE_IN) + 1));
         double[] xy = new double[n * 2];
@@ -232,11 +224,8 @@ public final class AutoPlan {
         return String.format(Locale.ROOT, "(%.0f, %.0f)", x, y);
     }
 
-    /**
-     * Plan step to highlight for route step {@code routeIndex}: its move while MOVING, PARKING or a LINE_UP, else its
-     * action; {@code end} when FINISHED; {@code start} in START. STOPPED keeps its step. -1 for a negative index.
-     */
-    public int planIndex(int routeIndex, RouteExecutor.Phase phase) {
+    /** Plan step to highlight: the step's move while it is driven, else its action; the end step when FINISHED; -1 for a negative index. */
+    int planIndex(int routeIndex, RouteExecutor.Phase phase) {
         if (routeIndex < 0) {
             return -1;
         }
@@ -254,17 +243,17 @@ public final class AutoPlan {
     }
 
     /** Plan index of the action (or drive leg) of route step {@code routeIndex}; -1 if out of range. */
-    public int mainIndex(int routeIndex) {
+    int mainIndex(int routeIndex) {
         return routeIndex >= 0 && routeIndex < mainIndex.length ? mainIndex[routeIndex] : -1;
     }
 
     /** Plan index of the approach drive of route step {@code routeIndex}; -1 if it has none. */
-    public int approachIndex(int routeIndex) {
+    int approachIndex(int routeIndex) {
         return routeIndex >= 0 && routeIndex < approachIndex.length ? approachIndex[routeIndex] : -1;
     }
 
     /** Plan index of the final {@code end} step. */
-    public int endIndex() {
+    int endIndex() {
         return endIndex;
     }
 

@@ -5,13 +5,17 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.firstinspires.ftc.teamcode.dashboard.KineticTopics.meta;
+import static org.firstinspires.ftc.teamcode.dashboard.KineticTopics.number;
+import static org.firstinspires.ftc.teamcode.dashboard.KineticTopics.source;
+import static org.firstinspires.ftc.teamcode.dashboard.KineticTopics.topic;
+import static org.firstinspires.ftc.teamcode.dashboard.KineticTopics.value;
 
-import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 import com.kinetic.Kinetic;
@@ -25,6 +29,7 @@ import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.position.FieldPoseEstimator;
+import org.firstinspires.ftc.teamcode.logic.run.RouteExecutor;
 import org.firstinspires.ftc.teamcode.logic.vision.TagObservation;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
@@ -44,25 +49,6 @@ public class DashboardHooksTest {
         DashboardHooks.resetAtSpeedWindow();
     }
 
-    private static Topic topic(String name) {
-        Topic t = KineticCore.get().topics().get(name);
-        assertNotNull(name + " was published", t);
-        return t;
-    }
-
-    private static Object value(String name) {
-        return topic(name).value();
-    }
-
-    private static double number(String name) {
-        return ((Number) value(name)).doubleValue();
-    }
-
-    private static Object meta(String name, String key) {
-        Map<String, Object> m = topic(name).meta();
-        return m == null ? null : m.get(key);
-    }
-
     /** Checks role, group and units of a topic (null = must not be set). */
     private static void assertMeta(String name, String role, String group, String units) {
         assertEquals(name + " role", role, meta(name, "role"));
@@ -70,7 +56,7 @@ public class DashboardHooksTest {
         assertEquals(name + " units", units, meta(name, "units"));
     }
 
-    // ------------------------------------------------------------------------------------------------ loop time
+    // ---- loop time
 
     /** Writes to Robot/LoopMs so far (0 if the topic does not exist). */
     private static long loopMsWrites() {
@@ -80,13 +66,7 @@ public class DashboardHooksTest {
 
     /** Body of DashboardHooks.loopTick() from the main source (tests may start in TeamCode or the repo root). */
     private static String loopTickBody() throws IOException {
-        String path = "org/firstinspires/ftc/teamcode/dashboard/DashboardHooks.java";
-        File f = new File("src/main/java/" + path);
-        if (!f.isFile()) {
-            f = new File("TeamCode/src/main/java/" + path);
-        }
-        assertTrue("Cannot find DashboardHooks.java from " + new File(".").getAbsolutePath(), f.isFile());
-        String src = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).replace("\r\n", "\n");
+        String src = source("dashboard/DashboardHooks.java");
         int start = src.indexOf("public static void loopTick()");
         assertTrue("loopTick() not found", start >= 0);
         int end = src.indexOf("\n    }\n", start);
@@ -94,10 +74,7 @@ public class DashboardHooksTest {
         return src.substring(start, end);
     }
 
-    /**
-     * Situation: loopTick 5 times, then once in competition mode. Expected: no throw, and our code never writes Robot/LoopMs.
-     * The source of loopTick() calls Kinetic.loop() and never names Robot/LoopMs (Kinetic 1.5 times the loop itself).
-     */
+    /** loopTick 5 times, then once in competition mode: no throw, and our code never writes Robot/LoopMs. */
     @Test
     public void loopTickLeavesLoopTimeToKinetic() throws IOException {
         long before = loopMsWrites();
@@ -114,12 +91,9 @@ public class DashboardHooksTest {
         assertFalse("loopTick() must not put Robot/LoopMs", body.contains("Robot/LoopMs"));
     }
 
-    // ------------------------------------------------------------------------------------------------ drive target
+    // ---- drive target
 
-    /**
-     * Situation: the hold target (Kinetic 1.8.2). Expected: "Field/Target" = [x, y, heading] (in, in, rad) with role targetPose (the
-     * Field widget draws a dashed outline) and no frame of its own (it follows setFieldFrame("pedro"), like Field/Robot).
-     */
+    /** The hold target (Kinetic 1.8.2). */
     @Test
     public void targetIsSentAsTheKineticTargetPose() {
         Kinetic.setFieldFrame("pedro");          // as DashboardSetup does
@@ -130,11 +104,7 @@ public class DashboardHooksTest {
         assertEquals("Target", Kinetic.TARGET_POSE_NAME);
     }
 
-    /**
-     * Situation: the same robot outline call as DashboardSetup, then a Target. Expected: Kinetic really sends the four distances
-     * (in) from the turning point in the Field topics' meta.robot (front, rear, left, right), with w = left + right and
-     * l = front + rear (now 17.992 x 16.867 in).
-     */
+    /** The same robot outline call as DashboardSetup, then a Target. */
     @Test
     public void theRobotExtentsReachTheFieldTopics() {
         double front = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
@@ -161,27 +131,18 @@ public class DashboardHooksTest {
         assertEquals("in", meta(Kinetic.ROBOT_SIZE_TOPIC, "units"));
     }
 
-    /**
-     * Situation: the robot box on the Field widget (Kinetic 1.8.2). Expected: DashboardSetup sends the four distances from the center of
-     * rotation (Robot.*_EXTENT_IN), not a box centered on the pose.
-     */
+    /** DashboardSetup sends the four distances from the center of rotation (Robot.*_EXTENT_IN), not a box centered on the pose. */
     @Test
     public void setupSendsTheRobotExtents() throws IOException {
-        String path = "org/firstinspires/ftc/teamcode/dashboard/DashboardSetup.java";
-        File f = new File("src/main/java/" + path);
-        if (!f.isFile()) {
-            f = new File("TeamCode/src/main/java/" + path);
-        }
-        assertTrue("Cannot find DashboardSetup.java from " + new File(".").getAbsolutePath(), f.isFile());
-        String src = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).replaceAll("\\s+", " ");
+        String src = source("dashboard/DashboardSetup.java").replaceAll("\\s+", " ");
         assertTrue(src.contains("Kinetic.setRobotExtents(BioBuzzConstants.Robot.FRONT_EXTENT_IN, BioBuzzConstants.Robot.REAR_EXTENT_IN, "
                 + "BioBuzzConstants.Robot.LEFT_EXTENT_IN, BioBuzzConstants.Robot.RIGHT_EXTENT_IN);"));
         assertFalse("not the centered box any more", src.contains("Kinetic.setRobotSize("));
     }
 
-    // ------------------------------------------------------------------------------------------------ status
+    // ---- status
 
-    /** Situation: the same status twice, then new levels. Expected: the repeat is skipped; levels map to ok/warn/error. */
+    /** The same status twice, then new levels: the repeat is skipped. */
     @Test
     public void statusSendsOnlyChanges() {
         DashboardHooks.status("ok", "Ready (status test)");
@@ -207,13 +168,13 @@ public class DashboardHooksTest {
         assertEquals("Broken (status test)", value("Robot/Status"));
     }
 
-    // ------------------------------------------------------------------------------------------------ shooter
+    // ---- shooter
 
-    /** Situation: 1300 target with 1250 and 900 measured. Expected: mechanism roles on the old names; at speed true, then false. */
+    /** Mechanism roles on the old names. */
     @Test
     public void shooterIsAKineticMechanism() {
         DashboardHooks.resetAtSpeedWindow();
-        DashboardHooks.shooter(1300.0, 1250.0);
+        DashboardHooks.shooter(1300.0, 1250.0, false);
         assertMeta("Shooter/TargetTps", "setpoint", "Shooter", "ticks/s");
         assertMeta("Shooter/VelocityTps", "measured", "Shooter", "ticks/s");
         assertMeta("Shooter/AtSpeed", "atTarget", "Shooter", null);
@@ -221,31 +182,28 @@ public class DashboardHooksTest {
         assertEquals(1250.0, number("Shooter/VelocityTps"), EPS);
         assertEquals(Boolean.TRUE, value("Shooter/AtSpeed"));
 
-        DashboardHooks.shooter(1300.0, 900.0);
+        DashboardHooks.shooter(1300.0, 900.0, false);
         assertEquals(Boolean.FALSE, value("Shooter/AtSpeed"));
 
         // a live edit does NOT apply: the robot's own at-speed logic copied the window at INIT, so the flag must too
         BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC = 0.5;
-        DashboardHooks.shooter(1300.0, 900.0);
+        DashboardHooks.shooter(1300.0, 900.0, false);
         assertEquals(Boolean.FALSE, value("Shooter/AtSpeed"));
         // the next INIT (Launcher setup) takes it: 50% below the target lets 900 count
         DashboardHooks.resetAtSpeedWindow();
-        DashboardHooks.shooter(1300.0, 900.0);
+        DashboardHooks.shooter(1300.0, 900.0, false);
         assertEquals(Boolean.TRUE, value("Shooter/AtSpeed"));
 
-        DashboardHooks.shooter(1300.0, Double.NaN);   // must not throw
+        DashboardHooks.shooter(1300.0, Double.NaN, false);   // must not throw
         assertEquals(Boolean.FALSE, value("Shooter/AtSpeed"));
 
         Kinetic.competitionMode(true);
-        DashboardHooks.shooter(1500.0, 1500.0);
+        DashboardHooks.shooter(1500.0, 1500.0, false);
         assertEquals(1300.0, number("Shooter/TargetTps"), EPS);
         assertEquals(Boolean.FALSE, value("Shooter/AtSpeed"));
     }
 
-    /**
-     * Situation: at speed, then two dips while feeding, a dip while NOT feeding, then a new INIT.
-     * Expected: Shooter/Shots (role launchCount, element pollen) goes 0, 1, 2, stays 2, then starts at 0 again.
-     */
+    /** Shooter/Shots (role launchCount, element pollen) goes 0, 1, 2, stays 2, then starts at 0 again. */
     @Test
     public void shotsCountDipsWhileFeedingAndRestartAtInit() throws InterruptedException {
         long refractoryMs = (long) Math.ceil(BioBuzzConstants.Shooter.SHOT_REFRACTORY_SEC * 1000.0) + 20L;
@@ -273,7 +231,7 @@ public class DashboardHooksTest {
         assertEquals(0.0, number("Shooter/Shots"), EPS);
     }
 
-    /** Situation: range(40). Expected: Shooter/RangeIn = 40 with role targetRange, group Shooter, units in. */
+    /** Shooter/RangeIn = 40 with role targetRange, group Shooter, units in. */
     @Test
     public void rangeHasTargetRangeRole() {
         DashboardHooks.range(40.0);
@@ -284,9 +242,9 @@ public class DashboardHooksTest {
         assertEquals(40.0, number("Shooter/RangeIn"), EPS);
     }
 
-    // ------------------------------------------------------------------------------------------------ field and drive
+    // ---- field and drive
 
-    /** Situation: a pose with speed, then without. Expected: Field/Robot with the tags used, heading in deg, velocity or NaN. */
+    /** A pose with speed, then without: Field/Robot with the tags used, heading in deg, velocity or NaN. */
     @Test
     public void poseSendsHeadingAndVelocity() {
         DashboardHooks.pose(new Pose2(10.0, 20.0, 0.5), 3.0, 4.0, 0.1, 2);
@@ -318,10 +276,7 @@ public class DashboardHooksTest {
         assertTrue(((double[]) value("Field/Robot"))[0] != 99.0);
     }
 
-    /**
-     * Situation: the Limelight just saw 2 HIVE tags, then an auto sends its odometry pose (never corrected by tags) with 0 tags.
-     * Expected: Field/Robot says 0 tags, so a wrong odometry pose is never drawn as a green "tag fix".
-     */
+    /** Field/Robot says 0 tags, so a wrong odometry pose is never drawn as a green "tag fix". */
     @Test
     public void tagsInViewAreNotATagFix() {
         TagObservation a = TagObservation.withPosition(31, 2.0, 1.0, 0.8, 0.0, 30.0, 40.0, 12.0);
@@ -332,7 +287,7 @@ public class DashboardHooksTest {
         assertEquals(0.0, ((double[]) value("Field/Robot"))[3], EPS);
     }
 
-    /** Situation: tags used 0.1 s ago, 0.3 s ago, never, NaN, a negative age or count. Expected: the count only when fresh. */
+    /** Tags used 0.1 s ago, 0.3 s ago, never, NaN, a negative age or count: the count only when fresh. */
     @Test
     public void tagsUsedOnlyWhenTheCameraJustCorrectedThePose() {
         assertEquals(3, DashboardHooks.tagsUsed(3, 0.1));
@@ -344,10 +299,7 @@ public class DashboardHooksTest {
         assertEquals(0, DashboardHooks.tagsUsed(-2, 0.0));
     }
 
-    /**
-     * Situation: the estimator gets new frames full of tags, but the robot moves too fast, or the tags give no fix.
-     * Expected: the camera never corrected the pose, so the dashboard gets 0 tags, not the tags in view.
-     */
+    /** The camera never corrected the pose, so the dashboard gets 0 tags, not the tags in view. */
     @Test
     public void estimatorSkippingTheCameraSendsNoTagFix() {
         FieldModel field = new FieldModel();
@@ -368,7 +320,7 @@ public class DashboardHooksTest {
         assertEquals(0, DashboardHooks.tagsUsed(est.lastTagCount(), est.secondsSinceCamera(t)));
     }
 
-    /** Situation: heading(PI/2) as Manual TeleOp sends it. Expected: Robot/HeadingDeg = 90 with the odometry's meta. */
+    /** As Manual TeleOp sends it: Robot/HeadingDeg = 90 with the odometry's meta. */
     @Test
     public void headingInDegrees() {
         DashboardHooks.heading(Math.PI / 2.0);
@@ -379,7 +331,7 @@ public class DashboardHooksTest {
         assertEquals(90.0, number("Robot/HeadingDeg"), EPS);
     }
 
-    /** Situation: 4 wheel powers. Expected: Drive/&lt;wheel&gt;/power with role wheelPower and meta.wheel fl, fr, bl, br. */
+    /** 4 wheel powers: Drive/&lt;wheel&gt;/power with role wheelPower and meta.wheel fl, fr, bl, br. */
     @Test
     public void wheelsForTheMecanumCard() {
         DashboardHooks.wheels(0.1, -0.2, 0.3, -0.4);
@@ -397,16 +349,13 @@ public class DashboardHooksTest {
         assertEquals(0.1, number("Drive/frontLeft/power"), EPS);
     }
 
-    // ------------------------------------------------------------------------------------------------ vision
+    // ---- vision
 
     private static VisionFrame frame(boolean newFrame, TagObservation... tags) {
         return new VisionFrame(VisionFrame.Status.OK, newFrame, 0.05, 1.0, Arrays.asList(tags));
     }
 
-    /**
-     * Situation: a new frame with 2 tags, an old frame with other IDs, a lost camera, then competition mode.
-     * Expected: roles and units on each Limelight topic; tag IDs change only on a new frame; valid false without tags.
-     */
+    /** Roles and units on each Limelight topic. */
     @Test
     public void visionTopicsHaveRoles() {
         TagObservation near = TagObservation.withPosition(31, 2.0, 1.0, 0.8, 0.0, 30.0, 40.0, 12.0);
@@ -450,9 +399,9 @@ public class DashboardHooksTest {
         assertEquals(Boolean.FALSE, value("Limelight/valid"));
     }
 
-    // ------------------------------------------------------------------------------------------------ two-way inputs
+    // ---- two-way inputs
 
-    /** Situation: a ranged number, a dashboard edit, a robot value outside the range. Expected: slider meta; right value wins. */
+    /** A ranged number, a dashboard edit, a robot value outside the range: slider meta. */
     @Test
     public void rangedSyncNumber() {
         String name = "Test/Ranged speed";
@@ -479,10 +428,9 @@ public class DashboardHooksTest {
 
         Kinetic.competitionMode(true);
         assertEquals(42.0, DashboardHooks.syncNumber(name, 42.0, 0.0, 100.0, 5.0), EPS);
-        assertEquals(42.0, DashboardHooks.syncNumber("Test/Plain", 42.0), EPS);
     }
 
-    /** Situation: competition mode. Expected: toggle returns the robot value and the button never fires. */
+    /** Competition mode: toggle returns the robot value and the button never fires. */
     @Test
     public void inputsInCompetitionMode() {
         Kinetic.competitionMode(true);
@@ -491,17 +439,14 @@ public class DashboardHooksTest {
         assertFalse(DashboardHooks.button("Test/Button"));
     }
 
-    // ------------------------------------------------------------------------------------------------ marks (Kinetic 1.8)
+    // ---- marks (Kinetic 1.8)
 
     /** Mark labels Kinetic logs while {@code r} runs (source "mark"). */
-    private static java.util.List<String> marks(Runnable r) {
-        final java.util.List<String> out = new java.util.ArrayList<String>();
-        KineticCore.get().setLogSink(new com.kinetic.core.LogSink() {
-            @Override
-            public void log(String level, String src, String msg) {
-                if ("mark".equals(src)) {
-                    out.add(msg);
-                }
+    private static List<String> marks(Runnable r) {
+        final List<String> out = new ArrayList<String>();
+        KineticCore.get().setLogSink((level, src, msg) -> {
+            if ("mark".equals(src)) {
+                out.add(msg);
             }
         });
         try {
@@ -512,40 +457,31 @@ public class DashboardHooksTest {
         return out;
     }
 
-    /**
-     * Situation: the route goes to step 1 (twice), step 2, finishes (twice); then step 3 in competition mode.
-     * Expected: one mark per change ("Auto step 1", "Auto step 2", "Auto done"), none in competition mode.
-     */
+    /** One mark per change ("Auto step 1", "Auto step 2", "Auto done"), none in competition mode. */
     @Test
     public void routeStepsAreMarkedOncePerChange() {
-        DashboardHooks.markRouteStep(5, org.firstinspires.ftc.teamcode.logic.run.RouteExecutor.Phase.MOVING);
-        java.util.List<String> got = marks(new Runnable() {
-            @Override
-            public void run() {
-                org.firstinspires.ftc.teamcode.logic.run.RouteExecutor.Phase moving = org.firstinspires.ftc.teamcode.logic.run.RouteExecutor.Phase.MOVING;
-                org.firstinspires.ftc.teamcode.logic.run.RouteExecutor.Phase done = org.firstinspires.ftc.teamcode.logic.run.RouteExecutor.Phase.FINISHED;
-                DashboardHooks.markRouteStep(0, moving);
-                DashboardHooks.markRouteStep(0, org.firstinspires.ftc.teamcode.logic.run.RouteExecutor.Phase.SHOOTING);
-                DashboardHooks.markRouteStep(1, moving);
-                DashboardHooks.markRouteStep(1, done);
-                DashboardHooks.markRouteStep(1, done);
-                Kinetic.competitionMode(true);
-                DashboardHooks.markRouteStep(2, moving);
-            }
+        DashboardHooks.markRouteStep(5, RouteExecutor.Phase.MOVING);
+        List<String> got = marks(() -> {
+            RouteExecutor.Phase moving = RouteExecutor.Phase.MOVING;
+            RouteExecutor.Phase done = RouteExecutor.Phase.FINISHED;
+            DashboardHooks.markRouteStep(0, moving);
+            DashboardHooks.markRouteStep(0, RouteExecutor.Phase.SHOOTING);
+            DashboardHooks.markRouteStep(1, moving);
+            DashboardHooks.markRouteStep(1, done);
+            DashboardHooks.markRouteStep(1, done);
+            Kinetic.competitionMode(true);
+            DashboardHooks.markRouteStep(2, moving);
         });
         assertEquals(Arrays.asList("Auto step 1", "Auto step 2", "Auto done"), got);
     }
 
-    /** Situation: at speed, then a dip while feeding. Expected: the mark "Shot 1". */
+    /** At speed, then a dip while feeding: the mark "Shot 1". */
     @Test
     public void eachCountedShotIsMarked() {
         DashboardHooks.resetAtSpeedWindow();
         DashboardHooks.shooter(1300.0, 1300.0, false);
-        java.util.List<String> got = marks(new Runnable() {
-            @Override
-            public void run() {
-                DashboardHooks.shooter(1300.0, 1000.0, true);
-            }
+        List<String> got = marks(() -> {
+            DashboardHooks.shooter(1300.0, 1000.0, true);
         });
         assertEquals(Collections.singletonList("Shot 1"), got);
     }

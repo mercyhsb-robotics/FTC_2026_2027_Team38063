@@ -62,10 +62,7 @@ public class AutoPlanTest {
         assertTrue(what + " y " + y, y >= -EDGE_IN && y <= FIELD_IN + EDGE_IN);
     }
 
-    /**
-     * Situation: every catalog route, both alliances. Expected: a plan from start to end with no NaN, steps in route order,
-     * times, kinds, error flags, counts and poses that match the analysis, all on the field.
-     */
+    /** Every catalog route, both alliances. */
     @Test
     public void everyRouteBecomesAWellFormedPlan() {
         List<AutoRoute> routes = RouteCatalog.all();
@@ -165,11 +162,7 @@ public class AutoPlanTest {
         }
     }
 
-    /**
-     * Situation: route 5 (GARDEN partner route), its steps only for "no tip seen", both alliances.
-     * Expected: the drive along the wall to the anchor spot (tile C1, BLUE D6) and the shot from there,
-     * aimed at the cell UP at the start, with the no-tip run's times and the "only if no tip" mark.
-     */
+    /** Route 5 (GARDEN partner route), its steps only for "no tip seen", both alliances. */
     @Test
     public void gardenRouteDrawsTheNoTipDriveAndShotAtTheAnchorSpot() {
         for (Alliance alliance : Alliance.values()) {
@@ -218,10 +211,7 @@ public class AutoPlanTest {
         }
     }
 
-    /**
-     * Situation: each route step in each executor phase (BLUE). Expected: the move is current while MOVING, the action while
-     * SHOOTING or STOPPED, the end step once FINISHED.
-     */
+    /** The move is current while MOVING, the action while SHOOTING or STOPPED, the end step once FINISHED. */
     @Test
     public void progressFollowsTheExecutor() {
         // the catalog and the removed routes the tests keep (2026-12-16: no menu route has an implicit move to its first shot now)
@@ -259,10 +249,7 @@ public class AutoPlanTest {
         assertTrue("some route has an implicit move (approach) to a shoot, intake, or park pose", sawApproach);
     }
 
-    /**
-     * Situation: every route the checker accepts, run in the simulated world. Expected: the highlighted step only moves
-     * forward, a long move to a shooting or intake pose is shown, and the end step is current at the end.
-     */
+    /** Every route the checker accepts, run in the simulated world. */
     @Test
     public void progressFollowsASimulatedRun() {
         List<AutoRoute> routes = RouteCatalog.all();
@@ -312,10 +299,7 @@ public class AutoPlanTest {
         assertTrue("some catalog route ran", runs > 0);
     }
 
-    /**
-     * Situation: a volley at a pose about 20 in from the start. Expected: the move is current while the robot drives there
-     * (MOVING), then the volley.
-     */
+    /** The move is current while the robot drives there (MOVING), then the volley. */
     @Test
     public void approachToAnExplicitShootingPoseIsCurrentWhileTheRobotDrivesIt() {
         AutoRoute route = AutoRoute.builder("approach_test").title("Approach test").description("d").startTile("C1")
@@ -341,7 +325,7 @@ public class AutoPlanTest {
         assertTrue("then the volley was current", sawAction);
     }
 
-    /** Situation: a turn in place, a 100 in leg and a 1000 in leg. Expected: 2, 51 and MAX_POINTS points. */
+    /** A turn in place, a 100 in leg and a 1000 in leg: 2, 51 and MAX_POINTS points. */
     @Test
     public void legSamplingIsBounded() {
         Pose2 a = new Pose2(10, 10, 0);

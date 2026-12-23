@@ -1,12 +1,11 @@
 package org.firstinspires.ftc.teamcode.dashboard;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.firstinspires.ftc.teamcode.dashboard.KineticTopics.topic;
 
 import com.kinetic.Kinetic;
 import com.kinetic.KineticRoles;
-import com.kinetic.core.KineticCore;
 import com.kinetic.core.Topic;
 
 import org.junit.After;
@@ -26,13 +25,7 @@ public class KineticFusedPoseTest {
         Kinetic.competitionMode(false);
     }
 
-    private static Topic topic(String name) {
-        Topic t = KineticCore.get().topics().get(name);
-        assertNotNull(name + " was published", t);
-        return t;
-    }
-
-    /** Situation: one tag-solved pose (2 tags). Expected: Field/Limelight = [x, y, heading, 2] with role visionPose; std devs sent. */
+    /** One tag-solved pose (2 tags): Field/Limelight = [x, y, heading, 2] with role visionPose. */
     @Test
     public void addVisionPublishesTheTagSolvedPose() {
         KineticShadow.Config cfg = KineticShadow.Config.fromConstants();
@@ -53,7 +46,7 @@ public class KineticFusedPoseTest {
         assertEquals(Math.toRadians(cfg.visionStdDeg), std[2], EPS);
     }
 
-    /** Situation: competition mode on, then a new pose. Expected: Field/Limelight is not written. */
+    /** Competition mode on, then a new pose: Field/Limelight is not written. */
     @Test
     public void competitionModeSendsNothing() {
         KineticFusedPose f = new KineticFusedPose(KineticShadow.Config.fromConstants());

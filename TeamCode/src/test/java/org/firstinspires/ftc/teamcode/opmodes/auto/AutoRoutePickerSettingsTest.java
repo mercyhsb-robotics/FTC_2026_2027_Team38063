@@ -24,16 +24,13 @@ public class AutoRoutePickerSettingsTest {
         BioBuzzConstants.Shooter.SHOT_TABLE = TABLE;
     }
 
-    /** Situation: the shipped settings. Expected: no refusal at PLAY. */
+    /** The shipped settings: no refusal at PLAY. */
     @Test
     public void shippedSettingsAreNotRefused() {
         assertEquals("", AutoRoutePicker.settingsRefusal());
     }
 
-    /**
-     * Situation: after INIT a row {0, 1300} is added (every number is in Kinetic's 0..2800 range).
-     * Expected: building the runner throws (what used to crash PLAY), and the PLAY check refuses with the shot table named.
-     */
+    /** Building the runner throws (what used to crash PLAY), and the PLAY check refuses with the shot table named. */
     @Test
     public void aBadShotTableEditedAfterInitIsRefused() {
         BioBuzzConstants.Shooter.SHOT_TABLE = new double[][]{{0.0, 1300.0}, {30.0, 1300.0}, {43.0, 1300.0}};
@@ -47,7 +44,7 @@ public class AutoRoutePickerSettingsTest {
         assertTrue(why, why.contains("SHOT_TABLE"));
     }
 
-    /** Situation: rows out of range order, then an empty table. Expected: both refused. */
+    /** Rows out of range order, then an empty table: both refused. */
     @Test
     public void unsortedOrEmptyTablesAreRefused() {
         BioBuzzConstants.Shooter.SHOT_TABLE = new double[][]{{43.0, 1300.0}, {30.0, 1300.0}};

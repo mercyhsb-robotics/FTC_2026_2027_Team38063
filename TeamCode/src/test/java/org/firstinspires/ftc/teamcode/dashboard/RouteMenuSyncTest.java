@@ -86,10 +86,7 @@ public class RouteMenuSyncTest {
         throw new AssertionError("only one route");
     }
 
-    /**
-     * Situation: the last INIT ended on route 1, BLUE (kept in MenuMemory); then route 2 and RED were picked on the laptop.
-     * Expected: the next INIT opens on the laptop's route 2, RED, and its first sync keeps them on the laptop.
-     */
+    /** The next INIT opens on the laptop's route 2, RED, and its first sync keeps them on the laptop. */
     @Test
     public void aLaptopPickSinceTheLastInitWinsOverMenuMemory() {
         earlierInit(1, Alliance.BLUE);
@@ -109,7 +106,7 @@ public class RouteMenuSyncTest {
         assertEquals("RED", chip());
     }
 
-    /** Situation: the last INIT ended on route 1, BLUE; nothing was picked on the laptop since. Expected: the next INIT keeps route 1, BLUE. */
+    /** The last INIT ended on route 1, BLUE; nothing was picked on the laptop since: the next INIT keeps route 1, BLUE. */
     @Test
     public void withoutALaptopPickTheLastInitsMenuStays() {
         earlierInit(1, Alliance.BLUE);
@@ -121,10 +118,7 @@ public class RouteMenuSyncTest {
         assertEquals(Alliance.BLUE, p.alliance());
     }
 
-    /**
-     * Situation: only the alliance was changed on the laptop since the last INIT (route 1, RED).
-     * Expected: the alliance comes from the laptop, the route from MenuMemory.
-     */
+    /** The alliance comes from the laptop, the route from MenuMemory. */
     @Test
     public void eachDropdownIsJudgedOnItsOwn() {
         earlierInit(1, Alliance.RED);
@@ -137,10 +131,6 @@ public class RouteMenuSyncTest {
         assertEquals(Alliance.BLUE, p.alliance());
     }
 
-    /**
-     * Situation: app start (dropdowns created by DashboardSetup), a route and BLUE picked on the laptop in the queue, then the first
-     * INIT (MenuMemory empty). Expected: the picker opens on the laptop's pick.
-     */
     @Test
     public void aPickBeforeTheFirstInitAfterStartupIsTaken() {
         RouteMenuSync.registerChoosers(routes);
@@ -157,10 +147,7 @@ public class RouteMenuSyncTest {
         assertEquals(alliance, p.alliance().name());
     }
 
-    /**
-     * Situation: a laptop pick taken at INIT, then the driver presses next route and BLUE on the gamepad in the INIT loops.
-     * Expected: the gamepad's choice stays and goes to the laptop dropdowns; a later laptop pick is still taken (last change wins).
-     */
+    /** The gamepad's choice stays and goes to the laptop dropdowns. */
     @Test
     public void theGamepadDuringInitWinsAndIsPushedToTheLaptop() {
         earlierInit(1, Alliance.RED);
@@ -191,7 +178,7 @@ public class RouteMenuSyncTest {
         assertEquals(byLaptop, p.routeIndex());
     }
 
-    /** Situation: INIT loops running, then BLUE picked on Kinetic's alliance chip. Expected: the next sync takes it. */
+    /** INIT loops running, then BLUE picked on Kinetic's alliance chip: the next sync takes it. */
     @Test
     public void theAllianceChipDuringInitIsTaken() {
         RoutePicker p = newPicker();
@@ -205,7 +192,7 @@ public class RouteMenuSyncTest {
         assertEquals("BLUE", chip());
     }
 
-    /** Situation: a laptop pick, then competition mode on before INIT. Expected: nothing is taken, the picker keeps MenuMemory's choice. */
+    /** A laptop pick, then competition mode on before INIT: nothing is taken, the picker keeps MenuMemory's choice. */
     @Test
     public void competitionModeTakesNothing() {
         earlierInit(1, Alliance.BLUE);
@@ -223,10 +210,7 @@ public class RouteMenuSyncTest {
         assertEquals(Alliance.BLUE, p.alliance());
     }
 
-    /**
-     * Situation: an INIT in competition mode ended BLUE (the chip keeps it), competition mode off, then RED on the chip.
-     * Expected: the next INIT takes the laptop's RED over MenuMemory's BLUE.
-     */
+    /** The next INIT takes the laptop's RED over MenuMemory's BLUE. */
     @Test
     public void aChipPickAfterACompetitionModeInitWins() {
         earlierInit(1, Alliance.RED);
@@ -248,7 +232,7 @@ public class RouteMenuSyncTest {
         assertEquals(Alliance.RED, next.alliance());
     }
 
-    /** Situation: the rule on its own. Expected: a laptop pick only when the robot wrote a different value before. */
+    /** The rule on its own: a laptop pick only when the robot wrote a different value before. */
     @Test
     public void pickedOnLaptopNeedsAValueTheRobotWrote() {
         assertTrue(RouteMenuSync.pickedOnLaptop("b", "a"));

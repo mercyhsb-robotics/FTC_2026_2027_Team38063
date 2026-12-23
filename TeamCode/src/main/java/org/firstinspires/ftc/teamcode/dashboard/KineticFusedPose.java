@@ -4,12 +4,13 @@ import com.kinetic.Kinetic;
 import com.kinetic.KineticPoseEstimator;
 import com.kinetic.KineticVision;
 
+import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.position.FusedPoseFilter;
 import org.firstinspires.ftc.teamcode.logic.position.KineticShadow;
 
 /**
  * Kinetic's KineticPoseEstimator (a Kalman-style filter) behind {@link FusedPoseFilter}, for {@link KineticShadow}. APPLY mode: its
- * corrections go to KineticShadow's own odometry copy, never to the robot. Both frames "pedro": our field frame. Inches, radians.
+ * corrections go to KineticShadow's own odometry copy, never to the robot. Our field frame ("pedro"), inches, radians.
  */
 public final class KineticFusedPose implements FusedPoseFilter {
     /** The odometry kept to match an image to where the robot was: at least this long (s; Kinetic's default 1.5). */
@@ -23,10 +24,7 @@ public final class KineticFusedPose implements FusedPoseFilter {
     private final double visionStdIn;
     private final double visionStdRad;
 
-    /**
-     * ADD 2026-12-18 (Kinetic brief item 7): the tag-solved robot pose as "Field/Limelight" (role visionPose, Pedro frame, in and rad),
-     * next to odometry on the app's field views, the MegaTag card and the Accuracy test. Made once on first use, inside a try block.
-     */
+    /** The tag-solved robot pose, "Field/Limelight", next to odometry on the app's field. Made on first use, inside send(). */
     private static final class Camera {
         static final KineticVision LIMELIGHT = Kinetic.vision("Limelight").frame("pedro");
     }
@@ -47,7 +45,7 @@ public final class KineticFusedPose implements FusedPoseFilter {
     }
 
     /** A Kinetic-backed shadow with the settings from config/. */
-    public static KineticShadow shadow(org.firstinspires.ftc.teamcode.logic.field.FieldModel field) {
+    public static KineticShadow shadow(FieldModel field) {
         KineticShadow.Config cfg = KineticShadow.Config.fromConstants();
         return new KineticShadow(field, cfg, new KineticFusedPose(cfg));
     }
@@ -59,23 +57,9 @@ public final class KineticFusedPose implements FusedPoseFilter {
 
     @Override
     public String addVision(double x, double y, double heading, long captureNanos, int tagCount, double rangeIn) {
-        sendVisionPose(x, y, heading, tagCount);
+        DashboardHooks.send(() -> Camera.LIMELIGHT.robotPose(x, y, heading, tagCount).stdDevs(visionStdIn, visionStdIn, visionStdRad).send());
         int d = est.addVision(x, y, heading, captureNanos, tagCount, rangeIn, 0.0);
         return d == KineticPoseEstimator.ACCEPTED ? KineticShadow.ACCEPTED : String.valueOf(KineticPoseEstimator.reasonName(d));
-    }
-
-    /**
-     * Publishes the measured pose and its std devs only (send() publishes just what was set, so the Limelight/* topics of
-     * DashboardHooks stay as they are). Nothing in competition mode; never throws.
-     */
-    private void sendVisionPose(double x, double y, double heading, int tagCount) {
-        try {
-            if (!Kinetic.isCompetitionMode()) {
-                Camera.LIMELIGHT.robotPose(x, y, heading, tagCount).stdDevs(visionStdIn, visionStdIn, visionStdRad).send();
-            }
-        } catch (Throwable ignored) {
-            // the dashboard is optional
-        }
     }
 
     @Override
