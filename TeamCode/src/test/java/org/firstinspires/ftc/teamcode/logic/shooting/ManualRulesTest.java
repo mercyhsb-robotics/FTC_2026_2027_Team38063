@@ -184,7 +184,11 @@ public class ManualRulesTest {
         assertContains(errorsFor(0.0, 25.0, 800.0, 1600.0, 1200.0), "SLOW_MODE_SCALE");
         assertContains(errorsFor(0.35, 25.0, 1600.0, 800.0, 1200.0), "MANUAL_SPEED_MIN_TPS");
         assertContains(errorsFor(0.35, 25.0, 800.0, 2900.0, 1200.0), "MANUAL_SPEED_MAX_TPS");
-        assertContains(errorsFor(0.35, 25.0, 800.0, 1600.0, 1700.0), "MANUAL_TARGET_TPS");
+        // a hand shot speed outside the range only warns: no OpMode refuses it
+        ConstantsCheck.Report fast = new ConstantsCheck.Report();
+        ConstantsCheck.checkManualControls(fast, true, 0.35, 25.0, 800.0, 1600.0, 1700.0, new Button[]{Button.LEFT_BUMPER, Button.B}, names);
+        assertTrue(fast.errors.toString(), fast.errors.isEmpty());
+        assertContains(fast.warnings.toString(), "MANUAL_TARGET_TPS");
         assertContains(errorsFor(0.35, 900.0, 800.0, 1600.0, 1200.0), "MANUAL_SPEED_STEP_TPS");
         ConstantsCheck.Report same = new ConstantsCheck.Report();
         ConstantsCheck.checkManualControls(same, true, 0.35, 25.0, 800.0, 1600.0, 1200.0, twoSame, names);

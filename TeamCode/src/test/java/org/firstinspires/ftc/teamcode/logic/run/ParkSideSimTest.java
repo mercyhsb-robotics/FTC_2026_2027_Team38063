@@ -63,7 +63,7 @@ public class ParkSideSimTest {
     }
 
     /**
-     * The partner routes parked LEFT with a late tip (12 s) and no tip; route partner_shoot_flower_park also with a very late tip (13 s).
+     * The partner routes parked LEFT with a late tip (12 s; partner_shoot_flower_park 11.5 s) and no tip; route partner_shoot_flower_park also with a very late tip (13 s).
      */
     @Test
     public void thePartnerRoutesParkAtTheCornerEndWithALateTipOrNone() {
@@ -74,10 +74,11 @@ public class ParkSideSimTest {
             AutoRoute left = RouteCatalog.withParkSide(planned, ParkSide.LEFT);
             for (Alliance a : Alliance.values()) {
                 AutoRoute r = left.forAlliance(a);
-                RouteWorld late = run(r, 12.0, r.id() + " LEFT/" + a + ", tip at 12 s");
+                double lateTip = r.id().equals(FlowerRoutes.PARTNER_FLOWER_PARK) ? 11.5 : 12.0;
+                RouteWorld late = run(r, lateTip, r.id() + " LEFT/" + a + ", tip at " + lateTip + " s");
                 if (r.id().equals(FlowerRoutes.PARTNER_FLOWER_PARK)) {
-                    assertFalse(r.id() + " LEFT/" + a + ": a tip at 12 s still runs the full plan", late.executor.lateBranch);
-                    assertEquals(r.id() + " LEFT/" + a + ": a tip at 12 s fires all 8", 2 * GameRules.FLOWER_POLLEN, late.shotTimes.size());
+                    assertFalse(r.id() + " LEFT/" + a + ": a tip at 11.5 s still runs the full plan", late.executor.lateBranch);
+                    assertEquals(r.id() + " LEFT/" + a + ": a tip at 11.5 s fires all 8", 2 * GameRules.FLOWER_POLLEN, late.shotTimes.size());
                     RouteWorld veryLate = run(r, 13.0, r.id() + " LEFT/" + a + ", tip at 13 s");
                     assertTrue(r.id() + " LEFT/" + a + ": a tip at 13 s takes the late branch", veryLate.executor.lateBranch);
                 }

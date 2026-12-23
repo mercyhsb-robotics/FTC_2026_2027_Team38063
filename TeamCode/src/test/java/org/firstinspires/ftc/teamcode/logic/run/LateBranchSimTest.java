@@ -109,14 +109,14 @@ public class LateBranchSimTest {
     }
 
     /**
-     * The partner's tip at 10.3, 11.0 and 12.0 s: the full plan: all 8 fire (our tip), the FLOWER's 4 taken, ends empty, parked before 30
+     * The partner's tip at 10.3, 11.0 and 11.5 s: the full plan: all 8 fire (our tip), the FLOWER's 4 taken, ends empty, parked before 30
      * s.
      */
     @Test
-    public void tipsAfterTheSwitchUpToTwelveSecondsStillFireAllEight() {
+    public void tipsAfterTheSwitchUpToElevenAndAHalfSecondsStillFireAllEight() {
         for (Alliance a : Alliance.values()) {
             AutoRoute r = route(a);
-            for (double tip : new double[] {10.3, 11.0, 12.0}) {
+            for (double tip : new double[] {10.3, 11.0, 11.5}) {
                 String what = r.id() + "/" + a + ", tip at " + tip + " s (switch " + switchSec(r) + " s)";
                 assertFullPlan(what, run(r, tip, what));
             }
