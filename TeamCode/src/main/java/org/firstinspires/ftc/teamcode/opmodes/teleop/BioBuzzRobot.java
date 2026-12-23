@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.firstinspires.ftc.teamcode.config.HardwareNames;
 import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 import org.firstinspires.ftc.teamcode.dashboard.EventLog;
+import org.firstinspires.ftc.teamcode.dashboard.RobotDrawings;
 import org.firstinspires.ftc.teamcode.hardware.ActionLog;
 import org.firstinspires.ftc.teamcode.hardware.GamepadButtons;
 import org.firstinspires.ftc.teamcode.hardware.HubImu;
@@ -157,6 +158,7 @@ public class BioBuzzRobot extends OpMode {
         // Every run starts in FIELD_CENTRIC_START's mode. driveMode() first drops a card click left over from before this run.
         Kinetic.driveMode(kineticMode());
         Kinetic.setDriveMode(kineticMode());
+        DashboardHooks.offerHeadingReset();
         constantsReport = ConstantsCheck.runBioBuzz();
         if (!constantsReport.ok()) {
             throw new IllegalStateException("BioBuzzConstants has errors: " + constantsReport.errors);
@@ -304,6 +306,7 @@ public class BioBuzzRobot extends OpMode {
     @Override
     public void start() {
         startNanos = System.nanoTime();
+        DashboardHooks.headingResetClicked();   // a click during INIT does nothing, like the button
         ActionLog.start("BioBuzzRobot: PLAY, " + alliance);
         tracker = new HiveTracker(field, alliance, HiveTracker.Config.fromConstants());
         AutoShootController.Config cc = AutoShootController.Config.fromConstants();
@@ -360,7 +363,7 @@ public class BioBuzzRobot extends OpMode {
             failedLoops++;
             RobotLog.ee("BioBuzzRobot", e, "loop failed (" + failedLoops + " in a row)");
             if (failedLoops == 1) {
-                EventLog.event("warn", "teleop", "loop failed, sticks only: " + e);   // first of a streak only
+                EventLog.event("error", "teleop", "loop failed, sticks only: " + e);   // first of a streak only
             }
             ActionLog.log("LOOP FAILED (" + failedLoops + " in a row): " + e);
             driveWithSticksOnly();
@@ -477,6 +480,8 @@ public class BioBuzzRobot extends OpMode {
 
         logActions(out, flowerHeld, automatic ? "auto-score" : parkDriving ? "park assist" : flowerDriving ? "FLOWER assist" : "sticks");
         showLight(out);
+        RobotDrawings.mechanisms(launcher.gateOpen(), shovelOut, shovelOut && flower != null && flower.shovelLift);
+        drawShot(out);
         report(out);
     }
 
@@ -578,8 +583,18 @@ public class BioBuzzRobot extends OpMode {
         }
     }
 
-    /** Hold the heading button with the robot facing away from the drive team: that sets its field heading. Not while an assist is active. */
+    /**
+     * Hold the heading button, or click Reset heading on Kinetic's Drive mode card, with the robot facing away from the drive team: that
+     * sets its field heading. Not while an assist is active.
+     */
     private void updateHeadingReset() {
+        if (DashboardHooks.headingResetClicked()) {
+            boolean allowed = odom != null && !assistActive();
+            if (allowed) {
+                resetHeading();
+            }
+            ActionLog.log("Kinetic Reset heading: " + (allowed ? "done" : "refused (an assist is active, or no odometry)"));
+        }
         if (odom != null && !assistActive() && GamepadButtons.pressed(gamepad1, Controls.HEADING_RESET_BUTTON)) {
             if (Double.isNaN(zeroHeldSinceSec)) {
                 zeroHeldSinceSec = now;
@@ -609,7 +624,9 @@ public class BioBuzzRobot extends OpMode {
             gamepad1.rumble(Controls.RUMBLE_FAULT_MS);
         }
         if (lost != pinpointLostNow) {
-            ActionLog.log(lost ? "Pinpoint NOT READY: sticks robot-centric" : "Pinpoint READY again");
+            String text = lost ? "Pinpoint NOT READY: sticks robot-centric" : "Pinpoint READY again";
+            ActionLog.log(text);
+            EventLog.event(lost ? "error" : "info", "pinpoint", text);
         }
         pinpointLostNow = lost;
         if (fieldCentric && odom != null && !assistDriving() && !pinpointLostNow) {
@@ -811,6 +828,15 @@ public class BioBuzzRobot extends OpMode {
         light.show(LightPattern.teleOp(ls), now);
         if (!light.present()) {
             ActionLog.change("light missing", light.status());
+        }
+    }
+
+    /** The planned shot on the dashboard's field while auto-score works from a field pose. */
+    private void drawShot(AutoShootController.Outputs out) {
+        if (out == null || !fieldKnown || out.state == AutoShootController.State.IDLE) {
+            RobotDrawings.clearShot();
+        } else if (out.targetSide != null) {
+            RobotDrawings.shot(out.holdPose, field.cell(alliance, out.targetSide), arcPlanner.config(), field.hiveFrame());
         }
     }
 

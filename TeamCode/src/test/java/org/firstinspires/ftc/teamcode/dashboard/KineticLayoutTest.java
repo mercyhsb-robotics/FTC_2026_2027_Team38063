@@ -141,7 +141,8 @@ public class KineticLayoutTest {
                 for (String list : new String[] {"series", "items"}) {
                     if (c.get(list) instanceof List) {
                         for (Object o : (List<Object>) c.get(list)) {
-                            topics.add((String) ((Map<String, Object>) o).get("topic"));
+                            Map<String, Object> item = (Map<String, Object>) o;
+                            topics.add((String) item.get("view".equals(item.get("source")) ? "ref" : "topic"));
                         }
                     }
                 }
@@ -155,10 +156,12 @@ public class KineticLayoutTest {
                         continue;   // found by role
                     }
                     checked++;
-                    // the full name, or "Group/leaf" built as a group plus a quoted leaf
+                    // the full name; "Group/leaf" built as a group plus a quoted leaf; or a field of LimelightInputs; a mechanism view adds /State
                     String leaf = t.substring(t.lastIndexOf('/') + 1);
                     String group = t.substring(0, Math.max(0, t.indexOf('/')));
-                    if (!code.contains("\"" + t + "\"") && !(code.contains("\"" + leaf + "\"") && code.contains("\"" + group))) {
+                    if (!code.contains("\"" + t + "\"") && !(code.contains("\"" + leaf + "\"") && code.contains("\"" + group))
+                            && !(group.equals("Limelight") && isLimelightInput(leaf))
+                            && !(leaf.equals("State") && code.contains("mechanismView(\"" + group + "\""))) {
                         missing.add(tab.get("name") + "/" + w.get("id") + ": " + t);
                     }
                 }
@@ -166,6 +169,14 @@ public class KineticLayoutTest {
         }
         assertTrue("topics checked: " + checked, checked > 40);
         assertFalse("cards read topics nobody sends: " + missing, !missing.isEmpty());
+    }
+
+    private static boolean isLimelightInput(String leaf) {
+        try {
+            return LimelightInputs.class.getField(leaf) != null;
+        } catch (NoSuchFieldException e) {
+            return false;
+        }
     }
 
     private static void collect(File dir, StringBuilder out) throws IOException {

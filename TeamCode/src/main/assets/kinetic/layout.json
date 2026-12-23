@@ -750,6 +750,27 @@
       "bl": "Drive/backLeft/power",
       "br": "Drive/backRight/power"
      }
+    },
+    {
+     "id": "w-38063-drive-mechanisms",
+     "type": "mechanismView",
+     "title": "Gate and shovel",
+     "x": 8,
+     "y": 6,
+     "w": 4,
+     "h": 3,
+     "config": {
+      "items": [
+       {
+        "id": "view:Gate and shovel/State",
+        "source": "view",
+        "ref": "Gate and shovel/State"
+       }
+      ],
+      "window": "last30",
+      "details": false,
+      "selected": ""
+     }
     }
    ]
   },

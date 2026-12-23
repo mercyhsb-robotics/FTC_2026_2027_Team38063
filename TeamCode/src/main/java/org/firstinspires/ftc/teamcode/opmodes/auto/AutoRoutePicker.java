@@ -17,6 +17,7 @@ import org.firstinspires.ftc.teamcode.config.DiagnosticsSettings;
 import org.firstinspires.ftc.teamcode.config.HardwareNames;
 import org.firstinspires.ftc.teamcode.dashboard.DashboardHooks;
 import org.firstinspires.ftc.teamcode.dashboard.KineticFusedPose;
+import org.firstinspires.ftc.teamcode.dashboard.RobotDrawings;
 import org.firstinspires.ftc.teamcode.dashboard.RouteMenuSync;
 import org.firstinspires.ftc.teamcode.hardware.ActionLog;
 import org.firstinspires.ftc.teamcode.hardware.GamepadButtons;
@@ -405,7 +406,7 @@ public class AutoRoutePicker extends OpMode {
             failedLoops++;
             RobotLog.ee("AutoRoutePicker", e, "loop failed (" + failedLoops + " in a row)");
             if (failedLoops == 1) {
-                AutoRunLog.event("warn", "loop failed: " + e);   // first of a streak only
+                AutoRunLog.event("error", "loop failed: " + e);   // first of a streak only
             }
             if (failedLoops >= MAX_FAILED_LOOPS) {
                 running = false;
@@ -425,6 +426,7 @@ public class AutoRoutePicker extends OpMode {
         log.trace(in, out);
         DashboardHooks.routeProgress(executor);
         log.routeStatus(out.status);
+        RobotDrawings.mechanisms(out.gateOpen, out.shovelOut, out.shovelLift);
         light.show(LightPattern.auto(picker.alliance(), out.status.phase), secondsSince(initNanos));
 
         if (out.finished && !savedAtEnd) {

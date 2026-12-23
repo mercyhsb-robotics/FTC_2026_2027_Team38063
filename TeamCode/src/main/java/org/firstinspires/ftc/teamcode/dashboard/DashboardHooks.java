@@ -51,8 +51,7 @@ public final class DashboardHooks {
     // Limelight frame rate: frame count and time at the start of the window (-1 = not started).
     private static long fpsWindowStartNanos;
     private static int fpsWindowStartFrames = -1;
-    // Tag IDs last sent (null = none yet).
-    private static int[] lastTagIds;
+    private static final LimelightInputs limelight = new LimelightInputs();
     // The route plan and the progress number last sent.
     private static volatile AutoPlan autoPlan;
     private static volatile int lastRouteStep = Integer.MIN_VALUE;
@@ -80,30 +79,6 @@ public final class DashboardHooks {
         /** POLLEN launched in this OpMode: Kinetic's Practice Match page and shot log follow it. */
         static final KineticTopic SHOTS = Kinetic.topic("Shooter/Shots").role(KineticRoles.LAUNCH_COUNT)
                 .meta(KineticRoles.META_ELEMENT, "pollen").group("Shooter");
-    }
-
-    /** Limelight topic handles. Group "Limelight" lets the Camera card draw its marker on the stream. */
-    private static final class Vision {
-        static final KineticTopic STATUS = limelight("status", KineticRoles.VISION_STATUS, null);
-        static final KineticTopic VALID = limelight("valid", KineticRoles.VISION_VALID, null);
-        static final KineticTopic AGE_MS = limelight("ageMs", KineticRoles.LATENCY_MS, "ms");
-        static final KineticTopic TAG_COUNT = limelight("tagCount", KineticRoles.TAG_COUNT, null);
-        static final KineticTopic TAGS = limelight("tags", KineticRoles.TAG_IDS, null);
-        static final KineticTopic TX = limelight("tx", KineticRoles.TX, "deg");
-        static final KineticTopic TY = limelight("ty", KineticRoles.TY, "deg");
-        static final KineticTopic TA = limelight("ta", KineticRoles.TA, "%");
-        static final KineticTopic TAG_ID = limelight("tagId", KineticRoles.TAG_ID, null);
-        /** Floor range to the nearest tag, not the straight-line range. */
-        static final KineticTopic RANGE_IN = limelight("rangeIn", KineticRoles.TARGET_RANGE, "in");
-        static final KineticTopic FPS = limelight("fps", KineticRoles.FPS, "Hz");
-        static final KineticTopic NEW_FRAME = Kinetic.topic("Limelight/newFrame");
-        static final KineticTopic FORWARD_IN = Kinetic.topic("Limelight/forwardIn").units("in");
-        static final KineticTopic LEFT_IN = Kinetic.topic("Limelight/leftIn").units("in");
-        static final KineticTopic HEIGHT_IN = Kinetic.topic("Limelight/heightIn").units("in");
-
-        private static KineticTopic limelight(String leaf, String role, String units) {
-            return Kinetic.topic("Limelight/" + leaf).role(role).group("Limelight").units(units);
-        }
     }
 
     private DashboardHooks() {
@@ -181,6 +156,19 @@ public final class DashboardHooks {
     /** Mecanum wheel powers (-1 to 1) for the Wheels card. */
     public static void wheels(double fl, double fr, double bl, double br) {
         send(() -> Topics.DRIVE.wheels(fl, fr, bl, br).send());
+    }
+
+    /** INIT: shows the Reset heading button on Kinetic's Drive mode card, and drops a click from before this run. */
+    public static void offerHeadingReset() {
+        send(() -> {
+            Kinetic.driveHeading(0.0);            // its first call makes the button; the heading it returns is not used
+            Kinetic.button(Kinetic.RESET_HEADING_TOPIC);
+        });
+    }
+
+    /** True once per click on that button. Never in competition mode. */
+    public static boolean headingResetClicked() {
+        return button(Kinetic.RESET_HEADING_TOPIC);
     }
 
     // ---- field
@@ -346,33 +334,34 @@ public final class DashboardHooks {
     /** One Limelight snapshot (called by LimelightVision.read). */
     public static void vision(VisionFrame frame, int framesSeen) {
         send(() -> {
+            LimelightInputs in = limelight;
             int n = frame.tags.size();
-            Vision.STATUS.put(frame.status.name());
-            Vision.VALID.put(frame.usable() && n > 0);
-            Vision.NEW_FRAME.put(frame.newFrame);
-            Vision.AGE_MS.put(frame.ageSec * 1000.0);
-            Vision.TAG_COUNT.put(n);
-            if (lastTagIds == null || frame.newFrame || lastTagIds.length != n) {
-                lastTagIds = new int[n];
+            in.status = frame.status.name();
+            in.valid = frame.usable() && n > 0;
+            in.newFrame = frame.newFrame;
+            in.ageMs = frame.ageSec * 1000.0;
+            in.tagCount = n;
+            if (frame.newFrame || in.tags.length != n) {
+                in.tags = new int[n];
                 for (int i = 0; i < n; i++) {
-                    lastTagIds[i] = frame.tags.get(i).id;
+                    in.tags[i] = frame.tags.get(i).id;
                 }
-                Vision.TAGS.put(lastTagIds);
             }
             TagObservation nearest = nearest(frame.tags);
             if (nearest != null) {
-                Vision.TX.put(nearest.txDeg);
-                Vision.TY.put(nearest.tyDeg);
-                Vision.TA.put(nearest.areaPct);
-                Vision.TAG_ID.put(nearest.id);
+                in.tagId = nearest.id;
+                in.tx = nearest.txDeg;
+                in.ty = nearest.tyDeg;
+                in.ta = nearest.areaPct;
                 if (nearest.hasPosition) {
-                    Vision.RANGE_IN.put(nearest.horizontalRangeIn());
-                    Vision.FORWARD_IN.put(nearest.forwardIn);
-                    Vision.LEFT_IN.put(nearest.leftIn);
-                    Vision.HEIGHT_IN.put(nearest.heightIn);
+                    in.rangeIn = nearest.horizontalRangeIn();
+                    in.forwardIn = nearest.forwardIn;
+                    in.leftIn = nearest.leftIn;
+                    in.heightIn = nearest.heightIn;
                 }
             }
             countFrames(framesSeen);
+            Kinetic.inputs("Limelight", in);
         });
     }
 
@@ -387,7 +376,7 @@ public final class DashboardHooks {
         return nearest;
     }
 
-    /** Sends the frame rate once per window. */
+    /** Works out the frame rate once per window. */
     private static void countFrames(int framesSeen) {
         long now = System.nanoTime();
         double sec = (now - fpsWindowStartNanos) / 1.0e9;
@@ -395,7 +384,7 @@ public final class DashboardHooks {
             return;
         }
         if (fpsWindowStartFrames >= 0) {
-            Vision.FPS.put((framesSeen - fpsWindowStartFrames) / sec);
+            limelight.fps = (framesSeen - fpsWindowStartFrames) / sec;
         }
         fpsWindowStartFrames = framesSeen;
         fpsWindowStartNanos = now;

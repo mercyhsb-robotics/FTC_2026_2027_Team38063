@@ -439,6 +439,30 @@ public class DashboardHooksTest {
         assertFalse(DashboardHooks.button("Test/Button"));
     }
 
+    // ---- Reset heading button
+
+    /** The Drive mode card shows the button; each click counts once; a click from before INIT, or in competition mode, does not. */
+    @Test
+    public void headingResetClicksCountOnce() {
+        Kinetic.driveMode(Kinetic.DriveMode.FIELD);
+        DashboardHooks.offerHeadingReset();
+        assertNotNull("the card shows the button", meta(Kinetic.DRIVE_MODE_TOPIC, "reset"));
+        assertFalse(DashboardHooks.headingResetClicked());
+        clickResetHeading();
+        assertTrue(DashboardHooks.headingResetClicked());
+        assertFalse(DashboardHooks.headingResetClicked());
+        clickResetHeading();
+        DashboardHooks.offerHeadingReset();
+        assertFalse("a click from before this run", DashboardHooks.headingResetClicked());
+        clickResetHeading();
+        Kinetic.competitionMode(true);
+        assertFalse(DashboardHooks.headingResetClicked());
+    }
+
+    private static void clickResetHeading() {
+        KineticCore.get().topics().setValue(topic(Kinetic.RESET_HEADING_TOPIC), Boolean.TRUE, KineticCore.now());
+    }
+
     // ---- marks (Kinetic 1.8)
 
     /** Mark labels Kinetic logs while {@code r} runs (source "mark"). */

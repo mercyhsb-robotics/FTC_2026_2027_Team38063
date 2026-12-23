@@ -32,4 +32,11 @@ public class DashboardSetupTest {
         DashboardSetup.sendSettingsStatus();
         assertEquals(before, topic("Robot/Status").writeCount());
     }
+
+    /** A laptop edit in the match log: numbers, choices and tables readable. */
+    @Test
+    public void tunableEditsAreReadable() {
+        assertEquals("tunable Shooter.SPEED = 1125.0", DashboardSetup.tunableLine("Shooter.SPEED", 1125.0));
+        assertEquals("tunable Shooter.TABLE = [[39.0, 1125.0]]", DashboardSetup.tunableLine("Shooter.TABLE", new double[][]{{39.0, 1125.0}}));
+    }
 }
