@@ -35,6 +35,7 @@ Folder `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dashboard/`. It ne
 | `RouteMenuSync`, `AutoPlan` | The route dropdown, the alliance chip and the route drawn on the **Field** card. |
 | `ControlLabels` | The gamepad labels (same words as [`CONTROLS.md`](CONTROLS.md)). |
 | `EventLog` | Event lines for the Kinetic log. |
+| `RobotDrawings`, `LimelightInputs` | The shot, gate and shovel drawings; the camera values. |
 
 Never edit `TeamCode/src/main/java/com/kinetic/`: it is Kinetic's own copy.
 
@@ -50,12 +51,15 @@ Never edit `TeamCode/src/main/java/com/kinetic/`: it is Kinetic's own copy.
 | `Auto/Route`, `Match/Alliance` | route dropdown and **Red / Blue** chip; laptop and gamepad can both change them, the last change wins | app start, Auto Route Picker INIT |
 | `Auto/Set`, `Title`, `Placement`, `Park`, `Errors`, `Warnings` | route menu text | Auto Route Picker INIT |
 | `Drive/Mode`, `Drive/Mode request` | `field` / `robot`, and the laptop's request | BioBuzzRobot |
+| `Drive/Reset heading` | the **Drive mode** card's button: same as holding View. Refused while the robot drives itself | BioBuzzRobot |
+| `Field/Shot` | shooting line, range band and HIVE keep-out while auto-score plans | BioBuzzRobot |
+| `Gate and shovel/State` | commanded angles of the two arms, drawn on the **Drive** tab | BioBuzzRobot, Auto Route Picker |
 | `Drive/<wheel>/power` | wheel power (-1 to 1) | Manual TeleOp |
 | `Shooter/TargetTps`, `VelocityTps`, `AtSpeed` | flywheel target and speed (ticks/s) | every OpMode with the flywheel |
 | `Shooter/Shots` | POLLEN launched since INIT, counted from flywheel dips (an estimate: there is no ball sensor) | every OpMode with the flywheel |
 | `Shooter/RangeIn` | ball exit to aim point (in): the shot table's range | Shooter Tuner, BioBuzzRobot |
 | `Shooter Tuner/...`, `Shooter/Record row` | sliders, switch and button | Shooter Tuner |
-| `Limelight/...`, `Field/Limelight` | target, tags, latency, camera pose. `rangeIn` is the floor distance to the nearest tag | OpModes that read the camera |
+| `Limelight/...`, `Field/Limelight` | target, tags, latency, camera pose. `rangeIn` is the floor distance to the nearest tag; no number until a tag is seen | OpModes that read the camera |
 | `Kinetic/Controls/<OpMode>` | gamepad labels | app start |
 | marks `Auto step 3`, `Auto done`, `Shot 2` | labeled ticks on the graphs | Auto Route Picker, flywheel OpModes |
 
@@ -196,9 +200,10 @@ Not yet checked on our robot with 1.9.11. Robot on blocks, one person at **STOP*
 - [ ] **K6** Feed 3 POLLEN one at a time (nobody in front): `Shooter/Shots` goes 1, 2, 3, with a mark on each speed dip.
 - [ ] **K7** "Auto Route Picker", INIT: change the route and the alliance on the laptop, then on the gamepad. Both follow; the Field card draws the route.
 - [ ] **K8** PLAY a short route: marks `Auto step 1`, `Auto step 2` ... `Auto done` on the recording, in order.
-- [ ] **K9** "BioBuzzRobot", PLAY: press Menu, then the **Drive mode** card. The card follows Menu, the robot follows the card. The next run starts robot-centric.
-- [ ] **K10** **Controllers** page: labels **From robot**, the same as [`CONTROLS.md`](CONTROLS.md).
-- [ ] **K11** **Hardware** page: both hubs within 0.5 V of the battery, no **!** mark; Pinpoint on I2C bus 3; the Limelight listed.
-- [ ] **K12** **Vision** page: temperature ____ °C, fps ____, pipeline 0.
-- [ ] **K13** INIT each main OpMode: its tab opens by itself and no card is empty, cut off or needs scrolling at 1366 x 768. Exceptions ____ .
-- [ ] **K14** Optional: **3D Field**, **Import CAD**, a point named `Camera` on the lens, **Align and save**. Then `Robot3dCameraTest` runs and passes (lens within 0.5 in).
+- [ ] **K9** "BioBuzzRobot", PLAY: press Menu, then the **Drive mode** card. The card follows Menu, the robot follows the card. The next run starts robot-centric. In field-centric click **Reset heading**: two blips, and stick up is the robot's front now.
+- [ ] **K10** Hold RT with the camera on the UP cell: the **Field** card draws the shooting line; the **Drive** tab shows the gate and shovel move.
+- [ ] **K11** **Controllers** page: labels **From robot**, the same as [`CONTROLS.md`](CONTROLS.md).
+- [ ] **K12** **Hardware** page: both hubs within 0.5 V of the battery, no **!** mark; Pinpoint on I2C bus 3; the Limelight listed.
+- [ ] **K13** **Vision** page: temperature ____ °C, fps ____, pipeline 0.
+- [ ] **K14** INIT each main OpMode: its tab opens by itself and no card is empty, cut off or needs scrolling at 1366 x 768. Exceptions ____ .
+- [ ] **K15** Optional: **3D Field**, **Import CAD**, a point named `Camera` on the lens, **Align and save**. Then `Robot3dCameraTest` runs and passes (lens within 0.5 in).
