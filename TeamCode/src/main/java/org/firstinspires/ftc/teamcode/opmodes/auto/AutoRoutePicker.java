@@ -98,6 +98,7 @@ public class AutoRoutePicker extends OpMode {
     public void init() {
         ActionLog.start("Auto Route Picker: INIT");
         DashboardHooks.tab(DashboardHooks.TAB_ROUTE);
+        RobotDrawings.clearShot();
         constantsReport = ConstantsCheck.run();
         ConstantsCheck.Report runReport = RunSettingsCheck.run();
         if (!constantsReport.ok() || !runReport.ok()) {

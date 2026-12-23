@@ -960,5 +960,7 @@ public class BioBuzzRobot extends OpMode {
         if (drive != null) {
             drive.stop();
         }
+        RobotDrawings.clearShot();            // the laptop must not show this run's shot under the next route
+        RobotDrawings.mechanisms(false, autoShovel != null && autoShovel.active(), false);
     }
 }
