@@ -134,7 +134,7 @@ public final class BioBuzzConstants {
         public static double AT_SPEED_ABOVE_FRAC = 0.06;
         /** VERIFY: feeder servo power while feeding (0-1). */
         @KineticTunable(label = "Feeder power", min = 0.01, max = 1,
-                description = "Feeder power while shooting; more feeds faster and shortens the planned time per shot.")
+                description = "Feeder power while shooting; more feeds faster. Set the planned time per shot to match.")
         public static double FEEDER_FORWARD_POWER = 0.3;
         /** TUNE: feeder power while the shovel collects, gate closed (0-1); without it the next volley jammed. */
         @KineticTunable(label = "Feeder creep at a FLOWER", min = 0, max = 0.2,
@@ -369,11 +369,11 @@ public final class BioBuzzConstants {
                 description = "Time until the shovel is fully out; the collect and Robot Check wait for it.")
         public static double EXTEND_SEC = 0.55;
         /** ADD: gap from the front to the FLOWER plate when the shovel goes out (in). It swings 4.42 in past the front. */
-        @KineticTunable(label = "Collect standoff", units = "in", min = 4.5, max = 24,
-                description = "Gap from the robot front to the FLOWER plate where the shovel goes out; at least the 4.5 in swing.")
+        @KineticTunable(label = "Collect standoff", units = "in", min = 5.9, max = 24,
+                description = "Gap from the robot front to the FLOWER plate where the shovel goes out; at least 5.9 in, so the swing stays clear.")
         public static double COLLECT_STANDOFF_IN = 8.0;
         /** ADD: longest drive in (in), at most COLLECT_STANDOFF_IN; ConstantsCheck keeps the tip in front of the FLOWER's bar. */
-        @KineticTunable(label = "Longest drive in", units = "in", min = 0.5, max = 24,
+        @KineticTunable(label = "Longest drive in", units = "in", min = 0.6, max = 24,
                 description = "Hard limit on the drive in; at most the standoff. Too far puts the tip into the FLOWER's bar.")
         public static double COLLECT_DRIVE_IN_MAX_IN = 6.25;
         /** ADD: the shovel stows only this far from the FLOWER plate (in), so it never swings back inside the FLOWER. */
@@ -802,9 +802,7 @@ public final class BioBuzzConstants {
                 description = "Plan time to aim when the flywheel already spins; at most the aim and spin-up time.")
         public static double AIM_AFTER_PRESPIN_SEC = 0.8;
         /** MEASURED: feeder time for one POLLEN at full power (s): 0.69 s at power 0.3. */
-        @KineticTunable(label = "Feed time per POLLEN", units = "s", min = 0.01, max = 5,
-                description = "Feeder time for one POLLEN at full power; the time per shot is this / the feeder power.")
-        public static double FEED_SEC_PER_POLLEN_AT_FULL_POWER = 0.21;
+        public static final double FEED_SEC_PER_POLLEN_AT_FULL_POWER = 0.21;
         /** MEASURED: chance one POLLEN scores (0-1), only for the expected-points estimate. */
         @KineticTunable(label = "Shot success", min = 0.01, max = 1,
                 description = "Chance one POLLEN scores; only for the expected-points estimate.")
@@ -875,7 +873,8 @@ public final class BioBuzzConstants {
         /** TUNE: least time between two POLLEN of a volley (s): the flywheel must recover. */
         public static final double TIME_PER_SHOT_MIN_SEC = 0.35;
         /** ADD: time per POLLEN of a volley (s), from the feeder power. Time 10 volleys of 4. */
-        @KineticTunable(exclude = true, units = "s", min = 0.01)
+        @KineticTunable(label = "Planned time per shot", units = "s", min = 0.01, max = 5,
+                description = "Route plan time for each POLLEN of a volley; change it too when you change the feeder power.")
         public static double TIME_PER_SHOT_SEC = timePerShotAt(Shooter.FEEDER_FORWARD_POWER);
         /** TUNE: time from the tipping POLLEN leaving the shooter until the tip is done (s). */
         public static final double TIP_SETTLE_PLAN_SEC = 5.5;

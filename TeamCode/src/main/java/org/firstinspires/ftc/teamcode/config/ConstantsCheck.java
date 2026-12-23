@@ -349,7 +349,7 @@ public final class ConstantsCheck {
                     + "): Manual TeleOp ignores the D-pad speed buttons until it is.");
         } else {
             if (!(normalTps >= minTps && normalTps <= maxTps)) {
-                crossField.add("Shooter.MANUAL_TARGET_TPS (" + normalTps + ") must be between Shooter.MANUAL_SPEED_MIN_TPS (" + minTps
+                r.warnings.add("Shooter.MANUAL_TARGET_TPS (" + normalTps + ") must be between Shooter.MANUAL_SPEED_MIN_TPS (" + minTps
                         + ") and Shooter.MANUAL_SPEED_MAX_TPS (" + maxTps + "): Manual TeleOp shoots at the nearest end instead.");
             }
             if (!(stepTps <= (maxTps - minTps) / 2.0)) {

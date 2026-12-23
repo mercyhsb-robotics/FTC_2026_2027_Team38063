@@ -92,7 +92,9 @@ public class CrossFieldSettingsTest {
     @Test
     public void aTargetOutsideTheSpeedRangeOnlyWarnsAndIsClamped() {
         BioBuzzConstants.Shooter.MANUAL_TARGET_TPS = 2000;
-        onlyWarnsOutsideBioBuzzRobot("Shooter.MANUAL_TARGET_TPS (2000");
+        assertTrue("no OpMode refuses it", ConstantsCheck.run().ok() && ConstantsCheck.runManual().ok());
+        assertTrue(ConstantsCheck.run().warnings.toString().contains("Shooter.MANUAL_TARGET_TPS (2000"));
+        assertTrue(ConstantsCheck.runManual().warnings.toString().contains("Shooter.MANUAL_TARGET_TPS (2000"));
         assertEquals(1600.0, ManualRules.normalShootSpeed(2000.0, 800.0, 1600.0), 0.0);
         assertEquals(800.0, ManualRules.normalShootSpeed(100.0, 800.0, 1600.0), 0.0);
         assertEquals(1300.0, ManualRules.normalShootSpeed(1300.0, 800.0, 1600.0), 0.0);
