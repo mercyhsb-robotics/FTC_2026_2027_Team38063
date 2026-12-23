@@ -36,7 +36,7 @@ public class LightPatternTest {
         return s;
     }
 
-    /** Situation: nothing running after PLAY; then INIT on each alliance. Expected: white, solid; the alliance color only in INIT. */
+    /** Nothing running after PLAY; then INIT on each alliance: white, solid; the alliance color only in INIT. */
     @Test
     public void idleShowsWhiteAndInitShowsTheAllianceColor() {
         LightPattern p = LightPattern.teleOp(idle());
@@ -47,7 +47,7 @@ public class LightPatternTest {
         assertEquals(LightColor.ORANGE, LightPattern.init(Alliance.BLUE, false).color);
     }
 
-    /** Situation: every state after PLAY (TELEOP and AUTO). Expected: never red solid or blue, so the alliance color means nothing after PLAY. */
+    /** Every state after PLAY (TELEOP and AUTO): never red solid or blue, so the alliance color means nothing after PLAY. */
     @Test
     public void noAllianceColorAfterPlay() {
         List<LightPattern> all = new ArrayList<>();
@@ -79,7 +79,7 @@ public class LightPatternTest {
         }
     }
 
-    /** Situation: each assist state. Expected: its color (aiming green slow, shooting green fast, FLOWER violet); a fault wins over everything. */
+    /** Each assist state: its color (aiming green slow, shooting green fast, FLOWER violet); a fault wins over everything. */
     @Test
     public void eachStateHasItsColorAndAFaultWins() {
         LightPattern.TeleOpState s = idle();
@@ -109,7 +109,7 @@ public class LightPatternTest {
         assertEquals(LightPattern.Flash.FAST, p.flash);
     }
 
-    /** Situation: field position unknown, then the end game. Expected: orange, then white flashing in the last 20 s (known or not). */
+    /** Field position unknown, then the end game: orange, then white flashing in the last 20 s (known or not). */
     @Test
     public void unknownPositionAndEndGame() {
         LightPattern.TeleOpState s = idle();
@@ -120,7 +120,7 @@ public class LightPatternTest {
         assertEquals(LightColor.RED, LightPattern.loopError().color);
     }
 
-    /** Situation: shooting as the end game starts, then later. Expected: white first (only a fault beats it), then green again. */
+    /** Shooting as the end game starts, then later: white first (only a fault beats it), then green again. */
     @Test
     public void endGameStartShowsOverEverythingButAFault() {
         LightPattern.TeleOpState s = idle();
@@ -136,7 +136,7 @@ public class LightPatternTest {
         assertEquals("a fault still wins", LightColor.RED, LightPattern.teleOp(s).color);
     }
 
-    /** Situation: the AUTO phases. Expected: shooting green flashing, taking POLLEN and FLOWER violet, driving and done white, stopped red flashing. */
+    /** The AUTO phases: shooting green flashing, taking POLLEN and FLOWER violet, driving and done white, stopped red flashing. */
     @Test
     public void autoPhases() {
         assertEquals(LightColor.GREEN, LightPattern.auto(Alliance.RED, RouteExecutor.Phase.SHOOTING).color);
@@ -149,7 +149,7 @@ public class LightPatternTest {
         assertEquals(LightPattern.Flash.SOLID, LightPattern.auto(Alliance.RED, RouteExecutor.Phase.FINISHED).flash);
     }
 
-    /** Situation: a flashing pattern over one flash; the light disabled. Expected: on, then off; always off when disabled. */
+    /** A flashing pattern over one flash; the light disabled: on, then off; always off when disabled. */
     @Test
     public void flashingTurnsOnAndOff() {
         LightPattern p = new LightPattern(LightColor.GREEN, LightPattern.Flash.FAST, "");

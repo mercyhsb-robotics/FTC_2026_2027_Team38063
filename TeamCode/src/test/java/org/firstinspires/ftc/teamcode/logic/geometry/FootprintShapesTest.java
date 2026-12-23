@@ -42,7 +42,7 @@ public class FootprintShapesTest {
 
     // ---- Perimeter ----
 
-    /** Situation: the perimeter at a turned pose. Expected: its robot-frame reach is the four extents, which add up to length and width. */
+    /** The perimeter at a turned pose: its robot-frame reach is the four extents, which add up to length and width. */
     @Test
     public void thePerimeterIsBuiltFromTheFourExtentsAndTheExtentsAddUpToTheRobotSize() {
         double[] e = extents(Footprint.of(Pose2.ofDegrees(40, 50, 33)));
@@ -54,7 +54,7 @@ public class FootprintShapesTest {
         assertEquals(BioBuzzConstants.Robot.WIDTH_IN, Footprint.leftExtentIn() + Footprint.rightExtentIn(), 0.005);
     }
 
-    /** Situation: the perimeter, chassis and both wedges at one pose. Expected: no corner is beyond the circumscribed radius. */
+    /** The perimeter, chassis and both wedges at one pose: no corner is beyond the circumscribed radius. */
     @Test
     public void theCircumscribedRadiusIsTheFarthestCornerFromThePoseAndHoldsForEveryPart() {
         Pose2 p = Pose2.ofDegrees(20, 20, 71);
@@ -82,7 +82,7 @@ public class FootprintShapesTest {
 
     // ---- Chassis ----
 
-    /** Situation: perimeter and chassis at the same pose. Expected: only the front edge moves, back to the frame (7.087 in). */
+    /** Perimeter and chassis at the same pose: only the front edge moves, back to the frame (7.087 in). */
     @Test
     public void theChassisIsThePerimeterWithItsFrontAtTheFrame() {
         double[] whole = extents(Footprint.of(Pose2.ofDegrees(30, 40, 25)));
@@ -101,10 +101,7 @@ public class FootprintShapesTest {
         return new double[] {p.forwardOf(poly.corner(i).x, poly.corner(i).y), p.leftOf(poly.corner(i).x, poly.corner(i).y)};
     }
 
-    /**
-     * Situation: both wedges facing +x. Expected: the left one is the CAD triangle (7.087, 5.197), (8.639, 8.583), (7.087, 8.583);
-     * the right one is its mirror image.
-     */
+    /** The left one is the CAD triangle (7.087, 5.197), (8.639, 8.583), (7.087, 8.583). */
     @Test
     public void theLeftWedgeIsTheCadTriangleAndTheRightOneIsItsMirrorImage() {
         Pose2 p = Pose2.ofDegrees(30, 40, 0); // facing +x: forward = +x, left = +y
@@ -130,7 +127,7 @@ public class FootprintShapesTest {
         assertTrue(both.get(0).bounds().minY > 40 && both.get(1).bounds().maxY < 40);
     }
 
-    /** Situation: both wedges at every 7 deg of heading. Expected: every wedge corner is inside the perimeter, in front of the frame. */
+    /** Both wedges at every 7 deg of heading: every wedge corner is inside the perimeter, in front of the frame. */
     @Test
     public void theWedgesFitInsideThePerimeterInFrontOfTheFrameAtEveryHeading() {
         for (int deg = -180; deg < 180; deg += 7) {
@@ -148,7 +145,7 @@ public class FootprintShapesTest {
         }
     }
 
-    /** Situation: a box at the middle of the front edge. Expected: no wedge is there (the intake is); the perimeter covers it. */
+    /** A box at the middle of the front edge: no wedge is there (the intake is); the perimeter covers it. */
     @Test
     public void theMiddleOfTheFrontIsOpenBetweenTheWedges() {
         Pose2 origin = Pose2.ofDegrees(0, 0, 0);
@@ -162,7 +159,7 @@ public class FootprintShapesTest {
 
     // ---- Shovel ----
 
-    /** Situation: the shovel out and swinging at a pose facing +x. Expected: frame front to 12.425 (13.06 swinging) in, +-6.60 in wide. */
+    /** The shovel out and swinging at a pose facing +x: frame front to 12.425 (13.06 swinging) in, +-6.60 in wide. */
     @Test
     public void theShovelReachesFromTheFramePastTheWedgeTips() {
         Pose2 p = Pose2.ofDegrees(30, 40, 25);
@@ -177,7 +174,7 @@ public class FootprintShapesTest {
 
     // ---- Off-center shapes ----
 
-    /** Situation: robot facing a wall 20 in away. Expected: the perimeter gap is 20 - front; the chassis gap is 1.552 in more. */
+    /** Robot facing a wall 20 in away: the perimeter gap is 20 - front; the chassis gap is 1.552 in more. */
     @Test
     public void theChassisMeasuresItsOwnGapToAWallNotThePerimetersGap() {
         // Facing the wall (y < 0), pose point 20 in away.
@@ -189,7 +186,7 @@ public class FootprintShapesTest {
         assertEquals("the shovel reaches 3.786 in past the tips", front - 3.786, Footprint.shovelOut(p).signedGap(wall), EPS);
     }
 
-    /** Situation: 600 random shovels near random boxes. Expected: apart = brute-force distance (0.03 in); overlapping = negative. */
+    /** 600 random shovels near random boxes: apart = brute-force distance (0.03 in); overlapping = negative. */
     @Test
     public void theSignedGapOfAnOffCenterShapeIsTheTrueDistanceWhenApartAndTheDepthWhenOverlapping() {
         Random rnd = new Random(42);
@@ -229,10 +226,7 @@ public class FootprintShapesTest {
                 apart > 50 && overlapping > 50);
     }
 
-    /**
-     * Situation: robot facing a FLOWER-like slab, wedge tips 0.2 in off it, then the extended shovel.
-     * Expected: the wedges and the chassis stay off it; the shovel reaches over it.
-     */
+    /** The wedges and the chassis stay off it. */
     @Test
     public void theShovelReachesOverAPlateWhileTheWedgesAndTheChassisStayOff() {
         // A 5 in deep slab along the wall x = 0, wider than the robot, robot facing the wall (heading 180) in its middle.

@@ -3,11 +3,7 @@ package org.firstinspires.ftc.teamcode.logic.text;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Driver Station screen text rules. The Driver Hub in landscape fits about 47 characters on a line and shows about 13 lines below
- * its own warnings, so every OpMode line is at most {@link #MAX} characters: one fact per line, the most important first, details
- * in the match log. Pure Java, so tests can check the lines.
- */
+/** Driver Station text rules: about 47 characters fit a line, so every OpMode line is at most {@link #MAX}, one fact per line. */
 public final class ScreenText {
     /** The longest Driver Station line (characters). */
     public static final int MAX = 42;

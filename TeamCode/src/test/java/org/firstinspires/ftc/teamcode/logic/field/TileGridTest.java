@@ -18,10 +18,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 public class TileGridTest {
     private static final double EPS = 1e-9;
 
-    /**
-     * Situation: the seven seam positions along one axis, from one wall to the far wall.
-     * Expected: 0, 23.674, 47.174, 70.674, 94.174, 117.674, 141.348 in; the middle seam is the field center.
-     */
+    /** 0, 23.674, 47.174, 70.674, 94.174, 117.674, 141.348 in. */
     @Test
     public void theSeamsAreTheCadTableInTheWallCornerFrame() {
         double[] expected = {0.0, 23.674, 47.174, 70.674, 94.174, 117.674, 141.348};
@@ -32,10 +29,7 @@ public class TileGridTest {
         assertEquals("the middle seam is the field center", FieldGeometry.CENTER_IN, TileGrid.seamIn(TileGrid.count() / 2), EPS);
     }
 
-    /**
-     * Situation: seam k and seam 6 - k, for every k.
-     * Expected: they add up to the field size (the grid looks the same turned half a turn).
-     */
+    /** Seam k and seam 6 - k, for every k: they add up to the field size (the grid looks the same turned half a turn). */
     @Test
     public void theGridIsHalfTurnSymmetric() {
         for (int k = 0; k <= TileGrid.count(); k++) {
@@ -44,10 +38,7 @@ public class TileGridTest {
         }
     }
 
-    /**
-     * Situation: the width of each tile along one axis.
-     * Expected: the four inner tiles are 23.5 in wide; the two outer ones are 23.674 in (they run to the walls).
-     */
+    /** The four inner tiles are 23.5 in wide. */
     @Test
     public void innerTilesAreThePitchWideAndOuterTilesRunToTheWalls() {
         for (int k = 0; k < TileGrid.count(); k++) {
@@ -57,10 +48,7 @@ public class TileGridTest {
         }
     }
 
-    /**
-     * Situation: points just either side of the seams, and the places the code uses.
-     * Expected: x = 23.8 is already tile B and x = 47.3 already C (a 24 in grid says A and B); corners A1 and F6; start tiles B1 and C1.
-     */
+    /** X = 23.8 is already tile B and x = 47.3 already C (a 24 in grid says A and B). */
     @Test
     public void tileNamesFollowTheCadSeamsNotATwentyFourInchGrid() {
         assertEquals("A1", TileGrid.nameAt(0.0, 0.0));
@@ -76,10 +64,7 @@ public class TileGridTest {
         assertEquals("E6", TileGrid.nameAt(FieldGeometry.SIZE_IN - 35.0, FieldGeometry.SIZE_IN - 5.0));
     }
 
-    /**
-     * Situation: tile boxes by name.
-     * Expected: C1 is x 47.174 to 70.674, y 0 to 23.674; its center x is the TeleOp's default start x and 1.0 in from the HIVE axis.
-     */
+    /** C1 is x 47.174 to 70.674, y 0 to 23.674. */
     @Test
     public void tileBoxesAndCentersMatchTheDefaultStart() {
         Rect c1 = TileGrid.tile("C1");
@@ -102,7 +87,7 @@ public class TileGridTest {
         }
     }
 
-    /** Situation: names that are not tiles. Expected: an IllegalArgumentException that says what a tile name is. */
+    /** Names that are not tiles: an IllegalArgumentException that says what a tile name is. */
     @Test
     public void aBadTileNameIsRefused() {
         for (String bad : new String[] {null, "", "C", "G1", "C7", "c1", "C10"}) {

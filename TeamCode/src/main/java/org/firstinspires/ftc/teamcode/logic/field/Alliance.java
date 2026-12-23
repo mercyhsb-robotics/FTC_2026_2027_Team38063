@@ -3,10 +3,7 @@ package org.firstinspires.ftc.teamcode.logic.field;
 import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 
-/**
- * The two alliances. The field is rotated half a turn (not mirrored): data is written for RED, and {@link #fromRed} converts it for BLUE
- * as {@code (size - x, size - y, heading + 180 deg)}. Anything {@code BioBuzzConstants} labels "RED frame" must go through it for BLUE.
- */
+/** The two alliances. The field is turned half a turn (not mirrored): data is written for RED and converted for BLUE. */
 public enum Alliance {
     RED,
     BLUE;

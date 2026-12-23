@@ -3,10 +3,7 @@ package org.firstinspires.ftc.teamcode.logic.field;
 import org.firstinspires.ftc.teamcode.config.FieldGeometry;
 import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 
-/**
- * Floor tiles: 6 x 6, columns A to F from the red wall (x), rows 1 to 6 from the audience wall (y); A1 is the red/audience corner.
- * Tiles are NOT 24 in: 23.5 in center to center, the two outer ones 23.674 in. So the middle of tile C1 is x = 58.924 in.
- */
+/** Floor tiles A1-F6 (A1 = red/audience corner). NOT 24 in: 23.5 center to center, the outer ones 23.674 in. */
 public final class TileGrid {
     private TileGrid() {
     }

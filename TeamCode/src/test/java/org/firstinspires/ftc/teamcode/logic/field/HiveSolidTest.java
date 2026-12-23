@@ -22,24 +22,52 @@ public class HiveSolidTest {
     private static final double CAD_FRAME_SHIFT_IN = 1.326;
     private static final double CENTER = FieldGeometry.CENTER_IN;
 
+    /** Open floor in row y as {min x, max x} between the nearest solid on each side; null outside the frame. */
+    private static double[] laneAtRow(HiveSolid s, double y) {
+        double left = Double.NEGATIVE_INFINITY;
+        double right = Double.POSITIVE_INFINITY;
+        boolean inside = false;
+        for (ConvexPolygon p : s.pieces()) {
+            double[] range = p.xRangeAt(y);
+            if (range == null) {
+                continue;
+            }
+            inside = true;
+            if (p.bounds().maxX <= CENTER) {
+                left = Math.max(left, range[1]);
+            } else {
+                right = Math.min(right, range[0]);
+            }
+        }
+        return inside ? new double[] {left, right} : null;
+    }
+
     private static HiveSolid solid(double height) {
         return HiveSolid.of(CENTER, height);
     }
 
-    /**
-     * Situation: the solid for the planner's height (HIVE_SOLID_HEIGHT_IN), and for a robot lower than a leg foot (0.3 in).
-     * Expected: 6 pieces (2 bars + 4 stubs) and 2 bars; box = frame footprint (49.466 x 38.944 in, centered); a bar is 1.983 x 38.944 in.
-     */
+    /** 6 pieces (2 bars + 4 stubs) and 2 bars. */
     @Test
     public void twoBarsAndFourStubsInsideTheFrameFootprint() {
         HiveSolid s = solid(AutoPlanning.Checker.HIVE_SOLID_HEIGHT_IN);
         assertEquals(6, s.pieces().size());
         assertEquals(2, solid(0.3).pieces().size());
         Rect frame = new FieldModel().hiveFrame();
-        assertEquals(frame.minX, s.envelope().minX, EPS);
-        assertEquals(frame.maxX, s.envelope().maxX, EPS);
-        assertEquals(frame.minY, s.envelope().minY, EPS);
-        assertEquals(frame.maxY, s.envelope().maxY, EPS);
+        double minX = Double.POSITIVE_INFINITY;
+        double maxX = Double.NEGATIVE_INFINITY;
+        double minY = Double.POSITIVE_INFINITY;
+        double maxY = Double.NEGATIVE_INFINITY;
+        for (ConvexPolygon p : s.pieces()) {
+            Rect b = p.bounds();
+            minX = Math.min(minX, b.minX);
+            maxX = Math.max(maxX, b.maxX);
+            minY = Math.min(minY, b.minY);
+            maxY = Math.max(maxY, b.maxY);
+        }
+        assertEquals(frame.minX, minX, EPS);
+        assertEquals(frame.maxX, maxX, EPS);
+        assertEquals(frame.minY, minY, EPS);
+        assertEquals(frame.maxY, maxY, EPS);
         for (int bar = 0; bar < 2; bar++) {
             Rect b = s.pieces().get(bar).bounds();
             assertEquals("bar width", 1.983, b.maxX - b.minX, 0.001);
@@ -59,10 +87,7 @@ public class HiveSolidTest {
                 area < 0.2 * (frame.maxX - frame.minX) * (frame.maxY - frame.minY));
     }
 
-    /**
-     * Situation: the lane of a robot 12.13 in tall.
-     * Expected: x 50.61 to 90.74 at the stubs (40.1 in wide), 47.92 to 93.42 between; never wider than CAD, at most 0.04 in narrower.
-     */
+    /** X 50.61 to 90.74 at the stubs (40.1 in wide), 47.92 to 93.42 between. */
     @Test
     public void theLaneOfA12InchRobotIsTheCadLane() {
         HiveSolid s = solid(12.13);
@@ -73,18 +98,15 @@ public class HiveSolidTest {
         assertTrue("right tip " + narrow[1], narrow[1] <= cadRight + 0.001 && narrow[1] >= cadRight - 0.04);
         assertEquals("symmetric about the field center", 2.0 * CENTER, narrow[0] + narrow[1], EPS);
         assertEquals("about 40.1 in wide", 40.1, narrow[1] - narrow[0], 0.1);
-        double[] middle = s.laneAtRow(CENTER);
+        double[] middle = laneAtRow(s, CENTER);
         assertEquals(49.25 - CAD_FRAME_SHIFT_IN, middle[0], 0.001);
         assertEquals(94.75 - CAD_FRAME_SHIFT_IN, middle[1], 0.001);
         assertEquals("45.5 in wide between the bars", 45.5, middle[1] - middle[0], 0.001);
         // A row outside the frame has no lane.
-        assertNull(s.laneAtRow(CENTER + 30.0));
+        assertNull(laneAtRow(s, CENTER + 30.0));
     }
 
-    /**
-     * Situation: the lane for taller robots: 18, 24 and 29 in.
-     * Expected: the lane narrows as the legs lean in (CAD: 37.0, 33.7, 30.9 in); never wider than CAD, at most 0.12 in narrower per side.
-     */
+    /** The lane narrows as the legs lean in (CAD: 37.0, 33.7, 30.9 in). */
     @Test
     public void aTallerRobotHasANarrowerLane() {
         double[][] cad = {{18, 53.53, 90.49}, {24, 55.18, 88.84}, {29, 56.54, 87.47}};
@@ -100,10 +122,7 @@ public class HiveSolidTest {
         }
     }
 
-    /**
-     * Situation: the CAD's 13-corner plan "shadow" of everything under 12.13 in (left bar plus two stubs), and its mirror (right side).
-     * Expected: every corner is on the model's solid (within 0.06 in; the report rounds to 0.01 in).
-     */
+    /** Every corner of the CAD shadow is on the model's solid, within 0.06 in (the report rounds to 0.01 in). */
     @Test
     public void theModelCoversTheCadShadow() {
         double[][] outline = {{47.27, 91.46}, {49.25, 90.37}, {51.83, 85.95}, {51.94, 84.85}, {50.91, 84.85}, {49.26, 87.52},
@@ -128,10 +147,7 @@ public class HiveSolidTest {
         }
     }
 
-    /**
-     * Situation: the front and the rear stub of the left leg pair, 12.13 in tall.
-     * Expected: the front stub's tip is at y 57.82 and the rear one at y 83.53; the middle of the frame is free of stubs.
-     */
+    /** The front stub's tip is at y 57.82 and the rear one at y 83.53. */
     @Test
     public void theStubsAreAtTheTwoEndsOfTheFrame() {
         HiveSolid s = solid(12.13);
@@ -149,22 +165,20 @@ public class HiveSolidTest {
         assertEquals(84.85 - CAD_FRAME_SHIFT_IN, rearTip, 0.04);
         assertEquals("symmetric", 2.0 * CENTER, frontTip + rearTip, EPS);
         // Between the stubs the lane is the whole gap between the bars.
-        double[] between = s.laneAtRow(CENTER);
+        double[] between = laneAtRow(s, CENTER);
         assertEquals(CENTER - 22.75, between[0], EPS);
         assertEquals(CENTER + 22.75, between[1], EPS);
         // At a row through the front stubs it is narrower.
-        double[] atStub = s.laneAtRow(frontTip - 0.1);
+        double[] atStub = laneAtRow(s, frontTip - 0.1);
         assertTrue(atStub[0] > between[0] + 2.0);
     }
 
-    /**
-     * Situation: the solid turned half a turn about the field center.
-     * Expected: the turned pieces are the solid's own pieces (the frame holds both HIVEs).
-     */
+    /** The turned pieces are the solid's own pieces (the frame holds both HIVEs). */
     @Test
     public void theSolidIsItsOwnHalfTurnImage() {
         HiveSolid s = solid(13.0);
-        for (ConvexPolygon turned : s.halfTurnedPieces()) {
+        for (ConvexPolygon piece : s.pieces()) {
+            ConvexPolygon turned = piece.rotated180(CENTER, CENTER);
             boolean found = false;
             for (ConvexPolygon p : s.pieces()) {
                 Rect a = p.bounds();
@@ -177,10 +191,7 @@ public class HiveSolidTest {
         }
     }
 
-    /**
-     * Situation: a robot (18.0 in wide, facing +y) mid-lane at several rows, one pushed 8 in toward the red foot bar, one on a foot bar.
-     * Expected: centered: gap above the 3 in lane margin; pushed: clear but inside it (1.9 in from the stub tip); on a bar: negative gap.
-     */
+    /** Centered: gap above the 3 in lane margin. */
     @Test
     public void theGapToTheSolidTellsTheLaneFromTheFeet() {
         HiveSolid s = solid(AutoPlanning.Checker.HIVE_SOLID_HEIGHT_IN);

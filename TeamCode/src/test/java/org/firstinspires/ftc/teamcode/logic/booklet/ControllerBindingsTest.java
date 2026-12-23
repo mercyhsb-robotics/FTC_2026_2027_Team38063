@@ -83,7 +83,7 @@ public class ControllerBindingsTest {
 
     // ------------------------------------------------------------------------------------------------ the table and the code
 
-    /** Situation: every row with a setting. Expected: it names a real Controls button, and the row is on that button. */
+    /** It names a real Controls button, and the row is on that button. */
     @Test
     public void everySettingIsTheControlsButtonOfItsRow() throws Exception {
         for (OpMode m : OpMode.values()) {
@@ -100,7 +100,7 @@ public class ControllerBindingsTest {
         }
     }
 
-    /** Situation: rows on gamepad 1 only, and rows on either gamepad. Expected: the OpMode reads them exactly that way. */
+    /** The OpMode reads them exactly that way. */
     @Test
     public void everyRowIsReadOnTheGamepadItSays() throws IOException {
         String mech = mechanisms();
@@ -122,7 +122,7 @@ public class ControllerBindingsTest {
         }
     }
 
-    /** Situation: every Controls button the OpMode reads. Expected: each has a row in the table. */
+    /** Each has a row in the table. */
     @Test
     public void everyButtonTheOpModeReadsHasARow() throws IOException {
         Pattern read = Pattern.compile("(?:GamepadButtons\\.pressed\\(gamepad[12], |pressedAny\\(|pressedOnEither\\([^;]*?|mechanisms\\.update\\(gamepad1, gamepad2, [^;]*?)Controls\\.(\\w+_BUTTON)\\)");
@@ -152,10 +152,7 @@ public class ControllerBindingsTest {
         }
     }
 
-    /**
-     * Situation: the sticks and the triggers. Expected: sticks on gamepad 1; the triggers are Controls buttons, never read raw. BioBuzzRobot:
-     * RT auto-score and LT FLOWER collect on gamepad 1, D-pad up shoots by hand on either. Manual TeleOp: RT shoots and LT puts the shovel out, on either.
-     */
+    /** Sticks on gamepad 1; the triggers are Controls buttons, never read raw. */
     @Test
     public void sticksAndTriggersAreWhereTheTableSays() throws IOException {
         String mech = mechanisms();
@@ -198,7 +195,7 @@ public class ControllerBindingsTest {
         return null;
     }
 
-    /** Situation: one control twice in the same phase. Expected: never (the drawing has one callout per control and phase). */
+    /** Never (the drawing has one callout per control and phase). */
     @Test
     public void eachControlHasOneRowPerPhase() {
         for (OpMode m : OpMode.values()) {
@@ -210,17 +207,19 @@ public class ControllerBindingsTest {
         }
     }
 
-    /** Situation: the intake moved to the Xbox button. Expected: the table follows Controls (it is not a copy). */
+    /** The table follows Controls (it is not a copy). */
     @Test
     public void theTableFollowsAButtonChange() {
         Controls.INTAKE_BUTTON = Button.GUIDE;
         for (OpMode m : OpMode.values()) {
             assertTrue(row(m, Phase.PLAY, Control.GUIDE).action.startsWith("INTAKE"));
-            assertTrue(ControllerBindings.unused(m).contains(Control.RIGHT_BUMPER));
+            for (Binding b : ControllerBindings.of(m)) {
+                assertTrue("nothing left on RB: " + b, b.control != Control.RIGHT_BUMPER);
+            }
         }
     }
 
-    /** Situation: the gamepad 2 view. Expected: only Either rows, never an INIT row. */
+    /** Only Either rows, never an INIT row. */
     @Test
     public void gamepad2HasOnlyTheEitherRows() {
         for (OpMode m : OpMode.values()) {
@@ -312,7 +311,7 @@ public class ControllerBindingsTest {
         return m == OpMode.BIOBUZZ_ROBOT ? "\"BioBuzzRobot\" (the competition TeleOp)" : "\"Manual TeleOp\" (the backup TeleOp)";
     }
 
-    /** Situation: the TeleOp tables of docs/CONTROLS.md. Expected: the same controls, phases and gamepads as the booklet table. */
+    /** The same controls, phases and gamepads as the booklet table. */
     @Test
     public void controlsMdShowsTheSameRows() throws IOException {
         for (OpMode m : OpMode.values()) {
@@ -330,7 +329,7 @@ public class ControllerBindingsTest {
         }
     }
 
-    /** Situation: the hold / press words and the settings column. Expected: they agree with the table. */
+    /** They agree with the table. */
     @Test
     public void controlsMdModesAndSettingsAgree() throws IOException {
         for (OpMode m : OpMode.values()) {

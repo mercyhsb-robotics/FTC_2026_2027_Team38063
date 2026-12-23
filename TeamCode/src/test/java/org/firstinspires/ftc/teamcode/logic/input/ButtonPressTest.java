@@ -7,10 +7,7 @@ import org.junit.Test;
 
 /** Tests {@link ButtonPress}: a held button counts once, on the loop it goes down. */
 public class ButtonPressTest {
-    /**
-     * Situation: up, down, held, up, down again.
-     * Expected: true only on the two loops where the button goes down.
-     */
+    /** Up, down, held, up, down again: true only on the two loops where the button goes down. */
     @Test
     public void aPressCountsOnceUntilReleased() {
         ButtonPress b = new ButtonPress();
@@ -21,10 +18,7 @@ public class ButtonPressTest {
         assertTrue(b.pressed(true));
     }
 
-    /**
-     * Situation: made with heldAtStart = true, and the button is down at the first call.
-     * Expected: no press until it is let go and pressed again.
-     */
+    /** Made with heldAtStart = true, and the button is down at the first call: no press until it is let go and pressed again. */
     @Test
     public void aButtonHeldAtStartNeedsARelease() {
         ButtonPress b = new ButtonPress(true);

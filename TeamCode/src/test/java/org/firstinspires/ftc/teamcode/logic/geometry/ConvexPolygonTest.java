@@ -24,7 +24,7 @@ public class ConvexPolygonTest {
         return ConvexPolygon.of(x, y, x + side, y, x + side, y + side, x, y + side);
     }
 
-    /** Situation: a unit square given clockwise. Expected: it is stored counter-clockwise, with area +1 and the right bounds. */
+    /** A unit square given clockwise: it is stored counter-clockwise, with area +1 and the right bounds. */
     @Test
     public void cornersAreKeptCounterClockwiseWhicheverWayTheyAreGiven() {
         ConvexPolygon cw = ConvexPolygon.of(0, 0, 0, 1, 1, 1, 1, 0);
@@ -38,10 +38,7 @@ public class ConvexPolygonTest {
         assertEquals(3, ConvexPolygon.of(0, 0, 2, 0, 0, 2, 0, 0).size());
     }
 
-    /**
-     * Situation: an L shape (a dent), two points, a line of three points.
-     * Expected: each throws an IllegalArgumentException that says why.
-     */
+    /** An L shape (a dent), two points, a line of three points: each throws an IllegalArgumentException that says why. */
     @Test
     public void shapesThatAreNotConvexAreRefused() {
         double[][] bad = {{0, 0, 2, 0, 2, 1, 1, 1, 1, 2, 0, 2}, {0, 0, 1, 1}, {0, 0, 1, 1, 2, 2}};
@@ -56,10 +53,7 @@ public class ConvexPolygonTest {
         }
     }
 
-    /**
-     * Situation: the hull of a square's four corners plus points inside and on its sides, and the hull of 200 random points.
-     * Expected: the first is the square (4 corners, area 4); the second contains every one of its points.
-     */
+    /** The first is the square (4 corners, area 4). */
     @Test
     public void theHullHoldsEveryPoint() {
         List<Point2> pts = new ArrayList<Point2>();
@@ -87,10 +81,7 @@ public class ConvexPolygonTest {
         }
     }
 
-    /**
-     * Situation: unit squares 2 in apart, diagonal (2 in each way), edge to edge, corner to corner, overlapping 0.5 in (x) and 0.25 in (y).
-     * Expected: gaps 2, 2.828 (the diagonal), 0, 0 and -0.25 (the SMALLER overlap: the shortest slide that frees them).
-     */
+    /** Gaps 2, 2.828 (the diagonal), 0, 0 and -0.25 (the SMALLER overlap: the shortest slide that frees them). */
     @Test
     public void theGapIsTheDistanceWhenApartZeroWhenTouchingAndMinusTheDepthWhenOverlapping() {
         ConvexPolygon a = square(0, 0, 1);
@@ -139,10 +130,7 @@ public class ConvexPolygonTest {
         return ConvexPolygon.hull(pts);
     }
 
-    /**
-     * Situation: 150 seeded random pairs of convex polygons, 0 to 7 in apart.
-     * Expected: apart, the gap equals the referee's distance within 0.02 in; overlapping, it is negative.
-     */
+    /** Apart, the gap equals the referee's distance within 0.02 in. */
     @Test
     public void theGapMatchesABruteForceDistanceForRandomShapes() {
         Random rng = new Random(2027);
@@ -163,10 +151,7 @@ public class ConvexPolygonTest {
         assertTrue("both cases occurred: " + apart + " apart, " + overlapping + " overlapping", apart > 20 && overlapping > 20);
     }
 
-    /**
-     * Situation: a polygon moved by a random step of m inches against a fixed one, 300 times, apart and overlapping.
-     * Expected: the gap never changes by more than m (the route check {@code Sweep} relies on this).
-     */
+    /** The gap never changes by more than m (the route check {@code Sweep} relies on this). */
     @Test
     public void movingAShapeByMInchesChangesTheGapByAtMostM() {
         Random rng = new Random(11);
@@ -183,10 +168,7 @@ public class ConvexPolygonTest {
         }
     }
 
-    /**
-     * Situation: random robot poses against a box: {@link Footprint#signedGap(Rect)} versus the gap to the same box as a polygon.
-     * Expected: the two agree to 1e-9 for every pose, apart or overlapping.
-     */
+    /** The two agree to 1e-9 for every pose, apart or overlapping. */
     @Test
     public void aBoxAsAPolygonGivesTheSameGapAsTheBoxItself() {
         Random rng = new Random(5);
@@ -199,10 +181,7 @@ public class ConvexPolygonTest {
         }
     }
 
-    /**
-     * Situation: a trapezoid: points inside, on the edge and outside; its x range in a row; its half turn about (5, 5).
-     * Expected: inside and edge points are contained; x range wider at the base, null if the row misses; half turn: (10 - x, 10 - y).
-     */
+    /** Inside and edge points are contained. */
     @Test
     public void containsRowRangeAndHalfTurn() {
         ConvexPolygon trapezoid = ConvexPolygon.of(0, 0, 4, 0, 3, 2, 1, 2);

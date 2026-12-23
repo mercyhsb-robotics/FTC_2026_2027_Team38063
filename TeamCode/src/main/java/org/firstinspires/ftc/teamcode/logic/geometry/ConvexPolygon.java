@@ -6,10 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * An immutable CONVEX polygon on the floor (no dents), in field inches. A shape with a dent is a LIST of these (see {@code HiveSolid}).
- * Corners run counter-clockwise; touching is not overlapping (gap 0). Same field frame as {@link Rect}.
- */
+/** An immutable convex polygon on the floor (field inches, counter-clockwise; touching is not overlapping). */
 public final class ConvexPolygon {
     /** Two corners closer than this (inches) are the same corner (absorbs rounding). */
     private static final double SAME_CORNER_IN = 1e-9;
@@ -23,8 +20,6 @@ public final class ConvexPolygon {
         this.xs = xs;
         this.ys = ys;
     }
-
-    // ---- making polygons -------------------------------------------------------------------------------------------
 
     /** Polygon from corners x0, y0, x1, y1, ... (any direction); throws IllegalArgumentException if under 3 corners, no area or a dent. */
     public static ConvexPolygon of(double... xy) {
@@ -121,8 +116,6 @@ public final class ConvexPolygon {
         return new ConvexPolygon(xs, ys);
     }
 
-    // ---- reading it ------------------------------------------------------------------------------------------------
-
     /** Number of corners. */
     public int size() {
         return xs.length;
@@ -204,12 +197,7 @@ public final class ConvexPolygon {
         return new ConvexPolygon(nx, ny);              // a half turn keeps the corners counter-clockwise
     }
 
-    // ---- distance --------------------------------------------------------------------------------------------------
-
-    /**
-     * Signed gap to {@code other}, in inches: positive = apart, 0 = just touching, negative = overlap depth.
-     * It is a true distance, so {@code RouteSweep} can prove no drive slips between two samples.
-     */
+    /** Signed gap (in): negative = overlap depth. A true distance, so {@code RouteSweep} can prove no drive slips between samples. */
     public double signedGap(ConvexPolygon other) {
         double best = Math.max(separation(this, other), separation(other, this));
         if (best <= 0.0) {

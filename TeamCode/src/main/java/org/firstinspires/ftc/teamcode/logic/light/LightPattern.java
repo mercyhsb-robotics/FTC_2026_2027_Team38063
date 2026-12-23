@@ -7,10 +7,7 @@ import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.run.RouteExecutor;
 import org.firstinspires.ftc.teamcode.logic.shooting.AutoShootController;
 
-/**
- * What the indicator light shows: a color, solid or flashing. {@link #teleOp} and {@link #auto} pick it from the robot's state
- * (first match wins, most important first). {@link #positionAt} turns it into the servo position for this moment.
- */
+/** What the indicator light shows: a color, solid or flashing, picked from the robot's state (first match wins). */
 public final class LightPattern {
     /** How the color is shown. */
     public enum Flash { SOLID, SLOW, FAST }
@@ -38,16 +35,12 @@ public final class LightPattern {
         public ParkAssist.State park;
     }
 
-    /**
-     * The TELEOP light. Order (the booklet's light table uses the same order): fault, end-game start (its first seconds),
-     * shooting, aiming, FLOWER, park, end game, position unknown, ready. No alliance color after PLAY: red and blue only mean
-     * something before PLAY.
-     */
+    /** The TELEOP light; same order as the booklet's light table. No alliance color after PLAY. */
     public static LightPattern teleOp(TeleOpState s) {
         if (s.shoot == AutoShootController.State.FAULT || s.park == ParkAssist.State.FAULT) {
             return new LightPattern(LightColor.RED, Flash.FAST, "red, fast flash: an assist gave up (let go of the button)");
         }
-        // The end game starts: white over everything but a fault for a few seconds, so the drivers always see it.
+        // end-game start: white over everything but a fault, so the drivers always see it
         double intoEndGame = s.nowSec - BioBuzzConstants.Light.END_GAME_FROM_SEC;
         if (intoEndGame >= 0.0 && intoEndGame < BioBuzzConstants.Light.END_GAME_ALERT_SEC) {
             return endGame();

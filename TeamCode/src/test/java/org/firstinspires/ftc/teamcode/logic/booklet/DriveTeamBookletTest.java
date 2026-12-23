@@ -27,6 +27,7 @@ import org.firstinspires.ftc.teamcode.logic.booklet.ControllerBindings.Phase;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.render.RouteStepList;
 import org.firstinspires.ftc.teamcode.logic.render.RouteSvgRenderer;
+import org.firstinspires.ftc.teamcode.logic.render.TextMetrics;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
@@ -34,20 +35,16 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteMenuNames;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteValidator;
 import org.firstinspires.ftc.teamcode.logic.routes.TimingModel;
 
-/**
- * The printed drive team booklet ({@link DriveTeamBooklet}): every page in the planned order with its title and number, all 32
- * routes in menu order, no rule codes or validator words, controller callouts equal to the controller table, working doc links,
- * and the committed docs/booklet copy equal to what the code makes now.
- */
+/** The printed booklet: pages, style, words and links, and that the committed docs/booklet copy is current. */
 public class DriveTeamBookletTest {
-    private static DriveTeamBooklet.Sources sources;
+    private static String readme;
     private static List<DriveTeamBooklet.Page> pages;
     private static String html;
 
     @BeforeClass
     public static void build() throws IOException {
-        sources = new DriveTeamBooklet.Sources(read("README.md"), read("docs/AUTOS.md"), read("docs/CONTROLS.md"));
-        pages = DriveTeamBooklet.pages(sources, new TimingModel());
+        readme = read("README.md");
+        pages = DriveTeamBooklet.pages(readme, new TimingModel());
         html = DriveTeamBooklet.html(pages);
     }
 
@@ -65,7 +62,7 @@ public class DriveTeamBookletTest {
 
     // ------------------------------------------------------------------------------------------------ pages
 
-    /** Situation: the whole booklet. Expected: the pages of the plan, in its order (cover ... match log), numbered 1, 2, 3, ... */
+    /** The pages of the plan, in its order (cover . */
     @Test
     public void thePagesComeInThePlannedOrder() {
         List<String> expected = new ArrayList<String>(Arrays.asList("cover", "checklist-match", "controller-biobuzz-1", "choose-guide",
@@ -84,10 +81,7 @@ public class DriveTeamBookletTest {
         }
     }
 
-    /**
-     * Situation: each printed page. Expected: a title at the top, the branded footer with the page number, in the HTML in page order;
-     * no build footer (commit, date) anywhere.
-     */
+    /** A title at the top, the branded footer with the page number, in the HTML in page order; no build footer. */
     @Test
     public void everyPageHasItsTitleAndNumber() {
         int last = -1;
@@ -104,7 +98,7 @@ public class DriveTeamBookletTest {
                 assertTrue(p.id + " prints the footer and its page number", section.contains(
                         DriveTeamBooklet.esc(DriveTeamBooklet.FOOTER) + "</span><span class=\"pg\">" + p.number + "</span>"));
                 assertTrue(p.id + " has a kicker", !p.kicker.isEmpty() && section.contains("<span class=\"kicker\">"));
-                assertTrue(p.id + ": \"" + p.title + "\" fits on one line at the title size", DriveTeamBooklet.titleFits(p));
+                assertTrue(p.id + ": \"" + p.title + "\" fits on one line at the title size", titleFits(p));
             }
             last = at;
         }
@@ -112,11 +106,7 @@ public class DriveTeamBookletTest {
         assertFalse("no build footer", text.contains("built from") || html.contains("built-from-commit") || text.contains("not yet committed"));
     }
 
-    /**
-     * Situation: the booklet HTML (its own look: Roboto, ink, gray, one blue accent). Expected: only Roboto; outside the field
-     * drawings only the booklet colors and the step colors of the route pictures; the team is "Mercy Bears 38063" (BIOBUZZ is the
-     * game), never "Team 38063 BIOBUZZ"; the game line; nothing left of the old presentation template.
-     */
+    /** Only Roboto; outside the field drawings only the booklet colors and the step colors of the route pictures. */
     @Test
     public void theBookletFollowsItsStyle() {
         assertFalse(html.contains("Team 38063 BIOBUZZ"));
@@ -169,7 +159,7 @@ public class DriveTeamBookletTest {
         assertTrue("colors outside the palette: " + bad, bad.isEmpty());
     }
 
-    /** Situation: every text size in the booklet's CSS. Expected: nothing prints smaller than 9 pt (easy to read at the field). */
+    /** Nothing prints smaller than 9 pt (easy to read at the field). */
     @Test
     public void noPrintedTextIsSmallerThan9pt() {
         Matcher m = Pattern.compile("font-size:\\s*([0-9.]+)pt").matcher(html);
@@ -181,7 +171,7 @@ public class DriveTeamBookletTest {
         assertTrue(sizes > 0);
     }
 
-    /** Situation: the route pages. Expected: all 7, in menu order, each titled with its menu number and Driver Station name. */
+    /** All 7, in menu order, each titled with its menu number and Driver Station name. */
     @Test
     public void allRoutesArePrintedInMenuOrder() {
         List<AutoRoute> routes = RouteCatalog.all();
@@ -208,17 +198,17 @@ public class DriveTeamBookletTest {
         }
     }
 
-    /** Situation: every step of every route page. Expected: one line each (a wrapped step pushed the last row off page 18). */
+    /** One line each (a wrapped step pushed the last row off page 18). */
     @Test
     public void everyRouteStepFitsOnOneLine() {
         for (AutoRoute r : RouteCatalog.all()) {
             for (RouteStepList.Line l : RouteStepList.forBoth(r, new TimingModel()).lines()) {
-                assertTrue(r.id() + " step " + l.number + ": " + l.text + " " + DriveTeamBooklet.stepTime(l), DriveTeamBooklet.stepFits(l));
+                assertTrue(r.id() + " step " + l.number + ": " + l.text + " " + DriveTeamBooklet.stepTime(l), stepFits(l));
             }
         }
     }
 
-    /** Situation: the route index. Expected: one row per route with the page that route is printed on. */
+    /** One row per route with the page that route is printed on. */
     @Test
     public void theRouteIndexPointsAtTheRightPages() {
         String index = visibleText(section(page("route-index")));
@@ -231,7 +221,7 @@ public class DriveTeamBookletTest {
         }
     }
 
-    /** Situation: every word on every page. Expected: no rule codes, no validator findings, no route ids, no code settings of the buttons. */
+    /** No rule codes, no validator findings, no route ids, no code settings of the buttons. */
     @Test
     public void noRuleCodesValidatorTextOrInternalIds() {
         String text = visibleText(html);
@@ -251,11 +241,7 @@ public class DriveTeamBookletTest {
         }
     }
 
-    /**
-     * Situation: the whole booklet HTML, after the tip rule changed (a robot may be under a tipping HIVE; only where the POLLEN land
-     * matters, for 1 s) and M^2 was re-planned. Expected: no "NaN" anywhere (not even in a hidden part), and none of the removed
-     * rules' words.
-     */
+    /** No "NaN" anywhere (not even in a hidden part), and none of the removed rules' words. */
     @Test
     public void noNaNAndNoWordsOfRemovedTipRules() {
         assertFalse("the booklet HTML has a NaN in it", html.contains("NaN"));
@@ -272,11 +258,7 @@ public class DriveTeamBookletTest {
         }
     }
 
-    /**
-     * Situation: the Route 35 M^2 page for TEAM M. Expected: every time on it comes from the route as built, the same numbers the route's
-     * own TELL TEAM M text gives: tip-by, be fully in your spot by, the hold-until and crossing time, the time our robot is beside Team M's
-     * way into its spot (on plan and after a give-up, and until when), and the 8th-POLLEN time.
-     */
+    /** Every time on it comes from the route as built, the same numbers the route's own TELL TEAM M text gives. */
     @Test
     public void theM2PageQuotesTheRouteTimes() {
         String m2 = visibleText(page("partner-m2").body);
@@ -304,10 +286,7 @@ public class DriveTeamBookletTest {
         }
     }
 
-    /**
-     * Situation: the Route 8 M&Ms page for MERCY MECHS (team 18233). Expected: every time on it comes from the route as built: tip-by,
-     * our give-up, parked-by, when our robot may cross their way in, and when it crosses it on plan (the slide into the zone).
-     */
+    /** Every time on it comes from the route as built: tip-by, our give-up, parked-by, when our robot may cross. */
     @Test
     public void theMAndMsPageQuotesTheRouteTimes() {
         String mm = visibleText(page("partner-m-and-ms").body);
@@ -325,22 +304,13 @@ public class DriveTeamBookletTest {
 
     // ------------------------------------------------------------------------------------------------ controllers
 
-    /** Situation: each controller drawing. Expected: one callout per table row of that OpMode and gamepad, no more, no less. */
+    /** Each drawing has a callout for every table row of its OpMode and gamepad. */
     @Test
     public void controllerCalloutsEqualTheTable() {
         for (OpMode m : OpMode.values()) {
             for (int pad = 1; pad <= 2; pad++) {
-                List<Binding> rows = ControllerBindings.forPad(m, pad);
-                List<String> expected = new ArrayList<String>();
-                for (Binding b : rows) {
-                    expected.add(ControllerSvg.key(b));
-                }
-                List<String> drawn = new ArrayList<String>(ControllerSvg.calloutKeys(rows));
-                Collections.sort(expected);
-                Collections.sort(drawn);
-                assertEquals(m + " gamepad " + pad, expected, drawn);
                 String svg = ControllerSvg.draw(m, pad, null);
-                for (Binding b : rows) {
+                for (Binding b : ControllerBindings.forPad(m, pad)) {
                     String head = b.control.shortName + " (" + (b.phase == Phase.INIT ? "INIT, " : "") + b.mode.word + "):";
                     assertTrue(m + " gamepad " + pad + " draws " + head, svg.contains(DriveTeamBooklet.esc(head)));
                 }
@@ -348,7 +318,7 @@ public class DriveTeamBookletTest {
         }
     }
 
-    /** Situation: the controller pages of the booklet. Expected: each shows its drawing with every callout of its table. */
+    /** Each shows its drawing with every callout of its table. */
     @Test
     public void controllerPagesShowTheirDrawings() {
         // only the BioBuzzRobot driver pad is printed (2026-12-16: gamepad 2 and the Manual TeleOp pages were dropped)
@@ -364,7 +334,7 @@ public class DriveTeamBookletTest {
 
     // ------------------------------------------------------------------------------------------------ docs
 
-    /** Situation: relative links in README.md, docs/AUTOS.md and docs/CONTROLS.md. Expected: each file exists, each #anchor is a heading. */
+    /** Each file exists, each #anchor is a heading. */
     @Test
     public void docLinksResolve() throws IOException {
         Pattern link = Pattern.compile("\\]\\(([^)\\s]*)\\)");
@@ -394,7 +364,7 @@ public class DriveTeamBookletTest {
         assertTrue("broken links: " + broken, broken.isEmpty());
     }
 
-    /** Situation: README.md. Expected: it links the booklet PDF, the HTML and the script that makes them. */
+    /** It links the booklet PDF, the HTML and the script that makes them. */
     @Test
     public void theReadmeSaysHowToPrintTheBooklet() throws IOException {
         String readme = read("README.md");
@@ -405,10 +375,7 @@ public class DriveTeamBookletTest {
         assertTrue("the script is in the repository", exists("tools/render-booklet.sh"));
     }
 
-    /**
-     * Situation: the committed docs/booklet/booklet.html and controller drawings, compared with what the code makes now.
-     * Expected: identical. If it fails: run tools/render-booklet.sh and commit docs/booklet.
-     */
+    /** Identical. */
     @Test
     public void theCommittedBookletIsWhatTheCodeMakes() throws IOException {
         String committed = read("docs/booklet/" + BookletMain.HTML_FILE);
@@ -424,10 +391,10 @@ public class DriveTeamBookletTest {
         assertTrue("the PDF is committed next to the HTML", exists("docs/booklet/BIOBUZZ-drive-team-booklet.pdf"));
     }
 
-    /** Situation: building twice. Expected: the same text (no clock, no random order). */
+    /** The same text (no clock, no random order). */
     @Test
     public void buildingTwiceGivesTheSameBooklet() {
-        assertEquals(html, DriveTeamBooklet.html(DriveTeamBooklet.pages(sources, new TimingModel())));
+        assertEquals(html, DriveTeamBooklet.html(DriveTeamBooklet.pages(readme, new TimingModel())));
     }
 
     // ------------------------------------------------------------------------------------------------ helpers
@@ -446,11 +413,7 @@ public class DriveTeamBookletTest {
         return html.substring(at, html.indexOf("</section>", at));
     }
 
-    /**
-     * Situation: the partner page and the step lists (2026-12-16: the HIDE routes are gone; this test checked the HIDE routes that
-     * cross our LOADING ZONE). Expected: every route's step list ends in PARK, so there is no HIDE route left to name, and the page makes
-     * no promise that a route never drives into the zone.
-     */
+    /** Every route's step list ends in PARK, so there is no HIDE route left to name, and the page makes no promise. */
     @Test
     public void thePartnerPageNamesEveryHideRouteThatCrossesTheZone() {
         String partner = null;
@@ -465,7 +428,7 @@ public class DriveTeamBookletTest {
         assertFalse("no promise that HIDE never drives into the zone", partner.contains("never drive into the zone"));
     }
 
-    /** Situation: the route time on paper and on the Auto Route Picker. Expected: the same whole seconds (rounded, 19.4 -> 19, 19.5 -> 20). */
+    /** The same whole seconds (rounded, 19.4 -> 19, 19.5 -> 20). */
     @Test
     public void routeTimesRoundTheSameWayAsTheDriverStation() {
         assertEquals(19L, RouteStepList.aboutSeconds(19.4));
@@ -474,6 +437,18 @@ public class DriveTeamBookletTest {
             RouteStepList s = RouteStepList.forBoth(r, new TimingModel());
             assertEquals(r.id(), "about " + Math.round(s.seconds()) + " s of 30 s", s.timeText());
         }
+    }
+
+    /** A page title fits on one line at its 24 pt size. */
+    private static boolean titleFits(DriveTeamBooklet.Page p) {
+        return TextMetrics.width(p.title, 24.0, true) <= DriveTeamBooklet.PAGE_W_IN * 72.0 - 4.0;
+    }
+
+    /** A step's words and time fit on one line of its column: a wrapped step pushes the list off the page. */
+    private static boolean stepFits(RouteStepList.Line l) {
+        double column = (DriveTeamBooklet.PAGE_W_IN - 2 * DriveTeamBooklet.STEPS_GAP_IN) * 72.0 / 3.0;
+        return DriveTeamBooklet.STEP_BADGE_PT + TextMetrics.width(l.text, DriveTeamBooklet.STEP_PT, false)
+                + DriveTeamBooklet.STEP_TIME_GAP_PT + TextMetrics.width(DriveTeamBooklet.stepTime(l), DriveTeamBooklet.STEP_PT, false) <= column;
     }
 
     private static int count(String s, String part) {

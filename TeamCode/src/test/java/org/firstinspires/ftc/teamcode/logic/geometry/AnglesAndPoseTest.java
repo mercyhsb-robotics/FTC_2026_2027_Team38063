@@ -13,10 +13,7 @@ public class AnglesAndPoseTest {
     /** Allowed rounding error when comparing decimals (exact maths, so very tight). */
     private static final double EPS = 1e-9;
 
-    /**
-     * Situation: angles outside the normal range (270 deg, 370 deg, 4 pi), plus +pi and -pi.
-     * Expected: each lands in (-pi, pi]; -pi becomes +pi.
-     */
+    /** Angles outside the normal range (270 deg, 370 deg, 4 pi), plus +pi and -pi: each lands in (-pi, pi]; -pi becomes +pi. */
     @Test
     public void normalizeMapsIntoSignedRangeWithPlusPiIncluded() {
         assertEquals(Math.PI, Angles.normalize(Math.PI), EPS);
@@ -26,10 +23,7 @@ public class AnglesAndPoseTest {
         assertEquals(0.0, Angles.normalize(4 * Math.PI), EPS);
     }
 
-    /**
-     * Situation: headings either side of the +/-180 deg seam (179, -179) and the 0/360 line (350, 10), plus equal headings.
-     * Expected: the SHORT way round (+2, -2, +20, -20 deg), never the long way (358 deg); equal headings give 0.
-     */
+    /** The SHORT way round (+2, -2, +20, -20 deg), never the long way (358 deg). */
     @Test
     public void errorIsShortestSignedTurnAcrossTheSeam() {
         assertEquals(Math.toRadians(2), Angles.error(Math.toRadians(179), Math.toRadians(-179)), EPS);
@@ -39,17 +33,14 @@ public class AnglesAndPoseTest {
         assertEquals(0.0, Angles.error(1.0, 1.0), EPS);
     }
 
-    /**
-     * Situation: headings -90 and +90 deg.
-     * Expected: the opposite heading is half a turn away. The shooter fires out the BACK, so the front points the other way.
-     */
+    /** The opposite heading is half a turn away. */
     @Test
     public void oppositeFlipsHalfATurn() {
         assertEquals(Math.toRadians(90), Angles.opposite(Math.toRadians(-90)), EPS);
         assertEquals(Math.toRadians(-90), Angles.opposite(Math.toRadians(90)), EPS);
     }
 
-    /** Situation: a pose built with heading 270 deg. Expected: the stored heading is -90 deg, inside (-pi, pi]. */
+    /** A pose built with heading 270 deg: the stored heading is -90 deg, inside (-pi, pi]. */
     @Test
     public void poseNormalizesItsHeading() {
         Pose2 p = Pose2.ofDegrees(35, 9.2, 270);
@@ -57,10 +48,7 @@ public class AnglesAndPoseTest {
         assertTrue(p.heading > -Math.PI && p.heading <= Math.PI);
     }
 
-    /**
-     * Situation: a robot at field (10, 20) facing +90 deg (toward field +y).
-     * Expected: 5 in ahead is field (10, 25), 5 in to its left is (5, 20); converting back returns forward and left.
-     */
+    /** 5 in ahead is field (10, 25), 5 in to its left is (5, 20). */
     @Test
     public void robotFrameTransformsFollowTheLeftHandRule() {
         // Heading +90 deg: forward is field +y, left is field -x.
@@ -76,10 +64,7 @@ public class AnglesAndPoseTest {
         assertEquals(3.0, p.leftOf(fx, fy), EPS);
     }
 
-    /**
-     * Situation: robot at the B1 start pose facing the audience wall, and a point 8.9 in behind the pose point (rear shooter ball exit).
-     * Expected: the point is at field (35, 18.1), toward the HIVE.
-     */
+    /** The point is at field (35, 18.1), toward the HIVE. */
     @Test
     public void rearShooterAtNegativeForwardEndsUpOnTheHiveSideForTheTeamStartPose() {
         // B1 start pose: (35, 9.2) facing -90 deg (intake toward the audience wall). Behind the robot is +y, toward the HIVE.

@@ -10,9 +10,8 @@ import org.firstinspires.ftc.teamcode.logic.booklet.ControllerBindings.OpMode;
 import org.firstinspires.ftc.teamcode.logic.routes.TimingModel;
 
 /**
- * Writes the drive team booklet ({@link #HTML_FILE}) and the controller drawings to docs/booklet (or the folder given), reading
- * README.md, docs/AUTOS.md and docs/CONTROLS.md from the repository root (the working folder). Run {@code tools/render-booklet.sh},
- * which also prints the HTML to PDF. Argument: {@code [output folder]}.
+ * Writes the drive team booklet and the controller drawings to docs/booklet (or the folder given as the argument). Reads README.md,
+ * so run it from the repository root: {@code tools/render-booklet.sh}, which also prints the PDF.
  */
 public final class BookletMain {
     /** Default output folder, relative to the repository root. */
@@ -28,8 +27,7 @@ public final class BookletMain {
         for (String a : args) {
             out = a;
         }
-        DriveTeamBooklet.Sources src = new DriveTeamBooklet.Sources(read("README.md"), read("docs/AUTOS.md"), read("docs/CONTROLS.md"));
-        List<DriveTeamBooklet.Page> pages = DriveTeamBooklet.pages(src, new TimingModel());
+        List<DriveTeamBooklet.Page> pages = DriveTeamBooklet.pages(read("README.md"), new TimingModel());
         File dir = new File(out);
         if (!dir.isDirectory() && !dir.mkdirs()) {
             throw new IOException("cannot make " + dir);

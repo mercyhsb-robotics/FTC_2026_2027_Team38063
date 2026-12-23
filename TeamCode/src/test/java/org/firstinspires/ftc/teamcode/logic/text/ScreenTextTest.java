@@ -20,14 +20,14 @@ public class ScreenTextTest {
         return b.toString();
     }
 
-    /** Situation: a short text. Expected: one line, unchanged. */
+    /** A short text: one line, unchanged. */
     @Test
     public void aShortTextStaysOneLine() {
         assertEquals(Arrays.asList("About 26 s, 28 points"), ScreenText.wrap("About 26 s, 28 points"));
         assertEquals(Arrays.asList(""), ScreenText.wrap(null));
     }
 
-    /** Situation: a route name of 55 characters. Expected: two lines, broken after a comma, the second indented. */
+    /** A route name of 55 characters: two lines, broken after a comma, the second indented. */
     @Test
     public void aLongTextBreaksAfterACommaAndTheNextLineIsIndented() {
         List<String> lines = ScreenText.wrap("Route 1/12: SHOOT 4, SIDE FLOWER, SHOOT 4, FLOWER, PARK");
@@ -36,7 +36,7 @@ public class ScreenTextTest {
                 ScreenText.wrap("Start C1: Front on audience wall, centered on C1"));
     }
 
-    /** Situation: no comma, a word longer than a line. Expected: breaks at a space, then inside the word; every line fits. */
+    /** No comma, a word longer than a line: breaks at a space, then inside the word; every line fits. */
     @Test
     public void everyLineFitsWhateverTheText() {
         String[] texts = {"settings edited after INIT are invalid: [Shooter.SHOT_TABLE row 3 is {0, 1300}: a range of 0 in]",
@@ -55,7 +55,7 @@ public class ScreenTextTest {
         }
     }
 
-    /** Situation: a live value that may be long. Expected: cut to the limit, marked with "~". */
+    /** A live value that may be long: cut to the limit, marked with "~". */
     @Test
     public void fitCutsAndMarks() {
         assertEquals("Step 3/12: SHOOT", ScreenText.fit("Step 3/12: SHOOT"));
@@ -64,7 +64,7 @@ public class ScreenTextTest {
         assertTrue(cut, cut.endsWith("~"));
     }
 
-    /** Situation: settings warnings. Expected: a count on the screen (the texts go to the match log); none = no line. */
+    /** Settings warnings: a count on the screen (the texts go to the match log); none = no line. */
     @Test
     public void settingsWarningsAreACount() {
         assertNull(ScreenText.settingsLine(0));

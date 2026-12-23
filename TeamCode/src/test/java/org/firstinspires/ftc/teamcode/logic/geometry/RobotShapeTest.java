@@ -20,10 +20,7 @@ import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 public class RobotShapeTest {
     private static final double EPS = 1e-9;
 
-    /**
-     * Situation: the shape built from the constants.
-     * Expected: it carries the four extents, which add up to the overall length and width.
-     */
+    /** The shape built from the constants: it carries the four extents, which add up to the overall length and width. */
     @Test
     public void theRealShapeIsTheFourExtentsOfTheConstants() {
         RobotShape s = RobotShape.fromConstants();
@@ -37,7 +34,7 @@ public class RobotShapeTest {
         assertTrue(s.frontIn() > s.rearIn() + 0.4);
     }
 
-    /** Situation: a centered 17.8 x 17.8 in shape. Expected: every extent is 8.9 in. */
+    /** A centered 17.8 x 17.8 in shape: every extent is 8.9 in. */
     @Test
     public void aCenteredShapeSplitsTheLengthAndWidthInHalf() {
         RobotShape c = RobotShape.centered(17.8, 17.8);
@@ -49,7 +46,7 @@ public class RobotShapeTest {
         assertEquals(8.9, c.smallestExtentIn(), EPS);
     }
 
-    /** Situation: a zero, negative, NaN or infinite distance. Expected: IllegalArgumentException that says "positive". */
+    /** A zero, negative, NaN or infinite distance: IllegalArgumentException that says "positive". */
     @Test
     public void everyDistanceMustBePositive() {
         double[][] bad = {{0, 8, 8, 8}, {9, -1, 8, 8}, {9, 8, 0, 8}, {9, 8, 8, Double.NaN}, {9, 8, 8, Double.POSITIVE_INFINITY}};
@@ -63,10 +60,7 @@ public class RobotShapeTest {
         }
     }
 
-    /**
-     * Situation: the reach (distance to the farthest corner) and the smallest extent of the real robot.
-     * Expected: the farthest corner is a FRONT corner, and the nearest edge is the back.
-     */
+    /** The farthest corner is a FRONT corner, and the nearest edge is the back. */
     @Test
     public void theReachIsTheFarthestCornerAndTheSmallestExtentIsTheBack() {
         RobotShape s = RobotShape.fromConstants();
@@ -87,10 +81,7 @@ public class RobotShapeTest {
         assertEquals(far, s.reachIn(), EPS);
     }
 
-    /**
-     * Situation: the reach toward each wall with the robot facing the four axis directions.
-     * Expected: facing the wall: the front extent; facing away: the rear extent; sideways: a side extent.
-     */
+    /** Facing the wall: the front extent. */
     @Test
     public void theReachTowardAWallIsTheEdgeThatFacesIt() {
         RobotShape s = RobotShape.fromConstants();
@@ -112,10 +103,7 @@ public class RobotShapeTest {
         assertEquals(right, s.reachTowardIn(-Math.PI / 2.0, toRedWall), EPS);
     }
 
-    /**
-     * Situation: 20000 random headings and directions.
-     * Expected: the reach equals the largest projection of the four corners (computed here with plain trigonometry).
-     */
+    /** The reach equals the largest projection of the four corners (computed here with plain trigonometry). */
     @Test
     public void theReachTowardAnyDirectionIsTheFarthestCornerAlongIt() {
         RobotShape s = RobotShape.fromConstants();
@@ -135,10 +123,7 @@ public class RobotShapeTest {
         }
     }
 
-    /**
-     * Situation: a shape with the same four numbers, and a centered one.
-     * Expected: the first is equal (same hash), the second is not; toString shows the front.
-     */
+    /** The first is equal (same hash), the second is not. */
     @Test
     public void equalShapesAreEqualAndDifferentOnesAreNot() {
         RobotShape same = new RobotShape(BioBuzzConstants.Robot.FRONT_EXTENT_IN, BioBuzzConstants.Robot.REAR_EXTENT_IN,

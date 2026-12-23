@@ -49,7 +49,7 @@ public class CadTagCentersTest {
         return new double[] {cell.tagFieldX(cell.tagIndex(id)), up ? cell.tagRowY : cell.downTagRowY, up ? cell.tagRowZ : cell.downTagRowZ};
     }
 
-    /** Situation: all 16 tags in both HIVE states. Expected: the model's x, y and z match the CAD table within 0.02 in. */
+    /** All 16 tags in both HIVE states: the model's x, y and z match the CAD table within 0.02 in. */
     @Test
     public void everyTagCenterMatchesTheCadInBothStates() {
         assertEquals(16, CAD_TAGS.length);
@@ -66,10 +66,7 @@ public class CadTagCentersTest {
         }
     }
 
-    /**
-     * Situation: the OLD report's row heights and aim point (49.85, 35.58, 58.31 in).
-     * Expected: each is off by more than the 0.02 in tolerance.
-     */
+    /** The OLD report's row heights and aim point (49.85, 35.58, 58.31 in): each is off by more than the 0.02 in tolerance. */
     @Test
     public void theOldReportsRowHeightsWouldNotPassThePin() {
         CellSpec aud = field.cell(Alliance.RED, Side.AUDIENCE);
@@ -79,10 +76,7 @@ public class CadTagCentersTest {
         assertEquals(49.791, aud.tagRowZ, ROUNDING_IN);
     }
 
-    /**
-     * Situation: the UP row turned 60 degrees about the pivot axle (height 43.95 in).
-     * Expected: it lands on the DOWN row (11.611 in out, 35.522 in up); the rear cell mirrors it.
-     */
+    /** It lands on the DOWN row (11.611 in out, 35.522 in up). */
     @Test
     public void aTipTurnsTheUpRowIntoTheDownRowAboutThePivotAxle() {
         double tip = Math.toRadians(FieldGeometry.HIVE_TIP_ANGLE_DEG);
@@ -105,10 +99,7 @@ public class CadTagCentersTest {
         assertEquals(aud.downTagRowZ, rear.downTagRowZ, ROUNDING_IN);
     }
 
-    /**
-     * Situation: aim point from the tag row, the 30 degree cell tilt, 7.1874 in (tag row to cell front), 5.622 in (sticker to origin).
-     * Expected: 16.518 in out and 58.254 in up, equal to the constants within 0.002 in.
-     */
+    /** 16.518 in out and 58.254 in up, equal to the constants within 0.002 in. */
     @Test
     public void theAimPointFollowsFromTheTagRowAndTheThirtyDegreeTilt() {
         double tilt = Math.toRadians(FieldGeometry.CELL_TILT_DEG);
@@ -124,10 +115,7 @@ public class CadTagCentersTest {
         assertEquals(3.414, aud.tagRowY - aud.originY, ROUNDING_IN);
     }
 
-    /**
-     * Situation: the tag facing (normal 0, -0.5, -0.866 for the red audience cell while UP: 60 degrees below horizontal).
-     * Expected: the horizontal part faces the same way as the opening (-y for the audience cell); after a tip it flips.
-     */
+    /** The horizontal part faces the same way as the opening (-y for the audience cell). */
     @Test
     public void theTagsFaceTheSideTheOpeningFacesWhileTheCellIsUp() {
         assertEquals(60.0, 90.0 - FieldGeometry.CELL_TILT_DEG, 1e-9);
@@ -145,10 +133,7 @@ public class CadTagCentersTest {
         assertTrue(normalYAfterATip > 0 && Math.sin(aud.facingHeading) < 0);
     }
 
-    /**
-     * Situation: {@link ConstantsCheck#checkClusterGeometry} gets shipped numbers, then the old aim point and DOWN row (58.31, 35.58 in).
-     * Expected: the shipped numbers give no finding; each old number gives one ERROR.
-     */
+    /** The shipped numbers give no finding. */
     @Test
     public void theConstantsCheckCatchesAClusterNumberLeftOverFromTheOldReport() {
         ConstantsCheck.Report ok = new ConstantsCheck.Report();

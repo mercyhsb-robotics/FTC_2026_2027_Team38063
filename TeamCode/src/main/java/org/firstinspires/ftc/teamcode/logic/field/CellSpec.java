@@ -1,9 +1,6 @@
 package org.firstinspires.ftc.teamcode.logic.field;
 
-/**
- * One HIVE CELL's aim point and AprilTag layout while the cell is UP (the only cell POLLEN goes into). Built by {@link FieldModel}.
- * Aim point = middle of the opening; the sticker has four consecutive AprilTags. Field frame, in: +x toward blue, +y away from audience.
- */
+/** One HIVE CELL's aim point (middle of the opening) and its four AprilTags while the cell is UP. Field frame, inches. */
 public final class CellSpec {
     public final Alliance alliance;
     public final Side side;

@@ -5,10 +5,7 @@ import java.util.Locale;
 
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 
-/**
- * Distances (in) from the robot's POSITION to its front (8.639, the wedge tips), rear (8.228), left and right (8.996 each) edges. Forward = intake end.
- * Left = 90 deg counter-clockwise from forward. The POSITION is the center of rotation, NOT the middle: never use half the length or width.
- */
+/** Distances (in) from the robot's POSITION (center of rotation, NOT the middle) to its four edges. Forward = intake end. */
 public final class RobotShape {
     private static final RobotShape REAL = new RobotShape(BioBuzzConstants.Robot.FRONT_EXTENT_IN,
             BioBuzzConstants.Robot.REAR_EXTENT_IN, BioBuzzConstants.Robot.LEFT_EXTENT_IN,
@@ -76,29 +73,17 @@ public final class RobotShape {
         return leftIn + rightIn;
     }
 
-    /**
-     * Radius (in) of the smallest circle around the position that holds the whole robot: the distance to the farthest
-     * corner (12.47 in for the real robot). Spinning in place sweeps the robot out to this radius.
-     */
+    /** Distance (in) from the position to the farthest corner: how far a spin in place sweeps. */
     public double reachIn() {
         return Math.hypot(Math.max(frontIn, rearIn), Math.max(leftIn, rightIn));
     }
 
-    /**
-     * The smallest of the four distances, in (8.228 in for the real robot: the rear): how close to a wall the position
-     * can be, whichever way the robot faces.
-     */
+    /** The smallest of the four distances (in): the closest the position can be to a wall, whichever way the robot faces. */
     public double smallestExtentIn() {
         return Math.min(Math.min(frontIn, rearIn), Math.min(leftIn, rightIn));
     }
 
-    /**
-     * How far (in) the perimeter reaches from the position toward a field direction: the distance to keep from a wall there.
-     * Facing the audience wall front-first it is 8.639 in; back-first, 8.228 in.
-     *
-     * @param headingRad   the way the robot faces (0 = +x, counter-clockwise positive)
-     * @param directionRad the field direction to look in (for example 0 for the wall at the +x end)
-     */
+    /** How far (in) the perimeter reaches toward field direction {@code directionRad} with heading {@code headingRad}. */
     public double reachTowardIn(double headingRad, double directionRad) {
         double a = directionRad - headingRad;      // the direction in the robot's own frame
         double forward = Math.cos(a);

@@ -16,10 +16,8 @@ import org.firstinspires.ftc.teamcode.logic.booklet.ControllerBindings.Phase;
 import org.firstinspires.ftc.teamcode.logic.render.TextMetrics;
 
 /**
- * Draws an Xbox controller (front view, with the bumpers and triggers on top) and a callout box for every control a gamepad uses
- * in one TeleOp, from {@link ControllerBindings}, in the booklet colors (Roboto; ink and light blue controls, gray callouts, blue
- * leader lines). Controls the gamepad does not use are drawn with a thin gray outline and gray labels.
- * Each callout line names the control (bold), how to use it and what it does.
+ * Draws an Xbox controller with a callout box for every control a gamepad uses in one TeleOp ({@link ControllerBindings}),
+ * in the booklet colors. Controls the gamepad does not use are thin gray.
  */
 public final class ControllerSvg {
     /** Width (px) of the drawing; the height depends on the callouts. */
@@ -31,10 +29,8 @@ public final class ControllerSvg {
     private static final double ITEM_GAP = 5.0;
     private static final double BOX_GAP = 12.0;
     private static final String FONT = "Roboto, Helvetica, Arial, sans-serif";
-    /** Body text (callout words). */
+    /** Words, control names and the outline of a used control. */
     private static final String INK = DriveTeamBooklet.INK;
-    /** Control names and the outline of a used control. */
-    private static final String USED_INK = DriveTeamBooklet.INK;
     /** Fill of a used control: light blue. */
     private static final String USED_FILL = DriveTeamBooklet.ACCENT_TINT;
     /** Callout box fill. */
@@ -178,7 +174,7 @@ public final class ControllerSvg {
         s.append("<rect x=\"").append(n(left)).append("\" y=\"").append(n(top)).append("\" width=\"").append(n(width)).append("\" height=\"")
                 .append(n(height)).append("\" fill=\"#FFFFFF\"/>\n");
         if (title != null) {
-            text(s, LEFT_X0, 30, title, 22, true, "start", "title", USED_INK);
+            text(s, LEFT_X0, 30, title, 22, true, "start", "title", INK);
         }
         controller(s, used);
         for (Box box : boxes) {
@@ -189,22 +185,6 @@ public final class ControllerSvg {
         }
         s.append("</svg>\n");
         return s.toString();
-    }
-
-    /** The control names of every callout, in drawing order (for tests: each row of the table must have one). */
-    static List<String> calloutKeys(List<Binding> bindings) {
-        List<String> keys = new ArrayList<String>();
-        for (Group g : Group.values()) {
-            for (Binding b : rowsOf(g, bindings)) {
-                keys.add(key(b));
-            }
-        }
-        return keys;
-    }
-
-    /** "PLAY:RT", "INIT:D-pad up": one per table row. */
-    static String key(Binding b) {
-        return b.phase + ":" + b.control.shortName;
     }
 
     // ------------------------------------------------------------------------------------------------ callouts
@@ -332,7 +312,7 @@ public final class ControllerSvg {
                 s.append("<text x=\"").append(n(x)).append("\" y=\"").append(n(y)).append("\" font-family=\"").append(FONT)
                         .append("\" font-size=\"").append(n(FONT_PX)).append("\" fill=\"").append(INK).append("\">");
                 for (Span sp : line) {
-                    s.append(sp.bold ? "<tspan font-weight=\"bold\" fill=\"" + USED_INK + "\">" : "<tspan>").append(esc(sp.text)).append("</tspan>");
+                    s.append(sp.bold ? "<tspan font-weight=\"bold\" fill=\"" + INK + "\">" : "<tspan>").append(esc(sp.text)).append("</tspan>");
                 }
                 s.append("</text>\n");
                 y += LINE_PX;
@@ -390,21 +370,21 @@ public final class ControllerSvg {
         small(s, 555, 95, "View", used.contains(Control.BACK));
         small(s, 645, 95, "Menu", used.contains(Control.START));
         boolean guide = used.contains(Control.GUIDE);
-        s.append("<circle cx=\"600\" cy=\"45\" r=\"20\" fill=\"").append(guide ? USED_FILL : "#FFFFFF").append("\" stroke=\"").append(guide ? USED_INK : UNUSED)
+        s.append("<circle cx=\"600\" cy=\"45\" r=\"20\" fill=\"").append(guide ? USED_FILL : "#FFFFFF").append("\" stroke=\"").append(guide ? INK : UNUSED)
                 .append("\" stroke-width=\"2\"/>\n");
-        s.append("<circle cx=\"600\" cy=\"45\" r=\"9\" fill=\"none\" stroke=\"").append(guide ? USED_INK : UNUSED).append("\" stroke-width=\"1.5\"/>\n");
+        s.append("<circle cx=\"600\" cy=\"45\" r=\"9\" fill=\"none\" stroke=\"").append(guide ? INK : UNUSED).append("\" stroke-width=\"1.5\"/>\n");
         s.append("</g>\n");
     }
 
     private static void shoulder(StringBuilder s, double x, double y, double w, double h, double r, String label, boolean on) {
         s.append("<rect x=\"").append(n(x)).append("\" y=\"").append(n(y)).append("\" width=\"").append(n(w)).append("\" height=\"").append(n(h))
-                .append("\" rx=\"").append(n(r)).append("\" fill=\"").append(on ? USED_FILL : "#FFFFFF").append("\" stroke=\"").append(on ? USED_INK : UNUSED)
+                .append("\" rx=\"").append(n(r)).append("\" fill=\"").append(on ? USED_FILL : "#FFFFFF").append("\" stroke=\"").append(on ? INK : UNUSED)
                 .append("\" stroke-width=\"").append(on ? "2.4" : "1.6").append("\"/>\n");
-        text(s, x + w / 2, y + h / 2 + 6.5, label, 18, on, "middle", null, on ? USED_INK : UNUSED_TEXT);
+        text(s, x + w / 2, y + h / 2 + 6.5, label, 18, on, "middle", null, on ? INK : UNUSED_TEXT);
     }
 
     private static void stick(StringBuilder s, double cx, double cy, boolean on) {
-        String c = on ? USED_INK : UNUSED;
+        String c = on ? INK : UNUSED;
         s.append("<circle cx=\"").append(n(cx)).append("\" cy=\"").append(n(cy)).append("\" r=\"38\" fill=\"#FFFFFF\" stroke=\"").append(c)
                 .append("\" stroke-width=\"").append(on ? "2.4" : "1.6").append("\"/>\n");
         s.append("<circle cx=\"").append(n(cx)).append("\" cy=\"").append(n(cy)).append("\" r=\"25\" fill=\"").append(on ? USED_FILL : "#FFFFFF")
@@ -419,7 +399,7 @@ public final class ControllerSvg {
         s.append("<path d=\"M ").append(n(cx - a)).append(' ').append(n(cy - l)).append(" h ").append(n(2 * a)).append(" v ").append(n(l - a))
                 .append(" h ").append(n(l - a)).append(" v ").append(n(2 * a)).append(" h ").append(n(-(l - a))).append(" v ").append(n(l - a))
                 .append(" h ").append(n(-2 * a)).append(" v ").append(n(-(l - a))).append(" h ").append(n(-(l - a))).append(" v ").append(n(-2 * a))
-                .append(" h ").append(n(l - a)).append(" Z\" fill=\"").append(any ? USED_FILL : "#FFFFFF").append("\" stroke=\"").append(any ? USED_INK : UNUSED).append("\" stroke-width=\"")
+                .append(" h ").append(n(l - a)).append(" Z\" fill=\"").append(any ? USED_FILL : "#FFFFFF").append("\" stroke=\"").append(any ? INK : UNUSED).append("\" stroke-width=\"")
                 .append(any ? "2.2" : "1.6").append("\"/>\n");
         arrow(s, cx, cy - l + 9, 0, used.contains(Control.DPAD_UP));
         arrow(s, cx, cy + l - 9, 180, used.contains(Control.DPAD_DOWN));
@@ -429,26 +409,22 @@ public final class ControllerSvg {
 
     private static void arrow(StringBuilder s, double x, double y, double rotateDeg, boolean on) {
         s.append("<path d=\"M 0 -6 L 6 4 L -6 4 Z\" transform=\"translate(").append(n(x)).append(' ').append(n(y)).append(") rotate(")
-                .append(n(rotateDeg)).append(")\" fill=\"").append(on ? USED_INK : UNUSED).append("\"/>\n");
+                .append(n(rotateDeg)).append(")\" fill=\"").append(on ? INK : UNUSED).append("\"/>\n");
     }
 
     private static void face(StringBuilder s, double cx, double cy, String letter, boolean on) {
         s.append("<circle cx=\"").append(n(cx)).append("\" cy=\"").append(n(cy)).append("\" r=\"17\" fill=\"").append(on ? USED_FILL : "#FFFFFF").append("\" stroke=\"")
-                .append(on ? USED_INK : UNUSED).append("\" stroke-width=\"").append(on ? "2.2" : "1.6").append("\"/>\n");
-        text(s, cx, cy + 6.5, letter, 18, on, "middle", null, on ? USED_INK : UNUSED_TEXT);
+                .append(on ? INK : UNUSED).append("\" stroke-width=\"").append(on ? "2.2" : "1.6").append("\"/>\n");
+        text(s, cx, cy + 6.5, letter, 18, on, "middle", null, on ? INK : UNUSED_TEXT);
     }
 
     private static void small(StringBuilder s, double cx, double cy, String label, boolean on) {
         s.append("<rect x=\"").append(n(cx - 14)).append("\" y=\"").append(n(cy - 9)).append("\" width=\"28\" height=\"18\" rx=\"9\" fill=\"").append(on ? USED_FILL : "#FFFFFF").append("\" stroke=\"")
-                .append(on ? USED_INK : UNUSED).append("\" stroke-width=\"").append(on ? "2" : "1.5").append("\"/>\n");
-        text(s, cx, cy + 32, label, 17.5, on, "middle", null, on ? USED_INK : UNUSED_TEXT);
+                .append(on ? INK : UNUSED).append("\" stroke-width=\"").append(on ? "2" : "1.5").append("\"/>\n");
+        text(s, cx, cy + 32, label, 17.5, on, "middle", null, on ? INK : UNUSED_TEXT);
     }
 
     // ------------------------------------------------------------------------------------------------ helpers
-
-    private static void text(StringBuilder s, double x, double y, String t, double size, boolean bold, String anchor, String cls) {
-        text(s, x, y, t, size, bold, anchor, cls, INK);
-    }
 
     private static void text(StringBuilder s, double x, double y, String t, double size, boolean bold, String anchor, String cls, String fill) {
         s.append("<text");
@@ -460,7 +436,7 @@ public final class ControllerSvg {
                 .append("\">").append(esc(t)).append("</text>\n");
     }
 
-    static String n(double v) {
+    private static String n(double v) {
         if (v == Math.rint(v)) {
             return String.valueOf((long) v);
         }
@@ -471,7 +447,7 @@ public final class ControllerSvg {
         return t.endsWith(".") ? t.substring(0, t.length() - 1) : t;
     }
 
-    static String esc(String s) {
-        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+    private static String esc(String s) {
+        return MarkdownText.esc(s);
     }
 }

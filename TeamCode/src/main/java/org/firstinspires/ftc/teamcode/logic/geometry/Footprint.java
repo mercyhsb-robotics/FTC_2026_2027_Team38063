@@ -5,11 +5,7 @@ import java.util.List;
 
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 
-/**
- * Robot floor footprint at a pose: a rectangle turned about the pose point (the center of rotation, NOT the rectangle's center).
- * PERIMETER {@link #of} (front = wedge tips); BODY {@link #chassis} (front = frame); the two corner WEDGES {@link #wedges};
- * the extended SHOVEL {@link #shovelOut}.
- */
+/** Robot floor footprint: a rectangle turned about the pose point (the center of rotation, NOT the rectangle's center). */
 public final class Footprint {
     private static final double EPS = 1e-9;
     /** The real robot's edges, read once from the constants. */
@@ -38,8 +34,6 @@ public final class Footprint {
         }
     }
 
-    // ---- where the perimeter lies around the pose point (RobotShape holds the numbers) ----------------------
-
     /** How far the perimeter reaches IN FRONT of the pose point (the center of rotation), in inches: the tips of the corner wedges. */
     public static double frontExtentIn() {
         return ROBOT.frontIn();
@@ -60,15 +54,10 @@ public final class Footprint {
         return ROBOT.rightIn();
     }
 
-    /**
-     * Distance from the center of rotation to the farthest corner of the robot, in inches. Turning by t radians moves no point
-     * more than {@code circumscribedRadiusIn * t}; the route validator uses this to prove its samples cannot miss a collision.
-     */
+    /** Distance (in) from the center of rotation to the farthest corner; the route validator's sampling proof uses it. */
     public static double circumscribedRadiusIn() {
         return ROBOT.reachIn();
     }
-
-    // ---- the shapes ----------------------------------------------------------------------------------------
 
     /** The perimeter of the real robot (wedges included) at a pose. */
     public static Footprint of(Pose2 pose) {
@@ -85,10 +74,7 @@ public final class Footprint {
         return new Footprint(pose, -rearExtentIn(), BioBuzzConstants.Robot.FRAME_FRONT_IN, -rightExtentIn(), leftExtentIn());
     }
 
-    /**
-     * The two corner wedges at a pose, {left, right}: triangles from the frame front ({@code FRAME_FRONT_IN}) to the tips
-     * ({@code FRONT_EXTENT_IN}), between {@code WEDGE_INNER_SIDE_IN} and {@code WEDGE_OUTER_SIDE_IN} to each side.
-     */
+    /** The two corner wedges {left, right}: triangles from the frame front to the tips. */
     public static List<ConvexPolygon> wedges(Pose2 pose) {
         List<ConvexPolygon> out = new ArrayList<ConvexPolygon>();
         out.add(wedge(pose, 1.0));
@@ -106,10 +92,7 @@ public final class Footprint {
                 pose.fieldX(frame, outer), pose.fieldY(frame, outer));
     }
 
-    /**
-     * The extended shovel at a pose: from the frame front ({@code Robot.FRAME_FRONT_IN}) to its tip ({@code Shovel.extendedReachIn()}),
-     * {@code Shovel.halfWidthIn()} each side of the center line. The route checker sweeps it over the AUTO FLOWER collect.
-     */
+    /** The extended shovel, from the frame front to its tip; the route checker sweeps it over the AUTO FLOWER collect. */
     public static Footprint shovelOut(Pose2 pose) {
         return shovel(pose, BioBuzzConstants.Shovel.extendedReachIn());
     }
@@ -198,19 +181,13 @@ public final class Footprint {
         return overshootOutside(r) <= tolerance + EPS;
     }
 
-    /**
-     * Signed distance outside the rectangle, in inches: positive = worst corner is outside by that much, 0 = touching, negative = inside.
-     * Unlike {@link #overshootOutside} it does not stop at 0.
-     */
+    /** Like {@link #overshootOutside} but negative inside (in). */
     public double signedOvershoot(Rect r) {
         Rect b = bounds();
         return Math.max(Math.max(r.minX - b.minX, b.maxX - r.maxX), Math.max(r.minY - b.minY, b.maxY - r.maxY));
     }
 
-    /**
-     * Signed gap between the footprint and a rectangle, in inches: positive = apart, 0 = just touching, negative = overlap depth.
-     * A true distance (moving the robot m inches changes the gap by at most m inches); the sweep guarantee relies on it.
-     */
+    /** Signed gap (in) to a rectangle: negative = overlap depth. A true distance; the sweep guarantee relies on it. */
     public double signedGap(Rect r) {
         // Separating axes: the best separation is negative exactly when the shapes overlap (minus the depth).
         double c = Math.cos(pose.heading);
@@ -247,10 +224,7 @@ public final class Footprint {
         return ConvexPolygon.of(xs[0], ys[0], xs[1], ys[1], xs[2], ys[2], xs[3], ys[3]);
     }
 
-    /**
-     * Signed gap between the footprint and a convex polygon, same meaning as {@link #signedGap(Rect)}. Tells the exact HIVE solid
-     * ({@code HiveSolid}) from the lane between its feet.
-     */
+    /** Same as {@link #signedGap(Rect)} for a convex polygon (the exact HIVE pieces). */
     public double signedGap(ConvexPolygon p) {
         return asPolygon().signedGap(p);
     }

@@ -15,21 +15,14 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
  */
 public final class HiveSolid {
     private final List<ConvexPolygon> pieces;
-    private final Rect envelope;
     private final double center;
 
-    private HiveSolid(double center, List<ConvexPolygon> pieces, Rect envelope) {
+    private HiveSolid(double center, List<ConvexPolygon> pieces) {
         this.center = center;
         this.pieces = Collections.unmodifiableList(pieces);
-        this.envelope = envelope;
     }
 
-    /**
-     * The solid below {@code heightIn} for a HIVE frame centered on the field center (a taller robot gets longer leg stubs).
-     *
-     * @param fieldCenter the field center on both axes, in inches
-     * @param heightIn    the robot's height in inches: HIVE parts higher than this do not count
-     */
+    /** The solid below {@code heightIn} (the robot's height, in) for a HIVE centered on the field; taller robot, longer leg stubs. */
     public static HiveSolid of(double fieldCenter, double heightIn) {
         List<ConvexPolygon> pieces = new ArrayList<ConvexPolygon>();
         double halfWidth = FieldGeometry.HIVE_FRAME_WIDTH_X_IN / 2.0;
@@ -62,28 +55,12 @@ public final class HiveSolid {
                 }
             }
         }
-        double minX = Double.POSITIVE_INFINITY;
-        double maxX = Double.NEGATIVE_INFINITY;
-        double minY = Double.POSITIVE_INFINITY;
-        double maxY = Double.NEGATIVE_INFINITY;
-        for (ConvexPolygon p : pieces) {
-            Rect b = p.bounds();
-            minX = Math.min(minX, b.minX);
-            maxX = Math.max(maxX, b.maxX);
-            minY = Math.min(minY, b.minY);
-            maxY = Math.max(maxY, b.maxY);
-        }
-        return new HiveSolid(fieldCenter, pieces, new Rect(minX, maxX, minY, maxY));
+        return new HiveSolid(fieldCenter, pieces);
     }
 
     /** Every solid piece seen from above: two foot bars first, then four leg stubs (none if the robot is lower than a leg's foot). */
     public List<ConvexPolygon> pieces() {
         return pieces;
-    }
-
-    /** The box around all pieces (for the real HIVE, the footprint of the two foot bars). */
-    public Rect envelope() {
-        return envelope;
     }
 
     /** Gap from a robot footprint to the nearest piece, in inches: positive = clear, 0 = touching, negative = overlap depth. */
@@ -94,26 +71,6 @@ public final class HiveSolid {
             best = Math.min(best, robot.signedGap(p));
         }
         return best;
-    }
-
-    /** Open floor in row {@code y} as {min x, max x}, between the nearest solid on each side; null outside the frame. */
-    public double[] laneAtRow(double y) {
-        double left = Double.NEGATIVE_INFINITY;
-        double right = Double.POSITIVE_INFINITY;
-        boolean inside = false;
-        for (ConvexPolygon p : pieces) {
-            double[] range = p.xRangeAt(y);
-            if (range == null) {
-                continue;
-            }
-            inside = true;
-            if (p.bounds().maxX <= center) {
-                left = Math.max(left, range[1]);
-            } else {
-                right = Math.min(right, range[0]);
-            }
-        }
-        return inside ? new double[] {left, right} : null;
     }
 
     /** The narrowest lane, as {min x, max x} (between the leg stub tips): a robot that fits here fits the whole lane. */
@@ -129,14 +86,5 @@ public final class HiveSolid {
             }
         }
         return new double[] {left, right};
-    }
-
-    /** The solid turned half a turn about the field center (the same solid; kept so a test can prove it). */
-    public List<ConvexPolygon> halfTurnedPieces() {
-        List<ConvexPolygon> out = new ArrayList<ConvexPolygon>();
-        for (ConvexPolygon p : pieces) {
-            out.add(p.rotated180(center, center));
-        }
-        return out;
     }
 }

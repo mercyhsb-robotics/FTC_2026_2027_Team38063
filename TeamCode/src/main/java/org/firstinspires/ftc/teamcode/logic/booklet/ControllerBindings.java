@@ -12,9 +12,7 @@ import org.firstinspires.ftc.teamcode.config.Controls;
 import org.firstinspires.ftc.teamcode.config.GameRules;
 
 /**
- * THE gamepad table of the two TeleOps: "BioBuzzRobot" (competition) and "Manual TeleOp" (backup). Buttons are read from
- * {@code Controls}, numbers from {@code BioBuzzConstants}, so a button moved in code moves here too.
- * Used by the drive team booklet (controller drawings) and by the Kinetic controller sheet (dashboard/ControlLabels).
+ * The one gamepad table of both TeleOps, for the booklet and the Kinetic controller sheet. Buttons come from {@code Controls};
  * ControllerBindingsTest checks it against the OpMode code and docs/CONTROLS.md.
  */
 public final class ControllerBindings {
@@ -144,8 +142,6 @@ public final class ControllerBindings {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------ the table
-
     /** Every row of one OpMode: after PLAY first, then INIT. */
     public static List<Binding> of(OpMode opMode) {
         return opMode == OpMode.BIOBUZZ_ROBOT ? bioBuzzRobot() : manualTeleOp();
@@ -248,21 +244,6 @@ public final class ControllerBindings {
         Button a = Controls.UNJAM_INDEXER_BUTTON;
         Button b = Controls.UNJAM_SHOOTER_BUTTON;
         return (a == null ? "?" : Control.of(a).shortName) + " or " + (b == null ? "?" : Control.of(b).shortName);
-    }
-
-    /** The controls of {@link Control} that no row of this OpMode uses, in enum order. */
-    public static List<Control> unused(OpMode opMode) {
-        List<Control> out = new ArrayList<Control>();
-        for (Control c : Control.values()) {
-            boolean used = false;
-            for (Binding b : of(opMode)) {
-                used |= b.control == c;
-            }
-            if (!used) {
-                out.add(c);
-            }
-        }
-        return out;
     }
 
     /** A number without a useless ".0": 25.0 -> "25", 0.5 -> "0.5". */

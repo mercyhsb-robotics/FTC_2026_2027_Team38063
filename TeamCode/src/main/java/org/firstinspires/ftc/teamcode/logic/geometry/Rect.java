@@ -1,9 +1,6 @@
 package org.firstinspires.ftc.teamcode.logic.geometry;
 
-/**
- * An immutable axis-aligned rectangle (AABB) in field inches (Pedro frame: +x toward blue, +y away from the audience).
- * Used for the HIVE frame, each FLOWER, the field boundary and the robot footprint. Pure geometry.
- */
+/** An immutable axis-aligned rectangle in field inches. */
 public final class Rect {
     /** Smallest x (in). */
     public final double minX;
