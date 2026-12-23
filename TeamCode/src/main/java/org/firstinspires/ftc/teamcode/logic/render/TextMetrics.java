@@ -1,14 +1,11 @@
 package org.firstinspires.ftc.teamcode.logic.render;
 
-/**
- * Estimated width of a line of Roboto text (the booklet and diagram font), so labels can be kept apart and inside the picture.
- * Uses the Roboto advance widths (1/1000 of the font size, from docs/booklet/fonts with fontTools) plus a small safety margin.
- */
+/** Estimated width of a line of Roboto text (advance widths in 1/1000 of the font size, plus a margin). */
 public final class TextMetrics {
-    /** Extra width added to every estimate (share), so a fallback font a little wider still fits. */
-    public static final double SAFETY = 0.04;
+    /** Extra width share, so a slightly wider fallback font still fits. */
+    private static final double SAFETY = 0.04;
 
-    // widths of ASCII 32..126, regular and bold (Roboto, docs/booklet/fonts)
+    // ASCII 32..126, from docs/booklet/fonts
     private static final int[] REGULAR = {
         248, 258, 320, 616, 562, 732, 622, 175, 342, 348, 431, 567, 197, 276, 264, 413,
         562, 562, 562, 562, 562, 562, 562, 562, 562, 562, 242, 211, 508, 549, 523, 473,

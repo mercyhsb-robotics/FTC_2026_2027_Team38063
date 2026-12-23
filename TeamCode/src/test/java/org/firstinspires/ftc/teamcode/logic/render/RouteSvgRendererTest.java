@@ -1,17 +1,20 @@
 package org.firstinspires.ftc.teamcode.logic.render;
 
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.all;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.byId;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.hasClass;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.parse;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.polygonBounds;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.withClass;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import java.io.ByteArrayInputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-
-import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
@@ -27,8 +30,6 @@ import org.firstinspires.ftc.teamcode.logic.routes.StepKind;
 import org.junit.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
 
 /** The SVG renderer: well-formed XML, the right elements in the right places, the right ink. */
 public class RouteSvgRendererTest {
@@ -40,50 +41,6 @@ public class RouteSvgRendererTest {
 
     // ---- DOM helpers -------------------------------------------------------------------------------
 
-    private static Document parse(String svg) throws Exception {
-        DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
-        f.setNamespaceAware(true);
-        return f.newDocumentBuilder().parse(new ByteArrayInputStream(svg.getBytes(StandardCharsets.UTF_8)));
-    }
-
-    private static List<Element> all(Node root, String tag) {
-        List<Element> out = new ArrayList<Element>();
-        NodeList nl = root instanceof Document ? ((Document) root).getElementsByTagName(tag)
-                : ((Element) root).getElementsByTagName(tag);
-        for (int i = 0; i < nl.getLength(); i++) {
-            out.add((Element) nl.item(i));
-        }
-        return out;
-    }
-
-    private static boolean hasClass(Element e, String cls) {
-        for (String c : e.getAttribute("class").split("\\s+")) {
-            if (c.equals(cls)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static List<Element> withClass(Node root, String tag, String cls) {
-        List<Element> out = new ArrayList<Element>();
-        for (Element e : all(root, tag)) {
-            if (hasClass(e, cls)) {
-                out.add(e);
-            }
-        }
-        return out;
-    }
-
-    private static Element byId(Document d, String id) {
-        for (Element e : all(d, "*")) {
-            if (id.equals(e.getAttribute("id"))) {
-                return e;
-            }
-        }
-        return null;
-    }
-
     private static int countSteps(AutoRoute r, StepKind kind) {
         int n = 0;
         for (int i = 0; i < r.size(); i++) {
@@ -92,24 +49,6 @@ public class RouteSvgRendererTest {
             }
         }
         return n;
-    }
-
-    private static double[] polygonBounds(Element polygon) {
-        String[] pts = polygon.getAttribute("points").trim().split("\\s+");
-        double minX = Double.MAX_VALUE;
-        double maxX = -Double.MAX_VALUE;
-        double minY = Double.MAX_VALUE;
-        double maxY = -Double.MAX_VALUE;
-        for (String p : pts) {
-            String[] xy = p.split(",");
-            double x = Double.parseDouble(xy[0]);
-            double y = Double.parseDouble(xy[1]);
-            minX = Math.min(minX, x);
-            maxX = Math.max(maxX, x);
-            minY = Math.min(minY, y);
-            maxY = Math.max(maxY, y);
-        }
-        return new double[] {minX, maxX, minY, maxY};
     }
 
     // ---- well-formedness ---------------------------------------------------------------------------
@@ -166,10 +105,7 @@ public class RouteSvgRendererTest {
 
     // ---- the field ---------------------------------------------------------------------------------
 
-    /**
-     * Situation: any route diagram, and a route with a leg that may go under the HIVE.
-     * Expected: the HIVE solid (two foot bars, four leg stubs, 6 shapes) is drawn beside the footprint box; an under-HIVE leg says so.
-     */
+    /** The HIVE solid (6 shapes) is drawn beside the footprint box; an under-HIVE leg says so. */
     @Test
     public void theExactHiveSolidIsDrawnAndAnUnderHiveLegSaysSo() throws Exception {
         Document d = parse(RouteSvgRenderer.renderDebug(RemovedRoutes.byId("red_b1"), Alliance.RED));
@@ -357,8 +293,7 @@ public class RouteSvgRendererTest {
         assertEquals(BioBuzzConstants.Robot.WIDTH_IN * S, b[1] - b[0], 0.05);
         assertEquals(BioBuzzConstants.Robot.LENGTH_IN * S, b[3] - b[2], 0.05);
         assertEquals("center x", X0 + 58.0 * S, (b[0] + b[1]) / 2.0, 0.05);
-        // The pose is the center of rotation, not the middle of the outline: facing -90 the FRONT edge is 8.639 in below it
-        // (toward the audience wall) and the BACK edge 8.228 in above it.
+        // the pose is the center of rotation: facing -90 the front edge is 8.639 in below it, the back edge 8.228 in above
         assertEquals("front edge", Y_BOTTOM - (9.2 - BioBuzzConstants.Robot.FRONT_EXTENT_IN) * S, b[3], 0.05);
         assertEquals("back edge", Y_BOTTOM - (9.2 + BioBuzzConstants.Robot.REAR_EXTENT_IN) * S, b[2], 0.05);
         assertTrue("the outline is not centered on the pose", Math.abs((b[2] + b[3]) / 2.0 - (Y_BOTTOM - 9.2 * S)) > 0.2 * S);
@@ -460,8 +395,7 @@ public class RouteSvgRendererTest {
         Document d = parse(RouteSvgRenderer.renderDebug(r, Alliance.RED));
         Element park = withClass(byId(d, "route"), "g", "park-outline").get(0);
         double[] b = polygonBounds(all(park, "polygon").get(0));
-        // end pose (12, 108, 0) facing +x: BACK edge 8.228 in behind the center of rotation, FRONT 8.639 in ahead:
-        // the outline runs x 3.77..21.74, y 99.00..117.00 and overlaps the zone x 0..11.573, y 94.584..117.274
+        // facing +x at (12, 108) the outline runs x 3.77..21.74, y 99..117 and overlaps the zone x 0..11.573, y 94.584..117.274
         assertEquals(X0 + (12.0 - BioBuzzConstants.Robot.REAR_EXTENT_IN) * S, b[0], 0.1);
         assertEquals(X0 + 3.77 * S, b[0], 0.1);
         assertEquals(X0 + (12.0 + BioBuzzConstants.Robot.FRONT_EXTENT_IN) * S, b[1], 0.1);
@@ -561,8 +495,7 @@ public class RouteSvgRendererTest {
 
     @Test
     public void validatorFindingsAreListedAndMarkedOnTheirSteps() throws Exception {
-        // exactly one finding: the only leg runs straight through the HIVE frame (a legal start);
-        // x 57.896 keeps the right side edge (8.996 in out) just short of the opponent REAR cell's spill zone (x 66.89)
+        // one finding: the only leg crosses the HIVE frame; x 57.896 keeps the right side just short of the spill zone (x 66.89)
         AutoRoute throughTheHive = AutoRoute.builder("through_the_hive").title("Through the HIVE").startTile("C1")
                 .start(57.896, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90).driveConstant(57.896, 118, -90).build();
         Document d = parse(RouteSvgRenderer.renderDebug(throughTheHive, Alliance.RED));

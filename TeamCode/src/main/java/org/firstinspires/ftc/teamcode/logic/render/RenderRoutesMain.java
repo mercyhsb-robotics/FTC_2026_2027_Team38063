@@ -12,10 +12,8 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteValidator;
 
 /**
- * Writes the route gallery of {@link RouteCatalog} in the print style to the folder in args[0] (default {@link #DEFAULT_DIR}); prints a line
- * per route. {@code --debug [folder]} writes the programmer gallery (findings, rule codes, start strips) to {@link #DEBUG_DIR} instead,
- * which is under build/ and never committed. Run {@code tools/render-autos.sh} or {@code .bat}. Exits normally even if a route has ERROR
- * findings: they describe the route.
+ * Writes the route gallery to the folder in args[0] (default {@link #DEFAULT_DIR}); {@code --debug [folder]} writes the programmer
+ * gallery under build/ instead. Run {@code tools/render-autos.sh} or {@code .bat}.
  */
 public final class RenderRoutesMain {
     /** Default output folder, relative to the repository root. */

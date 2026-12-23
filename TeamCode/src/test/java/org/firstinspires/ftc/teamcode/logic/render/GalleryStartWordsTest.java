@@ -13,15 +13,9 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.logic.routes.StartPlacement;
 import org.junit.Test;
 
-/**
- * Tests that the gallery tells the drive team WHERE TO PUT THE ROBOT (in words they can follow with a tape measure to the robot's edges)
- * and draws where a start is legal (rule G304).
- */
+/** The gallery says where to put the robot and draws where a start is legal (G304). */
 public class GalleryStartWordsTest {
-    /**
-     * Situation: every route on the gallery page.
-     * Expected: for both alliances the meta table has a "Place the robot" row with the {@code StartPlacement.placementText} words.
-     */
+    /** Both alliances have a "Place the robot" row with the StartPlacement words. */
     @Test
     public void everyRouteSaysWhereToPutTheRobotForBothAlliances() {
         String html = RouteGallery.debugIndexHtml(RouteCatalog.all());
@@ -35,10 +29,7 @@ public class GalleryStartWordsTest {
         }
     }
 
-    /**
-     * Situation: a start centered on tile B1 (route 5 as it was before 2026-12-04): front on the audience wall for RED, front on the rear wall for BLUE.
-     * Expected: the BLUE words name the BLUE tile (E6, the half turn of B1) and the rear wall.
-     */
+    /** A B1 start: the BLUE words name tile E6 and the rear wall. */
     @Test
     public void theBlueWordsAreWorkedOutInTheBlueFrame() {
         AutoRoute garden = RemovedRoutes.byId(RemovedRoutes.GARDEN_THREE_B1);
@@ -49,11 +40,7 @@ public class GalleryStartWordsTest {
         assertTrue(blue, blue.contains("rear wall"));
     }
 
-    /**
-     * Situation: the SVG files of the programmer gallery ({@code --debug}).
-     * Expected: every one draws the legal start stretches ({@code g#start-bands}); the constant that asks for it is on.
-     * (The print gallery leaves them out: the step list says where to start.)
-     */
+    /** Every programmer diagram draws the legal start stretches. */
     @Test
     public void everyGalleryDiagramDrawsTheLegalStartStretches() {
         assertTrue(AutoPlanning.Diagram.RENDER_GALLERY_SHOWS_START_BANDS);

@@ -133,6 +133,25 @@ final class SvgWriter {
         return this;
     }
 
+    /** A filled triangle with its tip at (px, py), pointing along the unit direction (ux, uy); {@code size} in px. */
+    void arrowhead(double px, double py, double ux, double uy, double size, String color) {
+        empty("polygon", "class", "arrowhead", "points", triangle(px, py, ux, uy, size), "fill", color);
+    }
+
+    /** As {@link #arrowhead}, white with a colored edge: the head of a shot line in print. */
+    void hollowArrowhead(double px, double py, double ux, double uy, double size, String color) {
+        empty("polygon", "class", "arrowhead open", "points", triangle(px, py, ux, uy, size), "fill", "#ffffff", "stroke", color,
+                "stroke-width", "2", "stroke-linejoin", "round");
+    }
+
+    private static String triangle(double px, double py, double ux, double uy, double size) {
+        double bx = px - ux * size;
+        double by = py - uy * size;
+        double nx = -uy * size * 0.5;
+        double ny = ux * size * 0.5;
+        return n(px) + "," + n(py) + " " + n(bx + nx) + "," + n(by + ny) + " " + n(bx - nx) + "," + n(by - ny);
+    }
+
     @Override
     public String toString() {
         return sb.toString();

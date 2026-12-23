@@ -24,11 +24,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
-/**
- * Keeps the route framework runnable on a PC: config/ and logic/ (all plain Java) must compile with plain javac, empty classpath
- * (no FTC SDK, Android or Pedro; Java 8 library, no {@code List.of}). {@code tools/render-autos.sh} does the same.
- * From Kinetic only the two plain-Java files {@link #KINETIC_FILES} may be used (the {@code @KineticTunable} lines in config/).
- */
+/** config/ and logic/ compile with plain javac and Java 8, using from Kinetic only {@link #KINETIC_FILES}. */
 public class PureJavaBuildTest {
     private static final String PKG = "org/firstinspires/ftc/teamcode/";
     /** The only Kinetic files config/ and logic/ may use: both need nothing but plain Java. */
@@ -103,10 +99,7 @@ public class PureJavaBuildTest {
         assertTrue("the entry point was built", new File(out, PKG + "logic/render/RenderRoutesMain.class").isFile());
     }
 
-    /**
-     * Situation: every config/ and logic/ file read as text.
-     * Expected: the only Kinetic names in them are KineticTunable and KineticRoles (the rest of Kinetic needs the FTC SDK).
-     */
+    /** config/ and logic/ name no other Kinetic class (the rest needs the FTC SDK). */
     @Test
     public void configAndLogicUseNoOtherKineticClass() throws Exception {
         File root = sourceRoot();

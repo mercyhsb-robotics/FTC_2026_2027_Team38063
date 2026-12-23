@@ -1,20 +1,17 @@
 package org.firstinspires.ftc.teamcode.logic.render;
 
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.all;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.byId;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.num;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.parse;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
-
-import java.io.ByteArrayInputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
-
-import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.junit.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
 
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
@@ -26,10 +23,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 
-/**
- * Tests that the drawn robot outline is the SAME rectangle the validator checks: body, wedges, front and back edge, rotation-center dot.
- * The robot is not centered on its pose: 8.639 in from the front edge (wedge tips), 8.228 in from the back edge.
- */
+/** The drawn robot is the rectangle the validator checks (not centred on its pose). */
 public class RouteSvgOutlineMatchesFootprintTest {
     private static final double S = AutoPlanning.Diagram.RENDER_FIELD_SCALE_PX_PER_IN;
     private static final double FIELD_PX = FieldGeometry.SIZE_IN * S;
@@ -45,21 +39,6 @@ public class RouteSvgOutlineMatchesFootprintTest {
         return Y_BOTTOM - fieldY * S;
     }
 
-    private static Document parse(String svg) throws Exception {
-        DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
-        f.setNamespaceAware(true);
-        return f.newDocumentBuilder().parse(new ByteArrayInputStream(svg.getBytes(StandardCharsets.UTF_8)));
-    }
-
-    private static List<Element> all(Node root, String tag) {
-        List<Element> out = new ArrayList<Element>();
-        NodeList nl = root instanceof Document ? ((Document) root).getElementsByTagName(tag) : ((Element) root).getElementsByTagName(tag);
-        for (int i = 0; i < nl.getLength(); i++) {
-            out.add((Element) nl.item(i));
-        }
-        return out;
-    }
-
     private static Element withClass(Node root, String tag, String cls) {
         for (Element e : all(root, tag)) {
             for (String c : e.getAttribute("class").split("\\s+")) {
@@ -69,19 +48,6 @@ public class RouteSvgOutlineMatchesFootprintTest {
             }
         }
         throw new AssertionError("no <" + tag + " class=" + cls + ">");
-    }
-
-    private static Element byId(Document d, String id) {
-        for (Element e : all(d, "*")) {
-            if (id.equals(e.getAttribute("id"))) {
-                return e;
-            }
-        }
-        throw new AssertionError("no element with id " + id);
-    }
-
-    private static double num(Element e, String attr) {
-        return Double.parseDouble(e.getAttribute(attr));
     }
 
     /** The corners of a drawn polygon, in the order the renderer wrote them (front-left first, counter-clockwise on the field). */
@@ -106,10 +72,7 @@ public class RouteSvgOutlineMatchesFootprintTest {
         }
     }
 
-    /**
-     * Situation: the start footprint at (30, 40), (60, 15) and (20, 100), each turned to 12 headings, RED and the half-turn for BLUE.
-     * Expected: outline, body, wedges, edges, dot match {@code Footprint}; the dot (the pose) is 0.21 in off the middle, along the length.
-     */
+    /** Outline, body, wedges, edges and dot match Footprint at many headings, both alliances. */
     @Test
     public void theDrawnOutlineBodyWedgesAndCenterDotAreExactlyTheFootprint() throws Exception {
         double[][] places = {{30, 40}, {60, 15}, {20, 100}};
@@ -166,10 +129,7 @@ public class RouteSvgOutlineMatchesFootprintTest {
         assertEquals(3 * 12 * 2, checked);
     }
 
-    /**
-     * Situation: a start facing -90 (front toward the bottom of the picture); the drawn edges are measured from the dot.
-     * Expected: front edge 8.639 in below the dot, back edge 8.228 in above it, side edges 8.996 in left and right (BioBuzzConstants).
-     */
+    /** Facing -90, the drawn edges are the BioBuzzConstants extents from the dot. */
     @Test
     public void facingTheAudienceWallTheFrontEdgeIsTheFrontExtentBelowTheDot() throws Exception {
         AutoRoute r = AutoRoute.builder("p").startTile("C1").start(58, 20, -90).waitSeconds(1).build();

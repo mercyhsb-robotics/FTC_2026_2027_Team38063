@@ -1,22 +1,22 @@
 package org.firstinspires.ftc.teamcode.logic.render;
 
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.byId;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.hasClass;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.num;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.parse;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.polygonBounds;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.withClass;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import java.io.ByteArrayInputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
-
-import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.junit.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
 
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
@@ -32,15 +32,9 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.logic.routes.RemovedRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteValidator;
-import org.firstinspires.ftc.teamcode.logic.routes.Step;
 import org.firstinspires.ftc.teamcode.logic.routes.StepKind;
-import org.firstinspires.ftc.teamcode.logic.routes.TimingModel;
 
-/**
- * Tests the robot drawn in route diagrams: two tones (body and corner wedges) at the start and at every INTAKE, SHOOT and PARK pose,
- * the FLOWER collect (the robot where it collects, straight in/out arrows, the dashed shovel box), and an amber outline for a robot that
- * breaks a rule (an ERROR at its step).
- */
+/** The robot drawn in route diagrams: body and wedges, FLOWER collect arrows and shovel, amber if it breaks a rule. */
 public class RouteSvgFootprintTest {
     private static final double S = AutoPlanning.Diagram.RENDER_FIELD_SCALE_PX_PER_IN;
     private static final double CANVAS = AutoPlanning.Diagram.RENDER_CANVAS_PX;
@@ -50,68 +44,6 @@ public class RouteSvgFootprintTest {
     private static final String AMBER = "#f9a825";
 
     // ---- DOM helpers (same style as RouteSvgRendererTest) --------------------------------------------
-
-    private static Document parse(String svg) throws Exception {
-        DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
-        f.setNamespaceAware(true);
-        return f.newDocumentBuilder().parse(new ByteArrayInputStream(svg.getBytes(StandardCharsets.UTF_8)));
-    }
-
-    private static List<Element> all(Node root, String tag) {
-        List<Element> out = new ArrayList<Element>();
-        NodeList nl = root instanceof Document ? ((Document) root).getElementsByTagName(tag) : ((Element) root).getElementsByTagName(tag);
-        for (int i = 0; i < nl.getLength(); i++) {
-            out.add((Element) nl.item(i));
-        }
-        return out;
-    }
-
-    private static boolean hasClass(Element e, String cls) {
-        for (String c : e.getAttribute("class").split("\\s+")) {
-            if (c.equals(cls)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static List<Element> withClass(Node root, String tag, String cls) {
-        List<Element> out = new ArrayList<Element>();
-        for (Element e : all(root, tag)) {
-            if (hasClass(e, cls)) {
-                out.add(e);
-            }
-        }
-        return out;
-    }
-
-    private static Element byId(Document d, String id) {
-        for (Element e : all(d, "*")) {
-            if (id.equals(e.getAttribute("id"))) {
-                return e;
-            }
-        }
-        return null;
-    }
-
-    private static double[] polygonBounds(Element polygon) {
-        double minX = Double.MAX_VALUE;
-        double maxX = -Double.MAX_VALUE;
-        double minY = Double.MAX_VALUE;
-        double maxY = -Double.MAX_VALUE;
-        for (String p : polygon.getAttribute("points").trim().split("\\s+")) {
-            String[] xy = p.split(",");
-            minX = Math.min(minX, Double.parseDouble(xy[0]));
-            maxX = Math.max(maxX, Double.parseDouble(xy[0]));
-            minY = Math.min(minY, Double.parseDouble(xy[1]));
-            maxY = Math.max(maxY, Double.parseDouble(xy[1]));
-        }
-        return new double[] {minX, maxX, minY, maxY};
-    }
-
-    private static double num(Element e, String attr) {
-        return Double.parseDouble(e.getAttribute(attr));
-    }
 
     private static double px(double fieldX) {
         return X0 + fieldX * S;
@@ -206,10 +138,7 @@ public class RouteSvgFootprintTest {
         assertWedgesAt(byId(d, "start-footprint"), blue);
     }
 
-    /**
-     * Situation: every catalog route with a FLOWER collect (RED).
-     * Expected: each collect draws one shovel box, the extended shovel where the robot has driven in; no other step draws one.
-     */
+    /** Each FLOWER collect draws one shovel box where the robot drove in; no other step does. */
     @Test
     public void aFlowerCollectDrawsTheExtendedShovelWhereTheRobotHasDrivenIn() throws Exception {
         int collects = 0;
@@ -278,9 +207,7 @@ public class RouteSvgFootprintTest {
 
     @Test
     public void aWarningAloneDoesNotChangeTheOutline() throws Exception {
-        // wait for the partner's tip, shoot, collect the rear FLOWER: if the tip never comes the robot still holds its POLLEN and
-        // skips the collect, which is only a WARN at the INTAKE (step 4)
-        // the volley stands on the collect spot, so the collect needs no move first
+        // if the tip never comes the collect is skipped (only a WARN); the volley stands on the collect spot
         Pose2 spot = org.firstinspires.ftc.teamcode.logic.routes.FlowerCollectPlan.plan(
                 new org.firstinspires.ftc.teamcode.logic.routes.AllianceField(new FieldModel(), Alliance.RED), 1).spot;
         AutoRoute r = AutoRoute.builder("warn").start(spot.x, FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN, 90).partnerTipsFirst()

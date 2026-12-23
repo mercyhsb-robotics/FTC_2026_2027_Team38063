@@ -1,16 +1,21 @@
 package org.firstinspires.ftc.teamcode.logic.render;
 
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.all;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.byId;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.hasClass;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.num;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.parse;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.polygonBounds;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.withClass;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import java.io.ByteArrayInputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.xml.parsers.DocumentBuilderFactory;
-
+import org.firstinspires.ftc.teamcode.logic.routes.TimingModel;
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.FieldGeometry;
@@ -25,13 +30,8 @@ import org.firstinspires.ftc.teamcode.logic.routes.StepKind;
 import org.junit.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
 
-/**
- * Tests where things are drawn: field layout, badge and label placement, and what the footer and legend leave of the 900 x 900 px image.
- * {@link RouteSvgRendererTest} covers well-formedness, element counts and inks.
- */
+/** Where things are drawn: field layout, badge and label placement, footer and legend. */
 public class RouteSvgLayoutTest {
     private static final double S = AutoPlanning.Diagram.RENDER_FIELD_SCALE_PX_PER_IN;
     private static final double CANVAS = AutoPlanning.Diagram.RENDER_CANVAS_PX;
@@ -44,70 +44,8 @@ public class RouteSvgLayoutTest {
 
     // ---- DOM helpers -------------------------------------------------------------------------------
 
-    private static Document parse(String svg) throws Exception {
-        DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
-        f.setNamespaceAware(true);
-        return f.newDocumentBuilder().parse(new ByteArrayInputStream(svg.getBytes(StandardCharsets.UTF_8)));
-    }
-
     private static Document render(String routeId, Alliance alliance) throws Exception {
         return parse(RouteSvgRenderer.renderDebug(RemovedRoutes.byId(routeId), alliance));
-    }
-
-    private static List<Element> all(Node root, String tag) {
-        List<Element> out = new ArrayList<Element>();
-        NodeList nl = root instanceof Document ? ((Document) root).getElementsByTagName(tag) : ((Element) root).getElementsByTagName(tag);
-        for (int i = 0; i < nl.getLength(); i++) {
-            out.add((Element) nl.item(i));
-        }
-        return out;
-    }
-
-    private static boolean hasClass(Element e, String cls) {
-        for (String c : e.getAttribute("class").split("\\s+")) {
-            if (c.equals(cls)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static List<Element> withClass(Node root, String tag, String cls) {
-        List<Element> out = new ArrayList<Element>();
-        for (Element e : all(root, tag)) {
-            if (hasClass(e, cls)) {
-                out.add(e);
-            }
-        }
-        return out;
-    }
-
-    private static Element byId(Document d, String id) {
-        for (Element e : all(d, "*")) {
-            if (id.equals(e.getAttribute("id"))) {
-                return e;
-            }
-        }
-        return null;
-    }
-
-    private static double num(Element e, String attribute) {
-        return Double.parseDouble(e.getAttribute(attribute));
-    }
-
-    private static double[] polygonBounds(Element polygon) {
-        double minX = Double.MAX_VALUE;
-        double maxX = -Double.MAX_VALUE;
-        double minY = Double.MAX_VALUE;
-        double maxY = -Double.MAX_VALUE;
-        for (String p : polygon.getAttribute("points").trim().split("\\s+")) {
-            String[] xy = p.split(",");
-            minX = Math.min(minX, Double.parseDouble(xy[0]));
-            maxX = Math.max(maxX, Double.parseDouble(xy[0]));
-            minY = Math.min(minY, Double.parseDouble(xy[1]));
-            maxY = Math.max(maxY, Double.parseDouble(xy[1]));
-        }
-        return new double[] {minX, maxX, minY, maxY};
     }
 
     private static int countSteps(AutoRoute r, StepKind kind) {
@@ -422,7 +360,7 @@ public class RouteSvgLayoutTest {
     public void thePrecomputedFindingsOverloadDrawsExactlyTheFindingsItIsGiven() throws Exception {
         List<Issue> given = new ArrayList<Issue>();
         given.add(new Issue(Issue.Severity.WARN, 2, Issue.Rule.SHOOT_POSE, "step 3 made up for the test"));
-        Document d = parse(RouteSvgRenderer.renderDebug(RemovedRoutes.byId("wall_shoot_park"), Alliance.RED, given));
+        Document d = parse(RouteSvgRenderer.renderDebug(RemovedRoutes.byId("wall_shoot_park"), Alliance.RED, given, new TimingModel(), false, 0));
         assertEquals(1, withClass(byId(d, "footer"), "g", "issue-line").size());
         List<Element> marks = withClass(byId(d, "route"), "g", "issue-mark");
         assertEquals(1, marks.size());

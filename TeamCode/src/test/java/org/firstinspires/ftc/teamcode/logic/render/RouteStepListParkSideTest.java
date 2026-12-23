@@ -16,10 +16,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
 import org.junit.Test;
 
-/**
- * Tests that a route page's partner note gives the switch and give-up times of BOTH park sides when the drive team may pick the side
- * (2026-12-16): the times are worked out again for each side and can differ by a few tenths of a second.
- */
+/** The partner note gives the switch and give-up times of both park sides. */
 public class RouteStepListParkSideTest {
 
     private static String sec1(double s) {

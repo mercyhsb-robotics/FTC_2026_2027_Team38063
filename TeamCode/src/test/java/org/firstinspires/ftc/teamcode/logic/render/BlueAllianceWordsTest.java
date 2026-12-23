@@ -1,16 +1,14 @@
 package org.firstinspires.ftc.teamcode.logic.render;
 
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.all;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.byId;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.parse;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import java.io.ByteArrayInputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.regex.Pattern;
-
-import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.TileGrid;
@@ -20,45 +18,14 @@ import org.firstinspires.ftc.teamcode.logic.routes.RemovedRoutes;
 import org.junit.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
 
-/**
- * Checks that the words on a BLUE diagram and on the gallery page describe the BLUE route (the RED route turned half a turn).
- * The start tile and every wall or side word change with it: RED B1 is BLUE E6.
- */
+/** The words on a BLUE diagram and gallery page describe the BLUE route (RED turned half a turn). */
 public class BlueAllianceWordsTest {
-    private static Document parse(String xml) throws Exception {
-        DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
-        f.setNamespaceAware(true);
-        return f.newDocumentBuilder().parse(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)));
-    }
-
-    private static List<Element> all(Document d, String tag) {
-        List<Element> out = new ArrayList<Element>();
-        NodeList nl = d.getElementsByTagName(tag);
-        for (int i = 0; i < nl.getLength(); i++) {
-            out.add((Element) nl.item(i));
-        }
-        return out;
-    }
-
-    private static Element byId(Document d, String id) {
-        for (Element e : all(d, "*")) {
-            if (id.equals(e.getAttribute("id"))) {
-                return e;
-            }
-        }
-        throw new AssertionError("no element with id " + id);
-    }
-
     private static String tileOf(AutoRoute r) {
         return TileGrid.nameAt(r.startPose().x, r.startPose().y);
     }
 
-    /**
-     * Situation: every route of the catalog, in both frames.
-     * Expected: the tile name of the route is the tile its own start pose is in (RED B1 is BLUE E6, C1 is D6, A4 is F3, B6 is E1).
-     */
+    /** Each route's tile name is the tile its own start pose is in, for both alliances. */
     @Test
     public void everyRoutesStartTileIsTheTileOfItsStartPoseInBothFrames() {
         for (AutoRoute red : RouteCatalog.all()) {
@@ -73,10 +40,7 @@ public class BlueAllianceWordsTest {
         assertEquals("E1", RouteCatalog.byId("partner_b6_red_flower_tip_park").forAlliance(Alliance.BLUE).startTile());
     }
 
-    /**
-     * Situation: the BLUE diagram of a route that starts in tile B1 for RED.
-     * Expected: its subtitle, START label and screen-reader description name tile E6 and never B1.
-     */
+    /** The BLUE diagram of a B1 start names E6 and never B1. */
     @Test
     public void theBlueDiagramNamesTheBlueTile() throws Exception {
         Document d = parse(RouteSvgRenderer.renderDebug(RemovedRoutes.byId(RemovedRoutes.GARDEN_THREE_B1), Alliance.BLUE));
@@ -99,10 +63,7 @@ public class BlueAllianceWordsTest {
         assertTrue(redSubtitle, redSubtitle.contains("start tile B1"));
     }
 
-    /**
-     * Situation: the catalog titles, which both diagrams of a route print.
-     * Expected: none names a tile, "Red", left or right, or a wall that changes for BLUE (it would be wrong on the BLUE picture).
-     */
+    /** No catalog title names a tile, an alliance, a side or a wall (both diagrams print it). */
     @Test
     public void noTitleUsesWordsThatAreOnlyTrueForRed() {
         Pattern tile = Pattern.compile("\\b[A-F][1-6]\\b");
@@ -115,10 +76,7 @@ public class BlueAllianceWordsTest {
         }
     }
 
-    /**
-     * Situation: the notes of a step, which are written in RED words.
-     * Expected: the RED diagram's tooltip carries the note; the BLUE one does not (it would describe the other half of the field).
-     */
+    /** Step notes are written in RED words: only the RED tooltip carries them. */
     @Test
     public void theBlueTooltipsLeaveOutTheRedWordsOfTheNotes() {
         AutoRoute route = RouteCatalog.byId("partner_b6_red_flower_tip_park");
@@ -128,10 +86,7 @@ public class BlueAllianceWordsTest {
         assertFalse(RouteSvgRenderer.renderDebug(route, Alliance.BLUE).contains(SvgWriter.esc(note)));
     }
 
-    /**
-     * Situation: the gallery page.
-     * Expected: each route names both tiles and has a key to read its words as BLUE; no line says a blue robot always starts at the top.
-     */
+    /** The gallery page names both tiles and says how to read the words for BLUE. */
     @Test
     public void theGalleryNamesBothTilesAndSaysHowToReadTheRedWordsForBlue() {
         String html = RouteGallery.debugIndexHtml(RouteCatalog.all());

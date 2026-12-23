@@ -1,16 +1,15 @@
 package org.firstinspires.ftc.teamcode.logic.render;
 
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.byId;
+import static org.firstinspires.ftc.teamcode.logic.render.SvgDom.parse;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import java.io.ByteArrayInputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-
-import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.firstinspires.ftc.teamcode.logic.routes.RemovedRoutes;
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
@@ -39,12 +38,6 @@ public class RouteSvgStartBandsTest {
     private static final double Y_BOTTOM = AutoPlanning.Diagram.RENDER_FIELD_TOP_PX + FIELD_PX;
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
 
-    private static Document parse(String svg) throws Exception {
-        DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
-        f.setNamespaceAware(true);
-        return f.newDocumentBuilder().parse(new ByteArrayInputStream(svg.getBytes(StandardCharsets.UTF_8)));
-    }
-
     private static List<Element> bands(Document d) {
         List<Element> out = new ArrayList<Element>();
         NodeList nl = d.getElementsByTagName("rect");
@@ -57,21 +50,10 @@ public class RouteSvgStartBandsTest {
         return out;
     }
 
-    private static Element byId(Document d, String id) {
-        NodeList nl = d.getElementsByTagName("*");
-        for (int i = 0; i < nl.getLength(); i++) {
-            Element e = (Element) nl.item(i);
-            if (id.equals(e.getAttribute("id"))) {
-                return e;
-            }
-        }
-        return null;
-    }
-
     private static String render(AutoRoute route, Alliance alliance, boolean bands) {
         AutoRoute own = route.forAlliance(alliance);
         List<Issue> issues = new RouteValidator().validate(own);
-        return RouteSvgRenderer.renderDebug(route, alliance, issues, new TimingModel(), bands);
+        return RouteSvgRenderer.renderDebug(route, alliance, issues, new TimingModel(), bands, RouteCatalog.menuNumber(route.id()));
     }
 
     private static AutoRoute onTheAudienceWall() {
@@ -83,10 +65,7 @@ public class RouteSvgStartBandsTest {
         return AutoRoute.builder("red_wall").start(FRONT, 70.27, 180).waitSeconds(1).build();
     }
 
-    /**
-     * Situation: a route drawn with and without the strips.
-     * Expected: the default (and false) has no {@code start-bands}; true gives valid XML that holds them.
-     */
+    /** No start-bands by default; with them, valid XML that holds them. */
     @Test
     public void theStretchesAreDrawnOnlyWhenAskedFor() throws Exception {
         AutoRoute route = onTheAudienceWall();
@@ -105,10 +84,7 @@ public class RouteSvgStartBandsTest {
         return Double.parseDouble(e.getAttribute(attr));
     }
 
-    /**
-     * Situation: the audience-wall route for RED.
-     * Expected: strips only on the red, audience and rear walls, at the StartPoseSearch stretch, scale and thickness.
-     */
+    /** Audience-wall route, RED: strips on the red, audience and rear walls only. */
     @Test
     public void theStripsAreOnTheOwnWallsWhereTheSearchSaysAndOnlyThere() throws Exception {
         AutoRoute route = onTheAudienceWall();
@@ -156,10 +132,7 @@ public class RouteSvgStartBandsTest {
         assertTrue(red && audience && rear);
     }
 
-    /**
-     * Situation: a start on the red wall facing it.
-     * Expected: three strips; the gaps are the FLOWER (bracket, robot width) and the LOADING ZONE (robot width).
-     */
+    /** A start on the red wall: three strips, with gaps at the FLOWER and the LOADING ZONE. */
     @Test
     public void theGapsAreTheFlowerAndTheLoadingZone() throws Exception {
         Document doc = parse(render(onTheRedWall(), Alliance.RED, true));
@@ -182,10 +155,7 @@ public class RouteSvgStartBandsTest {
         }
     }
 
-    /**
-     * Situation: the BLUE drawing of the same route.
-     * Expected: strips only on the blue, audience and rear walls, each a half turn of a red strip.
-     */
+    /** BLUE: each strip is a half turn of a red one. */
     @Test
     public void theBlueDrawingHasTheHalfTurnedStripsOnTheBlueWalls() throws Exception {
         AutoRoute route = onTheAudienceWall();
@@ -209,10 +179,7 @@ public class RouteSvgStartBandsTest {
         }
     }
 
-    /**
-     * Situation: the drawing with strips.
-     * Expected: strips come before the route (footprints draw on top); a legal start lies inside its audience-wall strip.
-     */
+    /** Strips are drawn under the route; a legal start lies in its wall's strip. */
     @Test
     public void theStartFootprintIsDrawnOnTopOfTheStrips() throws Exception {
         AutoRoute route = onTheAudienceWall();
@@ -227,10 +194,7 @@ public class RouteSvgStartBandsTest {
         assertTrue("the start (" + start + ") is inside a legal stretch of the audience wall", standsOnAStrip);
     }
 
-    /**
-     * Situation: every catalog route, both alliances.
-     * Expected: the strips depend on the start heading only, so each picture renders with strips.
-     */
+    /** Every catalog route renders with strips. */
     @Test
     public void everyCatalogRouteRendersWithTheStripsForBothAlliances() throws Exception {
         for (AutoRoute route : RouteCatalog.all()) {
