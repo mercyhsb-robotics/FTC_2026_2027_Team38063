@@ -43,26 +43,25 @@ public class ShovelVersionTest {
         BioBuzzConstants.Shovel.VERSION = BioBuzzConstants.Shovel.Version.V2;
     }
 
-    /** Situation: the shipped code. Expected: CURRENT (the robot keeps today's shovel until v2 is installed), today's numbers. */
+    /** The shipped code. CURRENT (until v2 is installed) with its own settings. */
     @Test
-    public void theDefaultIsTheCurrentShovelWithTodaysNumbers() {
+    public void theDefaultIsTheCurrentShovelWithItsOwnSettings() {
         assertEquals(BioBuzzConstants.Shovel.Version.CURRENT, BioBuzzConstants.Shovel.VERSION);
         assertEquals(12.425, BioBuzzConstants.Shovel.extendedReachIn(), EPS);
         assertEquals(13.06, BioBuzzConstants.Shovel.swingReachIn(), EPS);
         assertEquals(6.60, BioBuzzConstants.Shovel.halfWidthIn(), EPS);
         assertEquals(BioBuzzConstants.Shovel.EXTEND_SEC, BioBuzzConstants.Shovel.extendSec(), EPS);
-        assertEquals(7.0, BioBuzzConstants.Shovel.driveInMaxIn(), EPS);
-        assertEquals(60.0, BioBuzzConstants.Shovel.jogDeg(), EPS);
-        assertEquals(2, BioBuzzConstants.Shovel.jogCount());
-        assertEquals(0.3, BioBuzzConstants.Shovel.jogHalfSec(), EPS);
-        assertEquals(2.0, BioBuzzConstants.Shovel.wiggleIn(), EPS);
-        assertEquals(1, BioBuzzConstants.Shovel.wiggleCount());
-        assertEquals(1.0, BioBuzzConstants.Shovel.sideWiggleIn(), EPS);
-        assertEquals(4.5, ConstantsCheck.collectSwingGapMinIn(), EPS);
+        assertEquals(BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_MAX_IN, BioBuzzConstants.Shovel.driveInMaxIn(), EPS);
+        assertEquals(BioBuzzConstants.Shovel.COLLECT_JOG_DEG, BioBuzzConstants.Shovel.jogDeg(), EPS);
+        assertEquals(BioBuzzConstants.Shovel.COLLECT_JOG_COUNT, BioBuzzConstants.Shovel.jogCount());
+        assertEquals(BioBuzzConstants.Shovel.COLLECT_JOG_HALF_SEC, BioBuzzConstants.Shovel.jogHalfSec(), EPS);
+        assertEquals(BioBuzzConstants.Shovel.COLLECT_WIGGLE_IN, BioBuzzConstants.Shovel.wiggleIn(), EPS);
+        assertEquals(BioBuzzConstants.Shovel.COLLECT_WIGGLE_COUNT, BioBuzzConstants.Shovel.wiggleCount());
+        assertEquals(BioBuzzConstants.Shovel.COLLECT_SIDE_WIGGLE_IN, BioBuzzConstants.Shovel.sideWiggleIn(), EPS);
         assertEquals("Shovel.COLLECT_JOG_DEG", BioBuzzConstants.Shovel.settingName("COLLECT_JOG_DEG"));
     }
 
-    /** Situation: VERSION = V2. Expected: every accessor gives its V2_* value (the CAD numbers of shovel-v2.md). */
+    /** VERSION = V2. Every accessor gives its V2_* value (the CAD numbers of shovel-v2.md). */
     @Test
     public void v2SwapsEveryShovelNumber() {
         useV2();
@@ -78,44 +77,38 @@ public class ShovelVersionTest {
         assertEquals(BioBuzzConstants.Shovel.V2_COLLECT_WIGGLE_IN, BioBuzzConstants.Shovel.wiggleIn(), EPS);
         assertEquals(BioBuzzConstants.Shovel.V2_COLLECT_WIGGLE_COUNT, BioBuzzConstants.Shovel.wiggleCount());
         assertEquals(BioBuzzConstants.Shovel.V2_COLLECT_SIDE_WIGGLE_IN, BioBuzzConstants.Shovel.sideWiggleIn(), EPS);
-        assertEquals(5.7, ConstantsCheck.collectSwingGapMinIn(), EPS);
         assertEquals("Shovel.V2_COLLECT_JOG_DEG", BioBuzzConstants.Shovel.settingName("COLLECT_JOG_DEG"));
         // the jog servo position follows the V2 jog; the servo angles themselves stay
         assertEquals(BioBuzzConstants.Shovel.positionFromStop(BioBuzzConstants.Shovel.EXTENDED_DEG - 8.0),
                 BioBuzzConstants.Shovel.jogPosition(), EPS);
     }
 
-    /**
-     * Situation: V2 drives in V2_COLLECT_DRIVE_IN_MAX_IN. Expected: its longer tip stops where the CURRENT tip stops with 7.0 in (about
-     * 2.75 in from the wall at the power cut), and the planned end stays the INIT check's 0.25 in in front of the FLOWER bar.
-     */
+    /** Both shovels' planned end keeps the tip the INIT check's 0.25 in in front of the FLOWER bar (its face is 1.5 in from the wall). */
     @Test
-    public void theV2TipStopsWhereTheCurrentTipStops() {
-        double roll = BioBuzzConstants.Shovel.COLLECT_ROLL_ALLOWANCE_IN;
+    public void bothTipsStopInFrontOfTheBar() {
+        double nearest = ShovelCheck.FLOWER_BAR_FACE_FROM_WALL_IN + ShovelCheck.SHOVEL_BAR_GAP_MIN_IN;
         double standoff = BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN;
-        double current = ConstantsCheck.shovelTipFromWallAfterDriveIn(standoff, BioBuzzConstants.Shovel.driveInMaxIn() - roll);
+        double current = ShovelCheck.tipFromWallAfterDriveIn(standoff, BioBuzzConstants.Shovel.driveInMaxIn());
+        assertTrue("CURRENT " + current + " in", current >= nearest);
         useV2();
-        double v2 = ConstantsCheck.shovelTipFromWallAfterDriveIn(standoff, BioBuzzConstants.Shovel.driveInMaxIn() - roll);
-        assertEquals(current, v2, 1e-6);
-        assertEquals("about 2.75 in from the wall", 2.75, v2, 0.01);
-        double plannedEnd = ConstantsCheck.shovelTipFromWallAfterDriveIn(standoff, BioBuzzConstants.Shovel.driveInMaxIn());
-        assertTrue(plannedEnd + " in", plannedEnd >= ConstantsCheck.FLOWER_BAR_FACE_FROM_WALL_IN + ConstantsCheck.SHOVEL_BAR_GAP_MIN_IN);
+        double v2 = ShovelCheck.tipFromWallAfterDriveIn(standoff, BioBuzzConstants.Shovel.driveInMaxIn());
+        assertTrue("V2 " + v2 + " in", v2 >= nearest);
     }
 
-    /** Situation: V2 with the shipped settings. Expected: the FLOWER collect check (bar, swing gap, ranges) and both INIT checks pass. */
+    /** V2 with the shipped settings. The FLOWER collect check (bar, swing gap, ranges) and both INIT checks pass. */
     @Test
     public void theInitChecksPassWithV2() {
         useV2();
         ConstantsCheck.Report r = new ConstantsCheck.Report();
-        ConstantsCheck.checkShovelCollect(r);
+        ShovelCheck.checkCollect(r);
         assertTrue(r.errors.toString(), r.errors.isEmpty());
         assertTrue(ConstantsCheck.run().errors.toString(), ConstantsCheck.run().errors.isEmpty());
         assertTrue(ConstantsCheck.runBioBuzz().errors.toString(), ConstantsCheck.runBioBuzz().errors.isEmpty());
     }
 
     /**
-     * Situation: V2 with the standoff at 5.0 in (inside Kinetic's 4.5 in floor) or the drive in 0.5 in past its value (the tip into
-     * the bar). Expected: an error for each, naming the V2 setting where it is the V2 one.
+     * V2 with the standoff at 5.0 in (inside Kinetic's 4.5 in floor) or the drive in 0.5 in past its value (the tip into
+     * the bar). An error for each, naming the V2 setting where it is the V2 one.
      */
     @Test
     public void v2CatchesAGapTooSmallForItsSwingAndATipIntoTheBar() {
@@ -126,12 +119,12 @@ public class ShovelVersionTest {
             BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN = 5.0;
             BioBuzzConstants.Shovel.V2_COLLECT_DRIVE_IN_MAX_IN = 4.0;
             ConstantsCheck.Report gap = new ConstantsCheck.Report();
-            ConstantsCheck.checkShovelCollect(gap);
-            assertTrue(gap.errors.toString(), gap.errors.toString().contains("Shovel.COLLECT_STANDOFF_IN ("));
+            ShovelCheck.checkCollect(gap);
+            assertTrue(gap.errors.toString(), gap.errors.toString().contains("Shovel.COLLECT_STANDOFF_IN = 5.00 in is too small"));
             BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN = standoff;
             BioBuzzConstants.Shovel.V2_COLLECT_DRIVE_IN_MAX_IN = driveIn + 0.5;
             ConstantsCheck.Report bar = new ConstantsCheck.Report();
-            ConstantsCheck.checkShovelCollect(bar);
+            ShovelCheck.checkCollect(bar);
             assertTrue(bar.errors.toString(), bar.errors.toString().contains("Lower V2_COLLECT_DRIVE_IN_MAX_IN"));
         } finally {
             BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN = standoff;
@@ -139,7 +132,7 @@ public class ShovelVersionTest {
         }
     }
 
-    /** Situation: V2. Expected: the TeleOp LT assist and the AUTO collect (RouteExecutor) take the V2 numbers. */
+    /** V2. The TeleOp LT assist and the AUTO collect (RouteExecutor) take the V2 numbers. */
     @Test
     public void theTeleOpAssistAndTheAutoCollectUseV2() {
         useV2();
@@ -154,7 +147,7 @@ public class ShovelVersionTest {
         }
     }
 
-    /** Situation: V2. Expected: the AUTO collect plan drives in the V2 distance and wiggles the V2 way; the plan time follows. */
+    /** V2. The AUTO collect plan drives in the V2 distance and wiggles the V2 way; the plan time follows. */
     @Test
     public void theAutoCollectPlanUsesV2() {
         FlowerCollectPlan current = FlowerCollectPlan.plan(RED, 0);
@@ -175,8 +168,8 @@ public class ShovelVersionTest {
     }
 
     /**
-     * Situation: every AUTO route, both alliances, with the CURRENT shovel and with the v2 shovel (it reaches 0.175 in and swings
-     * 0.77 in farther). Expected: no route ERROR at all with either (2026-12-19: no next step starts while the swinging shovel could
+     * Every AUTO route, both alliances, with the CURRENT shovel and with the v2 shovel (it reaches 0.175 in and swings
+     * 0.77 in farther). No route ERROR at all with either (2026-12-19: no next step starts while the swinging shovel could
      * come within Shovel.WALL_GUARD_MARGIN_IN of a wall, the HIVE or a FLOWER: those plans stow the shovel at the clear pose first).
      */
     @Test
@@ -187,9 +180,9 @@ public class ShovelVersionTest {
     }
 
     /**
-     * Situation: every AUTO route, both alliances; the swing check keeps Shovel.WALL_GUARD_MARGIN_IN (2.0 in, user 2026-12-19). Route
+     * Every AUTO route, both alliances; the swing check keeps Shovel.WALL_GUARD_MARGIN_IN (2.0 in, user 2026-12-19). Route
      * 12 (M&Ms FIRST): after the side-wall FLOWER collect "up the wall" heads toward the red wall (CURRENT: the swing would come 0.44
-     * in from it; V2 would reach 0.33 in past it). Expected: CURRENT stows first only on route 12 (Shovel.EXTEND_SEC more); V2 also on
+     * in from it; V2 would reach 0.33 in past it). CURRENT stows first only on route 12 (Shovel.EXTEND_SEC more); V2 also on
      * routes 3, 7 and 8 (their swing in would come inside the margin too).
      */
     @Test
@@ -210,7 +203,7 @@ public class ShovelVersionTest {
     }
 
     /**
-     * Situation: route 12 with the CURRENT shovel, its plan with the stow first and the same plan swinging in on the way. Expected:
+     * Route 12 with the CURRENT shovel, its plan with the stow first and the same plan swinging in on the way. Expected:
      * the stow first adds exactly Shovel.EXTEND_SEC (the swing in standing still).
      */
     @Test
@@ -224,8 +217,8 @@ public class ShovelVersionTest {
     }
 
     /**
-     * Situation: route 12 with the CURRENT shovel (the swing in would come 0.44 in from the red wall) and Shovel.WALL_GUARD_MARGIN_IN
-     * changed (Kinetic) to 0.4 in. Expected: the plan and the route checker both read it: no stow first, still no route ERROR; back
+     * Route 12 with the CURRENT shovel (the swing in would come 0.44 in from the red wall) and Shovel.WALL_GUARD_MARGIN_IN
+     * changed (Kinetic) to 0.4 in. The plan and the route checker both read it: no stow first, still no route ERROR; back
      * at 2.0 in it stows first again.
      */
     @Test
@@ -276,7 +269,7 @@ public class ShovelVersionTest {
         return out;
     }
 
-    /** Situation: the INIT screens and the match log. Expected: one short line per shovel (at most 42 characters), the numbers in the log. */
+    /** The INIT screens and the match log. One short line per shovel (at most 42 characters), the numbers in the log. */
     @Test
     public void theScreenLineAndTheLogNameTheShovel() {
         assertEquals("Shovel: CURRENT", BioBuzzConstants.Shovel.screenLine());

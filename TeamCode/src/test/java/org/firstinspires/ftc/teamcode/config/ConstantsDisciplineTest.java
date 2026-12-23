@@ -55,8 +55,8 @@ public class ConstantsDisciplineTest {
     }
 
     /**
-     * Situation: the real BioBuzzConstants run through ConstantsCheck (as at INIT).
-     * Expected: no errors AND no warnings, so a suspicious value must be fixed or reconsidered.
+     * The real BioBuzzConstants run through ConstantsCheck (as at INIT).
+     * No errors AND no warnings, so a suspicious value must be fixed or reconsidered.
      */
     @Test
     public void theShippedConstantsAreValid() {
@@ -66,8 +66,8 @@ public class ConstantsDisciplineTest {
     }
 
     /**
-     * Situation: BioBuzzConstants.java read as text; every constant whose comment starts with ADD is compared with PLACEHOLDERS.
-     * Expected: the two sets are identical (the TeleOp shows PLACEHOLDERS at INIT).
+     * BioBuzzConstants.java read as text; every constant whose comment starts with ADD is compared with PLACEHOLDERS.
+     * The two sets are identical (the TeleOp shows PLACEHOLDERS at INIT).
      */
     @Test
     public void theTrackedPlaceholdersMatchTheAddMarkersInTheSource() throws IOException {
@@ -86,8 +86,8 @@ public class ConstantsDisciplineTest {
     }
 
     /**
-     * Situation: the other constants files of config/ read as text.
-     * Expected: none has a constant whose comment starts with ADD (only BioBuzzConstants is listed in PLACEHOLDERS).
+     * The other constants files of config/ read as text.
+     * None has a constant whose comment starts with ADD (only BioBuzzConstants is listed in PLACEHOLDERS).
      */
     @Test
     public void onlyBioBuzzConstantsHasAddMarkers() throws IOException {
@@ -121,8 +121,8 @@ public class ConstantsDisciplineTest {
     }
 
     /**
-     * Situation: each 'Group.NAME' string in PLACEHOLDERS, for example 'Vision.CAMERA_HEIGHT_IN'.
-     * Expected: BioBuzzConstants has a nested class Group with a public field NAME (so a typo is not silently ignored).
+     * Each 'Group.NAME' string in PLACEHOLDERS, for example 'Vision.CAMERA_HEIGHT_IN'.
+     * BioBuzzConstants has a nested class Group with a public field NAME (so a typo is not silently ignored).
      */
     @Test
     public void everyTrackedPlaceholderNamesARealConstant() throws Exception {
@@ -180,8 +180,8 @@ public class ConstantsDisciplineTest {
     }
 
     /**
-     * Situation: the list of scanned files, asked by name.
-     * Expected: the logic files of logic/routes are scanned; route data files are not.
+     * The list of scanned files, asked by name.
+     * The logic files of logic/routes are scanned; route data files are not.
      */
     @Test
     public void everyLogicFileOfTheRoutesPackageIsScannedAndOnlyTheRouteDataIsNot() {
@@ -204,8 +204,8 @@ public class ConstantsDisciplineTest {
     }
 
     /**
-     * Situation: the whole list of scanned files.
-     * Expected: at least 90 files, so a moved or renamed folder fails here instead of silently leaving the scan.
+     * The whole list of scanned files.
+     * At least 90 files, so a moved or renamed folder fails here instead of silently leaving the scan.
      */
     @Test
     public void theScanFindsAtLeast90Files() {
@@ -222,8 +222,8 @@ public class ConstantsDisciplineTest {
             "1000", "1000.0", "100.0"));
 
     /**
-     * Situation: the text of every logic file, with comments, string literals, annotations and named 'static final' constants removed.
-     * Expected: no number is left except the ALLOWED ones; a failure lists file, line and number (move it to a config/ file).
+     * The text of every logic file, with comments, string literals, annotations and named 'static final' constants removed.
+     * No number is left except the ALLOWED ones; a failure lists file, line and number (move it to a config/ file).
      */
     @Test
     public void noTunableNumbersAreHiddenInTheLogicClasses() throws IOException {
@@ -264,8 +264,8 @@ public class ConstantsDisciplineTest {
     }
 
     /**
-     * Situation: a made-up validator rule with a hidden number ({@code minRetreat - 6.5}), then with a named constant instead.
-     * Expected: the hidden one is reported with line and number; the named ones and the ALLOWED numbers are not.
+     * A made-up validator rule with a hidden number ({@code minRetreat - 6.5}), then with a named constant instead.
+     * The hidden one is reported with line and number; the named ones and the ALLOWED numbers are not.
      */
     @Test
     public void theScannerSeesAThresholdHiddenInAValidatorStyleRule() {

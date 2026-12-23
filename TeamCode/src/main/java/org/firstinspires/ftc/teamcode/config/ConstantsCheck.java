@@ -7,25 +7,28 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+import org.firstinspires.ftc.teamcode.config.AutoAimSettings.AutoShoot;
+import org.firstinspires.ftc.teamcode.config.AutoAimSettings.Park;
+import org.firstinspires.ftc.teamcode.config.AutoAimSettings.Positioning;
+import org.firstinspires.ftc.teamcode.config.AutoPlanning.Checker;
+import org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Auto;
+import org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Driving;
+import org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Gate;
+import org.firstinspires.ftc.teamcode.config.BioBuzzConstants.IntakePower;
+import org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Robot;
+import org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Shooter;
+import org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Shovel;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
-import org.firstinspires.ftc.teamcode.logic.field.CellSpec;
 import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.field.HiveSolid;
-import org.firstinspires.ftc.teamcode.logic.field.Side;
-import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
-import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
-import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
-import org.firstinspires.ftc.teamcode.logic.geometry.RobotShape;
 import org.firstinspires.ftc.teamcode.logic.routes.AllianceField;
 import org.firstinspires.ftc.teamcode.logic.routes.StartRules;
 import org.firstinspires.ftc.teamcode.logic.shooting.ShotTable;
 
 /**
- * Checks the config/ constants for values that cannot work, so a typo shows up at INIT. It only READS them.
- * Errors stop the TeleOp from starting; warnings are suspicious values (a unit test fails on them); placeholders wait for a measurement.
- * Kinetic can save any value inside a {@code @KineticTunable} range, so a one-setting rule here is the same as that range, and a rule
- * between two settings is only a warning for an OpMode that does not need it (Manual TeleOp, the autos).
+ * Checks the config/ settings at INIT, so a value that cannot work never drives the robot. LiveRanges holds the one-setting rules,
+ * ShovelCheck the shovel's, this file the other rules between settings. The fixed constants' own ranges are in FixedSettingsTest.
  */
 public final class ConstantsCheck {
 
@@ -47,376 +50,165 @@ public final class ConstantsCheck {
     private ConstantsCheck() {
     }
 
-    /**
-     * Auto Route Picker (at INIT and again at PLAY): runs every check. A setting only the TeleOps use (buttons, park assist,
-     * Manual controls, default start) is only a WARNING here, so it can never stop an auto.
-     */
+    /** Auto Route Picker (at INIT and again at PLAY). A setting only the TeleOps use is a warning here: it never stops an auto. */
     public static Report run() {
         return runAll(false);
     }
 
-    /**
-     * BioBuzzRobot: every check of run() with the TeleOp settings as errors and the auto-only settings (route planner, FLOWER
-     * seating, tip model) only as warnings, plus the camera position filter (never stops an auto).
-     */
+    /** BioBuzzRobot: the TeleOp settings are errors, the auto-only ones warnings. */
     public static Report runBioBuzz() {
-        Report r = runAll(true);
-        checkPositioning(r, AutoAimSettings.Positioning.HEADING_FILTER_ALPHA, AutoAimSettings.Positioning.POSITION_FILTER_ALPHA,
-                AutoAimSettings.Positioning.HEADING_OUTLIER_FRAMES, AutoAimSettings.Positioning.POSITION_OUTLIER_FRAMES,
-                AutoAimSettings.Positioning.FIRST_LOCK_FRAMES, new double[]{AutoAimSettings.Positioning.HEADING_OUTLIER_DEG,
-                        AutoAimSettings.Positioning.POSITION_OUTLIER_IN, AutoAimSettings.Positioning.FIRST_LOCK_AGREE_IN,
-                        AutoAimSettings.Positioning.FIRST_LOCK_AGREE_DEG});
+        return runAll(true);
+    }
+
+    /** Manual TeleOp: only what it uses. A rule between two settings is a warning: it still starts and clamps or ignores the bad value. */
+    public static Report runManual() {
+        Report r = new Report();
+        LiveRanges.checkManual(r);
+        checkJamPowers(r, Shooter.FEEDER_REVERSE_POWER, Shooter.FLYWHEEL_UNJAM_POWER, Controls.UNJAM_MAX_POWER);
+        checkManualSettings(r, false);
+        ShovelCheck.checkServoTravel(r, false);
         return r;
     }
 
-    /**
-     * Every check. {@code teleOpIsError}: true = BioBuzzRobot (a TeleOp setting problem is an error, an auto-only one a warning),
-     * false = the autos (the other way round).
-     */
-    private static Report runAll(boolean teleOpIsError) {
+    private static Report runAll(boolean forTeleOp) {
         Report r = new Report();
-        r.placeholders.addAll(Arrays.asList(BioBuzzConstants.PLACEHOLDERS));
-        // Settings only the autos use (route planner, FLOWER seating, tip model, diagrams) go here: errors for the autos,
-        // only warnings for BioBuzzRobot (it never uses them).
         Report autoOnly = new Report();
-
-        // ---- the shot table and the planner band
-        // Building the table also validates its rows; a bad table throws.
-        ShotTable table = null;
-        try {
-            table = ShotTable.fromConstants();
-        } catch (IllegalArgumentException e) {
-            r.errors.add("Shooter.SHOT_TABLE: " + e.getMessage());
+        Report teleOp = new Report();
+        r.placeholders.addAll(Arrays.asList(BioBuzzConstants.PLACEHOLDERS));
+        LiveRanges.check(r, autoOnly, teleOp);
+        checkShooting(r, autoOnly);
+        ShovelCheck.checkServoTravel(r, true);
+        ShovelCheck.checkCollect(r);
+        checkRobotEdges(r, Robot.FRONT_EXTENT_IN, Robot.REAR_EXTENT_IN, Robot.LEFT_EXTENT_IN, Robot.RIGHT_EXTENT_IN,
+                Robot.LENGTH_IN, Robot.WIDTH_IN, Robot.FRAME_FRONT_IN, Robot.WEDGE_INNER_SIDE_IN, Robot.WEDGE_OUTER_SIDE_IN,
+                Shovel.extendedReachIn(), Shovel.swingReachIn(), Robot.LAUNCH_POINT_FORWARD_IN, Robot.LAUNCH_POINT_LEFT_IN);
+        if (Robot.LENGTH_IN > 18.0 || Robot.WIDTH_IN > 18.0 || Robot.HEIGHT_IN > 18.0) {
+            r.warnings.add("The robot is larger than the 18 in start cube (rule R102).");
         }
-        if (table != null) {
-            // The planner stays RANGE_MARGIN_IN inside both ends of the table; the margins must not eat the whole table.
-            double lo = table.minRange() + BioBuzzConstants.Shooter.RANGE_MARGIN_IN;
-            double hi = table.maxRange() - BioBuzzConstants.Shooter.RANGE_MARGIN_IN;
-            if (hi <= lo) {
-                r.errors.add("Shooter.RANGE_MARGIN_IN is too large for the shot table: no range is left to shoot from.");
-            }
-            // A preferred range outside the usable band is only a warning: the planner still works.
-            double preferred = AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN;
-            if (preferred < lo || preferred > hi) {
-                r.warnings.add("AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN (" + preferred + ") is outside the usable shot range ["
-                        + lo + ", " + hi + "].");
-            }
-            // The route checker's standoff band must stay inside the table, or a route may shoot from a range with no measured speed.
-            checkStandoffBand(autoOnly, AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN, AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN, table.minRange(), table.maxRange());
-            checkNominalStandoff(autoOnly, AutoPlanning.Checker.SHOOT_STANDOFF_NOMINAL_IN, AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN,
-                    AutoPlanning.Checker.SHOOT_STANDOFF_MAX_IN, BioBuzzConstants.Shooter.RANGE_MARGIN_IN);
-        }
-
-        // ---- shooter timing and windows
-        // The "at speed" window is a fraction of the target speed (0.06 = 6 %): above 0 and at most AT_SPEED_FRAC_MAX (0.5),
-        // the same limit Kinetic uses, so a live edit Kinetic accepts never fails the next INIT.
-        double fracMax = BioBuzzConstants.Shooter.AT_SPEED_FRAC_MAX;
-        if (!(BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC > 0 && BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC <= fracMax
-                && BioBuzzConstants.Shooter.AT_SPEED_ABOVE_FRAC > 0 && BioBuzzConstants.Shooter.AT_SPEED_ABOVE_FRAC <= fracMax)) {
-            r.errors.add("Shooter.AT_SPEED_BELOW_FRAC and AT_SPEED_ABOVE_FRAC must be above 0 and at most " + fracMax + ".");
-        }
-        // A dip as deep as the "at speed" window closes the window (the feeder pauses) before the dip is seen, so shots go uncounted.
-        if (BioBuzzConstants.Shooter.SHOT_DIP_FRAC <= 0 || BioBuzzConstants.Shooter.SHOT_DIP_FRAC >= 0.5) {
-            r.errors.add("Shooter.SHOT_DIP_FRAC must be between 0 and 0.5.");
-        } else if (BioBuzzConstants.Shooter.SHOT_DIP_FRAC >= BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC) {
-            r.warnings.add("Shooter.SHOT_DIP_FRAC is not smaller than AT_SPEED_BELOW_FRAC: the speed window will close"
-                    + " before a dip is counted, so shots may be missed by the counter.");
-        }
-        if (BioBuzzConstants.Shooter.AT_SPEED_RISE_SEC < 0 || BioBuzzConstants.Shooter.AT_SPEED_FALL_SEC < 0
-                || BioBuzzConstants.Shooter.SHOT_REFRACTORY_SEC < 0) {
-            r.errors.add("Shooter times (AT_SPEED_RISE_SEC, AT_SPEED_FALL_SEC, SHOT_REFRACTORY_SEC) cannot be negative.");
-        }
-        // Rule G407: a robot may control at most 4 SCORING ELEMENTS (POLLEN + NECTAR). We only take POLLEN, so more than 4 shots is never legal.
-        if (GameRules.POLLEN_CAPACITY < 1 || GameRules.POLLEN_CAPACITY > 4) {
-            r.errors.add("GameRules.POLLEN_CAPACITY must be 1 to 4 (rule G407: a robot may control at most 4 SCORING ELEMENTS, POLLEN and NECTAR together).");
-        }
-        if (BioBuzzConstants.Shooter.FEED_SECONDS_PER_SHOT <= 0 || BioBuzzConstants.Shooter.VOLLEY_MAX_SEC <= 0) {
-            r.errors.add("Shooter.FEED_SECONDS_PER_SHOT and VOLLEY_MAX_SEC must be positive.");
-        } else if (BioBuzzConstants.Shooter.VOLLEY_MAX_SEC
-                < BioBuzzConstants.Shooter.FEED_SECONDS_PER_SHOT * GameRules.POLLEN_CAPACITY) {
-            r.warnings.add("Shooter.VOLLEY_MAX_SEC is shorter than FEED_SECONDS_PER_SHOT x GameRules.POLLEN_CAPACITY: a full"
-                    + " volley may be cut short.");
-        }
-        within(r, "Shooter.EMPTY_AFTER_LAST_SHOT_SEC", BioBuzzConstants.Shooter.EMPTY_AFTER_LAST_SHOT_SEC, 0.7, 3.0, "s",
-                "no new POLLEN this long while feeding = the hopper is empty");
-        within(r, "Shooter.AFTER_FLOWER_FIRST_BALL_EXTRA_SEC", BioBuzzConstants.Shooter.AFTER_FLOWER_FIRST_BALL_EXTRA_SEC, 0.0, 3.0, "s",
-                "how much longer an AUTO volley after a collect waits for its first POLLEN (intake on) before it calls the hopper empty");
-        within(r, "Shooter.AFTER_COLLECT_EMPTY_AFTER_SHOT_SEC", BioBuzzConstants.Shooter.AFTER_COLLECT_EMPTY_AFTER_SHOT_SEC, 0.7, 3.0, "s",
-                "no new POLLEN this long while feeding (intake on) = the hopper is empty, in an AUTO volley after a collect");
-        checkHopperEmptyTime(r, BioBuzzConstants.Shooter.EMPTY_AFTER_LAST_SHOT_SEC, BioBuzzConstants.Auto.TIME_PER_SHOT_SEC);
-        // Servo power is -1..1; anything larger is a typo.
-        if (Math.abs(BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER) > 1.0 || Math.abs(BioBuzzConstants.Shooter.FEEDER_REVERSE_POWER) > 1.0) {
-            r.errors.add("Shooter.FEEDER_*_POWER must be between -1 and 1.");
-        }
-        within(r, "Shovel.COLLECT_WIGGLE_STALL_SEC", BioBuzzConstants.Shovel.COLLECT_WIGGLE_STALL_SEC, 0.05, 2.0, "s",
-                "how long a wiggle's back-up may make no progress before it counts as stuck");
-        within(r, "Shooter.FEEDER_FLOWER_CREEP_POWER", BioBuzzConstants.Shooter.FEEDER_FLOWER_CREEP_POWER, 0.0, 0.2, "",
-                "the very slow feeder push while the shovel collects a FLOWER (gate closed)");
-        // The jam-clearing reverse must be slow (a fast one can throw the ball or hurt the mechanism) and must run.
-        checkJamPowers(r, BioBuzzConstants.Shooter.FEEDER_REVERSE_POWER, BioBuzzConstants.Shooter.FLYWHEEL_UNJAM_POWER,
-                Controls.UNJAM_MAX_POWER);
-        // The gate arm: BioBuzzRobot and the autos both use it.
-        checkGate(r, BioBuzzConstants.Gate.OPEN_SEC, BioBuzzConstants.Gate.STILL_SPEED_IN_PER_SEC, BioBuzzConstants.Gate.STILL_TURN_DEG_PER_SEC,
-                BioBuzzConstants.Gate.STILL_SEC, AutoAimSettings.AutoShoot.SHOT_MAX_SPEED_IN_S, AutoAimSettings.AutoShoot.SHOT_MAX_OMEGA_DEG_S);
-        // The shovel: both TeleOps put it out; the autos put it out at a FLOWER collect. BioBuzzRobot and the autos collect the same way.
-        checkShovel(r, true);
-        checkShovelCollect(r);
-
-        // ---- robot size (rule R102: the start configuration fits an 18 in cube)
-        if (BioBuzzConstants.Robot.LENGTH_IN <= 0 || BioBuzzConstants.Robot.WIDTH_IN <= 0) {
-            r.errors.add("Robot.LENGTH_IN and WIDTH_IN must be positive.");
-        } else {
-            if (BioBuzzConstants.Robot.LENGTH_IN > 18.0 || BioBuzzConstants.Robot.WIDTH_IN > 18.0
-                    || BioBuzzConstants.Robot.HEIGHT_IN > 18.0) {
-                r.warnings.add("The robot is larger than the 18 in start cube (rule R102).");
-            }
-            checkRobotEdges(r, BioBuzzConstants.Robot.FRONT_EXTENT_IN, BioBuzzConstants.Robot.REAR_EXTENT_IN,
-                    BioBuzzConstants.Robot.LEFT_EXTENT_IN, BioBuzzConstants.Robot.RIGHT_EXTENT_IN,
-                    BioBuzzConstants.Robot.LENGTH_IN, BioBuzzConstants.Robot.WIDTH_IN, BioBuzzConstants.Robot.FRAME_FRONT_IN,
-                    BioBuzzConstants.Robot.WEDGE_INNER_SIDE_IN, BioBuzzConstants.Robot.WEDGE_OUTER_SIDE_IN,
-                    BioBuzzConstants.Shovel.extendedReachIn(), BioBuzzConstants.Shovel.swingReachIn(),
-                    BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN, BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN);
-        }
-        // The shooter fires out the back, so the ball exit is at negative forward.
-        if (BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN >= 0) {
+        if (Robot.LAUNCH_POINT_FORWARD_IN >= 0) {
             r.warnings.add("Robot.LAUNCH_POINT_FORWARD_IN is not negative, but the shooter fires out the BACK.");
         }
-
-        // ---- the FLOWER collect seating (logic.run.FlowerSeat)
-        checkFlowerSeat(autoOnly, BioBuzzConstants.Auto.FLOWER_SEAT_POSITION_TOLERANCE_IN, BioBuzzConstants.Auto.FLOWER_SEAT_HEADING_TOLERANCE_DEG);
-
-        // ---- planner
-        // The cone half-angle is allowed either side of the opening's center line; 60 degrees is already extreme.
-        if (AutoAimSettings.AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG < 0 || AutoAimSettings.AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG > 60) {
-            r.errors.add("AutoAimSettings.AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG must be between 0 and 60.");
-        }
-        if (AutoAimSettings.AutoShoot.SHOOT_CONE_STEP_DEG <= 0 || AutoAimSettings.AutoShoot.SHOOT_RANGE_STEP_IN <= 0) {
-            r.errors.add("AutoAimSettings.AutoShoot.SHOOT_CONE_STEP_DEG and SHOOT_RANGE_STEP_IN must be positive.");
-        }
-        if (AutoAimSettings.AutoShoot.ALIGN_POS_TOL_IN <= 0 || AutoAimSettings.AutoShoot.ALIGN_HEADING_TOL_DEG <= 0) {
-            r.errors.add("AutoAimSettings.AutoShoot.ALIGN_*_TOL must be positive.");
-        }
-        if (AutoAimSettings.AutoShoot.ALIGN_TIMEOUT_SEC <= AutoAimSettings.AutoShoot.ALIGN_SETTLE_SEC) {
-            r.errors.add("AutoAimSettings.AutoShoot.ALIGN_TIMEOUT_SEC must be longer than ALIGN_SETTLE_SEC.");
-        }
-        checkReapproachHeading(r, AutoAimSettings.AutoShoot.REAPPROACH_HEADING_DEG, AutoAimSettings.AutoShoot.APPROACH_HANDOFF_DEG);
-        checkSpillZone(autoOnly, GameRules.TIP_SPILL_REACH_IN, FieldGeometry.DOWN_CELL_PLAN_OUT_FAR_IN,
-                GameRules.TIP_SPILL_MARGIN_IN, GameRules.TIP_FALL_WINDOW_SEC);
-        checkTipStop(autoOnly, BioBuzzConstants.Auto.BALL_FLIGHT_SEC, BioBuzzConstants.Auto.TIP_STOP_LATENCY_SEC, BioBuzzConstants.Auto.TIME_PER_SHOT_SEC);
-        checkAimAfterPreSpin(autoOnly, BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC, BioBuzzConstants.Auto.AIM_SPINUP_SEC);
-        checkGentle(autoOnly, BioBuzzConstants.Auto.GENTLE_STOP_IN_PER_SEC2, BioBuzzConstants.Auto.GENTLE_START_IN_PER_SEC2);
-        checkGardenWiggle(autoOnly, BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT, BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN,
-                BioBuzzConstants.Auto.GARDEN_WALL_STALL_SEC);
-        checkGardenSeat(autoOnly, BioBuzzConstants.Auto.GARDEN_SEAT_TIMEOUT_SEC, BioBuzzConstants.Auto.GARDEN_SEAT_PLAN_SEC,
-                BioBuzzConstants.Auto.GARDEN_SEAT_SPINUP_SEC, BioBuzzConstants.Auto.GARDEN_SEAT_STRAFE_POWER,
-                BioBuzzConstants.Auto.GARDEN_SEAT_MAX_CORRECTION_IN, BioBuzzConstants.Auto.GARDEN_SIDE_PRESS_IN,
-                BioBuzzConstants.Auto.GARDEN_WALL_STALL_SEC);
-        // Shared: BioBuzzRobot feeds with FEEDER_FORWARD_POWER too.
-        checkPlanningNumbers(r, BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER, BioBuzzConstants.Auto.PLAN_SHOT_SUCCESS, BioBuzzConstants.Auto.TIP_SETTLE_PLAN_SEC);
-        checkStartSearch(autoOnly, AutoPlanning.Checker.START_SEARCH_STEP_IN, AutoPlanning.Checker.START_SEARCH_HEADING_STEP_DEG);
-        checkStartPlacementMargin(autoOnly, AutoPlanning.Checker.START_PLACEMENT_MARGIN_IN, AutoPlanning.Checker.START_PLACEMENT_MARGIN_DEG);
-        checkStartSearchLimits(autoOnly, AutoPlanning.Checker.START_SEARCH_MAX_VALIDATIONS, AutoPlanning.Checker.START_SEARCH_TIE_SEC);
-        checkPlacementWords(autoOnly, AutoPlanning.Checker.PLACEMENT_ALIGNED_TOLERANCE_DEG);
-        checkRenderStartBands(autoOnly, AutoPlanning.Diagram.RENDER_START_BAND_THICKNESS_IN, AutoPlanning.Diagram.RENDER_START_BAND_OPACITY);
-        // A stick value is 0..1: 0 or less would cancel the drive on stick noise, more than 1 could never be reached.
-        if (AutoAimSettings.AutoShoot.DRIVER_OVERRIDE_STICK <= 0 || AutoAimSettings.AutoShoot.DRIVER_OVERRIDE_STICK > 1) {
-            r.errors.add("AutoAimSettings.AutoShoot.DRIVER_OVERRIDE_STICK must be between 0 and 1.");
-        }
-
-        // ---- route wall-safety check (RouteSweep): how finely the whole robot is checked along a drive
-        if (AutoAimSettings.AutoShoot.PATH_SWEEP_STEP_IN <= 0 || AutoAimSettings.AutoShoot.PATH_SWEEP_STEP_DEG <= 0
-                || AutoAimSettings.AutoShoot.PATH_SWEEP_MIN_STEP_IN <= 0 || AutoAimSettings.AutoShoot.PATH_MIN_LEG_IN <= 0) {
-            r.errors.add("AutoAimSettings.AutoShoot.PATH_SWEEP_STEP_IN, PATH_SWEEP_STEP_DEG, PATH_SWEEP_MIN_STEP_IN and PATH_MIN_LEG_IN"
-                    + " must be positive.");
-        } else if (AutoAimSettings.AutoShoot.PATH_SWEEP_MIN_STEP_IN > AutoAimSettings.AutoShoot.PATH_SWEEP_STEP_IN) {
-            r.errors.add("AutoAimSettings.AutoShoot.PATH_SWEEP_MIN_STEP_IN must not be larger than PATH_SWEEP_STEP_IN.");
-        }
-        if (AutoAimSettings.AutoShoot.PATH_MAX_TURN_DEG_PER_IN <= 0) {
-            r.errors.add("AutoAimSettings.AutoShoot.PATH_MAX_TURN_DEG_PER_IN must be positive (the planner could never turn the robot"
-                    + " away from a wall).");
-        }
-        if (AutoAimSettings.AutoShoot.PATH_TURN_SETTLE_IN < 0) {
-            r.errors.add("AutoAimSettings.AutoShoot.PATH_TURN_SETTLE_IN cannot be negative.");
-        }
-        if (AutoAimSettings.AutoShoot.PATH_DETOUR_ANGLE_STEP_DEG <= 0
-                || AutoAimSettings.AutoShoot.PATH_DETOUR_ANGLE_STEP_DEG > 180) {
-            r.errors.add("AutoAimSettings.AutoShoot.PATH_DETOUR_ANGLE_STEP_DEG must be between 0 (exclusive) and 180 degrees.");
-        }
-        if (AutoAimSettings.AutoShoot.PATH_SWEEP_TOLERANCE_IN < 0) {
-            r.errors.add("AutoAimSettings.AutoShoot.PATH_SWEEP_TOLERANCE_IN cannot be negative.");
-        } else if (AutoAimSettings.AutoShoot.PATH_SWEEP_TOLERANCE_IN >= AutoAimSettings.AutoShoot.WALL_CLEARANCE_IN) {
-            // The forgiven amount comes off the wall clearance, so it must be smaller, or a route could touch the wall.
-            r.warnings.add("AutoAimSettings.AutoShoot.PATH_SWEEP_TOLERANCE_IN is not smaller than WALL_CLEARANCE_IN: a route that passes"
-                    + " the check may touch the wall.");
-        }
-
-        // ---- vision
-        if (AutoAimSettings.Tags.TAG_MIN_RANGE_IN >= AutoAimSettings.Tags.TAG_MAX_RANGE_IN) {
-            r.errors.add("AutoAimSettings.Tags.TAG_MIN_RANGE_IN must be smaller than TAG_MAX_RANGE_IN.");
-        }
-        // Pitch is the camera's upward tilt in degrees (negative looks down). -20..80 is believable and catches typos such as 350 or -35.
-        if (BioBuzzConstants.Vision.CAMERA_PITCH_UP_DEG < -20 || BioBuzzConstants.Vision.CAMERA_PITCH_UP_DEG > 80) {
-            r.errors.add("Vision.CAMERA_PITCH_UP_DEG is outside -20..80 degrees.");
-        }
-        if (BioBuzzConstants.Vision.CAMERA_HEIGHT_IN <= 0) {
-            r.errors.add("Vision.CAMERA_HEIGHT_IN must be positive.");
-        }
-        // The Limelight can be polled 1 to 250 times per second.
-        if (HardwareNames.POLL_RATE_HZ < 1 || HardwareNames.POLL_RATE_HZ > 250) {
-            r.errors.add("HardwareNames.POLL_RATE_HZ must be between 1 and 250.");
-        }
-        if (AutoAimSettings.Tags.HIVE_CONFIRM_FRAMES < 1) {
-            r.errors.add("AutoAimSettings.Tags.HIVE_CONFIRM_FRAMES must be at least 1.");
-        }
-        // The camera timestamp is given up on after this many contradicting results in a row; 0 or less would mean "never trust it".
-        if (AutoAimSettings.Tags.TS_DISTRUST_AFTER_REPLIES < 1) {
-            r.errors.add("AutoAimSettings.Tags.TS_DISTRUST_AFTER_REPLIES must be at least 1.");
-        }
-
-        // ---- the camera-first aim timing (AutoShootController: BioBuzzRobot and the autos)
-        checkCameraAimTimes(r, BioBuzzConstants.CameraServo.GAP_MAX_SEC, BioBuzzConstants.CameraServo.MAX_FRAME_AGE_SEC);
-
-        // ---- the field numbers must fit each other (size, tiles, HIVE, FLOWERS, zones)
-        checkFieldNumbers(r, FieldGeometry.SIZE_IN, FieldGeometry.TILE_PITCH_IN, FieldGeometry.TILES_PER_SIDE,
-                FieldGeometry.HIVE_FRAME_WIDTH_X_IN, FieldGeometry.HIVE_FRAME_DEPTH_Y_IN,
-                FieldGeometry.RED_HIVE_AXIS_X_IN, FieldGeometry.CELL_OPENING_WIDTH_IN,
-                FieldGeometry.FLOWER_CENTERS_IN, FieldGeometry.FLOWER_POLLEN_CENTER_FROM_WALL_IN,
-                FieldGeometry.RED_LOADING_ZONE_X_MIN_IN, FieldGeometry.RED_LOADING_ZONE_X_MAX_IN,
-                FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN, FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN);
-
-        checkHiveSolid(r, AutoPlanning.Checker.HIVE_SOLID_HEIGHT_IN, Math.max(BioBuzzConstants.Robot.HEIGHT_IN, BioBuzzConstants.Vision.CAMERA_HEIGHT_IN),
-                FieldGeometry.HIVE_LOWEST_CELL_POINT_IN, AutoPlanning.Checker.HIVE_LANE_MARGIN_IN,
-                BioBuzzConstants.Robot.FRAME_FRONT_IN + BioBuzzConstants.Robot.REAR_EXTENT_IN);
-        checkClusterGeometry(r, FieldGeometry.UP_CELL_TAG_ROW_OUT_IN, FieldGeometry.UP_CELL_TAG_ROW_Z_IN,
-                FieldGeometry.UP_CELL_ORIGIN_OUT_IN, FieldGeometry.UP_CELL_ORIGIN_Z_IN,
-                FieldGeometry.DOWN_CELL_TAG_ROW_OUT_IN, FieldGeometry.DOWN_CELL_TAG_ROW_Z_IN,
-                FieldGeometry.HIVE_PIVOT_Z_IN, FieldGeometry.HIVE_TIP_ANGLE_DEG, FieldGeometry.CELL_TILT_DEG,
-                FieldGeometry.TAG_ROW_BEHIND_CELL_FRONT_IN, FieldGeometry.CLUSTER_ORIGIN_ABOVE_STICKER_IN);
-
-        // ---- the HIVE tip arithmetic must reproduce FIRST's own calibration table
-        checkTipModel(autoOnly, GameRules.NECTAR_STAGED_IN_UP_CELL, GameRules.NECTAR_POLLEN_EQUIVALENT_NUMERATOR,
-                GameRules.NECTAR_POLLEN_EQUIVALENT_DENOMINATOR, GameRules.TIP_POLLEN_EQUIVALENT_THRESHOLD,
-                AutoPlanning.Checker.TIP_PLANNING_MARGIN_POLLEN, GameRules.PRELOAD_POLLEN);
-
-        // ---- the field model must hold together
-        // Build the field from the constants and check every aim point is on it; this catches a typo in the HIVE geometry.
-        try {
-            FieldModel f = new FieldModel();
-            for (Alliance a : Alliance.values()) {
-                for (Side s : Side.values()) {
-                    CellSpec c = f.cell(a, s);
-                    if (!f.fieldRect().contains(c.originX, c.originY)) {
-                        r.errors.add("Field geometry puts the " + c + " aim point outside the field.");
-                    }
-                }
-            }
-        } catch (RuntimeException e) {
-            r.errors.add("Field geometry is invalid: " + e.getMessage());
-        }
-
-        // ---- settings only the TeleOps use: errors for BioBuzzRobot, only warnings for the autos (they never use them)
-        Report teleOp = new Report();
+        checkAimAfterPreSpin(autoOnly, Auto.AIM_AFTER_PRESPIN_SEC, Auto.AIM_SPINUP_SEC);
+        checkHiveSolid(r, Checker.HIVE_SOLID_HEIGHT_IN, Math.max(Robot.HEIGHT_IN, BioBuzzConstants.Vision.CAMERA_HEIGHT_IN),
+                FieldGeometry.HIVE_LOWEST_CELL_POINT_IN, Checker.HIVE_LANE_MARGIN_IN, Robot.FRAME_FRONT_IN + Robot.REAR_EXTENT_IN);
         checkTeleOpSettings(teleOp);
-        if (teleOpIsError) {
-            r.errors.addAll(teleOp.errors);
-        } else {
-            r.warnings.addAll(teleOp.errors);
-        }
+        (forTeleOp ? r.errors : r.warnings).addAll(teleOp.errors);
+        (forTeleOp ? r.warnings : r.errors).addAll(autoOnly.errors);
         r.warnings.addAll(teleOp.warnings);
-        if (teleOpIsError) {
-            r.warnings.addAll(autoOnly.errors);
-        } else {
-            r.errors.addAll(autoOnly.errors);
-        }
         r.warnings.addAll(autoOnly.warnings);
         return r;
     }
 
-    /** Settings only the TeleOps use: buttons, park assist, Manual controls and default start. */
+    /** The shot table, the shot counter and the gate. */
+    private static void checkShooting(Report r, Report autoOnly) {
+        try {
+            ShotTable table = ShotTable.fromConstants();     // a bad row throws
+            double lo = table.minRange() + Shooter.RANGE_MARGIN_IN;
+            double hi = table.maxRange() - Shooter.RANGE_MARGIN_IN;
+            if (hi <= lo) {
+                r.errors.add("Shooter.RANGE_MARGIN_IN is too large for the shot table: no range is left to shoot from.");
+            }
+            if (AutoShoot.PREFERRED_RANGE_IN < lo || AutoShoot.PREFERRED_RANGE_IN > hi) {
+                r.warnings.add("AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN (" + AutoShoot.PREFERRED_RANGE_IN + ") is outside the usable shot range ["
+                        + lo + ", " + hi + "].");
+            }
+            checkStandoffBand(autoOnly, Checker.SHOOT_STANDOFF_MIN_IN, Checker.SHOOT_STANDOFF_MAX_IN, table.minRange(), table.maxRange());
+            checkNominalStandoff(autoOnly, Checker.SHOOT_STANDOFF_NOMINAL_IN, Checker.SHOOT_STANDOFF_MIN_IN, Checker.SHOOT_STANDOFF_MAX_IN,
+                    Shooter.RANGE_MARGIN_IN);
+        } catch (IllegalArgumentException e) {
+            r.errors.add("Shooter.SHOT_TABLE: " + e.getMessage());
+        }
+        if (Shooter.SHOT_DIP_FRAC >= Shooter.AT_SPEED_BELOW_FRAC) {
+            r.warnings.add("Shooter.SHOT_DIP_FRAC is not smaller than AT_SPEED_BELOW_FRAC: the speed window will close"
+                    + " before a dip is counted, so shots may be missed by the counter.");
+        }
+        if (Shooter.VOLLEY_MAX_SEC < Shooter.FEED_SECONDS_PER_SHOT * GameRules.POLLEN_CAPACITY) {
+            r.warnings.add("Shooter.VOLLEY_MAX_SEC is shorter than FEED_SECONDS_PER_SHOT x GameRules.POLLEN_CAPACITY: a full"
+                    + " volley may be cut short.");
+        }
+        checkHopperEmptyTime(r, Shooter.EMPTY_AFTER_LAST_SHOT_SEC, Auto.TIME_PER_SHOT_SEC);
+        checkJamPowers(r, Shooter.FEEDER_REVERSE_POWER, Shooter.FLYWHEEL_UNJAM_POWER, Controls.UNJAM_MAX_POWER);
+        checkGateStill(r, Gate.STILL_SPEED_IN_PER_SEC, Gate.STILL_TURN_DEG_PER_SEC, AutoShoot.SHOT_MAX_SPEED_IN_S, AutoShoot.SHOT_MAX_OMEGA_DEG_S);
+        if (AutoShoot.ALIGN_TIMEOUT_SEC <= AutoShoot.ALIGN_SETTLE_SEC) {
+            r.errors.add("AutoAimSettings.AutoShoot.ALIGN_TIMEOUT_SEC must be longer than ALIGN_SETTLE_SEC.");
+        }
+    }
+
+    /** Settings only the TeleOps use: buttons, park assist, Manual controls and the default start. */
     private static void checkTeleOpSettings(Report r) {
-        Button indexerButton = Controls.UNJAM_INDEXER_BUTTON;
-        Button shooterButton = Controls.UNJAM_SHOOTER_BUTTON;
-        if (indexerButton == shooterButton) {
+        if (Controls.UNJAM_INDEXER_BUTTON == Controls.UNJAM_SHOOTER_BUTTON) {
             r.errors.add("Controls.UNJAM_INDEXER_BUTTON and UNJAM_SHOOTER_BUTTON are the same button.");
         }
-        for (Button unjam : new Button[]{indexerButton, shooterButton}) {
-            if (unjam == Controls.SHOOT_BUTTON || unjam == Controls.HAND_SHOOT_BUTTON || unjam == Controls.MANUAL_SHOOT_BUTTON
-                    || unjam == Controls.FLOWER_BUTTON || unjam == Controls.DRIVE_MODE_BUTTON || unjam == Controls.HEADING_RESET_BUTTON) {
+        List<Button> driving = Arrays.asList(Controls.SHOOT_BUTTON, Controls.HAND_SHOOT_BUTTON, Controls.MANUAL_SHOOT_BUTTON,
+                Controls.FLOWER_BUTTON, Controls.DRIVE_MODE_BUTTON, Controls.HEADING_RESET_BUTTON);
+        for (Button unjam : new Button[]{Controls.UNJAM_INDEXER_BUTTON, Controls.UNJAM_SHOOTER_BUTTON}) {
+            if (driving.contains(unjam)) {
                 r.errors.add("A jam-clearing button (" + unjam + ") is also used for shooting, the FLOWER assist, the drive-mode switch or the heading zero.");
             }
         }
-        // Two jobs on one button clash only if both are read at the same time: after PLAY, or at INIT (the alliance choice; SHOOT also
-        // steps the start choice at INIT). An INIT-only button may share a PLAY-only one.
-        Button[][] sameTime = {
-                {Controls.SHOOT_BUTTON, Controls.FLOWER_BUTTON, Controls.HAND_SHOOT_BUTTON, Controls.DRIVE_MODE_BUTTON,
-                        Controls.HEADING_RESET_BUTTON, Controls.INTAKE_BUTTON, Controls.SLOW_MODE_BUTTON},
-                {Controls.SHOOT_BUTTON, Controls.ALLIANCE_RED_BUTTON, Controls.ALLIANCE_BLUE_BUTTON}};
-        for (Button[] buttons : sameTime) {
-            for (int i = 0; i < buttons.length; i++) {
-                for (int j = i + 1; j < buttons.length; j++) {
-                    if (buttons[i] == buttons[j]) {
-                        r.errors.add("Controls assigns the button " + buttons[i] + " to two functions.");
-                    }
-                }
-            }
+        if (driving.contains(Controls.REVERSE_INTAKE_BUTTON)) {
+            r.errors.add("An intake reverse button (" + Controls.REVERSE_INTAKE_BUTTON + ") is also used for auto-shooting, the drive-mode switch or the heading zero.");
         }
-        List<Button> taken = new ArrayList<Button>(Arrays.asList(Controls.SHOOT_BUTTON, Controls.FLOWER_BUTTON, Controls.HAND_SHOOT_BUTTON,
-                Controls.DRIVE_MODE_BUTTON, Controls.HEADING_RESET_BUTTON,
-                Controls.ALLIANCE_RED_BUTTON, Controls.ALLIANCE_BLUE_BUTTON,
-                Controls.UNJAM_INDEXER_BUTTON, Controls.UNJAM_SHOOTER_BUTTON,
-                Controls.INTAKE_BUTTON));
-        List<String> takenBy = new ArrayList<String>(Arrays.asList("Controls.SHOOT_BUTTON", "Controls.FLOWER_BUTTON", "Controls.HAND_SHOOT_BUTTON", "Controls.DRIVE_MODE_BUTTON",
-                "Controls.HEADING_RESET_BUTTON", "Controls.ALLIANCE_RED_BUTTON", "Controls.ALLIANCE_BLUE_BUTTON", "Controls.UNJAM_INDEXER_BUTTON",
-                "Controls.UNJAM_SHOOTER_BUTTON", "Controls.INTAKE_BUTTON"));
-        checkParkButton(r, Controls.PARK_BUTTON, taken.toArray(new Button[0]), takenBy.toArray(new String[0]));
+        // Buttons clash only if both are read at the same time: after PLAY, or at INIT (SHOOT also steps the start choice there).
+        checkDifferent(r, Controls.SHOOT_BUTTON, Controls.FLOWER_BUTTON, Controls.HAND_SHOOT_BUTTON, Controls.DRIVE_MODE_BUTTON,
+                Controls.HEADING_RESET_BUTTON, Controls.INTAKE_BUTTON, Controls.SLOW_MODE_BUTTON);
+        checkDifferent(r, Controls.SHOOT_BUTTON, Controls.ALLIANCE_RED_BUTTON, Controls.ALLIANCE_BLUE_BUTTON);
+        checkParkButton(r, Controls.PARK_BUTTON);
         checkManualSettings(r, true);
-        checkParkButton(r, Controls.PARK_BUTTON, new Button[]{Controls.REVERSE_INTAKE_BUTTON},
-                new String[]{"Controls.REVERSE_INTAKE_BUTTON"});
-        for (Button reverse : new Button[]{Controls.REVERSE_INTAKE_BUTTON}) {
-            // the alliance buttons are read only at INIT, the reverse buttons only after PLAY: no clash
-            if (reverse == Controls.SHOOT_BUTTON || reverse == Controls.FLOWER_BUTTON || reverse == Controls.HAND_SHOOT_BUTTON
-                    || reverse == Controls.MANUAL_SHOOT_BUTTON || reverse == Controls.DRIVE_MODE_BUTTON
-                    || reverse == Controls.HEADING_RESET_BUTTON) {
-                r.errors.add("An intake reverse button (" + reverse + ") is also used for auto-shooting, the drive-mode switch or the heading zero.");
-            }
-        }
-        checkParkSettings(r, AutoAimSettings.Park.MIN_OVERLAP_IN, AutoPlanning.Checker.PARK_MIN_OVERLAP_IN, AutoAimSettings.Park.ARRIVE_IN,
-                AutoAimSettings.Park.ARRIVE_DEG, AutoAimSettings.Park.ARRIVE_SPEED_IN_S, AutoAimSettings.Park.GRID_STEP_IN,
-                AutoAimSettings.Park.HEADING_STEP_DEG, AutoAimSettings.Park.MAX_ROUTE_CHECKS,
-                FieldGeometry.RED_LOADING_ZONE_X_MAX_IN - FieldGeometry.RED_LOADING_ZONE_X_MIN_IN,
-                AutoAimSettings.AutoShoot.WALL_CLEARANCE_IN);
-        checkPreSpin(r);
-        checkBioBuzzSticks(r, BioBuzzConstants.Driving.BIOBUZZROBOT_STICK_DEADBAND, BioBuzzConstants.Driving.BIOBUZZROBOT_TURN_WHILE_DRIVING);
-
-        // The TeleOp default start must be on the field, clear of the HIVE and FLOWERS, and a legal set-up place (G304).
+        checkParkOverlap(r, Park.MIN_OVERLAP_IN, Checker.PARK_MIN_OVERLAP_IN, Park.ARRIVE_IN,
+                FieldGeometry.RED_LOADING_ZONE_X_MAX_IN - FieldGeometry.RED_LOADING_ZONE_X_MIN_IN, AutoShoot.WALL_CLEARANCE_IN);
         try {
-            FieldModel f = new FieldModel();
-            Pose2 defaultStart = Pose2.ofDegrees(AutoAimSettings.Positioning.DEFAULT_START_X_IN,
-                    AutoAimSettings.Positioning.DEFAULT_START_Y_IN, AutoAimSettings.Positioning.DEFAULT_START_HEADING_DEG);
-            checkStartPose(r, f, "AutoAimSettings.Positioning.DEFAULT_START_*", defaultStart);
-            checkLegalStart(r, f, "AutoAimSettings.Positioning.DEFAULT_START_*", defaultStart);
+            checkLegalStart(r, new FieldModel(), "AutoAimSettings.Positioning.DEFAULT_START_*", Pose2.ofDegrees(Positioning.DEFAULT_START_X_IN,
+                    Positioning.DEFAULT_START_Y_IN, Positioning.DEFAULT_START_HEADING_DEG));
         } catch (RuntimeException e) {
             r.errors.add("Field geometry is invalid, so AutoAimSettings.Positioning.DEFAULT_START_* cannot be checked: " + e.getMessage());
         }
     }
 
-    // FIRST's calibration of a HIVE cell (Event Field Setup Guide V1.0, section 12.3): an EMPTY cell tips with the 8th POLLEN, not 7;
-    // a cell holding the 3 staged NECTAR tips with the 3rd, not 2. Field facts, not tuning.
-    private static final int OFFICIAL_STAGED_NECTAR = 3;
-    private static final int OFFICIAL_EMPTY_CELL_NO_TIP_POLLEN = 7;
-    private static final int OFFICIAL_EMPTY_CELL_TIP_POLLEN = 8;
-    private static final int OFFICIAL_STAGED_CELL_NO_TIP_POLLEN = 2;
-    private static final int OFFICIAL_STAGED_CELL_TIP_POLLEN = 3;
+    private static void checkDifferent(Report r, Button... buttons) {
+        for (int i = 0; i < buttons.length; i++) {
+            for (int j = i + 1; j < buttons.length; j++) {
+                if (buttons[i] == buttons[j]) {
+                    r.errors.add("Controls assigns the button " + buttons[i] + " to two functions.");
+                }
+            }
+        }
+    }
 
-    /** G409 spill zone: it must reach past the far end of the tipped cell ({@code downCellFarIn}); margin and fall time cannot be negative. */
-    static void checkSpillZone(Report r, double reachIn, double downCellFarIn, double marginIn, double fallSec) {
-        if (!(reachIn > downCellFarIn)) {
-            r.errors.add("GameRules.TIP_SPILL_REACH_IN (" + reachIn + " in) must be more than the far end of the tipped cell (FieldGeometry.DOWN_CELL_PLAN_OUT_FAR_IN, "
-                    + downCellFarIn + " in): what falls out of a tipped cell lands beyond its own mouth, so a zone that stops at the cell guards nothing.");
+    /** The park button must not be any other TeleOp button. */
+    static void checkParkButton(Report r, Button park) {
+        Button[] others = {Controls.SHOOT_BUTTON, Controls.FLOWER_BUTTON, Controls.HAND_SHOOT_BUTTON, Controls.DRIVE_MODE_BUTTON,
+                Controls.HEADING_RESET_BUTTON, Controls.ALLIANCE_RED_BUTTON, Controls.ALLIANCE_BLUE_BUTTON, Controls.UNJAM_INDEXER_BUTTON,
+                Controls.UNJAM_SHOOTER_BUTTON, Controls.INTAKE_BUTTON, Controls.REVERSE_INTAKE_BUTTON};
+        String[] names = {"SHOOT", "FLOWER", "HAND_SHOOT", "DRIVE_MODE", "HEADING_RESET", "ALLIANCE_RED", "ALLIANCE_BLUE", "UNJAM_INDEXER",
+                "UNJAM_SHOOTER", "INTAKE", "REVERSE_INTAKE"};
+        for (int i = 0; i < others.length; i++) {
+            if (park == others[i]) {
+                r.errors.add("Controls.PARK_BUTTON (" + park + ") is also used by Controls." + names[i] + "_BUTTON: pick a button nothing else uses, or the robot would"
+                        + " park and do that job at the same time.");
+            }
         }
-        if (marginIn < 0.0 || fallSec < 0.0) {
-            r.errors.add("GameRules.TIP_SPILL_MARGIN_IN (" + marginIn + ") and TIP_FALL_WINDOW_SEC (" + fallSec + ") cannot be negative.");
-        }
+    }
+
+    /** Manual-control settings; BioBuzzRobot uses the same mechanisms. */
+    private static void checkManualSettings(Report r, boolean crossFieldIsError) {
+        checkManualControls(r, crossFieldIsError, Driving.SLOW_MODE_SCALE, Shooter.MANUAL_SPEED_STEP_TPS, Shooter.MANUAL_SPEED_MIN_TPS,
+                Shooter.MANUAL_SPEED_MAX_TPS, Shooter.MANUAL_TARGET_TPS,
+                new Button[]{Controls.SLOW_MODE_BUTTON, Controls.SPEED_UP_BUTTON,
+                        Controls.SPEED_DOWN_BUTTON, Controls.SPEED_RESET_BUTTON,
+                        Controls.UNJAM_INDEXER_BUTTON, Controls.UNJAM_SHOOTER_BUTTON,
+                        Controls.REVERSE_INTAKE_BUTTON, Controls.SHOVEL_BUTTON,
+                        Controls.DRIVE_MODE_BUTTON, Controls.HEADING_RESET_BUTTON, Controls.MANUAL_SHOOT_BUTTON},
+                new String[]{"Controls.SLOW_MODE_BUTTON", "Controls.SPEED_UP_BUTTON", "Controls.SPEED_DOWN_BUTTON", "Controls.SPEED_RESET_BUTTON",
+                        "Controls.UNJAM_INDEXER_BUTTON", "Controls.UNJAM_SHOOTER_BUTTON", "Controls.REVERSE_INTAKE_BUTTON",
+                        "Controls.SHOVEL_BUTTON", "Controls.DRIVE_MODE_BUTTON", "Controls.HEADING_RESET_BUTTON", "Controls.MANUAL_SHOOT_BUTTON"});
+        checkHeadingReset(r, Driving.HEADING_RESET_HOLD_SEC);
+        checkImuLostAfter(r, Driving.IMU_LOST_AFTER_FAILED_READS);
+        checkImuBack(r, Driving.IMU_BACK_AFTER_GOOD_READS, Driving.IMU_BACK_MAX_JUMP_DEG);
+        checkHubOrientation(r, HardwareNames.HUB_LOGO_FACING, HardwareNames.HUB_USB_FACING);
+        checkReversePowers(r, IntakePower.ROLLER_REVERSE_POWER);
+        checkTriggerThreshold(r, Driving.TRIGGER_THRESHOLD);
+        checkFeedGate(r, Shooter.MANUAL_MIN_TPS, Shooter.MANUAL_TARGET_TPS, crossFieldIsError);
     }
 
     /** The "hopper empty" wait must be longer than the time between two POLLEN, or a volley can end after 1 or 2 shots. */
@@ -427,568 +219,48 @@ public final class ConstantsCheck {
         }
     }
 
-    /**
-     * The camera heading trim must stay below the shot heading tolerance, or the gate (odometry only) can refuse forever.
-     * Not called by run(): the shot gate reads the camera's own aim error while tags are seen.
-     */
-    static void checkTrimVsShotTolerance(Report r, double trimMaxDeg, double shotTolDeg) {
-        if (trimMaxDeg >= shotTolDeg) {
-            r.warnings.add("AutoAimSettings.AutoShoot.VISION_HEADING_TRIM_MAX_DEG (" + trimMaxDeg + " degrees) is not smaller than SHOT_HEADING_TOL_DEG (" + shotTolDeg
-                    + " degrees): if the camera and odometry disagree, the robot turns away and the shot gate says HEADING_ERROR forever.");
-        }
-    }
-
-    /** POLLEN flight time and time between POLLEN must be positive; the feeder stop delay cannot be negative. */
-    static void checkTipStop(Report r, double flightSec, double stopLatencySec, double secondsPerShot) {
-        if (!(flightSec > 0.0) || !(secondsPerShot > 0.0)) {
-            r.errors.add("Auto.BALL_FLIGHT_SEC (" + flightSec + ") and TIME_PER_SHOT_SEC (" + secondsPerShot + ") must be positive: they are the seconds a POLLEN is in the"
-                    + " air and the seconds between two POLLEN of a volley.");
-        }
-        if (stopLatencySec < 0.0) {
-            r.errors.add("Auto.TIP_STOP_LATENCY_SEC (" + stopLatencySec + ") cannot be negative: it is the time from the tipping POLLEN landing until the feeder has stopped.");
-        }
-    }
-
-    /** Kinetic's limits for the shovel angles (deg from the hard stop) and its extend time (s). */
-    // 300 deg servo minus the smallest EXTENDED_DEG (45)
-    static final double SHOVEL_STOP_MAX_DEG = 255.0;
-    static final double SHOVEL_STOWED_MAX_DEG = 15.0;
-    static final double SHOVEL_EXTENDED_MIN_DEG = 45.0;
-    static final double SHOVEL_EXTENDED_MAX_DEG = 180.0;
-    static final double SHOVEL_EXTEND_MIN_SEC = 0.05;
-    static final double SHOVEL_EXTEND_MAX_SEC = 2.0;
-    /** Kinetic's limits for the FLOWER collect: distances (in), power (0-1), gains, times (s). */
-    static final double COLLECT_DISTANCE_MAX_IN = 24.0;
-    /**
-     * Smallest gap (in) to the plate where the CURRENT shovel swings: it reaches Robot.SHOVEL_SWING_REACH_IN - FRONT_EXTENT_IN (4.42 in)
-     * past the front. Also Kinetic's min of Shovel.COLLECT_STANDOFF_IN and CLEAR_BEFORE_STOW_IN. The v2 shovel needs more:
-     * {@link #collectSwingGapMinIn()}.
-     */
-    static final double COLLECT_SWING_GAP_MIN_IN = 4.5;
-
-    /**
-     * Smallest gap (in) to the plate where the shovel on the robot swings: COLLECT_SWING_GAP_MIN_IN, or Shovel.V2_COLLECT_SWING_GAP_MIN_IN
-     * (5.7 in) with the v2 shovel. Kinetic's min stays 4.5 (it cannot follow Shovel.VERSION), so with V2 a gap of 4.5 to 5.7 in is an
-     * INIT error, the same as a rule between two settings.
-     */
-    static double collectSwingGapMinIn() {
-        return BioBuzzConstants.Shovel.isV2() ? BioBuzzConstants.Shovel.V2_COLLECT_SWING_GAP_MIN_IN : COLLECT_SWING_GAP_MIN_IN;
-    }
-    static final double COLLECT_DRIVE_IN_MIN_IN = 0.5;
-    /** Kinetic's range for Shovel.COLLECT_ROLL_ALLOWANCE_IN (in): the drive in and wiggle push-ins cut the power this much short. */
-    static final double COLLECT_ROLL_ALLOWANCE_MAX_IN = 2.0;
-    /** MEASURED (user, 2026-12-18, field): the FLOWER's vertical bar, its field-side face from the wall (in), just above the tile. */
-    static final double FLOWER_BAR_FACE_FROM_WALL_IN = 1.5;
-    /** Smallest gap (in) between the extended shovel tip and that bar at the end of the drive in, so the jog swings up clear of it. */
-    static final double SHOVEL_BAR_GAP_MIN_IN = 0.25;
-    static final double COLLECT_POWER_MIN = 0.05;
-    static final double COLLECT_POWER_MAX = 0.6;
-    static final double COLLECT_CENTER_KP_MAX = 0.5;
-    static final double COLLECT_HEADING_KP_MAX = 0.2;
-    static final double COLLECT_PROGRESS_MIN_IN = 0.01;
-    static final double COLLECT_STALL_MIN_SEC = 0.05;
-    static final double COLLECT_STALL_MAX_SEC = 2.0;
-    static final double COLLECT_HOLD_MAX_SEC = 10.0;
-    static final double COLLECT_STOW_TIMEOUT_MIN_SEC = 0.5;
-
-    /**
-     * The shovel (both TeleOps and the AUTO FLOWER collect put it out): each setting inside its Kinetic range, and EXTENDED inside the
-     * servo's 300 deg (else it silently stops short). {@code crossFieldIsError}: false (Manual TeleOp) = that two-setting rule is only a
-     * warning. The jog rule is in {@link #checkShovelCollect} (Manual TeleOp never jogs).
-     */
-    static void checkShovel(Report r, boolean crossFieldIsError) {
-        within(r, "Shovel.STOP_SERVO_DEG", BioBuzzConstants.Shovel.STOP_SERVO_DEG, 0.0, SHOVEL_STOP_MAX_DEG, "deg",
-                "where the hard stop is, from the servo's end");
-        within(r, "Shovel.STOWED_DEG", BioBuzzConstants.Shovel.STOWED_DEG, 0.0, SHOVEL_STOWED_MAX_DEG, "deg",
-                "how far stowed is off the hard stop");
-        within(r, "Shovel.EXTENDED_DEG", BioBuzzConstants.Shovel.EXTENDED_DEG, SHOVEL_EXTENDED_MIN_DEG, SHOVEL_EXTENDED_MAX_DEG, "deg",
-                "how far the shovel swings out from the hard stop");
-        within(r, "Shovel.EXTEND_SEC", BioBuzzConstants.Shovel.EXTEND_SEC, SHOVEL_EXTEND_MIN_SEC, SHOVEL_EXTEND_MAX_SEC, "s",
-                "the time the shovel needs to swing out");
-        within(r, "Shovel.V2_EXTEND_SEC", BioBuzzConstants.Shovel.V2_EXTEND_SEC, SHOVEL_EXTEND_MIN_SEC, SHOVEL_EXTEND_MAX_SEC, "s",
-                "the time the v2 shovel needs to swing out");
-        double stop = BioBuzzConstants.Shovel.STOP_SERVO_DEG;
-        double out = BioBuzzConstants.Shovel.EXTENDED_DEG;
-        if (stop + out > BioBuzzConstants.Shovel.SERVO_RANGE_DEG) {
-            (crossFieldIsError ? r.errors : r.warnings).add(String.format(Locale.ROOT, "Shovel.STOP_SERVO_DEG + Shovel.EXTENDED_DEG = %.0f + %.0f deg is past the servo's %.0f deg:"
-                    + " the shovel stops short of EXTENDED.", stop, out, BioBuzzConstants.Shovel.SERVO_RANGE_DEG));
-        }
-    }
-
-    /** The FLOWER collect (BioBuzzRobot and AUTO): each setting inside its Kinetic range, and the drive in no longer than the standoff. */
-    /**
-     * Two settings: the AUTO collect and TeleOp FlowerAssist put the shovel out anywhere within {@code lineUpTolIn} (in) and
-     * {@code turnDeg} (deg) of the collect spot. So the gap {@code standoffIn} (in) must hold the swing past the front (4.42 in; v2
-     * shovel 5.19 in), that tolerance, and the shovel corner turned by {@code turnDeg} (6.6 in x sin 4 deg = 0.46 in): 5.88 in today
-     * (6.65 in with the v2 shovel).
-     */
-    static void checkCollectSwingGap(Report r, double standoffIn, double lineUpTolIn, double turnDeg) {
-        double swingIn = BioBuzzConstants.Shovel.swingReachIn() - BioBuzzConstants.Robot.FRONT_EXTENT_IN;
-        double cornerIn = BioBuzzConstants.Shovel.halfWidthIn() * Math.sin(Math.toRadians(turnDeg));
-        double needIn = swingIn + lineUpTolIn + cornerIn;
-        if (standoffIn < needIn) {
-            r.errors.add(String.format(Locale.ROOT, "Shovel.COLLECT_STANDOFF_IN = %.2f in is too small for AutoPlanning.Run."
-                    + "FLOWER_LINEUP_TOL_IN = %.2f in and TURN_DONE_DEG = %.1f deg: the shovel goes out up to that far off the spot and swings"
-                    + " %.2f in past the front, so it could hit the FLOWER plate. Make the gap at least %.2f in or the tolerance smaller.",
-                    standoffIn, lineUpTolIn, turnDeg, swingIn + cornerIn, needIn));
-        }
-    }
-
-    /**
-     * Where the extended shovel tip ends (in from the wall) after the longest drive in, starting standoffIn from the plate edge. This is
-     * the planned end, where the robot comes to rest after rolling on past the power cut (Shovel.COLLECT_ROLL_ALLOWANCE_IN short of it).
-     */
-    static double shovelTipFromWallAfterDriveIn(double standoffIn, double driveInMaxIn) {
-        double shovelPastFront = BioBuzzConstants.Shovel.extendedReachIn() - BioBuzzConstants.Robot.FRONT_EXTENT_IN;
-        return FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN + standoffIn - driveInMaxIn - shovelPastFront;
-    }
-
-    static void checkShovelCollect(Report r) {
-        // the swapped settings of the shovel on the robot (Shovel.VERSION): the rules between two settings check those; each setting,
-        // CURRENT and V2, is checked against its own Kinetic range below
-        double jogDeg = BioBuzzConstants.Shovel.jogDeg();
-        double driveIn = BioBuzzConstants.Shovel.driveInMaxIn();
-        String driveInName = BioBuzzConstants.Shovel.settingName("COLLECT_DRIVE_IN_MAX_IN");
-        double gapMin = collectSwingGapMinIn();
-        String swingPastFront = String.format(Locale.ROOT, "%.2f", BioBuzzConstants.Shovel.swingReachIn() - BioBuzzConstants.Robot.FRONT_EXTENT_IN);
-        double out = BioBuzzConstants.Shovel.EXTENDED_DEG;
-        if (jogDeg > 0.0 && out - jogDeg < BioBuzzConstants.Shovel.STOWED_DEG) {
-            r.errors.add(String.format(Locale.ROOT, "Shovel.EXTENDED_DEG - %s = %.0f - %.0f deg is below STOWED_DEG (%.0f deg):"
-                    + " a jog would stow the shovel inside the FLOWER.", BioBuzzConstants.Shovel.settingName("COLLECT_JOG_DEG"), out, jogDeg,
-                    BioBuzzConstants.Shovel.STOWED_DEG));
-        }
-        within(r, "Shovel.COLLECT_STANDOFF_IN", BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN, gapMin, COLLECT_DISTANCE_MAX_IN,
-                "in", "the gap to the FLOWER plate where the shovel goes out (it swings out up to " + swingPastFront + " in past the front)");
-        within(r, "Shovel.COLLECT_DRIVE_IN_MAX_IN", BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_MAX_IN, COLLECT_DRIVE_IN_MIN_IN,
-                COLLECT_DISTANCE_MAX_IN, "in", "the longest drive in");
-        within(r, "Shovel.V2_COLLECT_DRIVE_IN_MAX_IN", BioBuzzConstants.Shovel.V2_COLLECT_DRIVE_IN_MAX_IN, COLLECT_DRIVE_IN_MIN_IN,
-                COLLECT_DISTANCE_MAX_IN, "in", "the longest drive in with the v2 shovel");
-        within(r, "Shovel.COLLECT_ROLL_ALLOWANCE_IN", BioBuzzConstants.Shovel.COLLECT_ROLL_ALLOWANCE_IN, 0.0, COLLECT_ROLL_ALLOWANCE_MAX_IN,
-                "in", "how far short of the planned end the drive in and wiggle push-ins cut the power (the robot rolls on)");
-        if (BioBuzzConstants.Shovel.COLLECT_ROLL_ALLOWANCE_IN >= driveIn) {
-            // two settings: Kinetic's ranges cannot hold this rule, so its words differ from the one-setting errors above
-            r.errors.add("The roll allowance, Shovel.COLLECT_ROLL_ALLOWANCE_IN = " + BioBuzzConstants.Shovel.COLLECT_ROLL_ALLOWANCE_IN
-                    + " in, is not less than the longest drive in, " + driveInName + " = " + driveIn
-                    + " in: the FLOWER drive in would cut the power before it moves.");
-        }
-        within(r, "Shovel.CLEAR_BEFORE_STOW_IN", BioBuzzConstants.Shovel.CLEAR_BEFORE_STOW_IN, gapMin, COLLECT_DISTANCE_MAX_IN,
-                "in", "the gap to the FLOWER plate before the shovel may stow (it swings in up to " + swingPastFront + " in past the front)");
-        if (driveIn > BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN) {
-            // two settings: Kinetic's ranges cannot hold this rule, so its words differ from the one-setting errors above
-            r.errors.add("The longest drive in, " + driveInName + " = " + driveIn
-                    + " in, is more than the gap it starts from, Shovel.COLLECT_STANDOFF_IN = " + BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN
-                    + " in: the front would end over the FLOWER plate.");
-        }
-        // the planned end, not the power cut: the robot rolls on about COLLECT_ROLL_ALLOWANCE_IN (it may roll more), so crediting the
-        // allowance would assume the roll it exists for never happens
-        double tipFromWall = shovelTipFromWallAfterDriveIn(BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN, driveIn);
-        if (tipFromWall < FLOWER_BAR_FACE_FROM_WALL_IN + SHOVEL_BAR_GAP_MIN_IN - 1e-6) {
-            r.errors.add(String.format(Locale.ROOT, "Shovel.COLLECT_STANDOFF_IN - %s = %.2f - %.2f in puts the extended"
-                    + " shovel tip %.2f in from the wall, closer than %.2f in to the FLOWER's vertical bar (its face %.2f in from the wall):"
-                    + " the jog would grind on the bar. Lower %s.", driveInName, BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN,
-                    driveIn, tipFromWall, SHOVEL_BAR_GAP_MIN_IN, FLOWER_BAR_FACE_FROM_WALL_IN, driveInName.substring("Shovel.".length())));
-        }
-        checkCollectSwingGap(r, BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN, AutoPlanning.Run.FLOWER_LINEUP_TOL_IN, AutoPlanning.Run.TURN_DONE_DEG);
-        within(r, "Shovel.COLLECT_DRIVE_POWER", BioBuzzConstants.Shovel.COLLECT_DRIVE_POWER, COLLECT_POWER_MIN, COLLECT_POWER_MAX, "",
-                "the power of the wiggles and the drive out");
-        within(r, "Shovel.COLLECT_DRIVE_IN_POWER", BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_POWER, COLLECT_POWER_MIN, COLLECT_POWER_MAX, "",
-                "the power of the slow drive in");
-        within(r, "Shovel.COLLECT_CENTER_KP_PER_IN", BioBuzzConstants.Shovel.COLLECT_CENTER_KP_PER_IN, 0.0, COLLECT_CENTER_KP_MAX, "per in",
-                "the sideways power that keeps the robot centered");
-        within(r, "Shovel.COLLECT_HEADING_KP_PER_DEG", BioBuzzConstants.Shovel.COLLECT_HEADING_KP_PER_DEG, 0.0, COLLECT_HEADING_KP_MAX,
-                "per deg", "the turn power that keeps the robot straight");
-        within(r, "Shovel.COLLECT_PROGRESS_IN", BioBuzzConstants.Shovel.COLLECT_PROGRESS_IN, COLLECT_PROGRESS_MIN_IN, 1.0, "in",
-                "the progress that counts as still moving");
-        within(r, "Shovel.COLLECT_STALL_SEC", BioBuzzConstants.Shovel.COLLECT_STALL_SEC, COLLECT_STALL_MIN_SEC, COLLECT_STALL_MAX_SEC, "s",
-                "the time without progress that means the shovel hit the back wall");
-        within(r, "Shovel.AUTO_STOW_DELAY_SEC", BioBuzzConstants.Shovel.AUTO_STOW_DELAY_SEC, 0.0, 2.0, "s",
-                "how long the AUTO shovel stays down after backing clear of the FLOWER");
-        within(r, "Shovel.WALL_GUARD_MARGIN_IN", BioBuzzConstants.Shovel.WALL_GUARD_MARGIN_IN, 0.5, 6.0, "in",
-                "the least gap the out shovel keeps from a wall, the HIVE or a FLOWER after backing clear (closer: it stows at once)");
-        within(r, "Shovel.COLLECT_CENTER_MIN_POWER", BioBuzzConstants.Shovel.COLLECT_CENTER_MIN_POWER, 0.0, 0.2, "power",
-                "least sideways power while off the FLOWER's centerline");
-        within(r, "Shovel.COLLECT_FLOWER1_RIGHT_TRIM_IN", BioBuzzConstants.Shovel.COLLECT_FLOWER1_RIGHT_TRIM_IN, -3.0, 3.0, "in",
-                "AUTO side trim at FLOWER 1");
-        within(r, "Shovel.COLLECT_FLOWER2_RIGHT_TRIM_IN", BioBuzzConstants.Shovel.COLLECT_FLOWER2_RIGHT_TRIM_IN, -3.0, 3.0, "in",
-                "AUTO side trim at FLOWER 2");
-        within(r, "Auto.ODOMETRY_FIX_MAX_IN", BioBuzzConstants.Auto.ODOMETRY_FIX_MAX_IN, 0.0, 24.0, "in",
-                "how far the camera may move the odometry at a shot (0 = never)");
-        within(r, "Auto.ODOMETRY_FIX_FRAMES", BioBuzzConstants.Auto.ODOMETRY_FIX_FRAMES, 1, 10, "images",
-                "camera images in a row that must agree before the odometry reset");
-        within(r, "Auto.ODOMETRY_FIX_AGREE_IN", BioBuzzConstants.Auto.ODOMETRY_FIX_AGREE_IN, 0.1, 4.0, "in",
-                "how close those images must agree");
-        within(r, "Auto.ODOMETRY_FIX_HEADING_DEG", BioBuzzConstants.Auto.ODOMETRY_FIX_HEADING_DEG, 0.5, 10.0, "deg",
-                "the tags' heading must agree with the Pinpoint's this closely for the reset");
-        within(r, "Auto.ODOMETRY_FIX_STILL_IN_S", BioBuzzConstants.Auto.ODOMETRY_FIX_STILL_IN_S, 0.1, 10.0, "in/s",
-                "standing still for the odometry reset: speed");
-        within(r, "Auto.ODOMETRY_FIX_STILL_DEG_S", BioBuzzConstants.Auto.ODOMETRY_FIX_STILL_DEG_S, 1.0, 60.0, "deg/s",
-                "standing still for the odometry reset: turn rate");
-        within(r, "Shovel.COLLECT_JOG_DEG", BioBuzzConstants.Shovel.COLLECT_JOG_DEG, 0.0, 90.0, "deg",
-                "how far the shovel lifts on each jog at the back wall (0 = no jog)");
-        within(r, "Shovel.COLLECT_JOG_COUNT", BioBuzzConstants.Shovel.COLLECT_JOG_COUNT, 0.0, 4.0, "",
-                "how many jogs at the back wall (0 = no jog)");
-        within(r, "Shovel.COLLECT_JOG_HALF_SEC", BioBuzzConstants.Shovel.COLLECT_JOG_HALF_SEC, 0.05, 1.0, "s",
-                "time up, then down, for one jog");
-        within(r, "Shovel.COLLECT_WIGGLE_IN", BioBuzzConstants.Shovel.COLLECT_WIGGLE_IN, 0.0, 4.0, "in",
-                "how far the robot backs up and pushes in again after the wait (0 = no wiggle)");
-        within(r, "Shovel.COLLECT_WIGGLE_COUNT", BioBuzzConstants.Shovel.COLLECT_WIGGLE_COUNT, 1.0, 4.0, "",
-                "how many wiggles after the wait");
-        within(r, "Shovel.COLLECT_SIDE_WIGGLE_IN", BioBuzzConstants.Shovel.COLLECT_SIDE_WIGGLE_IN, 0.0, 3.0, "in",
-                "how far the robot strafes left and right after backing clear, shovel out (0 = no side-to-side wiggle)");
-        // the v2 shovel's own values of the swapped settings (Shovel.V2_*), with the same ranges
-        within(r, "Shovel.V2_COLLECT_JOG_DEG", BioBuzzConstants.Shovel.V2_COLLECT_JOG_DEG, 0.0, 90.0, "deg",
-                "how far the v2 shovel lifts on each jog at the back wall (0 = no jog)");
-        within(r, "Shovel.V2_COLLECT_JOG_COUNT", BioBuzzConstants.Shovel.V2_COLLECT_JOG_COUNT, 0.0, 4.0, "",
-                "how many v2 shovel jogs at the back wall (0 = no jog)");
-        within(r, "Shovel.V2_COLLECT_JOG_HALF_SEC", BioBuzzConstants.Shovel.V2_COLLECT_JOG_HALF_SEC, 0.05, 1.0, "s",
-                "time up, then down, for one v2 shovel jog");
-        within(r, "Shovel.V2_COLLECT_WIGGLE_IN", BioBuzzConstants.Shovel.V2_COLLECT_WIGGLE_IN, 0.0, 4.0, "in",
-                "how far the robot backs up and pushes in again after the wait with the v2 shovel (0 = no wiggle)");
-        within(r, "Shovel.V2_COLLECT_WIGGLE_COUNT", BioBuzzConstants.Shovel.V2_COLLECT_WIGGLE_COUNT, 1.0, 4.0, "",
-                "how many wiggles after the wait with the v2 shovel");
-        within(r, "Shovel.V2_COLLECT_SIDE_WIGGLE_IN", BioBuzzConstants.Shovel.V2_COLLECT_SIDE_WIGGLE_IN, 0.0, 3.0, "in",
-                "how far the robot strafes left and right after backing clear with the v2 shovel (0 = no side-to-side wiggle)");
-        within(r, "Shovel.COLLECT_SEC", BioBuzzConstants.Shovel.COLLECT_SEC, 0.0, COLLECT_HOLD_MAX_SEC, "s",
-                "the wait at the back wall with the intake on");
-        within(r, "Shovel.STOW_TIMEOUT_SEC", BioBuzzConstants.Shovel.STOW_TIMEOUT_SEC, COLLECT_STOW_TIMEOUT_MIN_SEC, COLLECT_HOLD_MAX_SEC, "s",
-                "how long the shovel stays out after LT is let go before it stows anyway");
-    }
-
-    /** Kinetic's limits for BioBuzzRobot's pre-spin: range (in, the field's width) and hold (s). */
-    static final double PRESPIN_RANGE_MAX_IN = 144.0;
-    static final double PRESPIN_HOLD_MAX_SEC = 2.0;
-
-    /** BioBuzzRobot's pre-spin: range 0 to 144 in, hold 0 to 2 s (the same as their Kinetic range). */
-    static void checkPreSpin(Report r) {
-        within(r, "AutoShoot.PRESPIN_MAX_RANGE_IN", AutoAimSettings.AutoShoot.PRESPIN_MAX_RANGE_IN, 0.0, PRESPIN_RANGE_MAX_IN, "in",
-                "the farthest camera range to the UP cell at which the flywheel spins up before RT");
-        within(r, "AutoShoot.PRESPIN_HOLD_SEC", AutoAimSettings.AutoShoot.PRESPIN_HOLD_SEC, 0.0, PRESPIN_HOLD_MAX_SEC, "s",
-                "how long the pre-spin keeps the wheel after the camera last saw the cell");
-    }
-
-    /** A one-setting rule: {@code value} from {@code min} to {@code max} ({@code units}), else an error that names it and its meaning. */
-    private static void within(Report r, String name, double value, double min, double max, String units, String meaning) {
-        if (!(value >= min && value <= max)) {
-            r.errors.add(name + " (" + value + ") must be " + min + " to " + max + (units.isEmpty() ? "" : " " + units) + ": " + meaning + ".");
-        }
-    }
-
-    /** Kinetic's limits for the gate settings: opening time (s), still speed (in/s), still turn rate (deg/s), still time (s). */
-    static final double GATE_OPEN_MAX_SEC = 2.0;
-    static final double GATE_STILL_SPEED_MAX_IN_PER_SEC = 3.0;
-    static final double GATE_STILL_TURN_MAX_DEG_PER_SEC = 15.0;
-    static final double GATE_STILL_MIN_SEC = 0.05;
-    static final double GATE_STILL_MAX_SEC = 1.0;
-
-    /**
-     * Gate arm: opening time 0 to 2 s; still speed above 0 and at most 3 in/s; still turn rate above 0 and at most 15 deg/s; still
-     * time 0.05 to 1 s (the same as their Kinetic range). A still limit above the feeder's own limit (AutoShoot.SHOT_MAX_SPEED_IN_S,
-     * SHOT_MAX_OMEGA_DEG_S) is an error too: the gate could then open while the robot moves.
-     */
-    static void checkGate(Report r, double openSec, double stillSpeedInPerSec, double stillTurnDegPerSec, double stillSec,
-                          double shotMaxSpeedInPerSec, double shotMaxTurnDegPerSec) {
-        if (!(openSec >= 0.0 && openSec <= GATE_OPEN_MAX_SEC)) {
-            r.errors.add("Gate.OPEN_SEC (" + openSec + ") must be 0 to " + GATE_OPEN_MAX_SEC + " s: the time the gate arm needs to open.");
-        }
-        if (!(stillSpeedInPerSec > 0.0 && stillSpeedInPerSec <= GATE_STILL_SPEED_MAX_IN_PER_SEC)) {
-            r.errors.add("Gate.STILL_SPEED_IN_PER_SEC (" + stillSpeedInPerSec + ") must be above 0 and at most "
-                    + GATE_STILL_SPEED_MAX_IN_PER_SEC + " in/s: below it the robot counts as not moving.");
-        } else if (stillSpeedInPerSec > shotMaxSpeedInPerSec) {
+    /** The gate may open only while the robot is slow enough to shoot: its still limits are at most the feeder's own. */
+    static void checkGateStill(Report r, double stillSpeedInPerSec, double stillTurnDegPerSec, double shotMaxSpeedInPerSec, double shotMaxTurnDegPerSec) {
+        if (stillSpeedInPerSec > shotMaxSpeedInPerSec) {
             r.errors.add("Gate.STILL_SPEED_IN_PER_SEC (" + stillSpeedInPerSec + " in/s) is above AutoShoot.SHOT_MAX_SPEED_IN_S ("
                     + shotMaxSpeedInPerSec + " in/s): the gate could open while the robot moves too fast to shoot.");
         }
-        if (!(stillTurnDegPerSec > 0.0 && stillTurnDegPerSec <= GATE_STILL_TURN_MAX_DEG_PER_SEC)) {
-            r.errors.add("Gate.STILL_TURN_DEG_PER_SEC (" + stillTurnDegPerSec + ") must be above 0 and at most "
-                    + GATE_STILL_TURN_MAX_DEG_PER_SEC + " deg/s: below it the robot counts as not turning.");
-        } else if (stillTurnDegPerSec > shotMaxTurnDegPerSec) {
+        if (stillTurnDegPerSec > shotMaxTurnDegPerSec) {
             r.errors.add("Gate.STILL_TURN_DEG_PER_SEC (" + stillTurnDegPerSec + " deg/s) is above AutoShoot.SHOT_MAX_OMEGA_DEG_S ("
                     + shotMaxTurnDegPerSec + " deg/s): the gate could open while the robot turns too fast to shoot.");
         }
-        if (!(stillSec >= GATE_STILL_MIN_SEC && stillSec <= GATE_STILL_MAX_SEC)) {
-            r.errors.add("Gate.STILL_SEC (" + stillSec + ") must be " + GATE_STILL_MIN_SEC + " to " + GATE_STILL_MAX_SEC
-                    + " s: how long the robot stands still before the gate opens early.");
-        }
     }
 
-    /**
-     * Aim time after a pre-spin (s): not negative. Longer than AIM_SPINUP_SEC only warns: the plan then uses AIM_SPINUP_SEC
-     * (a warning, so a value Kinetic accepts never stops an auto at INIT).
-     */
+    /** Longer than a spin-up only warns: the plan then uses AIM_SPINUP_SEC. */
     static void checkAimAfterPreSpin(Report r, double aimAfterPreSpinSec, double aimSpinUpSec) {
-        if (!(aimAfterPreSpinSec >= 0.0)) {
-            r.errors.add("Auto.AIM_AFTER_PRESPIN_SEC (" + aimAfterPreSpinSec + ") cannot be negative: it is the time to aim once the flywheel is already at speed.");
-        } else if (aimAfterPreSpinSec > aimSpinUpSec) {
+        if (aimAfterPreSpinSec > aimSpinUpSec) {
             r.warnings.add("Auto.AIM_AFTER_PRESPIN_SEC (" + aimAfterPreSpinSec + " s) is longer than Auto.AIM_SPINUP_SEC (" + aimSpinUpSec
                     + " s): a flywheel that already spins cannot make a volley slower, so the route plan uses " + aimSpinUpSec + " s.");
         }
     }
 
-    /** Lowest and highest gentle stop, lowest gentle start (in/s^2): the same as their Kinetic range. */
-    static final double GENTLE_STOP_MIN = 15.0;
-    static final double GENTLE_STOP_MAX = 37.0;
-    static final double GENTLE_START_MIN = 40.0;
-
-    /**
-     * Gentle stop 15-37 in/s^2: less makes some routes longer than the 30 s AUTO, more than the robot can brake by itself.
-     * Gentle start 40 in/s^2 or more: less makes some routes too long.
-     */
-    static void checkGentle(Report r, double stop, double start) {
-        if (!(stop >= GENTLE_STOP_MIN && stop <= GENTLE_STOP_MAX)) {
-            r.errors.add("Auto.GENTLE_STOP_IN_PER_SEC2 (" + stop + ") must be " + GENTLE_STOP_MIN + " to " + GENTLE_STOP_MAX
-                    + " in/s^2: less makes some routes too long for the 30 s AUTO; more is harder than the robot can brake by itself (about 38.75).");
-        }
-        if (!(start >= GENTLE_START_MIN)) {
-            r.errors.add("Auto.GENTLE_START_IN_PER_SEC2 (" + start + ") must be at least " + GENTLE_START_MIN
-                    + " in/s^2: less makes some routes too long for the 30 s AUTO.");
+    /** WARN if the route checker's standoff band (in) reaches past the shot table's ranges (in). */
+    static void checkStandoffBand(Report r, double bandMin, double bandMax, double tableMin, double tableMax) {
+        if (bandMin < tableMin || bandMax > tableMax) {
+            r.warnings.add("AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN and SHOOT_STANDOFF_MAX_IN (" + bandMin + " to " + bandMax
+                    + " in) reach past Shooter.SHOT_TABLE (" + tableMin + " to " + tableMax + " in): a route may shoot from a range with no measured speed.");
         }
     }
 
-    /** Most GARDEN wiggles, longest wiggle back-up (in) and the wall stop time range (s): the same as their Kinetic range. */
-    static final int GARDEN_WIGGLE_MAX = 1;
-    static final double GARDEN_WIGGLE_BACK_MAX_IN = 7.0;
-    static final double GARDEN_WALL_STALL_MIN_SEC = 0.05;
-    static final double GARDEN_WALL_STALL_MAX_SEC = 0.5;
-
-    /**
-     * GARDEN wiggle: 0 to 1 wiggles, a back-up of 0 to 7 in (the line-up standoff), so a GARDEN route still fits the 30 s AUTO. The wall
-     * stop time is 0.05 to 0.5 s: shorter could end a drive in that only slowed down, longer pushes on the wall too long.
-     */
-    static void checkGardenWiggle(Report r, int count, double backIn, double stallSec) {
-        if (count < 0 || count > GARDEN_WIGGLE_MAX) {
-            r.errors.add("Auto.GARDEN_WIGGLE_COUNT (" + count + ") must be 0 to " + GARDEN_WIGGLE_MAX
-                    + ": front-back wiggles at the GARDEN; more may make the longest GARDEN route too long.");
-        }
-        if (!(backIn >= 0.0 && backIn <= GARDEN_WIGGLE_BACK_MAX_IN)) {
-            r.errors.add("Auto.GARDEN_WIGGLE_BACK_IN (" + backIn + ") must be 0 to " + GARDEN_WIGGLE_BACK_MAX_IN
-                    + " in: how far a GARDEN wiggle backs up; never behind the 7 in line-up spot.");
-        }
-        if (!(stallSec >= GARDEN_WALL_STALL_MIN_SEC && stallSec <= GARDEN_WALL_STALL_MAX_SEC)) {
-            r.errors.add("Auto.GARDEN_WALL_STALL_SEC (" + stallSec + ") must be " + GARDEN_WALL_STALL_MIN_SEC + " to " + GARDEN_WALL_STALL_MAX_SEC
-                    + " s: how long the robot is stopped at the wall before it backs up.");
+    /** WARN if a SHOOT without its own pose would be drawn (in) where the robot never shoots: outside the band less {@code margin}. */
+    static void checkNominalStandoff(Report r, double nominal, double bandMin, double bandMax, double margin) {
+        if (nominal < bandMin + margin || nominal > bandMax - margin) {
+            r.warnings.add("AutoPlanning.Checker.SHOOT_STANDOFF_NOMINAL_IN (" + nominal + " in) is outside the robot's range band ("
+                    + (bandMin + margin) + " to " + (bandMax - margin) + " in): a SHOOT without its own pose is drawn where the robot never shoots.");
         }
     }
 
-    /** GARDEN side-wall seat ranges: longest seat (s), strafe power (0-1), largest odometry x reset and press (in): the same as their Kinetic range. */
-    static final double GARDEN_SEAT_TIMEOUT_MAX_SEC = 2.0;
-    static final double GARDEN_SEAT_POWER_MIN = 0.1;
-    static final double GARDEN_SEAT_POWER_MAX = 0.5;
-    static final double GARDEN_SEAT_MAX_CORRECTION_MAX_IN = 8.0;
-    static final double GARDEN_SIDE_PRESS_MAX_IN = 1.0;
-    /** GARDEN seat: longest planned seat time (s) and longest spin-up time (s): the same as their Kinetic range. */
-    static final double GARDEN_SEAT_PLAN_MAX_SEC = 2.0;
-    static final double GARDEN_SEAT_SPINUP_MAX_SEC = 1.0;
-    /** GARDEN seat: the timeout must leave at least this long (s) past the spin-up and the wall stop time to slide onto the wall. */
-    static final double GARDEN_SEAT_MOVE_MIN_SEC = 0.2;
-
-    /**
-     * GARDEN side-wall seat: 0 to 2 s (0 = no seat; the robot may be up to this minus GARDEN_SEAT_PLAN_SEC late there), strafe
-     * power 0.1 to 0.5 (less may not move the robot, more bounces it off the wall), odometry x reset of 0 to 8 in (0 = never), press
-     * of 0 to 1 in (more pushes the robot hard sideways on the wall), planned seat 0 to 2 s, spin-up 0 to 1 s. ADD: a seat timeout
-     * shorter than the spin-up (Auto.GARDEN_SEAT_SPINUP_SEC) plus the wall stop time (Auto.GARDEN_WALL_STALL_SEC) plus
-     * GARDEN_SEAT_MOVE_MIN_SEC only WARNS (the values are Kinetic-legal and the seat then just times out): the seat can (almost) never
-     * end against the wall, so the odometry x is never reset there. A planned seat longer than the timeout only WARNS too (the robot
-     * never takes longer than the timeout, so the plan is only too long).
-     */
-    static void checkGardenSeat(Report r, double timeoutSec, double planSec, double spinupSec, double strafePower, double maxCorrectionIn,
-                                double pressIn, double stallSec) {
-        if (!(timeoutSec >= 0.0 && timeoutSec <= GARDEN_SEAT_TIMEOUT_MAX_SEC)) {
-            r.errors.add("Auto.GARDEN_SEAT_TIMEOUT_SEC (" + timeoutSec + ") must be 0 to " + GARDEN_SEAT_TIMEOUT_MAX_SEC
-                    + " s: the longest slide onto the side wall at the GARDEN (0 = no slide); the plan counts Auto.GARDEN_SEAT_PLAN_SEC.");
-        } else if (timeoutSec > 0.0 && timeoutSec < spinupSec + stallSec + GARDEN_SEAT_MOVE_MIN_SEC) {
-            r.warnings.add("Auto.GARDEN_SEAT_TIMEOUT_SEC (" + timeoutSec + ") should be 0 or at least Auto.GARDEN_SEAT_SPINUP_SEC (" + spinupSec
-                    + ") + Auto.GARDEN_WALL_STALL_SEC (" + stallSec + ") + " + GARDEN_SEAT_MOVE_MIN_SEC + " s: otherwise the slide onto the side"
-                    + " wall can (almost) never end against the wall, so the odometry x is never reset there.");
-        }
-        if (!(planSec >= 0.0 && planSec <= GARDEN_SEAT_PLAN_MAX_SEC)) {
-            r.errors.add("Auto.GARDEN_SEAT_PLAN_SEC (" + planSec + ") must be 0 to " + GARDEN_SEAT_PLAN_MAX_SEC
-                    + " s: the time the plan gives the slide onto the side wall at the GARDEN.");
-        } else if (timeoutSec >= 0.0 && planSec > timeoutSec) {
-            r.warnings.add("Auto.GARDEN_SEAT_PLAN_SEC (" + planSec + ") should be at most Auto.GARDEN_SEAT_TIMEOUT_SEC (" + timeoutSec
-                    + "): the robot never slides longer than the timeout, so the plan would only be too long.");
-        }
-        if (!(spinupSec >= 0.0 && spinupSec <= GARDEN_SEAT_SPINUP_MAX_SEC)) {
-            r.errors.add("Auto.GARDEN_SEAT_SPINUP_SEC (" + spinupSec + ") must be 0 to " + GARDEN_SEAT_SPINUP_MAX_SEC
-                    + " s: how long from the start of the slide onto the side wall a stop does not count as against the wall.");
-        }
-        if (!(strafePower >= GARDEN_SEAT_POWER_MIN && strafePower <= GARDEN_SEAT_POWER_MAX)) {
-            r.errors.add("Auto.GARDEN_SEAT_STRAFE_POWER (" + strafePower + ") must be " + GARDEN_SEAT_POWER_MIN + " to " + GARDEN_SEAT_POWER_MAX
-                    + ": the sideways power of the slide onto the side wall; less may not move the robot, more bounces it off the wall.");
-        }
-        if (!(maxCorrectionIn >= 0.0 && maxCorrectionIn <= GARDEN_SEAT_MAX_CORRECTION_MAX_IN)) {
-            r.errors.add("Auto.GARDEN_SEAT_MAX_CORRECTION_IN (" + maxCorrectionIn + ") must be 0 to " + GARDEN_SEAT_MAX_CORRECTION_MAX_IN
-                    + " in: the largest odometry x reset against the side wall (0 = never).");
-        }
-        if (!(pressIn >= 0.0 && pressIn <= GARDEN_SIDE_PRESS_MAX_IN)) {
-            r.errors.add("Auto.GARDEN_SIDE_PRESS_IN (" + pressIn + ") must be 0 to " + GARDEN_SIDE_PRESS_MAX_IN
-                    + " in: how far into the side wall the GARDEN drive in aims, so the bumper stays on it.");
-        }
-    }
-
-    /** Route estimate numbers: feeder power above 0, chance one POLLEN lands above 0 and at most 1, tip settle time not negative. */
-    static void checkPlanningNumbers(Report r, double feederPower, double shotSuccess, double tipSettlePlanSec) {
-        if (!(feederPower > 0.0)) {
-            r.errors.add("Shooter.FEEDER_FORWARD_POWER (" + feederPower + ") must be above 0: the route estimate works out the time between two POLLEN (Auto.TIME_PER_SHOT_SEC) by dividing by it.");
-        }
-        if (!(shotSuccess > 0.0) || shotSuccess > 1.0) {
-            r.errors.add("Auto.PLAN_SHOT_SUCCESS (" + shotSuccess + ") must be more than 0 and at most 1: it is the chance that one POLLEN lands in the cell.");
-        }
-        if (!(tipSettlePlanSec >= 0.0)) {
-            r.errors.add("Auto.TIP_SETTLE_PLAN_SEC (" + tipSettlePlanSec + ") cannot be negative: it is the time a tip needs to settle after its POLLEN leaves the shooter.");
-        }
-    }
-
-    /** Legal-start search steps (G304): both positive; the heading step is at most 90 and should divide 90 evenly. */
-    static void checkStartSearch(Report r, double stepIn, double headingStepDeg) {
-        if (!(stepIn > 0.0)) {
-            r.errors.add("AutoPlanning.Checker.START_SEARCH_STEP_IN (" + stepIn + " in) must be positive: it is the distance between two places the search for a start tries along a wall.");
-        }
-        if (!(headingStepDeg > 0.0) || headingStepDeg > 90.0) {
-            r.errors.add("AutoPlanning.Checker.START_SEARCH_HEADING_STEP_DEG (" + headingStepDeg + " degrees) must be more than 0 and at most 90: it is the distance between two headings the search tries.");
-        } else {
-            double times = 90.0 / headingStepDeg;
-            if (Math.abs(times - Math.rint(times)) > 1e-9) {
-                r.warnings.add("AutoPlanning.Checker.START_SEARCH_HEADING_STEP_DEG (" + headingStepDeg + " degrees) does not divide 90 evenly, so the search never tries the headings"
-                        + " that point the robot straight at a wall (0, 90, 180 and -90 degrees). Use 1, 2, 3, 5, 6, 9, 10 or 15.");
-            }
-        }
-    }
-
-    /** How far off a hand-placed start may be ({@code marginIn} along the wall, {@code marginDeg} in heading): not negative. */
-    static void checkStartPlacementMargin(Report r, double marginIn, double marginDeg) {
-        if (!(marginIn >= 0.0) || !(marginDeg >= 0.0)) {
-            r.errors.add("AutoPlanning.Checker.START_PLACEMENT_MARGIN_IN (" + marginIn + " in) and START_PLACEMENT_MARGIN_DEG (" + marginDeg + " degrees) cannot be negative:"
-                    + " they are how far off a hand-placed start may be.");
-            return;
-        }
-        if (marginIn > 3.0 || marginDeg > 15.0) {
-            r.warnings.add("AutoPlanning.Checker.START_PLACEMENT_MARGIN_IN (" + marginIn + " in) or START_PLACEMENT_MARGIN_DEG (" + marginDeg + " degrees) is so large that almost no"
-                    + " start passes the placement check; a person places a robot to about 1 in and 3 degrees.");
-        }
-    }
-
-    /** Legal-start strips in a route diagram: thickness above 0 and below 18 in; tint above 0 (invisible) and at most 1 (solid). */
-    static void checkRenderStartBands(Report r, double thicknessIn, double opacity) {
-        if (!(thicknessIn > 0.0) || thicknessIn >= 18.0) {
-            r.errors.add("AutoPlanning.Diagram.RENDER_START_BAND_THICKNESS_IN (" + thicknessIn + " in) must be more than 0 and less than 18: it is how thick the tinted legal-start strip along a wall is.");
-        }
-        if (!(opacity > 0.0) || opacity > 1.0) {
-            r.errors.add("AutoPlanning.Diagram.RENDER_START_BAND_OPACITY (" + opacity + ") must be more than 0 and at most 1: it is how strongly the legal-start strips are tinted.");
-        }
-    }
-
-    /** How far from straight at a wall a start may be and still be called straight: 0 or more, below 45 degrees. */
-    static void checkPlacementWords(Report r, double alignedToleranceDeg) {
-        if (!(alignedToleranceDeg >= 0.0) || alignedToleranceDeg >= 45.0) {
-            r.errors.add("AutoPlanning.Checker.PLACEMENT_ALIGNED_TOLERANCE_DEG (" + alignedToleranceDeg + " degrees) must be at least 0 and less than 45: it is how far from straight at a wall"
-                    + " a robot may be and still be told \"Facing the audience wall\" instead of a turn.");
-        }
-    }
-
-    /** Best-start search limits: at least 1 start is fully validated, and times closer than {@code tieSec} (0 or more) count as a tie. */
-    static void checkStartSearchLimits(Report r, int maxValidations, double tieSec) {
-        if (maxValidations < 1) {
-            r.errors.add("AutoPlanning.Checker.START_SEARCH_MAX_VALIDATIONS (" + maxValidations + ") must be at least 1: it is how many starts the search checks with the full validator.");
-        }
-        if (!(tieSec >= 0.0)) {
-            r.errors.add("AutoPlanning.Checker.START_SEARCH_TIE_SEC (" + tieSec + " s) cannot be negative: it is how close two route times must be for the search to call them a tie.");
-        }
-    }
-
-    /** Camera-first aim times (s): both above 0, or the camera is never trusted. */
-    static void checkCameraAimTimes(Report r, double gapMaxSec, double maxFrameAgeSec) {
-        if (!(gapMaxSec > 0.0)) {
-            r.errors.add("CameraServo.GAP_MAX_SEC (" + gapMaxSec + ") must be above 0.");
-        }
-        if (!(maxFrameAgeSec > 0.0)) {
-            r.errors.add("CameraServo.MAX_FRAME_AGE_SEC (" + maxFrameAgeSec + ") must be above 0.");
-        }
-    }
-
-    // Names of the limits passed to checkPositioning, in order; each must be above 0.
-    private static final String[] POSITIONING_LIMITS = {"Positioning.HEADING_OUTLIER_DEG", "Positioning.POSITION_OUTLIER_IN",
-            "Positioning.FIRST_LOCK_AGREE_IN", "Positioning.FIRST_LOCK_AGREE_DEG"};
-
-    /**
-     * Camera position filter: each alpha (share of a camera image taken) above 0 and at most 1 (above 1 overshoots);
-     * outlier and first-lock image counts at least 2 (1 lets a single bad image move the pose); {@code limits} (see
-     * POSITIONING_LIMITS, deg or in) above 0.
-     */
-    static void checkPositioning(Report r, double headingAlpha, double positionAlpha, int headingFrames, int positionFrames,
-                                 int firstLockFrames, double[] limits) {
-        if (!(headingAlpha > 0.0 && headingAlpha <= 1.0)) {
-            r.errors.add("Positioning.HEADING_FILTER_ALPHA (" + headingAlpha + ") must be above 0 and at most 1.");
-        }
-        if (!(positionAlpha > 0.0 && positionAlpha <= 1.0)) {
-            r.errors.add("Positioning.POSITION_FILTER_ALPHA (" + positionAlpha + ") must be above 0 and at most 1.");
-        }
-        int[] frames = {headingFrames, positionFrames, firstLockFrames};
-        String[] frameNames = {"Positioning.HEADING_OUTLIER_FRAMES", "Positioning.POSITION_OUTLIER_FRAMES", "Positioning.FIRST_LOCK_FRAMES"};
-        for (int i = 0; i < frames.length; i++) {
-            if (frames[i] < 2) {
-                r.errors.add(frameNames[i] + " (" + frames[i] + ") must be at least 2: one image alone must not move the pose.");
-            }
-        }
-        for (int i = 0; i < limits.length; i++) {
-            if (!(limits[i] > 0.0)) {
-                r.errors.add(POSITIONING_LIMITS[i] + " (" + limits[i] + ") must be above 0.");
-            }
-        }
-    }
-
-    /**
-     * Checks only what the Manual TeleOp uses, so a typo in other constants (camera, field, routes) cannot stop the competition OpMode.
-     * Errors: one-setting rules (Kinetic's ranges refuse those values first). A rule between two settings is only a warning.
-     */
-    public static Report runManual() {
-        Report r = new Report();
-        checkJamPowers(r, BioBuzzConstants.Shooter.FEEDER_REVERSE_POWER, BioBuzzConstants.Shooter.FLYWHEEL_UNJAM_POWER,
-                Controls.UNJAM_MAX_POWER);
-        checkManualSettings(r, false);
-        checkShovel(r, false);
-        return r;
-    }
-
-    /**
-     * Manual-control checks (Manual TeleOp; BioBuzzRobot uses the same mechanisms). A one-setting rule is always an error.
-     * {@code crossFieldIsError}: a rule between two settings (no Kinetic range can hold it) is an error if true, else a warning;
-     * runManual() uses false: Manual TeleOp still starts and clamps or ignores the bad value.
-     */
-    private static void checkManualSettings(Report r, boolean crossFieldIsError) {
-        checkManualControls(r, crossFieldIsError, BioBuzzConstants.Driving.SLOW_MODE_SCALE, BioBuzzConstants.Shooter.MANUAL_SPEED_STEP_TPS,
-                BioBuzzConstants.Shooter.MANUAL_SPEED_MIN_TPS, BioBuzzConstants.Shooter.MANUAL_SPEED_MAX_TPS,
-                BioBuzzConstants.Shooter.MANUAL_TARGET_TPS,
-                new Button[]{Controls.SLOW_MODE_BUTTON, Controls.SPEED_UP_BUTTON,
-                        Controls.SPEED_DOWN_BUTTON, Controls.SPEED_RESET_BUTTON,
-                        Controls.UNJAM_INDEXER_BUTTON, Controls.UNJAM_SHOOTER_BUTTON,
-                        Controls.REVERSE_INTAKE_BUTTON, Controls.SHOVEL_BUTTON,
-                        Controls.DRIVE_MODE_BUTTON, Controls.HEADING_RESET_BUTTON, Controls.MANUAL_SHOOT_BUTTON},
-                new String[]{"Controls.SLOW_MODE_BUTTON", "Controls.SPEED_UP_BUTTON", "Controls.SPEED_DOWN_BUTTON", "Controls.SPEED_RESET_BUTTON",
-                        "Controls.UNJAM_INDEXER_BUTTON", "Controls.UNJAM_SHOOTER_BUTTON", "Controls.REVERSE_INTAKE_BUTTON",
-                        "Controls.SHOVEL_BUTTON", "Controls.DRIVE_MODE_BUTTON", "Controls.HEADING_RESET_BUTTON", "Controls.MANUAL_SHOOT_BUTTON"});
-        checkHeadingReset(r, BioBuzzConstants.Driving.HEADING_RESET_HOLD_SEC);
-        checkImuLostAfter(r, BioBuzzConstants.Driving.IMU_LOST_AFTER_FAILED_READS);
-        checkImuBack(r, BioBuzzConstants.Driving.IMU_BACK_AFTER_GOOD_READS, BioBuzzConstants.Driving.IMU_BACK_MAX_JUMP_DEG);
-        checkHubOrientation(r, HardwareNames.HUB_LOGO_FACING, HardwareNames.HUB_USB_FACING);
-        checkReversePowers(r, BioBuzzConstants.IntakePower.ROLLER_REVERSE_POWER);
-        checkTriggerThreshold(r, BioBuzzConstants.Driving.TRIGGER_THRESHOLD);
-        checkFeedGate(r, BioBuzzConstants.Shooter.MANUAL_MIN_TPS, BioBuzzConstants.Shooter.MANUAL_TARGET_TPS, crossFieldIsError);
-    }
-
-    /**
-     * Right-trigger feed gate (ticks/s), as ManualMechanisms uses it: above 0 and below the target speed.
-     * At or above the target the flywheel never gets past the gate, so the feeder never runs.
-     * {@code asError}: true = an error, false = a warning (the robot still runs, only the RT feeder stays off).
-     * Kinetic keeps MANUAL_MIN_TPS at 1 or more; "below the target" compares two settings, so no Kinetic range can hold it: this check does.
-     */
+    /** Right-trigger feed gate (ticks/s): at or above the target speed the feeder never runs. */
     static void checkFeedGate(Report r, double minTps, double targetTps, boolean asError) {
         if (!(minTps > 0.0 && minTps < targetTps)) {
             String problem = "Shooter.MANUAL_MIN_TPS (" + minTps + ") must be above 0 and below Shooter.MANUAL_TARGET_TPS (" + targetTps
                     + "), or the right-trigger shot never feeds.";
-            if (asError) {
-                r.errors.add(problem);
-            } else {
-                r.warnings.add(problem);
-            }
+            (asError ? r.errors : r.warnings).add(problem);
         }
     }
 
@@ -1002,21 +274,21 @@ public final class ConstantsCheck {
         }
     }
 
-    /** The heading reset (field-centric drive) hold time: above 0 (else a brush fires it) and not too long for a match. */
+    /** Heading reset hold time (s): above 0, or a brush fires it. */
     public static void checkHeadingReset(Report r, double holdSec) {
         if (!(holdSec > 0.0 && holdSec <= 5.0)) {
             r.errors.add("Driving.HEADING_RESET_HOLD_SEC (" + holdSec + ") must be above 0 and at most 5 seconds.");
         }
     }
 
-    /** Failed IMU reads in a row before IMU LOST: at least 1, and at most 200 (about 2 to 4 s of a frozen heading). */
+    /** Failed IMU reads in a row before IMU LOST; 200 is 2 to 4 s of a frozen heading. */
     public static void checkImuLostAfter(Report r, int reads) {
         if (reads < 1 || reads > 200) {
             r.errors.add("Driving.IMU_LOST_AFTER_FAILED_READS (" + reads + ") must be 1 to 200 reads.");
         }
     }
 
-    /** End of IMU LOST: 1 to 200 good reads in a row, and a heading jump limit above 0 and at most 180 deg. */
+    /** End of IMU LOST: good reads in a row, and the heading jump limit (deg). */
     public static void checkImuBack(Report r, int goodReads, double maxJumpDeg) {
         if (goodReads < 1 || goodReads > 200) {
             r.errors.add("Driving.IMU_BACK_AFTER_GOOD_READS (" + goodReads + ") must be 1 to 200 reads.");
@@ -1038,18 +310,6 @@ public final class ConstantsCheck {
         }
     }
 
-    /**
-     * BioBuzzRobot sticks: the dead zone {@code deadband} is 0 or more and below 1 (1 = the sticks never count), and the kept turn share
-     * {@code turnWhileDriving} is 0 to 1 (its Kinetic range; a file edit is not checked by Kinetic).
-     */
-    static void checkBioBuzzSticks(Report r, double deadband, double turnWhileDriving) {
-        if (!(deadband >= 0.0 && deadband < 1.0)) {
-            r.errors.add("Driving.BIOBUZZROBOT_STICK_DEADBAND (" + deadband + ") must be 0 or more and below 1: stick values below it count as zero.");
-        }
-        within(r, "Driving.BIOBUZZROBOT_TURN_WHILE_DRIVING", turnWhileDriving, 0.0, 1.0, "",
-                "the share of the turn stick kept while driving at full power");
-    }
-
     /** Trigger threshold: above 0 (a resting trigger reads a little above zero) and below 1 (1 never counts). */
     public static void checkTriggerThreshold(Report r, double threshold) {
         if (!(threshold > 0.0 && threshold < 1.0)) {
@@ -1057,18 +317,14 @@ public final class ConstantsCheck {
         }
     }
 
-    /** Reverse power of the intake roller: above 0 (0 does nothing), at most 1 (power is -1 to 1). */
+    /** Reverse power of the intake roller: above 0 and at most 1. */
     public static void checkReversePowers(Report r, double intakePower) {
         if (!(intakePower > 0.0 && intakePower <= 1.0)) {
             r.errors.add("IntakePower.ROLLER_REVERSE_POWER (" + intakePower + ") must be above 0 and at most 1.");
         }
     }
 
-    /**
-     * Manual TeleOp settings: slow mode can move the robot; the speed range (ticks/s) is above 0 and at most
-     * Shooter.MANUAL_SPEED_TOP_TPS and holds the normal speed; the step per press fits it; no two buttons are the same.
-     * {@code names[i]} names {@code buttons[i]}. {@code crossFieldIsError}: false = a rule between two settings is only a warning.
-     */
+    /** Slow mode, the D-pad speed range (ticks/s) and its step, and no two jobs on one button; {@code names[i]} names {@code buttons[i]}. */
     public static void checkManualControls(Report r, boolean crossFieldIsError, double slowScale, double stepTps, double minTps, double maxTps,
                                            double normalTps, Button[] buttons, String[] names) {
         // One-setting rules: Kinetic's ranges are the same, so these never come from a Kinetic edit.
@@ -1110,31 +366,8 @@ public final class ConstantsCheck {
         }
     }
 
-    /** The park button must not be any other TeleOp button; {@code names[i]} says who uses {@code others[i]}. */
-    static void checkParkButton(Report r, Button park, Button[] others, String[] names) {
-        for (int i = 0; i < others.length; i++) {
-            if (park == others[i]) {
-                r.errors.add("Controls.PARK_BUTTON (" + park + ") is also used by " + names[i] + ": pick a button nothing else uses, or the robot would"
-                        + " park and do that job at the same time.");
-            }
-        }
-    }
-
-    /** Park assist settings must fit the zone ({@code minOverlap} below zone depth minus wall clearance); every step and limit above 0. */
-    static void checkParkSettings(Report r, double minOverlap, double safeOverlap, double arriveIn, double arriveDeg, double arriveSpeed,
-                                  double gridStep, double headingStep, int maxChecks, double zoneDepth, double wallClearance) {
-        if (!(minOverlap > 0.0) || !(safeOverlap > 0.0)) {
-            r.errors.add("AutoAimSettings.Park.MIN_OVERLAP_IN (" + minOverlap + ") and AutoPlanning.Checker.PARK_MIN_OVERLAP_IN (" + safeOverlap + ") must be above 0: they say how deep"
-                    + " the robot must reach into the LOADING ZONE.");
-        }
-        if (!(arriveIn > 0.0) || !(arriveDeg > 0.0) || !(arriveSpeed > 0.0)) {
-            r.errors.add("AutoAimSettings.Park.ARRIVE_IN, ARRIVE_DEG and ARRIVE_SPEED_IN_S must be above 0 (they are how close, how well turned and how slow the robot"
-                    + " must be to count as parked).");
-        }
-        if (!(gridStep > 0.0) || !(headingStep > 0.0) || headingStep > Math.toDegrees(Angles.TWO_PI) || maxChecks < 1) {
-            r.errors.add("AutoAimSettings.Park.GRID_STEP_IN and HEADING_STEP_DEG must be above 0 (the heading step at most one turn) and AutoAimSettings.Park.MAX_ROUTE_CHECKS at least 1:"
-                    + " they decide which park spots are tried.");
-        }
+    /** Park depth (in): deep enough to still count after stopping {@code arriveIn} short, and possible in the zone. */
+    static void checkParkOverlap(Report r, double minOverlap, double safeOverlap, double arriveIn, double zoneDepth, double wallClearance) {
         if (minOverlap < safeOverlap + arriveIn) {
             r.errors.add("AutoAimSettings.Park.MIN_OVERLAP_IN (" + minOverlap + " in) must be at least AutoPlanning.Checker.PARK_MIN_OVERLAP_IN (" + safeOverlap + " in) plus AutoAimSettings.Park.ARRIVE_IN ("
                     + arriveIn + " in): the robot may stop that far short of its spot and must still count as parked.");
@@ -1145,132 +378,9 @@ public final class ConstantsCheck {
         }
     }
 
-    /** {@code reapproachDeg} must be larger than {@code handoffDeg}, or PLAN and ALIGN loop for ever. */
-    static void checkReapproachHeading(Report r, double reapproachDeg, double handoffDeg) {
-        if (reapproachDeg <= handoffDeg) {
-            r.errors.add("AutoAimSettings.AutoShoot.REAPPROACH_HEADING_DEG (" + reapproachDeg
-                    + ") must be larger than APPROACH_HANDOFF_DEG (" + handoffDeg + "), or a robot handed over from APPROACH would be re-planned at once and the controller would loop between PLAN and ALIGN.");
-        }
-    }
-
-    /** WARN if the route checker's standoff band (in) reaches past the shot table's ranges (in). */
-    static void checkStandoffBand(Report r, double bandMin, double bandMax, double tableMin, double tableMax) {
-        if (bandMin < tableMin || bandMax > tableMax) {
-            r.warnings.add("AutoPlanning.Checker.SHOOT_STANDOFF_MIN_IN and SHOOT_STANDOFF_MAX_IN (" + bandMin + " to " + bandMax
-                    + " in) reach past Shooter.SHOT_TABLE (" + tableMin + " to " + tableMax + " in): a route may shoot from a range with no measured speed.");
-        }
-    }
-
     /**
-     * WARN if the standoff (in) of a SHOOT without its own pose is outside the robot's own range band: the band less {@code margin}
-     * (in) at each end. The robot never shoots from there, so the plan would time and draw a spot it never uses.
-     */
-    static void checkNominalStandoff(Report r, double nominal, double bandMin, double bandMax, double margin) {
-        if (nominal < bandMin + margin || nominal > bandMax - margin) {
-            r.warnings.add("AutoPlanning.Checker.SHOOT_STANDOFF_NOMINAL_IN (" + nominal + " in) is outside the robot's range band ("
-                    + (bandMin + margin) + " to " + (bandMax - margin) + " in): a SHOOT without its own pose is drawn where the robot never shoots.");
-        }
-    }
-
-    /**
-     * The planner's tip maths must match FIRST: with {@code staged} NECTAR a cell tips with 3 POLLEN, not 2; an empty cell with 8, not 7.
-     * One NECTAR = numerator / denominator POLLEN; tips at threshold. margin = spare for a NECTAR cell; preloads = POLLEN at the start.
-     */
-    static void checkTipModel(Report r, int staged, int numerator, int denominator, int threshold, int margin, int preloads) {
-        if (numerator <= 0 || denominator <= 0 || threshold <= 0) {
-            r.errors.add("GameRules.NECTAR_POLLEN_EQUIVALENT_NUMERATOR / DENOMINATOR and TIP_POLLEN_EQUIVALENT_THRESHOLD must be positive whole numbers"
-                    + " (a NECTAR counts numerator / denominator POLLEN, a cell tips at threshold POLLEN).");
-            return;
-        }
-        if (staged != OFFICIAL_STAGED_NECTAR) {
-            r.errors.add("GameRules.NECTAR_STAGED_IN_UP_CELL (" + staged + ") must be " + OFFICIAL_STAGED_NECTAR
-                    + ": the manual (Fig 10-2) puts 3 NECTAR in the UP cell of each HIVE, and FIRST's tip table is written for them.");
-        }
-        String weight = "NECTAR = " + numerator + "/" + denominator + " POLLEN, a cell tips at " + threshold + " POLLEN-equivalents";
-        if (cellTips(0, OFFICIAL_EMPTY_CELL_NO_TIP_POLLEN, numerator, denominator, threshold)) {
-            r.errors.add("The tip constants (" + weight + ") say that " + OFFICIAL_EMPTY_CELL_NO_TIP_POLLEN
-                    + " POLLEN tip an empty HIVE cell, but FIRST's field calibration says they do not (the 8th POLLEN tips it).");
-        }
-        if (!cellTips(0, OFFICIAL_EMPTY_CELL_TIP_POLLEN, numerator, denominator, threshold)) {
-            r.errors.add("The tip constants (" + weight + ") say that " + OFFICIAL_EMPTY_CELL_TIP_POLLEN
-                    + " POLLEN do not tip an empty HIVE cell, but FIRST's field calibration says they do.");
-        }
-        if (cellTips(OFFICIAL_STAGED_NECTAR, OFFICIAL_STAGED_CELL_NO_TIP_POLLEN, numerator, denominator, threshold)) {
-            r.errors.add("The tip constants (" + weight + ") say that 3 NECTAR + " + OFFICIAL_STAGED_CELL_NO_TIP_POLLEN
-                    + " POLLEN tip a HIVE cell, but FIRST's field calibration says they do not (the 3rd POLLEN tips it).");
-        }
-        if (!cellTips(OFFICIAL_STAGED_NECTAR, OFFICIAL_STAGED_CELL_TIP_POLLEN, numerator, denominator, threshold)) {
-            r.errors.add("The tip constants (" + weight + ") say that 3 NECTAR + " + OFFICIAL_STAGED_CELL_TIP_POLLEN
-                    + " POLLEN do not tip a HIVE cell, but FIRST's field calibration says they do (the first tip needs only 3 POLLEN).");
-        }
-        if (margin < 0) {
-            r.errors.add("AutoPlanning.Checker.TIP_PLANNING_MARGIN_POLLEN (" + margin
-                    + ") cannot be negative: it is the spare POLLEN planned beyond the minimum for a cell that holds NECTAR.");
-        } else if (OFFICIAL_STAGED_CELL_TIP_POLLEN + margin > preloads) {
-            r.warnings.add("AutoPlanning.Checker.TIP_PLANNING_MARGIN_POLLEN (" + margin + ") asks for "
-                    + (OFFICIAL_STAGED_CELL_TIP_POLLEN + margin) + " POLLEN into the first cell, more than the " + preloads + " pre-loads: no route can have that spare on the first tip.");
-        }
-    }
-
-    /** Same test as {@code TipModel.tips}, in whole numbers so rounding never loses an exact match. */
-    private static boolean cellTips(int nectar, int pollen, int numerator, int denominator, int threshold) {
-        return nectar * numerator + pollen * denominator >= threshold * denominator;
-    }
-
-    /** The field numbers must fit each other (tiles, HIVE frame, FLOWER distance from a wall, red LOADING ZONE). Lengths are in inches. */
-    static void checkFieldNumbers(Report r, double size, double tilePitch, int tiles, double frameWidth, double frameDepth,
-                                  double redAxisX, double openingWidth, double[][] flowerCenters, double pollenFromWall,
-                                  double zoneXMin, double zoneXMax, double zoneYMin, double zoneYMax) {
-        final double tolerance = 0.01;
-        if (size <= 0 || tilePitch <= 0 || tiles <= 0) {
-            r.errors.add("FieldGeometry.SIZE_IN, TILE_PITCH_IN and TILES_PER_SIDE must be positive.");
-            return;
-        }
-        // Tiles may leave a sliver of the field uncovered (never more than a couple of inches) but cannot be longer than the field.
-        double tiled = tilePitch * tiles;
-        if (tiled > size + tolerance || size - tiled > 2.0) {
-            r.errors.add("FieldGeometry.TILE_PITCH_IN (" + tilePitch + ") x TILES_PER_SIDE (" + tiles + ") = " + String.format(Locale.ROOT, "%.2f", tiled)
-                    + " in does not fit FieldGeometry.SIZE_IN (" + size + " in): the tiles must cover the floor between the walls to within about 2 in.");
-        }
-        double center = size / 2.0;
-        if (frameWidth <= 0 || frameDepth <= 0 || frameWidth >= size || frameDepth >= size) {
-            r.errors.add("FieldGeometry.HIVE_FRAME_WIDTH_X_IN and HIVE_FRAME_DEPTH_Y_IN (" + frameWidth + " x " + frameDepth
-                    + " in) must be positive and smaller than the field.");
-        } else {
-            double frameMinX = center - frameWidth / 2.0;
-            if (redAxisX - openingWidth / 2.0 < frameMinX - tolerance || redAxisX + openingWidth / 2.0 > center + tolerance) {
-                r.errors.add("FieldGeometry.RED_HIVE_AXIS_X_IN (" + redAxisX + ") puts the red cell opening (" + openingWidth + " in wide) outside the red half"
-                        + " of the HIVE frame (x " + String.format(Locale.ROOT, "%.2f", frameMinX) + " to " + String.format(Locale.ROOT, "%.2f", center)
-                        + "): was a number typed in the old 144 in frame, or measured from the field center instead of the wall corner?");
-            }
-        }
-        // Every FLOWER stands against one wall: its POLLEN center is pollenFromWall in from that wall.
-        for (int i = 0; i < flowerCenters.length; i++) {
-            double x = flowerCenters[i][0];
-            double y = flowerCenters[i][1];
-            double[] fromWall = {x, size - x, y, size - y};
-            boolean onAWall = false;
-            for (double d : fromWall) {
-                onAWall |= Math.abs(d - pollenFromWall) < tolerance;
-            }
-            if (!onAWall || x < 0 || y < 0 || x > size || y > size) {
-                r.errors.add("FieldGeometry.FLOWER_CENTERS_IN[" + i + "] = (" + x + ", " + y + ") is not " + pollenFromWall
-                        + " in (FieldGeometry.FLOWER_POLLEN_CENTER_FROM_WALL_IN) from a wall of the " + size + " in field.");
-            }
-        }
-        if (Math.abs(zoneXMin) > tolerance || zoneXMax <= zoneXMin || zoneXMax >= center || zoneYMin < 0 || zoneYMax <= zoneYMin || zoneYMax > size) {
-            r.errors.add("The red LOADING ZONE (FieldGeometry.RED_LOADING_ZONE_*: x " + zoneXMin + " to " + zoneXMax + ", y " + zoneYMin + " to " + zoneYMax
-                    + ") must touch the red wall (x = 0), lie on the red half and inside the field.");
-        }
-    }
-
-    /**
-     * The solid height must be at least the robot's tallest part and below the lowest cell. OUR HALF of the lane between the feet must fit
-     * the robot's narrowest outline ({@code robotNarrowest}: across the lane at its best heading) plus the lane margin at the leg and
-     * Checker.SIDE_LINE_MARGIN_IN at the center line (G402: in AUTO the whole robot stays on our half, under the HIVE too); a warning only.
-     * FIX 2026-12-18: it tested the whole two-half lane (37.9 in) and ignored G402, so it never warned. {@code robotNarrowest} is the
-     * frame across the lane (heading 0 or 180: frame front to rear bumper, 15.3 in) at the solid's height; the wedges sit lower, where
-     * the lane is wider, and need their own test once Robot has a measured wedge top height (not done: there is no such constant yet).
+     * The HIVE solid must be at least as high as the robot and below the lowest cell. WARN if our half of the lane under the HIVE
+     * is too narrow for {@code robotNarrowest} (in) plus the margins (G402: in AUTO the whole robot stays on our half).
      */
     static void checkHiveSolid(Report r, double solidHeight, double robotTallest, double lowestCell, double laneMargin, double robotNarrowest) {
         if (solidHeight < robotTallest) {
@@ -1295,8 +405,8 @@ public final class ConstantsCheck {
     }
 
     /**
-     * Cluster numbers must follow the HIVE: aim point = tag row moved up the cell axis (tilted {@code tiltDeg}) and out of the sticker;
-     * a DOWN cell = the UP cell turned by {@code tipDeg} about the pivot axle. "Out" is measured from the pivot plane.
+     * HIVE cell numbers: the aim point follows from the tag row (tilted {@code tiltDeg}), and a DOWN cell is the UP cell turned
+     * {@code tipDeg} about the pivot axle. "Out" is measured from the pivot plane. Used by the field CAD test.
      */
     public static void checkClusterGeometry(Report r, double tagRowOut, double tagRowZ, double originOut, double originZ, double downOut,
                                      double downZ, double pivotZ, double tipDeg, double tiltDeg, double rowBehindFront, double originAbove) {
@@ -1320,20 +430,7 @@ public final class ConstantsCheck {
         }
     }
 
-    /** The FLOWER collect seating tolerances (in, deg) must be more than 0: the robot is seated only that close to its spot. */
-    static void checkFlowerSeat(Report r, double positionTolIn, double headingTolDeg) {
-        if (!(positionTolIn > 0.0)) {
-            r.errors.add("Auto.FLOWER_SEAT_POSITION_TOLERANCE_IN (" + positionTolIn + ") must be more than 0: the robot is seated only this close (in) to its spot.");
-        }
-        if (!(headingTolDeg > 0.0)) {
-            r.errors.add("Auto.FLOWER_SEAT_HEADING_TOLERANCE_DEG (" + headingTolDeg + ") must be more than 0: the robot is seated only this square (deg) to the FLOWER.");
-        }
-    }
-
-    /**
-     * Robot edges around the center of rotation (see {@link RobotShape}): the four distances are positive and add up to the overall size,
-     * the frame, wedges and shovel fit the front (in) and the ball exit lies on the robot.
-     */
+    /** Robot edges from the center of rotation (in): they add up to the size, and the frame, wedges, shovel and ball exit fit them. */
     static void checkRobotEdges(Report r, double front, double rear, double left, double right, double length, double width,
                                 double frameFront, double wedgeInner, double wedgeOuter, double shovelReach, double shovelSwing,
                                 double lf, double ll) {
@@ -1379,10 +476,7 @@ public final class ConstantsCheck {
         }
     }
 
-    /**
-     * A start pose (RED frame) must be a legal AUTO start (G304): inside the field on its own half, touching a wall, clear of the HIVE
-     * frame, the FLOWERS and the LOADING ZONE. Uses {@code StartRules}; checks both alliances. {@code what} names the pose in the message.
-     */
+    /** A start pose (RED frame) must be a legal AUTO start (G304) for both alliances; {@code what} names it in the message. */
     static void checkLegalStart(Report r, FieldModel field, String what, Pose2 redStart) {
         Set<StartRules.Part> reported = EnumSet.noneOf(StartRules.Part.class);
         for (Alliance alliance : Alliance.values()) {
@@ -1397,29 +491,6 @@ public final class ConstantsCheck {
                 } else {
                     r.warnings.add(text);
                 }
-            }
-        }
-    }
-
-    /**
-     * A start pose (RED frame) must be one the REAL footprint can stand on: inside the field at its heading, clear of the HIVE frame and
-     * FLOWER plates. {@code what} names the pose in the message.
-     */
-    static void checkStartPose(Report r, FieldModel field, String what, Pose2 start) {
-        Footprint fp = Footprint.of(start);
-        double tolerance = AutoPlanning.Checker.FIELD_BOUNDS_TOLERANCE_IN;
-        double outside = fp.overshootOutside(field.fieldRect());
-        if (outside > tolerance) {
-            RobotShape shape = RobotShape.fromConstants();
-            r.errors.add(what + " puts the robot's real footprint " + String.format(Locale.ROOT, "%.2f", outside) + " in through a field wall (the start pose is "
-                    + start + "). The pose is the robot's center of rotation, which must be at least as far from a wall as the"
-                    + " robot's edge that faces it: front " + shape.frontIn() + " in, rear " + shape.rearIn() + " in, each side "
-                    + shape.leftIn() + " in. A robot that stands with its FRONT on the audience wall (heading -90 degrees)"
-                    + " has its center of rotation " + shape.frontIn() + " in from it.");
-        }
-        for (Rect o : field.hardObstacles()) {
-            if (fp.overlaps(o)) {
-                r.errors.add(what + " puts the robot on top of " + o + " (the HIVE frame or a FLOWER plate).");
             }
         }
     }

@@ -27,15 +27,15 @@ public final class Controls {
     public static Button REVERSE_INTAKE_BUTTON = Button.A;
     /** TUNE: HOLD to drive and turn slowly (Driving.SLOW_MODE_SCALE). */
     public static final Button SLOW_MODE_BUTTON = Button.LEFT_BUMPER;
-    /** TUNE: HOLD with the robot's front facing away from you (away from your alliance wall) to set the field heading (Driving.HEADING_RESET_HOLD_SEC). */
+    /** TUNE: HOLD with the front facing away from your alliance wall to set the field heading (Driving.HEADING_RESET_HOLD_SEC). */
     @KineticTunable(exclude = true)
     public static Button HEADING_RESET_BUTTON = Button.BACK;
-    /** TUNE: press to switch field-centric / robot-centric drive (1 buzz = field, 2 blips = robot). Menu, far from auto-aim on the D-pad. */
+    /** TUNE: press to switch field-centric / robot-centric drive (1 buzz = field, 2 blips = robot). */
     @KineticTunable(exclude = true)
     public static Button DRIVE_MODE_BUTTON = Button.START;
 
     // ---- Manual TeleOp ----
-    /** TUNE: HOLD to shoot (Manual TeleOp, either gamepad): the flywheel spins up, the feeder runs once it is fast enough. */
+    /** TUNE: HOLD to shoot (either gamepad): the feeder runs once the flywheel is fast enough. */
     public static final Button MANUAL_SHOOT_BUTTON = Button.RIGHT_TRIGGER;
     /** TUNE: shoot speed one step faster (Shooter.MANUAL_SPEED_STEP_TPS). */
     @KineticTunable(exclude = true)
@@ -44,14 +44,14 @@ public final class Controls {
     public static final Button SPEED_DOWN_BUTTON = Button.DPAD_DOWN;
     /** TUNE: shoot speed back to Shooter.MANUAL_TARGET_TPS. */
     public static final Button SPEED_RESET_BUTTON = Button.DPAD_LEFT;
-    /** TUNE: HOLD to put the FLOWER shovel out and run the intake (Manual TeleOp, either gamepad); let go = shovel stowed. */
+    /** TUNE: HOLD to put the FLOWER shovel out and run the intake (either gamepad). */
     public static final Button SHOVEL_BUTTON = Button.LEFT_TRIGGER;
 
     // ---- BioBuzzRobot (auto-aim TeleOp, gamepad 1) ----
-    /** TUNE: HOLD to drive to the scoring pose and shoot (auto-score); the flywheel and feeder run until let go. In INIT: press for the next start pose (NONE, AUTO, START PLACE). */
+    /** TUNE: HOLD to drive to the scoring pose and shoot. In INIT: press for the next start pose (NONE, AUTO, START PLACE). */
     @KineticTunable(exclude = true)
     public static Button SHOOT_BUTTON = Button.RIGHT_TRIGGER;
-    /** TUNE: HOLD next to a FLOWER: line up centered on the nearest one, put the shovel out, drive in and collect its POLLEN (G407: come empty). */
+    /** TUNE: HOLD next to a FLOWER to line up on it and collect its POLLEN with the shovel (G407: come empty). */
     public static final Button FLOWER_BUTTON = Button.LEFT_TRIGGER;
     /** TUNE: HOLD to shoot by hand at Shooter.MANUAL_TARGET_TPS (either gamepad), no aiming. */
     public static final Button HAND_SHOOT_BUTTON = Button.DPAD_UP;
@@ -60,20 +60,20 @@ public final class Controls {
     public static Button PARK_BUTTON = Button.DPAD_DOWN;
 
     // ---- INIT menus (gamepad 1) ----
-    /** TUNE: press during INIT to choose RED; BLUE on the next button. */
+    /** TUNE: press during INIT to choose RED. */
     @KineticTunable(exclude = true)
     public static Button ALLIANCE_RED_BUTTON = Button.DPAD_LEFT;
-    /** INIT menus on gamepad 1: press to choose the BLUE alliance. */
+    /** TUNE: press during INIT to choose BLUE. */
     public static final Button ALLIANCE_BLUE_BUTTON = Button.DPAD_RIGHT;
-    /** TUNE: Auto Route Picker: previous and next route in the chosen set (wraps inside the set). */
+    /** TUNE: Auto Route Picker: previous route in the set. */
     public static final Button MENU_PREVIOUS_ROUTE_BUTTON = Button.DPAD_UP;
-    /** Auto Route Picker: press for the next route in the chosen set, wrapping inside the set. */
+    /** TUNE: Auto Route Picker: next route in the set. */
     public static final Button MENU_NEXT_ROUTE_BUTTON = Button.DPAD_DOWN;
-    /** TUNE: Auto Route Picker: previous and next set (SELF TIP, PARTNER TIP, NO TIP, TEAM ROUTES; wraps). Not A, Menu or the Xbox button: Menu + A picks gamepad 1 (RunSettingsCheck warns). */
+    /** TUNE: Auto Route Picker: previous set. No menu button may be A, Menu or the Xbox button: Menu + A picks gamepad 1. */
     public static final Button MENU_PREVIOUS_SET_BUTTON = Button.LEFT_BUMPER;
-    /** Auto Route Picker: press for the next set of SELF TIP, PARTNER TIP, NO TIP and TEAM ROUTES, wrapping. */
+    /** TUNE: Auto Route Picker: next set. */
     public static final Button MENU_NEXT_SET_BUTTON = Button.RIGHT_BUMPER;
-    /** TUNE: Auto Route Picker: park at the other end of the LOADING ZONE (LEFT / RIGHT as the drive team sees it). Not A, B, Menu or the Xbox button: they pair the gamepads. */
+    /** TUNE: Auto Route Picker: park at the other end of the LOADING ZONE (as the drive team sees it). */
     public static final Button MENU_PARK_SIDE_BUTTON = Button.X;
 
     // ---- 00 Robot Check (gamepad 1) ----
@@ -87,29 +87,31 @@ public final class Controls {
     public static final Button ROBOT_CHECK_REPEAT_BUTTON = Button.X;
     /** TUNE: finish the gamepad step early; must not be in GAMEPAD_BUTTONS_TO_CHECK. */
     public static final Button ROBOT_CHECK_GAMEPAD_FINISH_BUTTON = Button.RIGHT_STICK_BUTTON;
-    /** TUNE: scroll the summary up and down. */
+    /** TUNE: scroll the summary up. */
     public static final Button ROBOT_CHECK_SCROLL_UP_BUTTON = Button.DPAD_UP;
-    /** Robot Check: press to scroll the summary down. */
+    /** TUNE: scroll the summary down. */
     public static final Button ROBOT_CHECK_SCROLL_DOWN_BUTTON = Button.DPAD_DOWN;
     /** FIXED: the buttons the gamepad step asks for once (the triggers are checked too); here they only get tested. */
-    @KineticTunable(exclude = true)  // hidden from Kinetic: it could still edit a final array
+    @KineticTunable(exclude = true)
     public static final Button[] GAMEPAD_BUTTONS_TO_CHECK = {
             Button.A, Button.B, Button.X, Button.Y,
             Button.DPAD_UP, Button.DPAD_DOWN, Button.DPAD_LEFT, Button.DPAD_RIGHT,
             Button.LEFT_BUMPER, Button.RIGHT_BUMPER, Button.BACK, Button.START};
 
     // ---- driver feedback ----
-    /** TUNE: rumble feedback (ms) and the number of short blips when done. */
+    /** TUNE: rumble when an action starts (ms). */
     public static final int RUMBLE_STARTED_MS = 60;
-    /** Rumble length when auto-score reaches its pose or it is time to park; raising it makes that buzz longer. */
+    /** TUNE: rumble when auto-score reaches its pose or it is time to park (ms). */
     public static final int RUMBLE_ARRIVED_MS = 100;
-    /** Short rumble blips when an action finishes or robot-centric drive turns on; raising it adds more blips. */
+    /** TUNE: short blips when an action is done or robot-centric drive turns on. */
     public static final int RUMBLE_DONE_BLIPS = 2;
-    /** Full-strength rumble length on a fault such as a lost Pinpoint; raising it makes the fault buzz longer. */
+    /** TUNE: rumble on a fault (ms). */
     public static final int RUMBLE_FAULT_MS = 500;
-    /** TUNE: gamepad light color per alliance (red, green, blue, each 0-1). */
+    /** TUNE: gamepad light for RED (red, green, blue, each 0-1). */
+    @KineticTunable(exclude = true)
     public static final double[] RED_LED = {1.0, 0.0, 0.0};
-    /** Gamepad light color while BLUE is chosen, as red, green, blue each 0 to 1; a higher element is a brighter channel. */
+    /** TUNE: gamepad light for BLUE. */
+    @KineticTunable(exclude = true)
     public static final double[] BLUE_LED = {0.0, 0.0, 1.0};
 
     // ---- safety ----

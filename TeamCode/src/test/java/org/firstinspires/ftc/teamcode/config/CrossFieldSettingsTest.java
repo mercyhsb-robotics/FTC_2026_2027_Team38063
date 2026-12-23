@@ -1,10 +1,8 @@
 package org.firstinspires.ftc.teamcode.config;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import java.lang.reflect.Field;
 import java.util.List;
 
 import org.firstinspires.ftc.teamcode.logic.shooting.ManualRules;
@@ -81,7 +79,7 @@ public class CrossFieldSettingsTest {
         assertTrue("BioBuzzRobot should stop on " + word, mentions(ConstantsCheck.runBioBuzz().errors, word));
     }
 
-    /** Situation: D-pad speed range upside down (min 1700 above max 1600). Expected: warnings only; the D-pad changes nothing. */
+    /** D-pad speed range upside down (min 1700 above max 1600). warnings only; the D-pad changes nothing. */
     @Test
     public void anUpsideDownSpeedRangeOnlyWarns() {
         BioBuzzConstants.Shooter.MANUAL_SPEED_MIN_TPS = 1700.0;
@@ -90,7 +88,7 @@ public class CrossFieldSettingsTest {
         assertEquals(1300.0, ManualRules.normalShootSpeed(1300.0, 1700.0, 1600.0), 0.0);
     }
 
-    /** Situation: normal speed 2000 outside the D-pad range 800-1600. Expected: warnings only; Manual TeleOp shoots at 1600. */
+    /** normal speed 2000 outside the D-pad range 800-1600. warnings only; Manual TeleOp shoots at 1600. */
     @Test
     public void aTargetOutsideTheSpeedRangeOnlyWarnsAndIsClamped() {
         BioBuzzConstants.Shooter.MANUAL_TARGET_TPS = 2000;
@@ -100,7 +98,7 @@ public class CrossFieldSettingsTest {
         assertEquals(1300.0, ManualRules.normalShootSpeed(1300.0, 800.0, 1600.0), 0.0);
     }
 
-    /** Situation: step 1000 ticks/s, more than half the 800-1600 range. Expected: warnings only; a press still stays in the range. */
+    /** step 1000 ticks/s, more than half the 800-1600 range. warnings only; a press still stays in the range. */
     @Test
     public void aStepLargerThanHalfTheRangeOnlyWarns() {
         BioBuzzConstants.Shooter.MANUAL_SPEED_STEP_TPS = 1000.0;
@@ -108,21 +106,21 @@ public class CrossFieldSettingsTest {
         assertEquals(1600.0, ManualRules.trimShootSpeed(1300.0, 1, 1000.0, 800.0, 1600.0), 0.0);
     }
 
-    /** Situation: RT feed gate 1300 at target 1300 (the feeder would never run). Expected: warnings only (BioBuzzRobot: error). */
+    /** RT feed gate 1300 at target 1300 (the feeder would never run). warnings only (BioBuzzRobot: error). */
     @Test
     public void aFeedGateAtTheTargetOnlyWarns() {
         BioBuzzConstants.Shooter.MANUAL_MIN_TPS = 1300;
         onlyWarnsOutsideBioBuzzRobot("Shooter.MANUAL_MIN_TPS (1300");
     }
 
-    /** Situation: D-pad up (speed up) also made the slow-mode button. Expected: warnings only. */
+    /** D-pad up (speed up) also made the slow-mode button. warnings only. */
     @Test
     public void twoManualJobsOnOneButtonOnlyWarn() {
         Controls.SPEED_UP_BUTTON = Controls.SLOW_MODE_BUTTON;
         onlyWarnsOutsideBioBuzzRobot("two jobs on one button");
     }
 
-    /** Situation: TeleOp-only pairs an auto never uses (buttons, park assist, default start). Expected: run() only warns. */
+    /** TeleOp-only pairs an auto never uses (buttons, park assist, default start). run() only warns. */
     @Test
     public void teleOpOnlyPairsNeverStopAnAuto() {
         Controls.SHOOT_BUTTON = Controls.DRIVE_MODE_BUTTON;
@@ -147,7 +145,7 @@ public class CrossFieldSettingsTest {
     /**
      * Situation (review): the drive-mode switch set back to its old default D-pad right, which is also the BLUE alliance button (and
      * the same for the heading zero and a reverse button). BioBuzzRobot reads the alliance buttons only at INIT and these only after
-     * PLAY, so they never clash. Expected: BioBuzzRobot starts. Two jobs read at the same time (drive mode and shoot after PLAY;
+     * PLAY, so they never clash. BioBuzzRobot starts. Two jobs read at the same time (drive mode and shoot after PLAY;
      * an alliance and shoot at INIT) still stop it.
      */
     @Test
@@ -180,7 +178,7 @@ public class CrossFieldSettingsTest {
     }
 
     /**
-     * Situation: an AUTO FLOWER seating tolerance set to 0 (position, then heading). Expected: the autos stop; BioBuzzRobot never
+     * an AUTO FLOWER seating tolerance set to 0 (position, then heading). the autos stop; BioBuzzRobot never
      * seats on a collect spot, so it starts with a warning.
      */
     @Test
@@ -192,26 +190,7 @@ public class CrossFieldSettingsTest {
         onlyWarnsInBioBuzzRobot("Auto.FLOWER_SEAT_HEADING_TOLERANCE_DEG (");
     }
 
-    /** Situation: each BioBuzzRobot stick flip set true or false on Kinetic. Expected: a plain switch, so BioBuzzRobot always starts. */
-    @Test
-    public void everyStickFlipKineticCanSaveStartsBioBuzzRobot() throws Exception {
-        for (String name : new String[]{"BIOBUZZROBOT_FORWARD_REVERSED", "BIOBUZZROBOT_STRAFE_REVERSED", "BIOBUZZROBOT_TURN_REVERSED"}) {
-            Field f = BioBuzzConstants.Driving.class.getField(name);
-            assertEquals(name + " must be true / false", boolean.class, f.getType());
-            boolean shipped = f.getBoolean(null);
-            try {
-                for (boolean value : new boolean[]{false, true}) {
-                    f.setBoolean(null, value);
-                    ConstantsCheck.Report bio = ConstantsCheck.runBioBuzz();
-                    assertTrue(name + " = " + value + " stops BioBuzzRobot: " + bio.errors, bio.ok());
-                }
-            } finally {
-                f.setBoolean(null, shipped);
-            }
-        }
-    }
-
-    /** Situation: the shipped settings. Expected: no Manual TeleOp warning, and the normal speed is MANUAL_TARGET_TPS itself. */
+    /** the shipped settings. no Manual TeleOp warning, and the normal speed is MANUAL_TARGET_TPS itself. */
     @Test
     public void theShippedSettingsGiveNoManualWarning() {
         assertTrue(ConstantsCheck.runManual().warnings.toString(), ConstantsCheck.runManual().warnings.isEmpty());

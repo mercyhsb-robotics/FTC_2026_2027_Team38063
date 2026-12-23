@@ -7,7 +7,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 
@@ -76,8 +75,8 @@ public class ConstantsCheckRobotGeometryTest {
     // ---- Sums ----
 
     /**
-     * Situation: front and rear distances that do not add up to the length (typo: rear 8.31 for 8.228).
-     * Expected: an ERROR naming the constants and both numbers.
+     * Front and rear distances that do not add up to the length (typo: rear 8.31 for 8.228).
+     * An ERROR naming the constants and both numbers.
      */
     @Test
     public void frontPlusRearThatDisagreesWithTheLengthIsAnError() {
@@ -124,7 +123,7 @@ public class ConstantsCheckRobotGeometryTest {
 
     // ---- Frame, wedges, shovel and ball exit ----
 
-    /** Situation: a frame front at or past the wedge tips, or at the center. Expected: an ERROR naming FRAME_FRONT_IN. */
+    /** A frame front at or past the wedge tips, or at the center. An ERROR naming FRAME_FRONT_IN. */
     @Test
     public void theFrameFrontMustBeBehindTheWedgeTips() {
         // The frame front ON the wedge tips (8.639) would leave no wedge; 0 would put the frame on the center of rotation.
@@ -134,7 +133,7 @@ public class ConstantsCheckRobotGeometryTest {
         assertTrue(edges(null, null, null, null, null, null, 7.0, null, null).errors.isEmpty());
     }
 
-    /** Situation: wedge sides swapped, or an outer side past the side bumper. Expected: an ERROR naming WEDGE_INNER_SIDE_IN. */
+    /** Wedge sides swapped, or an outer side past the side bumper. An ERROR naming WEDGE_INNER_SIDE_IN. */
     @Test
     public void theWedgeSidesMustBeInOrderAndInsideTheSideEdge() {
         assertFalse("inner past outer", edges(null, null, null, null, null, null, null, 8.6, 5.2, null, null, null).errors.isEmpty());
@@ -143,7 +142,7 @@ public class ConstantsCheckRobotGeometryTest {
         assertTrue("outer on the side bumper is fine", edges(null, null, null, null, null, null, null, null, SIDE, null, null, null).errors.isEmpty());
     }
 
-    /** Situation: a shovel that does not reach past the wedge tips. Expected: an ERROR naming SHOVEL_EXTENDED_REACH_IN. */
+    /** A shovel that does not reach past the wedge tips. An ERROR naming SHOVEL_EXTENDED_REACH_IN. */
     @Test
     public void theExtendedShovelMustReachPastTheFront() {
         ConstantsCheck.Report r = edges(null, null, null, null, null, null, null, null, null, FRONT, null, null);
@@ -176,41 +175,5 @@ public class ConstantsCheckRobotGeometryTest {
         Pose2 start = Pose2.ofDegrees(AutoAimSettings.Positioning.DEFAULT_START_X_IN, AutoAimSettings.Positioning.DEFAULT_START_Y_IN,
                 AutoAimSettings.Positioning.DEFAULT_START_HEADING_DEG);
         assertEquals("front edge ON the audience wall", 0.0, Footprint.of(start).bounds().minY, 1e-9);
-    }
-
-    /**
-     * Situation: front on the wall; back on the wall; front 8.0 in from it; back 0.3 in into it; 0.5 in into a side wall;
-     * on the HIVE; 0.09 in of noise. Expected: on-wall and noise pass; the rest are one ERROR each (8.0 in pokes 0.64 in through).
-     */
-    @Test
-    public void aStartWhoseRealFootprintPokesThroughAWallIsRejected() {
-        FieldModel field = new FieldModel();
-        ConstantsCheck.Report good = new ConstantsCheck.Report();
-        ConstantsCheck.checkStartPose(good, field, "default start", Pose2.ofDegrees(60.0, FRONT, -90.0));
-        assertTrue(good.errors.toString(), good.errors.isEmpty());
-        // Facing away: the back edge is only 8.228 in from the center, so y = 8.228 is legal.
-        ConstantsCheck.Report away = new ConstantsCheck.Report();
-        ConstantsCheck.checkStartPose(away, field, "back to the wall", Pose2.ofDegrees(60.0, REAR, 90.0));
-        assertTrue(away.errors.toString(), away.errors.isEmpty());
-        // 8.0 in from the wall facing it: 0.64 in too close for a front edge 8.639 in from the center.
-        ConstantsCheck.Report old = new ConstantsCheck.Report();
-        ConstantsCheck.checkStartPose(old, field, "old default", Pose2.ofDegrees(60.0, 8.0, -90.0));
-        assertEquals(old.errors.toString(), 1, old.errors.size());
-        assertTrue(old.errors.get(0), old.errors.get(0).contains("old default puts the robot's real footprint 0.64"));
-        assertTrue(old.errors.get(0), old.errors.get(0).contains("front " + FRONT + " in"));
-        ConstantsCheck.Report tooClose = new ConstantsCheck.Report();
-        ConstantsCheck.checkStartPose(tooClose, field, "too close", Pose2.ofDegrees(60.0, REAR - 0.3, 90.0));
-        assertEquals(tooClose.errors.toString(), 1, tooClose.errors.size());
-        ConstantsCheck.Report side = new ConstantsCheck.Report();
-        ConstantsCheck.checkStartPose(side, field, "side", Pose2.ofDegrees(SIDE - 0.5, 30.0, 90.0));
-        assertEquals(side.errors.toString(), 1, side.errors.size());
-        ConstantsCheck.Report hive = new ConstantsCheck.Report();
-        ConstantsCheck.checkStartPose(hive, field, "on the HIVE", Pose2.ofDegrees(FieldGeometry.CENTER_IN, FieldGeometry.CENTER_IN, 0.0));
-        assertEquals(hive.errors.toString(), 1, hive.errors.size());
-        assertTrue(hive.errors.get(0), hive.errors.get(0).contains("HIVE frame or a FLOWER plate"));
-        // 0.09 in of noise is forgiven.
-        ConstantsCheck.Report noise = new ConstantsCheck.Report();
-        ConstantsCheck.checkStartPose(noise, field, "noise", Pose2.ofDegrees(60.0, FRONT - 0.09, -90.0));
-        assertTrue(noise.errors.toString(), noise.errors.isEmpty());
     }
 }

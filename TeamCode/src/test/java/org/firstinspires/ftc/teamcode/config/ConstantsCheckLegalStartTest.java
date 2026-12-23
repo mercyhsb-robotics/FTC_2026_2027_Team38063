@@ -33,8 +33,8 @@ public class ConstantsCheckLegalStartTest {
     }
 
     /**
-     * Situation: the shipped TeleOp default start (front on the audience wall, middle of tile C1) in the check and in the whole INIT check.
-     * Expected: legal for both alliances (no error, no warning); INIT has no error about it.
+     * The shipped TeleOp default start (front on the audience wall, middle of tile C1) in the check and in the whole INIT check.
+     * Legal for both alliances (no error, no warning); INIT has no error about it.
      */
     @Test
     public void theShippedDefaultStartIsALegalG304Start() {
@@ -47,7 +47,7 @@ public class ConstantsCheckLegalStartTest {
         }
     }
 
-    /** Situation: other team starts (front or back on the rear wall, a side on the red wall, a corner). Expected: legal. */
+    /** Other team starts (front or back on the rear wall, a side on the red wall, a corner). Legal. */
     @Test
     public void otherLegalStartsAreAccepted() {
         Pose2[] starts = {Pose2.ofDegrees(35.0, FRONT, -90), Pose2.ofDegrees(61.5, FieldGeometry.SIZE_IN - FRONT, 90),
@@ -58,7 +58,7 @@ public class ConstantsCheckLegalStartTest {
         }
     }
 
-    /** Situation: a start touching no wall (20 in from the audience wall). Expected: an ERROR naming G304.C: it must touch a wall. */
+    /** A start touching no wall (20 in from the audience wall). An ERROR naming G304.C: it must touch a wall. */
     @Test
     public void aStartThatTouchesNoWallIsRejected() {
         ConstantsCheck.Report r = check(Pose2.ofDegrees(58.9, 30.0, -90));
@@ -66,7 +66,7 @@ public class ConstantsCheckLegalStartTest {
         assertTrue(r.errors.get(0), r.errors.get(0).contains("G304.C") && r.errors.get(0).contains("must touch a perimeter wall"));
     }
 
-    /** Situation: center of rotation at 8.0 in from the audience wall, so the front (8.639 in) pokes through it. Expected: an ERROR for G304.A. */
+    /** Center of rotation at 8.0 in from the audience wall, so the front (8.639 in) pokes through it. An ERROR for G304.A. */
     @Test
     public void aStartThroughAWallIsRejected() {
         ConstantsCheck.Report r = check(Pose2.ofDegrees(58.9, 8.0, -90));
@@ -75,8 +75,8 @@ public class ConstantsCheckLegalStartTest {
     }
 
     /**
-     * Situation: a start in the blue half (the red default moved over the center line).
-     * Expected: an ERROR for G304.A naming the opponent half.
+     * A start in the blue half (the red default moved over the center line).
+     * An ERROR for G304.A naming the opponent half.
      */
     @Test
     public void aStartInTheOpponentHalfIsRejected() {
@@ -85,7 +85,7 @@ public class ConstantsCheckLegalStartTest {
         assertTrue(r.errors.get(0), r.errors.get(0).contains("opponent half"));
     }
 
-    /** Situation: a start in the red LOADING ZONE, and one on the red wall's FLOWER. Expected: an ERROR for G304.E and one for G304.D. */
+    /** A start in the red LOADING ZONE, and one on the red wall's FLOWER. An ERROR for G304.E and one for G304.D. */
     @Test
     public void aStartInTheLoadingZoneOrOnAFlowerIsRejected() {
         ConstantsCheck.Report zone = check(Pose2.ofDegrees(FRONT, 108.0, 180));
@@ -96,14 +96,14 @@ public class ConstantsCheckLegalStartTest {
         assertTrue(flower.errors.get(0), flower.errors.get(0).contains("G304.D") && flower.errors.get(0).contains("FLOWER 1"));
     }
 
-    /** Situation: a start on the HIVE frame (so touching no wall either). Expected: an ERROR for G304.B among the two. */
+    /** A start on the HIVE frame (so touching no wall either). An ERROR for G304.B among the two. */
     @Test
     public void aStartOnTheHiveIsRejected() {
         ConstantsCheck.Report r = check(Pose2.ofDegrees(60.0, 70.0, 0));
         assertTrue(r.errors.toString(), says(r, "G304.B") && says(r, "HIVE frame"));
     }
 
-    /** Situation: a start 0.18 in over the end of a FLOWER wall bracket (clear of the plate). Expected: no ERROR, one warning naming it. */
+    /** A start 0.18 in over the end of a FLOWER wall bracket (clear of the plate). No ERROR, one warning naming it. */
     @Test
     public void standingOverABracketIsOnlyAWarning() {
         double bracketEnd = FieldGeometry.FLOWER_CENTERS_IN[0][1] + FieldGeometry.FLOWER_BRACKET_ALONG_WALL_IN / 2.0;
@@ -115,8 +115,8 @@ public class ConstantsCheckLegalStartTest {
     }
 
     /**
-     * Situation: a fault both alliances share (touching no wall).
-     * Expected: reported once, not per alliance; the message does not say "BLUE".
+     * A fault both alliances share (touching no wall).
+     * Reported once, not per alliance; the message does not say "BLUE".
      */
     @Test
     public void aFaultBothAlliancesShareIsReportedOnce() {

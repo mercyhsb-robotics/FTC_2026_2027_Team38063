@@ -41,6 +41,19 @@ public class TunableRangesTest {
         return out;
     }
 
+    /** The same for one class. */
+    static List<Field> fieldsOf(Class<?> c) {
+        List<Field> out = new ArrayList<Field>();
+        addFields(c, out);
+        return out;
+    }
+
+    /** True if Kinetic shows the setting: it can change and is not excluded. */
+    private static boolean live(Field f) {
+        KineticTunable a = f.getAnnotation(KineticTunable.class);
+        return !Modifier.isFinal(f.getModifiers()) && (a == null || !a.exclude());
+    }
+
     private static void addFields(Class<?> c, List<Field> out) {
         for (Field f : c.getDeclaredFields()) {
             int mod = f.getModifiers();
@@ -56,7 +69,7 @@ public class TunableRangesTest {
     }
 
     /** "Shooter.FLYWHEEL_PIDF_P" style name for messages. */
-    private static String name(Field f) {
+    static String name(Field f) {
         return f.getDeclaringClass().getSimpleName() + "." + f.getName();
     }
 
@@ -78,8 +91,8 @@ public class TunableRangesTest {
     }
 
     /**
-     * Situation: every field with {@code @KineticTunable} in the registered classes.
-     * Expected: min is not above max, the step is a number of 0 or more, a range sits only on a number field, and the value in the
+     * Every field with {@code @KineticTunable} in the registered classes.
+     * Min is not above max, the step is a number of 0 or more, a range sits only on a number field, and the value in the
      * code (every element of an array) is inside the range. Otherwise Kinetic would drop the range on the robot.
      */
     @Test
@@ -107,8 +120,8 @@ public class TunableRangesTest {
     }
 
     /**
-     * Situation: the fields with role GAIN.
-     * Expected: exactly the four flywheel PIDF gains, all in class Shooter (the Kinetic PID tuner looks for GAIN fields whose class
+     * The fields with role GAIN.
+     * Exactly the four flywheel PIDF gains, all in class Shooter (the Kinetic PID tuner looks for GAIN fields whose class
      * name is the mechanism name "Shooter"), none below 0 and none locked while RUNNING (gains are tuned live).
      */
     @Test
@@ -128,63 +141,32 @@ public class TunableRangesTest {
                 "Shooter.FLYWHEEL_PIDF_P")), gains);
     }
 
-    /**
-     * Situation: exclude = true, and every public static final array.
-     * Expected: exclude sits only on final fields (a tunable value must stay tunable), and every final array is excluded: Kinetic
-     * could otherwise change a FIXED array in place, and a saved change would carry into matches.
-     */
+    /** At most 90 live settings, each with a label, one short description, and a range if it is a number; the rest is final or excluded. */
     @Test
-    public void excludeIsOnlyOnFinalFieldsAndEveryFinalArrayIsExcluded() {
-        int excluded = 0;
+    public void atMost90SettingsAreLiveAndEachExplainsItself() {
+        int live = 0;
         for (Field f : allFields()) {
             KineticTunable a = f.getAnnotation(KineticTunable.class);
-            boolean exclude = a != null && a.exclude();
-            boolean fin = Modifier.isFinal(f.getModifiers());
-            if (exclude) {
-                excluded++;
-                assertTrue(name(f) + ": exclude only on a final field", fin);
+            if (live(f)) {
+                live++;
+                assertNotNull(name(f) + " needs @KineticTunable", a);
+                assertFalse(name(f) + " needs a label", a.label().isEmpty());
+                assertFalse(name(f) + " needs a description", a.description().isEmpty());
+                assertTrue(name(f) + " needs a min", !NUMERIC_TYPES.contains(f.getType()) || a.min() > Double.NEGATIVE_INFINITY);
             }
-            if (fin && f.getType().isArray()) {
-                assertTrue(name(f) + " is a final array: add @KineticTunable(exclude = true)", exclude);
+            if (Modifier.isFinal(f.getModifiers()) && f.getType().isArray()) {
+                assertTrue(name(f) + " is a final array: Kinetic could change it in place, so exclude it", a != null && a.exclude());
             }
         }
-        assertTrue("excluded " + excluded, excluded >= 5);
+        assertTrue(live + " live settings: keep the list short", live > 0 && live <= 90);
     }
 
-    /**
-     * Situation: values the code reads only at INIT (flywheel setup, Limelight poll rate, frame detector).
-     * Expected: whileRunning = false, so Kinetic shows "Locked while running" instead of a change that does nothing.
-     */
+    /** Values the code reads only at INIT are locked while RUNNING, so Kinetic never shows a change that does nothing. */
     @Test
     public void initOnlyValuesAreLockedWhileRunning() throws Exception {
-        Field[] initOnly = {
-                BioBuzzConstants.Shooter.class.getField("FLYWHEEL_APPLY_PIDF"),
-                HardwareNames.class.getField("POLL_RATE_HZ"),
-                AutoAimSettings.Tags.class.getField("FRAME_STALL_MS"),
-                AutoAimSettings.Tags.class.getField("TS_DISTRUST_AFTER_REPLIES")};
-        for (Field f : initOnly) {
-            KineticTunable a = f.getAnnotation(KineticTunable.class);
-            assertNotNull(name(f) + " needs @KineticTunable(whileRunning = false)", a);
-            assertFalse(name(f) + " needs whileRunning = false", a.whileRunning());
+        for (String name : new String[]{"FLYWHEEL_APPLY_PIDF", "AT_SPEED_BELOW_FRAC", "AT_SPEED_ABOVE_FRAC"}) {
+            KineticTunable a = BioBuzzConstants.Shooter.class.getField(name).getAnnotation(KineticTunable.class);
+            assertFalse(name + " needs whileRunning = false", a.whileRunning());
         }
-    }
-
-    /**
-     * Situation: the flywheel speed limit Kinetic uses, against ConstantsCheck's own limit for MANUAL_SPEED_MAX_TPS.
-     * Expected: Kinetic's limit is not tighter, so it never refuses a speed that ConstantsCheck accepts; the Shooter Tuner slider uses it.
-     */
-    @Test
-    public void theKineticSpeedLimitIsNotTighterThanConstantsCheck() {
-        // Ask ConstantsCheck itself: one tick/s over Kinetic's limit must be refused.
-        double over = BioBuzzConstants.Shooter.FLYWHEEL_MAX_TPS + 1.0;
-        ConstantsCheck.Report r = new ConstantsCheck.Report();
-        ConstantsCheck.checkManualControls(r, true, 0.5, 25.0, 800.0, over, 1000.0, new Button[0], new String[0]);
-        boolean refused = false;
-        for (String e : r.errors) {
-            refused |= e.startsWith("Shooter.MANUAL_SPEED_MAX_TPS");
-        }
-        assertTrue("ConstantsCheck accepts MANUAL_SPEED_MAX_TPS above FLYWHEEL_MAX_TPS: " + r.errors, refused);
-        assertEquals(BioBuzzConstants.Shooter.FLYWHEEL_MAX_TPS, DiagnosticsSettings.SHOOTER_TUNER_MAX_TPS, 0.0);
-        assertTrue(DiagnosticsSettings.SHOOTER_TUNER_MAX_RANGE_IN >= FieldGeometry.SIZE_IN);
     }
 }

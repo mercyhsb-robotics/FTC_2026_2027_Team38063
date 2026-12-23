@@ -12,7 +12,7 @@ import org.junit.Test;
  * The team's hub stands on a short edge: logo facing LEFT, motor / encoder ports on TOP.
  */
 public class HubOrientationTest {
-    /** Situation: the shipped settings. Expected: logo faces LEFT, USB ports face BACKWARD, and the startup check accepts the pair. */
+    /** The shipped settings. Logo faces LEFT, USB ports face BACKWARD, and the startup check accepts the pair. */
     @Test
     public void theShippedMountIsLogoLeftUsbBackwardAndPassesTheCheck() {
         assertEquals(HubFacing.LEFT, HardwareNames.HUB_LOGO_FACING);
@@ -23,8 +23,8 @@ public class HubOrientationTest {
     }
 
     /**
-     * Situation: pairs of directions on the same line (equal or opposite), and missing settings.
-     * Expected: they are reported by name; every pair on different lines passes (the logo face and USB edge are at right angles).
+     * Pairs of directions on the same line (equal or opposite), and missing settings.
+     * They are reported by name; every pair on different lines passes (the logo face and USB edge are at right angles).
      */
     @Test
     public void onlyPairsAtRightAnglesAreAccepted() {
@@ -47,8 +47,8 @@ public class HubOrientationTest {
     }
 
     /**
-     * Situation: the hub axes from the shipped mount, in robot directions (x = right, y = forward, z = up).
-     * Expected: hub Z (logo) points LEFT, Y (USB) BACKWARD, X (I2C) DOWN; motor / encoder ports (-X) point UP.
+     * The hub axes from the shipped mount, in robot directions (x = right, y = forward, z = up).
+     * Hub Z (logo) points LEFT, Y (USB) BACKWARD, X (I2C) DOWN; motor / encoder ports (-X) point UP.
      */
     @Test
     public void theMotorPortsEdgeOfTheShippedMountPointsUp() {

@@ -11,34 +11,27 @@ public final class HardwareNames {
     private HardwareNames() {
     }
 
-    // Mecanum drive motors (pedro/Constants.java uses the same names).
     public static final String FRONT_LEFT_MOTOR = "frontLeft";
     public static final String BACK_LEFT_MOTOR = "backLeft";
     public static final String FRONT_RIGHT_MOTOR = "frontRight";
     public static final String BACK_RIGHT_MOTOR = "backRight";
-
     /** goBILDA Pinpoint odometry computer (I2C). */
     public static final String PINPOINT = "pinpoint";
     /** The Control Hub's built-in IMU (field-centric heading). */
     public static final String IMU = "imu";
-    /** MEASURED (2026-12-02): which way the Control Hub's logo faces (seen from behind); if wrong, the heading is wrong. */
+    /** MEASURED: which way the Control Hub's logo faces (seen from behind); if wrong, the heading is wrong. */
     public static final HubFacing HUB_LOGO_FACING = HubFacing.LEFT;
-    /** VERIFY: which way its USB ports point (at right angles to the logo). Turn and tip the robot: Manual TeleOp's heading must follow. */
+    /** VERIFY: which way its USB ports point, at right angles to the logo. If wrong, Manual TeleOp's heading does not follow. */
     public static final HubFacing HUB_USB_FACING = HubFacing.BACKWARD;
-
-    // Launcher: one flywheel motor and one continuous-rotation feeder servo.
     public static final String FLYWHEEL = "flywheel";
     public static final String FEEDER = "feeder";
     /** The gate servo arm between the feeder and the flywheel (a "Servo" in the configuration, not a CR servo). */
     public static final String GATE = "gate";
-    /** goBILDA RGB indicator light (a "Servo" in the configuration, Control Hub servo port 5). Optional: missing = no light. */
+    /** goBILDA RGB light (a "Servo", Control Hub port 5). Optional: missing = no light. */
     public static final String LIGHT = "light";
-
-    // Intake: one roller motor (passive wedges in the corners, no corner servos).
     public static final String INTAKE_MOTOR = "intakeMotor";
-    /** The FLOWER shovel (a "Servo" in the configuration, Control Hub servo port 3). Optional: missing = no shovel, the robot still runs. */
+    /** The FLOWER shovel (a "Servo", Control Hub port 3). Optional: missing = no shovel. */
     public static final String SHOVEL = "shovel";
-
     /** The Limelight 3A (USB). */
     public static final String LIMELIGHT = "limelight";
     /** FIXED by the setup checklist: the AprilTag pipeline index. */
