@@ -122,12 +122,12 @@ final class WaterBearsRoute {
                     .note("Holds until " + PartnerTipRoutes.seconds(COASTSIDE_PARKED_SEC) + " on the route clock (a clock time: on plan the robot is later "
                             + "and does not stop; after an early tip it waits): the next leg dips into Coastside's crossing, so Coastside must be parked first.")
                 .driveConstant(FlowerRoutes.REAR_FLOWER_LINE_UP.x, FlowerRoutes.REAR_FLOWER_LINE_UP.y, 90.0).via(first.x, WB_FLOWER_BEND_Y)
-                    .label("to the FLOWER")
+                    .label("to the FLOWER").skippedOnGiveUp()
                     .note("Down off the wall and left to the collect spot centered in front of the rear-wall FLOWER, squaring up to the rear wall; the "
                             + "leg bends low, so the front stays below the plate until the robot is in front of the FLOWER.")
-                .intakeFlower(rear[0], rear[1], GameRules.FLOWER_POLLEN)
+                .intakeFlower(rear[0], rear[1], GameRules.FLOWER_POLLEN).skippedOnGiveUp()
                     .note("The rear-wall FLOWER, straight ahead: the robot " + FlowerRoutes.collectText() + ".")
-                .driveConstant(shot.x, shot.y, shot.headingDegrees()).via(shot.x, FlowerRoutes.BACK_TO_SHOT_BEND_Y).via(shot.x, FlowerRoutes.BACK_TO_SHOT_BEND_Y).label("back to the shot")
+                .driveConstant(shot.x, shot.y, shot.headingDegrees()).via(shot.x, FlowerRoutes.BACK_TO_SHOT_BEND_Y).via(shot.x, FlowerRoutes.BACK_TO_SHOT_BEND_Y).label("back to the shot").skippedOnGiveUp()
                     .note("Back to the shooting pose right of the FLOWER, bending low below the plate, aimed at the cell. The flywheel spins up on the way.")
                 .shootUp(shot.x, shot.y, shot.headingDegrees(), GameRules.FLOWER_POLLEN)
                     .note("The FLOWER's 4 POLLEN into the same cell: with the first 4 it holds 8, so it TIPS (our tip, +20). Skipped, like the first "

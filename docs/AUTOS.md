@@ -85,7 +85,7 @@ Start tiles are RED / BLUE. Times are for the planned park side. **Tip by** = th
 | # | Set | What it does | Start | Use it when | Tip by | Time, points |
 |---|---|---|---|---|---|---|
 | 1 `self_flower_collect_park` | SELF TIP | Shoot 4 (our tip), collect the side-wall FLOWER, shoot its 4, park. | C1 / D6 | The partner does not touch our HIVE. | none | 22 s, 28 |
-| 2 `self_garden_bank_park` | SELF TIP | Shoot 4 (our tip), take the GARDEN, shoot them, park. | C1 / D6 | As 1, but the partner wants our side-wall FLOWER. | none | 22 s, 28 |
+| 2 `self_garden_bank_park` | SELF TIP | Shoot 4 (our tip), take the GARDEN, shoot them, park. | C1 / D6 | As 1, but the partner wants our side-wall FLOWER. | none | 21 s, 28 |
 | 3 `partner_shoot_flower_park` | PARTNER TIP | Wait, shoot 4, rear FLOWER, shoot its 4 (our tip), park. | B6 / E1 | The partner leaves the rear FLOWER to us. | 9.5 s (9.6) | 27 s, 28 |
 | 4 `partner_b6_red_flower_tip_park` | PARTNER TIP | Wait, shoot 4, side-wall FLOWER, shoot its 4 (our tip), park. | B6 / E1 | The partner takes the rear FLOWER and tips very early. | 7.6 s (7.8) | 27 s, 28 |
 | 5 `partner_b6_garden_tip_park` | PARTNER TIP | Wait, shoot 4, GARDEN, shoot them (our tip), park. | B6 / E1 | The partner takes both FLOWERs and tips very early. | 7.1 s (7.4) | 27 s, 28 |
@@ -93,7 +93,7 @@ Start tiles are RED / BLUE. Times are for the planned park side. **Tip by** = th
 | 7 `team_water_bears` | TEAM ROUTES | [WATER BEARS](#route-7-water-bears-with-coastside-circuits) | A3 / F4 | With COASTSIDE CIRCUITS. | 10.6 s | 27 s, 28 |
 | 8 `team_m_and_ms` | TEAM ROUTES | [M&Ms](#route-8-mms-with-mercy-mechs): they tip first. | B6 / E1 | With MERCY MECHS. | 9.1 s | 27 s, 28 |
 | 9 `team_m2` | TEAM ROUTES | [M^2](#route-9-m2-with-team-m): wait, shoot 2, park. | C6 / D1 | With TEAM M. | 8.8 s | 17 s, 8 |
-| 10 `self_garden_side_bank_park` | SELF TIP | Route 2, sweeping the GARDEN row from the side. **Unproven.** | C1 / D6 | Practice field only, to compare with route 2. | none | 24 s, 28 |
+| 10 `self_garden_side_bank_park` | SELF TIP | Route 2, sweeping the GARDEN row from the side. **Unproven.** | C1 / D6 | Practice field only, to compare with route 2. | none | 22 s, 28 |
 | 11 `partner_b6_garden_side_tip_park` | PARTNER TIP | Route 5 with the sweep of route 10. **Unproven.** | B6 / E1 | Practice field only, to compare with route 5. | 6.2 s (6.5) | 27 s, 28 |
 | 12 `team_m_and_ms_first` | TEAM ROUTES | [M&Ms FIRST](#route-12-mms-first-with-mercy-mechs): we tip first. | C1 / D6 | With MERCY MECHS. | none | 15 s, 28 |
 
@@ -219,7 +219,7 @@ Drop the POLLEN right after PLAY unless the box says otherwise.
 
 - [ ] **A4** Route **4**, RIGHT. Front on the rear wall, left edge on the A6/B6 seam. Tip COMPLETE by **7.6 s** (switch 8.4 s, gives up 15.1 s).
   Watch: turns toward the cell, waits still, flywheel spins, no POLLEN before the tip. Shoots 4, side-wall FLOWER, back, shoots 4 (it tips), parks before 30 s. About 27 s. `the HIVE has tipped` to first shot ____ s. Time: ____ s.
-- [ ] **A5** Route **4**, **nobody tips**. You should see: no volley, at 15.1 s a `PROBLEM` that it gave up, the collect skipped, parks (about 19 s).
+- [ ] **A5** Route **4**, **nobody tips**. You should see: no volley, at 15.1 s a `PROBLEM` that it gave up, straight to the zone, parks (about 17 s).
   > **STOP: A4 shoots before the tip, or A5 shoots at all.** Do not use PARTNER TIP or TEAM routes.
 - [ ] **A6** Route **3**, RIGHT, placed as A4. Tip COMPLETE by **9.5 s** (planned 6.8 s). Watch: no move between the wait and the first shot; 4, rear FLOWER, back, 4 (it tips), park. About 27 s. Time: ____ s.
 - [ ] **A7** Route **3**, **late tip** at about **13.5 s**. Watch: first volley; `the late branch (the full plan no longer fits)` at the collect; no second volley; parks holding 4. Time: ____ s.
@@ -231,7 +231,7 @@ Drop the POLLEN right after PLAY unless the box says otherwise.
   You should see: gives up at 13.8 s, no GARDEN, drives to C1 without pushing on the audience wall, fires only after the camera sees the start cell still UP, tips it, parks about 25.8 s. Wall gap at C1 ____ in. Time: ____ s.
   Again with the **camera covered** or unplugged: no POLLEN leave, a `PROBLEM` for the shot, parks holding 4. Time: ____ s.
   > **STOP: A8c fires with the camera covered, fires at a DOWN cell, or pushes on the wall.**
-- [ ] **A8d** Route **10** (UNPROVEN), RIGHT, after route 2 passed, placed as A3. Watch: left side stays on the audience wall during the sweep; then as route 2. About 24 s. POLLEN in ____ (route 2 the same day ____). POLLEN knocked away ____ . Time: ____ s.
+- [ ] **A8d** Route **10** (UNPROVEN), RIGHT, after route 2 passed, placed as A3. Watch: left side stays on the audience wall during the sweep, the wedge tips touch the alliance wall both times; then as route 2, but it faces the alliance wall until it is past the HIVE. About 22 s. The log line `GARDEN: against the wall ahead: odometry x reset by` says how far off it was: ____ in. POLLEN in ____ (route 2 the same day ____). POLLEN knocked away ____ . Time: ____ s.
 - [ ] **A8e** Route **11** (UNPROVEN), RIGHT, after route 5 and A8d passed, placed as A4. Tip COMPLETE by **6.2 s** (switch 7.0 s, gives up 13.7 s). About 27 s. POLLEN in ____ . Time: ____ s.
 
 ### LEFT park (each after its RIGHT box passed)
@@ -246,7 +246,7 @@ Press **X** in the picker. Watch: ends at the corner end of the zone, off the wa
 
 - [ ] **A12** Route **7**. Front on the red wall, right edge on the A4/A3 seam. Tip COMPLETE at **8.0 s**. A second robot playing Coastside (if you have one) parks by 11.0 s, no more than 16.4 in into the zone.
   Watch: never under the HIVE; turns onto the rear cell, then shoots 4; rear FLOWER; shoots 4 (it tips); parks at the corner end above Coastside. Front gap to the rear wall ____ in, gap to Coastside ____ in, POLLEN in ____ . Time: ____ s (plan 27).
-  Once with no tip: gives up at 11.4 s, no volley, no collect, parks (about 16 s).
+  Once with no tip: gives up at 11.4 s, no volley, straight to the zone, parks (about 14 s).
 - [ ] **A13** Route **8**, placed as A4. Tip at about **6 s** (at the latest 9.1 s). MERCY MECHS player parked at the corner end by 20.0 s.
   Watch: waits until the tip is seen; 4, rear FLOWER, 4 (it tips), down the side corridor, parks at the HIVE end. Gap to the parked partner ____ in (plan 3.5 or more). Time: ____ s (plan 27).
   Once with no tip: gives up at 14.3 s, no volley, no collect, parks (about 22 s).

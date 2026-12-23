@@ -142,6 +142,17 @@ public final class StraightPickup {
         return seatAxisY ? new Pose2(p.x, seatContact, p.heading) : new Pose2(seatContact, p.y, p.heading);
     }
 
+    /** {@code p} with the wedge tips on the wall the robot faces. */
+    public Pose2 onFrontWall(Pose2 p) {
+        double front = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
+        double cos = Math.cos(pickUp.heading);
+        double sin = Math.sin(pickUp.heading);
+        if (Math.abs(cos) > Math.abs(sin)) {
+            return new Pose2(cos < 0 ? front : FieldGeometry.SIZE_IN - front, p.y, p.heading);
+        }
+        return new Pose2(p.x, sin < 0 ? front : FieldGeometry.SIZE_IN - front, p.heading);
+    }
+
     /** {@code p} moved {@code in} toward the seat wall; {@code p} if no seat. */
     public Pose2 towardSeatWall(Pose2 p, double in) {
         if (!seats()) {

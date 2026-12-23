@@ -24,6 +24,8 @@ final class LegDrive {
     private final double fixedTimeoutSec;
     /** Stopped near the end this long (s) also ends the leg (it pushes on a wall); NaN = off. */
     private final double stallSec;
+    /** Such a stop counts only this close (in) to the end of the leg. */
+    private final double stallWithinIn;
     private final SteadyTimer stalled = new SteadyTimer();
     /** The planned turn of a LINEAR leg (rad), so the robot turns the same way as the plan; NaN = the short way. */
     private final double plannedTurnRad;
@@ -50,6 +52,7 @@ final class LegDrive {
         this.looseIn = Run.ARRIVE_LOOSE_IN;
         this.fixedTimeoutSec = Double.NaN;
         this.stallSec = Double.NaN;
+        this.stallWithinIn = Run.ARRIVE_LOOSE_IN;
         DrivePath planned = run.plan.step(run.index).path;
         this.plannedTurnRad = planned != null ? planned.linearTurnRadians() : Double.NaN;
         DrivePath first = DrivePath.of(run.here(), step, plannedTurnRad);
@@ -64,15 +67,21 @@ final class LegDrive {
 
     /** A ready-made path at a fraction of the cruise speed. */
     LegDrive(RouteExecutor run, DrivePath path, double speedFraction) {
-        this(run, path, speedFraction, Run.ARRIVE_POS_TOL_IN, Run.ARRIVE_LOOSE_IN, Double.NaN, Double.NaN);
+        this(run, path, speedFraction, Run.ARRIVE_POS_TOL_IN, Run.ARRIVE_LOOSE_IN, Double.NaN, Double.NaN, Run.ARRIVE_LOOSE_IN);
     }
 
     /** A GARDEN move that ends only this close (in), stopped on the wall, or after {@code timeoutSec} (s; NaN = from the length). */
     static LegDrive toWall(RouteExecutor run, DrivePath path, double speedFraction, double tolIn, double timeoutSec) {
-        return new LegDrive(run, path, speedFraction, tolIn, tolIn, timeoutSec, Auto.GARDEN_WALL_STALL_SEC);
+        return new LegDrive(run, path, speedFraction, tolIn, tolIn, timeoutSec, Auto.GARDEN_WALL_STALL_SEC, Run.ARRIVE_LOOSE_IN);
     }
 
-    private LegDrive(RouteExecutor run, DrivePath path, double speedFraction, double posTolIn, double looseIn, double timeoutSec, double stallSec) {
+    /** A move that aims past the wall and ends only when the robot is stopped, or after {@code timeoutSec} (s). */
+    static LegDrive pushToWall(RouteExecutor run, DrivePath path, double speedFraction, double timeoutSec) {
+        return new LegDrive(run, path, speedFraction, -1.0, -1.0, timeoutSec, Auto.GARDEN_WALL_STALL_SEC, Double.POSITIVE_INFINITY);
+    }
+
+    private LegDrive(RouteExecutor run, DrivePath path, double speedFraction, double posTolIn, double looseIn, double timeoutSec, double stallSec,
+                     double stallWithinIn) {
         this.run = run;
         this.step = null;
         this.speedFraction = speedFraction;
@@ -80,6 +89,7 @@ final class LegDrive {
         this.looseIn = looseIn;
         this.fixedTimeoutSec = timeoutSec;
         this.stallSec = stallSec;
+        this.stallWithinIn = stallWithinIn;
         this.plannedTurnRad = Double.NaN;
         startLeg(path);
     }
@@ -108,7 +118,7 @@ final class LegDrive {
         }
         double left = run.pose.distanceTo(leg.end());
         boolean moved = leg.length() - left >= Math.min(1.0, leg.length() / 4);
-        return stalled.held(moved && left <= Run.ARRIVE_LOOSE_IN && run.cur.speedInS <= run.cfg.gardenWallStallSpeedInS, run.now, stallSec);
+        return stalled.held(moved && left <= stallWithinIn && run.cur.speedInS <= run.cfg.gardenWallStallSpeedInS, run.now, stallSec);
     }
 
     /** True when the leg is over (arrived, stopped on the wall, or {@link #timedOut}). */

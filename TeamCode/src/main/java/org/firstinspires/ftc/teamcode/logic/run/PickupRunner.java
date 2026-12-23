@@ -30,6 +30,8 @@ final class PickupRunner extends StepRunner {
     private static final double WIGGLE_LEG_TIMEOUT_FACTOR = 2.0;
     /** A GARDEN drive in has reached the wall within this (in) of the pick-up pose. */
     private static final double WALL_TOL_IN = 0.5;
+    /** A drive in that pushes onto the wall gives up this long (s) after its planned time. */
+    private static final double PUSH_TIMEOUT_EXTRA_SEC = 1.0;
     /** Center to center of two POLLEN of the GARDEN row (in). */
     private static final double GARDEN_POLLEN_PITCH_IN = FieldGeometry.RED_GARDEN_POLLEN_X_IN[1] - FieldGeometry.RED_GARDEN_POLLEN_X_IN[0];
     /** The GARDEN row, from the first POLLEN's outer edge to the last's (in). */
@@ -136,10 +138,23 @@ final class PickupRunner extends StepRunner {
     private void startDriveIn(StraightPickup from) {
         line = from;
         DrivePath in = pressIn > 0.0 ? DrivePath.straight(pressed(line.approach.start()), pressed(line.pickUp)) : line.approach;
-        leg = line.dwells ? new LegDrive(run, in, speed) : LegDrive.toWall(run, in, speed, WALL_TOL_IN, Double.NaN);
+        leg = line.dwells ? new LegDrive(run, in, speed) : driveToWall(in, Double.NaN);
         intakeOnSec = line.dwells ? run.now : Double.NaN;
         stage = Stage.DRIVE_IN;
         show(RouteExecutor.Phase.INTAKE_APPROACH, "driving straight in slowly with the intake on");
+    }
+
+    /** GARDEN: the drive in to the wall. A SWEEP aims past it and ends stopped on it: its odometry x can be off by inches. */
+    private LegDrive driveToWall(DrivePath in, double timeoutSec) {
+        if (!pushes()) {
+            return LegDrive.toWall(run, in, speed, WALL_TOL_IN, timeoutSec);
+        }
+        DrivePath past = DrivePath.straight(in.start(), StraightPickup.pointBehind(in.end(), -Auto.GARDEN_SWEEP_PUSH_IN));
+        return LegDrive.pushToWall(run, past, speed, run.plan.timing().legSeconds(past, speed) + PUSH_TIMEOUT_EXTRA_SEC);
+    }
+
+    private boolean pushes() {
+        return pickup.sweep && Auto.GARDEN_SWEEP_PUSH_IN > 0.0;
     }
 
     /** After the seat: {@code p} put on the line in and {@link #pressIn} into the side wall. */
@@ -171,21 +186,30 @@ final class PickupRunner extends StepRunner {
 
     /** The bumper is on the wall: sets that odometry axis (x at a side wall, y at the end wall) to it, unless it is too far off. */
     private void resetOnTheWall(RouteExecutor.Outputs out) {
-        Pose2 wall = pickup.onSeatWall(run.pose);
-        boolean endWall = pickup.seatsOnEndWall();
+        resetOnTheWall(out, pickup.onSeatWall(run.pose), pickup.seatsOnEndWall(), "side wall", cfg.gardenSeatMaxCorrectionIn);
+    }
+
+    private void resetOnTheWall(RouteExecutor.Outputs out, Pose2 wall, boolean endWall, String name, double maxIn) {
         double correction = endWall ? wall.y - run.pose.y : wall.x - run.pose.x;
         boolean notReady = out.setPose != null || run.odometry.faultedNow();
-        boolean tooFar = Math.abs(correction) > cfg.gardenSeatMaxCorrectionIn;
+        boolean tooFar = Math.abs(correction) > maxIn;
         run.resets.noteWall(notReady ? "skipped-not-ready" : tooFar ? "skipped-too-far" : "wall", Math.abs(correction), wall);
         if (notReady) {
-            run.event("GARDEN: against the side wall, but the odometry is not READY: the odometry is kept");
+            run.event("GARDEN: against the " + name + ", but the odometry is not READY: the odometry is kept");
         } else if (tooFar) {
-            run.event(String.format(Locale.ROOT, "GARDEN: against the side wall, but the odometry puts the robot %.1f in off it:"
-                    + " too far (more than %.1f in), the odometry is kept", Math.abs(correction), cfg.gardenSeatMaxCorrectionIn));
+            run.event(String.format(Locale.ROOT, "GARDEN: against the %s, but the odometry puts the robot %.1f in off it:"
+                    + " too far (more than %.1f in), the odometry is kept", name, Math.abs(correction), maxIn));
         } else {
-            run.event(String.format(Locale.ROOT, "GARDEN: against the side wall: odometry %s reset by %+.1f in (%s %.1f)", endWall ? "y" : "x",
+            run.event(String.format(Locale.ROOT, "GARDEN: against the %s: odometry %s reset by %+.1f in (%s %.1f)", name, endWall ? "y" : "x",
                     correction, endWall ? "y" : "x", endWall ? wall.y : wall.x));
             run.resets.apply(out, wall);
+        }
+    }
+
+    /** SWEEP, the last drive in stopped on the wall ahead: sets the odometry there too. Only the last: a POLLEN may jam in the first. */
+    private void resetOnTheFrontWall(RouteExecutor.Outputs out) {
+        if (pushes() && !leg.timedOut && wigglesDone >= line.wiggles) {
+            resetOnTheWall(out, pickup.onFrontWall(run.pose), !pickup.seatsOnEndWall(), "wall ahead", Auto.GARDEN_SWEEP_RESET_MAX_IN);
         }
     }
 
@@ -304,6 +328,9 @@ final class PickupRunner extends StepRunner {
             dwellStartSec = run.now;
             stage = Stage.DWELL;
         } else {
+            if (line.wiggles == 0) {
+                resetOnTheFrontWall(out);
+            }
             startWallPause(line.wiggles > 0);
         }
         return tick(out);
@@ -311,8 +338,12 @@ final class PickupRunner extends StepRunner {
 
     /** GARDEN: waits at the wall, then backs up for a wiggle ({@code backUp}) or backs out. */
     private void startWallPause(boolean backUp) {
-        run.holdPose = pressed(run.here());
-        wallPauseUntilSec = run.now + Auto.GARDEN_WALL_PAUSE_SEC;
+        // a push ends past the pick-up pose by the odometry's error: hold there, not back at the pick-up pose
+        run.holdPose = pushes() ? line.towardSeatWall(StraightPickup.pointBehind(line.pickUp, line.standoffIn - line.alongIn(run.pose)), pressIn)
+                : pressed(run.here());
+        // a push ends only after the stall time on the wall: that counts as waiting
+        double onWallSec = pushes() && !leg.timedOut ? Auto.GARDEN_WALL_STALL_SEC : 0.0;
+        wallPauseUntilSec = run.now + Auto.GARDEN_WALL_PAUSE_SEC - onWallSec;
         backUpAfterPause = backUp;
         stage = Stage.WALL_WAIT;
         show(RouteExecutor.Phase.INTAKE_WIGGLE,
@@ -347,10 +378,11 @@ final class PickupRunner extends StepRunner {
         }
         if (!wiggleBacked) {
             wiggleBacked = true;
-            leg = LegDrive.toWall(run, DrivePath.straight(run.here(), pressed(line.pickUp)), speed, WALL_TOL_IN, wiggleLegTimeoutSec);
+            leg = driveToWall(DrivePath.straight(run.here(), pressed(line.pickUp)), wiggleLegTimeoutSec);
             run.doing = String.format(Locale.ROOT, "GARDEN wiggle %d of %d: driving in again to the wall, intake on", wigglesDone + 1, line.wiggles);
         } else {
             wigglesDone++;
+            resetOnTheFrontWall(out);
             startWallPause(wigglesDone < line.wiggles);
         }
         return tick(out);

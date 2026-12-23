@@ -167,10 +167,10 @@ public final class PartnerTipRoutes {
         return b.shootUp(SHOOT_X_IN, SHOOT_Y_IN, SHOOT_HEADING_DEG, 4)
                     .note("4 POLLEN into the empty cell that came up: they do not tip it (it needs 8). The side-wall FLOWER's 4 come next.")
                 .driveLinear(lineUp.x, lineUp.y, lineUp.headingDegrees()).via(RED_FLOWER_CORRIDOR_X, RED_FLOWER_TOP_Y).via(RED_FLOWER_CORRIDOR_X, RED_FLOWER_LOW_Y)
-                        .label("down the corridor")
+                        .label("down the corridor").skippedOnGiveUp()
                     .note("Down the left corridor beside the HIVE, wide of its keep-out and of the LOADING ZONE, turning on the way so it arrives at the collect spot "
                             + "centered in front of the side-wall FLOWER, facing the red wall.")
-                .intakeFlower(flower[0], flower[1], GameRules.FLOWER_POLLEN)
+                .intakeFlower(flower[0], flower[1], GameRules.FLOWER_POLLEN).skippedOnGiveUp()
                     .note("The side-wall FLOWER, straight ahead: the robot " + FlowerRoutes.collectText() + ".")
                 .driveLinear(SHOOT_X_IN, SHOOT_Y_IN, SHOOT_HEADING_DEG).via(RED_FLOWER_CORRIDOR_X, RED_FLOWER_LOW_Y).via(RED_FLOWER_CORRIDOR_X, RED_FLOWER_TOP_Y + 2.0)
                         .label("back up the corridor").fullPlanOnly()
@@ -179,7 +179,7 @@ public final class PartnerTipRoutes {
                     .note("FULL PLAN ONLY. The FLOWER's 4 POLLEN into the same cell: with the first 4 it holds 8, so it TIPS (our tip, +20). If the first volley "
                             + "was skipped (no tip seen) the robot never collected, so this volley is skipped too.")
                 .driveLinear(park.x, park.y, park.headingDegrees()).label("to zone")
-                    .note(zoneNote() + " In the LATE branch (and with no tip) this leg starts at the side-wall FLOWER, just below the zone.")
+                    .note(zoneNote() + " In the LATE branch this leg starts at the side-wall FLOWER, just below the zone.")
                 .park(park.x, park.y, park.headingDegrees()).note(parkNote(park))
                 .build();
     }

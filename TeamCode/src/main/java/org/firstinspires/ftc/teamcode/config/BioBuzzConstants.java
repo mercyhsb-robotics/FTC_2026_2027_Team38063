@@ -843,6 +843,10 @@ public final class BioBuzzConstants {
         public static final double GARDEN_SIDE_PLAN_EXTRA_SEC = 1.0;
         /** TUNE: GARDEN SWEEP: share of cruise speed along the row and back out (0-1); 0.2 for a first test. */
         public static final double GARDEN_SIDE_SPEED_FRACTION = 0.3;
+        /** TUNE: GARDEN SWEEP: each drive in aims this far past the red wall and ends stopped on it, so odometry error leaves no gap (in); 0 = off. */
+        public static final double GARDEN_SWEEP_PUSH_IN = 3.0;
+        /** TUNE: GARDEN SWEEP: the odometry x is reset on the red wall, unless that moves it more than this (in); a jammed POLLEN is 2.8. */
+        public static final double GARDEN_SWEEP_RESET_MAX_IN = 2.25;
         /** TUNE: gap from the wedge tips to the audience wall at the GARDEN pick-up (in); 0 lets a small overshoot touch the wall. */
         public static final double GARDEN_FRONT_GAP_IN = 0.2;
         /** TUNE: GARDEN wiggles: wall, wait, back up, wall, wait. At most 1, so a GARDEN route fits the 30 s AUTO. */

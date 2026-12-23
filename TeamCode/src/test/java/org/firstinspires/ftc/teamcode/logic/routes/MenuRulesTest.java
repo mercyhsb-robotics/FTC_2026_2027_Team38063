@@ -85,7 +85,7 @@ public class MenuRulesTest {
         assertEquals("only one leave-and-park fallback", 1, leaveAndPark);
     }
 
-    /** They differ in step kinds or in end pose (by 0.5 in or more). */
+    /** They differ in step kinds, POLLEN sources or end pose (by 0.5 in or more). */
     @Test
     public void noTwoRoutesAreNearDuplicates() {
         List<AutoRoute> all = RouteCatalog.all();
@@ -95,7 +95,8 @@ public class MenuRulesTest {
                 AutoRoute b = all.get(j);
                 boolean sameEnd = a.endPoses().get(a.size() - 1).distanceTo(b.endPoses().get(b.size() - 1)) < 0.5;
                 boolean sameKinds = kinds(a).equals(kinds(b));
-                assertFalse(a.id() + " and " + b.id() + " have the same steps and the same end", sameKinds && sameEnd);
+                assertFalse(a.id() + " and " + b.id() + " have the same steps, POLLEN sources and end",
+                        sameKinds && sameEnd && sources(a).equals(sources(b)));
                 boolean sameStart = a.startPose().distanceTo(b.startPose()) < 0.5;
                 if (RouteSet.of(a) == RouteSet.TEAM_ROUTES || RouteSet.of(b) == RouteSet.TEAM_ROUTES) {
                     continue;
