@@ -4,7 +4,7 @@ Kinetic shows what the robot is doing, live, over the robot's Wi-Fi. It is for p
 **Never during a match** (rules R704 and R904): see [Competition mode](#competition-mode).
 The robot behaves the same with or without the laptop. The Driver Station is always the emergency stop.
 
-Our code is checked against Kinetic **1.9.20** (`DashboardSetup.CHECKED_KINETIC_VERSION`). Kinetic's own guides are in its **Help** menu.
+Our code is checked against Kinetic **1.9.22** (`DashboardSetup.CHECKED_KINETIC_VERSION`). Kinetic's own guides are in its **Help** menu.
 
 **Contents**
 
@@ -191,7 +191,7 @@ Only the Driver Station may be on the robot's Wi-Fi during a match (R704). Gamep
 
 ## Kinetic checks to do later
 
-Not yet checked on our robot with 1.9.20. Robot on blocks, one person at **STOP**, no POLLEN unless a box says so.
+Not yet checked on our robot with 1.9.22. Robot on blocks, one person at **STOP**, no POLLEN unless a box says so.
 
 - [ ] **K1** Download the layout ([Team layout](#team-layout)). You should see 10 tabs and live telemetry.
 - [ ] **K2** **Tunables** page: at most 90 values, each with a unit or a description. **Saved on robot** is empty.
