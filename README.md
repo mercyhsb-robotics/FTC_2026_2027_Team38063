@@ -95,12 +95,12 @@ Step 1 in the pit, with no POLLEN in the robot. Steps 2 to 8 at the field, about
 ### Choosing the auto
 
 1. **Ask the partner team** what their auto does and when its tip of our HIVE is COMPLETE. Pick the route with [How to pick a route](docs/AUTOS.md#how-to-pick-a-route).
-   Partner is COASTSIDE CIRCUITS: route 7 (WATER BEARS). Partner is MERCY MECHS: route 8 (M&Ms). Partner is TEAM M: route 9 (M²; the Driver Station writes M^2). See [TEAM ROUTES](docs/AUTOS.md#team-routes-routes-7-to-9).
+   Partner is COASTSIDE CIRCUITS: route 7 (WATER BEARS). Partner is MERCY MECHS: route 8 (M&Ms). Partner is TEAM M: route 9 (M²; the Driver Station writes M^2). See [TEAM ROUTES](docs/AUTOS.md#team-routes-routes-7-to-9-and-12).
    Shooter broken: route 6 `red_leave_park` (no shooting, no camera).
 2. Autonomous, group "2 Autonomous", **"Auto Route Picker"**. Check that the 30 s timer next to the OpMode name is ON (rule G305). INIT. Gamepad 1: **Menu and A** together.
    The routes come in 4 sets: SELF TIP (routes 1–2, 10), PARTNER TIP (3–5, 11), NO TIP (6), TEAM ROUTES (7–9, 12).
    **LB / RB** = previous / next set. **D-pad down / up** = next / previous route in that set (it wraps inside the set).
-   It opens on `Set 1/4: SELF TIP` and route 1 (`Route 1/12: SHOOT 4, SIDE FLOWER, SHOOT 4,` then `FLOWER, PARK` on the next line). **D-pad left** = RED, **D-pad right** = BLUE.
+   It opens on `Set 1/4: SELF TIP` and route 1 (`Route 1/12: SHOOT 4, SIDE FLOWER, SHOOT 4,` then `PARK` on the next line). **D-pad left** = RED, **D-pad right** = BLUE.
    After an earlier INIT (until the robot app restarts) it opens on that INIT's route, alliance and park side: check them.
    **X** = park at the other end of the LOADING ZONE (LEFT / RIGHT as you see it). The `Park` line shows the side. Ask the partner where it parks and take the other end ([Park side](docs/AUTOS.md#park-side)).
 3. **Place the robot** in the tile the `Start` line names, for example `Start C1: Front on audience wall,` (it goes on below: `centered on C1`).
