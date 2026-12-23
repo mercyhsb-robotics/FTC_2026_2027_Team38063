@@ -13,10 +13,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.junit.Test;
 
-/**
- * Tests legs whose heading JUMPS (a large turn in no distance): a {@code via()} point past the target (a cusp), or a leg that drives
- * through the point it faces. The validator must report an ERROR, not crash with a StackOverflowError.
- */
+/** Tests legs whose heading JUMPS (a large turn in no distance): a {@code via()} point past the target (a cusp). */
 public class PathJumpTest {
     private static List<Issue> check(AutoRoute r) {
         return RouteValidator.check(r);
@@ -31,7 +28,7 @@ public class PathJumpTest {
         return false;
     }
 
-    /** Situation: a forward-tangent leg whose via point is past its target. Expected: a path-shape ERROR on that step, no crash. */
+    /** A path-shape ERROR on that step, no crash. */
     @Test
     public void aCuspInAForwardTangentLegIsReportedNotACrash() {
         AutoRoute r = AutoRoute.builder("cusp").start(BioBuzzConstants.Robot.FRONT_EXTENT_IN, 100, 180).driveTangent(30, 100).via(60, 100).build();
@@ -47,7 +44,7 @@ public class PathJumpTest {
         assertTrue(issues.toString(), hasPathShapeError(issues, 1));
     }
 
-    /** Situation: a leg facing a point and driving through it. Expected: the same ERROR, no crash (the bearing flips 180 degrees). */
+    /** The same ERROR, no crash (the bearing flips 180 degrees). */
     @Test
     public void aLegThroughItsOwnFacingPointIsReportedNotACrash() {
         AutoRoute r = AutoRoute.builder("through_point").start(20, 100, 0).driveFacing(40, 100, 30, 100).build();
@@ -64,7 +61,7 @@ public class PathJumpTest {
         assertTrue(StartRobustness.check(r).nominalErrors.size() > 0);
     }
 
-    /** Situation: sharp but smooth turns and a straight leg. Expected: NOT a jump (a 180 degree hairpin over a few inches is a curve). */
+    /** NOT a jump (a 180 degree hairpin over a few inches is a curve). */
     @Test
     public void sharpButSmoothCurvesAndStraightLegsAreNotJumps() {
         AutoRoute straight = AutoRoute.builder("straight").start(30, 30, 90).driveConstant(30, 60, 90).build();
@@ -75,10 +72,7 @@ public class PathJumpTest {
         assertFalse(check(turning).toString(), hasPathShapeError(check(turning), 1));
     }
 
-    /**
-     * Situation: a motion whose travel bound can never be proven.
-     * Expected: the sweep stops at the cut limit and says it could not prove the gap.
-     */
+    /** The sweep stops at the cut limit and says it could not prove the gap. */
     @Test
     public void theSweepStopsAtTheLimitOfCutsAndSaysItCouldNotProveTheGap() {
         Sweep.Motion jumpy = new Sweep.Motion() {

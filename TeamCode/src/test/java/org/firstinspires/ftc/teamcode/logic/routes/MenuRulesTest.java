@@ -12,11 +12,7 @@ import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.junit.Test;
 
-/**
- * The menu rules of 2026-12-16 (the user): every route ends in PARK, also when the partner's tip comes late or never; no HIDE or
- * slide-off route; every route shoots 4 or more, except the one leave-and-park route (0, a broken shooter) and M^2 (2, Team M's rule);
- * no two routes are near duplicates.
- */
+/** The menu rules of 2026-12-16 (the user): every route ends in PARK, also when the partner's tip comes late or never. */
 public class MenuRulesTest {
     /** The routes allowed to shoot fewer than 4, and how many they shoot. */
     private static int allowedShots(String id) {
@@ -43,7 +39,7 @@ public class MenuRulesTest {
         return out;
     }
 
-    /** Situation: every menu route, RED and BLUE, in every plan. Expected: the last step is PARK and the robot earns PARK and LEAVE. */
+    /** The last step is PARK and the robot earns PARK and LEAVE. */
     @Test
     public void everyRouteEndsInParkInEveryBranch() {
         for (AutoRoute red : RouteCatalog.all()) {
@@ -72,7 +68,7 @@ public class MenuRulesTest {
         }
     }
 
-    /** Situation: every menu route as planned. Expected: 4 or more shots, except red_leave_park (0) and M^2 (2); one leave-and-park route. */
+    /** 4 or more shots, except red_leave_park (0) and M^2 (2); one leave-and-park route. */
     @Test
     public void everyRouteShootsFourOrMoreExceptTheTwoAllowed() {
         int leaveAndPark = 0;
@@ -89,14 +85,7 @@ public class MenuRulesTest {
         assertEquals("only one leave-and-park fallback", 1, leaveAndPark);
     }
 
-    /**
-     * Situation: any two menu routes. Expected: they differ in step kinds or in end pose (by 0.5 in or more), and no two routes outside
-     * TEAM ROUTES share the same start, the same volleys (pose and count), the same POLLEN sources and the same end. A team route may
-     * share them with another route: it differs in its timing for that partner (M&Ms is route 2 held until 18233 is parked). Route 2
-     * (GARDEN) shares route 1's start, volleys and end but takes its POLLEN from the GARDEN, for a partner who needs our FLOWER. Routes 10
-     * and 11 (2026-12-18) are the GARDEN SWEEP siblings of routes 2 and 5: the same plan, but the GARDEN is swept along the audience wall
-     * from the side (a different pick-up, for a side-by-side field comparison), so a sweep counts as its own step kind and source here.
-     */
+    /** They differ in step kinds or in end pose (by 0.5 in or more). */
     @Test
     public void noTwoRoutesAreNearDuplicates() {
         List<AutoRoute> all = RouteCatalog.all();

@@ -12,10 +12,7 @@ import org.firstinspires.ftc.teamcode.logic.field.Side;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 import org.junit.Test;
 
-/**
- * Tests what the Auto Route Picker says at INIT when the Limelight is not working ({@link TipCameraPolicy}).
- * A route that depends on a HIVE tip is refused (partner) or warned about (own later volleys); every camera status, both alliances.
- */
+/** Tests what the Auto Route Picker says at INIT when the Limelight is not working ({@link TipCameraPolicy}). */
 public class TipCameraPolicyTest {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
 

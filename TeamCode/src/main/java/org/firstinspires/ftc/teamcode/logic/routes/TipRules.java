@@ -14,9 +14,9 @@ import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
 
 /**
- * Route checks about a HIVE TIP, all reading one simulation ({@link RouteAnalysis}); {@link RouteValidator} calls {@link #check} per route.
- * Rules: spare POLLEN for NECTAR cells (QA46), G417 volley size and facing, G409 falling POLLEN, partner tip, give-up plan.
- * Being under the HIVE while it tips is allowed (user, 2026-12-05): only the spill zone WHILE the POLLEN fall is checked.
+ * Route checks about a HIVE TIP: spare POLLEN (QA46), G417, G409 falling POLLEN, partner tip and
+ * give-up plan. Being under the HIVE while it tips is allowed: only the spill zone while POLLEN
+ * fall is checked.
  */
 final class TipRules {
     private static final double EPS = 1e-9;
@@ -27,7 +27,7 @@ final class TipRules {
     static void check(RouteAnalysis a, List<Issue> out) {
         for (RouteAnalysis.StepInfo info : a.steps()) {
             if (info.skipped) {
-                continue;       // a step only for "no tip seen": checked with its branch (checkBranch)
+                continue;       // a "no tip seen" step: checked with its branch (checkBranch)
             }
             checkVolleyAfterTip(a, info, out);
             checkSpare(info, out);
@@ -41,7 +41,7 @@ final class TipRules {
         checkLaneLegs(a, out);
     }
 
-    /** The checks of the no-tip branch {@code g} (its give-up plan): volley size and facing of the steps that run, and falling POLLEN (G409). */
+    /** Volley and falling-POLLEN checks of the no-tip branch {@code g}. */
     static void checkBranch(RouteAnalysis g, List<Issue> out) {
         for (RouteAnalysis.StepInfo info : g.steps()) {
             if (!info.skipped) {
@@ -61,7 +61,7 @@ final class TipRules {
         return new Issue(Severity.WARN, step, rule, message);
     }
 
-    /** The partner's assumed tip, or null if the route assumes SELF or our own volley tipped first. */
+    /** The partner's assumed tip; null if none happens. */
     private static RouteAnalysis.TipEvent partnerEvent(RouteAnalysis a) {
         for (RouteAnalysis.TipEvent e : a.tipEvents()) {
             if (e.byPartner) {
@@ -71,7 +71,7 @@ final class TipRules {
         return null;
     }
 
-    /** WARN when POLLEN launch after the tip: a timed volley cannot stop; a camera-gated one stops late. */
+    /** WARN when POLLEN launch after the tip. */
     private static void checkVolleyAfterTip(RouteAnalysis a, RouteAnalysis.StepInfo info, List<Issue> out) {
         if (!(info.step instanceof Step.Shoot) || !info.tipped || info.firedAfterTip <= 0) {
             return;
@@ -93,16 +93,16 @@ final class TipRules {
     }
 
     /**
-     * A camera-gated volley stops LATE: the tipping POLLEN is still in the air and the camera needs {@code TIP_STOP_LATENCY_SEC}.
-     * WARN: the POLLEN fed meanwhile ({@link TipModel#launchedBeforeTheFeederStops}) go into a swinging cell (manual 10.5.1, QA12).
+     * WARN: a camera-gated volley stops late, so POLLEN fed meanwhile go into a swinging cell
+     * (10.5.1, QA12).
      */
     private static void checkGatedVolleyAfterTip(RouteAnalysis a, RouteAnalysis.StepInfo info, int count, List<Issue> out) {
         // the feeder stops in time when the latency is below the time between POLLEN minus the flight
-        double stopsInTimeBelowSec = a.timePerShotSec() - a.ballFlightSec();
+        double stopsInTimeBelowSec = a.timing().timePerShotSec() - a.timing().ballFlightSec();
         out.add(warn(info.index, Rule.SHOOT_TARGET, RouteValidator.describe(info) + ": the HIVE tips with POLLEN " + info.tipNeeded + " of the " + count
                 + " (" + info.nectarInCellBefore + " NECTAR in the cell; " + TipModel.ruleShort() + "), but the camera cannot stop the feeder at once: the POLLEN that tips"
-                + " it is in the air for " + sec2(a.ballFlightSec()) + " and the feeder stops about " + sec2(a.tipStopLatencySec())
-                + " after it lands (Auto.TIP_STOP_LATENCY_SEC), while the next POLLEN leaves " + sec2(a.timePerShotSec()) + " after the last. So the next "
+                + " it is in the air for " + sec2(a.timing().ballFlightSec()) + " and the feeder stops about " + sec2(a.timing().tipStopLatencySec())
+                + " after it lands (Auto.TIP_STOP_LATENCY_SEC), while the next POLLEN leaves " + sec2(a.timing().timePerShotSec()) + " after the last. So the next "
                 + info.firedAfterTip + " POLLEN will probably be launched into the cell while it swings down (G417: launch only into an UP cell; manual 10.5.1: a launch at a tipping HIVE can stop the TIP;"
                 + " QA12 lets you add elements to a HIVE that is moving) and " + (info.firedAfterTip == 1 ? "is" : "are") + " spent: the plan counts "
                 + (info.tipNeeded + info.firedAfterTip) + " fired and " + (info.tipSpare - info.firedAfterTip) + " of the spare kept. The spare makes the tip"
@@ -110,12 +110,11 @@ final class TipRules {
                 + " with a latency under " + sec2(stopsInTimeBelowSec) + " the spare stays in the robot"));
     }
 
-    /** Seconds with two decimals (the stop latency would round the wrong way with one). */
     private static String sec2(double seconds) {
         return String.format(Locale.ROOT, "%.2f s", seconds);
     }
 
-    /** WARN when our volley tips a cell that holds NECTAR with no spare: 3 NECTAR + 3 POLLEN may not tip (QA46). Empty cells: no spare. */
+    /** WARN when we tip a NECTAR cell with no spare POLLEN (QA46). */
     private static void checkSpare(RouteAnalysis.StepInfo info, List<Issue> out) {
         int margin = TipModel.planningMargin(info.nectarInCellBefore);
         if (!(info.step instanceof Step.Shoot) || !info.tipped || info.tipSpare >= margin) {
@@ -134,8 +133,8 @@ final class TipRules {
     }
 
     /**
-     * G417: never launch into a DOWN cell (WARN; ERROR for a volley only for "no tip seen"). A SHOOT at the cell that comes UP with the PARTNER's tip needs a WAIT_FOR_TIP
-     * that lasts until the tip is confirmed (else ERROR).
+     * G417: never launch into a DOWN cell. A SHOOT at the cell the PARTNER's tip raises needs a
+     * WAIT_FOR_TIP until confirmed.
      */
     private static void checkTarget(RouteAnalysis a, RouteAnalysis.StepInfo info, List<Issue> out) {
         if (!(info.step instanceof Step.Shoot)) {
@@ -143,7 +142,7 @@ final class TipRules {
         }
         RouteAnalysis.TipEvent partner = partnerEvent(a);
         if (partner != null && info.targetSide == partner.newUpSide) {
-            // The cell that only comes UP with the partner's tip: the robot must SEE it up before it shoots, never go by a time.
+            // the robot must SEE that cell up before it shoots, never go by a time
             int waitIndex = lastWaitBefore(a, info.index);
             // The wait must last until the tip is CONFIRMED (tip plus the camera settle time).
             double confirmed = a.partnerTipConfirmedSec();
@@ -155,12 +154,12 @@ final class TipRules {
             return;
         }
         if (!info.targetWasUp) {
-            Side upNow = info.targetSide.opposite();      // a HIVE has two cells, so the other one is the UP one
+            Side upNow = info.targetSide.opposite();
             String message = RouteValidator.describe(info) + ": fires at the " + info.targetSide
                     + " cell, but at this point the " + upNow + " cell is the UP one; launching into a cell that faces"
                     + " down is a G417 violation";
             if (a.route().giveUpOnly(info.index)) {
-                // a volley only for "no tip seen" fires only after the camera sees its cell UP: aimed at a DOWN cell it never fires (ERROR)
+                // a "no tip seen" volley aimed at a DOWN cell never fires
                 out.add(error(info.index, Rule.SHOOT_TARGET, message + ". This volley runs only when no tip is seen and fires only after"
                         + " the camera sees its cell UP, so it would never fire: aim it at the " + upNow + " cell"));
             } else {
@@ -176,7 +175,6 @@ final class TipRules {
         }
     }
 
-    /** Index of the last WAIT_FOR_TIP before step {@code index}, or -1 if none. */
     private static int lastWaitBefore(RouteAnalysis a, int index) {
         int waitIndex = -1;
         for (int i = 0; i < index; i++) {
@@ -243,9 +241,8 @@ final class TipRules {
     }
 
     /**
-     * A route with steps only for "no tip seen" ({@link AutoRoute#giveUpOnly}): they add a drive and a volley, so the runner gives up
-     * by {@link RouteAnalysis#giveUpBranchLatestSec} at the latest. A later give-up time is not what the robot does (WARN), and a
-     * switch time after that latest give-up means the late branch never runs (WARN).
+     * WARN when the give-up or switch time of a "no tip seen" route is later than the runner can
+     * use.
      */
     private static void checkGiveUpBranchTime(RouteAnalysis a, RouteAnalysis.StepInfo info, double giveUp, List<Issue> out) {
         double branchLatest = a.giveUpBranchLatestSec(info);
@@ -270,8 +267,8 @@ final class TipRules {
     }
 
     /**
-     * A wait with a LATE branch ({@link RouteAnalysis#latePlan()}): a tip confirmed by the switch time must still let the full plan end by
-     * the end of AUTO, the give-up must let the late branch end in time, and the switch must fall between the assumed tip and the give-up.
+     * A late branch: both plans must end in time and the switch must fall between the assumed tip
+     * and the give-up.
      */
     private static void checkLateBranchWait(RouteAnalysis a, RouteAnalysis.StepInfo info, double giveUp, List<Issue> out) {
         double switchSec = a.lateAfterSec(info);
@@ -321,7 +318,7 @@ final class TipRules {
         }
     }
 
-    /** Slack = how late the partner's tip may be, s ({@link RouteAnalysis#partnerTipSlackSec()}); a small one is a WARN. */
+    /** WARN when the partner's tip has little room to be late. */
     private static void checkSlack(RouteAnalysis a, List<Issue> out) {
         int waitIndex = -1;
         for (RouteAnalysis.StepInfo info : a.steps()) {
@@ -339,7 +336,6 @@ final class TipRules {
         String why = giveUp <= a.latestGiveUpSec(wait) ? "the WAIT_FOR_TIP gives up at " + RouteValidator.sec(giveUp)
                 : "the steps after the wait take " + RouteValidator.sec(a.totalSeconds() - wait.endSec()) + " and the route must be over by "
                 + RouteValidator.sec(a.giveUpLimitSec(wait));
-        // a wait with a late branch still parks after a later tip, but without the steps of the full plan
         String slower = Double.isNaN(a.lateAfterSec(wait)) ? "The route only works with a partner that is about as fast as assumed"
                 : "A later tip gets the LATE branch (the steps of the full plan are skipped)";
         String verdict = slack < -EPS
@@ -352,10 +348,7 @@ final class TipRules {
                 + " or make the steps after the wait shorter"));
     }
 
-    /**
-     * Plays the route as the robot does if the tip never comes: WAIT_FOR_TIP ends at its give-up time, tip-dependent volleys are skipped.
-     * It should still earn the LEAVE and PARK of the normal plan.
-     */
+    /** The robot must still earn LEAVE and PARK if the tip never comes. */
     private static void checkGiveUpPlan(RouteAnalysis a, List<Issue> out) {
         RouteAnalysis g = a.giveUpPlan();
         if (g == null) {
@@ -366,8 +359,6 @@ final class TipRules {
         String when = "if the tip these " + left + " volley" + (left == 1 ? "" : "s") + " depend" + (left == 1 ? "s" : "") + " on is never confirmed"
                 + " (the partner is late or never tips, or the camera is dead) the robot gives up waiting, leaves " + (left == 1 ? "it" : "them")
                 + " out (no camera, no shot) and carries on: the route then ";
-        // Time: leaving volleys out shortens the route, but steps only for "no tip seen" add a drive and a volley.
-        // The give-up time must leave room for them (checkGiveUpBranchTime WARNs if it does not).
         boolean losesLeave = a.leave() && !g.leave();
         boolean losesPark = a.park() && !g.park();
         if (losesLeave || losesPark) {
@@ -377,7 +368,7 @@ final class TipRules {
                     + " without " + lost + " (" + points + " points) that the normal plan earns. Put the safe steps (the drive off the wall and the"
                     + " PARK) after the volley, so they are done whether or not the tip comes"));
         }
-        // G407: the skipped volley leaves POLLEN in the robot, so the robot skips a FLOWER collect after it (it needs an empty robot)
+        // a skipped volley leaves POLLEN in the robot, so a later FLOWER collect is skipped (G407)
         for (RouteAnalysis.StepInfo gi : g.steps()) {
             boolean flower = gi.step instanceof Step.Intake && ((Step.Intake) gi.step).source() == IntakeSource.FLOWER;
             if (flower && gi.skipped) {
@@ -388,12 +379,7 @@ final class TipRules {
         }
     }
 
-    /**
-     * G409 (do not catch): a tipped cell drops its NECTAR and POLLEN into its spill zone ({@code AllianceField.spillZone}). The robot
-     * must not be there while they fall: from the tip until {@code TIP_FALL_WINDOW_SEC} later (ERROR). A partner's tip time is when it
-     * is DONE tipping, so its window starts {@code TIP_FALL_WINDOW_SEC} earlier (POLLEN may fall during the tipping motion). Once they
-     * are on the floor the robot may drive through or around them, and it may be under the HIVE while it tips. The other cell's side is free.
-     */
+    /** G409: the robot must not be in a tipped cell's spill zone while its POLLEN fall. */
     private static void checkSpill(RouteAnalysis a, List<Issue> out) {
         for (RouteAnalysis.TipEvent tip : a.tipEvents()) {
             Rect zone = a.field().spillZone(a.field().alliance(), tip.releasingSide);
@@ -418,8 +404,8 @@ final class TipRules {
     }
 
     /**
-     * G409 counts ANY tipped HIVE, the opponent's too, and we do not know when they tip. A WAIT, WAIT_FOR_TIP or the end pose inside
-     * one of the opponent HIVE's spill zones is a WARN, not an ERROR: the time is unknown and the G409 box excuses accidental catches.
+     * G409 counts the opponent's HIVE too, at an unknown time: standing in its spill zone is a
+     * WARN.
      */
     private static void checkOpponentSpill(RouteAnalysis a, List<Issue> out) {
         Alliance them = a.field().alliance().opposite();
@@ -443,18 +429,14 @@ final class TipRules {
         }
     }
 
-    /** Most a lane leg's heading may be off 0 or 180 deg, or turn along the leg (deg). */
+    /** Most a lane leg's heading may be off square, or turn (deg). */
     static final double LANE_SQUARE_TOL_DEG = 1.0;
-    /** Points along a lane leg (its length split this many times) for the heading and opponent spill-zone tests. */
+    /** Samples along a lane leg. */
     private static final int LANE_SAMPLES = 40;
 
     /**
-     * ADD 2026-12-18 (under-HIVE hardening, checker only; no menu route drives under the HIVE): every DRIVE with allowUnderHive.
-     * ERROR (HIVE_LANE) if its heading is not 0 or 180 deg or turns along the leg: our half of the lane (leg stub to center line, G402)
-     * only fits the robot square to it, front or back toward the alliance wall, with no turn there. ERROR if it starts before the
-     * partner's tip is confirmed (+ TIP_FALL_WINDOW_SEC; with no WAIT_FOR_TIP before it the robot cannot know the tip is over), or
-     * overlaps a fall window of our own tip: the lane lies inside our own spill zones everywhere. WARN: it passes within the x range
-     * of the opponent HIVE's spill zones, whose tip time is unknown (G409 counts any HIVE).
+     * A DRIVE under the HIVE must be square (0 or 180 deg) without turning: our half of the lane
+     * only fits the robot that way.
      */
     private static void checkLaneLegs(RouteAnalysis a, List<Issue> out) {
         boolean waitedForTip = false;
@@ -519,7 +501,7 @@ final class TipRules {
         }
     }
 
-    /** How far (in) the leg's footprint reaches into the x range of the opponent HIVE's spill zones (0 = never). */
+    /** How far (in) the leg reaches into the x range of the opponent HIVE's spill zones. */
     private static double opponentSpillOverlapIn(RouteAnalysis a, DrivePath leg) {
         Alliance them = a.field().alliance().opposite();
         double worst = 0.0;
@@ -537,14 +519,14 @@ final class TipRules {
     }
 
     /**
-     * Route time (s) when POLLEN of this tip may start to fall. Our own tip: the tip. A partner's tip: its assumed "done tipping" time
-     * less {@code TIP_FALL_WINDOW_SEC}, because POLLEN may already fall while the HIVE swings.
+     * Route time (s) POLLEN may start to fall. A partner's tip time is when it is done, so its fall
+     * starts earlier.
      */
     static double fallStartSec(RouteAnalysis.TipEvent tip) {
         return tip.byPartner ? tip.timeSec - GameRules.TIP_FALL_WINDOW_SEC : tip.timeSec;
     }
 
-    /** Route time (s) when the POLLEN of this tip are all on the floor: the tip plus {@code TIP_FALL_WINDOW_SEC}. */
+    /** Route time (s) the POLLEN of this tip are all on the floor. */
     static double fallEndSec(RouteAnalysis.TipEvent tip) {
         return tip.timeSec + GameRules.TIP_FALL_WINDOW_SEC;
     }

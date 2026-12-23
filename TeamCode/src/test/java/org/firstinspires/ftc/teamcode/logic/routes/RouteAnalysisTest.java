@@ -128,7 +128,7 @@ public class RouteAnalysisTest {
         assertEquals("the plan still had a spare of 1", 1, a.minimumTipSpare());
     }
 
-    /** Situation: same volley, instant-stop feeder ({@link FastFeederRobot}). Expected: only the 3 that tip fire; the 4th is kept. */
+    /** Only the 3 that tip fire; the 4th is kept. */
     @Test
     public void aFeederThatStopsInTimeKeepsTheFourthPollenAsTheSpare() {
         RouteAnalysis a = FastFeederRobot.analyze(AutoRoute.builder("tip").start(35, FRONT, -90).shootUp(4).build());
@@ -403,10 +403,7 @@ public class RouteAnalysisTest {
         return rearStart("wf").partnerTipsFirst().waitForTip(giveUpSec).shootUp(61.5, 130.0, 90, 4);
     }
 
-    /**
-     * Situation: a WAIT_FOR_TIP marked giveUpByAutoEnd (route 36). Expected: its latest give-up counts to the end of AUTO, 2 s later than
-     * the same wait without the mark; the mark survives the half turn (BLUE) and a note.
-     */
+    /** Its latest give-up counts to the end of AUTO, 2 s later than the same wait without the mark. */
     @Test
     public void aWaitThatGivesUpByTheEndOfAutoMayWaitTwoSecondsLonger() {
         RouteAnalysis plain = waitThenFire(20.0).build().analyze();
@@ -420,10 +417,7 @@ public class RouteAnalysisTest {
         assertTrue(Double.isNaN(late.giveUpLimitSec(late.step(2))));
     }
 
-    /**
-     * Situation: a SHOOT with an end-by time (route 35). Expected: the time is kept through a note and the half turn, it shows in the
-     * step's words, a SHOOT without one has none, and only a SHOOT takes it.
-     */
+    /** The time is kept through a note and the half turn, it shows in the step's words, a SHOOT without one has none. */
     @Test
     public void aShootKeepsItsEndByTime() {
         AutoRoute r = waitThenFire(20.0).endBy(13.4).note("n").build();

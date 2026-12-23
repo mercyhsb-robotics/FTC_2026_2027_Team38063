@@ -8,10 +8,7 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 
-/**
- * PathPlanner extras on a DRIVE leg ({@link PathPlan}): rotation targets and point-towards zones set the heading, speed zones slow
- * the robot (and the plan's time), event markers are listed. Test leg: straight along +x from (30, 30) to (70, 30), 40 in long.
- */
+/** PathPlanner extras on a DRIVE leg ({@link PathPlan}): rotation targets and point-towards zones set the heading. */
 public class PathPlanLegTest {
     private static final double DEG = 1e-6;
 
@@ -27,7 +24,7 @@ public class PathPlanLegTest {
         return Math.toDegrees(Angles.normalize(rad));
     }
 
-    /** Situation: a tangent leg with a 90 deg rotation target half way. Expected: 45 deg at a quarter, 90 at half, back to 0 at the end. */
+    /** 45 deg at a quarter, 90 at half, back to 0 at the end. */
     @Test
     public void aRotationTargetTurnsEvenlyToItAndBack() {
         DrivePath p = leg(route().rotationTarget(0.5, 90.0));
@@ -38,7 +35,7 @@ public class PathPlanLegTest {
         assertEquals(0.0, deg(p.end().heading), DEG);
     }
 
-    /** Situation: the back faces (50, 0) from 25% to 75%. Expected: inside the zone the back points at it; outside it blends in. */
+    /** Inside the zone the back points at it; outside it blends in. */
     @Test
     public void aPointTowardsZoneKeepsTheBackOnThePoint() {
         DrivePath p = leg(route().backTowards(0.25, 0.75, 50, 0));
@@ -49,7 +46,7 @@ public class PathPlanLegTest {
         assertEquals(0.0, deg(p.end().heading), DEG);
     }
 
-    /** Situation: a 50% speed zone over the middle half. Expected: half speed inside, slows down before, and the leg takes longer. */
+    /** Half speed inside, slows down before, and the leg takes longer. */
     @Test
     public void aSpeedZoneSlowsTheRobotAndAddsTime() {
         TimingModel timing = new TimingModel();
@@ -65,7 +62,7 @@ public class PathPlanLegTest {
         assertEquals("the profile still ends at the end", 40.0, m.distanceAfter(40.0, m.seconds(40.0)), 1e-9);
     }
 
-    /** Situation: a planned route turned to the other alliance. Expected: the rotation target turns by 180 deg, places along stay. */
+    /** The rotation target turns by 180 deg, places along stay. */
     @Test
     public void theOtherAllianceGetsTheSamePlanTurnedRound() {
         Step.Drive red = (Step.Drive) route().rotationTarget(0.5, 90.0).event(0.8, PathPlan.Event.SPIN_UP).build().step(1);

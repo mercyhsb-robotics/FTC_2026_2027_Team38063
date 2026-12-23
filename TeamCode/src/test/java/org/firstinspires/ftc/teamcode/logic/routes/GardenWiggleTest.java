@@ -20,12 +20,7 @@ import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.render.RouteStepList;
 
-/**
- * The GARDEN pick-up of all 4 in the plan (mentor, after watching the robot: "the robot should not pause to try and intake; move
- * forward intaking, then immediately back up once the wall is hit, and repeat"). It drives in to the wall, backs up
- * {@code Auto.GARDEN_WIGGLE_BACK_IN} (6 in) at once and drives in again to the same pose, never deeper, then backs out. No standing
- * dwell. A pick-up of fewer than 4 (or with POLLEN held) keeps the old standing pick-up.
- */
+/** The GARDEN pick-up of all 4 in the plan. */
 public class GardenWiggleTest {
     private static final double EPS = 1e-9;
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
@@ -63,12 +58,6 @@ public class GardenWiggleTest {
         assertTrue("6 in stays in front of the 7 in line-up pose", BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN < BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN);
     }
 
-    /**
-     * Situation: a GARDEN pick-up of all 4 facing the audience wall.
-     * Expected: no standing dwell; the wiggle backs up 6 in straight along the heading from the pick-up pose and drives in again to
-     * exactly that pose: no pose of it is deeper (closer to the wall) than the pick-up pose or behind the line-up pose, none is beside
-     * the line in.
-     */
     @Test
     public void theWiggleBacksUpAlongTheLineAndComesBackToThePickUpPoseNeverDeeper() {
         StraightPickup sp = StraightPickup.of(garden());
@@ -93,15 +82,9 @@ public class GardenWiggleTest {
         assertEquals(1, sp.startingAt(sp.lineUp).wiggles);
         assertEquals(1, sp.alongside(sp.lineUp).wiggles);
         assertFalse(sp.startingAt(sp.lineUp).dwells);
-        // the old standing pick-up: no wiggle, it stands
-        assertTrue(sp.standing().dwells);
-        assertEquals(0, sp.standing().wiggles);
     }
 
-    /**
-     * Situation: a floor pick-up, and a GARDEN one with the count or the back-up at 0.
-     * Expected: the floor one stands for its dwell (as before). The GARDEN one has no wiggle and no standing: in, the wait at the wall, out.
-     */
+    /** The floor one stands for its dwell (as before). */
     @Test
     public void aFloorPickUpStandsAndAZeroSettingGardenGoesInAndOutAtOnce() {
         Step.Intake floor = (Step.Intake) AutoRoute.builder("f").start(40, 40, -90).intakeFloor(40, 20, 40, 30, -90, 1).build().step(1);
@@ -122,11 +105,7 @@ public class GardenWiggleTest {
         assertEquals("only the wait at the wall", pause, m.atPickupSeconds(StraightPickup.of(garden()), garden(), false), 1e-12);
     }
 
-    /**
-     * Situation: the plan of a GARDEN pick-up after a volley of 4 (holds 0) and after a volley of 3 (holds 1, room for only 3 of 4).
-     * Expected: BOTH wiggle with no standing (drive in + wiggle + back-out): the GARDEN always wiggles (2026-12-09); holding 1, the
-     * runner's G407 clock turns the intake off in time.
-     */
+    /** BOTH wiggle with no standing (drive in + wiggle + back-out): the GARDEN always wiggles (2026-12-09); holding 1. */
     @Test
     public void withoutRoomForAllTheGardenPollenItStillWiggles() {
         RouteAnalysis.StepInfo empty = firstGarden(holding(4).analyze());
@@ -149,10 +128,7 @@ public class GardenWiggleTest {
         assertEquals(m.gardenWallPauseSeconds(o), m.atPickupSeconds(o, in, true) - m.gardenWiggleSeconds(o, true), 1e-12);
     }
 
-    /**
-     * Situation: the GARDEN start shortcut (holds 0, room for 4, asks for all 4 like the routes; 2026-12-16, was 3).
-     * Expected: it wiggles too (the GARDEN always wiggles); its time is the wiggle, not the dwell.
-     */
+    /** It wiggles too (the GARDEN always wiggles); its time is the wiggle, not the dwell. */
     @Test
     public void theGardenShortcutWigglesToo() {
         int seen = 0;
@@ -176,17 +152,14 @@ public class GardenWiggleTest {
         assertTrue("found the GARDEN shortcut", seen > 0);
     }
 
-    /** Shoots {@code shots} of the 4 pre-loads, drives to the GARDEN line-up pose and takes the GARDEN (RED frame, facing the wall). */
+    /** Shoots {@code shots} of the 4 pre-loads, drives to the GARDEN line-up pose and takes the GARDEN. */
     private static AutoRoute holding(int shots) {
         return AutoRoute.builder("hold").start(FieldGeometry.RED_HIVE_AXIS_X_IN, FRONT, -90).shootUp(shots)
                 .driveConstant(9.5, FRONT + 0.8 + BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN, -90)
                 .intakeGarden(5.9, 1.4, 9.5, FRONT + 0.8, -90, 4).build();
     }
 
-    /**
-     * Situation: a back-up longer than the 7 in line-up standoff (only possible past Kinetic's range), and Kinetic's max.
-     * Expected: it stops at the line-up pose; Kinetic's max never goes behind it.
-     */
+    /** It stops at the line-up pose; Kinetic's max never goes behind it. */
     @Test
     public void theBackUpNeverGoesBehindTheLineUpPose() throws Exception {
         BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN = 20.0;
@@ -197,11 +170,7 @@ public class GardenWiggleTest {
         assertTrue("Kinetic max " + back.max() + " <= the standoff", back.max() <= BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN);
     }
 
-    /**
-     * Situation: the time of a GARDEN pick-up of all 4, with the shipped 3.0 s dwell and with other dwells.
-     * Expected: drive in + the wiggle (back-up leg and drive-in leg of 6 in, each with its settle) + back-out: no dwell at all, so
-     * INTAKE_DWELL_GARDEN_SEC changes nothing. The wiggle (about 1.4 s since SETTLE 0.2) is shorter than the old 3.0 s stand.
-     */
+    /** Drive in + the wiggle (back-up leg and drive-in leg of 6 in, each with its settle) + back-out: no dwell at all. */
     @Test
     public void aFullGardenPickUpHasNoStandingDwell() {
         TimingModel m = new TimingModel();
@@ -216,21 +185,17 @@ public class GardenWiggleTest {
         double inOut = m.legSeconds(sp.approach, FRAC) + m.legSeconds(sp.retreatPath, FRAC);
         // and the slide onto the side wall before the drive in (2026-12-18)
         double waits = m.gardenWallPauseSeconds(sp) + m.gardenSeatSeconds(sp);
-        assertEquals("no dwell, only the waits at the wall", inOut + wiggle + waits, m.straightPickupSeconds(sp, in), EPS);
+        assertEquals("no dwell, only the waits at the wall", inOut + wiggle + waits, m.straightPickupSeconds(sp, in, false, false), EPS);
         assertTrue("shorter than the old stand", wiggle < in.dwellSec());
         for (double dwell : new double[] {0.5, 5.0}) {
             BioBuzzConstants.Auto.INTAKE_DWELL_GARDEN_SEC = dwell;
             Step.Intake other = garden();
             assertEquals(dwell, other.dwellSec(), 0.0);
-            assertEquals("the dwell " + dwell + " s changes nothing", inOut + wiggle + waits, m.straightPickupSeconds(StraightPickup.of(other), other), EPS);
+            assertEquals("the dwell " + dwell + " s changes nothing", inOut + wiggle + waits, m.straightPickupSeconds(StraightPickup.of(other), other, false, false), EPS);
         }
     }
 
-    /**
-     * Situation: route 5 (shoot 4, GARDEN 4, park), planned with the wiggle and with none.
-     * Expected: the GARDEN step takes drive in + wiggle + back-out (none: drive in + back-out), never a dwell; the step list says
-     * "(wiggle)". (Route 5 left the menu on 2026-12-16; {@link RemovedRoutes} keeps it.)
-     */
+    /** The GARDEN step takes drive in + wiggle + back-out (none: drive in + back-out), never a dwell. */
     @Test
     public void route5HasNoDwellAndItsStepListNamesTheWiggle() {
         AutoRoute r = RemovedRoutes.gardenCarryPark();
@@ -260,10 +225,7 @@ public class GardenWiggleTest {
         }
     }
 
-    /**
-     * Every route with a GARDEN pick-up: the catalog, the GARDEN start shortcut from its standard starts, and the removed GARDEN routes
-     * the tests keep (2026-12-16: the menu has none left).
-     */
+    /** Every route with a GARDEN pick-up: the catalog, the GARDEN start shortcut from its standard starts. */
     private static List<AutoRoute> gardenRoutes() {
         List<AutoRoute> out = new ArrayList<AutoRoute>();
         List<AutoRoute> red = new ArrayList<AutoRoute>(RouteCatalog.all());
@@ -284,18 +246,12 @@ public class GardenWiggleTest {
         return out;
     }
 
-    /**
-     * Situation: the longest wiggle Kinetic accepts (its max count and back-up), every GARDEN route, RED and BLUE.
-     * Expected: the wiggle is still shorter than the old 3.0 s stand, and no route gets a time ERROR (over 30 s), so no wiggle value
-     * Kinetic saves can refuse a route at INIT.
-     */
+    /** The wiggle is still shorter than the old 3.0 s stand, and no route gets a time ERROR (over 30 s). */
     @Test
     public void theLongestWiggleKineticAcceptsNeverRefusesAGardenRoute() throws Exception {
         List<AutoRoute> routes = gardenRoutes();
         assertTrue("some GARDEN routes: " + routes.size(), routes.size() >= 5);
-        KineticTunable count = BioBuzzConstants.Auto.class.getField("GARDEN_WIGGLE_COUNT").getAnnotation(KineticTunable.class);
         KineticTunable back = BioBuzzConstants.Auto.class.getField("GARDEN_WIGGLE_BACK_IN").getAnnotation(KineticTunable.class);
-        BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT = (int) count.max();
         BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN = back.max();
         StraightPickup longest = StraightPickup.of(garden());
         assertTrue("the longest wiggle is shorter than the old stand", new TimingModel().gardenWiggleSeconds(longest, false) < shippedDwell);

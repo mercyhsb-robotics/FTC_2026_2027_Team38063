@@ -24,10 +24,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
 import org.junit.Test;
 
-/**
- * Tests the HIVE tip rules (G417, G409, first-tip assumption): a route that breaks each rule and a legal route next to it.
- * Every route is checked for RED and for its BLUE half turn, and both must agree.
- */
+/** Tests the HIVE tip rules (G417, G409, first-tip assumption): a route that breaks each rule and a legal route next to it. */
 public class TipRulesTest {
     /** Distance from the center of rotation to a wall touched by the FRONT edge (8.639 in). */
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
@@ -37,7 +34,7 @@ public class TipRulesTest {
     private static final String CONFIRMED = String.format(Locale.ROOT, "%.1f s", TIP_SEC + SETTLE);
     private static final double REAR_X = 61.0;
     private static final double REAR_Y = 130.0;
-    /** y (in) the partner routes drive to after their volley: off the rear wall (a safe LEAVE step, done whether or not the tip comes). */
+    /** Y (in) the partner routes drive to after their volley: off the rear wall. */
     private static final double OFF_WALL_Y = 120.0;     // off the rear wall, above the opponent HIVE's spill zone (y up to 110.7)
     /** {x, y} (in) of the FLOWER on the rear wall. */
     private static final double[] REAR_FLOWER = FieldGeometry.FLOWER_CENTERS_IN[1];
@@ -412,10 +409,7 @@ public class TipRulesTest {
                 Severity.ERROR));
     }
 
-    /**
-     * Situation: a robot waits for the partner's tip (12 s), facing the audience wall, rear edge toward the HIVE.
-     * Expected: y (in) = 14.8 and 20 are outside the spill zone; 26, 30, 32 and 36 are INSIDE: one G409 ERROR and nothing else.
-     */
+    /** Y (in) = 14.8 and 20 are outside the spill zone; 26, 30, 32 and 36 are INSIDE: one G409 ERROR and nothing else. */
     @Test
     public void aRobotStandingWhereTheBallsOfTheTippedCellLandIsAnErrorNotJustOneUnderTheCell() {
         double[] clear = {14.8, 20.0};
@@ -439,10 +433,7 @@ public class TipRulesTest {
         }
     }
 
-    /**
-     * Situation: the spill zone of the tipped cell, both alliances, both cells.
-     * Expected: red AUDIENCE zone is x [41.39, 74.45], y [30.67, 75.05] in; REAR is its mirror, blue is the half turn of red.
-     */
+    /** Red AUDIENCE zone is x [41.39, 74.45], y [30.67, 75.05] in; REAR is its mirror, blue is the half turn of red. */
     @Test
     public void theSpillZoneIsTheCellsWidthFromJustPastThePivotLineOutToWhereTheBallsLand() {
         AllianceField red = new AllianceField(new FieldModel(), Alliance.RED);
@@ -469,10 +460,7 @@ public class TipRulesTest {
         }
     }
 
-    /**
-     * Situation: the standard shooting poses (34, 37.7 and 30 in from the aim point), held while the tipped cell spills.
-     * Expected: all are OUTSIDE the zone; a pose 20 in from the aim point (too close) is inside. TIP_SPILL_REACH_IN is the knob.
-     */
+    /** All are OUTSIDE the zone; a pose 20 in from the aim point (too close) is inside. */
     @Test
     public void everyLegalShootingPoseIsOutsideTheSpillZoneAndOneMuchCloserIsInside() {
         AllianceField f = new AllianceField(new FieldModel(), Alliance.RED);

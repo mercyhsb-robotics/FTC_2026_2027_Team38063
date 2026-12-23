@@ -17,10 +17,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 
-/**
- * Tests that the blue side is the red side turned half a turn (180 deg) about the field center: (size - x, size - y, heading + 180 deg).
- * It is NOT a mirror image (a mirror puts the blue HIVE's audience cell on the wrong side). "Image" = where the half turn puts a thing.
- */
+/** Tests that the blue side is the red side turned half a turn (180 deg) about the field center. */
 public class FieldSymmetryTest {
     private static final double EPS = 1e-9;
     private static final double SIZE = FieldGeometry.SIZE_IN;
@@ -33,7 +30,7 @@ public class FieldSymmetryTest {
         return new Point2(SIZE - x, SIZE - y);
     }
 
-    /** Situation: the field center and size. Expected: the center is exactly half the size (70.674 in) and the half turn goes about it. */
+    /** The center is exactly half the size (70.674 in) and the half turn goes about it. */
     @Test
     public void theCenterIsHalfTheSizeAndTheHalfTurnGoesAboutIt() {
         assertEquals(70.674, FieldGeometry.CENTER_IN, 1e-9);
@@ -51,10 +48,7 @@ public class FieldSymmetryTest {
         assertEquals(0.0, Angles.distance(p.heading, back.heading), 1e-9);
     }
 
-    /**
-     * Situation: the four FLOWERS.
-     * Expected: the blue-wall FLOWER is the half-turn image of the red-wall one, the audience-wall one of the rear-wall one.
-     */
+    /** The blue-wall FLOWER is the half-turn image of the red-wall one, the audience-wall one of the rear-wall one. */
     @Test
     public void theFlowersComeInHalfTurnPairs() {
         double[][] f = FieldGeometry.FLOWER_CENTERS_IN;
@@ -77,10 +71,7 @@ public class FieldSymmetryTest {
         }
     }
 
-    /**
-     * Situation: the LOADING ZONE, GARDEN and the 4 GARDEN POLLEN of each alliance.
-     * Expected: every blue one is the half-turn image of the red one.
-     */
+    /** Every blue one is the half-turn image of the red one. */
     @Test
     public void theZonesAndTheGardenPollenAreHalfTurnImages() {
         for (Rect[] pair : new Rect[][] {{red.loadingZone(Alliance.RED), red.loadingZone(Alliance.BLUE)},
@@ -104,10 +95,7 @@ public class FieldSymmetryTest {
         assertEquals(SIZE - frame.maxY, frame.minY, EPS);
     }
 
-    /**
-     * Situation: the four HIVE cells.
-     * Expected: each blue cell is the half turn of the OPPOSITE red cell (aim point, tags); HIVE axes 25.5 in apart, 12.75 in off center.
-     */
+    /** Each blue cell is the half turn of the OPPOSITE red cell (aim point, tags); HIVE axes 25.5 in apart, 12.75 in off center. */
     @Test
     public void theHiveCellsAreHalfTurnImagesOfTheCellsOnTheOtherSide() {
         assertEquals(25.5, model.cell(Alliance.BLUE, Side.REAR).axisX - model.cell(Alliance.RED, Side.AUDIENCE).axisX, EPS);
@@ -128,10 +116,7 @@ public class FieldSymmetryTest {
         }
     }
 
-    /**
-     * Situation: each alliance's own half.
-     * Expected: the halves are half turns of each other and meet on the center line; any other point is "own side" for one alliance.
-     */
+    /** The halves are half turns of each other and meet on the center line; any other point is "own side" for one alliance. */
     @Test
     public void theTwoHalvesAreHalfTurnImagesAndMeetOnTheCenterLine() {
         Rect own = red.ownHalf();

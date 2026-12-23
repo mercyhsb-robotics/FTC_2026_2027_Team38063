@@ -11,10 +11,7 @@ import org.firstinspires.ftc.teamcode.logic.field.Side;
 /** Tests {@link HiveFill}: the whole-number count of what the UP cell holds (NECTAR + our POLLEN). */
 public class HiveFillTest {
 
-    /**
-     * Situation: match start, AUDIENCE cell up.
-     * Expected: 3 NECTAR = 5 POLLEN-equivalents, 3 POLLEN tip it; after 2 POLLEN, 1 more is needed; after 3 the count says "should have tipped".
-     */
+    /** 3 NECTAR = 5 POLLEN-equivalents, 3 POLLEN tip it; after 2 POLLEN, 1 more is needed. */
     @Test
     public void theStartCellHoldsThreeNectarAndThreePollenTipIt() {
         HiveFill f = HiveFill.start(Side.AUDIENCE);
@@ -32,10 +29,7 @@ public class HiveFillTest {
         assertEquals("~0: tip not seen", f.text());
     }
 
-    /**
-     * Situation: the HIVE tips (REAR comes up), then the same side is reported again.
-     * Expected: the new cell is empty and needs 8; a second report of the same side changes nothing.
-     */
+    /** The new cell is empty and needs 8; a second report of the same side changes nothing. */
     @Test
     public void afterATipTheNewCellIsEmptyAndNeedsEight() {
         HiveFill f = HiveFill.start(Side.AUDIENCE);
@@ -70,10 +64,7 @@ public class HiveFillTest {
         assertEquals(1, f.stillNeeded());
     }
 
-    /**
-     * Situation: TeleOp without an AUTO hand-off: the fill is unknown; then a tip is seen.
-     * Expected: "?" before; after the tip the new cell is known to be empty (8 more).
-     */
+    /** "?" before; after the tip the new cell is known to be empty (8 more). */
     @Test
     public void anUnknownFillShowsAQuestionMarkUntilATip() {
         HiveFill f = HiveFill.unknown(Side.AUDIENCE);

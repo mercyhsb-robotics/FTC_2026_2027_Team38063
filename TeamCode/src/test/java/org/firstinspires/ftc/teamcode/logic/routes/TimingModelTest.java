@@ -108,11 +108,7 @@ public class TimingModelTest {
         assertEquals(5.0, model.shootSeconds(fixed), EPS);
     }
 
-    /**
-     * Situation: the same volley after 0, 0.4, 1.0 and 5 s of pre-spin (the flywheel spun up during the drive or wait before it).
-     * Expected: no pre-spin costs the full aim and spin-up; pre-spin takes off the spin-up part only, never the aim part, so the
-     * saving stops at AIM_SPINUP_SEC - AIM_AFTER_PRESPIN_SEC (1.0 s with the shipped numbers).
-     */
+    /** No pre-spin costs the full aim and spin-up; pre-spin takes off the spin-up part only, never the aim part. */
     @Test
     public void preSpinTakesOffOnlyTheSpinUpPartAndTheSavingIsCapped() {
         double spinUp = BioBuzzConstants.Auto.AIM_SPINUP_SEC;
@@ -130,12 +126,7 @@ public class TimingModelTest {
         assertEquals("a timed volley keeps its time", 5.0, model.shootSeconds(four.withFixedSeconds(5.0), 4, 5.0), EPS);
     }
 
-    /**
-     * Situation: the shipped gate numbers (OPEN_SEC 0.25 s, STILL_SEC 0.1 s, ALIGN_SETTLE_SEC 0.2 s) from a stop and fully pre-spun.
-     * Expected: from a stop the robot stands still long enough (ALIGN settle + the spin-up left) to hide the whole opening: 0 s.
-     * Fully pre-spun only the ALIGN settle is still: the gate opens 0.1 s into it, so 0.25 - (0.2 - 0.1) = 0.15 s is left to wait.
-     * The spin-up from a stop costs nothing extra.
-     */
+    /** From a stop the robot stands still long enough (ALIGN settle + the spin-up left) to hide the whole opening: 0 s. */
     @Test
     public void theGateWaitIsOnlyThePartOfTheOpeningNotHiddenByStandingStill() {
         TimingModel.Params p = new TimingModel.Params();
@@ -165,10 +156,7 @@ public class TimingModelTest {
         assertEquals("from a stop the gate adds nothing", m.aimSeconds(0.0) + 4 * m.timePerShotSec(), m.shootSeconds(four, 4, 0.0), EPS);
     }
 
-    /**
-     * Situation: gate settings at their edges. Expected: STILL_SEC as long as the still time counts the whole OPEN_SEC; OPEN_SEC 0
-     * adds nothing; no settle credit (the gate's still limits below the ALIGN limits) counts the whole OPEN_SEC when pre-spun.
-     */
+    /** STILL_SEC as long as the still time counts the whole OPEN_SEC; OPEN_SEC 0 adds nothing; no settle credit. */
     @Test
     public void theGateWaitAtTheEdgesOfItsSettings() {
         TimingModel.Params p = new TimingModel.Params();
@@ -187,11 +175,7 @@ public class TimingModelTest {
         assertEquals(0.25, new TimingModel(p).gateWaitSeconds(5.0), EPS);
     }
 
-    /**
-     * Situation: the settle credit from the live settings: Gate.STILL_SPEED_IN_PER_SEC below the ALIGN speed limit, or
-     * STILL_TURN_DEG_PER_SEC below the ALIGN turn limit. Expected: a settled robot is not "still" for the gate, so no credit (0 s);
-     * the shipped numbers give the whole ALIGN_SETTLE_SEC.
-     */
+    /** A settled robot is not "still" for the gate, so no credit (0 s); the shipped numbers give the whole ALIGN_SETTLE_SEC. */
     @Test
     public void theSettleCountsAsStillOnlyIfTheGateCallsASettledRobotStill() {
         double speed = BioBuzzConstants.Gate.STILL_SPEED_IN_PER_SEC;
@@ -212,12 +196,7 @@ public class TimingModelTest {
         }
     }
 
-    /**
-     * Situation: the robot waited still at its shooting pose with the flywheel pre-spinning (tip wait, camera wait), so the gate could
-     * open there (user, 2026-12-09). Expected (OPEN 0.25 s, STILL 0.1 s, settle 0.2 s, fully pre-spun): no wait = 0.15 s as before;
-     * 0.05 s of wait hides 0.05 s more (0.10 s); 0.15 s or more hides it all (0 s); the volley gets that much shorter. With the gate's
-     * still limits below the ALIGN limits (gateOpensInWait false) the wait counts for nothing. A negative wait counts as 0.
-     */
+    /** The robot waited still at its shooting pose with the flywheel pre-spinning (tip wait, camera wait). */
     @Test
     public void aStillWaitBeforeTheVolleyHidesTheGateOpening() {
         TimingModel.Params p = new TimingModel.Params();
@@ -239,10 +218,9 @@ public class TimingModelTest {
         assertEquals("a timed volley keeps its time", 5.0, m.shootSeconds(four.withFixedSeconds(5.0), 4, 5.0, 3.0), EPS);
         p.gateOpensInWait = false;
         assertEquals("no credit when the aim could close it", 0.15, new TimingModel(p).gateWaitSeconds(5.0, 3.0), EPS);
-        assertFalse("the copy keeps it", p.copy().gateOpensInWait);
     }
 
-    /** Situation: an aim time after a pre-spin longer than the whole spin-up. Expected: the plan uses the spin-up time (never slower). */
+    /** The plan uses the spin-up time (never slower). */
     @Test
     public void anAimAfterPreSpinLongerThanTheSpinUpIsCappedAtTheSpinUp() {
         TimingModel.Params p = new TimingModel.Params();
@@ -251,7 +229,6 @@ public class TimingModelTest {
         TimingModel m = new TimingModel(p);
         assertEquals(2.0, m.aimSeconds(0.0), EPS);
         assertEquals(2.0, m.aimSeconds(10.0), EPS);
-        assertEquals("the copy keeps it", 3.0, p.copy().aimAfterPreSpinSec, EPS);
     }
 
     @Test
@@ -274,32 +251,6 @@ public class TimingModelTest {
         Step.Wait w = (Step.Wait) AutoRoute.builder("a").start(0, 0, 0).waitSeconds(4.5).build().step(1);
         assertEquals(3.25, model.intakeSeconds(in), EPS);
         assertEquals(4.5, model.waitSeconds(w), EPS);
-    }
-
-    @Test
-    public void distanceAfterFollowsTheSameSpeedProfileAsTheTravelTime() {
-        for (double distance : new double[] {10.0, 100.0}) {      // 10 in is a triangle profile, 100 in has a cruise phase
-            double total = model.translationSeconds(distance, 1.0);
-            assertEquals("at rest at the start", 0.0, model.distanceAfter(distance, 1.0, 0.0), EPS);
-            assertEquals("arrives exactly when the travel time is up", distance, model.distanceAfter(distance, 1.0, total), 1e-6);
-            assertEquals("and stays there", distance, model.distanceAfter(distance, 1.0, total + 5.0), EPS);
-            assertEquals("the profile is symmetric: half the distance at half the time", distance / 2.0,
-                    model.distanceAfter(distance, 1.0, total / 2.0), 1e-6);
-            double previous = -1.0;
-            for (int i = 0; i <= 100; i++) {
-                double d = model.distanceAfter(distance, 1.0, total * i / 100.0);
-                assertTrue("never goes backwards: " + d + " after " + previous, d >= previous - 1e-9);
-                previous = d;
-            }
-        }
-        // The cruise phase moves at the cruise speed: 1 s in the middle of a long path is cruise-speed inches.
-        double mid = model.translationSeconds(200, 1.0) / 2.0;
-        assertEquals(v, model.distanceAfter(200, 1.0, mid + 0.5) - model.distanceAfter(200, 1.0, mid - 0.5), 1e-6);
-        // Speeding up: after half the ramp time the robot has gone a/2 x t^2 in.
-        double halfRamp = 0.5 * v / a;
-        assertEquals(0.5 * a * halfRamp * halfRamp, model.distanceAfter(200, 1.0, halfRamp), 1e-9);
-        // A slower leg is behind the faster one at the same moment.
-        assertTrue(model.distanceAfter(100, 0.5, 2.0) < model.distanceAfter(100, 1.0, 2.0));
     }
 
     @Test
@@ -350,10 +301,7 @@ public class TimingModelTest {
         return FlowerCollectPlan.plan(new AllianceField(new FieldModel(), Alliance.RED), 0);
     }
 
-    /**
-     * Situation: the shipped collect (shovel out 0.55 s, 6 in in and 6 in out at 0.25 of cruise, 1.5 s wait).
-     * Expected: the parts add up, and the slow legs take longer than the same legs at full speed.
-     */
+    /** The parts add up, and the slow legs take longer than the same legs at full speed. */
     @Test
     public void aFlowerCollectIsShovelOutSlowInWaitAndSlowOut() {
         FlowerCollectPlan c = collect();
@@ -396,15 +344,9 @@ public class TimingModelTest {
         assertEquals("the side-to-side wiggle", 0.7, m.collectSideWiggleSeconds(c), EPS);
         longer.collectWiggleSec = 9.0;
         assertEquals("one wiggle takes at least the measured time", 9.0, new TimingModel(longer).collectWiggleSeconds(c, false), EPS);
-        assertEquals("copy() keeps them", m.collectSeconds(c, false), new TimingModel(longer.copy()).collectSeconds(c, false), EPS);
-        assertEquals("copy() keeps the side-to-side wiggle", 0.7, longer.copy().collectSideWiggleSec, 0.0);
     }
 
-    /**
-     * Situation (user 2026-12-18): the side-to-side wiggle after the back-out in the plan.
-     * Expected: the collect counts Shovel.COLLECT_SIDE_WIGGLE_PLAN_SEC for it; a SHORT collect saves it (the runner does none then);
-     * a collect with COLLECT_SIDE_WIGGLE_IN = 0 counts none and saves none.
-     */
+    /** The collect counts Shovel.COLLECT_SIDE_WIGGLE_PLAN_SEC for it; a SHORT collect saves it (the runner does none then). */
     @Test
     public void theSideToSideWiggleIsInTheCollectTimeAndASHORTCollectSavesIt() {
         FlowerCollectPlan c = collect();

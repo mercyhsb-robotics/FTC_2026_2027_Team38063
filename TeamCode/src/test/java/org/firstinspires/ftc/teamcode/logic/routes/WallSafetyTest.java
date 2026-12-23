@@ -20,10 +20,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
 import org.junit.Test;
 
-/**
- * The robot may TOUCH a field wall but never clip into or past it. Each test is a tiny route checked for RED and its BLUE half turn.
- * Edges from the pose (spin point): front {@code F} 8.639 in (wedge tips), rear {@code B} 8.228 in, side {@code S} 8.996 in, far corner {@code R} 12.47 in.
- */
+/** The robot may TOUCH a field wall but never clip into or past it. */
 public class WallSafetyTest {
     private static final double F = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double B = BioBuzzConstants.Robot.REAR_EXTENT_IN;
@@ -342,10 +339,7 @@ public class WallSafetyTest {
         return r;
     }
 
-    /**
-     * Situation: the robot touching the red, audience and rear walls and two corners, facing 0, 90, 180 and -90 degrees (20 starts).
-     * Expected: every touching start is legal; 0.3 in closer is a G304 ERROR; 0.2 in away is still legal (0.75 in contact tolerance).
-     */
+    /** Every touching start is legal; 0.3 in closer is a G304 ERROR; 0.2 in away is still legal (0.75 in contact tolerance). */
     @Test
     public void everyFacingAtEveryWallAndCornerTouchesAndOneBitCloserClips() {
         // Placements: the wall touched (red, audience, rear or a corner) and a free spot along it (clear of FLOWER plates, LOADING ZONE).
@@ -392,10 +386,7 @@ public class WallSafetyTest {
         assertEquals(20, starts);
     }
 
-    /**
-     * Situation: a start 0.3 in too close to the audience wall with the front, back or a side edge to it.
-     * Expected: the finding says that edge reaches 9.8, 8.0 or 8.8 in from the center of rotation ({@link BioBuzzConstants.Robot}).
-     */
+    /** The finding says that edge reaches 9.8, 8.0 or 8.8 in from the center of rotation ({@link BioBuzzConstants.Robot}). */
     @Test
     public void theStartFindingSaysHowFarTheCenterOfRotationMustBeFromTheWallForEachFacing() {
         double[][] cases = {{-90, F}, {90, B}, {0, S}, {180, S}};

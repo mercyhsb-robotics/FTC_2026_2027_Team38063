@@ -1,15 +1,15 @@
 package org.firstinspires.ftc.teamcode.logic.routes;
 
-/** How the heading is controlled along one DRIVE leg. Names match Pedro Pathing's heading interpolators. */
+/** Heading control along one DRIVE leg (names match Pedro's interpolators). */
 public enum HeadingMode {
-    /** The FRONT (intake) points along the direction of travel. The target heading is ignored. */
+    /** FRONT points along travel. */
     TANGENT,
-    /** The BACK (shooter) points along the direction of travel, so the robot drives backwards. The target heading is ignored. */
+    /** BACK points along travel. */
     REVERSE_TANGENT,
-    /** The heading turns evenly from the start heading to the target heading. */
+    /** Turns evenly from start to target heading. */
     LINEAR,
-    /** The robot turns to the target heading at the start of the leg and holds it. */
+    /** Turns to the target heading at the start and holds it. */
     CONSTANT,
-    /** The robot keeps facing a fixed field point (front, or back when the leg asks for it). */
+    /** Keeps facing a field point. */
     FACE_POINT
 }

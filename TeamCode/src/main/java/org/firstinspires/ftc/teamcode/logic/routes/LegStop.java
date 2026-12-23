@@ -1,11 +1,11 @@
 package org.firstinspires.ftc.teamcode.logic.routes;
 
-/** How a DRIVE leg brakes at its end ({@link LegMotion}). */
+/** How a DRIVE leg brakes at its end. */
 public enum LegStop {
-    /** Gently only if it backs while the robot holds POLLEN (so they stay at the intake side). */
+    /** Gently only if it backs while holding POLLEN. */
     AUTO,
-    /** Always gently (M^2's creep to its hold), so the robot stops on the spot. */
+    /** Always gently (M^2's creep to its hold). */
     GENTLE,
-    /** Never gently, even with POLLEN: the robot must get out of a partner's way in time. */
+    /** Never gently: the robot must get out of a partner's way. */
     QUICK
 }

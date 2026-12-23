@@ -13,11 +13,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
 import org.junit.Test;
 
-/**
- * Tests whether the spare POLLEN of a volley is kept or fired into a HIVE cell that is swinging down. POLLEN leave 0.75 s apart
- * (feeder power 0.4).
- * Inputs: flight {@code Auto.BALL_FLIGHT_SEC} 0.5 s, feeder stop {@code Auto.TIP_STOP_LATENCY_SEC} 0.85 s (to measure): spare is fired.
- */
+/** Tests whether the spare POLLEN of a volley is kept or fired into a HIVE cell that is swinging down. */
 public class TipStopLatencyTest {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double SHOT = BioBuzzConstants.Auto.TIME_PER_SHOT_SEC;
@@ -28,11 +24,7 @@ public class TipStopLatencyTest {
         return AutoRoute.builder("standard").start(35, FRONT, -90).shootUp(4).build();
     }
 
-    /**
-     * Situation: POLLEN 0.75 s apart, flight 0.5 s, several stop latencies.
-     * Expected: the j-th POLLEN after the tip launches if j x 0.75 is under 0.5 + latency, up to the spare (latency 0.25 s launches
-     * none; 1.5 s launches 2, 2.5 s launches 3).
-     */
+    /** The j-th POLLEN after the tip launches if j x 0.75 is under 0.5 + latency, up to the spare. */
     @Test
     public void thePollenLaunchedBeforeTheFeederStopsFollowTheTimes() {
         assertEquals(1, TipModel.launchedBeforeTheFeederStops(1, SHOT, FLIGHT, 0.85));
@@ -48,10 +40,7 @@ public class TipStopLatencyTest {
         assertEquals("a hair more is too late", 1, TipModel.launchedBeforeTheFeederStops(1, SHOT, FLIGHT, SHOT - FLIGHT + 0.01));
     }
 
-    /**
-     * Situation: the standard first volley (4 pre-loads at the UP cell), with the shipped numbers and with a feeder that stops in time.
-     * Expected: shipped: all 4 leave (the 4th after the tip); fast feeder: only 3 leave, the 4th stays. The planned spare is 1 in both.
-     */
+    /** Shipped: all 4 leave (the 4th after the tip); fast feeder: only 3 leave, the 4th stays. */
     @Test
     public void theSpareIsSpentWithTheShippedNumbersAndKeptByAFeederThatStopsInTime() {
         RouteAnalysis.StepInfo real = RouteAnalysis.of(standardVolley()).step(1);
@@ -68,31 +57,25 @@ public class TipStopLatencyTest {
         assertEquals(fast.launchSec + BioBuzzConstants.Auto.AIM_SPINUP_SEC + 3 * SHOT, fast.endSec(), 1e-9);
     }
 
-    /**
-     * Situation: stop latency varied around the break-even (time between POLLEN minus flight, 0.25 s).
-     * Expected: at or below it the spare is kept, above it the spare is spent.
-     */
+    /** At or below it the spare is kept, above it the spare is spent. */
     @Test
     public void theSpareFlipsExactlyAtTheTimeBetweenPollenMinusTheFlight() {
         double breakEven = SHOT - FLIGHT;
         for (double latency : new double[] {0.0, 0.2, breakEven}) {
-            TimingModel timing = new TimingModel().withTipStopLatencySec(latency);
+            TimingModel timing = FastFeederRobot.timing(latency);
             RouteAnalysis.StepInfo s = RouteAnalysis.of(standardVolley(), new FieldModel(), timing).step(1);
             assertEquals("latency " + latency, 0, s.firedAfterTip);
             assertEquals("latency " + latency, s.launchSec + BioBuzzConstants.Auto.AIM_SPINUP_SEC + 3 * SHOT + FLIGHT, s.tipSec, 1e-9);
         }
         for (double latency : new double[] {breakEven + 0.01, 0.85, 1.2}) {
-            TimingModel timing = new TimingModel().withTipStopLatencySec(latency);
+            TimingModel timing = FastFeederRobot.timing(latency);
             RouteAnalysis.StepInfo s = RouteAnalysis.of(standardVolley(), new FieldModel(), timing).step(1);
             assertEquals("latency " + latency, 1, s.firedAfterTip);
             assertEquals("latency " + latency, s.launchSec + BioBuzzConstants.Auto.AIM_SPINUP_SEC + 3 * SHOT + FLIGHT, s.tipSec, 1e-9);
         }
     }
 
-    /**
-     * Situation: a volley of exactly the 3 POLLEN that tip the cell (no spare).
-     * Expected: nothing to spend, so no WARN of this kind (the planning-margin rule reports it).
-     */
+    /** Nothing to spend, so no WARN of this kind (the planning-margin rule reports it). */
     @Test
     public void aVolleyWithNoSpareHasNothingToSpend() {
         RouteAnalysis.StepInfo exact = RouteAnalysis.of(AutoRoute.builder("exact").start(35, FRONT, -90).shootUp(3).build()).step(1);
@@ -105,10 +88,7 @@ public class TipStopLatencyTest {
         }
     }
 
-    /**
-     * Situation: the standard first volley, checked with the shipped numbers and with a feeder that stops in time.
-     * Expected: one G417 WARN (air time, stop time, POLLEN spent and kept, two ways out); a fast feeder has no finding.
-     */
+    /** One G417 WARN (air time, stop time, POLLEN spent and kept, two ways out); a fast feeder has no finding. */
     @Test
     public void theValidatorWarnsThatTheSpareIsProbablySpentAndSaysHowToKeepIt() {
         List<Issue> l = RouteValidator.check(standardVolley());
@@ -130,10 +110,7 @@ public class TipStopLatencyTest {
         assertTrue(FastFeederRobot.check(standardVolley()).isEmpty());
     }
 
-    /**
-     * Situation: a TIMED volley (feeds for a fixed time).
-     * Expected: it fires every POLLEN and keeps its own "TIMED" WARN, not the stop-latency one.
-     */
+    /** It fires every POLLEN and keeps its own "TIMED" WARN, not the stop-latency one. */
     @Test
     public void aTimedVolleyKeepsItsOwnWarning() {
         AutoRoute timed = AutoRoute.builder("timed").start(35, FRONT, -90).shootUp(35, FRONT, -90, 4).launchSeconds(6.0).build();
@@ -149,10 +126,7 @@ public class TipStopLatencyTest {
         assertTrue(l.toString(), timedWarn);
     }
 
-    /**
-     * Situation: the constants.
-     * Expected: the stop latency is a placeholder, longer than the break-even (the plan spends the spare); the flight is positive.
-     */
+    /** The stop latency is a placeholder, longer than the break-even (the plan spends the spare); the flight is positive. */
     @Test
     public void theShippedNumbersAreTheDocumentedOnes() {
         assertTrue(Arrays.asList(BioBuzzConstants.PLACEHOLDERS).contains("Auto.TIP_STOP_LATENCY_SEC"));

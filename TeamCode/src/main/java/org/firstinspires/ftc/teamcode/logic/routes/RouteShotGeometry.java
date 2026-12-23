@@ -7,15 +7,11 @@ import org.firstinspires.ftc.teamcode.logic.field.CellSpec;
 import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 
-/**
- * Where a shot leaves the robot, relative to a HIVE cell. The shooter fires out the BACK, so the launch point
- * is behind the rotation center ({@link BioBuzzConstants.Robot#LAUNCH_POINT_FORWARD_IN}).
- */
+/** Where a shot leaves the robot (out the BACK), relative to a HIVE cell. */
 public final class RouteShotGeometry {
     private RouteShotGeometry() {
     }
 
-    /** Field position where the POLLEN leaves the shooter. */
     public static Point2 launchPoint(Pose2 pose) {
         return new Point2(pose.fieldX(BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN,
                 BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN),
@@ -23,17 +19,16 @@ public final class RouteShotGeometry {
                         BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN));
     }
 
-    /** The floor point to aim at: the center of the cell opening. */
     public static Point2 aimPoint(CellSpec cell) {
         return new Point2(cell.originX, cell.originY);
     }
 
-    /** Distance in inches from the launch point to the aim point, on the floor plane. */
+    /** Launch point to aim point on the floor plane (in). */
     public static double standoff(Pose2 pose, CellSpec cell) {
         return launchPoint(pose).distanceTo(aimPoint(cell));
     }
 
-    /** How far the BACK is turned away from the aim point, in radians (0 = pointing straight at it). */
+    /** How far (rad) the BACK is turned away from the aim point. */
     public static double aimError(Pose2 pose, CellSpec cell) {
         Point2 l = launchPoint(pose);
         double bearing = Math.atan2(cell.originY - l.y, cell.originX - l.x);
@@ -41,15 +36,17 @@ public final class RouteShotGeometry {
         return Math.abs(Angles.error(backDirection, bearing));
     }
 
-    /** True if the launch point is on the side the cell opening faces (outside the HIVE). */
+    /** True if the launch point is on the side the cell opening faces. */
     public static boolean onOpeningSide(Pose2 pose, CellSpec cell) {
         Point2 l = launchPoint(pose);
         return (l.y - cell.originY) * cell.side.ySign() >= 0.0;
     }
 
-    /** Nominal shooting pose: launch point {@code SHOOT_STANDOFF_NOMINAL_IN} (in) from the aim point, back toward the cell. */
+    /**
+     * Launch point {@code SHOOT_STANDOFF_NOMINAL_IN} from the aim point, facing away from the cell.
+     */
     public static Pose2 nominalPose(CellSpec cell) {
-        double heading = cell.facingHeading;      // the cell faces away from the HIVE; the robot faces the same way (back to the cell)
+        double heading = cell.facingHeading;
         double exitX = cell.originX;
         double exitY = cell.originY + cell.side.ySign() * AutoPlanning.Checker.SHOOT_STANDOFF_NOMINAL_IN;
         double f = BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN;

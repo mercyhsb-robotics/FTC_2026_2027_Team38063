@@ -10,11 +10,12 @@ import java.util.List;
 import com.kinetic.KineticTunable;
 
 import org.junit.After;
+import org.junit.BeforeClass;
 import org.junit.Test;
 
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 
-/** The route timing settings over their ranges. Builds the families directly: RouteCatalog keeps its list once per run. */
+/** Route timing settings at their edges: the routes always build and M^2's volley always waits for Team M's tip. */
 public class TimingTunablesBuildTest {
     // Shipped values, put back after every test.
     private static final double TIME_PER_SHOT = BioBuzzConstants.Auto.TIME_PER_SHOT_SEC;
@@ -31,6 +32,12 @@ public class TimingTunablesBuildTest {
     private static final double GATE_STILL = BioBuzzConstants.Gate.STILL_SEC;
     private static final double GATE_STILL_SPEED = BioBuzzConstants.Gate.STILL_SPEED_IN_PER_SEC;
     private static final double GATE_STILL_TURN = BioBuzzConstants.Gate.STILL_TURN_DEG_PER_SEC;
+
+    /** The catalog and the route classes' static poses must be built from the shipped values, whatever runs first. */
+    @BeforeClass
+    public static void loadTheShippedRoutes() {
+        RouteCatalog.all();
+    }
 
     @After
     public void restore() {
@@ -50,18 +57,17 @@ public class TimingTunablesBuildTest {
         BioBuzzConstants.Gate.STILL_TURN_DEG_PER_SEC = GATE_STILL_TURN;
     }
 
-    /** Every live gate setting at its Kinetic edges still builds, and M^2 still waits for the tip. */
+    /** Each gate setting that changes the volley time, at its lowest and highest. */
     @Test
     public void everyGateSettingKineticAcceptsBuildsTheRoutes() throws Exception {
-        RouteCatalog.all();      // the catalog keeps its first list for the whole run: load it with the shipped values first
         String[] fields = {"OPEN_SEC", "STILL_SEC", "STILL_SPEED_IN_PER_SEC", "STILL_TURN_DEG_PER_SEC"};
-        for (String name : fields) {
-            java.lang.reflect.Field f = BioBuzzConstants.Gate.class.getField(name);
-            KineticTunable k = f.getAnnotation(KineticTunable.class);
-            for (double v : new double[] {k.min(), k.max()}) {
+        double[][] ranges = {{0.0, 2.0}, {0.05, 1.0}, {0.01, 3.0}, {0.01, 15.0}};      // lowest and highest sensible value
+        for (int i = 0; i < fields.length; i++) {
+            java.lang.reflect.Field f = BioBuzzConstants.Gate.class.getField(fields[i]);
+            for (double v : ranges[i]) {
                 restore();
                 f.setDouble(null, v);
-                String what = "Gate." + name + " " + v;
+                String what = "Gate." + fields[i] + " " + v;
                 assertM2WaitsForTheTip(what, buildAll(what));
             }
         }
@@ -69,7 +75,6 @@ public class TimingTunablesBuildTest {
 
     /** Builds every route family now (as RouteCatalog does at INIT); fails the test with the value if one throws. */
     private static List<AutoRoute> buildAll(String what) {
-        RouteCatalog.all();      // load the catalog once with the shipped values, so the families below are built fresh
         List<AutoRoute> all = new ArrayList<AutoRoute>();
         try {
             all.addAll(PartnerTipRoutes.routes());
@@ -81,7 +86,7 @@ public class TimingTunablesBuildTest {
         return all;
     }
 
-    /** M^2's volley waits for the camera to see Team M's tip (never planned at the cell that is up before the tip). */
+    /** M^2's volley waits for the camera to see Team M's tip. */
     private static void assertM2WaitsForTheTip(String what, List<AutoRoute> all) {
         for (AutoRoute r : all) {
             if (!r.id().equals(PartnerTeamRoutes.M2)) {
@@ -96,7 +101,7 @@ public class TimingTunablesBuildTest {
         fail(what + ": no M^2 route");
     }
 
-    /** A slow TIME_PER_SHOT_SEC may refuse a route but must never crash the menu at INIT. */
+    /** Slow shots once threw in RouteCatalog at INIT (no give-up plan for M^2). */
     @Test
     public void everyTimePerShotBuildsTheRoutes() {
         for (double sec : new double[] {0.2, 0.5, 1.0, 1.45, 1.5, 2.0, 3.0}) {
@@ -106,7 +111,7 @@ public class TimingTunablesBuildTest {
         }
     }
 
-    /** Every FLOWER collect wait in its range builds. */
+    /** The FLOWER collect wait from 0 to 10 s. */
     @Test
     public void everyCollectWaitBuildsTheRoutes() {
         for (double sec : new double[] {0.0, 0.5, 1.5, 3.0, 10.0}) {
@@ -116,7 +121,7 @@ public class TimingTunablesBuildTest {
         }
     }
 
-    /** The longest aim after pre-spin must not get M^2 refused (G417). */
+    /** A long aim after the pre-spin once got route 35 refused (G417). */
     @Test
     public void m2StillRunsWithTheLongestAimAfterPreSpin() {
         for (double sec : new double[] {0.0, 1.9, BioBuzzConstants.Auto.AIM_SPINUP_SEC, 5.0}) {
@@ -138,7 +143,7 @@ public class TimingTunablesBuildTest {
         return BioBuzzConstants.Auto.class.getField(field).getAnnotation(KineticTunable.class);
     }
 
-    /** The gentle limits at their edges keep every route runnable (the slow end once threw at INIT). */
+    /** The gentle limits at the edges Kinetic accepts: every route still runs. */
     @Test
     public void everyGentleLimitKineticAcceptsKeepsEveryRouteRunnable() throws Exception {
         KineticTunable stop = range("GENTLE_STOP_IN_PER_SEC2");
@@ -159,7 +164,7 @@ public class TimingTunablesBuildTest {
         }
     }
 
-    /** No, shortest and longest GARDEN wiggle, with slow gentle limits and a short dwell. */
+    /** No wiggle, the shortest and the longest (up to 7 in), also with slow gentle limits and a 0.5 s GARDEN dwell. */
     @Test
     public void everyGardenWiggleKineticAcceptsKeepsEveryRouteRunnable() throws Exception {
         KineticTunable back = range("GARDEN_WIGGLE_BACK_IN");
@@ -167,7 +172,7 @@ public class TimingTunablesBuildTest {
         KineticTunable start = range("GENTLE_START_IN_PER_SEC2");
         double[][] gentle = {{GENTLE_STOP, GENTLE_START}, {stop.min(), start.min()}};
         // {wiggles, back-up in}: none, the shortest, and the longest Kinetic accepts
-        double[][] wiggles = {{0, GARDEN_WIGGLE_BACK}, {GARDEN_WIGGLES, back.min()}, {GARDEN_WIGGLES, back.max()}};
+        double[][] wiggles = {{0, GARDEN_WIGGLE_BACK}, {1, back.min()}, {1, back.max()}};
         for (double dwell : new double[] {GARDEN_DWELL, 0.5}) {
             for (double[] g : gentle) {
                 for (double[] wg : wiggles) {
@@ -188,12 +193,12 @@ public class TimingTunablesBuildTest {
         }
     }
 
-    /** M^2 slide 0.3-1 and creep 0.35-1 (the limits in their comments) keep M^2 runnable and clear of Team M. */
+    /** M^2's slide and creep speeds with the gentle stop at its edges: it runs, shoots in time and stays clear of Team M. */
     @Test
     public void everyM2SlideAndCreepSpeedKineticAcceptsKeepsM2RunnableAndClearOfTeamM() throws Exception {
         KineticTunable stop = range("GENTLE_STOP_IN_PER_SEC2");
         for (double s : new double[] {0.3, M2_SLIDE, 1.0}) {
-            for (double c : new double[] {M2_CREEP, 0.5, 0.7, 1.0}) {
+            for (double c : new double[] {0.35, M2_CREEP, 0.5, 0.7, 1.0}) {
                 for (double g : new double[] {stop.min(), GENTLE_STOP, stop.max()}) {
                     BioBuzzConstants.Auto.M2_SLIDE_SPEED_FRACTION = s;
                     BioBuzzConstants.Auto.M2_CREEP_SPEED_FRACTION = c;
@@ -212,7 +217,7 @@ public class TimingTunablesBuildTest {
                     RouteAnalysis late = RouteAnalysis.ofWithPartnerTipAt(r, a.latestPartnerTipSec());
                     assertEquals(what + ": the latest tip gets the full volley", PartnerTeamRoutes.M2_VOLLEY, late.pollenShot());
                     for (RouteAnalysis plan : new RouteAnalysis[] {a, late, a.giveUpPlan()}) {
-                        double clear = TeamMRoute.m2SpotClearSec(plan);
+                        double clear = PartnerTeamRoutes.m2SpotClearSec(plan);
                         assertTrue(what + ": out of Team M's spot at " + clear, clear <= PartnerTeamRoutes.M2_SPOT_CLEAR_BY_SEC + 1e-9);
                     }
                     PartnerTeamRoutes.TeamMGap gap = PartnerTeamRoutes.teamMGapOfAllPlans(r);

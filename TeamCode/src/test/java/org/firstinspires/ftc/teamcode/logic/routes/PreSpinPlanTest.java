@@ -8,10 +8,7 @@ import org.junit.Test;
 
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 
-/**
- * FLYWHEEL PRE-SPIN in the route plan ({@link RouteAnalysis#preSpinVolleyIndex}, {@link RouteAnalysis.StepInfo#preSpunSec}): which
- * steps spin the flywheel for the next volley, and how much time the volley saves.
- */
+/** FLYWHEEL PRE-SPIN in the route plan ({@link RouteAnalysis#preSpinVolleyIndex}, {@link RouteAnalysis.StepInfo#preSpunSec}). */
 public class PreSpinPlanTest {
     // The plan's gate count: the part of Gate.OPEN_SEC not hidden behind the robot standing still before the feed.
     private static final TimingModel GATE = new TimingModel();
@@ -44,13 +41,7 @@ public class PreSpinPlanTest {
         assertEquals("START is never a pre-spin step", -1, a.preSpinVolleyIndex(0));
     }
 
-    /**
-     * Situation: a TIP 2 route (route 3): drive off the wall to the shooting pose, wait for the tip, shoot 4, then the FLOWER.
-     * Expected: up to the first volley only the wait pre-spins (user, 2026-12-05: spinning up while the robot backs in threw POLLEN into
-     * the flywheel); the wait is long enough to spin up, so the drive before it does not; the volley costs only the aim time, the part of
-     * the gate opening the ALIGN settle cannot hide, and the shots. Its shooting pose is not aimed at the cell, so the camera turns the
-     * robot after the wait: the gate closes again, and the wait counts for nothing.
-     */
+    /** Up to the first volley only the wait pre-spins. */
     @Test
     public void onATip2RouteOnlyTheWaitPreSpins() {
         RouteAnalysis a = plan(PartnerTipRoutes.B6_RED_FLOWER_TIP_PARK);
@@ -72,12 +63,7 @@ public class PreSpinPlanTest {
                 AIM_AFTER + GATE.gateWaitSeconds(v.preSpunSec, v.stillWaitSec) + 4 * PER_SHOT, v.durationSec, EPS);
     }
 
-    /**
-     * Situation: route 2 with the partner's tip already seen when the robot gets to the shot (tip at 1.0 s): the drive to the shot is
-     * followed by only the camera's short confirm wait (shorter than the spin-up).
-     * Expected: that drive pre-spins too, so the volley still costs only the aim time, the gate opening not hidden, and the shots.
-     * Only the wait counts as still (the drive moves); the pose is aimed at the cell, so the camera does not turn it after the wait.
-     */
+    /** That drive pre-spins too, so the volley still costs only the aim time, the gate opening not hidden, and the shots. */
     @Test
     public void aDriveBeforeAShortWaitStillPreSpins() {
         RouteAnalysis a = RouteAnalysis.ofWithPartnerTipAt(RouteCatalog.byId(FlowerRoutes.PARTNER_FLOWER_PARK), 1.0);
@@ -109,10 +95,7 @@ public class PreSpinPlanTest {
         assertEquals(-1, a.preSpinVolleyIndex(wait - 1));
     }
 
-    /**
-     * Situation: the second volley of a TIP 1 route (after the GARDEN): only the drive to its shooting pose spins the flywheel.
-     * Expected: it gets that drive's time as pre-spin; the saving is capped at AIM_SPINUP_SEC - AIM_AFTER_PRESPIN_SEC.
-     */
+    /** It gets that drive's time as pre-spin; the saving is capped at AIM_SPINUP_SEC - AIM_AFTER_PRESPIN_SEC. */
     @Test
     public void aSecondVolleyGetsTheDriveBeforeItAsPreSpinAndTheSavingIsCapped() {
         RouteAnalysis a = plan(RemovedRoutes.REAR_BANK);
@@ -132,12 +115,7 @@ public class PreSpinPlanTest {
         assertTrue("never more than from a stop", v.durationSec <= SPIN_UP + shots * PER_SHOT + EPS);
     }
 
-    /**
-     * Situation: the gate may open while the robot waits still for the tip (user, 2026-12-09). Expected: a volley right after a
-     * wait at its pose counts that wait as still time, and the gate wait is then shorter than with no wait (at least 0); the on-time
-     * plan of a route with no wait (0 s) gets nothing extra; a volley that first drives to its pose, or whose pose is aimed so far off
-     * that the camera turns the robot after the wait (that closes the gate), gets no credit. Route 2, M&Ms and M^2 get it.
-     */
+    /** A volley right after a wait at its pose counts that wait as still time. */
     @Test
     public void onlyARealStillWaitAtThePoseHidesTheGateOpening() {
         assertEquals("no wait: the same as before", GATE.gateWaitSeconds(5.0), GATE.gateWaitSeconds(5.0, 0.0), EPS);

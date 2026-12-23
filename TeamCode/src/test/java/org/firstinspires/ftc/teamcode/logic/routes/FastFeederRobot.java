@@ -4,17 +4,21 @@ import java.util.List;
 
 import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 
-/**
- * Test robot whose feeder stops the INSTANT the camera sees the HIVE tip. With the real delay ({@code Auto.TIP_STOP_LATENCY_SEC}) the spare
- * POLLEN of a 4-POLLEN volley is spent and the validator warns; use this robot for a clean volley. Changes nothing in BioBuzzConstants.
- */
+/** Test robot whose feeder stops the INSTANT the camera sees the HIVE tip. */
 public final class FastFeederRobot {
     private FastFeederRobot() {
     }
 
     /** Default timing with a feeder that stops at once ({@code TIP_STOP_LATENCY_SEC} = 0). */
     public static TimingModel timing() {
-        return new TimingModel().withTipStopLatencySec(0.0);
+        return timing(0.0);
+    }
+
+    /** Default timing with another feeder-stop latency (s). */
+    public static TimingModel timing(double tipStopLatencySec) {
+        TimingModel.Params p = new TimingModel.Params();
+        p.tipStopLatencySec = tipStopLatencySec;
+        return new TimingModel(p);
     }
 
     /** A validator for this robot. */

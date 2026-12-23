@@ -21,14 +21,15 @@ import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
 import org.junit.Test;
 
-/**
- * Tests the sweep guarantee ({@link Sweep}): legs are tested at samples (every 1 in, 5 degrees), yet no 0.02 in post slips between two.
- * R = 12.47 in is the distance from the center of rotation to the farthest corner (8.639 in ahead, 8.996 in to the side).
- */
+/** Tests the sweep guarantee ({@link Sweep}): legs are tested at samples (every 1 in, 5 degrees). */
 public class SweepTest {
     private static final double R = Footprint.circumscribedRadiusIn();
     private static final double EPS = 1e-9;
     private static final double RESOLUTION = AutoPlanning.Checker.SWEEP_RESOLUTION_IN;
+
+    /** The most any corner moves between two neighbouring samples (in). */
+    private static final double maxTravel = AutoPlanning.Checker.PATH_SAMPLE_STEP_IN
+            + R * Math.toRadians(AutoPlanning.Checker.TURN_SAMPLE_STEP_DEG);
 
     private static DrivePath leg(Pose2 from, AutoRoute.Builder b) {
         AutoRoute r = b.build();
@@ -57,13 +58,7 @@ public class SweepTest {
     // ---- 1. The numbers of the proof ----
 
     @Test
-    public void theTravelBoundIsDerivedFromTheStepsAndTheHalfDiagonal() {
-        double expected = AutoPlanning.Checker.PATH_SAMPLE_STEP_IN
-                + Math.hypot(BioBuzzConstants.Robot.FRONT_EXTENT_IN, BioBuzzConstants.Robot.LEFT_EXTENT_IN)
-                * Math.toRadians(AutoPlanning.Checker.TURN_SAMPLE_STEP_DEG);
-        assertEquals(expected, Sweep.maxTravelBetweenSamples(), 1e-12);
-        assertEquals("1 in + 12.47 in * 5 degrees", 2.088, Sweep.maxTravelBetweenSamples(), 0.001);
-        assertEquals(Sweep.maxTravelBetweenSamples() / 2.0, Sweep.obstacleGrowthIn(), 1e-12);
+    public void theCircumscribedRadiusReachesExactlyTheFrontCorners() {
         Footprint fp = Footprint.of(Pose2.ofDegrees(10, 20, 33));
         double farthest = 0.0;
         for (int i = 0; i < 4; i++) {
@@ -173,7 +168,7 @@ public class SweepTest {
                 double turn = Angles.distance(p.headingAt(arcs.get(i - 1)), p.headingAt(arcs.get(i)));
                 assertTrue("neighbours turn at most the limit: " + Math.toDegrees(turn), turn <= stepRad + 1e-9);
                 assertTrue("and the travel between them stays within the derived bound",
-                        (arcs.get(i) - arcs.get(i - 1)) + R * turn <= Sweep.maxTravelBetweenSamples() + 1e-9);
+                        (arcs.get(i) - arcs.get(i - 1)) + R * turn <= maxTravel + 1e-9);
             }
         }
     }

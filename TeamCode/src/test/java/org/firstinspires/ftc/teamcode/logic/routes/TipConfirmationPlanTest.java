@@ -21,10 +21,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
 import org.junit.Test;
 
-/**
- * Tests the plan side of "the camera decides, a time never does" (runtime side: {@code TipConfirmationTest}):
- * a volley after OUR tip waits for the camera; {@code giveUpPlan} drops it (validator flags lost LEAVE or PARK); spill counts from the tip.
- */
+/** Tests the plan side of "the camera decides, a time never does" (runtime side: {@code TipConfirmationTest}). */
 public class TipConfirmationPlanTest {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double SETTLE = AutoAimSettings.Tags.HIVE_STABLE_SEEN_SEC;
@@ -33,7 +30,7 @@ public class TipConfirmationPlanTest {
     private static final double REAR_X = 61.5;
     private static final double REAR_Y = 130.0;
     private static final double OFF_WALL_Y = 112.0;
-    /** Robot center y (in) whose rear edge (8.228 in back), facing the audience wall, is about 0.8 in short of the spill zone (zone starts at y 30.67 in). */
+    /** Robot center y (in) whose rear edge (8.228 in back), facing the audience wall, is about 0.8 in short of the spill zone. */
     private static final double AT_THE_ZONE_Y = 21.673;
     /** Robot center x (in) near C1: the right side edge (8.996 in out) stays just short of the OPPONENT's spill zone (x 66.89). */
     private static final double ZONE_X = 57.896;
@@ -240,11 +237,7 @@ public class TipConfirmationPlanTest {
         assertTrue(found.message, found.message.contains("without LEAVE and PARK (8 points)"));
     }
 
-    /**
-     * Situation: our volley tips the cell; the robot stands just short of its spill zone, waits, then steps 1 in into it.
-     * Expected: a step while the POLLEN still fall (TIP_FALL_WINDOW_SEC after the tip) is a G409 ERROR; once they are down it is fine.
-     * The camera's confirm time is NOT added: the rule is about falling POLLEN, not about seeing the tip.
-     */
+    /** A step while the POLLEN still fall (TIP_FALL_WINDOW_SEC after the tip) is a G409 ERROR; once they are down it is fine. */
     @Test
     public void theSpillZoneIsForbiddenOnlyWhileThePollenFall() {
         double fall = GameRules.TIP_FALL_WINDOW_SEC;
@@ -267,10 +260,7 @@ public class TipConfirmationPlanTest {
         assertTrue(issue.message, issue.message.contains("Be out of the zone until"));
     }
 
-    /**
-     * Situation: the partner's tip; the robot waits at the zone's edge, then steps 1 in into it just before and just after the fall ends.
-     * Expected: before = a G409 ERROR naming the partner's tip; after = fine (no camera settle time on top).
-     */
+    /** Before = a G409 ERROR naming the partner's tip; after = fine (no camera settle time on top). */
     @Test
     public void thePartnersFallWindowStartsAtItsAssumedTip() {
         double fall = GameRules.TIP_FALL_WINDOW_SEC;

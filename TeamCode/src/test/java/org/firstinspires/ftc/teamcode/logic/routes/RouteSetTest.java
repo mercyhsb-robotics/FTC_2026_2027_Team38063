@@ -12,11 +12,7 @@ import org.junit.Test;
 /** Tests {@link RouteSet}: the 4 picker sets, taken from the menu groups. */
 public class RouteSetTest {
 
-    /**
-     * Situation: the catalog. Expected: the sets in menu order with exactly these routes. Until 2026-12-16 each set was one block (1-2,
-     * 3-5, 6, 7-9); on 2026-12-18 routes 10 to 12 were added at the end of the menu so routes 1 to 9 keep their numbers, so three sets
-     * now end with a route from the end of the menu.
-     */
+    /** The sets in menu order with exactly these routes. */
     @Test
     public void theSetsAreBlocksOfTheMenuInOrder() {
         List<AutoRoute> all = RouteCatalog.all();
@@ -36,7 +32,7 @@ public class RouteSetTest {
         }
     }
 
-    /** Situation: every route. Expected: its set follows what it does (team route, shoots or not, who tips first), and groupOf gives the set title. */
+    /** Its set follows what it does (team route, shoots or not, who tips first), and groupOf gives the set title. */
     @Test
     public void everyRouteIsInTheSetOfWhatItDoes() {
         for (AutoRoute r : RouteCatalog.all()) {

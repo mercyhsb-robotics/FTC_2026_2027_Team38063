@@ -14,11 +14,7 @@ import org.firstinspires.ftc.teamcode.config.FieldGeometry;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 
-/**
- * The GARDEN SWEEP siblings (user, 2026-12-18): route 10 (of route 2) and route 11 (of route 5) take the GARDEN from the side, driving
- * along the POLLEN row with the left bumper seated on the audience wall, instead of straight down onto it with the side bumper on the red
- * wall. They are for a side-by-side comparison on the field; the 4 POLLEN past one wedge is unproven.
- */
+/** The GARDEN SWEEP siblings (user, 2026-12-18): route 10 (of route 2) and route 11. */
 public class GardenSweepTest {
     private static final double EPS = 1e-9;
 
@@ -32,11 +28,7 @@ public class GardenSweepTest {
         throw new AssertionError(r.id() + " has no GARDEN pick-up");
     }
 
-    /**
-     * Situation: the GARDEN pick-ups of routes 2, 5, 10 and 11, both alliances. Expected: routes 10 and 11 sweep (heading along the row,
-     * the end-wall seat, strafing to the robot's left, the sweep's own standoff); routes 2 and 5 do not (the red-wall seat, the usual
-     * standoff).
-     */
+    /** Routes 10 and 11 sweep. */
     @Test
     public void routesTenAndElevenSeatOnTheAudienceWallAndRoutesTwoAndFiveOnTheRedWall() {
         String[] sweeps = {SelfTipRoutes.GARDEN_SIDE_BANK_PARK, PartnerTipRoutes.B6_GARDEN_SIDE_TIP_PARK};
@@ -71,11 +63,7 @@ public class GardenSweepTest {
         }
     }
 
-    /**
-     * Situation: routes 10 and 11, both alliances. Expected: no ERROR; the menu word "GARDEN SWEEP"; the same steps as their straight
-     * siblings except the pick-up; 28 points; the description says they are for comparison and the sweep is unproven; the sweep speed
-     * is the Kinetic-tunable 0.3.
-     */
+    /** No ERROR; the menu word "GARDEN SWEEP"; the same steps as their straight siblings except the pick-up; 28 points. */
     @Test
     public void theSweepRoutesAreValidNamedAndSayTheyAreUnproven() {
         assertEquals(0.3, BioBuzzConstants.Auto.GARDEN_SIDE_SPEED_FRACTION, EPS);

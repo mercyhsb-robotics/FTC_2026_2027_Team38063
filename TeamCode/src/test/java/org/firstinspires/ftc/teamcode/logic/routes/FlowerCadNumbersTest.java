@@ -19,10 +19,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
 
-/**
- * Tests the FLOWER numbers from the CAD: plate, POLLEN stack, bottom ring hole (the SMALLER of CAD and manual), opening, wall bracket.
- * Checks that the constants and validator boxes agree, and that a start over the bracket is reported.
- */
+/** Tests the FLOWER numbers from the CAD: plate, POLLEN stack, bottom ring hole (the SMALLER of CAD and manual), opening. */
 public class FlowerCadNumbersTest {
     private static final double EPS = 1e-9;
     // FLOWER ring numbers only this test needs (CAD v26-27.2 and manual 9.7), in inches.
@@ -36,10 +33,7 @@ public class FlowerCadNumbersTest {
     private static final double MIDDLE_RING_HOLE_MIN_IN = 3.76;
     private final AllianceField red = new AllianceField(new FieldModel(), Alliance.RED);
 
-    /**
-     * Situation: the plate and POLLEN stack numbers of the red-wall FLOWER.
-     * Expected: plate edge 5.033 in from the wall, 5.95 in long; POLLEN center line 2.634 in out, far side 4.034 in.
-     */
+    /** Plate edge 5.033 in from the wall, 5.95 in long; POLLEN center line 2.634 in out, far side 4.034 in. */
     @Test
     public void thePlateAndThePollenNumbersFollowFromTheCad() {
         assertEquals(5.033, FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN, 1e-9);
@@ -56,10 +50,7 @@ public class FlowerCadNumbersTest {
         assertEquals(4.034, pollenFar, 1e-9);
     }
 
-    /**
-     * Situation: bottom ring hole (CAD 3.04 in, manual 2.79 in).
-     * Expected: both kept; the SMALLER one is used for clearance, so a 2.8 in POLLEN is held.
-     */
+    /** Both kept; the SMALLER one is used for clearance, so a 2.8 in POLLEN is held. */
     @Test
     public void theBottomHoleUsesTheSmallerOfTheTwoDisagreeingFigures() {
         assertEquals(3.04, BOTTOM_HOLE_CAD_IN, EPS);
@@ -72,10 +63,7 @@ public class FlowerCadNumbersTest {
         assertTrue("and narrower than the CAD's", FieldGeometry.POLLEN_DIAMETER_IN < BOTTOM_HOLE_CAD_IN);
     }
 
-    /**
-     * Situation: the retrieval opening, lip and middle ring. Expected: opening 3.55 in tall, 3.58 in deep (a 2.8 in POLLEN rolls out);
-     * lip 0.354 in; the middle ring hole is at least 3.76 in (a 3.6 in NECTAR passes).
-     */
+    /** Opening 3.55 in tall, 3.58 in deep (a 2.8 in POLLEN rolls out); lip 0.354 in; the middle ring hole is at least 3.76 in. */
     @Test
     public void theRetrievalOpeningTheLipAndTheMiddleRingMatchTheCad() {
         assertEquals(3.55, RETRIEVAL_OPENING_HEIGHT_IN, EPS);
@@ -88,10 +76,7 @@ public class FlowerCadNumbersTest {
         assertEquals(0.354, BOTTOM_RING_LIP_CAD_IN, EPS);
     }
 
-    /**
-     * Situation: the wall bracket. Expected: 1.67 in out, 6.67 in long, 11.437 to 11.837 in above the tile (below the robot's top);
-     * it reaches 0.36 in past the plate each side (inside the 0.5 in margin).
-     */
+    /** 1.67 in out, 6.67 in long, 11.437 to 11.837 in above the tile (below the robot's top). */
     @Test
     public void theWallBracketIsInsideTheRobotsHeightAndItsOverhangIsInsideTheMargin() {
         assertEquals(1.67, FieldGeometry.FLOWER_BRACKET_PROTRUSION_IN, EPS);
@@ -123,10 +108,7 @@ public class FlowerCadNumbersTest {
         return n;
     }
 
-    /**
-     * Situation: BACK to the red wall by the FLOWER: 0.18 in over the bracket end; 0.2 in farther along; 0.3 in over the PLATE.
-     * Expected: first a WARN naming the bracket, no ERROR; second clean; third the G304.D ERROR.
-     */
+    /** First a WARN naming the bracket, no ERROR; second clean; third the G304.D ERROR. */
     @Test
     public void aStartOverTheEndOfTheBracketIsAWarnButOverThePlateIsAnError() {
         double bracketEnd = FieldGeometry.FLOWER_CENTERS_IN[0][1] + FieldGeometry.FLOWER_BRACKET_ALONG_WALL_IN / 2.0;

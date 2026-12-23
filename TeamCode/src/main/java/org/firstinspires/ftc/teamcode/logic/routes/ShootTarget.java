@@ -3,8 +3,8 @@ package org.firstinspires.ftc.teamcode.logic.routes;
 import org.firstinspires.ftc.teamcode.logic.field.Side;
 
 /**
- * Which cell of the own HIVE a SHOOT step fires into: the cell that is UP (the normal choice), or a fixed side.
- * Only an UP cell may be shot into (G417), so a fixed side promises that side is UP.
+ * The cell a SHOOT step fires into: the one that is UP, or a fixed side (which must be UP then,
+ * G417).
  */
 public final class ShootTarget {
     private static final ShootTarget UP = new ShootTarget(null);
@@ -15,12 +15,10 @@ public final class ShootTarget {
         this.fixedSide = fixedSide;
     }
 
-    /** The cell of the own HIVE that is UP when the shot is taken. */
     public static ShootTarget upCell() {
         return UP;
     }
 
-    /** The cell on the given side of the own HIVE, whichever state it is in. */
     public static ShootTarget fixedSide(Side side) {
         if (side == null) {
             throw new IllegalArgumentException("side must not be null");
@@ -32,12 +30,11 @@ public final class ShootTarget {
         return fixedSide == null;
     }
 
-    /** The fixed side, or null when this target is "whichever cell is UP". */
     public Side fixedSideOrNull() {
         return fixedSide;
     }
 
-    /** The target after the half-turn to the other alliance: a fixed side flips to the opposite side, "UP cell" stays. */
+    /** The other alliance's target: a fixed side flips. */
     public ShootTarget halfTurn() {
         return fixedSide == null ? this : new ShootTarget(fixedSide.opposite());
     }

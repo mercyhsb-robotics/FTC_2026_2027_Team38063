@@ -9,13 +9,10 @@ import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 
-/**
- * The park's wall gap (user, 2026-12-18): every route parks with the robot ParkPoses.WALL_GAP_IN (2.0 in) off the alliance wall, the
- * team routes too (WATER BEARS, M&Ms, M^2, M&Ms FIRST), facing the wall or side-on; LEAVE still needs 1.5 in (QA21).
- */
+/** The park's wall gap (user, 2026-12-18): every route parks with the robot ParkPoses.WALL_GAP_IN. */
 public class ParkGapTest {
 
-    /** Situation: the gap and the derived park poses. Expected: 2.0 in, more than LEAVE needs; each pose puts its near edge there. */
+    /** 2.0 in, more than LEAVE needs; each pose puts its near edge there. */
     @Test
     public void thePosesAreDerivedFromTheGap() {
         assertEquals(2.0, ParkPoses.WALL_GAP_IN, 1e-9);
@@ -25,7 +22,7 @@ public class ParkGapTest {
         assertEquals(ParkPoses.WALL_GAP_IN, ParkPoses.SIDE_ON_X - BioBuzzConstants.Robot.LEFT_EXTENT_IN, 1e-9);
     }
 
-    /** Situation: every route of the menu, both alliances, and both park ends of the general routes. Expected: parked 2.0 in off the wall. */
+    /** Parked 2.0 in off the wall. */
     @Test
     public void everyRouteParksTwoInchesOffTheWall() {
         for (AutoRoute r : RouteCatalog.all()) {

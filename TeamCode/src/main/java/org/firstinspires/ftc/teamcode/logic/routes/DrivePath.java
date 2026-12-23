@@ -10,21 +10,19 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 
 /**
- * One DRIVE leg: a line or Bezier curve (via points = control points) plus the robot heading at every point ({@link HeadingMode}).
- * Starts at {@code from} (end pose of the previous step); a different heading there means a turn in place first.
+ * One DRIVE leg: a line or Bezier curve (via points are control points) plus the heading along it.
+ * A different heading at the start means a turn in place first.
  */
 public final class DrivePath {
     private static final double TINY = 1e-9;
-    /** Numeric guard: the heading cut loop never halves one interval more often than this. */
     private static final int MAX_CUT_DEPTH = 24;
-    /** Numeric guard: rounding noise when two headings are compared, radians. */
+    /** heading comparison noise (rad) */
     private static final double TINY_ANGLE = 1e-6;
-    // Curve table: nodes per inch of the control polygon (within the min and max table size). Numeric resolution, not a tuning knob.
+    // curve table resolution
     private static final double TABLE_NODES_PER_IN = 4.0;
     private static final int TABLE_MIN_NODES = 64;
     private static final int TABLE_MAX_NODES = 4000;
-    // Closest-point search: a coarse pass every NEAREST_STEP_IN (at least NEAREST_MIN_SAMPLES points), then NEAREST_REFINE_ROUNDS of
-    // ternary search (each keeps 2/3 of the interval). Numeric resolution, not tuning knobs.
+    // closest-point search resolution
     private static final double NEAREST_STEP_IN = 0.5;
     private static final int NEAREST_MIN_SAMPLES = 8;
     private static final int NEAREST_REFINE_ROUNDS = 20;
@@ -36,17 +34,14 @@ public final class DrivePath {
     private final Pose2 target;
     private final Point2 facePoint;
     private final boolean faceWithBack;
-    /** LINEAR only: the whole turn along the leg (rad, + = counter-clockwise); normally the short way. */
+    /** LINEAR only: the whole turn (rad, + = counter-clockwise). */
     private final double linearTurn;
-    /** How the leg brakes at its end. */
     private final LegStop stop;
-    /** PathPlanner extras: rotation targets, point-towards zones, speed zones, event markers. */
     private final PathPlan plan;
-    // curve table: parameter t and arc length s (inches) at each node
+    // parameter t and arc length s (in) at each node
     private final double[] tTable;
     private final double[] sTable;
     private final double length;
-    /** {@link #headingJumpArc()}, worked out on first use. */
     private boolean jumpKnown;
     private double jumpArc = Double.NaN;
 
@@ -80,14 +75,13 @@ public final class DrivePath {
         length = sTable[n];
     }
 
-    /** The path of a DRIVE step, beginning at {@code from}. A LINEAR leg turns the short way. */
+    /** The path of a DRIVE step from {@code from}; a LINEAR leg turns the short way. */
     public static DrivePath of(Pose2 from, Step.Drive step) {
         return of(from, step, Double.NaN);
     }
 
     /**
-     * As {@link #of(Pose2, Step.Drive)}, but a LINEAR leg turns the way closest to {@code plannedTurnRad} (rad, + = counter-clockwise;
-     * NaN = the short way). A turn near 180 deg then goes the planned way even if the measured start heading is a little off.
+     * As above, but a LINEAR leg turns the way closest to {@code plannedTurnRad} (NaN = short way).
      */
     public static DrivePath of(Pose2 from, Step.Drive step, double plannedTurnRad) {
         List<Point2> pts = new ArrayList<Point2>();
@@ -96,7 +90,6 @@ public final class DrivePath {
         pts.add(new Point2(step.target().x, step.target().y));
         double turn = Angles.error(from.heading, step.target().heading);
         if (!Double.isNaN(plannedTurnRad)) {
-            // the same end heading, a full turn more or less, whichever is closest to the plan
             double best = turn;
             for (double k = -1.0; k <= 1.0; k += 1.0) {
                 double t = turn + k * 2.0 * Math.PI;
@@ -109,7 +102,7 @@ public final class DrivePath {
         return new DrivePath(from, pts, step.mode(), step.target(), step.facePoint(), step.faceWithBack(), turn, step.stop(), step.plan());
     }
 
-    /** A straight move with the heading turning evenly: the implicit move to reach an INTAKE, SHOOT or PARK pose. */
+    /** A straight move with an even turn: the implicit move to an INTAKE, SHOOT or PARK pose. */
     public static DrivePath straight(Pose2 from, Pose2 to) {
         List<Point2> pts = new ArrayList<Point2>();
         pts.add(new Point2(from.x, from.y));
@@ -117,17 +110,16 @@ public final class DrivePath {
         return new DrivePath(from, pts, HeadingMode.LINEAR, to, null, false, Angles.error(from.heading, to.heading), LegStop.AUTO, PathPlan.NONE);
     }
 
-    /** Arc length of the whole path in inches. */
     public double length() {
         return length;
     }
 
-    /** FACE_POINT only: the field point the robot keeps facing (null for other modes). */
+    /** FACE_POINT only, else null. */
     public Point2 facePoint() {
         return facePoint;
     }
 
-    /** FACE_POINT only: true if the robot's BACK (the shooter), not its front, faces {@link #facePoint()}. */
+    /** FACE_POINT only: the back (shooter) faces the point. */
     public boolean facesWithBack() {
         return faceWithBack;
     }
@@ -136,27 +128,23 @@ public final class DrivePath {
         return mode;
     }
 
-    /** LINEAR only: the whole turn along the leg (rad, + = counter-clockwise). */
     public double linearTurnRadians() {
         return linearTurn;
     }
 
-    /** How the leg brakes at its end (see {@link Step.Drive#stop()}). */
     public LegStop stop() {
         return stop;
     }
 
-    /** The PathPlanner extras of the leg ({@link PathPlan#NONE} if none). */
     public PathPlan plan() {
         return plan;
     }
 
-    /** Share (0-1) of the leg done at arc length s: 0 = start, 1 = end. */
     public double shareAt(double s) {
         return length < TINY ? 1.0 : Math.max(0.0, Math.min(1.0, s / length));
     }
 
-    /** Arc length (in) of the point on the leg closest to {@code p}: checked every 0.5 in, then refined. */
+    /** Arc length (in) of the point on the leg closest to {@code p}. */
     public double nearestArc(Point2 p) {
         if (length < TINY) {
             return 0.0;
@@ -172,7 +160,6 @@ public final class DrivePath {
                 best = s;
             }
         }
-        // refine inside the two neighbours
         double lo = Math.max(0.0, best - length / n);
         double hi = Math.min(length, best + length / n);
         for (int k = 0; k < NEAREST_REFINE_ROUNDS; k++) {
@@ -187,12 +174,12 @@ public final class DrivePath {
         return (lo + hi) / 2.0;
     }
 
-    /** The control polygon: the start point, the via points, the end point. */
+    /** Start point, via points, end point. */
     public List<Point2> controlPoints() {
         return control;
     }
 
-    /** Degree: 1 = straight line, 2 = quadratic Bezier (one via point), 3 = cubic, ... */
+    /** 1 = line, 2 = quadratic, 3 = cubic. */
     public int degree() {
         return control.size() - 1;
     }
@@ -208,13 +195,11 @@ public final class DrivePath {
         return deCasteljau(xs, ys, t);
     }
 
-    /** The derivative of the Bezier at t (not normalized). */
     private Point2 derivative(double t) {
-        int n = control.size() - 1;      // degree
+        int n = control.size() - 1;
         if (n < 1) {
             return new Point2(0, 0);
         }
-        // derivative control points: n * (P[i+1] - P[i]), a Bezier of degree n-1
         double[] xs = new double[n];
         double[] ys = new double[n];
         for (int i = 0; i < n; i++) {
@@ -224,7 +209,7 @@ public final class DrivePath {
         return deCasteljau(xs, ys, t);
     }
 
-    /** The point at t of the Bezier with these control points (de Casteljau). Overwrites the arrays. */
+    /** de Casteljau; overwrites the arrays. */
     private static Point2 deCasteljau(double[] xs, double[] ys, double t) {
         for (int level = xs.length - 1; level > 0; level--) {
             for (int i = 0; i < level; i++) {
@@ -235,7 +220,6 @@ public final class DrivePath {
         return new Point2(xs[0], ys[0]);
     }
 
-    /** The curve parameter t at arc length s (clamped to the path). */
     private double tAt(double s) {
         if (length < TINY) {
             return 0.0;
@@ -256,13 +240,12 @@ public final class DrivePath {
         return tTable[lo] + f * (tTable[hi] - tTable[lo]);
     }
 
-    /** The point at arc length s (clamped to [0, length]). */
     public Point2 pointAt(double s) {
         return bezier(tAt(s));
     }
 
-    /** Direction of travel at arc length s (radians); the previous heading if the path has no length. */
-    private double travelDirection(double s) {
+    /** Direction of travel (rad) at arc length s. */
+    public double directionAt(double s) {
         if (length < TINY) {
             return from.heading;
         }
@@ -282,15 +265,9 @@ public final class DrivePath {
         return Math.atan2(d.y, d.x);
     }
 
-    /** Direction the robot moves at arc length s (radians, field frame); the previous heading if the path has no length. */
-    public double directionAt(double s) {
-        return travelDirection(s);
-    }
-
     /**
-     * The robot heading (radians) at arc length s. With a plan (like PathPlanner): inside a point-towards zone the robot faces its
-     * point; elsewhere it turns evenly (the short way) between the start heading, the rotation targets, the zone edges and the end
-     * heading of the heading mode.
+     * Robot heading (rad) at arc length s. A plan's point-towards zones and rotation targets steer
+     * it like PathPlanner.
      */
     public double headingAt(double s) {
         if (!plan.steersHeading() || length < TINY) {
@@ -301,7 +278,6 @@ public final class DrivePath {
         if (zone != null) {
             return facing(pointAt(s), zone.point, zone.withBack, modeHeadingAt(s));
         }
-        // the key headings just before and just after f
         double f0 = 0.0;
         double h0 = modeHeadingAt(0.0);
         double f1 = 1.0;
@@ -330,7 +306,6 @@ public final class DrivePath {
         return Angles.normalize(h0 + Angles.error(h0, h1) * share);
     }
 
-    /** Heading (rad) that points the front (or back) from {@code p} at {@code point}; {@code fallback} if they are the same spot. */
     private static double facing(Point2 p, Point2 point, boolean withBack, double fallback) {
         if (p.distanceTo(point) < TINY) {
             return fallback;
@@ -339,14 +314,13 @@ public final class DrivePath {
         return Angles.normalize(withBack ? toPoint + Math.PI : toPoint);
     }
 
-    /** The heading (rad) of the heading mode alone at arc length s, without the plan. */
     private double modeHeadingAt(double s) {
         double frac = length < TINY ? 1.0 : Math.max(0.0, Math.min(1.0, s / length));
         switch (mode) {
             case TANGENT:
-                return Angles.normalize(travelDirection(s));
+                return Angles.normalize(directionAt(s));
             case REVERSE_TANGENT:
-                return Angles.normalize(travelDirection(s) + Math.PI);
+                return Angles.normalize(directionAt(s) + Math.PI);
             case LINEAR:
                 return Angles.normalize(from.heading + linearTurn * linearTurnShare(frac));
             case CONSTANT:
@@ -364,13 +338,12 @@ public final class DrivePath {
         }
     }
 
-    /**
-     * Share (0-1) of a LINEAR leg's turn done at {@code frac} (0-1) of the leg: the turn ends at AutoPlanning.Run.LINEAR_TURN_DONE_SHARE
-     * of the leg, then the heading holds. The robot (PedroDrive) and the plan use the same.
-     */
-    /** Smallest turn-done share (0-1) used, so a bad setting never asks for the whole turn at the start. */
     private static final double MIN_TURN_DONE_SHARE = 0.05;
 
+    /**
+     * Share of a LINEAR leg's turn done at {@code frac} of the leg: it ends at
+     * Run.LINEAR_TURN_DONE_SHARE.
+     */
     public static double linearTurnShare(double frac) {
         double done = Math.max(MIN_TURN_DONE_SHARE, Math.min(1.0, AutoPlanning.Run.LINEAR_TURN_DONE_SHARE));
         return Math.max(0.0, Math.min(1.0, frac / done));
@@ -381,22 +354,20 @@ public final class DrivePath {
         return new Pose2(p.x, p.y, headingAt(s));
     }
 
-    /** The start pose of the leg: the start point with the heading the leg wants there. */
     public Pose2 start() {
         return poseAt(0.0);
     }
 
-    /** The pose at the end of the leg (the end heading follows from the heading mode). */
     public Pose2 end() {
         return poseAt(length);
     }
 
-    /** Size of the turn in place before the leg starts moving (radians, no sign): previous heading to heading at s = 0. */
+    /** Size (rad) of the turn in place before the leg moves. */
     public double preTurnRadians() {
         return Math.abs(Angles.error(from.heading, headingAt(0.0)));
     }
 
-    /** Poses at the start point while the robot turns in place, every {@code stepRadians}; empty if no turn is needed. */
+    /** Poses of the turn in place, every {@code stepRadians}; empty if none. */
     public List<Pose2> turnInPlaceSamples(double stepRadians) {
         List<Pose2> out = new ArrayList<Pose2>();
         double total = preTurnSignedRadians();
@@ -411,19 +382,19 @@ public final class DrivePath {
         return out;
     }
 
-    /** Turn in place before the leg (radians, positive = counter-clockwise). Zero if the robot already faces the right way. */
+    /** Signed turn in place (rad, + = counter-clockwise). */
     public double preTurnSignedRadians() {
         return Angles.error(from.heading, headingAt(0.0));
     }
 
-    /** The pose at the start point after {@code turned} radians of the pre-turn (0 = not yet). */
+    /** The start pose after {@code turned} radians of the pre-turn. */
     public Pose2 turnPoseAt(double turned) {
         Point2 p0 = pointAt(0.0);
         double total = preTurnSignedRadians();
         return new Pose2(p0.x, p0.y, from.heading + Math.copySign(turned, total));
     }
 
-    /** All the turning of the leg (radians): the turn in place plus every heading change along the way. */
+    /** Turn in place plus every heading change along the way (rad). */
     public double totalTurnRadians() {
         double total = preTurnRadians();
         double prev = headingAt(0.0);
@@ -435,7 +406,7 @@ public final class DrivePath {
         return total;
     }
 
-    /** Poses along the path every {@code stepIn} inches of arc length, including the start and end. A zero-length path gives one pose. */
+    /** Poses every {@code stepIn} inches, start and end included. */
     public List<Pose2> sample(double stepIn) {
         if (!(stepIn > 0.0)) {
             throw new IllegalArgumentException("sample step must be > 0");
@@ -443,7 +414,6 @@ public final class DrivePath {
         return posesAt(sampleArcLengths(stepIn));
     }
 
-    /** Arc lengths (inches) belonging to {@link #sample}, same order. */
     public List<Double> sampleArcLengths(double stepIn) {
         List<Double> out = new ArrayList<Double>();
         if (length < TINY) {
@@ -461,8 +431,8 @@ public final class DrivePath {
     }
 
     /**
-     * As {@link #sampleArcLengths(double)}, and ALSO cut wherever the heading changes by more than {@code maxHeadingStepRad} (radians).
-     * Neighbours are at most {@code stepIn} apart and at most {@code maxHeadingStepRad} apart in heading. Start and end are included.
+     * Arc lengths as above, also cut wherever the heading changes more than {@code
+     * maxHeadingStepRad}.
      */
     public List<Double> sampleArcLengths(double stepIn, double maxHeadingStepRad) {
         if (!(maxHeadingStepRad > 0.0)) {
@@ -478,10 +448,7 @@ public final class DrivePath {
         return out;
     }
 
-    /**
-     * The arc length (inches) where the heading JUMPS, or NaN if it never does. Cutting cannot fix a jump (a tangent cusp, or driving
-     * through the point it must face): nothing can follow such a path.
-     */
+    /** Arc length (in) where the heading JUMPS (a path nothing can follow), or NaN. */
     public double headingJumpArc() {
         if (!jumpKnown) {
             jumpKnown = true;
@@ -498,7 +465,6 @@ public final class DrivePath {
         return jumpArc;
     }
 
-    /** Poses at the arc lengths of {@link #sampleArcLengths(double, double)}. */
     public List<Pose2> sample(double stepIn, double maxHeadingStepRad) {
         return posesAt(sampleArcLengths(stepIn, maxHeadingStepRad));
     }
@@ -511,7 +477,6 @@ public final class DrivePath {
         return out;
     }
 
-    /** Adds the arc lengths strictly between a and b so that every gap turns by at most {@code maxStep}. */
     private void cut(double a, double b, double maxStep, List<Double> out, int depth) {
         if (depth >= MAX_CUT_DEPTH || b - a < TINY) {
             return;
@@ -520,7 +485,7 @@ public final class DrivePath {
         double first = Angles.error(headingAt(a), headingAt(m));
         double second = Angles.error(headingAt(m), headingAt(b));
         boolean tooBig = Math.abs(first + second) > maxStep || Math.abs(first) > maxStep || Math.abs(second) > maxStep;
-        // the heading went one way and came back inside the gap: the ends alone would hide the swing
+        // a swing out and back inside the gap would be hidden by the ends alone
         boolean wiggle = first * second < 0.0 && Math.abs(first) + Math.abs(second) > maxStep;
         if (!tooBig && !wiggle) {
             return;

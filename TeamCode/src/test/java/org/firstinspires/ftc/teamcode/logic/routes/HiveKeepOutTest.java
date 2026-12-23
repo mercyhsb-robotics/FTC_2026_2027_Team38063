@@ -20,10 +20,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
 import org.junit.Test;
 
-/**
- * Tests the HIVE keep-out: the frame's floor footprint plus a margin, checked edge by edge and corner by corner. A footprint is enough:
- * the robot is about 15 in tall, the lowest cell point 30.6 in up. Reach from the pose: front 8.639 in, back 8.228 in, side 8.996 in.
- */
+/** Tests the HIVE keep-out: the frame's floor footprint plus a margin, checked edge by edge and corner by corner. */
 public class HiveKeepOutTest {
     private static final double MARGIN = AutoPlanning.Checker.HIVE_KEEPOUT_MARGIN_IN;
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;

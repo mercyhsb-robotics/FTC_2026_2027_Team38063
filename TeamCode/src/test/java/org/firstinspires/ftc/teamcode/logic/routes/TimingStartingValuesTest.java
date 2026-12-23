@@ -10,14 +10,11 @@ import java.util.List;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.junit.Test;
 
-/**
- * Tests the starting values of the route timing model and the time per shot worked out from the feeder power.
- * When a constant is measured, change its line here and its marker and PLACEHOLDERS entry in BioBuzzConstants.
- */
+/** Tests the starting values of the route timing model and the time per shot worked out from the feeder power. */
 public class TimingStartingValuesTest {
     private static final double EPS = 1e-9;
 
-    /** Situation: BioBuzzConstants.Auto. Expected: the starting values; the timing ones are unmeasured (ADD) placeholders, two are TUNE. */
+    /** The starting values; the timing ones are unmeasured (ADD) placeholders, two are TUNE. */
     @Test
     public void theStartingValuesAreTheResearchedOnes() {
         assertEquals("0.96 x Pedro's 60.6 (user 2026-12-18)", 58.0, BioBuzzConstants.Auto.CRUISE_SPEED_IN_PER_SEC, 0.0);
@@ -51,10 +48,7 @@ public class TimingStartingValuesTest {
         assertEquals(90.0 / 150.0, m.turnSeconds(Math.toRadians(90.0)), EPS);
     }
 
-    /**
-     * Situation: feeder power 0.3 (back to 0.3 on 2026-12-16, measured 0.69 s per POLLEN). Expected: 0.21 / 0.3 = 0.7 s between two
-     * POLLEN, as the model and constant use.
-     */
+    /** 0.21 / 0.3 = 0.7 s between two POLLEN, as the model and constant use. */
     @Test
     public void theTimePerShotAtTheShippedFeederPowerIsSevenTenthsOfASecond() {
         assertEquals(0.3, BioBuzzConstants.Shooter.FEEDER_FORWARD_POWER, 0.0);
@@ -63,7 +57,7 @@ public class TimingStartingValuesTest {
         assertEquals(BioBuzzConstants.Auto.TIME_PER_SHOT_SEC, new TimingModel().timePerShotSec(), 0.0);
     }
 
-    /** Situation: other feeder powers. Expected: 0.5 s at 0.42, 0.35 s at 0.6, and never under the 0.35 s floor (0.8 and full power). */
+    /** 0.5 s at 0.42, 0.35 s at 0.6, and never under the 0.35 s floor (0.8 and full power). */
     @Test
     public void aFasterFeederShortensItDownToTheFloor() {
         assertEquals(0.5, BioBuzzConstants.Auto.timePerShotAt(0.42), EPS);
@@ -81,7 +75,7 @@ public class TimingStartingValuesTest {
         }
     }
 
-    /** Situation: a feeder that is stopped or runs backward. Expected: no POLLEN leaves, so the time is infinite (no division by zero). */
+    /** No POLLEN leaves, so the time is infinite (no division by zero). */
     @Test
     public void aFeederThatDoesNotRunForwardNeverFeeds() {
         assertEquals(Double.POSITIVE_INFINITY, BioBuzzConstants.Auto.timePerShotAt(0.0), 0.0);

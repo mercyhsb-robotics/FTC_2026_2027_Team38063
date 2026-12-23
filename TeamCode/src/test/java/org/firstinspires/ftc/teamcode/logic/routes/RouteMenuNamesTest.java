@@ -15,10 +15,7 @@ public class RouteMenuNamesTest {
     // GARDEN SWEEP (2026-12-18): routes 10 and 11 sweep the GARDEN from the side
     private static final String ACTION = "(WAIT|SHOOT \\d+|SIDE FLOWER|FLOWER|GARDEN SWEEP|GARDEN|PICK UP|PARK)";
 
-    /**
-     * Situation: every catalog route. Expected: its menu name is made from its steps, not its title: an optional team name, then
-     * only action words, ending in PARK (every route parks). Short and not empty.
-     */
+    /** Its menu name is made from its steps, not its title: an optional team name, then only action words, ending in PARK. */
     @Test
     public void everyRouteHasAShortName() {
         java.util.regex.Pattern made = java.util.regex.Pattern.compile("([^:,]+: )?" + ACTION + "(, " + ACTION + ")*");
@@ -41,10 +38,7 @@ public class RouteMenuNamesTest {
         }
     }
 
-    /**
-     * Situation (bug from the review): BLUE turns a RED route half a turn, so a fixed wall in the name ("rear wall") is the audience
-     * wall on BLUE and contradicts the Start line under it. Expected: no name uses a fixed field wall or alliance word.
-     */
+    /** No name uses a fixed field wall or alliance word. */
     @Test
     public void noNameUsesAWallThatChangesWithTheAlliance() {
         java.util.regex.Pattern fixed = java.util.regex.Pattern.compile("(?i)\\b(audience|rear|red|blue)\\b");
@@ -54,7 +48,7 @@ public class RouteMenuNamesTest {
         }
     }
 
-    /** Situation: BLUE turns tile A1 into F6. Expected: no name holds a tile name; the menu shows the start tile on its own line. */
+    /** No name holds a tile name; the menu shows the start tile on its own line. */
     @Test
     public void noNameUsesATileName() {
         java.util.regex.Pattern tile = java.util.regex.Pattern.compile("\\b[A-F][1-6]\\b");
@@ -73,7 +67,7 @@ public class RouteMenuNamesTest {
         }
     }
 
-    /** Situation: the user asked for "M^2: WAIT, SHOOT, FLOWER, PARK". Expected: the action words after the colon are UPPERCASE. */
+    /** The action words after the colon are UPPERCASE. */
     @Test
     public void theActionWordsAreUppercase() {
         for (AutoRoute r : RouteCatalog.all()) {

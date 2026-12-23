@@ -8,10 +8,7 @@ import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.junit.Test;
 
-/**
- * Tests FIRST's tip rule (Field Setup Guide 12.3): a cell tips at 8 POLLEN-equivalents ({@code nectar x 5 + pollen x 3 >= 8 x 3}).
- * An empty cell tips with the 8th POLLEN; with the 3 staged NECTAR, the 3rd. {@link #theFiguresAreFirstsCalibration} guards the numbers.
- */
+/** Tests FIRST's tip rule (Field Setup Guide 12.3): a cell tips at 8 POLLEN-equivalents. */
 public class TipModelTest {
 
     @Test
@@ -124,45 +121,34 @@ public class TipModelTest {
     }
 
     @Test
-    public void theSpareIsWhatIsPlannedBeyondTheMinimum() {
-        assertEquals("4 into the staged cell: 1 spare", 1, TipModel.spare(3, 4));
-        assertEquals("exactly 3: no spare", 0, TipModel.spare(3, 3));
-        assertEquals("only 2: short of the minimum", -1, TipModel.spare(3, 2));
-        assertEquals("8 into an empty cell: no spare", 0, TipModel.spare(0, 8));
-        assertEquals(1, TipModel.spare(0, 9));
-    }
-
-    @Test
     public void aVolleyIsWorkedOutInWordsWithTheRealSums() {
         // 4 pre-loads at the staged cell: it tips on the 3rd, the 4th stays in the robot as the spare.
         assertEquals("the UP cell holds 3 NECTAR and 0 POLLEN of ours; this volley fires up to 4: 3 NECTAR x 5/3 + 3 POLLEN = 8 POLLEN-equivalents, "
                         + "the 8 that tip a cell, so the HIVE tips on POLLEN 3 of the 4 and the volley stops there; the last 1 stays in the robot as the spare",
-                TipModel.explainVolley(3, 0, 4));
-        String exact = TipModel.explainVolley(3, 0, 3);
+                TipModel.explainVolley(3, 0, 4, true, 0));
+        String exact = TipModel.explainVolley(3, 0, 3, true, 0);
         assertTrue(exact, exact.contains("so the HIVE tips on POLLEN 3 of the 3: NO spare, and with NECTAR in the cell exactly the minimum may not tip"));
         // One short: the sum is 7 and the words say how many more POLLEN it takes.
-        String short2 = TipModel.explainVolley(3, 0, 2);
+        String short2 = TipModel.explainVolley(3, 0, 2, true, 0);
         assertTrue(short2, short2.contains("3 NECTAR x 5/3 + 2 POLLEN = 7 POLLEN-equivalents, short of the 8 that tip a cell, so no tip yet (1 more POLLEN into this cell would tip it)"));
         // POLLEN already in the cell count: 4 + 4 into a cell with no NECTAR is exactly the 8 that tips it.
-        String second = TipModel.explainVolley(0, 4, 4);
+        String second = TipModel.explainVolley(0, 4, 4, true, 0);
         assertTrue(second, second.contains("holds 0 NECTAR and 4 POLLEN of ours; this volley fires up to 4: 0 NECTAR x 5/3 + 8 POLLEN = 8 POLLEN-equivalents, the 8 that tip a cell, so the HIVE tips on POLLEN 4 of the 4: no spare, as planned for an empty cell"));
         // The first half volley into the empty cell is only half a tip.
-        String half = TipModel.explainVolley(0, 0, 4);
+        String half = TipModel.explainVolley(0, 0, 4, true, 0);
         assertTrue(half, half.contains("= 4 POLLEN-equivalents, short of the 8 that tip a cell, so no tip yet (4 more POLLEN"));
     }
 
     @Test
     public void aTimedVolleyIsWorkedOutAsOneThatCannotStop() {
         // A volley that feeds for a fixed time fires all 4 POLLEN: the 4th goes into a cell that is already tipping down.
-        String timed = TipModel.explainVolley(3, 0, 4, false);
+        String timed = TipModel.explainVolley(3, 0, 4, false, 0);
         assertTrue(timed, timed.contains("so the HIVE tips on POLLEN 3 of the 4; this volley is TIMED and cannot stop, so the last 1 goes into a cell that is already tipping down"));
         assertFalse(timed, timed.contains("stays in the robot"));
         // Two POLLEN too many: "go", not "goes".
-        assertTrue(TipModel.explainVolley(0, 6, 4, false).contains("the last 2 go into a cell that is already tipping down"));
+        assertTrue(TipModel.explainVolley(0, 6, 4, false, 0).contains("the last 2 go into a cell that is already tipping down"));
         // With no spare there is nothing to say about the end of the volley.
-        assertEquals(TipModel.explainVolley(3, 0, 3, true), TipModel.explainVolley(3, 0, 3, false));
-        // The three-argument form is the camera-gated volley.
-        assertEquals(TipModel.explainVolley(3, 0, 4, true), TipModel.explainVolley(3, 0, 4));
+        assertEquals(TipModel.explainVolley(3, 0, 3, true, 0), TipModel.explainVolley(3, 0, 3, false, 0));
     }
 
     @Test

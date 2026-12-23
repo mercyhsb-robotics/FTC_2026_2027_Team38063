@@ -25,7 +25,7 @@ import org.junit.Test;
 /** Footprint, shot geometry and the alliance-specific zones. */
 public class GeometryTest {
     private static final double EPS = 1e-6;
-    /** Front, rear and side extents (in) of the robot outline around its center of rotation (the pose); NOT centered on the pose. */
+    /** Front, rear and side extents (in) of the robot outline around its center of rotation (the pose). */
     private static final double F = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double B = BioBuzzConstants.Robot.REAR_EXTENT_IN;
     private static final double S = BioBuzzConstants.Robot.LEFT_EXTENT_IN;

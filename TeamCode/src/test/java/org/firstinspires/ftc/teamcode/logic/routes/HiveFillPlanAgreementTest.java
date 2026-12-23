@@ -11,19 +11,10 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.Side;
 
-/**
- * {@link HiveFill} fed with each planned volley must tell the same story as the plan ({@link RouteAnalysis.StepInfo}): the same UP
- * cell, NECTAR and POLLEN before and after every volley, and a full cell on every planned tip. Every menu route, both alliances, and
- * the late and no-tip plans.
- */
+/** {@link HiveFill} fed with each planned volley must tell the same story as the plan ({@link RouteAnalysis.StepInfo}). */
 public class HiveFillPlanAgreementTest {
 
-    /**
-     * Situation: every RouteCatalog route (RED and BLUE, full plan, late plan, no-tip plan) played step by step into a HiveFill:
-     * a tip the plan shows flips it, each volley adds the POLLEN it fires.
-     * Expected: the count agrees with pollenInCellBefore/After, nectarInCellBefore and the UP side at every step. The UP side after a
-     * step comes from the tips alone (ours: the other cell comes up; the partner's at its planned time), not from the plan's answer.
-     */
+    /** The count agrees with pollenInCellBefore/After, nectarInCellBefore and the UP side at every step. */
     @Test
     public void theCountAgreesWithThePlanForEveryMenuRoute() {
         List<String> checked = new ArrayList<String>();

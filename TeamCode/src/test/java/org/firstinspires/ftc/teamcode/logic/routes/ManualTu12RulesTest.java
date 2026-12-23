@@ -14,10 +14,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
 import org.junit.Test;
 
-/**
- * Tests two checks added after the TU12 manual review: G407 needs an empty robot at a FLOWER collect (it takes all 4 at once),
- * and G409 counts the OPPONENT's HIVE too (a hold inside its spill zone is a WARN, since their tip time is unknown).
- */
+/** G407 needs an empty robot at a FLOWER collect, and G409 counts the OPPONENT's HIVE too (a WARN). */
 public class ManualTu12RulesTest {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
 
@@ -31,10 +28,7 @@ public class ManualTu12RulesTest {
         return out;
     }
 
-    /**
-     * Situation: a robot collects the red-wall FLOWER still holding its 4 pre-loads (no volley before it), both alliances.
-     * Expected: one G407 ERROR at the collect (a FLOWER holds 4 and the shovel takes them all: the robot must come empty).
-     */
+    /** A FLOWER holds 4 and the shovel takes them all: coming with the pre-loads is one G407 ERROR, both alliances. */
     @Test
     public void aFlowerCollectWhileHoldingPollenIsAG407Error() {
         for (Alliance al : Alliance.values()) {
@@ -48,22 +42,26 @@ public class ManualTu12RulesTest {
         }
     }
 
-    /**
-     * Situation: route 1 fires all 4 before its red-wall FLOWER collect; its rear FLOWER collect comes after the camera-gated rear
-     * volley. Expected: only one G407 WARN, for the no-tip case (the rear volley is skipped, so the robot skips that collect).
-     */
+    /** Route 1 collects the rear FLOWER only when it still fits the 30 s; that collect alone gets the no-tip WARN. */
     @Test
     public void aFlowerCollectAfterTheVolleyHasOnlyTheNoTipG407Warn() {
         AutoRoute r = RouteCatalog.byId("self_flower_collect_park");
-        List<Issue> w = of(RouteValidator.check(r), Rule.CAPACITY_G407, Severity.WARN);
-        assertEquals(w.toString(), 1, w.size());
-        assertTrue(w.get(0).message, w.get(0).message.startsWith("if the tip is never confirmed"));
+        int collects = 0;
+        for (Step step : r.steps()) {
+            if (step instanceof Step.Intake && ((Step.Intake) step).source() == IntakeSource.FLOWER) {
+                collects++;
+            }
+        }
+        List<Issue> all = RouteValidator.check(r);
+        List<Issue> w = of(all, Rule.CAPACITY_G407, Severity.WARN);
+        assertEquals(w.toString(), collects - 1, w.size());      // the first collect comes before the camera-gated volley
+        assertTrue(all.toString(), of(all, Rule.CAPACITY_G407, Severity.ERROR).isEmpty());
+        for (Issue i : w) {
+            assertTrue(i.message, i.message.startsWith("if the tip is never confirmed"));
+        }
     }
 
-    /**
-     * Situation: route 2 skips its volley if the partner's tip is never seen, so it still holds 4 at the FLOWER.
-     * Expected: one G407 WARN that names the no-tip case (the robot skips that collect).
-     */
+    /** Route 2 skips its volley with no partner tip, so it skips the collect too: one G407 WARN. */
     @Test
     public void theNoTipPlanSkipsTheFlowerCollectWithAG407Warn() {
         AutoRoute r = RouteCatalog.byId("partner_shoot_flower_park");
@@ -72,10 +70,7 @@ public class ManualTu12RulesTest {
         assertTrue(w.get(0).message, w.get(0).message.startsWith("if the tip is never confirmed"));
     }
 
-    /**
-     * Situation: a robot waits at (61, 106), 3 in inside the opponent HIVE's rear spill zone, and then at (52, 106), clear of it.
-     * Expected: one G409 WARN (not an ERROR) for the first, none for the second.
-     */
+    /** Waiting 3 in inside the opponent HIVE's rear spill zone, (61, 106), is a G409 WARN (not an ERROR); (52, 106) is clear. */
     @Test
     public void aHoldInsideTheOpponentSpillZoneIsAWarn() {
         List<Issue> inside = RouteValidator.check(AutoRoute.builder("x").start(58, FRONT, -90)

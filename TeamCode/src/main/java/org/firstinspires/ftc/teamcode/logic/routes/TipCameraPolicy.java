@@ -5,25 +5,19 @@ import java.util.Locale;
 import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
-/**
- * INIT check of the Auto Route Picker ({@link #atInit}): with no working Limelight, tip-dependent volleys are skipped (no camera, no shot).
- * No tip needed: OK. The PARTNER shoots the first tip ({@link FirstTip#PARTNER}): REFUSE. Our own later volleys depend on a tip: WARN.
- */
+/** Auto Route Picker INIT check: without a working Limelight, tip-dependent volleys are skipped. */
 public final class TipCameraPolicy {
     private TipCameraPolicy() {
     }
 
-    /** How serious it is that the camera is not working, for this route. */
     public enum Verdict {
-        /** Nothing to say: the camera works, or the route does not need it. */
         OK,
-        /** The route can still be run but loses its tip-dependent volleys: show the reason on the Driver Station. */
+        /** Runs, but loses its tip-dependent volleys. */
         WARN,
-        /** The route must not be run: it exists for a volley that cannot happen without the camera. */
+        /** Must not be run: its volley cannot happen without the camera. */
         REFUSE
     }
 
-    /** The picker's finding: how serious, and the plain-words message for the Driver Station. */
     public static final class Finding {
         public final Verdict verdict;
         public final String message;
@@ -39,7 +33,6 @@ public final class TipCameraPolicy {
         }
     }
 
-    /** The finding for {@code route} (either alliance frame) when the camera reports {@code camera}. */
     public static Finding atInit(AutoRoute route, VisionFrame.Status camera) {
         RouteAnalysis a = route.analyze();
         if (!a.dependsOnTipConfirmation()) {
@@ -50,7 +43,7 @@ public final class TipCameraPolicy {
         }
         RouteAnalysis g = a.giveUpPlan();
         int volleys = a.tipDependentSteps().size();
-        // a volley only for "no tip seen" needs the camera too (it must see its cell still UP): without it, that tip is lost as well
+        // a "no tip seen" volley needs the camera too
         RouteAnalysis.StepInfo noTip = a.noTipVolley();
         if (noTip != null) {
             volleys++;
@@ -67,7 +60,6 @@ public final class TipCameraPolicy {
         return new Finding(Verdict.WARN, "the Limelight is not working (" + reason(camera) + "): " + lost + " (its first tip does not need the camera)");
     }
 
-    /** What is wrong with the camera, in plain words. */
     public static String reason(VisionFrame.Status camera) {
         switch (camera) {
             case NOT_CONNECTED:

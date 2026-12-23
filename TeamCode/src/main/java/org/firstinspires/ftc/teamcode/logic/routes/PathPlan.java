@@ -4,22 +4,25 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 
 /**
- * Extra plan of one DRIVE leg, like FRC PathPlanner: rotation targets, point-towards zones, speed zones and event markers.
- * The start state is where the step before ended; the end state is the DRIVE's target pose, reached at a stop.
- * A place on the leg is a share of its length: 0 = start, 1 = end. Immutable.
+ * PathPlanner-like extras of a DRIVE leg. A place on the leg is a share of its length (0 = start, 1
+ * = end). Immutable.
  */
 public final class PathPlan {
 
-    /** No extras: the leg turns by its heading mode, drives at its speed and stops at its end. */
+    /** No extras. */
     public static final PathPlan NONE = new PathPlan(new ArrayList<RotationTarget>(), new ArrayList<PointTowardsZone>(),
             new ArrayList<SpeedZone>(), new ArrayList<EventMarker>());
 
-    /** The robot faces {@code headingRad} (field angle, rad) when it is {@code at} along the leg; it turns evenly between targets. */
+    /**
+     * Heading {@code headingRad} (field, rad) at {@code at}; the robot turns evenly between
+     * targets.
+     */
     public static final class RotationTarget {
         public final double at;
         public final double headingRad;
@@ -30,7 +33,10 @@ public final class PathPlan {
         }
     }
 
-    /** From {@code from} to {@code to} along the leg the robot keeps facing {@code point} (its BACK, the shooter, if {@code withBack}). */
+    /**
+     * Keep facing {@code point} (with the BACK if {@code withBack}) between {@code from} and {@code
+     * to}.
+     */
     public static final class PointTowardsZone {
         public final double from;
         public final double to;
@@ -48,7 +54,7 @@ public final class PathPlan {
         }
     }
 
-    /** From {@code from} to {@code to} along the leg the robot drives at most {@code speedFraction} (0, 1] of full speed. */
+    /** At most {@code speedFraction} (0, 1] of full speed between {@code from} and {@code to}. */
     public static final class SpeedZone {
         public final double from;
         public final double to;
@@ -64,17 +70,14 @@ public final class PathPlan {
         }
     }
 
-    /** Things the runner does on the way, at a place on the leg. */
     public enum Event {
-        /** Start the flywheel (it is at speed sooner for the next volley). */
+        /** Start the flywheel early. */
         SPIN_UP,
-        /** Start the intake (it already turns when the robot reaches the POLLEN). */
+        /** Start the intake early. */
         INTAKE_ON,
-        /** Stop the intake. */
         INTAKE_OFF
     }
 
-    /** {@code event} happens when the robot is {@code at} along the leg. */
     public static final class EventMarker {
         public final double at;
         public final Event event;
@@ -146,12 +149,10 @@ public final class PathPlan {
         return at;
     }
 
-    /** Rotation targets, in order along the leg. */
     public List<RotationTarget> rotationTargets() {
         return rotationTargets;
     }
 
-    /** Point-towards zones, in order along the leg, never overlapping. */
     public List<PointTowardsZone> pointTowardsZones() {
         return pointTowardsZones;
     }
@@ -160,17 +161,14 @@ public final class PathPlan {
         return speedZones;
     }
 
-    /** Event markers, in order along the leg. */
     public List<EventMarker> eventMarkers() {
         return eventMarkers;
     }
 
-    /** True if the plan changes the heading (rotation targets or point-towards zones). */
     public boolean steersHeading() {
         return !rotationTargets.isEmpty() || !pointTowardsZones.isEmpty();
     }
 
-    /** The point-towards zone at {@code at} (0..1), or null. */
     public PointTowardsZone zoneAt(double at) {
         for (PointTowardsZone z : pointTowardsZones) {
             if (at >= z.from - 1e-9 && at <= z.to + 1e-9) {
@@ -178,17 +176,6 @@ public final class PathPlan {
             }
         }
         return null;
-    }
-
-    /** The lowest speed fraction of the speed zones at {@code at} (0..1); 1 if none covers it. */
-    public double speedCapAt(double at) {
-        double cap = 1.0;
-        for (SpeedZone z : speedZones) {
-            if (at >= z.from - 1e-9 && at <= z.to + 1e-9) {
-                cap = Math.min(cap, z.speedFraction);
-            }
-        }
-        return cap;
     }
 
     public PathPlan withRotationTarget(double at, double headingDeg) {
@@ -215,10 +202,7 @@ public final class PathPlan {
         return new PathPlan(rotationTargets, pointTowardsZones, speedZones, e);
     }
 
-    /**
-     * The same plan for the other alliance (the field turned half way round): headings turn by 180 deg, points move to the
-     * opposite side; places along the leg stay.
-     */
+    /** The same plan for the other alliance (field turned half way round). */
     public PathPlan halfTurn(double fieldSize) {
         List<RotationTarget> r = new ArrayList<RotationTarget>();
         for (RotationTarget t : rotationTargets) {
@@ -231,21 +215,21 @@ public final class PathPlan {
         return new PathPlan(r, p, speedZones, eventMarkers);
     }
 
-    /** A short text for the step list, like "[turn to 90 deg at 40%, slow 50% 20-60%, SPIN_UP at 70%]". */
+    /** Short text for the step list. */
     public String describe() {
         List<String> parts = new ArrayList<String>();
         for (RotationTarget t : rotationTargets) {
-            parts.add(String.format(java.util.Locale.ROOT, "turn to %.0f deg at %.0f%%", Math.toDegrees(t.headingRad), t.at * 100.0));
+            parts.add(String.format(Locale.ROOT, "turn to %.0f deg at %.0f%%", Math.toDegrees(t.headingRad), t.at * 100.0));
         }
         for (PointTowardsZone z : pointTowardsZones) {
-            parts.add(String.format(java.util.Locale.ROOT, "%s faces (%.0f, %.0f) %.0f-%.0f%%", z.withBack ? "back" : "front",
+            parts.add(String.format(Locale.ROOT, "%s faces (%.0f, %.0f) %.0f-%.0f%%", z.withBack ? "back" : "front",
                     z.point.x, z.point.y, z.from * 100.0, z.to * 100.0));
         }
         for (SpeedZone z : speedZones) {
-            parts.add(String.format(java.util.Locale.ROOT, "slow %.0f%% %.0f-%.0f%%", z.speedFraction * 100.0, z.from * 100.0, z.to * 100.0));
+            parts.add(String.format(Locale.ROOT, "slow %.0f%% %.0f-%.0f%%", z.speedFraction * 100.0, z.from * 100.0, z.to * 100.0));
         }
         for (EventMarker e : eventMarkers) {
-            parts.add(String.format(java.util.Locale.ROOT, "%s at %.0f%%", e.event.name(), e.at * 100.0));
+            parts.add(String.format(Locale.ROOT, "%s at %.0f%%", e.event.name(), e.at * 100.0));
         }
         StringBuilder b = new StringBuilder();
         for (String part : parts) {
@@ -254,7 +238,6 @@ public final class PathPlan {
         return parts.isEmpty() ? "" : b.append(']').toString();
     }
 
-    /** True if there is nothing in the plan. */
     public boolean isEmpty() {
         return rotationTargets.isEmpty() && pointTowardsZones.isEmpty() && speedZones.isEmpty() && eventMarkers.isEmpty();
     }

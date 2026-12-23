@@ -12,10 +12,7 @@ import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.junit.Test;
 
-/**
- * Tests {@link RouteValidator#firstError}, the quick check the start search uses: it returns null exactly when
- * {@link RouteValidator#validate} finds no ERROR, and its error is one the full check also lists.
- */
+/** Tests {@link RouteValidator#firstError}, the quick check the start search uses. */
 public class RouteValidatorFirstErrorTest {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
 
@@ -48,10 +45,7 @@ public class RouteValidatorFirstErrorTest {
         }
     }
 
-    /**
-     * Situation: bad routes (start through the wall, leg through the HIVE, volley with nothing to fire, too long) and a legal route.
-     * Expected: {@code firstError} finds an ERROR that the full check lists for each bad route, and null for the legal one.
-     */
+    /** {@code firstError} finds an ERROR that the full check lists for each bad route, and null for the legal one. */
     @Test
     public void itFindsAnErrorOfEveryKindAndNullForALegalRoute() {
         RouteValidator validator = new RouteValidator();

@@ -11,11 +11,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.junit.Test;
 
-/**
- * GENTLE MOVES ({@link LegMotion}): loose POLLEN roll opposite to the robot's push, and the flywheel is at the BACK. With POLLEN held,
- * a push toward the FRONT (starting front first, stopping a backing move) is gentle; a push toward the back stays normal. A leg into
- * a HIDE corner always stops gently. A leg that turns a lot drives slower so the heading keeps up.
- */
+/** GENTLE MOVES ({@link LegMotion}): loose POLLEN roll opposite to the robot's push, and the flywheel is at the BACK. */
 public class LegMotionTest {
     private static final double EPS = 1e-9;
     private static final Pose2 FACING_PLUS_X = Pose2.ofDegrees(0.0, 0.0, 0.0);
@@ -50,7 +46,7 @@ public class LegMotionTest {
         assertFalse(empty.gentleStop);
     }
 
-    /** Situation: driving 30 in front first. Expected: with POLLEN the start is gentle, the stop normal (it pushes them forward). */
+    /** With POLLEN the start is gentle, the stop normal (it pushes them forward). */
     @Test
     public void aForwardLegStartsGentlyWithPollen() {
         LegMotion held = motion(constantTo(30.0, 0.0, false), true);
@@ -68,7 +64,7 @@ public class LegMotionTest {
         assertEquals(ACCEL, held.endDecelInS2, EPS);
     }
 
-    /** Situation: a slide into a HIDE corner (gentle stop), no POLLEN. Expected: it still stops gently, and takes longer than plain. */
+    /** It still stops gently, and takes longer than plain. */
     @Test
     public void aHideCornerLegStopsGentlyEvenWithoutPollen() {
         DrivePath slide = constantTo(0.0, -40.0, true);
@@ -78,7 +74,7 @@ public class LegMotionTest {
         assertTrue(m.seconds(40.0) > motion(constantTo(0.0, -40.0, false), false).seconds(40.0));
     }
 
-    /** Situation: a half turn while driving 34.4 in (the rear-shot leg of routes 11 and 12). Expected: top speed = length x turn rate / turn. */
+    /** Top speed = length x turn rate / turn. */
     @Test
     public void aBigTurnDrivesSlowerSoTheHeadingKeepsUp() {
         Pose2 start = Pose2.ofDegrees(30.0, 112.0, -90.0);
@@ -90,7 +86,7 @@ public class LegMotionTest {
         assertTrue(m.cruiseInS < BioBuzzConstants.Auto.CRUISE_SPEED_IN_PER_SEC);
     }
 
-    /** Situation: equal start and stop limits. Expected: the same time as the plan's plain profile; the distance profile ends at the end. */
+    /** The same time as the plan's plain profile; the distance profile ends at the end. */
     @Test
     public void theProfileMatchesThePlainOneWhenSymmetric() {
         TimingModel tm = new TimingModel();
@@ -109,10 +105,7 @@ public class LegMotionTest {
         assertEquals(30.0, soft.distanceAfter(30.0, total), 1e-6);
     }
 
-    /**
-     * Situation: the ramp and the stop caps. Expected: the ramp starts at the speed the robot has and stops at cruise; the stop cap
-     * is sqrt(floor^2 + 2 a d), so the robot reaches the end point at the creep speed and Pedro's end brake stops it.
-     */
+    /** The ramp starts at the speed the robot has and stops at cruise; the stop cap is sqrt(floor^2 + 2 a d). */
     @Test
     public void theCapsFollowTheLimits() {
         LegMotion m = new LegMotion(40.0, 75.0, 40.0, true, true);
@@ -126,10 +119,7 @@ public class LegMotionTest {
         assertEquals("no gentle stop: stops from the end brake", 0.0, new LegMotion(40.0, 75.0, 40.0, true, false).endSpeedInS(), EPS);
     }
 
-    /**
-     * Situation: a gentle stop's time against a step-by-step drive of the same profile (speed up, cruise, slow to the creep speed).
-     * Expected: the same time within one step, for short and long moves; the distance profile ends at the end.
-     */
+    /** The same time within one step, for short and long moves; the distance profile ends at the end. */
     @Test
     public void theGentleStopTimeMatchesAStepByStepDrive() {
         LegMotion m = new LegMotion(48.0, 75.0, 25.0, true, true);
@@ -149,7 +139,7 @@ public class LegMotionTest {
         }
     }
 
-    /** Situation: a gentle stop costs time. Expected: the plan's leg time with POLLEN is longer for a backing leg, equal for a slide. */
+    /** The plan's leg time with POLLEN is longer for a backing leg, equal for a slide. */
     @Test
     public void thePlanCountsTheGentleMoves() {
         TimingModel tm = new TimingModel();

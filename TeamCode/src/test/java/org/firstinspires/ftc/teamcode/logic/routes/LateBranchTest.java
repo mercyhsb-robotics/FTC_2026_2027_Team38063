@@ -15,11 +15,7 @@ import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.junit.Test;
 
-/**
- * Tests the LATE branch of a camera wait ({@code AutoRoute.Builder.lateAfter} and {@code fullPlanOnly}): the planner plans both
- * branches, the validator checks both, and the TIP 2 routes (routes 2 and 3, since 2026-12-16) use it: a tip seen by the switch time
- * gets the full plan, a later one gets shoot 4, collect, PARK holding 4.
- */
+/** Tests the LATE branch of a camera wait ({@code AutoRoute.Builder.lateAfter} and {@code fullPlanOnly}). */
 public class LateBranchTest {
     private static final double EPS = 1e-9;
     private static final double SETTLE = AutoAimSettings.Tags.HIVE_STABLE_SEEN_SEC;
@@ -32,10 +28,7 @@ public class LateBranchTest {
         return (Step.WaitForTip) a.lateBranchWait().step;
     }
 
-    /**
-     * Situation: a small route at the rear shot: wait (switch at {@code switchSec}), shoot 4, a full-plan-only volley, drive into the
-     * zone, park.
-     */
+    /** A small route at the rear shot: wait (switch at {@code switchSec}), shoot 4, a full-plan-only volley. */
     private static AutoRoute.Builder small(double giveUpSec, double switchSec) {
         Pose2 s = FlowerRoutes.B6_START;
         Pose2 shot = FlowerRoutes.REAR_FLOWER_SHOT;
@@ -68,11 +61,7 @@ public class LateBranchTest {
         assertFalse("a plain wait has no late branch", new Step.WaitForTip(20.0, "").hasLateBranch());
     }
 
-    /**
-     * Situation: the late plan of the small route.
-     * Expected: the tip at switch - settle (seen at the switch); the full-plan-only volley is skipped (no time, nothing fired); the rest
-     * runs and parks; the plan is marked late.
-     */
+    /** The tip at switch - settle (seen at the switch); the full-plan-only volley is skipped (no time, nothing fired). */
     @Test
     public void theLatePlanSkipsTheFullPlanStepsAndStillParks() {
         RouteAnalysis a = small(20.0, 10.0).build().analyze();
@@ -91,17 +80,14 @@ public class LateBranchTest {
         assertNull("a route with no late branch has no late plan", RouteCatalog.byId(PartnerTeamRoutes.WATER_BEARS).analyze().latePlan());
     }
 
-    /** Situation: the latest partner tip of a route with a late branch. Expected: no later than the switch time less the settle time. */
+    /** No later than the switch time less the settle time. */
     @Test
     public void theLatestPartnerTipIsCappedBySwitch() {
         RouteAnalysis a = small(20.0, 8.0).build().analyze();
         assertEquals(8.0 - SETTLE, a.latestPartnerTipSec(), 1e-6);
     }
 
-    /**
-     * Situation: the validator on wrong late branches.
-     * Expected: a switch time at or after the give-up, or before the assumed tip is confirmed, is a TIP_ASSUMPTION WARN on the wait.
-     */
+    /** A switch time at or after the give-up, or before the assumed tip is confirmed, is a TIP_ASSUMPTION WARN on the wait. */
     @Test
     public void aSwitchTimeOutsideTheWaitIsAWarn() {
         List<Issue> never = RouteValidator.check(small(12.0, 12.0).build());
@@ -112,10 +98,7 @@ public class LateBranchTest {
         assertFalse(fine.toString(), has(fine, 3, "the late branch never runs") || has(fine, 3, "so the planned run is the late branch"));
     }
 
-    /**
-     * Situation: the drive into the zone is also full-plan-only, so in the late branch the PARK step has to move the robot itself.
-     * Expected: the validator checks the late branch's steps and names the branch ("LATE BRANCH"); the full plan alone has no such finding.
-     */
+    /** The validator checks the late branch's steps and names the branch ("LATE BRANCH"). */
     @Test
     public void theValidatorChecksTheLateBranchToo() {
         Pose2 park = PartnerTipRoutes.PARK_1;
@@ -140,11 +123,7 @@ public class LateBranchTest {
         }
     }
 
-    /**
-     * Situation: route 2 (the merged partner FLOWER route).
-     * Expected: the switch time is the full plan's latest give-up less the runner's late-volley park margin, rounded down; the give-up is
-     * the late branch's latest (rounded down) and after the switch; both count to the end of AUTO.
-     */
+    /** The switch time is the full plan's latest give-up less the runner's late-volley park margin, rounded down. */
     @Test
     public void theMergedRoutesSwitchAndGiveUpAreTheLatestEachBranchAllows() {
         RouteAnalysis a = merged().analyze();
@@ -166,11 +145,7 @@ public class LateBranchTest {
         assertTrue(merged().description().contains(String.format(java.util.Locale.ROOT, "up to %.1f s", w.giveUpSec())));
     }
 
-    /**
-     * Situation: the three outcomes of route 2 and route 3 (its LATE branch since 2026-12-16).
-     * Expected: FULL: 8 shot, our tip, 28 points, empty. LATE (tip seen at the switch): 4 shot, the FLOWER's 4 held, 8 points, PARKED.
-     * NO TIP: nothing shot, the collect skipped (G407), 4 held, 8 points, PARKED. Each ends inside the AUTO limit.
-     */
+    /** FULL: 8 shot, our tip, 28 points, empty. */
     @Test
     public void theMergedRouteParksInEveryBranch() {
         for (AutoRoute route : new AutoRoute[] {merged(), RouteCatalog.byId(PartnerTipRoutes.B6_RED_FLOWER_TIP_PARK)}) {

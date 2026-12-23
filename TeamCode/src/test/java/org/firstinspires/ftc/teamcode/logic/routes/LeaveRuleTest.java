@@ -20,10 +20,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
 import org.junit.Test;
 
-/**
- * Tests the LEAVE rule (Q&amp;A QA21): touching ANY perimeter wall at the END of AUTO loses LEAVE (3), also in the LOADING ZONE.
- * End off the wall (the zone is 11.573 in deep) to keep PARK (5) and LEAVE. A POLLEN squeezed on the wall does not count (QA47).
- */
+/** Tests the LEAVE rule (Q&amp;A QA21): touching ANY perimeter wall at the END of AUTO loses LEAVE (3). */
 public class LeaveRuleTest {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double REAR = BioBuzzConstants.Robot.REAR_EXTENT_IN;
@@ -31,7 +28,7 @@ public class LeaveRuleTest {
     /** y (in) of the middle of the red LOADING ZONE (y 94.6 to 117.3). */
     private static final double ZONE_Y = 106.0;
 
-    /** Route that parks in the LOADING ZONE facing +x with the BACK edge {@code backEdgeOffWallIn} (in) off the red wall (0 = touching). */
+    /** Route that parks in the LOADING ZONE facing +x with the BACK edge {@code backEdgeOffWallIn} (in) off the red wall. */
     private static AutoRoute parkWithBackEdgeOffWall(double backEdgeOffWallIn) {
         double x = REAR + backEdgeOffWallIn;
         return AutoRoute.builder("park").start(FRONT, 70.2702, 180).driveLinear(x, ZONE_Y, 0).park(x, ZONE_Y, 0).build();

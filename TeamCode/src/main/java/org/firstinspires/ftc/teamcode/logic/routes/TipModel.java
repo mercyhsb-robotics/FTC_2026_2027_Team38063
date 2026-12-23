@@ -7,25 +7,24 @@ import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.GameRules;
 
 /**
- * Tipping a HIVE in whole numbers: a POLLEN (small ball) counts 1, a NECTAR (big ball) 5/3; a cell tips at 8 POLLEN-equivalents.
- * FIRST's figures: first tip 3 POLLEN, later 8 (guide 12.3). Routes plan a spare only for a cell with NECTAR ({@link #planningMargin}).
+ * Tipping a HIVE: a POLLEN counts 1, a NECTAR 5/3, a cell tips at 8 (FIRST: first tip 3 POLLEN,
+ * later 8).
  */
 public final class TipModel {
     private TipModel() {
     }
 
-    /** True if a cell holding {@code nectar} NECTAR and {@code pollen} POLLEN tips (the figures of {@link GameRules}). */
     public static boolean tips(int nectar, int pollen) {
         return tips(nectar, pollen, GameRules.NECTAR_POLLEN_EQUIVALENT_NUMERATOR,
                 GameRules.NECTAR_POLLEN_EQUIVALENT_DENOMINATOR, GameRules.TIP_POLLEN_EQUIVALENT_THRESHOLD);
     }
 
-    /** Same rule, other figures: a NECTAR = {@code weightNumerator / weightDenominator} POLLEN; a cell tips at {@code thresholdPollen}. */
+    /** Same rule with other figures for the NECTAR weight and the threshold. */
     public static boolean tips(int nectar, int pollen, int weightNumerator, int weightDenominator, int thresholdPollen) {
         return nectar * weightNumerator + pollen * weightDenominator >= thresholdPollen * weightDenominator;
     }
 
-    /** How many MORE POLLEN the cell needs to tip, with {@code pollenAlready} inside it (0 = tips already). */
+    /** More POLLEN the cell needs to tip (0 = tips already). */
     public static int pollenStillNeeded(int nectar, int pollenAlready) {
         int k = 0;
         while (!tips(nectar, pollenAlready + k)) {
@@ -34,40 +33,29 @@ public final class TipModel {
         return k;
     }
 
-    /** The least POLLEN that tip a cell holding {@code nectar} NECTAR and nothing else. */
     public static int minimumPollen(int nectar) {
         return pollenStillNeeded(nectar, 0);
     }
 
-    /** POLLEN that tip the cell UP at the start (it holds the staged NECTAR): 3 with FIRST's calibration. */
     public static int firstTipPollen() {
         return minimumPollen(GameRules.NECTAR_STAGED_IN_UP_CELL);
     }
 
-    /** POLLEN that tip an empty cell (every cell after the first tip): 8 with FIRST's calibration. */
     public static int laterTipPollen() {
         return minimumPollen(0);
     }
 
-    /**
-     * Spare POLLEN to plan for a cell with {@code nectar} NECTAR: {@code Checker.TIP_PLANNING_MARGIN_POLLEN} if it holds NECTAR, else 0.
-     * 3 NECTAR + 3 POLLEN CAN tip, but it depends on where the NECTAR sit and the POLLEN land; 3 NECTAR + 4 POLLEN is reliable.
-     */
+    /** Spare POLLEN for a NECTAR cell: 3 NECTAR + 3 POLLEN only may tip. */
     public static int planningMargin(int nectar) {
         return nectar > 0 ? AutoPlanning.Checker.TIP_PLANNING_MARGIN_POLLEN : 0;
     }
 
-    /** POLLEN a route should PLAN for a cell with {@code nectar} NECTAR: the minimum plus {@link #planningMargin} (first tip 4, empty cell 8). */
+    /** The minimum plus {@link #planningMargin}. */
     public static int planningPollen(int nectar) {
         return minimumPollen(nectar) + planningMargin(nectar);
     }
 
-    /** The spare of a plan: {@code pollenPlanned} minus the minimum. 0 = exactly the minimum; negative = does not reach it. */
-    public static int spare(int nectar, int pollenPlanned) {
-        return pollenPlanned - minimumPollen(nectar);
-    }
-
-    /** What a cell holds in POLLEN-equivalents as exact text ("8", "7 2/3"). Display only; the decision uses {@link #tips(int, int)}. */
+    /** POLLEN-equivalents as exact text, e.g. "7 2/3". */
     static String equivalentsText(int nectar, int pollen) {
         int den = GameRules.NECTAR_POLLEN_EQUIVALENT_DENOMINATOR;
         int total = nectar * GameRules.NECTAR_POLLEN_EQUIVALENT_NUMERATOR + pollen * den;
@@ -79,25 +67,23 @@ public final class TipModel {
         return (whole == 0 ? "" : whole + " ") + rest + "/" + den;
     }
 
-    /** The weight of one NECTAR as text: "5/3". */
     static String weightText() {
         return GameRules.NECTAR_POLLEN_EQUIVALENT_NUMERATOR + "/" + GameRules.NECTAR_POLLEN_EQUIVALENT_DENOMINATOR;
     }
 
     /**
-     * POLLEN of a camera-gated volley still launched AFTER the tipping one, before the feeder stops (at most {@code spare}).
-     * The j-th one after it is launched if {@code j x secondsPerShot < flightSec + stopLatencySec} (all s).
+     * POLLEN still launched after the tipping one before the feeder stops (at most {@code spare}).
      */
     public static int launchedBeforeTheFeederStops(int spare, double secondsPerShot, double flightSec, double stopLatencySec) {
         if (spare <= 0 || !(secondsPerShot > 0.0)) {
             return 0;
         }
-        // the largest whole j (the 1e-9: an exact match does not count)
+        // an exact match does not count
         int fed = (int) Math.ceil((flightSec + stopLatencySec) / secondsPerShot - 1e-9) - 1;
         return Math.max(0, Math.min(spare, fed));
     }
 
-    /** Chance (0 to 1) that at least {@code needed} of {@code shots} POLLEN land, each with chance {@code chanceEach} (binomial sum). */
+    /** Binomial chance that at least {@code needed} of {@code shots} POLLEN land. */
     public static double chanceAtLeast(int shots, int needed, double chanceEach) {
         if (needed <= 0) {
             return 1.0;
@@ -106,7 +92,7 @@ public final class TipModel {
             return 0.0;
         }
         double total = 0.0;
-        double ways = 1.0;                                   // C(shots, i), starting at i = 0
+        double ways = 1.0;                                   // C(shots, i)
         for (int i = 0; i <= shots; i++) {
             if (i >= needed) {
                 total += ways * Math.pow(chanceEach, i) * Math.pow(1.0 - chanceEach, shots - i);
@@ -116,17 +102,7 @@ public final class TipModel {
         return Math.min(1.0, total);
     }
 
-    /** One volley worked out in plain words: what the UP cell holds and what the volley does to it. */
-    public static String explainVolley(int nectar, int pollenBefore, int count) {
-        return explainVolley(nectar, pollenBefore, count, true);
-    }
-
-    /** Same; a camera-gated volley ({@code stopsAtTip}) keeps the unneeded POLLEN, a TIMED one fires them all into the tipping cell. */
-    public static String explainVolley(int nectar, int pollenBefore, int count, boolean stopsAtTip) {
-        return explainVolley(nectar, pollenBefore, count, stopsAtTip, 0);
-    }
-
-    /** Same, with {@code launchedAfterTip} POLLEN launched before the camera-gated feeder stops ({@link #launchedBeforeTheFeederStops}). */
+    /** One volley in plain words: what the UP cell holds and what the volley does to it. */
     public static String explainVolley(int nectar, int pollenBefore, int count, boolean stopsAtTip, int launchedAfterTip) {
         int threshold = GameRules.TIP_POLLEN_EQUIVALENT_THRESHOLD;
         int pollenAfter = pollenBefore + count;
@@ -166,19 +142,16 @@ public final class TipModel {
         return s.toString();
     }
 
-    /** The rule in one short phrase with the real numbers. */
     public static String ruleShort() {
         return "a cell tips at " + GameRules.TIP_POLLEN_EQUIVALENT_THRESHOLD + " POLLEN-equivalents (each POLLEN counts 1, each NECTAR "
                 + weightText() + ")";
     }
 
-    // Spelling rules for English ordinals (11th, 12th, 13th are "-th"), not tuning values.
     private static final int ORDINAL_HUNDRED = 100;
     private static final int ORDINAL_TEN = 10;
     private static final int ORDINAL_TEENS_FROM = 11;
     private static final int ORDINAL_TEENS_TO = 13;
 
-    /** 1 becomes "1st", 2 "2nd", 3 "3rd", 11 "11th", 21 "21st". */
     static String ordinal(int n) {
         int lastTwo = n % ORDINAL_HUNDRED;
         int last = n % ORDINAL_TEN;
@@ -186,7 +159,7 @@ public final class TipModel {
         return n + suffix;
     }
 
-    /** The rule in plain words with the real numbers, for the gallery page. */
+    /** The rule in plain words, for the gallery page. */
     public static String explainRule() {
         int threshold = GameRules.TIP_POLLEN_EQUIVALENT_THRESHOLD;
         int staged = GameRules.NECTAR_STAGED_IN_UP_CELL;

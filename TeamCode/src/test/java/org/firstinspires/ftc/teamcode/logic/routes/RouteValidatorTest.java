@@ -19,12 +19,9 @@ import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
 import org.junit.Test;
 
-/**
- * One test per validator rule: a tiny route that breaks only that rule, plus the matching legal route.
- * Each route is checked for RED and for its BLUE half turn; both must give the same findings.
- */
+/** One test per validator rule: a tiny route that breaks only that rule, plus the matching legal route. */
 public class RouteValidatorTest {
-    /** Distance (in) from the center of rotation to a wall its FRONT edge touches (8.639 in, the wedge tips); not centered: rear 8.228 in, sides 8.996 in. */
+    /** Distance (in) from the center of rotation to a wall its FRONT edge touches (8.639 in, the wedge tips); not centered. */
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double REAR = BioBuzzConstants.Robot.REAR_EXTENT_IN;
     private static final double SIDE = BioBuzzConstants.Robot.LEFT_EXTENT_IN;
@@ -33,10 +30,7 @@ public class RouteValidatorTest {
         return validate(b.build());
     }
 
-    /**
-     * Checks the route for RED and BLUE; both must give the same findings. Uses {@link FastFeederRobot} (feeder stops at once),
-     * so the spare of a 4-POLLEN volley is kept ({@code TipStopLatencyTest} covers the real numbers).
-     */
+    /** Checks the route for RED and BLUE; both must give the same findings. */
     private static List<Issue> validate(AutoRoute red) {
         List<Issue> r = FastFeederRobot.check(red);
         List<Issue> blue = FastFeederRobot.check(red.forAlliance(Alliance.BLUE));
@@ -142,10 +136,7 @@ public class RouteValidatorTest {
         assertEquals(0, first(l, Rule.START_G304).stepIndex);
     }
 
-    /**
-     * Situation (review): a route that never drives (start, wait) with the right edge 0.18 in short of the center line.
-     * Expected: a SIDE_G402 WARN on the START (legal there, G304.A) and an ERROR on step 2, the wait: the robot stays on the line.
-     */
+    /** A SIDE_G402 WARN on the START (legal there, G304.A) and an ERROR on step 2, the wait: the robot stays on the line. */
     @Test
     public void aStartInsideTheCenterLineMarginThatNeverDrivesOffIsAnError() {
         // x 61.496: the right edge (8.996 in out) 0.18 in from the center line
@@ -163,11 +154,7 @@ public class RouteValidatorTest {
         }
     }
 
-    /**
-     * Situation (M^2, user 2026-12-05): right edge ON the center line, then one move off it. Expected: only a WARN at the START (G304.A
-     * allows touching the line from our side). A first move that ends inside the 0.5 in margin, one that comes closer to the line than
-     * the start, or a second move inside the margin is an ERROR.
-     */
+    /** Only a WARN at the START (G304.A allows touching the line from our side). */
     @Test
     public void aStartOnTheCenterLineIsAWarnWhenTheFirstMoveLeavesTheLine() {
         double y = FieldGeometry.SIZE_IN - FRONT;
@@ -477,11 +464,7 @@ public class RouteValidatorTest {
         assertEquals(0, count(near, Rule.SHOOT_POSE, Severity.ERROR));
     }
 
-    /**
-     * Situation: a shooting pose inside the 33-43 in standoff band but outside the range band the robot itself shoots from (34.5-41.5 in):
-     * on the HIVE axis, 33.4 in from the rear cell (the old C1 pose was 32.8 in). Expected: one SHOOT_POSE WARN saying the volley first steps
-     * to a spot of its own. The rear FLOWER shot (35.5 in) has no such WARN.
-     */
+    /** One SHOOT_POSE WARN saying the volley first steps to a spot of its own. */
     @Test
     public void aShootInsideTheStandoffBandButOutsideTheRobotsRangeBandIsAWarning() {
         Pose2 old = Pose2.ofDegrees(FieldGeometry.RED_HIVE_AXIS_X_IN, 126.0, 90.0);
@@ -585,11 +568,7 @@ public class RouteValidatorTest {
 
     // ---- NO TIP BRANCH (steps marked giveUpOnly) ----
 
-    /**
-     * A small route 5: the rear-wall start, the turned shot after a WAIT_FOR_TIP, down the corridor, then ONLY IF NO TIP IS SEEN a drive
-     * to the anchor shot (1 in off the audience wall) and 4 at {@code noTipCell}, then the park. {@code detourY} (in, NaN = none): an extra
-     * no-tip leg to that y first.
-     */
+    /** A small route 5: the rear-wall start, the turned shot after a WAIT_FOR_TIP, down the corridor. */
     private static AutoRoute noTipRoute(double giveUpSec, Side noTipCell, double detourY) {
         return noTipRoute(giveUpSec, noTipCell, detourY, Double.NaN);
     }
@@ -638,7 +617,7 @@ public class RouteValidatorTest {
         assertClean(validate(noTipRoute(17.5, Side.AUDIENCE, Double.NaN)));
     }
 
-    /** Situation: the no-tip volley aimed at the REAR cell, DOWN when no tip came. Expected: a SHOOT_TARGET ERROR in the NO TIP BRANCH. */
+    /** A SHOOT_TARGET ERROR in the NO TIP BRANCH. */
     @Test
     public void aNoTipVolleyAtACellThatIsDownIsAnError() {
         List<Issue> l = validate(noTipRoute(17.5, Side.REAR, Double.NaN));
@@ -652,7 +631,7 @@ public class RouteValidatorTest {
         assertFalse(RouteValidator.isRunnable(l));
     }
 
-    /** Situation: a no-tip leg that ends 1 in through the audience wall. Expected: a FIELD_BOUNDS ERROR on that leg, in the NO TIP BRANCH. */
+    /** A FIELD_BOUNDS ERROR on that leg, in the NO TIP BRANCH. */
     @Test
     public void aNoTipLegThroughAWallIsAnError() {
         List<Issue> l = validate(noTipRoute(17.5, Side.AUDIENCE, PartnerTipRoutes.NO_TIP_SHOT.y - 2.0));
@@ -667,10 +646,7 @@ public class RouteValidatorTest {
         }
     }
 
-    /**
-     * Situation: a hand-set give-up later than the no-tip branch allows (its drive and volley must still end by 30 s), but early enough for
-     * the full plan. Expected: one TIP_ASSUMPTION WARN on the wait that names the earlier give-up the robot really uses.
-     */
+    /** One TIP_ASSUMPTION WARN on the wait that names the earlier give-up the robot really uses. */
     @Test
     public void aGiveUpTooLateForTheNoTipBranchIsAWarning() {
         AutoRoute draft = noTipRoute(17.5, Side.AUDIENCE, Double.NaN);
@@ -689,10 +665,7 @@ public class RouteValidatorTest {
         assertTrue(i.message, i.message.contains("so the robot gives up at " + RouteValidator.sec(branchLatest)));
     }
 
-    /**
-     * Situation: a LATE branch whose switch time is after the latest give-up the no-tip branch allows (the give-up 0.5 s after the switch).
-     * Expected: a TIP_ASSUMPTION WARN on the wait that the late branch never runs.
-     */
+    /** A TIP_ASSUMPTION WARN on the wait that the late branch never runs. */
     @Test
     public void aSwitchTimeAfterTheNoTipBranchLatestGiveUpIsAWarning() {
         RouteAnalysis a = FastFeederRobot.analyze(noTipRoute(17.5, Side.AUDIENCE, Double.NaN));

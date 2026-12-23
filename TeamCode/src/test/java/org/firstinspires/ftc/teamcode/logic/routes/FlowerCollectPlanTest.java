@@ -19,10 +19,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
 
-/**
- * Pins the AUTO FLOWER collect (the shovel, same moves as the TeleOp assist): where it stands, how far it drives in and out, what the
- * plan takes, and the G407 come-empty rule.
- */
+/** Pins the AUTO FLOWER collect (the shovel, same moves as the TeleOp assist): where it stands, how far it drives in and out. */
 public class FlowerCollectPlanTest {
     private static final double EPS = 1e-9;
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
@@ -35,11 +32,7 @@ public class FlowerCollectPlanTest {
         return AutoRoute.builder("collect").start(35, FRONT, -90).shootUp(4).waitSeconds(5).intakeFlower(RED_WALL_FLOWER[0], RED_WALL_FLOWER[1], 4);
     }
 
-    /**
-     * Situation: the real collect at the red-wall FLOWER (standoff 6 in, drive in 6 in, clear 6 in, plate edge 5.033 in, front 8.639 in).
-     * Expected: the spot is centered on the FLOWER, facing the wall, its center 19.672 in out; the drive in ends with the front at the plate
-     * edge (gap 0); the back-out ends back at the spot.
-     */
+    /** The spot is centered on the FLOWER, facing the wall, its center 19.672 in out. */
     @Test
     public void theRealCollectStandsCenteredEightInchesOffThePlate() {
         FlowerCollectPlan c = FlowerCollectPlan.plan(RED, 0);
@@ -70,10 +63,7 @@ public class FlowerCollectPlanTest {
         }
     }
 
-    /**
-     * Situation: an empty robot collects the red-wall FLOWER.
-     * Expected: it takes all 4, the step time is the move plus the collect time, the text says so, and no G407 or FLOWER finding.
-     */
+    /** It takes all 4, the step time is the move plus the collect time, the text says so, and no G407 or FLOWER finding. */
     @Test
     public void anEmptyRobotTakesAllFourAndTheStepIsClean() {
         AutoRoute r = emptyThenCollect().build();
@@ -100,12 +90,7 @@ public class FlowerCollectPlanTest {
         assertEquals("nothing left", 0, second.pollenAfter);
     }
 
-    /**
-     * Situation: after the collect the next drive turns to face the audience wall and ends with the shovel tip past it. The shovel
-     * swings in while that drive starts (Shovel.EXTEND_SEC). Expected: with the shipped 0.55 s the shovel is in long before the end
-     * (no FLOWER_COLLECT error on that drive, no stow first); a slow shovel (2 s) would still swing at the end, so (2026-12-19) the
-     * plan stows it standing at the clear pose first: 2 s more in the collect and still no ERROR on the drive.
-     */
+    /** With the shipped 0.55 s the shovel is in long before the end (no FLOWER_COLLECT error on that drive, no stow first). */
     @Test
     public void theNextDriveIsCheckedWhileTheShovelSwingsIn() {
         Pose2 clear = FlowerCollectPlan.plan(RED, 0).clear;
@@ -134,10 +119,7 @@ public class FlowerCollectPlanTest {
         return n;
     }
 
-    /**
-     * Situation: a drive in 2 in longer than the standoff (Shovel.COLLECT_STANDOFF_IN = 8 in), so the front would end over the plate.
-     * Expected: a FLOWER_COLLECT ERROR at the collect.
-     */
+    /** A FLOWER_COLLECT ERROR at the collect. */
     @Test
     public void aDriveInThatPutsTheFrontOverThePlateIsAnError() {
         double shipped = BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_MAX_IN;
@@ -154,11 +136,7 @@ public class FlowerCollectPlanTest {
         }
     }
 
-    /**
-     * Situation: wait for the partner's tip, shoot, collect the rear FLOWER.
-     * Expected: on plan the collect takes 4; if the tip never comes the give-up plan still holds 4, skips the collect (no motion, no
-     * POLLEN) and the checker WARNs G407 for that case.
-     */
+    /** On plan the collect takes 4; if the tip never comes the give-up plan still holds 4, skips the collect. */
     @Test
     public void withNoTipTheCollectIsSkippedWithAWarn() {
         double[] rear = FieldGeometry.FLOWER_CENTERS_IN[1];
