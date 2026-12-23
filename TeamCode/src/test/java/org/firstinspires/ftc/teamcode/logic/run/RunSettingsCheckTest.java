@@ -43,7 +43,7 @@ public class RunSettingsCheckTest {
         assertTrue(ok.errors.isEmpty());
     }
 
-    /** Situation: a set button on Menu, the Menu + A pairing button. Expected: LB/RB pass quietly; Menu is one warning, never an error. */
+    /** A set button on Menu, the Menu + A pairing button: LB/RB pass quietly; Menu is one warning, never an error. */
     @Test
     public void aMenuButtonOnMenuOrAIsOnlyAWarning() {
         ConstantsCheck.Report ok = new ConstantsCheck.Report();
@@ -58,7 +58,7 @@ public class RunSettingsCheckTest {
         assertEquals("Controls.MENU_NEXT_SET_BUTTON is Menu (Start): Menu + A assigns gamepad 1 and would also press it.", r.warnings.get(0));
     }
 
-    /** Situation: a set button is also a route, alliance or the other set button. Expected: one error naming both settings. */
+    /** A set button is also a route, alliance or the other set button: one error naming both settings. */
     @Test
     public void aSetButtonOnAnotherMenuButtonIsAnError() {
         Button[][] clashes = {
@@ -78,7 +78,7 @@ public class RunSettingsCheckTest {
         }
     }
 
-    /** Situation: the park side button is also a route, alliance or set button. Expected: one error naming both settings. */
+    /** The park side button is also a route, alliance or set button: one error naming both settings. */
     @Test
     public void theParkSideButtonOnAnotherMenuButtonIsAnError() {
         Button[] clashes = {Button.DPAD_UP, Button.DPAD_RIGHT, Button.RIGHT_BUMPER};

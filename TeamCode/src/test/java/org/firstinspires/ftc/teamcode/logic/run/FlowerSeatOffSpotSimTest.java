@@ -22,8 +22,8 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 
 /**
- * The FLOWER seating ends 1.0 to 1.5 in off the collect spot after the shovel already started out (it starts within 1.5 in, the
- * collect needs 1 in). Audit 2026-12-17: the collect was skipped but the shovel stayed out into the next DRIVE.
+ * The FLOWER seating ends 1.0 to 1.5 in off the collect spot after the shovel already started out (it starts within 1.5 in, the collect
+ * needs 1 in).
  */
 public class FlowerSeatOffSpotSimTest {
     /** The seating ends this far (in) past the spot, toward the FLOWER plate: between the 1.0 in limit and the 1.5 in early shovel-out. */
@@ -34,12 +34,7 @@ public class FlowerSeatOffSpotSimTest {
         PoseStore.clear();
     }
 
-    /**
-     * Situation: route 1, both alliances, the side FLOWER collect (step 4). The moment the shovel starts out in the seating, the robot is
-     * put 1.3 in past the spot toward the plate and cannot move (stuck), so the seating times out there.
-     * Expected: one PROBLEM line that says the robot backs out and the shovel stows; the shovel is out only while the collect step backs
-     * straight out (never in the next DRIVE); it stows once the front is CLEAR_BEFORE_STOW_IN from the plate; no POLLEN counted or taken.
-     */
+    /** Route 1, both alliances, the side FLOWER collect (step 4). */
     @Test
     public void anEarlyShovelBacksOutAndStowsWhenTheSeatEndsOffTheSpot() {
         for (Alliance a : Alliance.values()) {

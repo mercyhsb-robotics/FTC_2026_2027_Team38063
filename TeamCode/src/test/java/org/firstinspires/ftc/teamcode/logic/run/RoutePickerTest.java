@@ -15,8 +15,6 @@ import java.util.Set;
 import org.junit.Test;
 
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
-import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
-import org.firstinspires.ftc.teamcode.config.ConstantsCheck;
 import org.firstinspires.ftc.teamcode.config.Controls;
 import org.firstinspires.ftc.teamcode.config.HardwareNames;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
@@ -51,7 +49,7 @@ public class RoutePickerTest {
 
     /** With the buttons only: each route of the set shown (next route), then the next set, until route {@code id} shows (one lap). */
     private static void goTo(RoutePicker p, String id) {
-        for (int s = 0; s < p.setCount() && !p.choice().route.id().equals(id); s++) {
+        for (int s = 0; s < p.sets.size() && !p.choice().route.id().equals(id); s++) {
             int inSet = p.routeNumbersInSet().size();
             for (int i = 0; i < inSet && !p.choice().route.id().equals(id); i++) {
                 press(p, false, true, false, false);
@@ -65,14 +63,14 @@ public class RoutePickerTest {
 
     /** Presses a set button once: down, then up. */
     private static void pressSet(RoutePicker p, boolean previous, boolean next) {
-        p.buttons(previous, next, false, false, false, false);
-        p.buttons(false, false, false, false, false, false);
+        p.buttons(previous, next, false, false, false, false, false);
+        p.buttons(false, false, false, false, false, false, false);
     }
 
     /** Presses a button once: down, then up. */
     private static void press(RoutePicker p, boolean previous, boolean next, boolean red, boolean blue) {
-        p.buttons(previous, next, red, blue);
-        p.buttons(false, false, false, false);
+        p.buttons(false, false, previous, next, red, blue, false);
+        p.buttons(false, false, false, false, false, false, false);
     }
 
     /** The screen with each wrapped line ({@link ScreenText#MORE}) joined back to the line it goes on from. */
@@ -129,11 +127,11 @@ public class RoutePickerTest {
         p.select(RouteCatalog.menuNumber(PartnerTeamRoutes.WATER_BEARS) - 1);    // TEAM ROUTES: a set with 3 routes
         int start = p.routeIndex();
         for (int loop = 0; loop < 20; loop++) {
-            p.buttons(false, true, false, false);
+            p.buttons(false, false, false, true, false, false, false);
         }
         assertEquals(start + 1, p.routeIndex());
-        p.buttons(false, false, false, false);
-        p.buttons(false, true, false, false);
+        p.buttons(false, false, false, false, false, false, false);
+        p.buttons(false, false, false, true, false, false, false);
         assertEquals(start + 2, p.routeIndex());
     }
 
@@ -157,14 +155,14 @@ public class RoutePickerTest {
     }
 
     /**
-     * Situation: a normal route. Expected: a short screen: verdict, alliance, set, short name, start, time and points, park side,
-     * buttons; the long route name and start go on over a second line (every line fits the Driver Hub).
+     * A normal route: a short screen: verdict, alliance, set, short name, start, time and points, park side, buttons; the long route name
+     * and start go on over a second line (every line fits the Driver Hub).
      */
     @Test
     public void theScreenIsShortAndShowsTheVerdictAllianceRouteStartTimeAndPoints() {
         RoutePicker p = picker();
         goTo(p, FlowerRoutes.FLOWER_COLLECT_PARK);
-        List<String> wrapped = p.screen(OK);
+        List<String> wrapped = p.screen(OK, null);
         List<String> lines = unwrapped(wrapped);
         String screen = joined(lines);
         RoutePicker.Choice c = p.choice();
@@ -187,12 +185,7 @@ public class RoutePickerTest {
         assertTrue("at most 10 Driver Hub lines: " + wrapped, wrapped.size() <= 10);
     }
 
-    /**
-     * Situation (bug from the review): the Limelight cable is loose (NOT_CONNECTED) on a start-cell-only route and on a top-up route
-     * (neither is in the catalog since 2026-12-16 / 2026-12-04, so the test adds them from RemovedRoutes).
-     * Expected: both still show one camera line (the old screen showed none for these READY routes); the top-up route says its
-     * top-up volley is skipped. With the camera OK there is no camera line.
-     */
+    /** Situation (bug from the review): the Limelight cable is loose (NOT_CONNECTED) on a start-cell-only route and on a top-up route. */
     @Test
     public void aDeadCameraShowsACameraLineOnEveryRoute() {
         List<AutoRoute> routes = new ArrayList<AutoRoute>(RouteCatalog.all());
@@ -201,21 +194,17 @@ public class RoutePickerTest {
         RoutePicker p = new RoutePicker(routes, Alliance.RED);
         for (String id : new String[] {RemovedRoutes.GARDEN_THREE, RemovedRoutes.GARDEN_TOPUP_PARK}) {
             goTo(p, id);
-            List<String> dead = p.screen(VisionFrame.Status.NOT_CONNECTED);
+            List<String> dead = p.screen(VisionFrame.Status.NOT_CONNECTED, null);
             assertTrue(id + " may still start: " + dead, dead.get(0).startsWith(">>> READY"));
             assertTrue(id + " shows the camera: " + dead, joined(dead).contains("Camera NOT_CONNECTED"));
-            assertFalse(id + " no camera line when OK", joined(p.screen(OK)).contains("Camera"));
+            assertFalse(id + " no camera line when OK", joined(p.screen(OK, null)).contains("Camera"));
         }
-        assertTrue(joined(p.screen(VisionFrame.Status.NOT_CONNECTED)), joined(p.screen(VisionFrame.Status.NOT_CONNECTED)).contains("top-up skipped"));
+        assertTrue(joined(p.screen(VisionFrame.Status.NOT_CONNECTED, null)), joined(p.screen(VisionFrame.Status.NOT_CONNECTED, null)).contains("top-up skipped"));
         goTo(p, RemovedRoutes.GARDEN_THREE);
-        assertFalse(joined(p.screen(VisionFrame.Status.NOT_CONNECTED)).contains("top-up"));
+        assertFalse(joined(p.screen(VisionFrame.Status.NOT_CONNECTED, null)).contains("top-up"));
     }
 
-    /**
-     * Situation: every route, both alliances, every camera status, with and without odometry, and a refused route.
-     * Expected: every menu line fits the Driver Hub in landscape (at most {@link ScreenText#MAX} characters, no wrapping), and the
-     * screen of a menu route is at most 13 lines (what the Driver Hub shows below its own warnings).
-     */
+    /** Every route, both alliances, every camera status, with and without odometry, and a refused route. */
     @Test
     public void everyMenuLineFitsTheDriverHub() {
         List<AutoRoute> routes = new ArrayList<AutoRoute>(RouteCatalog.all());
@@ -224,7 +213,7 @@ public class RoutePickerTest {
         String[] odometry = {null, RoutePicker.pinpointProblem("FAULT_X_POD_NOT_DETECTED"), "NO DRIVE (Pedro/Pinpoint failed: bus error)",
                 "the Pinpoint cannot be read: I2C timeout",
                 "the Pinpoint gyro drifts 0.20 deg/s while still, after 3 zeros: keep hands off the robot, then STOP and INIT again"};
-        for (int i = 0; i < p.routeCount(); i++) {
+        for (int i = 0; i < p.routes.size(); i++) {
             p.select(i);
             for (Alliance a : Alliance.values()) {
                 if (p.alliance() != a) {
@@ -246,7 +235,7 @@ public class RoutePickerTest {
         }
     }
 
-    /** Situation: the camera sees the other alliance's start. Expected: the screen line names both alliances and fits the Driver Hub. */
+    /** The camera sees the other alliance's start: the screen line names both alliances and fits the Driver Hub. */
     @Test
     public void theWrongAllianceLineFitsTheDriverHub() {
         for (Alliance menu : Alliance.values()) {
@@ -262,7 +251,7 @@ public class RoutePickerTest {
     public void aPartnerRouteSaysWhenTheLatestUsefulPartnerTipIs() {
         RoutePicker p = picker();
         goTo(p, PartnerTipRoutes.B6_RED_FLOWER_TIP_PARK);
-        String screen = joined(p.screen(OK));
+        String screen = joined(p.screen(OK, null));
         // the time to tell the partner: the latest tip less a little for the camera's frame timing, with one decimal
         assertTrue(screen, screen.contains(String.format(java.util.Locale.ROOT, "Partner tip COMPLETE by %.1f s",
                 org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes.quotedLatestTip(p.choice().analysis))));
@@ -275,16 +264,16 @@ public class RoutePickerTest {
         List<AutoRoute> routes = new ArrayList<AutoRoute>(RouteCatalog.all());
         routes.add(RemovedRoutes.redB1());
         RoutePicker p = new RoutePicker(routes, Alliance.RED);
-        p.buttons(false, false, false, false);
+        p.buttons(false, false, false, false, false, false, false);
         goTo(p, RemovedRoutes.RED_B1);
         assertTrue("RED_B1 has ERRORs", p.choice().errors > 0);
         RoutePicker.Readiness r = p.readiness(OK);
         assertFalse(r.canStart());
         assertNotNull(r.refusal);
         assertTrue(r.refusal, r.refusal.contains("ERROR") && r.refusal.contains("step"));
-        String screen = joined(p.screen(OK));
+        String screen = joined(p.screen(OK, null));
         assertTrue(screen, screen.contains("REFUSED"));
-        assertTrue("the verdict is the first line", p.screen(OK).get(0).startsWith(">>> REFUSED"));
+        assertTrue("the verdict is the first line", p.screen(OK, null).get(0).startsWith(">>> REFUSED"));
         press(p, false, false, false, true);
         assertFalse(p.readiness(OK).canStart());
     }
@@ -292,7 +281,7 @@ public class RoutePickerTest {
     @Test
     public void everyRouteWithoutAnErrorMayStartWithAWorkingCamera() {
         RoutePicker p = picker();
-        for (int i = 0; i < p.routeCount(); i++) {
+        for (int i = 0; i < p.routes.size(); i++) {
             p.select(i);
             for (Alliance a : Alliance.values()) {
                 press(p, false, false, a == Alliance.RED, a == Alliance.BLUE);
@@ -316,7 +305,7 @@ public class RoutePickerTest {
             RoutePicker.Readiness r = p.readiness(status);
             assertFalse(status + " must refuse", r.canStart());
             assertTrue(status + ": " + r.refusal, r.refusal.toLowerCase().contains("limelight") || r.refusal.toLowerCase().contains("camera"));
-            assertTrue("the screen says so too", joined(p.screen(status)).contains("REFUSED"));
+            assertTrue("the screen says so too", joined(p.screen(status, null)).contains("REFUSED"));
         }
         // Not connected: the words mention the cable and the name in the configuration.
         assertTrue(p.readiness(VisionFrame.Status.NOT_CONNECTED).refusal.contains("cable"));
@@ -349,7 +338,7 @@ public class RoutePickerTest {
         assertFalse(withCamera.refusal, withCamera.refusal.contains("ALSO"));
     }
 
-    /** Situation: INIT. Expected: it opens on the safest runnable route (docs/AUTOS.md). */
+    /** INIT: it opens on the safest runnable route (docs/AUTOS.md). */
     @Test
     public void thePickerOpensOnTheFirstRunWhichIsRunnableNotOnARefusedRoute() {
         RoutePicker p = picker();
@@ -357,11 +346,11 @@ public class RoutePickerTest {
         assertEquals(indexOf(FlowerRoutes.FLOWER_COLLECT_PARK), p.routeIndex());
         assertEquals(0, p.choice().errors);
         assertTrue("it needs no camera", p.readiness(VisionFrame.Status.NOT_CONNECTED).canStart());
-        assertTrue(p.screen(OK).get(0).startsWith(">>> READY"));
+        assertTrue(p.screen(OK, null).get(0).startsWith(">>> READY"));
         assertEquals("it is route 1 of the menu", 0, p.routeIndex());
     }
 
-    /** Situation: either alliance at the start. Expected: the same route opens, and it is runnable for both. */
+    /** Either alliance at the start: the same route opens, and it is runnable for both. */
     @Test
     public void theOpeningRouteIsTheSameForBothAlliancesAndRunnableForBoth() {
         RoutePicker red = new RoutePicker(RouteCatalog.all(), Alliance.RED);
@@ -375,8 +364,8 @@ public class RoutePickerTest {
     }
 
     /**
-     * Situation: the buttons from the opening route, with a refused route added. Expected: one lap of the sets, with one lap of
-     * the routes in each, reaches every route, going forward and going back.
+     * The buttons from the opening route, with a refused route added: one lap of the sets, with one lap of the routes in each, reaches
+     * every route, going forward and going back.
      */
     @Test
     public void theButtonsStillReachEveryRouteIncludingTheRefusedOnes() {
@@ -385,7 +374,7 @@ public class RoutePickerTest {
         for (int dir = 0; dir < 2; dir++) {
             RoutePicker p = new RoutePicker(routes, Alliance.RED);
             Set<String> seen = new HashSet<String>();
-            for (int s = 0; s < p.setCount(); s++) {
+            for (int s = 0; s < p.sets.size(); s++) {
                 int inSet = p.routeNumbersInSet().size();
                 for (int i = 0; i < inSet; i++) {
                     seen.add(p.choice().route.id());
@@ -393,20 +382,20 @@ public class RoutePickerTest {
                 }
                 pressSet(p, dir == 0, dir == 1);
             }
-            assertEquals(p.routeCount(), seen.size());
+            assertEquals(p.routes.size(), seen.size());
             assertTrue(seen.contains(RemovedRoutes.RED_B1));
         }
     }
 
-    /** Situation: the first-run routes are missing. Expected: a runnable route without a camera wait, else any runnable, else route 1. */
+    /** The first-run routes are missing: a runnable route without a camera wait, else any runnable, else route 1. */
     @Test
     public void ifTheFirstRunsAreNotThereItFallsBackToAnyRunnableRouteWithoutACameraWait() {
         List<AutoRoute> all = RouteCatalog.all();
         List<AutoRoute> noFirstRuns = new ArrayList<AutoRoute>();
         for (AutoRoute r : all) {
-            // the GARDEN banks (route 2 and its GARDEN SWEEP sibling, route 10, 2026-12-18) are left out too: TIP 1 routes with no
+            // the GARDEN banks are left out too: TIP 1 routes with no
             // camera wait, so one would be taken first
-            if (!Arrays.asList(RoutePicker.FIRST_RUN_IDS).contains(r.id()) && !r.id().equals(SelfTipRoutes.GARDEN_BANK_PARK)
+            if (!RoutePicker.FIRST_RUN_ID.equals(r.id()) && !r.id().equals(SelfTipRoutes.GARDEN_BANK_PARK)
                     && !r.id().equals(SelfTipRoutes.GARDEN_SIDE_BANK_PARK)) {
                 noFirstRuns.add(r);
             }
@@ -436,8 +425,7 @@ public class RoutePickerTest {
     }
 
     /**
-     * Situation: Pedro or the Pinpoint failed at INIT.
-     * Expected: the first line says every route is refused because odometry failed and names the config item.
+     * Pedro or the Pinpoint failed at INIT: the first line says every route is refused because odometry failed and names the config item.
      */
     @Test
     public void whenOdometryFailedTheTopLineRefusesEveryRouteAndNamesThePinpoint() {
@@ -452,12 +440,12 @@ public class RoutePickerTest {
         assertTrue("the route lines are still shown", joined(lines).contains("Route "));
         // With odometry the screen is the normal one.
         assertTrue(p.screen(OK, null).get(0).startsWith(">>> READY"));
-        assertEquals(p.screen(OK), p.screen(OK, null));
+        assertEquals(p.screen(OK, null), p.screen(OK, null));
     }
 
     /**
-     * Situation: the Pinpoint is in the configuration (the drive is built) but a cable is loose, so its status is not READY.
-     * Expected: only READY lets a route start; every other status refuses every route and says to check the cables.
+     * The Pinpoint is in the configuration (the drive is built) but a cable is loose, so its status is not READY: only READY lets a route
+     * start; every other status refuses every route and says to check the cables.
      */
     @Test
     public void aPinpointThatIsNotReadyRefusesEveryRoute() {
@@ -477,8 +465,8 @@ public class RoutePickerTest {
     }
 
     /**
-     * Situation: a partner route (needs the camera); the camera was OK in INIT, and the one read at PLAY is a bad frame.
-     * Expected: a camera OK within PLAY_GRACE_SEC still counts as OK, so the route runs; a camera down longer is refused.
+     * A partner route (needs the camera); the camera was OK in INIT, and the one read at PLAY is a bad frame: a camera OK within
+     * PLAY_GRACE_SEC still counts as OK, so the route runs; a camera down longer is refused.
      */
     @Test
     public void oneBadCameraFrameAtPlayDoesNotRefuseAPartnerRoute() {

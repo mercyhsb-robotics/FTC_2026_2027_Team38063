@@ -26,10 +26,8 @@ import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.CellSpec;
 import org.firstinspires.ftc.teamcode.logic.field.Side;
 import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
-import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
-import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 import org.firstinspires.ftc.teamcode.logic.position.PoseStore;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.DrivePath;
@@ -46,10 +44,7 @@ import org.firstinspires.ftc.teamcode.logic.shooting.ScoringPlanner;
 import org.firstinspires.ftc.teamcode.logic.shooting.ShotGeometry;
 import org.firstinspires.ftc.teamcode.logic.shooting.ShotTable;
 
-/**
- * Drives every route the checker accepts, for both alliances, with the real {@link RouteExecutor} on a simulated robot.
- * Checks: 30 s limit, G407 (max 4 POLLEN), UP cells only, field and HIVE limits, late or missing partner tip, dead camera, stuck robot.
- */
+/** Drives every route the checker accepts, for both alliances, with the real {@link RouteExecutor} on a simulated robot. */
 public class RouteExecutorSimTest {
     private static final double SETTLE = AutoAimSettings.Tags.HIVE_STABLE_SEEN_SEC;
     private static final double LIMIT = GameRules.AUTO_DURATION_SEC;
@@ -104,7 +99,7 @@ public class RouteExecutorSimTest {
 
     /** True if the drive command needs no odometry and gives zero power (the motors brake). */
     private static boolean zeroPowerWithoutOdometry(DriveCommand d) {
-        return !d.needsOdometry() && d.forward == 0.0 && d.strafe == 0.0 && d.turn == 0.0;
+        return d.kind == DriveCommand.Kind.ROBOT && d.forward == 0.0 && d.strafe == 0.0 && d.turn == 0.0;
     }
 
     @Test
@@ -161,10 +156,7 @@ public class RouteExecutorSimTest {
         }
     }
 
-    /**
-     * Situation: every runnable route whose SHOOT steps all name a pose inside the planner's range band, both alliances, partner tip on time.
-     * Expected: every ball leaves within 1.5 in of one of those poses, turned at most 15 deg: the planner never moves the robot.
-     */
+    /** Every runnable route whose SHOOT steps all name a pose inside the planner's range band, both alliances, partner tip on time. */
     @Test
     public void aShootStepWithAPoseFiresFromThatPoseNotFromAPlannerSpot() {
         int checked = 0;
@@ -210,12 +202,7 @@ public class RouteExecutorSimTest {
         return planner.inBand(planner.standAt(p, w.field.cell(r.alliance(), target), p).rangeIn);
     }
 
-    /**
-     * Situation: partner_shoot_flower_park, both alliances, partner tip on time. Its shooting pose is about 35.5 in from the aim point, inside the band.
-     * Expected: 8 shots (the 4 pre-loads, then the rear FLOWER's 4), each from a range inside the band (not 0.1 in past the shot table's end,
-     * where a small camera error refuses them).
-     * The robot shoots from its own pose (no step); the hold may drift a few hundredths of an inch: 0.05 in is allowed.
-     */
+    /** partner_shoot_flower_park, both alliances, partner tip on time. */
     @Test
     public void theSecondTipTestFiresFromInsideTheRangeBand() {
         double driftIn = 0.05;     // in: hold drift allowed
@@ -280,7 +267,7 @@ public class RouteExecutorSimTest {
                             shot >= tipAt + SETTLE);
                 }
                 assertEquals(what + ": every ball into the cell that came up", planned, w.shotsIntoUpCell);
-                assertFalse(what, w.executor.tipNeverConfirmed());
+                assertFalse(what, w.executor.tipFailed);
                 assertTrue(what + ": it parked in the zone and kept its LEAVE", w.executor.failures().isEmpty());
                 assertParkedInTheZone(what, w);
             }
@@ -303,7 +290,7 @@ public class RouteExecutorSimTest {
                 w.runUntilFinished(LIMIT + 1.0);
                 String what = name(r) + ", tip at " + tipAt;
                 assertSafeRun(what, w);
-                assertTrue(what + ": the runner knows the tip was never confirmed", w.executor.tipNeverConfirmed());
+                assertTrue(what + ": the runner knows the tip was never confirmed", w.executor.tipFailed);
                 if (r.hasGiveUpOnlySteps() && Double.isInfinite(tipAt)) {
                     // route 5 with no tip at all: its 4 pre-loads go into the cell UP from the start (GardenNoTipSimTest)
                     assertEquals(what + ": the no-tip volley", GameRules.PRELOAD_POLLEN, w.shotTimes.size());
@@ -329,7 +316,7 @@ public class RouteExecutorSimTest {
             String what = name(r) + ", dead camera";
             assertSafeRun(what, w);
             assertEquals(what + ": no camera, no shot", 0, w.shotTimes.size());
-            assertTrue(what, w.executor.tipNeverConfirmed());
+            assertTrue(what, w.executor.tipFailed);
             assertParkedInTheZone(what, w);
         }
     }
@@ -393,22 +380,12 @@ public class RouteExecutorSimTest {
     }
 
     /**
-     * The robot ended off every wall (LEAVE) and where its plan ends: overlapping its own LOADING ZONE for a PARK route,
-     * or (a HIDE twin) fully out of the zone.
+     * The robot ended off every wall (LEAVE) and where its plan ends: overlapping its own LOADING ZONE for a PARK route, or (a HIDE twin)
+     * fully out of the zone.
      */
     private static void assertParkedInTheZone(String what, RouteWorld w) {
-        Pose2 p = w.pose();
-        Footprint f = Footprint.of(p);
-        Rect zone = w.plan.field().ownLoadingZone();
-        if (w.plan.park()) {
-            assertNotNull(what + ": in the LOADING ZONE at " + p, f.clippedBounds(zone));
-        } else {
-            assertNull(what + ": a HIDE route ends out of the LOADING ZONE, at " + p, f.clippedBounds(zone));
-        }
-        Rect b = f.bounds();
-        double m = AutoPlanning.Checker.LEAVE_WALL_MARGIN_IN - 0.5;      // half an inch for the simulated follower's stopping error
-        double s = w.field.size();
-        assertTrue(what + ": off every wall (LEAVE) at " + p, b.minX >= m && b.minY >= m && b.maxX <= s - m && b.maxY <= s - m);
+        assertEquals(what + ": in the LOADING ZONE (a HIDE route: out of it) at " + w.pose(), w.plan.park(), w.inLoadingZone());
+        assertTrue(what + ": off every wall (LEAVE) at " + w.pose(), w.offWalls());
     }
 
     @Test
@@ -437,7 +414,7 @@ public class RouteExecutorSimTest {
 
     @Test
     public void aTopUpVolleyFiresOnlyWhenTheFirstVolleyDidNotTipAndTheCameraStillSeesTheCellUp() {
-        // no catalog route has a top-up since 2026-12-04: the removed top-up route is kept as a test route, both alliances
+        // no catalog route has a top-up: the removed top-up route is kept as a test route, both alliances
         List<AutoRoute> routes = new ArrayList<AutoRoute>(runnableRoutes());
         for (Alliance a : Alliance.values()) {
             routes.add(RemovedRoutes.gardenTopUpPark().forAlliance(a));
@@ -569,12 +546,7 @@ public class RouteExecutorSimTest {
         throw new AssertionError("no FLOWER collect");
     }
 
-    /**
-     * Situation: an empty robot collects the red-wall FLOWER, both alliances.
-     * Expected: line up, shovel out, drive in, wait, back out, side-to-side wiggle, in that order; the shovel is out only from the
-     * extend to the end of the side-to-side wiggle; the robot never turns, ends at the clear pose and holds the FLOWER's 4 POLLEN (the
-     * runner counts the same).
-     */
+    /** An empty robot collects the red-wall FLOWER, both alliances. */
     @Test
     public void theFlowerCollectRunsInOrderAndTheRobotKeepsThePollen() {
         for (Alliance a : Alliance.values()) {
@@ -633,15 +605,13 @@ public class RouteExecutorSimTest {
     }
 
     /**
-     * Situation: an empty robot collects the red-wall FLOWER, both alliances, on the ideal drive (it stops dead when the power is cut,
-     * so nothing rolls) and on the realistic one (it rolls on). Expected: the drive in cuts the power Shovel.COLLECT_ROLL_ALLOWANCE_IN
-     * short of the planned end (at most one loop's travel deeper); on the ideal drive the robot never gets deeper than that, so the
-     * wiggle's push in stops short too (at the planned end less the roll allowance and its 0.25 in tolerance, not deeper); the match
-     * log says what ended the drive in and how far the robot rolled past the power cut.
+     * An empty robot collects the red-wall FLOWER, both alliances, on the ideal drive (it stops dead when the power is cut, so nothing
+     * rolls) and on the realistic one (it rolls on).
      */
     @Test
     public void theAutoDriveInAndWigglePushInStopTheRollAllowanceShortAndTheLogSaysHowFarItRolled() {
         double roll = BioBuzzConstants.Shovel.COLLECT_ROLL_ALLOWANCE_IN;
+        double seatTol = BioBuzzConstants.Auto.FLOWER_SEAT_POSITION_TOLERANCE_IN;
         assertTrue("a roll allowance is shipped", roll > 0.0);
         double plannedEnd = FlowerCollect.plannedEndDepthIn(BioBuzzConstants.Robot.FRONT_EXTENT_IN, FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN,
                 BioBuzzConstants.Shovel.COLLECT_STANDOFF_IN, BioBuzzConstants.Shovel.COLLECT_DRIVE_IN_MAX_IN);
@@ -682,9 +652,10 @@ public class RouteExecutorSimTest {
                         .matcher(events);
                 assertTrue(what + ": logged the roll: " + events, rolled.find());
                 if (!realistic) {
-                    // the power cut: the roll allowance short of the planned end, at most one loop's travel deeper
+                    // the power cut: the roll allowance short of the planned end, at most one loop's travel deeper; the drive-in limit
+                    // counts from where the robot seated, so it may cut a seating error earlier
                     assertTrue(what + ": power cut " + (cutDepth - plannedEnd) + " in from the planned end",
-                            cutDepth <= plannedEnd + roll + 1e-9 && cutDepth >= plannedEnd + roll - 0.3);
+                            cutDepth <= plannedEnd + roll + seatTol && cutDepth >= plannedEnd + roll - 0.3);
                     assertTrue(what + ": never deeper than the power cut with no roll: " + (deepest - plannedEnd), deepest >= plannedEnd + roll - 0.3);
                     assertEquals(what + ": rolled nothing", 0.0, Double.parseDouble(rolled.group(1)), 0.05);
                     double target = plannedEnd + roll + 0.25;
@@ -697,11 +668,7 @@ public class RouteExecutorSimTest {
         }
     }
 
-    /**
-     * Situation: the collect on a drive with stiction (forward or sideways power under 0.1 and slow turns do not move it).
-     * Expected: the straight drive in and out is robot-centric power at Shovel.COLLECT_DRIVE_POWER, it still gets in, takes the 4 POLLEN,
-     * no clip.
-     */
+    /** The collect on a drive with stiction (forward or sideways power under 0.1 and slow turns do not move it). */
     @Test
     public void theFlowerCollectDrivesStraightWithRobotPowerEvenWithStiction() {
         for (Alliance a : Alliance.values()) {
@@ -728,10 +695,8 @@ public class RouteExecutorSimTest {
     }
 
     /**
-     * Situation (user, 2026-12-16; 2026-12-18: no stay-down): route 1 on the realistic drive, both alliances: after backing clear of a
-     * FLOWER and the side-to-side wiggle the robot curves into its next drive. Expected: the shovel goes up as the next drive starts
-     * (Shovel.AUTO_STOW_DELAY_SEC = 0); the feeder creeps at the back wall; each FLOWER collected gives 4 (the rear one may be skipped
-     * for time on the slower simulated drive) and the first ends with the side-to-side wiggle; no clip; parked in time.
+     * Route 1 on the realistic drive, both alliances: after backing clear of a FLOWER and the side-to-side wiggle the robot curves into
+     * its next drive.
      */
     @Test
     public void inAutoTheShovelStowsAsTheNextDriveStartsAfterTheSideWiggle() {
@@ -786,13 +751,7 @@ public class RouteExecutorSimTest {
         }
     }
 
-    /**
-     * Situation (user 2026-12-18): the collect of {@link #flowerRoute()}, both alliances, once the back-out is clear of the FLOWER.
-     * Expected: the side-to-side wiggle: shovel out and intake on, robot power with no forward power, the robot strafes
-     * Shovel.COLLECT_SIDE_WIGGLE_IN to its left of the (trimmed) centerline, then the same to its right, then back to center; it
-     * starts only once the front is CLEAR_BEFORE_STOW_IN from the plate; the robot never turns; then the shovel stows at once and the
-     * run goes on with the 4 POLLEN.
-     */
+    /** The collect of {@link #flowerRoute()}, both alliances, once the back-out is clear of the FLOWER. */
     @Test
     public void afterTheBackOutTheAutoCollectWigglesSideToSideWithTheShovelOutThenStows() {
         double side = BioBuzzConstants.Shovel.COLLECT_SIDE_WIGGLE_IN;
@@ -849,9 +808,8 @@ public class RouteExecutorSimTest {
     }
 
     /**
-     * Situation: the collect of {@link #flowerRoute()}, both alliances; as the side-to-side wiggle starts the robot is pushed 2 in back
-     * toward the FLOWER (under CLEAR_BEFORE_STOW_IN). Expected: the shovel never stows while under the clearance: after the wiggle it
-     * backs straight out again until clear, then the shovel stows; the 4 POLLEN still count.
+     * The collect of {@link #flowerRoute()}, both alliances; as the side-to-side wiggle starts the robot is pushed 2 in back toward the
+     * FLOWER (under CLEAR_BEFORE_STOW_IN).
      */
     @Test
     public void aSideWigglePushedBackUnderTheClearanceBacksOutBeforeTheShovelStows() {
@@ -887,10 +845,9 @@ public class RouteExecutorSimTest {
     }
 
     /**
-     * Situation: the collect of {@link #flowerRoute()} with the AUTO clock set so the full collect fits when the step starts, but the
-     * robot was held up on the way to the spot, so at the clear point the side-to-side wiggle (COLLECT_SIDE_WIGGLE_PLAN_SEC) and the
-     * park margin no longer fit (park guard off, so only the clock decides). Expected: no side-to-side wiggle: the shovel stows as the
-     * back-out is clear, the 4 POLLEN still count, no SHORT collect and no early back-out, no failure.
+     * The collect of {@link #flowerRoute()} with the AUTO clock set so the full collect fits when the step starts, but the robot was held
+     * up on the way to the spot, so at the clear point the side-to-side wiggle (COLLECT_SIDE_WIGGLE_PLAN_SEC) and the park margin no
+     * longer fit (park guard off, so only the clock decides).
      */
     @Test
     public void theAutoSideWiggleIsSkippedWhenItNoLongerFitsBeforeTheClockStops() {
@@ -940,7 +897,7 @@ public class RouteExecutorSimTest {
             wasFlower = flower;
         }
         String events = w.executor.events().toString();
-        assertFalse("no SHORT collect: " + events, events.contains("SHORT"));
+        assertFalse("no SHORT collect: " + events, events.contains("a SHORT FLOWER collect"));
         assertFalse("no early back-out: " + events, events.contains("backs out now"));
         assertTrue("the collect ran: " + w.phases, w.phases.contains(RouteExecutor.Phase.FLOWER_BACK_OUT));
         assertFalse("no side-to-side wiggle: " + events, wiggled);
@@ -951,9 +908,8 @@ public class RouteExecutorSimTest {
     }
 
     /**
-     * Situation: partner_shoot_flower_park, both alliances, and the partner never tips, so the volley is skipped and the robot still
-     * holds its 4 pre-loads at the rear FLOWER.
-     * Expected: the collect is skipped (G407: a FLOWER collect needs an empty robot): no shovel, no POLLEN taken, still 4, and it parks.
+     * partner_shoot_flower_park, both alliances, and the partner never tips, so the volley is skipped and the robot still holds its 4
+     * pre-loads at the rear FLOWER.
      */
     @Test
     public void aRobotThatStillHoldsPollenSkipsTheFlowerCollect() {
@@ -979,11 +935,7 @@ public class RouteExecutorSimTest {
         }
     }
 
-    /**
-     * Situation: the robot is blocked for good while it backs out of the FLOWER. Expected: the stuck back-out is recorded once, the
-     * robot keeps backing out (the next step never starts with the shovel inside the FLOWER), the shovel stays out, and the runner still
-     * counts the 4 POLLEN it collected. The AUTO clock stops it.
-     */
+    /** The robot is blocked for good while it backs out of the FLOWER. */
     @Test
     public void aStuckBackOutKeepsBackingOutAndKeepsTheShovelOutUntilClear() {
         RouteWorld w = new RouteWorld(flowerRoute().analyze());
@@ -1009,8 +961,8 @@ public class RouteExecutorSimTest {
     }
 
     /**
-     * Situation: the robot catches on something for 1 s while it backs out, then comes free. Expected: it keeps backing out, gets
-     * clear, and only then the step ends (the shovel stows) and the route goes on; no clip.
+     * The robot catches on something for 1 s while it backs out, then comes free: it keeps backing out, gets clear, and only then the
+     * step ends (the shovel stows) and the route goes on; no clip.
      */
     @Test
     public void aShortCatchWhileBackingOutStillEndsClearOfTheFlower() {
@@ -1025,7 +977,7 @@ public class RouteExecutorSimTest {
         while (w.t < LIMIT + 1.0 && !w.executor.finished()) {
             w.tick();
         }
-        double gap = org.firstinspires.ftc.teamcode.logic.driving.FlowerCollect.gapIn(w.plan.field(), info.collect.flower, w.pose(),
+        double gap = FlowerCollect.gapIn(w.plan.field(), info.collect.flower, w.pose(),
                 BioBuzzConstants.Robot.FRONT_EXTENT_IN, FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN);
         assertTrue("finished before the clock: " + w.executor.stoppedBy(), w.executor.finished() && w.executor.stoppedBy().isEmpty());
         assertTrue("the catch is recorded: " + w.executor.failures(), w.executor.failures().toString().contains("stuck backing out"));
@@ -1059,9 +1011,8 @@ public class RouteExecutorSimTest {
     }
 
     /**
-     * Situation: the move to the collect spot comes to rest 2.5 in short (like Pedro's hold stopping close by); the robot can move
-     * again once the seating starts. Expected: stopped close by counts as arrived, the seating slides it onto the spot, the shovel goes
-     * out and the 4 POLLEN are collected; no failure.
+     * The move to the collect spot comes to rest 2.5 in short (like Pedro's hold stopping close by); the robot can move again once the
+     * seating starts.
      */
     @Test
     public void aMoveThatStopsShortOfTheCollectSpotStillSeatsAndCollects() {
@@ -1079,11 +1030,7 @@ public class RouteExecutorSimTest {
         }
     }
 
-    /**
-     * Situation: the robot stops 2.5 in short of the collect spot and stays stuck there through the seating.
-     * Expected: the check after the seating skips the collect: the shovel never goes out, nothing is collected, and the reason is
-     * recorded.
-     */
+    /** The robot stops 2.5 in short of the collect spot and stays stuck there through the seating. */
     @Test
     public void aRobotStillOffTheSpotAfterSeatingNeverPutsTheShovelOut() {
         RouteWorld w = new RouteWorld(flowerRoute().analyze());
@@ -1102,8 +1049,8 @@ public class RouteExecutorSimTest {
     }
 
     /**
-     * Situation: the robot is stuck far from the collect spot (more than ARRIVE_LOOSE_IN) for the whole move.
-     * Expected: the move gives up in time, the collect is skipped with its reason, and the shovel never goes out.
+     * The robot is stuck far from the collect spot (more than ARRIVE_LOOSE_IN) for the whole move: the move gives up in time, the collect
+     * is skipped with its reason, and the shovel never goes out.
      */
     @Test
     public void aRobotThatCannotReachTheCollectSpotSkipsTheCollect() {
@@ -1126,11 +1073,7 @@ public class RouteExecutorSimTest {
         assertEquals("nothing collected", 0, w.takenFromFlowers);
     }
 
-    /**
-     * Situation: the robot slips 2 in toward the FLOWER while the shovel goes out, so the drive in starts 2 in closer than planned.
-     * Expected: the drive in still ends at the planned depth (front at the plate edge), not 6 in from where it started; the wedge tips
-     * never go over the plate (one 20 ms loop of travel at most).
-     */
+    /** The robot slips 2 in toward the FLOWER while the shovel goes out, so the drive in starts 2 in closer than planned. */
     @Test
     public void theDriveInEndsAtThePlateEdgeEvenIfItStartsCloser() {
         RouteWorld w = new RouteWorld(flowerRoute().analyze());
@@ -1151,7 +1094,7 @@ public class RouteExecutorSimTest {
         }
         double worst = Double.POSITIVE_INFINITY;
         for (Pose2 at : w.collectPoses) {
-            worst = Math.min(worst, org.firstinspires.ftc.teamcode.logic.driving.FlowerCollect.gapIn(w.plan.field(), info.collect.flower, at,
+            worst = Math.min(worst, FlowerCollect.gapIn(w.plan.field(), info.collect.flower, at,
                     BioBuzzConstants.Robot.FRONT_EXTENT_IN, FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN));
         }
         assertTrue("the wedge tips went " + (-worst) + " in over the plate", worst >= -0.3);
@@ -1217,9 +1160,8 @@ public class RouteExecutorSimTest {
     }
 
     /**
-     * Situation: the wall shoot-and-park route; the robot was set down 3 degrees off, but the odometry is told the planned heading (so
-     * every pose-based check believes it is aimed). The camera sees the UP cell.
-     * Expected: the camera turns the robot onto the cell (a ROBOT drive command), the true aim error ends small, no ball is badly aimed.
+     * The wall shoot-and-park route; the robot was set down 3 degrees off, but the odometry is told the planned heading (so every
+     * pose-based check believes it is aimed).
      */
     @Test
     public void inAutonomousTheCameraTurnsARobotThatWasSetDownCrookedOntoTheCell() {
@@ -1295,10 +1237,10 @@ public class RouteExecutorSimTest {
             assertEquals(what, "", w.executor.stoppedBy());
             if (r.analyze().dependsOnTipConfirmation()) {
                 // A later volley at the cell that came up with our own tip needs the camera: with none it is left out.
-                assertTrue(what + ": the volley that needs a camera was left out", w.executor.tipNeverConfirmed());
+                assertTrue(what + ": the volley that needs a camera was left out", w.executor.tipFailed);
                 assertTrue(what + ": only the first volley was fired: " + w.shotsFired, w.shotsFired <= 4);
             } else {
-                assertFalse(what + ": nothing was left out for want of a tip", w.executor.tipNeverConfirmed());
+                assertFalse(what + ": nothing was left out for want of a tip", w.executor.tipFailed);
             }
         }
     }
@@ -1344,12 +1286,7 @@ public class RouteExecutorSimTest {
         assertTrue("zero power, no hold: " + out.drive, zeroPowerWithoutOdometry(out.drive));
     }
 
-    /**
-     * Situation: the Pinpoint's I2C cable is loose from the start but its status still says READY; its pose stays (0, 0, 0).
-     * Expected: the robot only holds where the odometry says it is (Pedro sees no error, so no motion), then stops with the reason
-     * and zero drive power (no hold on the bad pose). Before: the route drove from the believed (0, 0) at path speed into walls
-     * (the "strafing ran away" robot day).
-     */
+    /** The Pinpoint's I2C cable is loose from the start but its status still says READY; its pose stays (0, 0, 0). */
     @Test
     public void anOdometryThatNeverShowsTheStartPoseStopsTheRobotBeforeItMoves() {
         for (AutoRoute r : runnableRoutes()) {
@@ -1380,10 +1317,8 @@ public class RouteExecutorSimTest {
     }
 
     /**
-     * Situation: the Pinpoint's I2C cable comes loose 3 s into the route (or half way, if shorter) for good: its pose freezes,
-     * its status says FAULT_BAD_READ.
-     * Expected: after ODOMETRY_FAULT_LOOPS bad loops in a row the route stops for good: zero drive power (never a hold on the
-     * frozen pose), no new leg or other command that needs the odometry, nothing fed, flywheel idle, no pose for the TeleOp.
+     * The Pinpoint's I2C cable comes loose 3 s into the route (or half way, if shorter) for good: its pose freezes, its status says
+     * FAULT_BAD_READ.
      */
     @Test
     public void aLastingPinpointFaultStopsTheRouteForGood() {
@@ -1415,11 +1350,7 @@ public class RouteExecutorSimTest {
         }
     }
 
-    /**
-     * Situation: the Pinpoint is not READY for 0.5 s (longer than ODOMETRY_FAULT_LOOPS loops), then READY again.
-     * Expected: the route stopped for good: no going on when READY comes back, still zero drive power, no new leg, nothing fed,
-     * no pose for the TeleOp.
-     */
+    /** The Pinpoint is not READY for 0.5 s (longer than ODOMETRY_FAULT_LOOPS loops), then READY again. */
     @Test
     public void aPinpointThatIsReadyAgainAfterTheStopStaysStopped() {
         for (AutoRoute r : runnableRoutes()) {
@@ -1443,11 +1374,7 @@ public class RouteExecutorSimTest {
         }
     }
 
-    /**
-     * Situation: good odometry, then one bad Pinpoint read on the last loop before STOP (too few to stop the route).
-     * Expected: no pose for the TeleOp, since the last loop was not READY. After one READY loop the pose the runner took is
-     * saved again.
-     */
+    /** Good odometry, then one bad Pinpoint read on the last loop before STOP (too few to stop the route). */
     @Test
     public void aFaultOnTheLastLoopBeforeStopSavesNoPose() {
         AutoRoute r = RemovedRoutes.wallShootPark();
@@ -1478,17 +1405,12 @@ public class RouteExecutorSimTest {
         assertNotNull("READY again: the pose is saved", PoseStore.load(0L, 1.0).pose);
     }
 
-    /**
-     * Situation: the Pinpoint goes bad 2 loops before the AUTO clock stop (a 1 s clock here, so the route is still running).
-     * Expected: the clock stops the route; no pose is saved while the fault count is not cleared; once the fault lasts
-     * ODOMETRY_FAULT_LOOPS loops the drive gets zero power (no hold on the bad pose) and still no pose.
-     */
+    /** The Pinpoint goes bad 2 loops before the AUTO clock stop (a 1 s clock here, so the route is still running). */
     @Test
     public void aFaultJustBeforeTheClockStopSavesNoPoseAndEndsWithZeroPower() {
         AutoRoute r = RemovedRoutes.wallShootPark();
         RouteExecutor.Config cfg = RouteExecutor.Config.fromConstants();
         cfg.clockStopSec = 1.0;
-        cfg.odometryFaultLoops = 5;
         double faultFrom = cfg.clockStopSec - 2.5 * RouteWorld.DT;   // s
         RouteExecutor ex = new RouteExecutor(r.analyze(), cfg);
         RouteExecutor.Inputs in = new RouteExecutor.Inputs();
@@ -1502,7 +1424,7 @@ public class RouteExecutorSimTest {
                 ex.saveForTeleOp(0L);
                 assertNull("no pose while the fault is not cleared, at " + in.nowSec, PoseStore.load(0L, 1.0).pose);
             }
-            if (in.nowSec >= faultFrom + cfg.odometryFaultLoops * RouteWorld.DT) {
+            if (in.nowSec >= faultFrom + AutoPlanning.Run.ODOMETRY_FAULT_LOOPS * RouteWorld.DT) {
                 assertTrue("zero power at " + in.nowSec + ": " + out.drive, zeroPowerWithoutOdometry(out.drive));
                 assertFalse("nothing fed", out.feederOn || out.intakeOn);
             }
@@ -1511,11 +1433,7 @@ public class RouteExecutorSimTest {
         assertTrue("zero power after the stop: " + out.drive, zeroPowerWithoutOdometry(out.drive));
     }
 
-    /**
-     * Situation: the AUTO clock stops a run with good odometry; later the Pinpoint goes bad.
-     * Expected: the stop pose is held while the odometry is good; once it is not READY for ODOMETRY_FAULT_LOOPS loops: zero power
-     * and no pose for the TeleOp.
-     */
+    /** The AUTO clock stops a run with good odometry; later the Pinpoint goes bad. */
     @Test
     public void aPinpointThatGoesBadAfterTheStopIsNotHeldOn() {
         AutoRoute r = RemovedRoutes.wallShootPark();
@@ -1532,7 +1450,7 @@ public class RouteExecutorSimTest {
             if (in.nowSec > cfg.clockStopSec && in.nowSec < faultFrom) {
                 assertEquals("good odometry: holds the stop pose at " + in.nowSec, DriveCommand.Kind.HOLD, out.drive.kind);
             }
-            if (in.nowSec >= faultFrom + cfg.odometryFaultLoops * RouteWorld.DT) {
+            if (in.nowSec >= faultFrom + AutoPlanning.Run.ODOMETRY_FAULT_LOOPS * RouteWorld.DT) {
                 assertTrue("zero power at " + in.nowSec + ": " + out.drive, zeroPowerWithoutOdometry(out.drive));
             }
         }
@@ -1541,7 +1459,7 @@ public class RouteExecutorSimTest {
         assertNull("no pose for the TeleOp", PoseStore.load(0L, 1.0).pose);
     }
 
-    /** Situation: a healthy Pinpoint with one bad read every 10 loops. Expected: no false stop; every route still finishes cleanly. */
+    /** A healthy Pinpoint with one bad read every 10 loops: no false stop; every route still finishes cleanly. */
     @Test
     public void oneBadPinpointReadNowAndThenDoesNotStopTheRoute() {
         for (AutoRoute r : runnableRoutes()) {
@@ -1558,11 +1476,8 @@ public class RouteExecutorSimTest {
     }
 
     /**
-     * Situation: the partner tips just before the latest time the route can use, and every volley is slow (a weak flywheel that
-     * spins up late, and the feeder needs 1 s per ball).
-     * Expected: the robot still parks before 30 s (a slow volley is cut at the latest time that still fits the rest of the route).
-     * A route whose volley tips the HIVE itself keeps shooting until the tip's POLLEN are out (only the 30 s clock stops it).
-     * Before: only the 12 s step time-out cut it, the 30 s clock stopped the robot at the shot pose, PARK and LEAVE were lost.
+     * The partner tips just before the latest time the route can use, and every volley is slow (a weak flywheel that spins up late, and
+     * the feeder needs 1 s per ball).
      */
     @Test
     public void aSlowVolleyAfterALateTipIsCutSoTheRobotStillParks() {
@@ -1596,10 +1511,8 @@ public class RouteExecutorSimTest {
     }
 
     /**
-     * Situation: the partner tips just before the latest time the route can use; the volley is a little slow (flywheel 97 %,
-     * 0.9 s per ball), so it runs into TIME_SAFETY_MARGIN but still fits before the 30 s clock stop.
-     * Expected: the volley is not cut (the cut uses the clock stop: the planned times are not measured yet), and the robot still
-     * parks before 30 s. Before: the cut used the 28 s budget and threw away the last POLLEN of a tip-capable volley.
+     * The partner tips just before the latest time the route can use; the volley is a little slow (flywheel 97 %, 0.9 s per ball), so it
+     * runs into TIME_SAFETY_MARGIN but still fits before the 30 s clock stop.
      */
     @Test
     public void aSlightlySlowVolleyAfterALateTipIsNotCutByTheSafetyMargin() {
@@ -1630,11 +1543,8 @@ public class RouteExecutorSimTest {
     }
 
     /**
-     * Situation: a route we tip first with starts late: its first DRIVE begins the route's slack (30 s minus the plan) plus the
-     * tipping step's planned time up to the tip after PLAY. So every volley runs past the latest end that still fits LEAVE and PARK.
-     * Expected: the volley the plan marks as tipping is not cut before the POLLEN the tip needs are fired: the HIVE still tips
-     * before the 30 s clock stop. Its spare POLLEN after those are still cut, so the rest of the route keeps its time.
-     * Before: the late-volley cut threw that volley away to save LEAVE and PARK, and the tip was lost.
+     * A route we tip first with starts late: its first DRIVE begins the route's slack (30 s minus the plan) plus the tipping step's
+     * planned time up to the tip after PLAY. So every volley runs past the latest end that still fits LEAVE and PARK.
      */
     @Test
     public void aLateStartNeverCutsTheVolleyThatTipsTheHive() {
@@ -1705,7 +1615,7 @@ public class RouteExecutorSimTest {
 
     @Test
     public void aVolleyAtTheCellThatCameUpWithOurOwnTipWaitsAtItsPoseForTheCameraAndFiresOnlyAfterTheSettleTime() {
-        // 4 POLLEN (the 3rd tips the HIVE), the robot takes the GARDEN's 4 (2026-12-16, was 3 after a volley of 3), then shoots 4 into
+        // 4 POLLEN (the 3rd tips the HIVE), the robot takes the GARDEN's 4, then shoots 4 into
         // the far cell that came up.
         AutoRoute r = AutoRoute.builder("own_tip").start(35, FRONT, -90).shootUp(4)
                 .driveConstant(9.3, 18.0, -90).driveConstant(9.3, FRONT + 0.8, -90).intakeGarden(5.735, 1.4, 9.3, FRONT + 0.8, -90, 4)
@@ -1754,11 +1664,8 @@ public class RouteExecutorSimTest {
     }
 
     /**
-     * Situation: every runnable route, both alliances; the camera reads every range 7 in too long or too short along the line of sight
-     * (a wrong mount or tag size: the anchor's 39 in reads about 44.4 in, past the 43 in shot table end), with the camera and command
-     * delays. Today's robot report: the
-     * flywheel spun, the feeder never ran, the robot stepped off.
-     * Expected: the route's FIRST volley fires exactly the POLLEN the plan says; at the anchor the log names the camera range difference.
+     * Every runnable route, both alliances; the camera reads every range 7 in too long or too short along the line of sight (a wrong
+     * mount or tag size: the anchor's 39 in reads about 44.4 in, past the 43 in shot table end), with the camera and command delays.
      */
     @Test
     public void everyRoutesFirstVolleyFiresItsPlannedShotsWithACameraRangeErrorAndDelays() {
@@ -1799,7 +1706,10 @@ public class RouteExecutorSimTest {
         assertTrue("the anchor route (route 1, self_flower_collect_park) was among them", anchorChecked);
     }
 
-    /** Runs the wall shoot-and-park route with the robot set down 8 deg off; the heading is stuck until {@code unfreezeAfterSec} (s) of SHOOTING. */
+    /**
+     * Runs the wall shoot-and-park route with the robot set down 8 deg off; the heading is stuck until {@code unfreezeAfterSec} (s) of
+     * SHOOTING.
+     */
     private static RouteWorld crookedAndStuck(double unfreezeAfterSec) {
         RouteWorld w = worldFor(RemovedRoutes.wallShootPark());
         w.odoHeadingErrorRad = Math.toRadians(8.0);
@@ -1822,10 +1732,7 @@ public class RouteExecutorSimTest {
         return w;
     }
 
-    /**
-     * Situation: the robot was set down 8 deg off and cannot turn (stuck); the camera sees the 8 deg error.
-     * Expected (fail-closed): no POLLEN is fired; after the ALIGN time-out plus the short grace the volley stops with ALIGN_TIMEOUT.
-     */
+    /** The robot was set down 8 deg off and cannot turn (stuck); the camera sees the 8 deg error. */
     @Test
     public void aRobotThatCannotTurnOntoTheCellNeverFeedsAndGivesUpAfterTheGrace() {
         RouteWorld w = crookedAndStuck(Double.POSITIVE_INFINITY);
@@ -1838,8 +1745,8 @@ public class RouteExecutorSimTest {
     }
 
     /**
-     * Situation: the same stuck robot, but it can turn again 0.3 s after the ALIGN time-out (3 s).
-     * Expected: inside the grace it turns onto the cell and the volley fires (it does not give up at 3 s on the dot).
+     * The same stuck robot, but it can turn again 0.3 s after the ALIGN time-out (3 s): inside the grace it turns onto the cell and the
+     * volley fires (it does not give up at 3 s on the dot).
      */
     @Test
     public void aRobotAimedJustAfterTheAlignTimeOutStillFeedsInTheGrace() {
@@ -1847,11 +1754,7 @@ public class RouteExecutorSimTest {
         assertTrue("shots after the grace: " + w.shotTimes.size() + " " + w.executor.failures(), w.shotTimes.size() >= 3);
         assertEquals("no badly aimed ball", 0, w.badShots);
     }
-    /**
-     * Situation: route 1 (anchor start, shoot 4 first), but the hopper is really empty (the plan says 4 POLLEN).
-     * Expected: during the volley the Driver Station's Shooter line shows the speeds, "at speed" and the gate; the volley that ends with
-     * no shot counted leaves a PROBLEM line saying why (it is no longer a plain "volley done: 0 shot(s)").
-     */
+    /** Route 1 (anchor start, shoot 4 first), but the hopper is really empty (the plan says 4 POLLEN). */
     @Test
     public void aVolleyThatEndsWithNoShotLeavesAProblemLineAndTheShooterLineShowsTheGate() {
         RouteWorld w = worldFor(RouteCatalog.byId(FlowerRoutes.FLOWER_COLLECT_PARK));

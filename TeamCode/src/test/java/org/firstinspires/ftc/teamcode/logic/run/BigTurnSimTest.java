@@ -21,9 +21,8 @@ import org.firstinspires.ftc.teamcode.logic.routes.RemovedRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 
 /**
- * BIG TURNS WHILE DRIVING (user, 2026-12-05: route 11 stuttered while it turned next to the rear FLOWER). The half turn on the way
- * to the rear shot (routes 11 and 12) was a coin flip: the plan turned one way, the robot the other. Now the leg keeps the planned
- * way, and a leg that turns a lot drives slower so the heading keeps up. On the test robot, both alliances.
+ * BIG TURNS WHILE DRIVING. The half turn on the way to the rear shot (routes 11 and 12) was a coin flip: the plan turned one way, the
+ * robot the other.
  */
 public class BigTurnSimTest {
     /** A turn while driving bigger than this (deg) counts as big. */
@@ -103,7 +102,7 @@ public class BigTurnSimTest {
         return out;
     }
 
-    /** Situation: every route, both alliances. Expected: every big turn while driving goes the planned way (the way the checker swept). */
+    /** Every route, both alliances: every big turn while driving goes the planned way (the way the checker swept). */
     @Test
     public void everyBigTurnGoesThePlannedWay() {
         List<String> bad = new ArrayList<String>();
@@ -122,17 +121,13 @@ public class BigTurnSimTest {
         assertTrue(String.join("\n", bad), bad.isEmpty());
     }
 
-    /**
-     * Situation: the half turn to the rear shot next to the rear FLOWER (old route 10), both alliances. Expected: it starts while
-     * driving (no turn on the spot), turns the planned way, never faster than Auto.TURN_RATE_DEG_PER_SEC, and its speed only rises and
-     * then falls (no dip in the middle).
-     */
+    /** The half turn to the rear shot next to the rear FLOWER (old route 10), both alliances. */
     @Test
     public void theRearShotTurnIsSmoothAndGoesThePlannedWay() {
         double rate = BioBuzzConstants.Auto.TURN_RATE_DEG_PER_SEC;
         List<String> bad = new ArrayList<String>();
         StringBuilder report = new StringBuilder();
-        // no menu route turns more than 90 deg on one leg since 2026-12-16; the old rear bank route (kept in RemovedRoutes) still does
+        // no menu route turns more than 90 deg on one leg; the old rear bank route (kept in RemovedRoutes) still does
         for (String id : new String[] {RemovedRoutes.REAR_BANK}) {
             for (Alliance al : Alliance.values()) {
                 List<Driven> turns = bigTurns(RemovedRoutes.byId(id).forAlliance(al), al);

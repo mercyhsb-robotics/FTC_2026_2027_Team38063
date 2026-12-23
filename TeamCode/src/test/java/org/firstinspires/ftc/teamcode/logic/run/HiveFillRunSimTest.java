@@ -24,13 +24,7 @@ public class HiveFillRunSimTest {
         PoseStore.clear();
     }
 
-    /**
-     * Situation: team_m2, RED and BLUE, on plan (realistic drive, the partner tips when planned). The partner's tip is seen, the
-     * robot fires 2 POLLEN into the new UP cell, then the tracker guesses a tip it never confirms (a suspected tip), and later the
-     * camera sees the first cell up again.
-     * Expected: the undone guess does not wipe the count: it ends as the plan's (the last volley's cell, our POLLEN in it), and
-     * the TeleOp gets that count.
-     */
+    /** Team_m2, RED and BLUE, on plan (realistic drive, the partner tips when planned). */
     @Test
     public void aGuessedTipThatIsUndoneKeepsTheCount() {
         for (Alliance a : Alliance.values()) {

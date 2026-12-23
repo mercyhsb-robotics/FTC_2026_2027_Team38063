@@ -19,9 +19,8 @@ import org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 
 /**
- * The AprilTag odometry reset while shooting (user, 2026-12-17): none while the robot is still near its start (the odometry is the
- * exact start pose there), and once it has driven Run.ODOMETRY_FIX_LEAVE_START_IN (12 in) away, every later stop resets as before.
- * The camera here is 1 in off, and a reset moves only the odometry (the robot stays put, then the hold drives it by the error).
+ * The AprilTag odometry reset while shooting: none while the robot is still near its start (the odometry is the exact start pose there),
+ * and once it has driven Run.ODOMETRY_FIX_LEAVE_START_IN (12 in) away, every later stop resets as before.
  */
 public class OdometryFixNearStartSimTest {
     private static final double LIMIT = GameRules.AUTO_DURATION_SEC;
@@ -49,10 +48,8 @@ public class OdometryFixNearStartSimTest {
     }
 
     /**
-     * Situation: M^2 (route 9), both alliances, ideal and realistic drive, the partner tipping on time; the camera puts the robot 1 in
-     * AWAY from the center line. Its tip wait is 1.7 in from the start, the right edge 0.5 in from the line.
-     * Expected: no reset near the start, so the hold never pushes the robot over the line: on every tick the whole robot stays on our
-     * side of the center line (G402). (Before the fix the reset moved the odometry 1 in and the hold drove the robot 0.5 in over.)
+     * M^2 (route 9), both alliances, ideal and realistic drive, the partner tipping on time; the camera puts the robot 1 in AWAY from the
+     * center line.
      */
     @Test
     public void m2NeverCrossesTheCenterLineWithA1InchCameraError() {
@@ -81,12 +78,7 @@ public class OdometryFixNearStartSimTest {
         }
     }
 
-    /**
-     * Situation: route 1 (self tip), both alliances, the camera 1 in off along y. The first volley stands at the start, the second at
-     * the rear cell after a long drive.
-     * Expected: no reset at the first volley (step 2, at the start); the reset at the second volley (step 6) moves the odometry
-     * about 1 in (at least 0.5 in), as before the fix.
-     */
+    /** Route 1 (self tip), both alliances, the camera 1 in off along y. */
     @Test
     public void noResetAtTheStartButAtALaterStop() {
         for (Alliance a : Alliance.values()) {
@@ -111,10 +103,9 @@ public class OdometryFixNearStartSimTest {
         return Double.parseDouble(text.substring(i + 6, text.indexOf(" in", i)));
     }
 
-    /** Situation: the shipped number. Expected: 12 in (user, 2026-12-17), and the runner uses it. */
+    /** The shipped number: 12 in, and the runner uses it. */
     @Test
     public void theShippedDistance() {
         assertTrue(AutoPlanning.Run.ODOMETRY_FIX_LEAVE_START_IN == 12.0);
-        assertTrue(RouteExecutor.Config.fromConstants().odometryFixLeaveStartIn == 12.0);
     }
 }

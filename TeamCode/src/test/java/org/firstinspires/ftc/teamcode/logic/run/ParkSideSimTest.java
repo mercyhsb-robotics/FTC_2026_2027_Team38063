@@ -2,20 +2,16 @@ package org.firstinspires.ftc.teamcode.logic.run;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.After;
 import org.junit.Test;
 
-import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.FieldGeometry;
 import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.Side;
-import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
-import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 import org.firstinspires.ftc.teamcode.logic.position.PoseStore;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.FlowerRoutes;
@@ -24,8 +20,8 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 
 /**
  * Drives every general route built for the corner end of the LOADING ZONE (park side LEFT) with the real {@link RouteExecutor} on the
- * simulated robot (realistic drive), RED and BLUE: with the partner's tip at the assumed time, and for the partner routes also with a late
- * tip and no tip. Every run ends PARKED at the corner end, off every wall, in time, with no clip.
+ * simulated robot (realistic drive), RED and BLUE: with the partner's tip at the assumed time, and for the partner routes also with a
+ * late tip and no tip.
  */
 public class ParkSideSimTest {
     private static final double LIMIT = GameRules.AUTO_DURATION_SEC;
@@ -41,18 +37,8 @@ public class ParkSideSimTest {
         w.realisticDrive = true;
         w.partnerTipAt = tipSec;
         w.runUntilFinished(LIMIT + 1.0);
-        assertTrue(what + ": finished at " + w.t + " s: " + w.lastOut.status.line(), w.executor.finished());
-        assertTrue(what + ": inside the AUTO limit, ended at " + w.t, w.t <= LIMIT + 2 * RouteWorld.DT);
-        assertEquals(what + ": no clip of a wall, the HIVE or a FLOWER plate; first " + w.firstClip, 0, w.clipTicks);
-        assertTrue(what + ": never more than 4 POLLEN held (G407)", w.maxHeld <= GameRules.POLLEN_CAPACITY);
-        assertEquals(what + ": no POLLEN into a cell that faces down", 0, w.shotsAtDownCell);
+        w.assertCleanEnd(what);
         Pose2 p = w.pose();
-        Footprint f = Footprint.of(p);
-        assertNotNull(what + ": PARKED in the LOADING ZONE at " + p, f.clippedBounds(w.plan.field().ownLoadingZone()));
-        Rect b = f.bounds();
-        double m = AutoPlanning.Checker.LEAVE_WALL_MARGIN_IN - 0.5;      // half an inch for the simulated follower's stopping error
-        double s = w.field.size();
-        assertTrue(what + ": off every wall (LEAVE) at " + p, b.minX >= m && b.minY >= m && b.maxX <= s - m && b.maxY <= s - m);
         // the corner end: farther from the field middle (in y) than the zone's middle is
         double zoneMiddle = (FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN + FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN) / 2.0;
         double zoneMiddleOff = Math.abs(zoneMiddle - FieldGeometry.CENTER_IN);
@@ -60,7 +46,7 @@ public class ParkSideSimTest {
         return w;
     }
 
-    /** Situation: every general route parked LEFT, the partner's tip (if any) at the assumed time. Expected: parked at the corner end. */
+    /** Every general route parked LEFT, the partner's tip (if any) at the assumed time: parked at the corner end. */
     @Test
     public void everyGeneralRouteParksAtTheCornerEnd() {
         for (AutoRoute planned : RouteCatalog.all()) {
@@ -77,9 +63,7 @@ public class ParkSideSimTest {
     }
 
     /**
-     * Situation: the partner routes parked LEFT with a late tip (12 s) and no tip; route partner_shoot_flower_park also with a very late
-     * tip (13 s). Expected: still parked at the corner end in time. partner_shoot_flower_park decides at its FLOWER collect: at 12 s the
-     * full plan still fits (a SHORT collect), so all 8 fire; at 13 s it takes the late branch.
+     * The partner routes parked LEFT with a late tip (12 s) and no tip; route partner_shoot_flower_park also with a very late tip (13 s).
      */
     @Test
     public void thePartnerRoutesParkAtTheCornerEndWithALateTipOrNone() {
@@ -92,10 +76,10 @@ public class ParkSideSimTest {
                 AutoRoute r = left.forAlliance(a);
                 RouteWorld late = run(r, 12.0, r.id() + " LEFT/" + a + ", tip at 12 s");
                 if (r.id().equals(FlowerRoutes.PARTNER_FLOWER_PARK)) {
-                    assertFalse(r.id() + " LEFT/" + a + ": a tip at 12 s still runs the full plan", late.executor.tookLateBranch());
+                    assertFalse(r.id() + " LEFT/" + a + ": a tip at 12 s still runs the full plan", late.executor.lateBranch);
                     assertEquals(r.id() + " LEFT/" + a + ": a tip at 12 s fires all 8", 2 * GameRules.FLOWER_POLLEN, late.shotTimes.size());
                     RouteWorld veryLate = run(r, 13.0, r.id() + " LEFT/" + a + ", tip at 13 s");
-                    assertTrue(r.id() + " LEFT/" + a + ": a tip at 13 s takes the late branch", veryLate.executor.tookLateBranch());
+                    assertTrue(r.id() + " LEFT/" + a + ": a tip at 13 s takes the late branch", veryLate.executor.lateBranch);
                 }
                 RouteWorld none = run(r, Double.POSITIVE_INFINITY, r.id() + " LEFT/" + a + ", no tip");
                 // no tip: no volley at the cell that comes up

@@ -12,39 +12,32 @@ import org.firstinspires.ftc.teamcode.logic.vision.TagPoseSolver;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
 /**
- * ADD 2026-12-18 (field log 12-18 12:17:50: the menu said RED, the robot stood on the BLUE start and ran the RED route): in INIT,
- * compares the camera's robot pose with the start of the route picked. A pose from 2 or more tags of one HIVE cell (heading measured)
- * near the OTHER alliance's start (the picked start turned half a turn about the field center) and much farther from the picked start
- * gives a warning line and an orange light. It never refuses PLAY: the camera can be wrong. Pure Java.
+ * INIT warning (a screen line and an orange light) when the camera sees the robot at the OTHER alliance's start.
+ * It never refuses PLAY: the camera can be wrong.
  */
 public final class StartAllianceCheck {
-    /** Fixed: the camera pose is at the other alliance's start when it is this close to it (in)... */
+    /** Fixed: the camera pose is at the other alliance's start when it is this close to it (in, deg)... */
     public static final double MIRROR_POS_IN = 24.0;
-    /** Fixed: ...and its heading this close to that start's heading (deg)... */
     public static final double MIRROR_HEADING_DEG = 45.0;
     /** Fixed: ...and at least this much farther (in) from the picked start than from the other alliance's start. */
     public static final double MIRROR_MARGIN_IN = 24.0;
-    /** Fixed: a warning with no new 2-tag pose for this long (s) is dropped (the robot may have been moved to the right start). */
+    /** Fixed: a warning with no new camera pose for this long (s) is dropped (the robot may have been moved). */
     public static final double KEEP_SEC = 1.5;
     /** A heading needs two tags of one cell. */
     private static final int MIN_TAGS = 2;
 
     private final TagPoseSolver solver;
-    /** The picked start and alliance the warning is for ("" = none yet). */
+    /** The menu choice the warning is for. */
     private String forChoice = "";
     private String warning;
-    /** The camera clock of the 2-tag pose that set {@link #warning} (s). */
+    /** Camera time (s) of the last pose. */
     private double warningSec = Double.NEGATIVE_INFINITY;
 
     public StartAllianceCheck(TagPoseSolver solver) {
         this.solver = solver;
     }
 
-    /**
-     * One INIT loop: the warning for the newest camera pose (kept while no new 2-tag pose comes, for {@link #KEEP_SEC} at most; cleared
-     * when the menu changes), or null.
-     * {@code pickedStart} is the picked route's start in the {@code menu} alliance's frame.
-     */
+    /** One INIT loop: the warning, or null. {@code pickedStart} is the picked route's start in the {@code menu} alliance's frame. */
     public String update(VisionFrame frame, Pose2 pickedStart, Alliance menu) {
         String choice = menu + " " + pickedStart;
         if (!choice.equals(forChoice)) {
@@ -56,12 +49,12 @@ public final class StartAllianceCheck {
             warning = mismatch(camera, pickedStart, menu);
             warningSec = frame.nowSec;
         } else if (warning != null && !(frame != null && frame.nowSec - warningSec <= KEEP_SEC)) {
-            warning = null;                   // no new 2-tag pose for a while: never keep telling the team to switch on an old view
+            warning = null;
         }
         return warning;
     }
 
-    /** The robot pose from 2 or more tags of one cell (heading measured) on a new frame, or null (camera down, fewer tags, a bad fit). */
+    /** The robot pose from 2 or more tags of one cell on a new frame, or null. */
     Pose2 cameraPose(VisionFrame frame) {
         if (frame == null || !frame.usable() || !frame.newFrame || frame.tags.size() < MIN_TAGS) {
             return null;
@@ -70,10 +63,7 @@ public final class StartAllianceCheck {
         return fix != null && fix.hasHeading && fix.tagCount >= MIN_TAGS ? fix.robot : null;
     }
 
-    /**
-     * "CAMERA SAYS BLUE START, MENU SAYS RED: ..." if {@code camera} is at the other alliance's start ({@link #MIRROR_POS_IN},
-     * {@link #MIRROR_HEADING_DEG}) and {@link #MIRROR_MARGIN_IN} farther from {@code pickedStart}; else null.
-     */
+    /** The warning if {@code camera} is at the other alliance's start, else null. */
     public static String mismatch(Pose2 camera, Pose2 pickedStart, Alliance menu) {
         Pose2 mirror = menu.opposite().fromRed(menu.toRed(pickedStart, FieldGeometry.SIZE_IN), FieldGeometry.SIZE_IN);
         double toMirror = camera.distanceTo(mirror);
@@ -86,13 +76,13 @@ public final class StartAllianceCheck {
                 menu.opposite(), menu, toMirror, menu.opposite());
     }
 
-    /** The Driver Station line for a {@link #mismatch} warning: "CAMERA SAYS BLUE START, MENU SAYS RED" (the distance is for the log). */
+    /** The short Driver Station line of a warning: the part before the colon. */
     public static String screenLine(String warning) {
         int colon = warning.indexOf(':');
         return colon < 0 ? warning : warning.substring(0, colon);
     }
 
-    /** The INIT light: orange, slow flash, while there is a {@code warning}; else {@code normal}. */
+    /** The INIT light: orange while there is a {@code warning}, else {@code normal}. */
     public static LightPattern light(LightPattern normal, String warning) {
         return warning == null ? normal
                 : new LightPattern(LightColor.ORANGE, LightPattern.Flash.SLOW, "orange, flashing: the camera sees the other alliance's start");

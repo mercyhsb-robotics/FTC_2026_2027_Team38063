@@ -30,10 +30,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.StartShortcuts;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
 import org.firstinspires.ftc.teamcode.logic.routes.StraightPickup;
 
-/**
- * The GARDEN pick-up on the simulated robot (bug from the robot: the robot slid sideways into the POLLEN and knocked them away).
- * Near the POLLEN row the robot may only drive straight along its heading, with the intake on while it drives in; it lines up first.
- */
+/** The GARDEN pick-up on the simulated robot (bug from the robot: the robot slid sideways into the POLLEN and knocked them away). */
 public class StraightPickupSimTest {
     private static final double LIMIT = GameRules.AUTO_DURATION_SEC;
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
@@ -79,7 +76,7 @@ public class StraightPickupSimTest {
     private static List<AutoRoute> gardenRoutes() {
         List<AutoRoute> red = new ArrayList<AutoRoute>();
         List<AutoRoute> all = new ArrayList<AutoRoute>(RouteCatalog.all());
-        // the GARDEN routes dropped from the menu on 2026-12-16 (it has none left), kept as test routes
+        // the GARDEN routes dropped from the menu, kept as test routes
         all.add(RemovedRoutes.gardenCarryPark());
         all.add(RemovedRoutes.rearBank());
         all.add(RemovedRoutes.gardenTopUpPark());
@@ -200,11 +197,7 @@ public class StraightPickupSimTest {
         throw new AssertionError("no GARDEN INTAKE in " + plan.route().id());
     }
 
-    /**
-     * Situation: every route with a GARDEN pick-up (catalog and GARDEN start shortcut), RED and BLUE, run on the simulated robot.
-     * Expected: the route is legal; while any part of the front edge is within (POLLEN top + 1 in) of the audience wall over the POLLEN
-     * row, the robot moves only straight along its heading, on the straight line in, and the intake is on whenever it drives in.
-     */
+    /** Every route with a GARDEN pick-up (catalog and GARDEN start shortcut), RED and BLUE, run on the simulated robot. */
     @Test
     public void everyGardenRouteDrivesOnlyStraightNearThePollenWithTheIntakeOnWhileDrivingIn() {
         List<AutoRoute> routes = gardenRoutes();
@@ -225,10 +218,7 @@ public class StraightPickupSimTest {
         }
     }
 
-    /**
-     * Situation: the robot ends a DRIVE sideways beside the GARDEN (slide pose, x 30) and the INTAKE comes next with no line-up DRIVE.
-     * Expected: the runner lines up in front of the GARDEN first, then drives straight in with the intake on; nothing is swept sideways.
-     */
+    /** The robot ends a DRIVE sideways beside the GARDEN (slide pose, x 30) and the INTAKE comes next with no line-up DRIVE. */
     @Test
     public void anIntakeStartedFromASidewaysPoseLinesUpInFrontFirst() {
         for (Alliance a : Alliance.values()) {
@@ -273,7 +263,6 @@ public class StraightPickupSimTest {
     /**
      * Situation (bug from the review): the line-up DRIVE ends 1.3 in beside the straight line in, or 1.3 in short of the line-up pose,
      * and the robot then cannot close that small gap (stopped counted as arrived after 0.6 s, but it was not within 1 in).
-     * Expected: it still drives straight in from where it stands and takes all 4; it never drives sideways near the POLLEN.
      */
     @Test
     public void aSmallLineUpErrorTheDriveWillNotFixStillTakesThePollen() {
@@ -284,7 +273,7 @@ public class StraightPickupSimTest {
                 RouteWorld w = runStuckDuringLineUp(r);
                 String what = name(r) + " off by " + o[0] + ", " + o[1];
                 // -1.3 in x puts that line-up 0.8 in through the side wall (pick-up 0.5 in off it): the simulated wall stops the robot
-                // 0.5 in beside the line, close enough to go straight on to the slide onto the side wall (2026-12-18)
+                // 0.5 in beside the line, close enough to go straight on to the slide onto the side wall
                 boolean throughTheWall = 9.5 + o[0] - BioBuzzConstants.Robot.RIGHT_EXTENT_IN < 0.0;
                 assertTrue(what + ": it lined up first: " + w.phases, w.phases.contains(throughTheWall
                         ? RouteExecutor.Phase.INTAKE_SEAT : RouteExecutor.Phase.INTAKE_LINE_UP));
@@ -295,8 +284,8 @@ public class StraightPickupSimTest {
     }
 
     /**
-     * Situation: the line-up DRIVE ends 3 in beside the straight line in and the robot cannot move closer.
-     * Expected: the pick-up is skipped (driving in from there would be too far off), with a PROBLEM line; nothing is taken.
+     * The line-up DRIVE ends 3 in beside the straight line in and the robot cannot move closer: the pick-up is skipped (driving in from
+     * there would be too far off), with a PROBLEM line; nothing is taken.
      */
     @Test
     public void aBigLineUpErrorSkipsThePickUp() {
@@ -306,10 +295,7 @@ public class StraightPickupSimTest {
         assertTrue("a PROBLEM says why: " + w.executor.failures(), w.executor.failures().toString().contains("could not line up"));
     }
 
-    /**
-     * Situation: an old-style route that slides sideways along the wall straight onto the pick-up pose, then the INTAKE.
-     * Expected: the watch of these tests sees the sideways sweep over the POLLEN (so a pass above really means "only straight").
-     */
+    /** An old-style route that slides sideways along the wall straight onto the pick-up pose, then the INTAKE. */
     @Test
     public void theWatchCatchesARouteThatSlidesSidewaysOntoThePollen() {
         AutoRoute r = AutoRoute.builder("old_slide").start(FieldGeometry.RED_HIVE_AXIS_X_IN, FRONT, -90).shootUp(4)
@@ -320,13 +306,7 @@ public class StraightPickupSimTest {
         assertTrue("it was sideways: " + n.worstSidewaysInS + " in/s", n.worstSidewaysInS > MAX_SIDEWAYS_IN_S);
     }
 
-    /**
-     * Situation: the robot shoots 3 (holds 1) and the route asks for all 4 GARDEN POLLEN (the checker flags it; the runner is the last net).
-     * The intake is on during the straight drive in too.
-     * Expected: the GARDEN gives 4 (the wedges reach the corner one), so the G407 clock (from when the wedge tips reach the POLLEN)
-     * stops the intake early: the robot takes the 3 that fit, the intake is off before a 5th could come in, and it never holds more
-     * than 4.
-     */
+    /** The robot shoots 3 (holds 1) and the route asks for all 4 GARDEN POLLEN (the checker flags it; the runner is the last net). */
     @Test
     public void holdingOneItTakesTheThreeThatFitEvenWithTheIntakeOnDuringTheDriveIn() {
         for (Alliance a : Alliance.values()) {
@@ -356,10 +336,8 @@ public class StraightPickupSimTest {
     }
 
     /**
-     * Situation: the line-up stops 1.3 in beside the line in, toward the field (more than INTAKE_LINEUP_TOL_IN, within the drive-in
-     * limit), RED with the side bumper on the wall like the routes (2026-12-18, was x 9.3). Expected: the robot slides onto the side wall
-     * before the drive in, so when the wedge tips reach the POLLEN the bumper is on the wall and the wall-side tip is outboard of the
-     * corner POLLEN's center (it would pin that POLLEN on the wall 1.3 in farther in).
+     * The line-up stops 1.3 in beside the line in, toward the field (more than INTAKE_LINEUP_TOL_IN, within the drive-in limit), RED with
+     * the side bumper on the wall like the routes.
      */
     @Test
     public void aLineUpThatStopsBesideTheLineSeatsOnTheSideWallBeforeTheDriveIn() {
@@ -394,11 +372,7 @@ public class StraightPickupSimTest {
         assertEquals("took all 4", 4, w.takenFromGarden);
     }
 
-    /**
-     * Situation: a GARDEN route's plan.
-     * Expected: the INTAKE ends at the line-up pose, 7 in behind the pick-up pose along its heading, and its time includes the straight
-     * drive in and the back-out; the validator sweeps both (a back-out through a wall would be an ERROR).
-     */
+    /** A GARDEN route's plan. */
     @Test
     public void thePlanEndsTheGardenIntakeBackedOutAtTheLineUpPose() {
         AutoRoute r = RemovedRoutes.gardenCarryPark();

@@ -16,14 +16,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 
-/**
- * M^2 drives past TEAM M without a crash (user, 2026-12-05). Team M's robot is an 18 x 18 in box: in front of the rear FLOWER from
- * 13.5 s to the end of AUTO, and on its way in (up the corridor, from the side wall's side) from 8.0 to 14.5 s. Our outline keeps
- * TEAM_M_CLEARANCE_IN (3 in) from it: on the plans (on time, after a give-up, latest tip) and on every tick of the real
- * {@link RouteExecutor} on the simulated robot (with its lag on turns), both alliances. Since 2026-12-07 M^2 shoots 2 by the rear wall
- * where it starts and creeps to the hold (Auto.M2_CREEP_SPEED_FRACTION, gentle stop); TimingTunablesBuildTest checks the creep's whole
- * Kinetic range.
- */
+/** M^2 drives past TEAM M without a crash. */
 public class M2TeamMClearanceTest {
     private static final double LIMIT = GameRules.AUTO_DURATION_SEC;
     private static final double NEED = PartnerTeamRoutes.TEAM_M_CLEARANCE_IN;
@@ -37,7 +30,7 @@ public class M2TeamMClearanceTest {
         return RouteCatalog.byId(PartnerTeamRoutes.M2).forAlliance(a);
     }
 
-    /** Situation: Team M's box. Expected: 18 x 18 in, centered on the rear FLOWER, its front on the FLOWER plate's edge. */
+    /** Team M's box: 18 x 18 in, centered on the rear FLOWER, its front on the FLOWER plate's edge. */
     @Test
     public void teamMsBoxStandsInFrontOfTheRearFlower() {
         Rect spot = PartnerTeamRoutes.TEAM_M_SPOT;
@@ -50,7 +43,7 @@ public class M2TeamMClearanceTest {
         assertEquals(spot.maxY, PartnerTeamRoutes.TEAM_M_WAY.maxY, 1e-9);
     }
 
-    /** Situation: the three M^2 plans, both alliances. Expected: our outline never comes closer than 3 in to Team M. */
+    /** The three M^2 plans, both alliances: our outline never comes closer than 3 in to Team M. */
     @Test
     public void everyPlanKeeps3InchesFromTeamM() {
         for (Alliance a : Alliance.values()) {
@@ -84,8 +77,8 @@ public class M2TeamMClearanceTest {
     }
 
     /**
-     * Situation: the real runner on the simulated robot, both alliances: tip on time, at the latest time the text promises, at the real
-     * latest, never, and on time with a robot that starts 0.5 s late. Expected: no tick comes closer than 3 in to Team M.
+     * The real runner on the simulated robot, both alliances: tip on time, at the latest time the text promises, at the real latest,
+     * never, and on time with a robot that starts 0.5 s late.
      */
     @Test
     public void everySimulatedTickKeeps3InchesFromTeamM() {

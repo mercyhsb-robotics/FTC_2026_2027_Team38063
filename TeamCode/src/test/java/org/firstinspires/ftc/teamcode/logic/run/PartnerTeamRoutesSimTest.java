@@ -12,7 +12,6 @@ import org.junit.After;
 import org.junit.Test;
 
 import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
-import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
@@ -29,8 +28,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.Step;
 /**
  * Drives the two PARTNER TEAMS routes (M^2 for TEAM M, WATER BEARS for COASTSIDE CIRCUITS) with the real {@link RouteExecutor} on the
  * simulated robot, both alliances: the partner tipping at the time the route assumes (8 s), at the latest tip the text promises, never,
- * and with a robot slower than the plan. Every tick checks the partner rules: M^2 is out of Team M's spot by 13.5 s and out from under the
- * HIVE and its spill zone by 15.5 s; WATER BEARS stays out of Coastside's crossing from 9 to 11 s.
+ * and with a robot slower than the plan.
  */
 public class PartnerTeamRoutesSimTest {
     private static final double LIMIT = GameRules.AUTO_DURATION_SEC;
@@ -84,8 +82,8 @@ public class PartnerTeamRoutesSimTest {
     }
 
     /**
-     * POLLEN the route fires after an on-time tip: M^2 fires 2 (Team M's 4 make 6, no tip over our robot), WATER BEARS all 4 and then
-     * the rear FLOWER's 4 (2026-12-16: our tip).
+     * POLLEN the route fires after an on-time tip: M^2 fires 2 (Team M's 4 make 6, no tip over our robot), WATER BEARS all 4 and then the
+     * rear FLOWER's 4.
      */
     private static int volley(AutoRoute r) {
         return isM2(r) ? PartnerTeamRoutes.M2_VOLLEY : PartnerTeamRoutes.WATER_BEARS_VOLLEY + GameRules.FLOWER_POLLEN;
@@ -142,18 +140,13 @@ public class PartnerTeamRoutesSimTest {
         assertTrue(what + ": inside the AUTO limit, ended at " + w.t, w.t <= LIMIT + 2 * RouteWorld.DT);
         assertEquals(what + ": no clip of a wall, the HIVE or a FLOWER plate; first " + w.firstClip, 0, w.clipTicks);
         // with no tip the robot still holds its 4, so it follows the give-up plan: a FLOWER collect then is skipped (G407)
-        RouteAnalysis planned = w.executor.tipNeverConfirmed() ? w.plan.giveUpPlan() : w.plan;
+        RouteAnalysis planned = w.executor.tipFailed ? w.plan.giveUpPlan() : w.plan;
         assertEquals(what + ": every planned FLOWER collect took its POLLEN", plannedFlowerPollen(planned), w.takenFromFlowers);
         assertEquals(what + ": the robot keeps what it collected", 4 - w.shotsFired + w.takenFromFlowers, w.balls);
         assertTrue(what + ": never more than 4 (G407): " + w.maxHeld, w.maxHeld <= GameRules.POLLEN_CAPACITY);
         assertEquals(what + ": the runner counts what the simulation holds", w.balls, w.executor.pollenHeld());
         assertEquals(what + ": it did not run out of time", "", w.executor.stoppedBy());
-        Footprint f = Footprint.of(w.pose());
-        assertNotNull(what + ": in the LOADING ZONE at " + w.pose(), f.clippedBounds(w.plan.field().ownLoadingZone()));
-        Rect b = f.bounds();
-        double m = AutoPlanning.Checker.LEAVE_WALL_MARGIN_IN - 0.5;      // half an inch for the simulated follower's stopping error
-        double s = w.field.size();
-        assertTrue(what + ": off every wall (LEAVE) at " + w.pose(), b.minX >= m && b.minY >= m && b.maxX <= s - m && b.maxY <= s - m);
+        w.assertParked(what);
     }
 
     /**
@@ -185,7 +178,7 @@ public class PartnerTeamRoutesSimTest {
                 for (double shot : w.shotTimes) {
                     assertTrue(what + ": a POLLEN left at " + shot + " s, before the cell was seen UP for " + SETTLE + " s", shot >= tipAt + SETTLE);
                 }
-                assertFalse(what, w.executor.tipNeverConfirmed());
+                assertFalse(what, w.executor.tipFailed);
                 assertTrue(what + ": nothing failed: " + w.executor.failures(), w.executor.failures().isEmpty());
             }
         }
@@ -202,7 +195,7 @@ public class PartnerTeamRoutesSimTest {
                 assertFinishedAndParked(what, r, w);
                 assertEquals(what + ": no POLLEN left the robot", 0, w.shotTimes.size());
                 assertEquals(what + ": it still holds its 4 pre-loads", 4, w.balls);
-                assertTrue(what, w.executor.tipNeverConfirmed());
+                assertTrue(what, w.executor.tipFailed);
                 assertTrue(what + ": the reason is recorded: " + w.executor.failures(), w.executor.failures().toString().contains("gave up waiting"));
             }
         }
@@ -220,8 +213,7 @@ public class PartnerTeamRoutesSimTest {
 
     /**
      * Situation (review): the simulated robot drives faster than the plan, so it reached the wait early and hid a give-up time that left
-     * no room for the camera's 0.5 s steady count. Expected: held back at the start so it reaches the wait 0.2 s LATER than the plan,
-     * the robot still sees the tip in time and fires its volley.
+     * no room for the camera's 0.5 s steady count.
      */
     @Test
     public void aRobotSlowerThanThePlanStillGetsTheVolley() {
@@ -260,8 +252,8 @@ public class PartnerTeamRoutesSimTest {
     }
 
     /**
-     * Situation: WATER BEARS holds until 11.0 s on the route clock. Expected: the simulated robot (which may drive faster than the plan)
-     * does not leave the hold before 11.0 s, so it never meets Coastside crossing into the zone.
+     * WATER BEARS holds until 11.0 s on the route clock: the simulated robot (which may drive faster than the plan) does not leave the
+     * hold before 11.0 s, so it never meets Coastside crossing into the zone.
      */
     @Test
     public void waterBearsLeavesTheHoldOnlyAtTheClockTime() {
@@ -290,13 +282,7 @@ public class PartnerTeamRoutesSimTest {
         }
     }
 
-    /**
-     * Situation (user, 2026-12-07): M^2 shoots by the rear wall where it starts, after a 1.7 in settle move (about the runner's 1.5 in
-     * arrival tolerance). Expected, both alliances, tip on time: the runner really drives the settle leg (a tiny first leg must get
-     * within a quarter of its length, not count as done almost at once), so the robot is near the shooting spot when it
-     * starts to wait and on it when it fires, its back on the cell within the camera's band, its outline never into a wall, and from
-     * the wait until the volley is over at least WALL_CLEARANCE_IN (0.25 in) off every wall.
-     */
+    /** M^2 shoots by the rear wall where it starts, after a 1.7 in settle move (about the runner's 1.5 in arrival tolerance). */
     @Test
     public void m2SettlesOntoItsShootingSpotBeforeItWaitsAndShoots() {
         for (Alliance a : Alliance.values()) {
@@ -342,10 +328,8 @@ public class PartnerTeamRoutesSimTest {
     }
 
     /**
-     * Situation (review): WATER BEARS on time, but the robot is stuck for 0.3 s (or 0.5 s) on the drive past Coastside, 0.3 s into it
-     * (a brush past Coastside, a slow follower). Before, a 0.25 s stall made it give up and skip all 4 shots. Expected: it still fires
-     * all 8 (4 pre-loads, the rear FLOWER's 4), never under the HIVE, and parks in time.
-     * The longest stall tested is 0.5 s (1.0 s before 2026-12-11).
+     * Situation (review): WATER BEARS on time, but the robot is stuck for 0.3 s (or 0.5 s) on the drive past Coastside, 0.3 s into it (a
+     * brush past Coastside, a slow follower).
      */
     @Test
     public void waterBearsStuckOnTheDrivePastCoastsideStillShootsAll4() {
@@ -370,7 +354,7 @@ public class PartnerTeamRoutesSimTest {
                     w.tick();
                 }
                 String what = r.id() + "/" + a + ", stuck " + stall + " s past Coastside";
-                assertFalse(what + ": " + w.executor.failures(), w.executor.tipNeverConfirmed());
+                assertFalse(what + ": " + w.executor.failures(), w.executor.tipFailed);
                 assertEquals(what + ": all 8 fired; " + w.executor.failures(), volley(r), w.shotTimes.size());
                 assertTrue(what + ": finished at " + w.t, w.executor.finished() && w.t <= LIMIT + 2 * RouteWorld.DT);
                 assertEquals(what + ": it did not run out of time", "", w.executor.stoppedBy());
@@ -379,12 +363,7 @@ public class PartnerTeamRoutesSimTest {
         }
     }
 
-    /**
-     * Situation (review): M^2 with a weak flywheel that sits just under the shot counter's dip line (still inside the at-speed window). Before,
-     * the feeder let all 4 POLLEN out (4 + Team M's 4 tip the rear cell) and the volley ran to 16.2 s, under the HIVE when Team M's shot
-     * can tip it. Expected, for flywheels from 90 to 100 % of the target and a tip on time or at the promised latest: never more than
-     * M2_VOLLEY (2) POLLEN leave the robot, and the volley step is over by its end-by time.
-     */
+    /** Situation (review): M^2 with a weak flywheel that sits just under the shot counter's dip line (still inside the at-speed window). */
     @Test
     public void m2NeverFiresAFourthPollenAndEndsItsVolleyInTimeWithAWeakFlywheel() {
         AutoRoute r = PartnerTeamRoutes.routes().get(0);
@@ -412,8 +391,7 @@ public class PartnerTeamRoutesSimTest {
 
     /**
      * Situation (review): WATER BEARS, Coastside tips at the latest time the text promises and the flywheel only reaches 95 %, so the
-     * volley ends late. Expected: the volley is fired, a collect that no longer fits is skipped whole (a collect is all or nothing),
-     * and the robot still parks in the zone by 30 s.
+     * volley ends late.
      */
     @Test
     public void waterBearsAfterALateSlowVolleyStillParksInTime() {
@@ -435,10 +413,7 @@ public class PartnerTeamRoutesSimTest {
         }
     }
 
-    /**
-     * Situation (review): WATER BEARS with every collect wait 0.5 s longer than planned (Shovel.COLLECT_SEC + 0.5).
-     * Expected: the first FLOWER still gives its 4 POLLEN with no "ran short of time" PROBLEM, then the route parks in time.
-     */
+    /** Situation (review): WATER BEARS with every collect wait 0.5 s longer than planned (Shovel.COLLECT_SEC + 0.5). */
     @Test
     public void waterBearsSlowerCollectsStillTakeTheFirstFlowerAndPark() {
         for (Alliance a : Alliance.values()) {
@@ -471,11 +446,7 @@ public class PartnerTeamRoutesSimTest {
         }
     }
 
-    /**
-     * Situation (review): Auto.AIM_AFTER_PRESPIN_SEC = 2.0 (Kinetic accepts it, no INIT warning). The M^2 give-up was raised only to the
-     * planned tip confirm (8.5 s), so the camera, one frame late, never confirmed an on-time tip in time: the volley was always
-     * skipped. Expected: an on-time tip still gets the volley, and the robot is out from under the HIVE by 15.5 s.
-     */
+    /** Situation (review): Auto.AIM_AFTER_PRESPIN_SEC = 2.0 (Kinetic accepts it, no INIT warning). */
     @Test
     public void m2WithTheLongestAimAfterPreSpinStillShootsAnOnTimeTip() {
         double aim = BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC;

@@ -16,10 +16,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteSet;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
-/**
- * Tests the sets of the Auto Route Picker: LB / RB pick the set, the D-pad steps inside it, the route numbers stay 1-12 (2026-12-18:
- * routes 10 to 12 were added at the end of the menu, so SELF TIP is 1, 2, 10; PARTNER TIP 3-5, 11; TEAM ROUTES 7-9, 12).
- */
+/** Tests the sets of the Auto Route Picker: LB / RB pick the set, the D-pad steps inside it, the route numbers stay 1-12. */
 public class RoutePickerSetsTest {
 
     private static RoutePicker picker() {
@@ -28,21 +25,21 @@ public class RoutePickerSetsTest {
 
     /** Presses a set button once (down, then up). */
     private static void set(RoutePicker p, boolean previous, boolean next) {
-        p.buttons(previous, next, false, false, false, false);
-        p.buttons(false, false, false, false, false, false);
+        p.buttons(previous, next, false, false, false, false, false);
+        p.buttons(false, false, false, false, false, false, false);
     }
 
     /** Presses a route button once. */
     private static void route(RoutePicker p, boolean previous, boolean next) {
-        p.buttons(false, false, previous, next, false, false);
-        p.buttons(false, false, false, false, false, false);
+        p.buttons(false, false, previous, next, false, false, false);
+        p.buttons(false, false, false, false, false, false, false);
     }
 
-    /** Situation: the catalog. Expected: 4 sets, opening on SELF TIP; the set buttons wrap both ways. */
+    /** The catalog: 4 sets, opening on SELF TIP; the set buttons wrap both ways. */
     @Test
     public void theSetButtonsGoRoundTheFourSets() {
         RoutePicker p = picker();
-        assertEquals(4, p.setCount());
+        assertEquals(4, p.sets.size());
         assertEquals(RouteSet.SELF_TIP, p.routeSet());
         RouteSet[] forward = {RouteSet.PARTNER_TIP, RouteSet.NO_TIP, RouteSet.TEAM_ROUTES, RouteSet.SELF_TIP};
         for (RouteSet s : forward) {
@@ -53,34 +50,30 @@ public class RoutePickerSetsTest {
         assertEquals("back from the first set wraps to the last", RouteSet.TEAM_ROUTES, p.routeSet());
     }
 
-    /**
-     * Situation: RB, then LB, then (in TEAM ROUTES) D-pad down, each held for 3 INIT loops. Expected: one step each (only the press counts).
-     * 3, not 5: with 4 sets, 5 steps would land on the same set as 1 step and hide the bug; in the 3-route set, 3 steps land back on
-     * the first route, not on the second.
-     */
+    /** RB, then LB, then (in TEAM ROUTES) D-pad down, each held for 3 INIT loops. */
     @Test
     public void aHeldButtonStepsOnlyOnce() {
         RoutePicker p = picker();
         for (int i = 0; i < 3; i++) {
-            p.buttons(false, true, false, false, false, false);
+            p.buttons(false, true, false, false, false, false, false);
         }
-        assertEquals("RB held = one set on", 1, p.setIndex());
-        p.buttons(false, false, false, false, false, false);
+        assertEquals("RB held = one set on", 1, p.set);
+        p.buttons(false, false, false, false, false, false, false);
         for (int i = 0; i < 3; i++) {
-            p.buttons(true, false, false, false, false, false);
+            p.buttons(true, false, false, false, false, false, false);
         }
-        assertEquals("LB held = one set back", 0, p.setIndex());
-        p.buttons(false, false, false, false, false, false);
+        assertEquals("LB held = one set back", 0, p.set);
+        p.buttons(false, false, false, false, false, false, false);
         set(p, true, false);                       // TEAM ROUTES: routes 7-9
         assertEquals(RouteSet.TEAM_ROUTES, p.routeSet());
         assertEquals(6, p.routeIndex());
         for (int i = 0; i < 3; i++) {
-            p.buttons(false, false, false, true, false, false);
+            p.buttons(false, false, false, true, false, false, false);
         }
         assertEquals("D-pad down held = one route on", 7, p.routeIndex());
     }
 
-    /** Situation: a new set. Expected: it opens on its first route; the route buttons wrap inside the set only. */
+    /** A new set: it opens on its first route; the route buttons wrap inside the set only. */
     @Test
     public void theRouteButtonsWrapInsideTheSet() {
         RoutePicker p = picker();
@@ -102,7 +95,7 @@ public class RoutePickerSetsTest {
         assertEquals("4 presses = one lap of the set", 2, p.routeIndex());
     }
 
-    /** Situation: route 3 chosen, then another set, then back. Expected: back on route 3 (each set keeps its last route). */
+    /** Route 3 chosen, then another set, then back: back on route 3 (each set keeps its last route). */
     @Test
     public void eachSetRemembersItsLastRoute() {
         RoutePicker p = picker();
@@ -117,7 +110,7 @@ public class RoutePickerSetsTest {
         assertEquals("SELF TIP kept the opening route", 0, p.routeIndex());
     }
 
-    /** Situation: the laptop picks route 8. Expected: the picker shows its set, and the D-pad then stays in that set. */
+    /** The laptop picks route 8: the picker shows its set, and the D-pad then stays in that set. */
     @Test
     public void aRouteChosenOnTheLaptopAlsoChoosesItsSet() {
         RoutePicker p = picker();
@@ -134,13 +127,13 @@ public class RoutePickerSetsTest {
         assertEquals("TEAM ROUTES remembers route 7", 6, p.routeIndex());
     }
 
-    /** Situation: every set. Expected: each route is in exactly one set, and the sets' routes are 1-9 with no gap. */
+    /** Every set: each route is in exactly one set, and the sets' routes are 1-9 with no gap. */
     @Test
     public void everyRouteIsInExactlyOneSet() {
         RoutePicker p = picker();
         Set<Integer> seen = new HashSet<Integer>();
         int total = 0;
-        for (int s = 0; s < p.setCount(); s++) {
+        for (int s = 0; s < p.sets.size(); s++) {
             for (int n : p.routeNumbersInSet()) {
                 assertTrue("route " + n + " twice", seen.add(n));
                 assertEquals(RouteSet.of(RouteCatalog.all().get(n - 1)), p.routeSet());
@@ -148,29 +141,29 @@ public class RoutePickerSetsTest {
             }
             set(p, false, true);
         }
-        assertEquals(p.routeCount(), total);
+        assertEquals(p.routes.size(), total);
         assertEquals(RouteCatalog.all().size(), seen.size());
     }
 
-    /** Situation: every route reached with the buttons. Expected: the screen still says its catalog number "Route N/9". */
+    /** Every route reached with the buttons: the screen still says its catalog number "Route N/9". */
     @Test
     public void theRouteNumberIsTheSameAsTheMenuNumber() {
         RoutePicker p = picker();
-        for (int s = 0; s < p.setCount(); s++) {
+        for (int s = 0; s < p.sets.size(); s++) {
             List<Integer> numbers = p.routeNumbersInSet();
             for (int i = 0; i < numbers.size(); i++) {
                 AutoRoute shown = RouteCatalog.all().get(p.routeIndex());
                 int n = RouteCatalog.menuNumber(shown.id());
                 assertEquals(p.routeIndex() + 1, n);
-                String routeLine = p.screen(VisionFrame.Status.OK).get(3);
-                assertTrue(routeLine, routeLine.startsWith("Route " + n + "/" + p.routeCount() + ": "));
+                String routeLine = p.screen(VisionFrame.Status.OK, null).get(3);
+                assertTrue(routeLine, routeLine.startsWith("Route " + n + "/" + p.routes.size() + ": "));
                 route(p, false, true);
             }
             set(p, false, true);
         }
     }
 
-    /** Situation: each set. Expected: the set line names the set and its routes (the set buttons are on the help line). */
+    /** Each set: the set line names the set and its routes (the set buttons are on the help line). */
     @Test
     public void theSetLineSaysTheSetItsRoutesAndTheButtons() {
         RoutePicker p = picker();
@@ -178,13 +171,13 @@ public class RoutePickerSetsTest {
                 "Set 3/4: NO TIP (route 6)", "Set 4/4: TEAM ROUTES (routes 7-9, 12)"};
         for (String line : lines) {
             assertEquals(line, p.setLine());
-            assertEquals(line, p.screen(VisionFrame.Status.OK).get(2));
+            assertEquals(line, p.screen(VisionFrame.Status.OK, null).get(2));
             assertTrue(line + " fits on the Driver Hub", line.length() <= org.firstinspires.ftc.teamcode.logic.text.ScreenText.MAX);
             set(p, false, true);
         }
     }
 
-    /** Situation: the help line. Expected: it names the real set and route buttons from Controls. */
+    /** The help line: it names the real set and route buttons from Controls. */
     @Test
     public void theHelpLineNamesTheRealButtons() {
         String help = RoutePicker.buttonsLine();
@@ -194,17 +187,14 @@ public class RoutePickerSetsTest {
         assertEquals("SELF TIP, PARTNER TIP, NO TIP, TEAM ROUTES", RoutePicker.setTitles());
     }
 
-    /**
-     * Situation: the worst case. Expected: 3 presses (1 set press + 2 route presses in a 4-route set; 2026-12-18, was 2 with 3-route sets;
-     * both ways wrap).
-     */
+    /** The worst case: 3 presses. */
     @Test
     public void anyRouteIsAFewPressesAway() {
         int worst = 0;
         for (int target = 0; target < RouteCatalog.all().size(); target++) {
             RoutePicker p = picker();
-            int setsAway = Math.floorMod(RouteSet.of(RouteCatalog.all().get(target)).ordinal() - p.routeSet().ordinal(), p.setCount());
-            int setPresses = Math.min(setsAway, p.setCount() - setsAway);
+            int setsAway = Math.floorMod(RouteSet.of(RouteCatalog.all().get(target)).ordinal() - p.routeSet().ordinal(), p.sets.size());
+            int setPresses = Math.min(setsAway, p.sets.size() - setsAway);
             for (int i = 0; i < setsAway; i++) {
                 set(p, false, true);
             }

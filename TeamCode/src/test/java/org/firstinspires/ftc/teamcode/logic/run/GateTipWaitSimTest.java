@@ -10,6 +10,7 @@ import java.util.List;
 import org.junit.After;
 import org.junit.Test;
 
+import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
@@ -21,12 +22,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
 
-/**
- * THE GATE DURING THE TIP WAIT on the simulated robot (user, 2026-12-09: "Open during tip wait"). While the robot waits still for
- * the tip with the flywheel pre-spinning, the gate arm may already open; the volley after the wait goes on with it. The rules that
- * stay: open only while the robot stands still, the feeder only once the gate is fully open and the flywheel at speed, closed when
- * no volley follows.
- */
+/** THE GATE DURING THE TIP WAIT on the simulated robot. */
 public class GateTipWaitSimTest {
     /** Routes whose shooting pose after the wait is not aimed at the cell (the camera turns the robot): 3 and 5 (WATER BEARS). */
     private static final String[] TURNED = {PartnerTipRoutes.B6_RED_FLOWER_TIP_PARK, PartnerTeamRoutes.WATER_BEARS};
@@ -40,8 +36,8 @@ public class GateTipWaitSimTest {
     }
 
     /**
-     * One loop: route time (s), phase, gate and feeder commands, flywheel command and the speed measured before the loop (tps), what
-     * the runner measured (speed in/s, turn rate deg/s, odometry fault) and the drive command.
+     * One loop: route time (s), phase, gate and feeder commands, flywheel command and the speed measured before the loop (tps), what the
+     * runner measured (speed in/s, turn rate deg/s, odometry fault) and the drive command.
      */
     private static final class Loop {
         final double t;
@@ -135,11 +131,8 @@ public class GateTipWaitSimTest {
     }
 
     /**
-     * Every loop with the feeder on: the gate has been open (one open run) for at least OPEN_SEC, and the first POLLEN is fed only
-     * with the flywheel at speed. Also: the gate is never open while the robot drives a leg (DRIVING, TURNING, PARKING), and in
-     * every phase, while it is open before its first POLLEN, the runner measured the robot still (Gate.STILL_*, capped at
-     * AutoShoot.SHOT_MAX_*) and did not tell it to move (no path, no robot power). Loops with an odometry fault are left out of
-     * that check: there the old at-speed rule applies.
+     * Every loop with the feeder on: the gate has been open (one open run) for at least OPEN_SEC, and the first POLLEN is fed only with
+     * the flywheel at speed.
      */
     private static void assertSafe(String what, List<Loop> loops) {
         double maxSpeed = Math.min(BioBuzzConstants.Gate.STILL_SPEED_IN_PER_SEC, AutoAimSettings.AutoShoot.SHOT_MAX_SPEED_IN_S);
@@ -178,10 +171,8 @@ public class GateTipWaitSimTest {
     }
 
     /**
-     * Situation: routes 2, 6 (M&Ms) and 7 (M^2), the partner tips on time, both alliances: the robot waits still at its
-     * shooting pose (aimed at the cell) with the flywheel pre-spinning. Expected: the gate opens during the wait; once open it stays
-     * open into the volley (no close and reopen) until the first POLLEN; the feeder runs only once it is fully open and the flywheel at
-     * speed; it is closed after the volley; the planned POLLEN are all fired.
+     * Routes 2, 6 (M&Ms) and 7 (M^2), the partner tips on time, both alliances: the robot waits still at its shooting pose (aimed at the
+     * cell) with the flywheel pre-spinning.
      */
     @Test
     public void theGateOpensInAStillTipWaitAndStaysOpenIntoTheVolley() {
@@ -240,10 +231,8 @@ public class GateTipWaitSimTest {
     }
 
     /**
-     * Situation: routes 3 and 5 (WATER BEARS), whose shooting pose after the wait is not aimed at the cell (both alliances): the plan
-     * knows the camera turns the robot after the wait. Expected: the gate stays closed in the tip wait and the camera wait (it would
-     * only close again for the turn); it opens in the aim once the robot stood still, the feeder waits until it is fully open; all the
-     * planned POLLEN fired. The plan gives these routes no credit for the wait.
+     * Routes 3 and 5 (WATER BEARS), whose shooting pose after the wait is not aimed at the cell (both alliances): the plan knows the
+     * camera turns the robot after the wait.
      */
     @Test
     public void aPlannedCameraTurnAfterTheWaitKeepsTheGateClosedInTheWait() {
@@ -277,11 +266,7 @@ public class GateTipWaitSimTest {
         }
     }
 
-    /**
-     * Situation: M^2: the gate is open in the tip wait and the robot is bumped (8 in/s for one loop). Expected: it closes that loop
-     * and opens again only after the robot stood still again for Gate.STILL_SEC (the opening starts over); the volley still fires all
-     * and never feeds before the gate is fully open.
-     */
+    /** M^2: the gate is open in the tip wait and the robot is bumped (8 in/s for one loop). */
     @Test
     public void aMoveDuringTheWaitClosesTheGateAndTheOpeningStartsOver() {
         RouteWorld w = onTime(PartnerTeamRoutes.M2, Alliance.RED);
@@ -312,11 +297,7 @@ public class GateTipWaitSimTest {
         assertEquals(volleySize(w), w.shotsFired);
     }
 
-    /**
-     * Situation: route 2 (aimed at the cell), the partner never tips: the robot waits with the flywheel pre-spinning, then gives
-     * up. Expected: the gate opens in the still wait, closes on the loop the wait gives up, and stays closed for the rest of the
-     * route (no volley); nothing is fed.
-     */
+    /** Route 2 (aimed at the cell), the partner never tips: the robot waits with the flywheel pre-spinning, then gives up. */
     @Test
     public void aGiveUpWithoutAShotClosesTheGate() {
         RouteWorld w = world(AIMED[0], Alliance.BLUE, Double.POSITIVE_INFINITY);
@@ -333,21 +314,17 @@ public class GateTipWaitSimTest {
             assertFalse("nothing fed", l.feeder);
         }
         assertTrue("it opened while the robot waited still", openInWait);
-        assertTrue(w.executor.tipNeverConfirmed());
+        assertTrue(w.executor.tipFailed);
         for (int i = lastWait + 1; i < loops.size(); i++) {
             assertFalse("closed after the give-up at " + loops.get(i).t, loops.get(i).gate);
         }
         assertEquals(0, w.shotsFired);
     }
 
-    /**
-     * Situation: the Pinpoint reports a bad read every other loop (not enough in a row to stop the run). Expected: its speeds cannot
-     * be trusted, so the gate never opens in the wait (and never in the aim); the volley still fires, the gate opening only in FEED once
-     * at speed (the old rule), and the feeder waits until it is fully open.
-     */
+    /** The Pinpoint reports a bad read every other loop (not enough in a row to stop the run). */
     @Test
     public void anOdometryFaultKeepsTheGateClosedInTheWait() {
-        assertTrue("the test needs 2 bad loops in a row to be allowed", RouteExecutor.Config.fromConstants().odometryFaultLoops > 1);
+        assertTrue("the test needs 2 bad loops in a row to be allowed", AutoPlanning.Run.ODOMETRY_FAULT_LOOPS > 1);
         // The fault window (AutoPlanning.Run.ODOMETRY_FAULT_WINDOW_MAX of the last 20 loops) would stop this run for good; it is
         // off here so the gate rule itself is tested (RouteExecutorOdometryRulesTest covers the window).
         AutoRoute r = RouteCatalog.byId(PartnerTeamRoutes.M2).forAlliance(Alliance.RED);
@@ -366,9 +343,8 @@ public class GateTipWaitSimTest {
     }
 
     /**
-     * Situation: M^2: the gate is open in the tip wait, then the runner gets no speed reading (NaN) for 10 loops while the Pinpoint
-     * still says READY. Expected: the gate closes on the first such loop and stays closed while the speed is unknown; once the speed
-     * is back it opens again only after Gate.STILL_SEC still; the volley still fires all, safely.
+     * M^2: the gate is open in the tip wait, then the runner gets no speed reading (NaN) for 10 loops while the Pinpoint still says
+     * READY.
      */
     @Test
     public void noSpeedReadingInTheWaitClosesTheGate() {

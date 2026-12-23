@@ -22,9 +22,8 @@ import org.firstinspires.ftc.teamcode.logic.routes.SelfTipRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
 
 /**
- * The intake carry (user, 2026-12-18; Shooter.AUTO_INTAKE_CARRY_TO_VOLLEY, Config.intakeCarryToVolley): after a FLOWER collect that took
- * POLLEN, the intake stays on through the drive to the next volley and its aim and spin-up, so the first ball comes sooner. Only after a
- * FLOWER, only while a volley is next; off turns it back to the old behavior (off once clear of the FLOWER).
+ * The intake carry: after a FLOWER collect that took POLLEN, the intake stays on through the drive to the next volley and its aim and
+ * spin-up, so the first ball comes sooner.
  */
 public class IntakeCarrySimTest {
     private static final String CARRY_ON = "intake stays on to the volley";
@@ -63,16 +62,7 @@ public class IntakeCarrySimTest {
         return out;
     }
 
-    private static boolean said(RouteWorld w, String text) {
-        for (RouteExecutor.Event e : w.executor.events()) {
-            if (e.text.contains(text)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** Situation: the shipped setting. Expected: on (true), so the carry runs unless the team turns it off in Kinetic. */
+    /** The shipped setting: on (true), so the carry runs unless the team turns it off in Kinetic. */
     @Test
     public void theCarryIsOnByDefault() {
         assertTrue(BioBuzzConstants.Shooter.AUTO_INTAKE_CARRY_TO_VOLLEY);
@@ -80,9 +70,8 @@ public class IntakeCarrySimTest {
     }
 
     /**
-     * Situation: route 8 (M&Ms: the partner tips first, we collect the rear FLOWER, then the second volley), both alliances, the partner
-     * tipping on time. Expected: with the carry the intake runs from the collect into the volley (and the event says so), every POLLEN
-     * still fires and the robot parks; with the carry off it never does (the old behavior).
+     * Route 8 (M&Ms: the partner tips first, we collect the rear FLOWER, then the second volley), both alliances, the partner tipping on
+     * time.
      */
     @Test
     public void routeEightCarriesTheFlowerPollenIntoTheVolleyOnlyWhenOn() {
@@ -92,7 +81,7 @@ public class IntakeCarrySimTest {
             RouteWorld on = carried.w;
             String what = r.id() + "/" + a;
             assertTrue(what + ": finished", on.executor.finished());
-            assertTrue(what + ": said " + CARRY_ON, said(on, CARRY_ON));
+            assertTrue(what + ": said " + CARRY_ON, on.said(CARRY_ON));
             assertTrue(what + ": the intake carried " + carried.carriedSec + " s", carried.carriedSec > 0.5);
             assertEquals(what + ": 8 fired (4 + the FLOWER's 4)", 8, on.shotsFired);
             assertEquals(what + ": no other intake push while full (G407)", 0.0, on.intakeOnWhenFullSec, RouteWorld.DT + 1e-9);
@@ -101,23 +90,22 @@ public class IntakeCarrySimTest {
             Run plain = run(r, false);
             RouteWorld off = plain.w;
             assertTrue(what + " off: finished", off.executor.finished());
-            assertFalse(what + " off: no carry", said(off, CARRY_ON));
+            assertFalse(what + " off: no carry", off.said(CARRY_ON));
             assertEquals(what + " off: no carry time", 0.0, plain.carriedSec, 1e-9);
             assertEquals(what + " off: 8 fired", 8, off.shotsFired);
         }
     }
 
     /**
-     * Situation (review 2026-12-18): route 1 RED (its rear bank is a volley the park guard may cut) with the carry on, the robot stuck
-     * (cannot move) for 2 to 10 s from 0.3 s after the carry starts at the side-wall FLOWER, so the park guard fires while the carry is
-     * still on (on the drive to the rear shot or in the bank volley, which it cuts). Expected: from the guard on, the intake never runs
-     * with the shovel in and the feeder off (no volley is next); at least one stuck time has such a guard.
+     * Route 1 RED (its rear bank is a volley the park guard may cut) with the carry on, the robot stuck (cannot move) for 2 to 14 s from
+     * 0.3 s after the carry starts at the side-wall FLOWER, so the park guard fires while the carry is still on (on the drive to the rear
+     * shot or in the bank volley, which it cuts).
      */
     @Test
     public void theParkGuardTurnsTheCarryOff() {
         AutoRoute r = RouteCatalog.byId(FlowerRoutes.FLOWER_COLLECT_PARK);
         int cut = 0;
-        for (double stuckSec = 2.0; stuckSec <= 10.0 + 1e-9; stuckSec += 1.0) {
+        for (double stuckSec = 2.0; stuckSec <= 14.0 + 1e-9; stuckSec += 1.0) {
             RouteExecutor.Config cfg = RouteExecutor.Config.fromConstants();
             cfg.intakeCarryToVolley = true;
             cfg.parkGuardOn = true;
@@ -154,8 +142,8 @@ public class IntakeCarrySimTest {
     }
 
     /**
-     * Situation: a FLOWER collect with no volley after it (route 12, M&Ms FIRST: it holds the FLOWER's 4 for TELEOP) and a GARDEN pick-up
-     * (route 2). Expected: no carry in either (FLOWER only, and only while a volley is next).
+     * A FLOWER collect with no volley after it (route 12, M&Ms FIRST: it holds the FLOWER's 4 for TELEOP) and a GARDEN pick-up (route 2):
+     * no carry in either (FLOWER only, and only while a volley is next).
      */
     @Test
     public void noCarryWithoutAVolleyNextOrAfterTheGarden() {
@@ -163,7 +151,7 @@ public class IntakeCarrySimTest {
             Run run = run(RouteCatalog.byId(id), true);
             RouteWorld w = run.w;
             assertTrue(id + ": finished", w.executor.finished());
-            assertFalse(id + ": no carry", said(w, CARRY_ON));
+            assertFalse(id + ": no carry", w.said(CARRY_ON));
             assertEquals(id + ": no carry time", 0.0, w.intakeCarrySec, 1e-9);
             assertEquals(id + ": no intake after the last FLOWER collect", 0.0, run.carriedSec, 1e-9);
         }

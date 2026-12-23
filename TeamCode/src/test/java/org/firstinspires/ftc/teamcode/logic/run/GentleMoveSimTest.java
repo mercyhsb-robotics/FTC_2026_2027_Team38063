@@ -20,16 +20,8 @@ import org.firstinspires.ftc.teamcode.logic.routes.LegStop;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 
 /**
- * POLLEN STAY AT THE INTAKE SIDE (user, 2026-12-05: on routes 13-24 the moves next to the FLOWER threw the POLLEN up into the
- * flywheel while it spun up). Routes 13-16 back off the rear wall with POLLEN (the stop of that move pushes them back); on 13-24
- * the legs up the corridor and to the shooting pose start front first (the start pushes them back). Every route, both
- * alliances, on the test robot: while it holds POLLEN, inside one move, the push toward the
- * robot's FRONT (the speed change along the path, robot frame, over 0.1 s) stays under the gentle limits: speeding up under
- * Auto.GENTLE_START_IN_PER_SEC2, slowing down under Auto.GENTLE_STOP_IN_PER_SEC2. Short moves too. A gentle stop has arrived
- * only below Run.ARRIVE_SPEED_GENTLE_IN_S. Not checked: a leg marked quick stop (it must clear a partner's way in time), the
- * volley's own step to a spot (a polyline from the shot solver, handed to the camera while still moving) and the FLOWER collect's
- * robot-power moves (the seating, the drive in, and the back-out with the 4 collected POLLEN held). The first tick of each move is skipped: the sim jumps the robot onto the path start there. So is a
- * gentle stop at or below its creep speed: that is Pedro's end brake, a tiny push.
+ * POLLEN STAY AT THE INTAKE SIDE. Routes 13-16 back off the rear wall with POLLEN (the stop of that move pushes them back); on 13-24 the
+ * legs up the corridor and to the shooting pose start front first (the start pushes them back).
  */
 public class GentleMoveSimTest {
     /** Ticks in one window (0.1 s). */

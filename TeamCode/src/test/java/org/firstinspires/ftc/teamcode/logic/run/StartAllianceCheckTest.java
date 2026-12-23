@@ -28,8 +28,8 @@ import org.firstinspires.ftc.teamcode.logic.vision.TagPoseSolver;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
 /**
- * ADD 2026-12-18 (field log 12-18 12:17:50: the menu said RED, the robot stood on the BLUE start and ran the RED route): the INIT
- * check of the camera's pose against the picked start. A warning and an orange light, never a refusal.
+ * (field log 12-18 12:17:50: the menu said RED, the robot stood on the BLUE start and ran the RED route): the INIT check of the camera's
+ * pose against the picked start.
  */
 public class StartAllianceCheckTest {
     private final FieldModel field = new FieldModel();
@@ -60,9 +60,8 @@ public class StartAllianceCheckTest {
     }
 
     /**
-     * Situation: every catalog route's start, both alliances; the camera puts the robot exactly on the start the menu picked, or on its
-     * half-turn image (the other alliance's start, as on 12-18).
-     * Expected: on the picked start no warning; on the other alliance's start "CAMERA SAYS BLUE START, MENU SAYS RED" (or the reverse).
+     * Every catalog route's start, both alliances; the camera puts the robot exactly on the start the menu picked, or on its half-turn
+     * image (the other alliance's start, as on 12-18).
      */
     @Test
     public void theOtherAlliancesStartWarnsAndThePickedStartDoesNot() {
@@ -76,9 +75,8 @@ public class StartAllianceCheckTest {
     }
 
     /**
-     * Situation: the camera near the other alliance's start, but turned too far (more than MIRROR_HEADING_DEG), or too far away
-     * (more than MIRROR_POS_IN), or somewhere between the two starts.
-     * Expected: no warning: only a pose that is clearly the other start warns. Within the limits (20 in, 40 deg off) it still warns.
+     * The camera near the other alliance's start, but turned too far (more than MIRROR_HEADING_DEG), or too far away (more than
+     * MIRROR_POS_IN), or somewhere between the two starts.
      */
     @Test
     public void onlyAPoseClearlyAtTheOtherStartWarns() {
@@ -104,10 +102,8 @@ public class StartAllianceCheckTest {
     }
 
     /**
-     * Situation: a RED robot near its HIVE sees the red audience cell's tags; the menu says BLUE with a start that is the half-turn image
-     * of where the robot really is. Then the menu changes to RED with that real pose as its start. Then the camera loses the tags.
-     * Expected: the camera's 2-tag pose gives "CAMERA SAYS RED START, MENU SAYS BLUE"; the menu change clears it; a frame with no tags
-     * keeps the last verdict (no flicker), and one tag alone gives no pose.
+     * A RED robot near its HIVE sees the red audience cell's tags; the menu says BLUE with a start that is the half-turn image of where
+     * the robot really is.
      */
     @Test
     public void theCamerasTwoTagPoseDrivesTheWarning() {
@@ -135,9 +131,8 @@ public class StartAllianceCheckTest {
     }
 
     /**
-     * Situation: the robot stood on the other alliance's start (warning), then is moved to the right start, where the camera sees fewer
-     * than 2 tags (or the frame goes STALE, or only old frames repeat) for longer than KEEP_SEC.
-     * Expected: the warning is dropped after KEEP_SEC: it never keeps pushing the team to switch the menu on an old view.
+     * The robot stood on the other alliance's start (warning), then is moved to the right start, where the camera sees fewer than 2 tags
+     * (or the frame goes STALE, or only old frames repeat) for longer than KEEP_SEC.
      */
     @Test
     public void anOldWarningExpiresWithoutANewTwoTagPose() {
@@ -165,7 +160,7 @@ public class StartAllianceCheckTest {
         return new VisionFrame(f.status, f.newFrame, f.ageSec, nowSec, f.tags);
     }
 
-    /** Situation: the INIT light with and without the warning. Expected: orange (slow flash) with it, the normal light without it. */
+    /** The INIT light with and without the warning: orange (slow flash) with it, the normal light without it. */
     @Test
     public void theLightTurnsOrangeOnlyWithTheWarning() {
         LightPattern ready = LightPattern.init(Alliance.RED, true);

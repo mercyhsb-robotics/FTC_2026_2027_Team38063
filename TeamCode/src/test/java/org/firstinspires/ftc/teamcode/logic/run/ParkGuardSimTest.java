@@ -15,9 +15,7 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.GameRules;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
-import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
-import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 import org.firstinspires.ftc.teamcode.logic.position.PoseStore;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.ParkSide;
@@ -26,13 +24,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
 import org.firstinspires.ftc.teamcode.logic.routes.StepKind;
 
-/**
- * The AUTO park guard ({@link ParkGuard}) on the simulated robot (realistic drive): every menu route, RED and BLUE, both park sides.
- * Forced to fire at the start of each step in turn (and halfway through the long steps), the run still ends PARKED by 30 s, with no
- * clip of a wall, the HIVE or a FLOWER plate, no POLLEN into a cell that faces down, and no clock hold (a partner-safety WAIT) ended
- * early. With the clock stopping earlier it fires by itself and parks whenever the run without it does. Not forced, it never
- * changes a run.
- */
+/** The AUTO park guard ({@link ParkGuard}) on the simulated robot (realistic drive): every menu route, RED and BLUE, both park sides. */
 public class ParkGuardSimTest {
     private static final double LIMIT = GameRules.AUTO_DURATION_SEC;
     /** A step this long (s) or longer is also cut halfway through. */
@@ -95,8 +87,8 @@ public class ParkGuardSimTest {
     }
 
     /**
-     * A run of the world that also checks the clock holds: a WAIT until a clock time (a partner-safety hold) never ends before its
-     * time, unless its branch leaves it out ("step skipped").
+     * A run of the world that also checks the clock holds: a WAIT until a clock time (a partner-safety hold) never ends before its time,
+     * unless its branch leaves it out ("step skipped").
      */
     private static final class Run {
         final RouteWorld w;
@@ -145,7 +137,10 @@ public class ParkGuardSimTest {
             }
         }
 
-        /** Runs until step {@code k} has begun, then {@code extraSec} (s) more (or until that step ends). False if the run never got there. */
+        /**
+         * Runs until step {@code k} has begun, then {@code extraSec} (s) more (or until that step ends). False if the run never got
+         * there.
+         */
         boolean runTo(int k, double extraSec) {
             while (w.t < LIMIT + 1.0 && !w.executor.finished() && w.executor.stepIndex() < k) {
                 tick();
@@ -173,14 +168,7 @@ public class ParkGuardSimTest {
 
     /** True if the run ends as its plan says: PARKED in the zone (a HIDE route: out of it), off the walls. */
     private static boolean parked(RouteWorld w) {
-        Pose2 p = w.pose();
-        Footprint f = Footprint.of(p);
-        boolean inZone = f.clippedBounds(w.plan.field().ownLoadingZone()) != null;
-        Rect b = f.bounds();
-        double m = AutoPlanning.Checker.LEAVE_WALL_MARGIN_IN - 0.5;      // half an inch for the simulated follower's stopping error
-        double s = w.field.size();
-        boolean offWalls = b.minX >= m && b.minY >= m && b.maxX <= s - m && b.maxY <= s - m;
-        return (w.plan.park() ? inZone : !inZone) && offWalls;
+        return w.plan.park() == w.inLoadingZone() && w.offWalls();
     }
 
     /**
@@ -188,6 +176,11 @@ public class ParkGuardSimTest {
      * (or, after the guard fired, the runner says the move to PARK did not arrive in time).
      */
     private static String problems(Run run) {
+        return problems(run, false);
+    }
+
+    /** {@code countAssumed}: the wait at the FLOWER was cut, where the runner counts the whole FLOWER: it may say more than it holds, never less. */
+    private static String problems(Run run, boolean countAssumed) {
         RouteWorld w = run.w;
         StringBuilder bad = new StringBuilder();
         if (!w.executor.finished()) {
@@ -208,7 +201,7 @@ public class ParkGuardSimTest {
         if (w.maxHeld > GameRules.POLLEN_CAPACITY) {
             bad.append(" held ").append(w.maxHeld).append(" (G407);");
         }
-        if (w.balls != w.executor.pollenHeld()) {
+        if (w.balls != w.executor.pollenHeld() && !(countAssumed && w.balls < w.executor.pollenHeld())) {
             bad.append(" POLLEN count ").append(w.executor.pollenHeld()).append(" vs ").append(w.balls).append(';');
         }
         if (!parked(w)) {
@@ -227,10 +220,8 @@ public class ParkGuardSimTest {
     }
 
     /**
-     * Situation: every menu route, both alliances, both park sides; the park guard forced to fire at the start of each step in turn, and
-     * halfway through each step of 2 s or more.
-     * Expected: every run is over by 30 s, never clips (wall, HIVE, FLOWER plate), never shoots into a cell that faces down (G417), and
-     * ends PARKED (a HIDE route: out of the zone) or names the move that did not arrive.
+     * Every menu route, both alliances, both park sides; the park guard forced to fire at the start of each step in turn, and halfway
+     * through each step of 2 s or more.
      */
     @Test
     public void aForcedGuardAtAnyStepStillParksSafely() {
@@ -254,7 +245,7 @@ public class ParkGuardSimTest {
                     runs++;
                     String what = String.format(Locale.ROOT, "%s, guard at step %d (%s) +%.1f s", c.name, k + 1,
                             info.step.kind(), extra);
-                    if (!w.executor.parkGuardFired()) {
+                    if (!w.executor.guard.parkNow) {
                         bad.add(what + ": the guard did not fire");
                         continue;
                     }
@@ -274,11 +265,8 @@ public class ParkGuardSimTest {
     }
 
     /**
-     * Situation: every GARDEN pick-up and FLOWER collect of every menu route, both alliances, both park sides; the guard forced one
-     * loop after each stage of it begins (line up, seat, shovel out, drive in, wait at the wall, wiggles, back out) and halfway
-     * through that stage.
-     * Expected: every run ends safely and PARKED (see {@link #problems}), and the POLLEN count matches the robot: a drive in cut
-     * before the back wall counts none, a cut at the wall counts what it took.
+     * Every GARDEN pick-up and FLOWER collect of every menu route, both alliances, both park sides; the guard forced one loop after each
+     * stage of it begins (line up, seat, shovel out, drive in, wait at the wall, wiggles, back out) and halfway through that stage.
      */
     @Test
     public void aForcedGuardInsideAPickUpOrCollectStillParksSafely() {
@@ -317,10 +305,11 @@ public class ParkGuardSimTest {
                         continue;
                     }
                     String what = String.format(Locale.ROOT, "%s, guard in step %d (%s) at %.2f s", c.name, k + 1, w.executor.phase(), at);
+                    boolean countAssumed = w.executor.phase() == RouteExecutor.Phase.FLOWER_COLLECT;
                     w.executor.forceParkGuard();
                     run.runUntilFinished(LIMIT + 1.0);
                     runs++;
-                    String p = problems(run);
+                    String p = problems(run, countAssumed);
                     if (!p.isEmpty()) {
                         bad.add(what + ":" + p);
                     }
@@ -332,12 +321,7 @@ public class ParkGuardSimTest {
         assertTrue("forced park guard runs in pick-ups with trouble:\n" + String.join("\n", bad), bad.isEmpty());
     }
 
-    /**
-     * Situation: partner_b6_red_flower_tip_park RED (park LEFT), the partner tips at 8.4 s (late: the late branch), the clock stops at
-     * 17 s. The leg after the first volley leads to a FLOWER collect the guard cuts; the next kept step is the straight leg into the zone.
-     * Expected: that leg drives from where the robot is (no trip down the corridor and back), so the guard fires late enough for the
-     * whole volley: the same shots as with the guard off, and PARKED.
-     */
+    /** partner_b6_red_flower_tip_park RED (park LEFT), the partner tips at 8.4 s (late: the late branch), the clock stops at 17 s. */
     @Test
     public void aLateRobotDrivesTheNextStraightLegFromWhereItIs() {
         AutoRoute r = RouteCatalog.withParkSide(RouteCatalog.byId("partner_b6_red_flower_tip_park"), ParkSide.LEFT).forAlliance(Alliance.RED);
@@ -354,16 +338,15 @@ public class ParkGuardSimTest {
         for (RouteExecutor.Event e : on.executor.events()) {
             fromHere |= e.text.contains("drives from where the robot is");
         }
-        assertTrue("the guard fired", on.executor.parkGuardFired());
+        assertTrue("the guard fired", on.executor.guard.parkNow);
         assertTrue("the next leg drives from where the robot is: " + firstGuardEvent(on), fromHere);
         assertEquals("shots, guard on vs off", off.shotTimes.size(), on.shotTimes.size());
         assertTrue("PARKED at " + on.pose(), parked(on));
     }
 
     /**
-     * Situation: partner_b6_red_flower_tip_park RED (park LEFT), the partner tipping when planned; the clock stop chosen so the guard
-     * fires in the very loop the tip wait would see the tip (found from the run without the guard).
-     * Expected: the wait gives up (the guard's time counts the no-tip plan): no "camera has seen" in that loop, and the run PARKS.
+     * partner_b6_red_flower_tip_park RED (park LEFT), the partner tipping when planned; the clock stop chosen so the guard fires in the
+     * very loop the tip wait would see the tip (found from the run without the guard).
      */
     @Test
     public void aTipSeenTheLoopTheGuardFiresIsLeftForTheNoTipPlan() {
@@ -387,7 +370,7 @@ public class ParkGuardSimTest {
             found++;
             String what = String.format(Locale.ROOT, "clock %.2f s, guard at %.2f s", clock, seenSec);
             assertTrue(what + ": the tip is not taken in the guard's loop", Double.isNaN(seenSec(w)) || seenSec(w) > seenSec);
-            assertTrue(what + ": the tip wait gave up", w.executor.tipNeverConfirmed());
+            assertTrue(what + ": the tip wait gave up", w.executor.tipFailed);
             assertTrue(what + ": PARKED at " + w.pose(), parked(w));
         }
         assertTrue("a clock where the guard fires in the loop the tip is seen", found > 0);
@@ -404,12 +387,9 @@ public class ParkGuardSimTest {
     }
 
     /**
-     * Situation: every full-plan volley that tips the HIVE, every menu route, both alliances, both park sides; the guard forced as the
-     * volley starts, and at the start (and halfway through the long ones) of each step that feeds it: the steps after the volley
-     * before it (tip wait, pick-ups, collects, legs).
-     * Expected: the volley fires its tip POLLEN, or none: cut because the robot holds fewer than the tip needs (the pick-ups are cut),
-     * or skipped because the tip wait gave up. Never a few leftovers that cannot tip. (A collect the guard backs out of counts its
-     * POLLEN as assumed; if the hopper really holds fewer, the volley fires all it has.) And the run still ends safely and PARKED.
+     * Every full-plan volley that tips the HIVE, every menu route, both alliances, both park sides; the guard forced as the volley
+     * starts, and at the start (and halfway through the long ones) of each step that feeds it: the steps after the volley before it (tip
+     * wait, pick-ups, collects, legs).
      */
     @Test
     public void aForcedGuardNearATippingVolleyFiresItsTipOrNothing() {
@@ -460,7 +440,7 @@ public class ParkGuardSimTest {
                         int fired = w.shotTimes.size() - before;
                         checked++;
                         boolean ok = fired >= info.tipNeeded
-                                || (fired == 0 && (heldAtStart < info.tipNeeded || w.executor.tipNeverConfirmed()))
+                                || (fired == 0 && (heldAtStart < info.tipNeeded || w.executor.tipFailed))
                                 || (realAtStart < info.tipNeeded && fired == realAtStart);
                         tips += fired >= info.tipNeeded ? 1 : 0;
                         none += fired == 0 ? 1 : 0;
@@ -482,11 +462,7 @@ public class ParkGuardSimTest {
         assertTrue("tipping volleys with leftovers or trouble:\n" + String.join("\n", bad), bad.isEmpty());
     }
 
-    /**
-     * Situation: every menu route, both alliances, both park sides, on plan (the partner tips when planned), guard on and guard off.
-     * Expected: the guard never fires, and both runs are the same: the same events at the same times, the same pose and the same
-     * outputs every loop (drive command, flywheel, feeder, gate, intake, shovel).
-     */
+    /** Every menu route, both alliances, both park sides, on plan (the partner tips when planned), guard on and guard off. */
     @Test
     public void onPlanTheGuardChangesNothing() {
         List<String> bad = new ArrayList<String>();
@@ -509,7 +485,7 @@ public class ParkGuardSimTest {
                 posesOff.add(off.pose());
                 outOff.add(outputs(off.lastOut));
             }
-            if (on.executor.parkGuardFired()) {
+            if (on.executor.guard.parkNow) {
                 bad.add(what + ": the guard fired on plan: " + firstGuardEvent(on));
                 continue;
             }
@@ -521,20 +497,9 @@ public class ParkGuardSimTest {
     }
 
     /**
-     * Situation: every menu route, both alliances, both park sides, ideal and realistic drive, the partner tipping on time, 3 s late and
-     * never (a route without a partner: once); the runner with the shipped run-time spares (Run.PARK_GUARD_MARGIN_SEC,
-     * Run.LATE_VOLLEY_RUN_MARGIN_SEC) and with both at 0. A route that makes the late decision at its FLOWER collect (2026-12-18)
-     * gets its late tip halfway from the switch to the give-up instead of 3 s late: a tip near the switch runs the
-     * full plan there right at its limit, where the spare is meant to decide, so it is no on-plan run; this tip is the late branch
-     * on plan. Likewise a run that starts a step with less than the spare left before the clock stops (its planned rest from there
-     * counted in full: the simulated drive is not the plan's timing model and runs a few tenths behind it on the long legs) is at its
-     * limit where the spare is meant to decide, so it is no on-plan run either: accepted only if the first difference is in that step
-     * and the run with the spare logged a time-left decision there (e.g. a SHORT FLOWER collect) that the run without it did not.
-     * Route 1 (RIGHT park, realistic drive) starts its rear FLOWER collect with 0.15 s left of the 0.2 s spare since the 58 in/s
-     * cruise and the 7.25 in drive in (2026-12-18): the full collect fits without the spare, so with it it runs SHORT (with 7.5 in it
-     * was the ideal drive; with 8 in it ran SHORT either way).
-     * Expected: the same run on every loop (step, phase, pose, outputs) and the same events: the spare never changes an on-plan run
-     * (user, 2026-12-17). 0.25 s would already shorten route 1's rear FLOWER collect (LEFT park, realistic drive).
+     * Every menu route, both alliances, both park sides, ideal and realistic drive, the partner tipping on time, 3 s late and never (a
+     * route without a partner: once); the runner with the shipped run-time spares (Run.PARK_GUARD_MARGIN_SEC,
+     * Run.LATE_VOLLEY_RUN_MARGIN_SEC) and with both at 0.
      */
     @Test
     public void onPlanTheRunMarginsChangeNothing() {
@@ -586,8 +551,8 @@ public class ParkGuardSimTest {
 
     /**
      * A run pair (with the spare {@code a}, without {@code b}) that first differs at line {@code i} because the step it differs in
-     * started with less than the spare left before the clock stops (0 or more without it), and the run with the spare logged a
-     * time-left decision in that step that the run without it did not. @return what it decided, or null if that is not so.
+     * started with less than the spare left before the clock stops (0 or more without it), and the run with the spare logged a time-left
+     * decision in that step that the run without it did not. @return what it decided, or null if that is not so.
      */
     private static String atTheSpareLimit(RouteAnalysis plan, RouteExecutor.Config shipped, List<String> a, List<String> b, int i) {
         if (i >= a.size() || i >= b.size()) {
@@ -662,11 +627,8 @@ public class ParkGuardSimTest {
     }
 
     /**
-     * Situation: every menu route, both alliances, both park sides, the partner tipping when planned, but the robot late: the AUTO
-     * clock stops early (29 s, 28 s, ... 14 s: the same to the guard as a slow robot), or the robot is stuck for 3 or 6 s from 3, 8,
-     * 13 or 18 s. Guard on and guard off.
-     * Expected: the guard fires by itself, before the clock stops; every run that parks with the guard off also parks with it on;
-     * no clock hold is cut (also with the guard's margin and factor at the top of their ranges); no clip and no POLLEN into a cell facing down that the run without the guard does not have too.
+     * Every menu route, both alliances, both park sides, the partner tipping when planned, but the robot late: the AUTO clock stops early
+     * (29 s, 28 s, ... 14 s: the same to the guard as a slow robot), or the robot is stuck for 3 or 6 s from 3, 8, 13 or 18 s.
      */
     @Test
     public void aSelfFiringGuardParksWheneverTheRunWithoutItDoes() {

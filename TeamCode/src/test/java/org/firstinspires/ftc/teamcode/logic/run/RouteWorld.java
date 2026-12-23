@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.logic.run;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,8 +32,8 @@ import org.firstinspires.ftc.teamcode.logic.shooting.ShootWorld;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
 /**
- * Closed-loop test world: {@link ShootWorld} driven by the real {@link RouteExecutor}, plus a path-following robot, a partner,
- * FLOWER and GARDEN POLLEN and a field-rule referee. Odometry is perfect: a pass proves the logic, not the robot.
+ * Closed-loop test world: {@link ShootWorld} driven by the real {@link RouteExecutor}, plus a path-following robot, a partner, FLOWER and
+ * GARDEN POLLEN and a field-rule referee.
  */
 public final class RouteWorld extends ShootWorld {
     /** The route being played. */
@@ -49,17 +52,11 @@ public final class RouteWorld extends ShootWorld {
      * speed is what it really moved (so the GARDEN slide onto the side wall stalls there).
      */
     public boolean sideWallsStop = true;
-    /**
-     * True = the end walls (the audience wall y 0 and the rear wall y = the field size) stop the robot the same way (2026-12-18: the
-     * GARDEN SWEEP of routes 10 and 11 seats its side on the audience wall, as route 2 seats on the red wall).
-     */
+    /** True = the end walls (the audience wall y 0 and the rear wall y = the field size) stop the robot the same way. */
     public boolean endWallsStop = true;
     /** True = the robot cannot turn, whatever it is told. */
     public boolean headingFrozen;
-    /**
-     * Odometry heading error (rad): the robot is really turned this much MORE than its odometry says (0 = perfect odometry).
-     * Set it before the first tick: the robot was put down turned by this much, but the odometry is told the planned start heading.
-     */
+    /** Odometry heading error (rad): the robot is really turned this much MORE than its odometry says (0 = perfect odometry). */
     public double odoHeadingErrorRad;
     /** True once the camera steered the robot (a ROBOT drive command that turns). */
     public boolean cameraSteered;
@@ -76,9 +73,8 @@ public final class RouteWorld extends ShootWorld {
     /** Camera position error (in, field frame): the AprilTags put the robot this far from where it really is (0 = perfect camera). */
     public double cameraBiasX, cameraBiasY;
     /**
-     * True = an odometry reset after START (the AprilTag fix) moves only the odometry: the robot stays where it is, and from then on
-     * the odometry is off by the difference and the drive follows the odometry. False = the robot jumps to the reset pose (perfect
-     * odometry, as before).
+     * True = an odometry reset after START (the AprilTag fix) moves only the odometry: the robot stays where it is, and from then on the
+     * odometry is off by the difference and the drive follows the odometry.
      */
     public boolean realOdometryReset;
     // realOdometryReset: odometry minus the true position (in)
@@ -86,7 +82,7 @@ public final class RouteWorld extends ShootWorld {
 
     /**
      * From now on the odometry reads {@code dx}, {@code dy} (in) more than the true position (like Pinpoint drift); a reset after START
-     * moves only the odometry ({@link #realOdometryReset}). The drive follows the odometry.
+     * moves only the odometry ({@link #realOdometryReset}).
      */
     public void odometryOffset(double dx, double dy) {
         realOdometryReset = true;
@@ -99,10 +95,9 @@ public final class RouteWorld extends ShootWorld {
         return odoOffX;
     }
     /**
-     * True = a drive like the real one for robot-power commands (the FLOWER seating and collect, camera steering): it speeds up and
-     * slows down (time constant REAL_TAU_SEC), small wheel powers do nothing, a strafe turns it a little, and the odometry pose is
-     * REAL_LAG_TICKS loops old (also for paths and holds). The same numbers as FlowerSlideLoopSimTest. False = the old ideal drive
-     * (speed jumps to the command at once; braking controls ease in slowly there, so timing tests of FLOWER routes use the realistic one).
+     * True = a drive like the real one for robot-power commands (the FLOWER seating and collect, camera steering): it speeds up and slows
+     * down (time constant REAL_TAU_SEC), small wheel powers do nothing, a strafe turns it a little, and the odometry pose is
+     * REAL_LAG_TICKS loops old (also for paths and holds).
      */
     public boolean realisticDrive;
     private static final double REAL_TAU_SEC = 0.15;
@@ -124,11 +119,11 @@ public final class RouteWorld extends ShootWorld {
     private Pose2 lastOdometry = new Pose2(0, 0, 0);
     private int ticks;
 
-    /** Seconds of feeding per POLLEN in a whole-route run: the field's 0.50-0.57 s (2026-12-16 logs), not the fast 0.45 of the shooter tests. */
+    /** Seconds of feeding per POLLEN in a whole-route run: the field's 0.50-0.57 s, not the fast 0.45 of the shooter tests. */
     public static final double FIELD_FEED_SEC_PER_BALL = 0.55;
     /**
-     * The heavier flywheel's time constant (s): from a stop it reaches the at-speed window in about Auto.AIM_SPINUP_SEC (1.1 s, field 0.82-0.86), as the
-     * plan assumes, so a volley that starts from a stop really waits for the spin-up and a pre-spin really saves it.
+     * The heavier flywheel's time constant (s): from a stop it reaches the at-speed window in about Auto.AIM_SPINUP_SEC (1.1 s, field
+     * 0.82-0.86), as the plan assumes, so a volley that starts from a stop really waits for the spin-up and a pre-spin really saves it.
      */
     public static final double HEAVY_FLYWHEEL_TAU_SEC = (BioBuzzConstants.Auto.AIM_SPINUP_SEC - BioBuzzConstants.Shooter.AT_SPEED_RISE_SEC)
             / Math.log(1.0 / BioBuzzConstants.Shooter.AT_SPEED_BELOW_FRAC);
@@ -155,17 +150,15 @@ public final class RouteWorld extends ShootWorld {
     /** Robot center this close (in) to an emptied FLOWER: nothing is left there to take. */
     private static final double FLOWER_NEAR_IN = 24.0;
     /**
-     * Shovel out and the front this close (in) to a FLOWER's plate, centered on it: its POLLEN roll in (the shovel reaches 4.4 in past
-     * the front; 7 and 7.5 in drive-ins were tried on 2026-12-16). 2.75: 1.25 in before the drive in cuts the power (COLLECT_STANDOFF_IN
-     * - COLLECT_DRIVE_IN_MAX_IN + COLLECT_ROLL_ALLOWANCE_IN = 8 - 7 + 0.5 = 1.5 in), as 2.0 was with the 7.25 in drive in and no roll
-     * allowance (cut at 0.75 in), so a cut at the wall still finds the POLLEN taken (2026-12-18). For the CURRENT shovel; see
-     * {@link #flowerCollectGapIn()}.
+     * Shovel out and the front this close (in) to a FLOWER's plate, centered on it: its POLLEN roll in. 2.75: 1.25 in before the drive in
+     * cuts the power (COLLECT_STANDOFF_IN - COLLECT_DRIVE_IN_MAX_IN + COLLECT_ROLL_ALLOWANCE_IN = 8 - 7 + 0.5 = 1.5 in), as 2.0 was with
+     * the 7.25 in drive in and no roll allowance (cut at 0.75 in), so a cut at the wall still finds the POLLEN taken.
      */
     private static final double FLOWER_COLLECT_GAP_IN = 2.75;
 
     /**
-     * {@link #FLOWER_COLLECT_GAP_IN} for the shovel on the robot: the same tip depth in the FLOWER, so a shovel that reaches farther
-     * (v2: 0.175 in) takes the POLLEN that much farther out (and drives in that much less, Shovel.V2_COLLECT_DRIVE_IN_MAX_IN).
+     * {@link #FLOWER_COLLECT_GAP_IN} for the shovel on the robot: the same tip depth in the FLOWER, so a shovel that reaches farther (v2:
+     * 0.175 in) takes the POLLEN that much farther out (and drives in that much less, Shovel.V2_COLLECT_DRIVE_IN_MAX_IN).
      */
     private static double flowerCollectGapIn() {
         return FLOWER_COLLECT_GAP_IN + (BioBuzzConstants.Shovel.extendedReachIn() - BioBuzzConstants.Robot.SHOVEL_EXTENDED_REACH_IN);   // exactly 2.75 for CURRENT
@@ -176,17 +169,14 @@ public final class RouteWorld extends ShootWorld {
     public double intakeOnWhenFullSec;
     /**
      * Seconds the intake ran with the feeder while the robot held 4: the deliberate push of a volley after a collect (a FLOWER or the
-     * GARDEN; {@code Shooter.AFTER_FLOWER_FIRST_BALL_EXTRA_SEC}), standing at the shooting pose. Not counted in {@link #intakeOnWhenFullSec}.
-     * Only while the robot holds POLLEN taken from a FLOWER or the GARDEN since the last ball left (holding 4, no ball has left yet in
-     * that volley); any other push (a pre-load volley) counts in intakeOnWhenFullSec.
+     * GARDEN; {@code Shooter.AFTER_FLOWER_FIRST_BALL_EXTRA_SEC}), standing at the shooting pose.
      */
     public double intakePushWhileFeedingSec;
     /** True from a FLOWER or GARDEN POLLEN taken until the next ball leaves: only then is a push while feeding the accepted one. */
     private boolean collectPollenSinceShot;
     /**
      * Seconds the intake ran, not feeding, while the robot held 4 POLLEN taken from a FLOWER since the last ball left, away from that
-     * emptied FLOWER: the carry from a FLOWER collect to its volley ({@code Shooter.AUTO_INTAKE_CARRY_TO_VOLLEY}, 2026-12-18), a known,
-     * accepted small G407 risk counted on its own. Not counted in {@link #intakeOnWhenFullSec}.
+     * emptied FLOWER: the carry from a FLOWER collect to its volley, a known, accepted small G407 risk counted on its own.
      */
     public double intakeCarrySec;
     /** True from a FLOWER POLLEN taken until the next ball leaves: only then is the intake running while full the accepted carry. */
@@ -242,12 +232,7 @@ public final class RouteWorld extends ShootWorld {
     private static final double TOP_SPEED = 32.0;
 
     /** @param plan the route played, in its alliance's frame; the robot starts ON its start pose */
-    /**
-     * POLLEN the plan takes from FLOWERs. An on-plan run must take all of them: no route skips a FLOWER collect on its plan
-     * (checked 2026-12-17: every route, RED and BLUE, both park sides, realistic and ideal drive, park margins 0 and 0.3 s), so a
-     * "the collect is skipped so the robot still parks" line fails the whole-route sims. If a route ever needs that skip, allow it
-     * there only, by route id and step.
-     */
+    /** POLLEN the plan takes from FLOWERs. */
     public int plannedFlowerPollen() {
         int n = 0;
         for (RouteAnalysis.StepInfo s : plan.steps()) {
@@ -371,14 +356,14 @@ public final class RouteWorld extends ShootWorld {
                 vx = (x - x0) / DT;
                 vy = (y - y0) / DT;
             }
-            double pastSideWall = sideWallsStop ? pastSideWall() : 0.0;
+            double pastSideWall = sideWallsStop ? pastWall(true) : 0.0;
             if (pastSideWall != 0.0) {
                 // a side wall stops it: back out to the wall, the speed is what it really moved
                 x -= pastSideWall;
                 vx = (x - x0) / DT;
                 vy = (y - y0) / DT;
             }
-            double pastEndWall = endWallsStop ? pastEndWall() : 0.0;
+            double pastEndWall = endWallsStop ? pastWall(false) : 0.0;
             if (pastEndWall != 0.0) {
                 // an end wall stops it the same way
                 y -= pastEndWall;
@@ -401,6 +386,45 @@ public final class RouteWorld extends ShootWorld {
         if (ph == RouteExecutor.Phase.FLOWER_DRIVE_IN || ph == RouteExecutor.Phase.FLOWER_COLLECT || ph == RouteExecutor.Phase.FLOWER_BACK_OUT) {
             collectPoses.add(pose());
         }
+    }
+
+    /** True if the runner logged an event with {@code text}. */
+    boolean said(String text) {
+        for (RouteExecutor.Event e : executor.events()) {
+            if (e.text.contains(text)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Off every wall (LEAVE), less half an inch for the simulated follower's stopping error. */
+    boolean offWalls() {
+        Rect b = Footprint.of(pose()).bounds();
+        double m = AutoPlanning.Checker.LEAVE_WALL_MARGIN_IN - 0.5;
+        double s = field.size();
+        return b.minX >= m && b.minY >= m && b.maxX <= s - m && b.maxY <= s - m;
+    }
+
+    /** True if the robot touches its LOADING ZONE. */
+    boolean inLoadingZone() {
+        return Footprint.of(pose()).clippedBounds(plan.field().ownLoadingZone()) != null;
+    }
+
+    /** PARKED in the LOADING ZONE and off every wall. */
+    void assertParked(String what) {
+        assertTrue(what + ": PARKED in the LOADING ZONE at " + pose(), inLoadingZone());
+        assertTrue(what + ": off every wall (LEAVE) at " + pose(), offWalls());
+    }
+
+    /** What every run needs: over in time, no clip, G407, no shot at a DOWN cell (G417), and PARKED. */
+    void assertCleanEnd(String what) {
+        assertTrue(what + ": finished at " + t + " s: " + lastOut.status.line(), executor.finished());
+        assertTrue(what + ": inside the AUTO limit, ended at " + t, t <= GameRules.AUTO_DURATION_SEC + 2 * DT);
+        assertEquals(what + ": no clip of a wall, the HIVE or a FLOWER plate; first " + firstClip, 0, clipTicks);
+        assertTrue(what + ": never more than 4 POLLEN held (G407)", maxHeld <= GameRules.POLLEN_CAPACITY);
+        assertEquals(what + ": no POLLEN into a cell that faces down (G417)", 0, shotsAtDownCell);
+        assertParked(what);
     }
 
     /** Runs until the runner is finished or {@code maxSec} (s) of simulated time has passed. */
@@ -441,8 +465,8 @@ public final class RouteWorld extends ShootWorld {
     }
 
     /**
-     * Shovel out, lined up with a FLOWER: its tip (Shovel.extendedReachIn(), 12.425 in ahead; v2 12.60) cannot go past that FLOWER's wall.
-     * Moves the robot back out to the wall if it went past. @return true if it did.
+     * Shovel out, lined up with a FLOWER: its tip (Shovel.extendedReachIn(), 12.425 in ahead; v2 12.60) cannot go past that FLOWER's
+     * wall.
      */
     private boolean shovelAtFlowerWall() {
         for (int f = 0; f < flowerBalls.length; f++) {
@@ -462,42 +486,23 @@ public final class RouteWorld extends ShootWorld {
         return false;
     }
 
-    /** How far (in) the robot's outline is past a side wall: negative past x 0, positive past the field size, 0 inside. */
-    private double pastSideWall() {
+    /** How far (in) the robot's outline is past a wall across x (the side walls) or y (the end walls): negative past 0, 0 inside. */
+    private double pastWall(boolean acrossX) {
         double c = Math.cos(heading);
         double sn = Math.sin(heading);
-        double minX = Double.POSITIVE_INFINITY;
-        double maxX = Double.NEGATIVE_INFINITY;
-        double[] ahead = {perimeter.frontIn(), -perimeter.rearIn()};
-        double[] left = {perimeter.leftIn(), -perimeter.rightIn()};
-        for (double f : ahead) {
-            for (double l : left) {
-                double cx = x + f * c - l * sn;
-                minX = Math.min(minX, cx);
-                maxX = Math.max(maxX, cx);
+        double min = Double.POSITIVE_INFINITY;
+        double max = Double.NEGATIVE_INFINITY;
+        for (double f : new double[] {perimeter.frontIn(), -perimeter.rearIn()}) {
+            for (double l : new double[] {perimeter.leftIn(), -perimeter.rightIn()}) {
+                double at = acrossX ? x + f * c - l * sn : y + f * sn + l * c;
+                min = Math.min(min, at);
+                max = Math.max(max, at);
             }
         }
         Rect box = field.fieldRect();
-        return minX < box.minX ? minX - box.minX : maxX > box.maxX ? maxX - box.maxX : 0.0;
-    }
-
-    /** How far (in) the robot's outline is past an end wall: negative past y 0, positive past the field size, 0 inside. */
-    private double pastEndWall() {
-        double c = Math.cos(heading);
-        double sn = Math.sin(heading);
-        double minY = Double.POSITIVE_INFINITY;
-        double maxY = Double.NEGATIVE_INFINITY;
-        double[] ahead = {perimeter.frontIn(), -perimeter.rearIn()};
-        double[] left = {perimeter.leftIn(), -perimeter.rightIn()};
-        for (double f : ahead) {
-            for (double l : left) {
-                double cy = y + f * sn + l * c;
-                minY = Math.min(minY, cy);
-                maxY = Math.max(maxY, cy);
-            }
-        }
-        Rect box = field.fieldRect();
-        return minY < box.minY ? minY - box.minY : maxY > box.maxY ? maxY - box.maxY : 0.0;
+        double low = acrossX ? box.minX : box.minY;
+        double high = acrossX ? box.maxX : box.maxY;
+        return min < low ? min - low : max > high ? max - high : 0.0;
     }
 
     // ---- the robot follows the command ----
@@ -602,8 +607,8 @@ public final class RouteWorld extends ShootWorld {
     }
 
     /**
-     * The robot's speed (in/s) toward a point just along the new move (in), at least 0: only that part carries over into a new
-     * move, the rest stops at once.
+     * The robot's speed (in/s) toward a point just along the new move (in), at least 0: only that part carries over into a new move, the
+     * rest stops at once.
      */
     private double speedAlong(double aheadX, double aheadY) {
         double dx = aheadX - x;
@@ -612,10 +617,7 @@ public final class RouteWorld extends ShootWorld {
         return n < 1e-9 ? 0.0 : Math.max(0.0, (vx * dx + vy * dy) / n);
     }
 
-    /**
-     * Moves along the active path: speeds up to the top speed, slows for the last inches, and turns toward the path's heading.
-     * With a {@link LegMotion} (every route move): its top speed scaled to the test robot's, and its gentle start and stop exactly.
-     */
+    /** Moves along the active path: speeds up to the top speed, slows for the last inches, and turns toward the path's heading. */
     private void followPath(double length) {
         double top = motion != null ? TOP_SPEED * motion.cruiseInS / BioBuzzConstants.Auto.CRUISE_SPEED_IN_PER_SEC : TOP_SPEED * legSpeedFraction;
         // a gentle stop keeps to its own limit down to the creep speed (like LegLimits on the robot), not the lag model's slow-down
@@ -747,8 +749,8 @@ public final class RouteWorld extends ShootWorld {
         }
         Point2 garden = allianceField.ownGardenPollenCenter();
         if (gardenSweep()) {
-            // a GARDEN SWEEP (2026-12-18) drives along the row: each POLLEN comes in when the wedge tips pass its center with the
-            // intake on (one each POLLEN pitch from the row's near end), as the runner counts them (RouteExecutor.GARDEN_POLLEN_PITCH_IN)
+            // a GARDEN SWEEP drives along the row: each POLLEN comes in when the wedge tips pass its center with the
+            // intake on (one each POLLEN pitch from the row's near end), as the runner counts them
             double along = GARDEN_ROW_SPAN_IN / 2.0 - FieldGeometry.POLLEN_DIAMETER_IN / 2.0;
             double swept = BioBuzzConstants.Robot.FRONT_EXTENT_IN + FieldGeometry.POLLEN_DIAMETER_IN / 2.0 + along - pose().forwardOf(garden.x, garden.y);
             int reached = swept < FieldGeometry.POLLEN_DIAMETER_IN / 2.0 ? 0

@@ -20,11 +20,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.PartnerTeamRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
-/**
- * ADD 2026-12-18, from the field logs. 12-16 17:22:10: a STOP during the 2.5 s other-park-side build in the first INIT loop hung stop()
- * and restarted the app, so the picker now builds that side on its own thread and the park line never waits for it. 12-18 12:17:50:
- * every INIT opened on RED again, so the last route, alliance and park side are kept ({@link MenuMemory}).
- */
+/** The other park sides are built on their own thread (a STOP during that build once hung the app), and the next INIT keeps the last menu. */
 public class RoutePickerWarmUpTest {
     /** Longest an INIT loop's park line may take while the warm-up runs (ms): it must not wait for the build. */
     private static final long NO_WAIT_MS = 200;
@@ -49,9 +45,17 @@ public class RoutePickerWarmUpTest {
                         Thread.currentThread().interrupt();
                     }
                 }
-                return RoutePicker.CATALOG_PARK_SIDES.build(planned, side);
+                return RouteCatalog.withParkSide(planned, side);
             }
         };
+    }
+
+    private static boolean awaitSidesChecked(RoutePicker p) throws InterruptedException {
+        long end = System.currentTimeMillis() + WARM_UP_MS;
+        while (!p.sidesChecked() && System.currentTimeMillis() < end) {
+            Thread.sleep(5);
+        }
+        return p.sidesChecked();
     }
 
     private static void pressParkSide(RoutePicker p) {
@@ -63,12 +67,7 @@ public class RoutePickerWarmUpTest {
         return RouteCatalog.menuNumber(id) - 1;
     }
 
-    /**
-     * Situation: the warm-up is held (as the 2.5 s build on the Control Hub), the INIT loop asks for the park line and X is pressed.
-     * Expected: the park line comes at once and says "checking...", X changes nothing, the other side is "still checking"; the planned
-     * side still runs. Let go: the warm-up ends, and the line, the refusals and the chosen side are the same as a picker that built
-     * them in the INIT loop (the old way), for every route.
-     */
+    /** The warm-up is held (as the 2.5 s build on the Control Hub), the INIT loop asks for the park line and X is pressed. */
     @Test
     public void theParkLineNeverWaitsForTheWarmUpAndMatchesTheOldResultsOnceDone() throws Exception {
         CountDownLatch gate = new CountDownLatch(1);
@@ -87,16 +86,16 @@ public class RoutePickerWarmUpTest {
         assertNotNull(why);
         assertTrue(why, why.startsWith("still checking the LEFT park"));
         assertTrue("the planned side runs meanwhile", warm.readiness(OK).canStart());
-        assertTrue(warm.screen(OK).toString(), warm.screen(OK).contains(line));
+        assertTrue(warm.screen(OK, null).toString(), warm.screen(OK, null).contains(line));
 
         gate.countDown();
-        assertTrue("the warm-up ends", warm.awaitSidesChecked(WARM_UP_MS));
+        assertTrue("the warm-up ends", awaitSidesChecked(warm));
         assertTrue(warm.warmUpMs() >= 0);
         assertEquals("", warm.warmUpError());
 
         RoutePicker old = new RoutePicker(RouteCatalog.all(), Alliance.RED);   // builds everything when asked, in this thread
         for (Alliance a : Alliance.values()) {
-            for (int i = 0; i < old.routeCount(); i++) {
+            for (int i = 0; i < old.routes.size(); i++) {
                 warm.select(i);
                 old.select(i);
                 warm.setAlliance(a);
@@ -114,7 +113,7 @@ public class RoutePickerWarmUpTest {
         assertEquals(ParkSide.LEFT, ParkSide.of(warm.choice().route.forAlliance(Alliance.RED)));
     }
 
-    /** Situation: a second warm-up call while one runs. Expected: nothing new starts; the first one ends as usual. */
+    /** A second warm-up call while one runs: nothing new starts; the first one ends as usual. */
     @Test
     public void aSecondWarmUpCallDoesNothing() throws Exception {
         CountDownLatch gate = new CountDownLatch(1);
@@ -123,13 +122,10 @@ public class RoutePickerWarmUpTest {
         p.warmUpInBackground();
         assertFalse(p.sidesChecked());
         gate.countDown();
-        assertTrue(p.awaitSidesChecked(WARM_UP_MS));
+        assertTrue(awaitSidesChecked(p));
     }
 
-    /**
-     * Situation: INIT kept BLUE, a FLOWER route and the LEFT park; STOP; INIT again (a new picker, as AutoRoutePicker builds one per INIT).
-     * Expected: the new picker opens on BLUE, that route and LEFT, not on RED (12-18 12:17:50: the robot ran RED on the BLUE start).
-     */
+    /** INIT kept BLUE, a FLOWER route and the LEFT park; STOP; INIT again (a new picker, as AutoRoutePicker builds one per INIT). */
     @Test
     public void theNextInitOpensOnTheLastRouteAllianceAndParkSide() {
         RoutePicker first = new RoutePicker(RouteCatalog.all(), Alliance.RED);
@@ -146,7 +142,7 @@ public class RoutePickerWarmUpTest {
         assertTrue(MenuMemory.describe(), MenuMemory.describe().contains("BLUE") && MenuMemory.describe().contains("LEFT"));
     }
 
-    /** Situation: nothing kept yet (the first INIT after an app start), or a kept route no longer in the list. Expected: the picker is unchanged. */
+    /** Nothing kept yet (the first INIT after an app start), or a kept route no longer in the list: the picker is unchanged. */
     @Test
     public void nothingKeptOrAnUnknownRouteLeavesThePickerAsBuilt() {
         RoutePicker p = new RoutePicker(RouteCatalog.all(), Alliance.RED);
@@ -168,7 +164,7 @@ public class RoutePickerWarmUpTest {
         assertEquals(Alliance.RED, small.alliance());
     }
 
-    /** Situation: a team route (fixed park) kept with BLUE. Expected: restored, its park stays fixed. */
+    /** A team route (fixed park) kept with BLUE: restored, its park stays fixed. */
     @Test
     public void aTeamRouteIsRestoredWithItsFixedPark() {
         RoutePicker first = new RoutePicker(RouteCatalog.all(), Alliance.RED);
@@ -182,11 +178,7 @@ public class RoutePickerWarmUpTest {
         assertEquals(Alliance.BLUE, next.alliance());
     }
 
-    /**
-     * Situation: the kept park side is LEFT, but the new INIT's warm-up has not checked LEFT yet.
-     * Expected: the picker opens on the planned side (no wait), remembers LEFT meanwhile, and puts LEFT in once the warm-up is done;
-     * at PLAY ({@link RoutePicker#finishRestore}) it is put in without waiting for the warm-up.
-     */
+    /** The kept park side is LEFT, but the new INIT's warm-up has not checked LEFT yet. */
     @Test
     public void aKeptParkSideWaitsForTheWarmUpOrIsPutInAtPlay() throws Exception {
         RoutePicker first = new RoutePicker(RouteCatalog.all(), Alliance.RED);
@@ -202,7 +194,7 @@ public class RoutePickerWarmUpTest {
         MenuMemory.remember(next);
         assertTrue("LEFT is still the one kept", MenuMemory.describe().endsWith("park LEFT"));
         gate.countDown();
-        assertTrue(next.awaitSidesChecked(WARM_UP_MS));
+        assertTrue(awaitSidesChecked(next));
         next.buttons(false, false, false, false, false, false, false);   // the next INIT loop
         assertEquals(ParkSide.LEFT, next.parkSide());
 
@@ -214,6 +206,6 @@ public class RoutePickerWarmUpTest {
         atPlay.finishRestore();
         assertEquals("put in at PLAY", ParkSide.LEFT, atPlay.parkSide());
         never.countDown();
-        assertTrue(atPlay.awaitSidesChecked(WARM_UP_MS));
+        assertTrue(awaitSidesChecked(atPlay));
     }
 }

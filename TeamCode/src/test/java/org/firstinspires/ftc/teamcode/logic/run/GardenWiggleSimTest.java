@@ -24,7 +24,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.StraightPickup;
 /**
  * The GARDEN pick-up of all 4 on the simulated robot (the runner the robot uses): it drives in with the intake on, and as soon as it
  * reaches the wall (the pick-up pose, or stopped short pushing on the wall) it backs up 6 in at once, drives in again until the wall,
- * then backs out. It never stands still at the GARDEN and never goes deeper than the pick-up pose.
+ * then backs out.
  */
 public class GardenWiggleSimTest {
     private static final double LIMIT = GameRules.AUTO_DURATION_SEC;
@@ -100,13 +100,7 @@ public class GardenWiggleSimTest {
         return n;
     }
 
-    /**
-     * Situation: route 5 (shoot 4, GARDEN 4, park), RED and BLUE, on the simulated robot.
-     * Expected: drive in, wiggle, back out, in that order, and NO standing phase at the GARDEN. In the wiggle the robot backs up close
-     * to the 6 in asked (the loose 4 in arrival must not end the leg early), drives in again to the pick-up pose (never deeper, 0.25 in
-     * for the simulated overshoot), with the intake on the whole time; the back-out starts as soon as the wiggle ends. It takes all 4,
-     * finishes with no problem, and the wiggle is not longer than the plan says.
-     */
+    /** Route 5 (shoot 4, GARDEN 4, park), RED and BLUE, on the simulated robot. */
     @Test
     public void route5BacksUpSixInchesAtTheWallWithNoStandingPhase() {
         for (Alliance a : Alliance.values()) {
@@ -144,10 +138,8 @@ public class GardenWiggleSimTest {
     }
 
     /**
-     * Situation: route 5 (RED), but the robot is stopped 1 in short of the pick-up pose (like the wall or POLLEN it pushes on): farther
-     * than the 0.5 in "at the wall" distance, inside the 4 in loose one.
-     * Expected: each drive in ends Auto.GARDEN_WALL_STALL_SEC (0.2 s) after the robot hits the wall, not 0.6 s (the loose rule):
-     * it backs up at once. No problem, all 4 taken, no standing phase.
+     * Route 5 (RED), but the robot is stopped 1 in short of the pick-up pose (like the wall or POLLEN it pushes on): farther than the 0.5
+     * in "at the wall" distance, inside the 4 in loose one.
      */
     @Test
     public void aDriveInEndsSoonAfterItHitsTheWall() {
@@ -181,10 +173,8 @@ public class GardenWiggleSimTest {
     }
 
     /**
-     * Situation: a runner whose intake speed is a tenth of the plan's (like a robot pushing on POLLEN, still moving), so the wiggle
-     * legs are much slower than planned.
-     * Expected: the wiggle starts, but it is cut when the planned wiggle time is used up: the robot backs out right then (never a
-     * standing dwell), so a slow wiggle never makes the robot later than the plan at the GARDEN.
+     * A runner whose intake speed is a tenth of the plan's (like a robot pushing on POLLEN, still moving), so the wiggle legs are much
+     * slower than planned.
      */
     @Test
     public void aSlowWiggleStopsWhenThePlannedWiggleTimeIsUp() {
@@ -206,8 +196,8 @@ public class GardenWiggleSimTest {
     }
 
     /**
-     * Situation: the GARDEN start shortcut on the simulated robot (holds 0, so room for 4; it asks for all 4 like the GARDEN routes,
-     * 2026-12-16, was 3). Expected: it wiggles with no standing phase (the GARDEN always wiggles), takes 4, and the runner counts 4.
+     * The GARDEN start shortcut on the simulated robot: it wiggles with no standing phase (the GARDEN always wiggles), takes 4, and the
+     * runner counts 4.
      */
     @Test
     public void theGardenShortcutWigglesAndTakesAllFour() {
@@ -245,7 +235,7 @@ public class GardenWiggleSimTest {
                 .intakeGarden(5.9, 1.4, 9.5, front + 0.8, -90, count).build();
     }
 
-    /** Situation: Auto.GARDEN_WIGGLE_COUNT = 0. Expected: in, the wait at the wall, out: no back-up, no standing phase, the 3 it can reach taken. */
+    /** Auto.GARDEN_WIGGLE_COUNT = 0: in, the wait at the wall, out: no back-up, no standing phase, the 3 it can reach taken. */
     @Test
     public void withNoWiggleTheRunnerDrivesInAndBacksOutAtOnce() {
         BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT = 0;
@@ -260,10 +250,8 @@ public class GardenWiggleSimTest {
     }
 
     /**
-     * Situation: the robot shoots 3 (holds 1) and the route asks for all 4 GARDEN POLLEN.
-     * Expected: it still wiggles (the GARDEN always wiggles), in the plan and on the robot. The GARDEN gives 4, so the G407 clock (from
-     * when the wedge tips reach the POLLEN) stops the intake early: it takes the 3 that fit, the intake is off before a 5th could come
-     * in, it never holds more than 4, and ends backed out.
+     * The robot shoots 3 (holds 1) and the route asks for all 4 GARDEN POLLEN: it still wiggles (the GARDEN always wiggles), in the plan
+     * and on the robot.
      */
     @Test
     public void holdingOneItStillWigglesAndNeverHoldsMoreThanFour() {

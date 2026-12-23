@@ -4,9 +4,8 @@ import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.routes.ParkSide;
 
 /**
- * ADD 2026-12-18 (field log 12-18 12:17:50: every INIT opened the menu on RED again, and the robot ran RED on the BLUE start):
- * the Auto Route Picker's last route, alliance and park side, kept in static fields from one INIT to the next until the app restarts.
- * The next INIT opens on them if the route is still in the catalog (checked by {@link RoutePicker#restore}). Pure Java.
+ * The route menu's last route, alliance and park side, kept from one INIT to the next until the app restarts
+ * (a menu that opened on RED again made the robot run RED from the BLUE start).
  */
 public final class MenuMemory {
     private static String routeId;
@@ -16,7 +15,7 @@ public final class MenuMemory {
     private MenuMemory() {
     }
 
-    /** Keeps the picker's choice now (call every INIT loop and at PLAY). */
+    /** Call every INIT loop and at PLAY. */
     public static synchronized void remember(RoutePicker picker) {
         routeId = picker.choice().route.id();
         alliance = picker.alliance();

@@ -28,12 +28,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.Step;
 import org.firstinspires.ftc.teamcode.logic.routes.StraightPickup;
 import org.firstinspires.ftc.teamcode.logic.routes.TimingModel;
 
-/**
- * The GARDEN side-wall seat on the simulated robot (field 2026-12-18: the GARDEN autos stopped 1-2 in off the side wall, so the wall-side
- * wedge hit the corner POLLEN). From the line-up the robot slides sideways onto its own side wall (RED x 0, BLUE x 144) until it is
- * stopped against it, resets its odometry x there, then drives in pressing lightly on the wall. The simulated side walls stop the robot
- * ({@link RouteWorld#sideWallsStop}); an odometry error is put in with {@link RouteWorld#odometryOffset}.
- */
+/** The GARDEN side-wall seat on the simulated robot. */
 public class GardenSideWallSeatSimTest {
     private static final double LIMIT = GameRules.AUTO_DURATION_SEC + 1.0;
     private static final double SIZE = FieldGeometry.SIZE_IN;
@@ -141,11 +136,8 @@ public class GardenSideWallSeatSimTest {
     }
 
     /**
-     * Situation: the GARDEN pick-up (route 7 of the tests, side bumper planned ON the wall), RED and BLUE, with the Pinpoint 1.5 in off
-     * toward the side wall: at the line-up the robot really stands 1.5 in off the wall (the field bug).
-     * Expected: line-up, seat, drive in, in that order. The seat ends against the wall (well before Auto.GARDEN_SEAT_TIMEOUT_SEC) and
-     * resets the odometry x by the 1.5 in (RED +1.5, BLUE -1.5, the half turn), so the odometry is right again; the bumper is on the wall
-     * when the drive in ends. All 4 taken, no problem, never through a wall. The plan counts Auto.GARDEN_SEAT_PLAN_SEC for the seat.
+     * The GARDEN pick-up (route 7 of the tests, side bumper planned ON the wall), RED and BLUE, with the Pinpoint 1.5 in off toward the
+     * side wall: at the line-up the robot really stands 1.5 in off the wall (the field bug).
      */
     @Test
     public void theSeatEndsAgainstTheSideWallAndResetsTheOdometryX() {
@@ -178,10 +170,8 @@ public class GardenSideWallSeatSimTest {
     }
 
     /**
-     * Situation: as above (Pinpoint 1.5 in off), but the robot does not move for the first 0.25 s of the seat (a slow start from rest:
-     * longer than the 0.2 s wall stop time Auto.GARDEN_WALL_STALL_SEC, inside the 0.3 s spin-up Auto.GARDEN_SEAT_SPINUP_SEC).
-     * Expected: that stop does not end the seat (it would reset the odometry x 1.5 in off the wall): the robot slides on, ends the seat
-     * against the wall after the spin-up, resets the odometry x by the 1.5 in, and the bumper is on the wall at the end of the drive in.
+     * As above (Pinpoint 1.5 in off), but the robot does not move for the first 0.25 s of the seat (a slow start from rest: longer than
+     * the 0.2 s wall stop time Auto.GARDEN_WALL_STALL_SEC, inside the 0.3 s spin-up Auto.GARDEN_SEAT_SPINUP_SEC).
      */
     @Test
     public void aSlowStartDoesNotEndTheSeatEarly() {
@@ -206,11 +196,7 @@ public class GardenSideWallSeatSimTest {
         }
     }
 
-    /**
-     * Situation: as above, but the largest reset is 1.0 in (Config.gardenSeatMaxCorrectionIn) and the Pinpoint is 1.5 in off.
-     * Expected: the seat ends against the wall, but the 1.5 in reset is refused with an event and the odometry stays 1.5 in off; the
-     * pick-up goes on from there and takes all 4, with no problem.
-     */
+    /** As above, but the largest reset is 1.0 in (Config.gardenSeatMaxCorrectionIn) and the Pinpoint is 1.5 in off. */
     @Test
     public void aTooBigCorrectionIsRefused() {
         for (Alliance a : Alliance.values()) {
@@ -231,11 +217,7 @@ public class GardenSideWallSeatSimTest {
         }
     }
 
-    /**
-     * Situation: a seat shorter than the stall time (Config.gardenSeatTimeoutSec 0.1 s, the stall needs 0.2 s), the Pinpoint 1.5 in off.
-     * Expected: the seat times out after 0.1 s with an event, no odometry reset (it stays 1.5 in off), and the pick-up carries on from
-     * where the robot stands: drive in, wiggle, back out, all 4 taken, no problem.
-     */
+    /** A seat shorter than the stall time (Config.gardenSeatTimeoutSec 0.1 s, the stall needs 0.2 s), the Pinpoint 1.5 in off. */
     @Test
     public void aSeatThatTimesOutCarriesOnWithoutAReset() {
         for (Alliance a : Alliance.values()) {
@@ -261,8 +243,8 @@ public class GardenSideWallSeatSimTest {
     }
 
     /**
-     * Situation: a floor pick-up beside the red side wall (side bumper 0.5 in off it, like a GARDEN), and the FLOWER collect route.
-     * Expected: neither seats: no seat in the plan, no seat phase on the robot.
+     * A floor pick-up beside the red side wall (side bumper 0.5 in off it, like a GARDEN), and the FLOWER collect route: neither seats:
+     * no seat in the plan, no seat phase on the robot.
      */
     @Test
     public void floorAndFlowerPickUpsNeverSeat() {
@@ -293,10 +275,8 @@ public class GardenSideWallSeatSimTest {
     }
 
     /**
-     * Situation: Auto.GARDEN_SEAT_TIMEOUT_SEC = 0 (the "no seat" switch, the runner skips the seat), then a planned seat longer than the
-     * timeout (Auto.GARDEN_SEAT_PLAN_SEC 1.5 s, timeout 1.0 s).
-     * Expected: the plan counts no seat time with the switch off, like the robot; with the longer planned seat it counts only the
-     * timeout (the robot never slides longer).
+     * Auto.GARDEN_SEAT_TIMEOUT_SEC = 0 (the "no seat" switch, the runner skips the seat), then a planned seat longer than the timeout
+     * (Auto.GARDEN_SEAT_PLAN_SEC 1.5 s, timeout 1.0 s).
      */
     @Test
     public void thePlanCountsNoSeatWhenTheSeatIsOffAndNeverMoreThanTheTimeout() {
@@ -316,11 +296,7 @@ public class GardenSideWallSeatSimTest {
         }
     }
 
-    /**
-     * Situation: the GARDEN pick-up, RED and BLUE, perfect odometry.
-     * Expected: the drive in and the wait at the wall aim Auto.GARDEN_SIDE_PRESS_IN into the side wall (RED x below the wall contact,
-     * BLUE above it), so the bumper keeps pushing lightly on it; the back-out does not press (it ends at the wall contact x).
-     */
+    /** The GARDEN pick-up, RED and BLUE, perfect odometry. */
     @Test
     public void theDriveInAimsIntoTheSideWall() {
         double press = BioBuzzConstants.Auto.GARDEN_SIDE_PRESS_IN;

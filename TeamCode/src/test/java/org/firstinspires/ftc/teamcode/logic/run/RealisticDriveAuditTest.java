@@ -16,16 +16,11 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 
 /**
  * Every catalog route on the realistic drive (RouteWorld.realisticDrive: speeds that lag, a pose a few loops old, small powers that do
- * nothing). The ideal drive cannot rock or loop, so slow precise moves (FLOWER seating and collect, GARDEN, camera steering) must also
- * pass here (robot reports 2026-12-09). Prints one line per route and alliance.
+ * nothing).
  */
 public class RealisticDriveAuditTest {
 
-    /**
-     * Situation: each catalog route, RED and BLUE, on the realistic drive; a PARTNER route's partner tips when the route plans it.
-     * Expected: it finishes with no problem line (no FLOWER collect skipped) and no clip, takes every FLOWER POLLEN the plan collects,
-     * and a FLOWER collect stays on the FLOWER's center line (sideways spread under 1 in).
-     */
+    /** Each catalog route, RED and BLUE, on the realistic drive; a PARTNER route's partner tips when the route plans it. */
     @Test
     public void everyRouteRunsCleanOnTheRealisticDrive() {
         List<String> bad = new ArrayList<String>();
@@ -45,7 +40,7 @@ public class RealisticDriveAuditTest {
                         r.id(), a, w.executor.finished(), w.executor.failures(), w.clipTicks > 0 ? w.firstClip : "-", spread,
                         w.takenFromFlowers, w.plannedFlowerPollen());
                 report.append(line).append('\n');
-                // routes 16-23 touched the rear wall 0.1 in here before their shooting pose moved 1.5 in off it (2026-12-09)
+                // routes 16-23 touched the rear wall 0.1 in here before their shooting pose moved 1.5 in off it
                 boolean clipOk = w.clipTicks == 0;
                 boolean ok = w.executor.finished() && clipOk && spread <= 1.0 && w.executor.failures().isEmpty()
                         && w.takenFromFlowers == w.plannedFlowerPollen();

@@ -20,15 +20,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 import org.firstinspires.ftc.teamcode.logic.routes.SelfTipRoutes;
 import org.firstinspires.ftc.teamcode.logic.routes.Step;
 
-/**
- * The volley after a FLOWER collect on the simulated robot (field 2026-12-18: the second volley fed 1.7 s with no dip and ended "the
- * hopper ran empty after 0 counted shot(s)" with all 4 POLLEN still inside; the log audit: 2 more ended 1.18-1.19 s after a counted
- * shot). Route 1 (pre-loads, the red-wall FLOWER, its POLLEN into the cell that came up), RED and BLUE; route 2 for the GARDEN. A
- * volley holding POLLEN from a collect waits Shooter.AFTER_FLOWER_FIRST_BALL_EXTRA_SEC longer for its first ball and
- * Shooter.AFTER_COLLECT_EMPTY_AFTER_SHOT_SEC between balls, and runs the intake IN while it feeds until the counted shots reach the
- * POLLEN it held; the pre-load volley keeps the old rules and the intake off. Also: a hopper that ran empty with a missed dip still
- * counts the missed ball in the HIVE count.
- */
+/** The volley after a FLOWER collect on the simulated robot. */
 public class AfterFlowerVolleySimTest {
     private static final double LIMIT = GameRules.AUTO_DURATION_SEC + 1.0;
     /** The no-first-ball window of a volley without FLOWER POLLEN (s): Shooter.EMPTY_AFTER_LAST_SHOT_SEC + 0.5. */
@@ -139,20 +131,9 @@ public class AfterFlowerVolleySimTest {
         }
     }
 
-    private static boolean said(RouteWorld w, String text) {
-        for (RouteExecutor.Event e : w.executor.events()) {
-            if (e.text.contains(text)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /**
-     * Situation: after the FLOWER collect the first ball needs 2.5 s of feeding to reach the flywheel (more than the old 1.7 s window,
-     * less than the new 3.2 s). Expected: the volley is NOT called empty: every POLLEN fires, the counts agree. The intake runs IN while
-     * it feeds for the whole volley (until the 4th shot is counted), never with the feeder off, and is off after the last. Control: with
-     * Config.afterFlowerFirstBallExtraSec 0 (the old rule) the same volley ends "empty" with no shot (the field bug).
+     * After the FLOWER collect the first ball needs 2.5 s of feeding to reach the flywheel (more than the old 1.7 s window, less than the
+     * new 3.2 s).
      */
     @Test
     public void aLateFirstBallAfterAFlowerCollectIsNotCalledEmpty() {
@@ -168,10 +149,10 @@ public class AfterFlowerVolleySimTest {
             runTo(w, second, 2.5);
             Volley v = watch(w, second, LIMIT);
             assertEquals(what + ": every FLOWER POLLEN fired", wanted, v.shots);
-            assertFalse(what + ": not called empty", said(w, "the hopper ran empty"));
-            assertTrue(what + ": logged the longer wait", said(w, LONGER_WAIT));
+            assertFalse(what + ": not called empty", w.said("the hopper ran empty"));
+            assertTrue(what + ": logged the longer wait", w.said(LONGER_WAIT));
             assertTrue(what + ": the intake pushed while it fed (" + v.intakeSec + " s)", v.intakeSec >= 2.0);
-            // 2026-12-18: the intake carry (Shooter.AUTO_INTAKE_CARRY_TO_VOLLEY) runs it from the FLOWER through the aim and spin-up
+            // the intake carry (Shooter.AUTO_INTAKE_CARRY_TO_VOLLEY) runs it from the FLOWER through the aim and spin-up
             assertTrue(what + ": the intake carried from the FLOWER into the volley", v.intakeWithoutFeederSec > 0.0);
             // the carry keeps the intake on between feeds too, until the last shot is counted
             assertEquals(what + ": the intake pushed whenever the feeder ran", 0.0, v.feederWithoutIntakeSec, 1e-9);
@@ -184,21 +165,17 @@ public class AfterFlowerVolleySimTest {
 
             RouteExecutor.Config old = RouteExecutor.Config.fromConstants();
             old.afterFlowerFirstBallExtraSec = 0.0;
-            old.intakeCarryToVolley = false;   // the old rule had no intake carry either (2026-12-18)
+            old.intakeCarryToVolley = false;   // the old rule had no intake carry either
             RouteWorld o = new RouteWorld(plan, old);
             runTo(o, second, 2.5);
             Volley ov = watch(o, second, LIMIT);
             assertEquals(what + ": control: the old rule fires nothing", 0, ov.shots);
-            assertTrue(what + ": control: the old rule calls it empty", said(o, "the hopper ran empty after 0 counted shot(s)"));
+            assertTrue(what + ": control: the old rule calls it empty", o.said("the hopper ran empty after 0 counted shot(s)"));
             assertEquals(what + ": control: no intake push", 0.0, ov.intakeSec, 1e-9);
         }
     }
 
-    /**
-     * Situation: the FLOWER is empty, so the collect takes nothing (the runner still counts 4). Expected: the volley after it feeds for
-     * the longer window (Shooter.EMPTY_AFTER_LAST_SHOT_SEC + 0.5 + AFTER_FLOWER_FIRST_BALL_EXTRA_SEC = 3.2 s), intake on the whole time,
-     * then ends "the hopper ran empty after 0 counted shot(s)": the robot holds 0 and still finishes the route.
-     */
+    /** The FLOWER is empty, so the collect takes nothing (the runner still counts 4). */
     @Test
     public void aTrulyEmptyCollectStillEndsEmptyAfterTheLongerWindow() {
         for (Alliance a : Alliance.values()) {
@@ -210,9 +187,9 @@ public class AfterFlowerVolleySimTest {
             runTo(w, second, Double.NaN);
             Volley v = watch(w, second, LIMIT);
             assertEquals(what + ": nothing to fire", 0, v.shots);
-            assertTrue(what + ": called empty", said(w, "the hopper ran empty after 0 counted shot(s)"));
+            assertTrue(what + ": called empty", w.said("the hopper ran empty after 0 counted shot(s)"));
             assertEquals(what + ": fed for the longer window", FLOWER_WINDOW_SEC, v.feederSec, 2.5 * RouteWorld.DT);
-            // 2026-12-18: plus the intake carry before the feeding (the aim and spin-up); while it fed, it pushed the whole time
+            // plus the intake carry before the feeding (the aim and spin-up); while it fed, it pushed the whole time
             assertEquals(what + ": the intake pushed the whole time it fed", 0.0, v.feederWithoutIntakeSec, 2.5 * RouteWorld.DT);
             assertTrue(what + ": and carried before", v.intakeSec > v.feederSec);
             assertEquals(what + ": holds none after the volley", 0, w.executor.pollenHeld());
@@ -221,10 +198,7 @@ public class AfterFlowerVolleySimTest {
         }
     }
 
-    /**
-     * Situation: the pre-load volley's first ball needs 2.0 s of feeding (more than the old 1.7 s window). Expected: the pre-loads hold
-     * no FLOWER POLLEN, so the old rule: it ends "empty" after 1.7 s of feeding, and the intake never runs during the volley.
-     */
+    /** The pre-load volley's first ball needs 2.0 s of feeding (more than the old 1.7 s window). */
     @Test
     public void thePreloadVolleyKeepsTheOldWindowAndTheIntakeOff() {
         for (Alliance a : Alliance.values()) {
@@ -236,19 +210,16 @@ public class AfterFlowerVolleySimTest {
             runTo(w, first, Double.NaN);
             Volley v = watch(w, first, LIMIT);
             assertEquals(what + ": nothing fired in the old window", 0, v.shots);
-            assertTrue(what + ": called empty", said(w, "the hopper ran empty after 0 counted shot(s)"));
+            assertTrue(what + ": called empty", w.said("the hopper ran empty after 0 counted shot(s)"));
             assertEquals(what + ": fed for the old window", OLD_WINDOW_SEC, v.feederSec, 2.5 * RouteWorld.DT);
             assertEquals(what + ": no intake during the pre-load volley", 0.0, v.intakeSec, 1e-9);
-            assertFalse(what + ": no longer wait", said(w, LONGER_WAIT));
+            assertFalse(what + ": no longer wait", w.said(LONGER_WAIT));
         }
     }
 
     /**
-     * Situation (field audit 2026-12-18, 12:15:44 and 12:24:06: "ran empty" 1.18-1.19 s after a counted shot): after the FLOWER collect
-     * the 3rd ball needs 1.8 s of feeding after the 2nd (longer than the old 1.2 s window, shorter than the new 2.0 s). Expected: all 4
-     * fire and count, not called empty; the intake pushes whenever the feeder runs until the 4th shot is counted, then is off; the
-     * runner holds what the simulation holds. Control: the between-balls window set back to Shooter.EMPTY_AFTER_LAST_SHOT_SEC ends
-     * "empty after 2 counted shot(s)" with 2 left inside (the field bug), its line naming the feeder time and the intake.
+     * After the FLOWER collect the 3rd ball needs 1.8 s of feeding after the 2nd (longer than the old 1.2 s window, shorter than the new
+     * 2.0 s).
      */
     @Test
     public void aSlowThirdBallAfterAFlowerCollectStillCounts() {
@@ -265,11 +236,11 @@ public class AfterFlowerVolleySimTest {
             runTo(w, second, Double.NaN);
             Volley v = watch(w, second, LIMIT, gaps);
             assertEquals(what + ": all 4 fired", 4, v.shots);
-            assertFalse(what + ": not called empty", said(w, "the hopper ran empty"));
-            assertTrue(what + ": all 4 counted", said(w, "volley done: 4 shot(s)"));
-            assertTrue(what + ": logged the longer wait", said(w, LONGER_WAIT));
+            assertFalse(what + ": not called empty", w.said("the hopper ran empty"));
+            assertTrue(what + ": all 4 counted", w.said("volley done: 4 shot(s)"));
+            assertTrue(what + ": logged the longer wait", w.said(LONGER_WAIT));
             assertEquals(what + ": the intake pushed whenever the feeder ran", 0.0, v.feederWithoutIntakeSec, 1e-9);
-            // 2026-12-18: the intake carry (Shooter.AUTO_INTAKE_CARRY_TO_VOLLEY) runs it from the FLOWER through the aim and spin-up,
+            // the intake carry (Shooter.AUTO_INTAKE_CARRY_TO_VOLLEY) runs it from the FLOWER through the aim and spin-up,
             // and between feeds, until the last shot is counted
             assertTrue(what + ": the intake carried from the FLOWER into the volley", v.intakeWithoutFeederSec > 0.0);
             assertEquals(what + ": the intake is off once the 4th shot is counted", 0.0, v.intakeAfterLastShotSec, 1e-9);
@@ -285,16 +256,12 @@ public class AfterFlowerVolleySimTest {
             runTo(o, second, Double.NaN);
             Volley ov = watch(o, second, LIMIT, gaps);
             assertEquals(what + ": control: 2 fired", 2, ov.shots);
-            assertTrue(what + ": control: called empty after 2", said(o, "the hopper ran empty after 2 counted shot(s): the robot holds 0, not 2"));
-            assertTrue(what + ": control: the line names the feeder time and the intake", said(o, "s since the last counted shot; intake pushing IN)"));
+            assertTrue(what + ": control: called empty after 2", o.said("the hopper ran empty after 2 counted shot(s): the robot holds 0, not 2"));
+            assertTrue(what + ": control: the line names the feeder time and the intake", o.said("s since the last counted shot; intake pushing IN)"));
         }
     }
 
-    /**
-     * Situation: the pre-load volley's 3rd ball needs 1.5 s of feeding after the 2nd (longer than the 1.2 s window). Expected: the
-     * pre-loads come from no collect, so the old rule: it ends "empty after 2 counted shot(s)" 1.2 s of feeding after the 2nd ball, the
-     * intake never runs, and the line says so.
-     */
+    /** The pre-load volley's 3rd ball needs 1.5 s of feeding after the 2nd (longer than the 1.2 s window). */
     @Test
     public void thePreloadVolleyKeepsTheOldBetweenBallsWindow() {
         double gap = 1.5;
@@ -307,17 +274,16 @@ public class AfterFlowerVolleySimTest {
             runTo(w, first, Double.NaN);
             Volley v = watch(w, first, LIMIT, new double[]{Double.NaN, Double.NaN, gap});
             assertEquals(what + ": 2 fired in the old window", 2, v.shots);
-            assertTrue(what + ": called empty after 2", said(w, "the hopper ran empty after 2 counted shot(s)"));
-            assertTrue(what + ": the line names the intake off", said(w, "s since the last counted shot; intake off)"));
+            assertTrue(what + ": called empty after 2", w.said("the hopper ran empty after 2 counted shot(s)"));
+            assertTrue(what + ": the line names the intake off", w.said("s since the last counted shot; intake off)"));
             assertEquals(what + ": no intake during the pre-load volley", 0.0, v.intakeSec, 1e-9);
-            assertFalse(what + ": no longer wait", said(w, LONGER_WAIT));
+            assertFalse(what + ": no longer wait", w.said(LONGER_WAIT));
         }
     }
 
     /**
-     * Situation: route 2 (pre-loads, the GARDEN's 4, banked at the rear cell), RED and BLUE, the 3rd GARDEN ball needs 1.8 s of feeding
-     * after the 2nd. Expected: the same as after a FLOWER: the longer windows, all 4 fire, the intake pushes whenever the feeder runs
-     * until the 4th is counted and is off after; the pre-load volley before it has no push.
+     * Route 2 (pre-loads, the GARDEN's 4, banked at the rear cell), RED and BLUE, the 3rd GARDEN ball needs 1.8 s of feeding after the
+     * 2nd.
      */
     @Test
     public void theVolleyAfterAGardenPickupPushesToo() {
@@ -334,8 +300,8 @@ public class AfterFlowerVolleySimTest {
             int held = w.executor.pollenHeld();
             Volley v = watch(w, shots.get(1), LIMIT, new double[]{Double.NaN, Double.NaN, SLOW_GAP_SEC});
             assertEquals(what + ": all fired", held, v.shots);
-            assertFalse(what + ": not called empty", said(w, "the hopper ran empty"));
-            assertTrue(what + ": logged the longer wait", said(w, LONGER_WAIT));
+            assertFalse(what + ": not called empty", w.said("the hopper ran empty"));
+            assertTrue(what + ": logged the longer wait", w.said(LONGER_WAIT));
             assertEquals(what + ": the intake pushed whenever the feeder ran", 0.0, v.feederWithoutIntakeSec, 1e-9);
             assertEquals(what + ": the intake is off once the last shot is counted", 0.0, v.intakeAfterLastShotSec, 1e-9);
             w.runUntilFinished(LIMIT);
@@ -349,11 +315,7 @@ public class AfterFlowerVolleySimTest {
         return watch(w, step, LIMIT);
     }
 
-    /**
-     * Situation: in the volley after the FLOWER collect the shot counter misses the second ball's dip (all 4 leave the robot). Expected:
-     * 3 counted, then the hopper runs empty: the robot holds 0, and the HIVE count credits the missed ball too, so it says 4 of our
-     * POLLEN are in the cell (what the simulated HIVE got), not 3, and it never logs that its count is short for that volley.
-     */
+    /** In the volley after the FLOWER collect the shot counter misses the second ball's dip (all 4 leave the robot). */
     @Test
     public void aMissedDipStillCountsInTheHiveWhenTheHopperRunsEmpty() {
         for (Alliance a : Alliance.values()) {
@@ -376,7 +338,7 @@ public class AfterFlowerVolleySimTest {
                 }
             }
             assertEquals(what + ": all 4 left the robot", 4, w.shotTimes.size() - shotsBefore);
-            assertTrue(what + ": 3 counted, then empty", said(w, "the hopper ran empty after 3 counted shot(s): the robot holds 0, not 1"));
+            assertTrue(what + ": 3 counted, then empty", w.said("the hopper ran empty after 3 counted shot(s): the robot holds 0, not 1"));
             assertEquals(what + ": holds none", 0, w.executor.pollenHeld());
             assertEquals(what + ": the HIVE count has all 4 (" + w.executor.hiveFill() + ")", oursBefore + 4, w.executor.hiveFill().pollenOurs());
             // the missed ball is credited before the count is compared with the plan, so no false "short" line for this volley

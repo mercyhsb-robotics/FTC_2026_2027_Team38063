@@ -14,8 +14,8 @@ import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 
 /**
- * The swap switch for AUTO (Positioning.POSE_FILTER): CURRENT resets the odometry at a shooting stop to the camera average (as
- * before); KINETIC resets it to Kinetic's filter at the same stop. Either way the comparison lines go to the hub log.
+ * The swap switch for AUTO (Positioning.POSE_FILTER): CURRENT resets the odometry at a shooting stop to the camera average (as before);
+ * KINETIC resets it to Kinetic's filter at the same stop.
  */
 public class KineticResetSimTest {
     private static final double LIMIT = GameRules.AUTO_DURATION_SEC;
@@ -43,7 +43,7 @@ public class KineticResetSimTest {
         return w;
     }
 
-    /** Situation: no shadow given (tests, a failed start). Expected: no PoseCmp lines, and KINETIC falls back to the camera. */
+    /** No shadow given (tests, a failed start): no PoseCmp lines, and KINETIC falls back to the camera. */
     @Test
     public void withoutAShadowTheCameraResets() {
         AutoRoute r = RouteCatalog.byId("self_flower_collect_park").forAlliance(Alliance.RED);
@@ -65,18 +65,14 @@ public class KineticResetSimTest {
         assertTrue("reset by the camera", byTags);
     }
 
-    /** Situation: the shipped switch. Expected: CURRENT until the hub logs show Kinetic is better. */
+    /** The shipped switch: CURRENT until the hub logs show Kinetic is better. */
     @Test
     public void theShippedFilterIsOurs() {
         assertTrue(AutoAimSettings.Positioning.POSE_FILTER == AutoAimSettings.Positioning.PoseFilter.CURRENT);
         assertFalse(RouteExecutor.Config.fromConstants().kineticResets);
     }
 
-    /**
-     * Situation: route 1, both alliances, the camera 1 in off; once CURRENT, once KINETIC.
-     * Expected: both finish; CURRENT resets by the AprilTags, KINETIC by the Kinetic filter (never both); RESET and FIX lines are
-     * written for the comparison either way.
-     */
+    /** Route 1, both alliances, the camera 1 in off; once CURRENT, once KINETIC. */
     @Test
     public void eachSwitchResetsWithItsOwnFilter() {
         for (Alliance a : Alliance.values()) {

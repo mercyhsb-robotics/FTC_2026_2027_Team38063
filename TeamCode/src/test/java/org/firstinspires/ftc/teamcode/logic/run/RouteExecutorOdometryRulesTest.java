@@ -13,7 +13,7 @@ import org.firstinspires.ftc.teamcode.logic.position.PoseStore;
 import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.RemovedRoutes;
 
-/** The odometry fault rules added after the 2026-12-13 auto-spin research: a fault window, and a clean read for the start pose. */
+/** The odometry fault rules: a fault window, and a clean read for the start pose. */
 public class RouteExecutorOdometryRulesTest {
 
     @After
@@ -22,10 +22,10 @@ public class RouteExecutorOdometryRulesTest {
     }
 
     private static boolean zeroPower(DriveCommand d) {
-        return !d.needsOdometry() && d.forward == 0.0 && d.strafe == 0.0 && d.turn == 0.0;
+        return d.kind == DriveCommand.Kind.ROBOT && d.forward == 0.0 && d.strafe == 0.0 && d.turn == 0.0;
     }
 
-    /** Situation: a loose Pinpoint cable fails every 3rd read (never 5 in a row). Expected: the route stops with zero power. */
+    /** A loose Pinpoint cable fails every 3rd read (never 5 in a row): the route stops with zero power. */
     @Test
     public void aPinpointThatFailsEveryThirdReadStopsTheRoute() {
         AutoRoute r = RemovedRoutes.wallShootPark();
@@ -37,7 +37,7 @@ public class RouteExecutorOdometryRulesTest {
         assertTrue("zero power: " + w.lastOut.drive, zeroPower(w.lastOut.drive));
     }
 
-    /** Situation: the only loop that shows the start pose is a bad read. Expected: it does not confirm the start pose. */
+    /** The only loop that shows the start pose is a bad read: it does not confirm the start pose. */
     @Test
     public void aBadReadDoesNotConfirmTheStartPose() {
         AutoRoute r = RemovedRoutes.wallShootPark();
@@ -62,10 +62,7 @@ public class RouteExecutorOdometryRulesTest {
         assertEquals(null, ex.poseForTeleOp());
     }
 
-    /**
-     * Situation: the Pinpoint gyro was zeroed while the robot moved. Pedro holds the Pinpoint heading still, so the real robot turns
-     * (here 15 deg/s), which only the hub IMU sees. Expected: the route stops with zero power within about 10 deg of turn.
-     */
+    /** The Pinpoint gyro was zeroed while the robot moved: the route stops with zero power within about 10 deg of turn. */
     @Test
     public void aPinpointHeadingThatDisagreesWithTheHubImuStopsTheRoute() {
         AutoRoute r = RemovedRoutes.wallShootPark();
@@ -85,7 +82,7 @@ public class RouteExecutorOdometryRulesTest {
         assertEquals(null, ex.poseForTeleOp());
     }
 
-    /** Situation: both gyros agree (the IMU has its own zero). Expected: no stop. */
+    /** Both gyros agree (the IMU has its own zero): no stop. */
     @Test
     public void agreeingGyrosDoNotStopTheRoute() {
         AutoRoute r = RemovedRoutes.wallShootPark();
@@ -100,7 +97,7 @@ public class RouteExecutorOdometryRulesTest {
         assertEquals("", ex.stoppedBy().contains("hub IMU") ? ex.stoppedBy() : "");
     }
 
-    /** Situation: one bad read in 10, the normal rate. Expected: the window rule does not stop the route. */
+    /** One bad read in 10, the normal rate: the window rule does not stop the route. */
     @Test
     public void oneBadReadInTenDoesNotTripTheWindow() {
         AutoRoute r = RemovedRoutes.wallShootPark();

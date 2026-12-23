@@ -21,7 +21,7 @@ public class RunSettingsParkCheckTest {
         return r;
     }
 
-    /** Situation: margins 0 to 2 s (0.2 s is the shipped run-time spare), factor 1 to 2. Expected: no error, no warning. */
+    /** Margins 0 to 2 s (0.2 s is the shipped run-time spare), factor 1 to 2: no error, no warning. */
     @Test
     public void marginsFromZeroToTwoSecondsAndFactorsFromOneToTwoPass() {
         for (double sec : new double[]{0.0, 0.3, 2.0}) {
@@ -32,7 +32,7 @@ public class RunSettingsParkCheckTest {
         }
     }
 
-    /** Situation: a negative or too big margin, a factor below 1. Expected: one error naming that setting. */
+    /** A negative or too big margin, a factor below 1: one error naming that setting. */
     @Test
     public void aMarginOutsideZeroToTwoOrAFactorBelowOneIsAnError() {
         assertTrue(margins(-0.1, 0.0, 1.0).errors.toString().contains("PARK_GUARD_MARGIN_SEC"));
@@ -44,7 +44,7 @@ public class RunSettingsParkCheckTest {
         assertEquals(1, margins(-0.1, 0.0, 1.0).errors.size());
     }
 
-    /** Situation: the LINEAR turn share. Expected: 1 passes; 0.3 to below 1 is only a warning (routes checked at 1); outside, an error. */
+    /** The LINEAR turn share: 1 passes; 0.3 to below 1 is only a warning (routes checked at 1); outside, an error. */
     @Test
     public void aLinearTurnShareOtherThanOneIsAWarningAndOutsideItsRangeAnError() {
         ConstantsCheck.Report one = new ConstantsCheck.Report();

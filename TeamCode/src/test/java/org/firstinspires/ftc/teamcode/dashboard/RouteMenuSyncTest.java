@@ -172,7 +172,7 @@ public class RouteMenuSyncTest {
         sync.adoptLaptopPick(p);
         assertEquals(2, p.routeIndex());
         // First INIT loop: the gamepad changes route and alliance before sync.
-        p.buttons(false, false, false, true, false, true);
+        p.buttons(false, false, false, true, false, true, false);
         int byGamepad = p.routeIndex();
         sync.sync(p);
         assertEquals(byGamepad, p.routeIndex());

@@ -8,16 +8,13 @@ import org.firstinspires.ftc.teamcode.config.ConstantsCheck;
 import org.firstinspires.ftc.teamcode.config.Controls;
 
 /**
- * Checks the route runner settings ({@code AutoPlanning.Run} and the values it uses from other files) for values that cannot work,
- * as {@link ConstantsCheck} does for the rest.
- * Errors stop the Auto Route Picker at INIT; warnings are only shown. Nothing is ever changed.
- * Every one-setting error rule here is also the setting's Kinetic range, so Kinetic cannot save a value that stops the auto.
+ * Checks the route runner settings ({@code AutoPlanning.Run}) for values that cannot work, as {@link ConstantsCheck} does for the rest.
+ * Errors stop the Auto Route Picker at INIT; warnings are only shown.
  */
 public final class RunSettingsCheck {
     private RunSettingsCheck() {
     }
 
-    /** Runs every check below on the real settings. */
     public static ConstantsCheck.Report run() {
         ConstantsCheck.Report r = new ConstantsCheck.Report();
         checkMenuButtons(r, Controls.MENU_PREVIOUS_ROUTE_BUTTON, Controls.MENU_NEXT_ROUTE_BUTTON,
@@ -38,14 +35,13 @@ public final class RunSettingsCheck {
         return r;
     }
 
-    /** The seven INIT menu buttons (route, alliance, set, park side) must all be different buttons. A, Menu or the Xbox button is only a warning. */
+    /** The INIT menu buttons must all be different. */
     static void checkMenuButtons(ConstantsCheck.Report r, Button previous, Button next, Button red, Button blue,
                                  Button previousSet, Button nextSet, Button parkSide) {
         Button[] all = {previous, next, red, blue, previousSet, nextSet, parkSide};
         String[] names = {"MENU_PREVIOUS_ROUTE_BUTTON", "MENU_NEXT_ROUTE_BUTTON", "ALLIANCE_RED_BUTTON", "ALLIANCE_BLUE_BUTTON",
                 "MENU_PREVIOUS_SET_BUTTON", "MENU_NEXT_SET_BUTTON", "MENU_PARK_SIDE_BUTTON"};
         for (int i = 0; i < all.length; i++) {
-            // The driver presses Menu + A at INIT to pair gamepad 1, so these buttons would also change the menu.
             if (all[i] == Button.A || all[i] == Button.START || all[i] == Button.GUIDE) {
                 r.warnings.add("Controls." + names[i] + " is " + all[i].label() + ": Menu + A assigns gamepad 1 and would also press it.");
             }
@@ -57,7 +53,6 @@ public final class RunSettingsCheck {
         }
     }
 
-    /** Tolerances and time-outs of a move: positive, in a sensible order. */
     static void checkMoves(ConstantsCheck.Report r, double posTolIn, double looseIn, double speedInS, double looseStillSec, double turnDoneDeg,
                            double preTurnMinDeg, double turnTimeoutSec, double timeoutSpeedInS) {
         if (!(posTolIn > 0.0) || !(speedInS > 0.0) || !(turnDoneDeg > 0.0) || !(looseStillSec > 0.0)) {
@@ -75,21 +70,18 @@ public final class RunSettingsCheck {
         }
     }
 
-    /** The slower arrival speed of a gentle-stop leg (in/s) must be above 0, or that leg could never count as arrived. */
     static void checkGentleArrival(ConstantsCheck.Report r, double gentleSpeedInS) {
         if (!(gentleSpeedInS > 0.0)) {
             r.errors.add("AutoPlanning.Run.ARRIVE_SPEED_GENTLE_IN_S (" + gentleSpeedInS + ") must be above 0, or a gentle-stop leg could never count as arrived.");
         }
     }
 
-    /** The FLOWER collect spot tolerance must be positive. */
     static void checkFlowerTolerances(ConstantsCheck.Report r, double lineUpTolIn) {
         if (!(lineUpTolIn > 0.0)) {
             r.errors.add("AutoPlanning.Run.FLOWER_LINEUP_TOL_IN must be above 0.");
         }
     }
 
-    /** A shoot step must last at least the longest volley plus the spin-up wait. */
     static void checkShootStep(ConstantsCheck.Report r, double stepTimeoutSec, double volleyMaxSec, double spinupTimeoutSec) {
         if (!(stepTimeoutSec > 0.0)) {
             r.errors.add("AutoPlanning.Run.SHOOT_STEP_TIMEOUT_SEC must be above 0.");
@@ -99,10 +91,6 @@ public final class RunSettingsCheck {
         }
     }
 
-    /**
-     * The park margins (s) are 0 to 2 (0 = the plan's own times): the two run-time spares and the plans' tip-wait margin. The park
-     * guard's time factor is 1 to 2 (1 = the plan's model; below 1 it would think the drive to PARK is faster than planned and leave too late).
-     */
     static void checkParkMargins(ConstantsCheck.Report r, double guardMarginSec, double lateVolleyRunMarginSec, double lateVolleyPlanMarginSec,
                                  double guardTimeFactor) {
         if (!(guardMarginSec >= 0.0 && guardMarginSec <= 2.0)) {
@@ -119,10 +107,9 @@ public final class RunSettingsCheck {
         }
     }
 
-    /** Smallest LINEAR turn share allowed (0-1), the same as its Kinetic min. */
+    /** Smallest LINEAR turn share allowed (0-1). */
     private static final double LINEAR_TURN_DONE_SHARE_MIN = 0.3;
 
-    /** The LINEAR turn share is 0.3 to 1. The routes are only checked at 1, so any other value is a warning. */
     static void checkLinearTurn(ConstantsCheck.Report r, double turnDoneShare) {
         if (!(turnDoneShare >= LINEAR_TURN_DONE_SHARE_MIN && turnDoneShare <= 1.0)) {
             r.errors.add("AutoPlanning.Run.LINEAR_TURN_DONE_SHARE (" + turnDoneShare + ") must be " + LINEAR_TURN_DONE_SHARE_MIN + " to 1: the share of a LINEAR leg that does its turn.");
@@ -131,7 +118,6 @@ public final class RunSettingsCheck {
         }
     }
 
-    /** ADD 2026-12-18: the wait at PLAY for a gyro that is not OK yet: 0 (off) up to a fixed cap. */
     static void checkPlayGyroHold(ConstantsCheck.Report r, double holdSec) {
         if (!(holdSec >= 0.0 && holdSec <= AutoPlanning.Run.PLAY_GYRO_HOLD_SEC_MAX)) {
             r.errors.add("AutoPlanning.Run.PLAY_GYRO_HOLD_SEC (" + holdSec + " s) must be 0 to " + AutoPlanning.Run.PLAY_GYRO_HOLD_SEC_MAX
@@ -139,10 +125,7 @@ public final class RunSettingsCheck {
         }
     }
 
-    /**
-     * The odometry and camera checks must be able to pass and to trip: every value above 0. The start pose tolerances and the
-     * fault loops also have a fixed cap (AutoPlanning.Run ..._MAX), or a dead Pinpoint could pass the check or drive too long.
-     */
+    /** The odometry checks must be able to pass and to trip; the caps keep a dead Pinpoint from passing or driving too long. */
     static void checkOdometry(ConstantsCheck.Report r, double startTolIn, double startTolDeg, double confirmSec, int faultLoops, double playGraceSec) {
         if (!(startTolIn > 0.0) || !(startTolDeg > 0.0) || !(confirmSec > 0.0) || faultLoops < 1 || playGraceSec < 0.0) {
             r.errors.add("AutoPlanning.Run.START_POSE_TOL_IN, START_POSE_TOL_DEG, START_POSE_CONFIRM_SEC and ODOMETRY_FAULT_LOOPS must be above 0,"

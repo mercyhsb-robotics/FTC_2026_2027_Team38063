@@ -16,9 +16,9 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.ShovelClearance;
 
 /**
- * The wall guard in AUTO (user 2026-12-19, Shovel.WALL_GUARD_MARGIN_IN), on the simulated robot with the real {@link RouteExecutor}:
- * after the red-wall FLOWER collect the shovel stays down (here 2 s, Kinetic's longest Shovel.AUTO_STOW_DELAY_SEC) while the next
- * drive heads diagonally for the red wall, close enough that the extended shovel would reach it.
+ * The wall guard in AUTO, on the simulated robot with the real {@link RouteExecutor}: after the red-wall FLOWER collect the shovel stays
+ * down (here 2 s, Kinetic's longest Shovel.AUTO_STOW_DELAY_SEC) while the next drive heads diagonally for the red wall, close enough that
+ * the extended shovel would reach it.
  */
 public class ShovelWallGuardSimTest {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
@@ -31,10 +31,8 @@ public class ShovelWallGuardSimTest {
     }
 
     /**
-     * Situation: CURRENT and V2 shovel, RED and BLUE: shoot the 4 pre-loads, collect the red-wall FLOWER, back clear, then drive to
-     * (12, 80) facing the wall (the front ends 3.4 in off it, the extended shovel would be 0.4 to 0.6 in past it) with the shovel held
-     * down 2 s. Expected: the plan swings the shovel in on the way (no stow first); the guard stows it early and logs "shovel stowed
-     * early: ..."; from the back-out on, neither the out shovel nor its swing in ever reaches a wall, the HIVE or a FLOWER.
+     * CURRENT and V2 shovel, RED and BLUE: shoot the 4 pre-loads, collect the red-wall FLOWER, back clear, then drive to (12, 80) facing
+     * the wall (the front ends 3.4 in off it, the extended shovel would be 0.4 to 0.6 in past it) with the shovel held down 2 s.
      */
     @Test
     public void aStayDownTowardTheWallIsStowedEarlyBeforeTheShovelCanReachIt() {

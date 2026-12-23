@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 
 /**
  * The seating on the FLOWER collect spot ({@link FlowerSeat}) on a drive like the real one (speeds lag, the pose is 3 loops old, small
- * powers do nothing, a strafe turns the robot). Robot report (2026-12-09): the old FLOWER drive in moved back and forth and never lined up.
+ * powers do nothing, a strafe turns the robot).
  */
 public class FlowerSeatLoopSimTest {
     private static final double DT = 0.02;
@@ -96,10 +96,8 @@ public class FlowerSeatLoopSimTest {
     }
 
     /**
-     * Situation: the robot 0.6 to 7 in short of the collect spot, 0 to 1.5 in to the side, a few degrees turned, maybe still driving in,
-     * on drives of three top speeds.
-     * Expected: seated (within the 0.4 in seat tolerance, stopped, square) within 2 s every time, driving little more than the way
-     * there (no rocking), and slower than 2.5 in/s when seated (the shovel goes out from rest).
+     * The robot 0.6 to 7 in short of the collect spot, 0 to 1.5 in to the side, a few degrees turned, maybe still driving in, on drives
+     * of three top speeds.
      */
     @Test
     public void theSeatingSettlesOnTheSpotFromRestEveryTime() {

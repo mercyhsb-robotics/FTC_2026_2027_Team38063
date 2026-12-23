@@ -33,9 +33,8 @@ import org.firstinspires.ftc.teamcode.logic.routes.Step;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
 /**
- * The park side of the Auto Route Picker: X parks a general route at the other end of the LOADING ZONE, LEFT or RIGHT as the drive
- * team sees it. Every general route is built and checked for BOTH ends on BOTH alliances; a side with a route ERROR is not offered.
- * The team routes keep the park agreed with their partner team.
+ * The park side of the Auto Route Picker: X parks a general route at the other end of the LOADING ZONE, LEFT or RIGHT as the drive team
+ * sees it.
  */
 public class RoutePickerParkSideTest {
     private static final VisionFrame.Status OK = VisionFrame.Status.OK;
@@ -81,9 +80,8 @@ public class RoutePickerParkSideTest {
     }
 
     /**
-     * Situation: where the drive team stands. It stands behind its own alliance wall and looks across the field (FieldGeometry: the
-     * ALLIANCE AREA runs along the side wall; CONTROLS.md: "away from your alliance wall"): RED looks +x, BLUE looks -x.
-     * Expected: on both alliances the LEFT park is on the drive team's left hand, and RIGHT is the HIVE end (nearer the field middle in y).
+     * Where the drive team stands: on both alliances the LEFT park is on the drive team's left hand, and RIGHT is the HIVE end (nearer
+     * the field middle in y).
      */
     @Test
     public void leftAndRightAreAsTheDriveTeamSeesThemOnBothAlliances() {
@@ -102,11 +100,7 @@ public class RoutePickerParkSideTest {
         }
     }
 
-    /**
-     * Situation: every general route, both ends of the zone, RED and BLUE, in every plan (full, give-up, late branch).
-     * Expected: the route built for a side parks at that end; the picker offers the side exactly when the route checker finds no ERROR on
-     * RED and BLUE; an offered side parks and keeps LEAVE in every plan, inside AUTO. Every general route offers both sides today.
-     */
+    /** Every general route, both ends of the zone, RED and BLUE, in every plan (full, give-up, late branch). */
     @Test
     public void everyGeneralRouteIsCheckedForBothSidesOnBothAlliances() {
         RoutePicker p = picker();
@@ -140,7 +134,7 @@ public class RoutePickerParkSideTest {
         }
     }
 
-    /** Situation: route 1, X pressed. Expected: LEFT (corner end), the choice is the LEFT route on both alliances; X again: back to RIGHT. */
+    /** Route 1, X pressed: LEFT (corner end), the choice is the LEFT route on both alliances; X again: back to RIGHT. */
     @Test
     public void theParkSideButtonSwitchesTheEndAndTheChoiceFollows() {
         RoutePicker p = picker();
@@ -155,7 +149,7 @@ public class RoutePickerParkSideTest {
         assertEquals(ParkSide.LEFT, ParkSide.of(left.route));
         assertEquals(0, left.errors);
         assertEquals("Park: LEFT (corner end); " + Controls.MENU_PARK_SIDE_BUTTON.shortLabel() + ": RIGHT", p.parkLine());
-        assertTrue(p.screen(OK).toString(), p.screen(OK).contains(p.parkLine()));
+        assertTrue(p.screen(OK, null).toString(), p.screen(OK, null).contains(p.parkLine()));
         assertTrue("may start", p.readiness(OK).canStart());
         // BLUE: the same end of the zone, turned half a turn
         p.setAlliance(Alliance.BLUE);
@@ -168,7 +162,7 @@ public class RoutePickerParkSideTest {
         assertTrue("back to the planned choice, kept", p.choice() == right);
     }
 
-    /** Situation: LEFT picked on route 1, then another route, then back. Expected: each route keeps its own side; a new route starts on its planned side. */
+    /** LEFT picked on route 1, then another route, then back: each route keeps its own side; a new route starts on its planned side. */
     @Test
     public void eachRouteKeepsItsOwnSide() {
         RoutePicker p = picker();
@@ -182,7 +176,7 @@ public class RoutePickerParkSideTest {
         assertEquals(ParkSide.LEFT, p.parkSide());
     }
 
-    /** Situation: the team routes. Expected: no side to pick (the park agreed with the partner team), the screen says fixed, X does nothing. */
+    /** The team routes: no side to pick (the park agreed with the partner team), the screen says fixed, X does nothing. */
     @Test
     public void teamRoutesKeepTheirAgreedPark() {
         RoutePicker p = picker();
@@ -205,10 +199,7 @@ public class RoutePickerParkSideTest {
         assertEquals("M&Ms parks at the HIVE end", ParkSide.RIGHT, p.plannedParkSide());
     }
 
-    /**
-     * Situation: a picker whose LEFT route has a route ERROR (a known broken route stands in for it). Expected: LEFT is not offered, X does
-     * nothing, the screen says why in a few words and the full reason names the ERROR; the route still runs on its planned side.
-     */
+    /** A picker whose LEFT route has a route ERROR (a known broken route stands in for it). */
     @Test
     public void aSideWithAnErrorIsNotOfferedAndThePickerSaysWhy() {
         final AutoRoute broken = RemovedRoutes.redB1();
@@ -235,7 +226,7 @@ public class RoutePickerParkSideTest {
         assertTrue("the planned side still runs", p.readiness(OK).canStart());
     }
 
-    /** Situation: a route that is not the catalog's own (a test route). Expected: its park is fixed, no side to pick. */
+    /** A route that is not the catalog's own (a test route): its park is fixed, no side to pick. */
     @Test
     public void aRouteOutsideTheCatalogHasAFixedPark() {
         List<AutoRoute> routes = new ArrayList<AutoRoute>(RouteCatalog.all());
@@ -246,7 +237,7 @@ public class RoutePickerParkSideTest {
         assertNull(p.parkSide());
     }
 
-    /** Situation: every general route parked LEFT. Expected: inside the zone by PARK's overlap, off the wall (LEAVE), and the other end free. */
+    /** Every general route parked LEFT: inside the zone by PARK's overlap, off the wall (LEAVE), and the other end free. */
     @Test
     public void theCornerEndParkIsTheHiveEndParkMirrored() {
         for (AutoRoute planned : generalRoutes()) {

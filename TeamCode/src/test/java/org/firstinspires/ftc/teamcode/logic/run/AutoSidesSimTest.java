@@ -22,11 +22,11 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 
 /**
- * Every catalog route, both alliances, run by the real {@link RouteExecutor} on the simulated robot, checked on every tick (not only
- * the plan): the WHOLE robot stays {@code SIDE_LINE_MARGIN_IN} on our half (AUTO sides, G402; a start ON the line may only move away
- * from it until its first move is done), also when a volley steps to a spot the
- * planner picks; and a partner-tip route is never in the spill zone of the cell the partner tips while its POLLEN fall
- * ({@code TIP_FALL_WINDOW_SEC} before and after the assumed tip, G409), also with a robot that starts 0.5 s late.
+ * Every catalog route, both alliances, run by the real {@link RouteExecutor} on the simulated robot, checked on every tick (not only the
+ * plan): the WHOLE robot stays {@code SIDE_LINE_MARGIN_IN} on our half (AUTO sides, G402; a start ON the line may only move away from it
+ * until its first move is done), also when a volley steps to a spot the planner picks; and a partner-tip route is never in the spill zone
+ * of the cell the partner tips while its POLLEN fall ({@code TIP_FALL_WINDOW_SEC} before and after the assumed tip, G409), also with a
+ * robot that starts 0.5 s late.
  */
 public class AutoSidesSimTest {
     private static final double LIMIT = GameRules.AUTO_DURATION_SEC;

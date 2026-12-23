@@ -13,23 +13,19 @@ import org.junit.Test;
 
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
-import org.firstinspires.ftc.teamcode.logic.routes.RouteSet;
 
-/**
- * The drive-team docs type the set titles and their route numbers by hand. These tests build the same text from
- * {@link RouteSet} and {@link RoutePicker}, so renaming a set or adding a route fails here until the docs are fixed.
- */
+/** The drive-team docs type the set titles and their route numbers by hand. */
 public class RouteSetDocsTest {
 
     /**
      * README and CONTROLS.md: "SELF TIP (routes 1–2, 10), PARTNER TIP (3–5, 11), NO TIP (6), TEAM ROUTES (7–9, 12)": runs of neighbours
-     * as a range, the rest by commas (2026-12-18: routes 10 to 12 close three sets; one route: no range).
+     * as a range, the rest by commas.
      */
     @Test
     public void readmeAndControlsListTheSetsAndTheirRoutes() throws IOException {
         List<String> parts = new ArrayList<String>();
         RoutePicker p = new RoutePicker(RouteCatalog.all(), Alliance.RED);
-        for (int s = 0; s < p.setCount(); s++) {
+        for (int s = 0; s < p.sets.size(); s++) {
             List<Integer> n = p.routeNumbersInSet();
             String range = runs(n, "–");     // en dash, as in the docs
             String word = s > 0 ? "" : n.size() == 1 ? "route " : "routes ";
@@ -43,14 +39,14 @@ public class RouteSetDocsTest {
     }
 
     /**
-     * AUTOS.md's how-to-pick table: "**SELF TIP** (routes 1, 2 and 10)", "**PARTNER TIP** (routes 3 to 5 and 11)", "**NO TIP** (route 6)",
-     * "**TEAM ROUTES** (routes 7 to 9 and 12)" (a run of three or more as "a to b", the last item after "and").
+     * AUTOS.md's how-to-pick table: "**SELF TIP** (routes 1, 2 and 10)", "**PARTNER TIP** (routes 3 to 5 and 11)", "**NO TIP** (route
+     * 6)", "**TEAM ROUTES** (routes 7 to 9 and 12)" (a run of three or more as "a to b", the last item after "and").
      */
     @Test
     public void autosTableNamesEachGroupsSetAndRoutes() throws IOException {
         String autos = flat(read("docs/AUTOS.md"));
         RoutePicker p = new RoutePicker(RouteCatalog.all(), Alliance.RED);
-        for (int s = 0; s < p.setCount(); s++) {
+        for (int s = 0; s < p.sets.size(); s++) {
             List<Integer> n = p.routeNumbersInSet();
             String numbers = (n.size() == 1 ? "route " : "routes ") + words(n);
             String row = "**" + p.routeSet().title + "** (" + numbers + ")";
@@ -63,7 +59,7 @@ public class RouteSetDocsTest {
     @Test
     public void theDocsShowTheOpeningSetLine() throws IOException {
         RoutePicker p = new RoutePicker(RouteCatalog.all(), Alliance.RED);
-        String start = "Set 1/" + p.setCount() + ": " + p.routeSet().title;
+        String start = "Set 1/" + p.sets.size() + ": " + p.routeSet().title;
         assertTrue("README.md must say '" + start + "'", flat(read("README.md")).contains("`" + start + "`"));
         assertTrue("AUTOS.md must show '" + p.setLine() + "'", flat(read("docs/AUTOS.md")).contains("`" + p.setLine() + "`"));
     }
@@ -105,8 +101,8 @@ public class RouteSetDocsTest {
 
     /** One RB press (down, then up). */
     private static void pressNextSet(RoutePicker p) {
-        p.buttons(false, true, false, false, false, false);
-        p.buttons(false, false, false, false, false, false);
+        p.buttons(false, true, false, false, false, false, false);
+        p.buttons(false, false, false, false, false, false, false);
     }
 
     /** A repo file as text (Gradle starts in TeamCode, an IDE may start in the repository root). */

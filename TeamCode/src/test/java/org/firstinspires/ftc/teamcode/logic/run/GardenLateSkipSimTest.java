@@ -16,7 +16,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.AutoRoute;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteAnalysis;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteCatalog;
 
-/** A GARDEN pick-up that no longer fits before the clock stops is skipped with ONE problem line (audit 2026-12-17). */
+/** A GARDEN pick-up that no longer fits before the clock stops is skipped with ONE problem line. */
 public class GardenLateSkipSimTest {
     @After
     public void clearTheStore() {
@@ -24,10 +24,8 @@ public class GardenLateSkipSimTest {
     }
 
     /**
-     * Situation: route 2 (self GARDEN bank), both alliances, the robot late: the AUTO clock stops at 14 s (the same to the runner as a
-     * slow robot), the park guard off. It reaches the GARDEN holding 0 POLLEN.
-     * Expected: the pick-up is skipped with one PROBLEM line ("only ... s left ... the pick-up is skipped"), and no false G407 line
-     * that says the robot is full ("already holds 0 POLLEN").
+     * Route 2 (self GARDEN bank), both alliances, the robot late: the AUTO clock stops at 14 s (the same to the runner as a slow robot),
+     * the park guard off.
      */
     @Test
     public void aLateGardenSkipGivesOneProblemLine() {

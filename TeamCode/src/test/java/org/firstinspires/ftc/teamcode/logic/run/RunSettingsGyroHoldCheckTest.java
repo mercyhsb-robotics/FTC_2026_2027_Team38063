@@ -8,7 +8,7 @@ import org.junit.Test;
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.ConstantsCheck;
 
-/** ADD 2026-12-18: AutoPlanning.Run.PLAY_GYRO_HOLD_SEC, the wait at PLAY for a gyro that is not OK yet: 0 (off) up to its fixed cap. */
+/** AutoPlanning.Run.PLAY_GYRO_HOLD_SEC, the wait at PLAY for a gyro that is not OK yet: 0 (off) up to its fixed cap. */
 public class RunSettingsGyroHoldCheckTest {
 
     @Test

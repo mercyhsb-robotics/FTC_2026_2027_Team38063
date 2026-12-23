@@ -21,8 +21,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.Step;
 
 /**
  * FLYWHEEL PRE-SPIN on the simulated robot: the flywheel spins up while the robot drives to its shooting pose and waits for the tip
- * (feeder off), so a TIP 2 volley ends sooner. The simulated heavier flywheel needs about Auto.AIM_SPINUP_SEC (2.0 s) to reach its
- * speed from a stop ({@link RouteWorld#HEAVY_FLYWHEEL_TAU_SEC}).
+ * (feeder off), so a TIP 2 volley ends sooner.
  */
 public class PreSpinSimTest {
     private static final double LIMIT = GameRules.AUTO_DURATION_SEC;
@@ -109,12 +108,7 @@ public class PreSpinSimTest {
         throw new AssertionError("the volley never ended");
     }
 
-    /**
-     * Situation: the TIP 2 route, partner tips on time, both alliances.
-     * Expected: the START loop and every step not right before the volley leave the flywheel idle; the wait spins it to exactly the
-     * speed the volley then feeds at; the back-in to the shooting pose does NOT (the wait is long enough, and spinning up while the
-     * robot backs in threw POLLEN into the flywheel, user 2026-12-05); nothing is fed during the pre-spin.
-     */
+    /** The TIP 2 route, partner tips on time, both alliances. */
     @Test
     public void thePreSpinRunsOnlyAfterPlayAndOnlyOnTheWaitRightBeforeTheVolley() {
         for (Alliance al : Alliance.values()) {
@@ -163,8 +157,8 @@ public class PreSpinSimTest {
     }
 
     /**
-     * Situation: the same route, the partner never tips. Expected: the flywheel spins while the robot waits, and goes back to idle on
-     * the very loop the wait gives up; it stays idle to the end and nothing is fed.
+     * The same route, the partner never tips: the flywheel spins while the robot waits, and goes back to idle on the very loop the wait
+     * gives up; it stays idle to the end and nothing is fed.
      */
     @Test
     public void whenTheWaitGivesUpTheFlywheelDropsToIdleAtOnce() {
@@ -192,10 +186,7 @@ public class PreSpinSimTest {
         assertTrue("the run says why: " + w.executor.failures(), w.executor.failures().toString().contains("gave up waiting"));
     }
 
-    /**
-     * Situation: a pre-spun flywheel that never gets to speed (it reaches only half the commanded speed, like a weak battery).
-     * Expected: the pre-spin does not open the gate: the feeder waits for the MEASURED speed, so not one POLLEN is fed.
-     */
+    /** A pre-spun flywheel that never gets to speed (it reaches only half the commanded speed, like a weak battery). */
     @Test
     public void aPreSpunFlywheelThatIsNotAtSpeedIsNeverFed() {
         AutoRoute r = tip2(Alliance.RED);
@@ -206,11 +197,7 @@ public class PreSpinSimTest {
         assertEquals("the feeder never ran below speed", 0.0, w.feederBelowSpeedSec, 0.0);
     }
 
-    /**
-     * Situation: the TIP 2 route with the partner on time, with and without pre-spin, both alliances.
-     * Expected: with pre-spin the flywheel is at speed when the volley starts and the volley ends about 1 s sooner (the plan's saving is
-     * AIM_SPINUP_SEC - AIM_AFTER_PRESPIN_SEC = 1.0 s); every feed still saw the measured speed inside the at-speed window.
-     */
+    /** The TIP 2 route with the partner on time, with and without pre-spin, both alliances. */
     @Test
     public void aTip2VolleyEndsAboutOneSecondSoonerWithPreSpin() {
         double planSaving = BioBuzzConstants.Auto.AIM_SPINUP_SEC - BioBuzzConstants.Auto.AIM_AFTER_PRESPIN_SEC;
