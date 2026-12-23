@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
-import org.firstinspires.ftc.teamcode.logic.geometry.ConvexPolygon;
 import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
@@ -69,13 +68,11 @@ public final class RouteSweep {
     private final Rect field;
     private final double wallClearanceIn;
     private final List<Rect> obstacles;
-    // Judged by their true shape (HIVE foot bars and leg stubs).
-    private final List<ConvexPolygon> solids;
     private final double obstacleMarginIn;
     private final RobotShape robot;
     private final Settings settings;
     private final double reachIn;
-    // One entry per thing to stay away from: the four walls, then the boxes, then the solids.
+    // One entry per thing to stay away from: the four walls, then the boxes.
     private final int count;
     private final String[] names;
     private final double[] clearance;
@@ -83,16 +80,9 @@ public final class RouteSweep {
     /** {@code obstacles}: the REAL boxes, not yet grown by any margin. Clearance and margin in inches. */
     public RouteSweep(Rect field, double wallClearanceIn, List<Rect> obstacles, double obstacleMarginIn,
                       RobotShape robot, Settings settings) {
-        this(field, wallClearanceIn, obstacles, new ArrayList<ConvexPolygon>(), obstacleMarginIn, robot, settings);
-    }
-
-    /** The same plus convex polygon obstacles, judged by their true shape so the lane between them stays open. */
-    public RouteSweep(Rect field, double wallClearanceIn, List<Rect> obstacles, List<ConvexPolygon> solids, double obstacleMarginIn,
-                      RobotShape robot, Settings settings) {
         this.field = field;
         this.wallClearanceIn = wallClearanceIn;
         this.obstacles = new ArrayList<Rect>(obstacles);
-        this.solids = new ArrayList<ConvexPolygon>(solids);
         this.obstacleMarginIn = obstacleMarginIn;
         this.robot = robot;
         this.settings = settings;
@@ -104,7 +94,7 @@ public final class RouteSweep {
         }
         this.reachIn = reach;
 
-        count = 4 + this.obstacles.size() + this.solids.size();
+        count = 4 + this.obstacles.size();
         names = new String[count];
         clearance = new double[count];
         names[0] = String.format(Locale.ROOT, "wall x = %.1f", field.minX);
@@ -117,11 +107,6 @@ public final class RouteSweep {
         for (int k = 0; k < this.obstacles.size(); k++) {
             names[4 + k] = "obstacle " + k + " " + this.obstacles.get(k);
             clearance[4 + k] = obstacleMarginIn;
-        }
-        for (int k = 0; k < this.solids.size(); k++) {
-            int at = 4 + this.obstacles.size() + k;
-            names[at] = "solid " + k + " " + this.solids.get(k);
-            clearance[at] = obstacleMarginIn;
         }
     }
 
@@ -139,11 +124,6 @@ public final class RouteSweep {
         for (Rect o : obstacles) {
             // The center must be outside the box grown by reach plus margin (stricter at the corners, never looser).
             if (o.inflate(reachIn + obstacleMarginIn - TINY).containsStrictly(x, y)) {
-                return false;
-            }
-        }
-        for (ConvexPolygon s : solids) {
-            if (s.bounds().inflate(reachIn + obstacleMarginIn - TINY).containsStrictly(x, y)) {
                 return false;
             }
         }
@@ -276,9 +256,6 @@ public final class RouteSweep {
         g[3] = field.maxY - b.maxY;
         for (int k = 0; k < obstacles.size(); k++) {
             g[4 + k] = gapToRect(f, obstacles.get(k));
-        }
-        for (int k = 0; k < solids.size(); k++) {
-            g[4 + obstacles.size() + k] = f.signedGap(solids.get(k));
         }
         return g;
     }

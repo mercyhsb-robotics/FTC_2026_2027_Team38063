@@ -5,7 +5,6 @@ import java.util.Collections;
 import java.util.List;
 import org.firstinspires.ftc.teamcode.config.AutoPlanning;
 import org.firstinspires.ftc.teamcode.config.FieldGeometry;
-import org.firstinspires.ftc.teamcode.logic.geometry.ConvexPolygon;
 import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 
 /**
@@ -146,29 +145,10 @@ public final class FieldModel {
 
     /** Fixed obstacles to avoid: the HIVE frame as ONE box (the lane under it is NOT open) and the four FLOWERS. New list each call. */
     public List<Rect> hardObstacles() {
-        return hardObstacles(false);
-    }
-
-    /**
-     * Like {@link #hardObstacles()}, but with {@code allowUnderHive} the HIVE is the boxes of its pieces, so the lane under it stays open.
-     * {@link #hardPolygons} gives the exact pieces.
-     */
-    public List<Rect> hardObstacles(boolean allowUnderHive) {
         List<Rect> all = new ArrayList<Rect>();
-        if (allowUnderHive) {
-            for (ConvexPolygon piece : hiveSolid.pieces()) {
-                all.add(piece.bounds());
-            }
-        } else {
-            all.add(hiveFrame);
-        }
+        all.add(hiveFrame);
         all.addAll(flowerKeepOuts);
         return all;
-    }
-
-    /** The exact HIVE pieces as polygons (two foot bars, four leg stubs). No FLOWER keep-outs: see {@link #flowerKeepOuts()}. */
-    public List<ConvexPolygon> hardPolygons() {
-        return hiveSolid.pieces();
     }
 
     /**

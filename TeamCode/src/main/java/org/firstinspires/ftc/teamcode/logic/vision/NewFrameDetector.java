@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.logic.vision;
 
-import java.util.Locale;
 
 /**
  * Says each loop if the camera result is a NEW picture, and if the camera stalled. New = {@code ts} changed; if ts is missing or stuck, a
@@ -46,12 +45,6 @@ public final class NewFrameDetector {
             this.hubMs = hubMs;
             this.captureMs = captureMs;
             this.targetingMs = targetingMs;
-        }
-
-        /** One telemetry line. */
-        public String describe() {
-            return String.format(Locale.US, "ts=%s  hub=%d ms  camera latency=%.1f+%.1f ms  rule: %s",
-                    ts == 0.0 ? "0 (missing)" : String.format(Locale.US, "%.3f", ts), hubMs, captureMs, targetingMs, rule.label);
         }
     }
 

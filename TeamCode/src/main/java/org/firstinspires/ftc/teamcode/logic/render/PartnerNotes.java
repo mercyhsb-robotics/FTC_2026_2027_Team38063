@@ -83,7 +83,7 @@ final class PartnerNotes {
 
     /**
      * The short note, all in tip COMPLETE times: "Tip COMPLETE by 10 s (LEFT park: 10.2 s). Later: no 2nd shot, we park holding 4.
-     * No tip seen by 15.8 s: no shot, we still park." The team box is named by {@code DriveTeamBooklet.teamNote}.
+     * No tip seen by 15.8 s: no shot, we still park." The team box is named by {@code AutoPages.teamNote}.
      */
     String brief() {
         if (route.id().equals(PartnerTeamRoutes.M_AND_MS_FIRST)) {

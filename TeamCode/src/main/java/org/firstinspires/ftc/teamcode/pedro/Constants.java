@@ -77,6 +77,7 @@ public class Constants {
 
     /** The Follower with Pedro's own Pinpoint localizer. Throws if a device is missing. */
     public static Follower create(HardwareMap hardwareMap) {
+        PedroDrive.releaseAutoLimits();      // also when the Pinpoint fails to start
         return create(hardwareMap, new PinpointLocalizer(hardwareMap, localizerConfig));
     }
 

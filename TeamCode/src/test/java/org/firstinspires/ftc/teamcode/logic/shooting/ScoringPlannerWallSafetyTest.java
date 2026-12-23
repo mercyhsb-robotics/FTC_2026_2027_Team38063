@@ -22,6 +22,7 @@ import org.firstinspires.ftc.teamcode.logic.field.CellSpec;
 import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.field.Side;
 import org.firstinspires.ftc.teamcode.logic.geometry.BruteForceFootprint;
+import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.geometry.RobotShape;
 import org.firstinspires.ftc.teamcode.logic.geometry.WallStarts;
@@ -65,6 +66,19 @@ public class ScoringPlannerWallSafetyTest {
     /** Every start next to a wall or in a corner: 12 headings, touching and 1.5 in off, 3 places along each wall. */
     private List<Pose2> allWallStarts() {
         return WallStarts.all(field, robot);
+    }
+
+    /** From the C1 start to the red REAR cell: around the whole HIVE frame, with the full keep-out margin. */
+    @Test
+    public void theRouteToTheFarCellKeepsTheMarginFromTheHiveFrame() {
+        Pose2 start = new Pose2(FieldGeometry.RED_HIVE_AXIS_X_IN, BioBuzzConstants.Robot.FRONT_EXTENT_IN, -Math.PI / 2.0);
+        ScoringPlanner.Solution s = planner.solve(start, field.cell(Alliance.RED, Side.REAR));
+        assertTrue(s.toString(), s.ok());
+        HeadingProfile route = driven(start, s);
+        for (double d = 0.0; d <= route.length(); d += 0.25) {
+            double gap = Footprint.of(route.poseAt(d), robot).signedGap(field.hiveFrame());
+            assertTrue(d + " in along: " + gap, gap >= AutoAimSettings.AutoShoot.KEEPOUT_MARGIN_IN - 0.06);
+        }
     }
 
     /** 384 starts (walls and corners, 12 headings, touching and 1.5 in off), both alliances, both cells: 1536 plans. */

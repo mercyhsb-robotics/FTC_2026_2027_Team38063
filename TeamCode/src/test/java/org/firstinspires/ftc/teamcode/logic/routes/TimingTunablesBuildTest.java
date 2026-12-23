@@ -217,7 +217,7 @@ public class TimingTunablesBuildTest {
                     RouteAnalysis late = RouteAnalysis.ofWithPartnerTipAt(r, a.latestPartnerTipSec());
                     assertEquals(what + ": the latest tip gets the full volley", PartnerTeamRoutes.M2_VOLLEY, late.pollenShot());
                     for (RouteAnalysis plan : new RouteAnalysis[] {a, late, a.giveUpPlan()}) {
-                        double clear = PartnerTeamRoutes.m2SpotClearSec(plan);
+                        double clear = TeamMRoute.m2SpotClearSec(plan);
                         assertTrue(what + ": out of Team M's spot at " + clear, clear <= PartnerTeamRoutes.M2_SPOT_CLEAR_BY_SEC + 1e-9);
                     }
                     PartnerTeamRoutes.TeamMGap gap = PartnerTeamRoutes.teamMGapOfAllPlans(r);

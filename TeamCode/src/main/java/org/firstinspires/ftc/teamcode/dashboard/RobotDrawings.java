@@ -5,6 +5,7 @@ import java.util.function.BooleanSupplier;
 import com.kinetic.Kinetic;
 import com.kinetic.KineticMechanismView;
 
+import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.logic.field.CellSpec;
 import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
@@ -56,7 +57,7 @@ public final class RobotDrawings {
             }
             Point2 from = RouteShotGeometry.launchPoint(hold);
             Point2 to = RouteShotGeometry.aimPoint(cell);
-            Rect keepOut = hive.inflate(cfg.keepOutMarginIn);
+            Rect keepOut = hive.inflate(AutoAimSettings.AutoShoot.KEEPOUT_MARGIN_IN);
             Kinetic.field("Shot")
                     .poly(rangeBand(cell, cfg), "#22c55e", "#22c55e22")
                     .rect(keepOut.minX, keepOut.minY, keepOut.maxX - keepOut.minX, keepOut.maxY - keepOut.minY, "#ef4444")

@@ -356,24 +356,4 @@ public class NewFrameDetectorTest {
         }
         assertFalse(detector.tsDistrusted());
     }
-
-    // ------------------------------------------------------------------ what the Diagnostic shows
-
-    /** Diagnostic text for a working and a missing ts: it names the raw ts (or says missing), the hub clock and the rule. */
-    @Test
-    public void theDiagnosticTextNamesTheTsTheHubClockAndTheRule() {
-        NewFrameDetector.Verdict working = detector.check(0.0, 5123.456, HUB_START_MS, 11.0, 6.0);
-        String a = working.describe();
-        assertTrue(a, a.contains("ts=5123.456"));
-        assertTrue(a, a.contains("hub=" + HUB_START_MS + " ms"));
-        assertTrue(a, a.contains("rule: ts"));
-
-        NewFrameDetector other = new NewFrameDetector(STALL_SEC, DISTRUST_AFTER);
-        String b = other.check(0.0, 0.0, HUB_START_MS, 11.0, 6.0).describe();
-        assertTrue(b, b.contains("ts=0 (missing)"));
-        assertTrue(b, b.contains("hub clock (ts is missing)"));
-
-        String c = new NewFrameDetector(STALL_SEC, DISTRUST_AFTER).check(0.0, 0.0, HUB_START_MS, 0.0, 0.0).describe();
-        assertTrue(c, c.contains("none"));
-    }
 }

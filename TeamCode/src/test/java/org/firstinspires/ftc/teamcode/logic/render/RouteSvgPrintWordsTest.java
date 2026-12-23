@@ -109,7 +109,7 @@ public class RouteSvgPrintWordsTest {
         assertTrue(problems.size() + " problems:\n" + join(problems), problems.isEmpty());
     }
 
-    /** Smallest width (in) of a field picture in the booklet (DriveTeamBooklet.MIN_FIELD_WIDTH_IN). */
+    /** Smallest width (in) of a field picture in the booklet (BookletCss.MIN_FIELD_WIDTH_IN). */
     private static final double BOOKLET_MIN_FIELD_WIDTH_IN = 4.65;
 
     /** Every map word prints at 9 pt or more at the smallest booklet size. */

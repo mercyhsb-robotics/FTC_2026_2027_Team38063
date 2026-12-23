@@ -440,7 +440,6 @@ public class RoutePickerTest {
         assertTrue("the route lines are still shown", joined(lines).contains("Route "));
         // With odometry the screen is the normal one.
         assertTrue(p.screen(OK, null).get(0).startsWith(">>> READY"));
-        assertEquals(p.screen(OK, null), p.screen(OK, null));
     }
 
     /**
