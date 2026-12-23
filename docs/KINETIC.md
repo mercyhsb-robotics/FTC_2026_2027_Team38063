@@ -4,7 +4,7 @@ Kinetic shows what the robot is doing, live, over the robot's Wi-Fi. It is for p
 **Never during a match** (rules R704 and R904): see [Competition mode](#competition-mode).
 The robot behaves the same with or without the laptop. The Driver Station is always the emergency stop.
 
-Our code is checked against Kinetic **1.9.11** (`DashboardSetup.CHECKED_KINETIC_VERSION`). Kinetic's own guides are in its **Help** menu.
+Our code is checked against Kinetic **1.9.14** (`DashboardSetup.CHECKED_KINETIC_VERSION`). Kinetic's own guides are in its **Help** menu.
 
 **Contents**
 
@@ -176,6 +176,7 @@ Do not press **Create a starter checklist**: Test Day would open that generic fi
 Only the Driver Station may be on the robot's Wi-Fi during a match (R704). Gamepads must be cabled (R904).
 
 * Run "Kinetic Competition Mode" before an event ([steps](../README.md#before-an-event)). While the link is on, the INIT screens show `Kinetic link ON: run Competition Mode`.
+* An INIT line `Built with uncommitted changes (main@...)` means the app holds code that is not in git. It does not stop the OpMode. Commit, then install again.
 * Values **saved on the robot** still apply in competition mode: write them to code first.
 
 ## After a Kinetic update
@@ -190,7 +191,7 @@ Only the Driver Station may be on the robot's Wi-Fi during a match (R704). Gamep
 
 ## Kinetic checks to do later
 
-Not yet checked on our robot with 1.9.11. Robot on blocks, one person at **STOP**, no POLLEN unless a box says so.
+Not yet checked on our robot with 1.9.14. Robot on blocks, one person at **STOP**, no POLLEN unless a box says so.
 
 - [ ] **K1** Download the layout ([Team layout](#team-layout)). You should see 10 tabs and live telemetry.
 - [ ] **K2** **Tunables** page: at most 90 values, each with a unit or a description. **Saved on robot** is empty.
