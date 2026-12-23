@@ -3,35 +3,24 @@ package org.firstinspires.ftc.teamcode.logic.driving;
 import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
 
 /**
- * Checks each IMU heading read for field-centric drive. Plain Java, no FTC SDK, so a unit test can check it.
- * A failed read (NaN or infinite) keeps the last good heading. Too many failed reads in a row = IMU LOST.
- * Enough good reads in a row end IMU LOST; if the heading moved too far while lost, {@link #jumped()} says so.
+ * Checks each IMU heading read for field-centric drive. A failed read (NaN or infinite) keeps the last good heading; too many in a row =
+ * IMU LOST, until enough good reads in a row. {@link #jumped()} says if the heading moved too far while lost.
  */
 public final class ImuReadGuard {
-    // Failed reads in a row that mean the IMU is lost.
     private final int lostAfter;
-    // Good reads in a row that end IMU LOST.
     private final int backAfter;
-    // Biggest heading change (rad) while lost that still counts as "no jump".
     private final double maxJumpRad;
-    // Last good heading (rad).
     private double headingRad;
     // Last good heading (rad) just before IMU LOST.
     private double headingAtLossRad;
-    // All failed reads, failed reads in a row, and good reads in a row while lost.
     private int failures;
     private int failuresInARow;
     private int goodInARow;
     private boolean lost;
-    // True only for the read that ended IMU LOST.
     private boolean justBack;
-    // True if the heading jumped while lost; cleared by zeroed().
     private boolean jumped;
 
-    /**
-     * {@code lostAfter} = failed reads in a row before IMU LOST; {@code backAfter} = good reads in a row that end it (both at least 1);
-     * {@code maxJumpRad} = biggest heading change (rad) while lost that is not a jump.
-     */
+    /** {@code maxJumpRad} = biggest heading change (rad) while lost that is not a jump. */
     public ImuReadGuard(int lostAfter, int backAfter, double maxJumpRad) {
         this.lostAfter = Math.max(1, lostAfter);
         this.backAfter = Math.max(1, backAfter);
@@ -65,7 +54,7 @@ public final class ImuReadGuard {
         return true;
     }
 
-    /** The heading was just zeroed: the last good heading is now 0, and an old jump no longer matters. */
+    /** The heading was just zeroed: an old jump no longer matters. */
     public void zeroed() {
         headingRad = 0.0;
         headingAtLossRad = 0.0;
@@ -77,12 +66,10 @@ public final class ImuReadGuard {
         return headingRad;
     }
 
-    /** All failed reads so far. */
     public int failures() {
         return failures;
     }
 
-    /** True from too many failed reads in a row until enough good reads in a row. */
     public boolean lost() {
         return lost;
     }
@@ -92,12 +79,12 @@ public final class ImuReadGuard {
         return justBack;
     }
 
-    /** True if, when the IMU came back, the heading was more than the limit away from the heading before the loss. Zeroing clears it. */
+    /** True if the heading had jumped when the IMU came back. Zeroing clears it. */
     public boolean jumped() {
         return jumped;
     }
 
-    /** True if drive should go back to field-centric now: the IMU just came back, it was field-centric before the loss, and no jump. */
+    /** True if drive should go back to field-centric now: the IMU just came back without a jump. */
     public boolean backToFieldCentric(boolean fieldCentricBeforeLoss) {
         return justBack && fieldCentricBeforeLoss && !jumped;
     }

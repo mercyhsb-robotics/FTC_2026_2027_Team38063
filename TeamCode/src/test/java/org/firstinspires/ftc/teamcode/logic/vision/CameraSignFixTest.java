@@ -11,17 +11,14 @@ import org.junit.Test;
 public class CameraSignFixTest {
     private static final double TOL = 1e-9;
 
-    /** Situation: nothing to flip (tx already right-positive, ty already up-positive, not rolled). Expected: angles and position are unchanged. */
+    /** Nothing to flip (tx already right-positive, ty already up-positive, not rolled): angles and position are unchanged. */
     @Test
     public void noSwitchesChangeNothing() {
         assertArrayEquals(new double[]{12.5, -3.0}, CameraSignFix.angles(12.5, -3.0, true, true, false), TOL);
         assertArrayEquals(new double[]{1.0, 2.0, 3.0}, CameraSignFix.space(1.0, 2.0, 3.0, false), TOL);
     }
 
-    /**
-     * Situation: each single-axis switch, then the roll switch.
-     * Expected: a single-axis switch flips only its own angle; roll flips both angles and the right and down position parts; two cancel.
-     */
+    /** A single-axis switch flips only its own angle; roll flips both angles and the right and down position parts; two cancel. */
     @Test
     public void theSwitchesFlipTheRightThings() {
         assertArrayEquals(new double[]{-12.5, -3.0}, CameraSignFix.angles(12.5, -3.0, false, true, false), TOL);
@@ -32,10 +29,7 @@ public class CameraSignFixTest {
         assertArrayEquals(new double[]{1.0, 2.0, 3.0}, CameraSignFix.space(-1.0, -2.0, 3.0, true), TOL);
     }
 
-    /**
-     * Situation: a tag behind the robot seen by an UPRIGHT and an UPSIDE-DOWN camera.
-     * Expected: after the roll fix both give the same robot-frame position and direction.
-     */
+    /** After the roll fix both give the same robot-frame position and direction. */
     @Test
     public void anUpsideDownCameraWithTheRollFixSeesTheSameWorld() {
         CameraModel camera = CameraModel.fromConstants();

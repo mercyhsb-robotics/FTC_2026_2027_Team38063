@@ -25,9 +25,8 @@ import org.firstinspires.ftc.teamcode.logic.vision.TagObservation;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
 /**
- * The odometry reset from the HIVE AprilTags while the robot stands to shoot: {@link OdometryFix} (which camera images count) and
- * {@link FieldPoseEstimator#snapPosition} (TeleOp: the estimator takes that position, keeps its heading). A perfect camera on a robot
- * at a known pose reports the RED audience cell's tags. Inches, degrees in the names.
+ * The odometry reset from the HIVE AprilTags while the robot stands to shoot: {@link OdometryFix} and {@link
+ * FieldPoseEstimator#snapPosition}. A perfect camera on a robot at a known pose reports the RED audience cell's tags.
  */
 public class OdometryFixTest {
     /** Rounding only (in, rad). */
@@ -92,10 +91,7 @@ public class OdometryFixTest {
 
     // ---- OdometryFix ----
 
-    /**
-     * Situation: 3 new images with 2 tags each (0.3 in apart), odometry heading = the tags' heading.
-     * Expected: nothing after 1 and 2; the third gives their mean, at the odometry heading.
-     */
+    /** Nothing after 1 and 2; the third gives their mean, at the odometry heading. */
     @Test
     public void agreeingImagesGiveTheirMean() {
         OdometryFix fix = new OdometryFix(field, 3, 1.0, 3.0);
@@ -108,7 +104,7 @@ public class OdometryFixTest {
         assertEquals("the odometry heading is kept", TRUTH.heading, p.heading, EXACT);
     }
 
-    /** Situation: a reset was given, then more images. Expected: a new run: again only on the third. */
+    /** A reset was given, then more images: a new run: again only on the third. */
     @Test
     public void aGivenResetStartsANewRun() {
         OdometryFix fix = new OdometryFix(field, 3, 1.0, 3.0);
@@ -120,7 +116,7 @@ public class OdometryFixTest {
         assertNotNull(fix.add(image(TRUTH), TRUTH));
     }
 
-    /** Situation: 2 images, then old snapshots (no new image), camera problems and no odometry, then 1 new image. Expected: only new images count. */
+    /** 2 images, then old snapshots (no new image), camera problems and no odometry, then 1 new image: only new images count. */
     @Test
     public void onlyNewUsableImagesCount() {
         OdometryFix fix = new OdometryFix(field, 3, 1.0, 3.0);
@@ -135,7 +131,7 @@ public class OdometryFixTest {
         assertNotNull("the third NEW image (the others neither counted nor restarted the run)", fix.add(f, TRUTH));
     }
 
-    /** Situation: 2 images at A, then 1 at B (2 in away, more than agreeIn 1 in), then B again. Expected: B starts a new run of 3. */
+    /** 2 images at A, then 1 at B (2 in away, more than agreeIn 1 in), then B again: B starts a new run of 3. */
     @Test
     public void aDisagreeingImageRestartsTheRun() {
         OdometryFix fix = new OdometryFix(field, 3, 1.0, 3.0);
@@ -150,7 +146,7 @@ public class OdometryFixTest {
         assertEquals(b.y, p.y, EXACT);
     }
 
-    /** Situation: the odometry heading is 5 deg off the tags' (limit 3 deg). Expected: never a reset; one such image also restarts the run. */
+    /** The odometry heading is 5 deg off the tags' (limit 3 deg): never a reset; one such image also restarts the run. */
     @Test
     public void aHeadingOffByMoreThanTheLimitIsRefused() {
         OdometryFix fix = new OdometryFix(field, 3, 1.0, 3.0);
@@ -172,7 +168,7 @@ public class OdometryFixTest {
         assertEquals("the odometry heading is kept", odom2.heading, p.heading, EXACT);
     }
 
-    /** Situation: images with only 1 tag (no heading of their own to check). Expected: never a reset; one such image also restarts the run. */
+    /** Images with only 1 tag (no heading of their own to check): never a reset; one such image also restarts the run. */
     @Test
     public void oneTagImagesDoNotCount() {
         OdometryFix fix = new OdometryFix(field, 3, 1.0, 3.0);
@@ -187,10 +183,7 @@ public class OdometryFixTest {
         assertNotNull(fix.add(image(TRUTH), TRUTH));
     }
 
-    /**
-     * Situation: the TeleOp's fix (live settings) and the AUTO's (copied at the start); Auto.ODOMETRY_FIX_FRAMES, AGREE_IN and HEADING_DEG
-     * are changed while they run (a Kinetic edit). Expected: the live one uses the new values at once, the copied one keeps its own.
-     */
+    /** The TeleOp's fix and the AUTO's: the live one uses the new values at once, the copied one keeps its own. */
     @Test
     public void theTeleOpFixReadsItsSettingsLive() {
         BioBuzzConstants.Auto.ODOMETRY_FIX_FRAMES = 3;
@@ -227,9 +220,8 @@ public class OdometryFixTest {
     }
 
     /**
-     * Situation: the estimator puts the robot at (58, 22) facing -90 deg (odometry in its own frame); the tags put it at (61, 20).
-     * Expected: the field position is (61, 20) at once, the heading stays -90 deg (the camera position's own heading is ignored),
-     * and a later odometry move of 10 in goes the same field direction as before.
+     * The field position is the camera's at once, the heading stays -90 deg, and a later odometry move of 10 in goes the same field direction as
+     * before.
      */
     @Test
     public void snapPositionMovesXYAndKeepsTheHeading() {
@@ -238,7 +230,7 @@ public class OdometryFixTest {
         Pose2 before = est.fieldPose();
         assertEquals(TRUTH.x, before.x, EXACT);
 
-        est.snapPosition(new Pose2(61.0, 20.0, 1.0), odom);
+        est.snapPosition(new Pose2(61.0, 20.0, 1.0), odom, 0.0);
         Pose2 now = est.fieldPose();
         assertEquals(61.0, now.x, EXACT);
         assertEquals(20.0, now.y, EXACT);
@@ -252,16 +244,16 @@ public class OdometryFixTest {
         assertEquals(10.0, later.y, EXACT);
     }
 
-    /** Situation: no heading known yet, or no camera position. Expected: snapPosition changes nothing. */
+    /** No heading known yet, or no camera position: snapPosition changes nothing. */
     @Test
     public void snapPositionNeedsAHeadingAndAPosition() {
         FieldPoseEstimator est = new FieldPoseEstimator(field, null, FieldPoseEstimator.Config.fromConstants());
         Pose2 odom = new Pose2(10.0, 5.0, 0.3);
-        est.snapPosition(new Pose2(61.0, 20.0, 0.0), odom);
+        est.snapPosition(new Pose2(61.0, 20.0, 0.0), odom, 0.0);
         assertFalse("no heading: no position either", est.positionKnown());
 
         FieldPoseEstimator seededEst = seeded(TRUTH, odom);
-        seededEst.snapPosition(null, odom);
+        seededEst.snapPosition(null, odom, 0.0);
         assertEquals(TRUTH.x, seededEst.fieldPose().x, EXACT);
         assertEquals(TRUTH.y, seededEst.fieldPose().y, EXACT);
         assertTrue(seededEst.poseKnown());

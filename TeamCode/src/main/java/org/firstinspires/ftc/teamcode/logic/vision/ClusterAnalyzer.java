@@ -11,24 +11,18 @@ import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.field.Side;
 import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
 
-/**
- * Turns one frame's AprilTags into a {@link ClusterView} per HIVE cell: UP or DOWN, range to the aim point, turn needed, implied position.
- * UP/DOWN uses the tag ID order along tx (deg right of image center) and, with 3D positions, the tag height.
- */
+/** Turns one frame's AprilTags into a {@link ClusterView} per HIVE cell: UP or DOWN, range, turn needed, implied position. */
 public final class ClusterAnalyzer {
 
-    /** Numbers the analyzer needs from outside the field model. */
     public static final class Config {
-        /** Ball exit position: inches forward of the robot's rotation center (negative: shooter fires out the back). */
+        /** Ball exit: in forward of the rotation center (negative = behind) and left of the center line. */
         public double launchForwardIn;
-        /** Ball exit position: inches left of the robot's center line (negative = right). */
         public double launchLeftIn;
-        /** Largest distance of the tag height from the UP or DOWN row before the cluster is not trusted, in inches. */
+        /** The tags must be within this (in) of the UP or the DOWN row height. */
         public double tagHeightToleranceIn;
-        /** Tag ID order is used only if the tags are at least this far apart, in degrees of tx. */
+        /** Tag ID order counts only if the tags are at least this far apart (deg of tx). */
         public double orderMinTxSpanDeg;
 
-        /** The values from {@code BioBuzzConstants}. */
         public static Config fromConstants() {
             Config c = new Config();
             c.launchForwardIn = BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN;
@@ -47,15 +41,8 @@ public final class ClusterAnalyzer {
         this.cfg = cfg;
     }
 
-    /**
-     * Groups the frame's tags by cell and analyzes each group; call once per loop.
-     *
-     * @param own the alliance we shoot into (the other alliance's tags are ignored)
-     * @param robotHeadingRad robot heading from odometry, radians, counter-clockwise from +x
-     * @return one view per cell of {@code own} that has a tag in the frame
-     */
+    /** One view per cell of {@code own} that has a tag in the frame. {@code robotHeadingRad}: from the odometry. */
     public List<ClusterView> analyze(Alliance own, double robotHeadingRad, List<TagObservation> tags) {
-        // One bucket of tags per side of our HIVE; other tags are skipped.
         List<List<TagObservation>> bySide = new ArrayList<List<TagObservation>>();
         for (int i = 0; i < Side.values().length; i++) {
             bySide.add(new ArrayList<TagObservation>());
@@ -76,11 +63,9 @@ public final class ClusterAnalyzer {
         return views;
     }
 
-    /** Analyzes ONE cell: UP/DOWN first, then (only if UP) range, aim and implied position. */
     private ClusterView analyzeCell(CellSpec cell, double heading, List<TagObservation> group) {
         ClusterView.Orientation orientation = orientationOf(cell, group);
 
-        // Range and position need a 3D position for every tag ("Full 3D" pipeline).
         boolean allPositioned = true;
         for (TagObservation t : group) {
             allPositioned &= t.hasPosition;
@@ -89,10 +74,10 @@ public final class ClusterAnalyzer {
         if (orientation == ClusterView.Orientation.UP && allPositioned) {
             double cosH = Math.cos(heading);
             double sinH = Math.sin(heading);
-            // Field +x direction in the robot frame (forward, left).
+            // Field +x direction in the robot frame.
             double exF = cosH;
             double exL = -sinH;
-            // Tag-row center, robot frame (cf = forward, cl = left): average of (tag position - its sticker offset), so any tags work.
+            // Tag-row center in the robot frame: the average of (tag position - its place on the row), so any tags work.
             double cf = 0.0;
             double cl = 0.0;
             for (TagObservation t : group) {
@@ -103,14 +88,12 @@ public final class ClusterAnalyzer {
             cf /= group.size();
             cl /= group.size();
 
-            // Tag-row center to aim point, in the robot frame.
             double dOx = cell.originX - cell.axisX;
             double dOy = cell.originY - cell.tagRowY;
             double aimF = cf + (dOx * cosH + dOy * sinH);
             double aimL = cl + (-dOx * sinH + dOy * cosH);
 
-            // Measured from the ball exit. The shooter fires out the back (PI in the robot frame), so aimError = bearing - PI;
-            // positive = turn counter-clockwise.
+            // Measured from the ball exit. The shooter fires out the back, so aimError = bearing - PI; + = turn counter-clockwise.
             double vf = aimF - cfg.launchForwardIn;
             double vl = aimL - cfg.launchLeftIn;
             double range = Math.hypot(vf, vl);
@@ -122,8 +105,7 @@ public final class ClusterAnalyzer {
                     aimError, true, impliedX, impliedY);
         }
 
-        // No 3D position, or not UP: only a bearing, and only if UP (never aim at a DOWN or unknown cell).
-        // Average as (sin, cos): angles sit near +/-PI (camera looks out the back), where +179 and -179 deg average to 0, not 180.
+        // Only a bearing, and only if UP. Averaged as (sin, cos): the angles sit near +/-PI, where +179 and -179 deg average to 0.
         double meanAzimuthSin = 0.0;
         double meanAzimuthCos = 0.0;
         for (TagObservation t : group) {
@@ -136,9 +118,9 @@ public final class ClusterAnalyzer {
                 bearingUsable ? aimError : Double.NaN, bearingUsable, Double.NaN, Double.NaN);
     }
 
-    /** Decides UP / DOWN / UNKNOWN from two clues: tag ID order and tag height. */
+    /** UP / DOWN / UNKNOWN from two clues that must not disagree: tag ID order and tag height. */
     private ClusterView.Orientation orientationOf(CellSpec cell, List<TagObservation> group) {
-        // Clue 1: left-to-right order of the tag IDs (needs two tags far enough apart in tx).
+        // Clue 1: left-to-right order of the tag IDs.
         ClusterView.Orientation byOrder = ClusterView.Orientation.UNKNOWN;
         if (group.size() >= 2) {
             double meanIdx = 0.0;
@@ -154,7 +136,7 @@ public final class ClusterAnalyzer {
             meanIdx /= group.size();
             meanTx /= group.size();
             if (maxTx - minTx >= cfg.orderMinTxSpanDeg) {
-                // slope > 0: tx rises with the tag index = IDs run left to right = UP; slope < 0 = DOWN.
+                // IDs run left to right = UP, right to left = DOWN.
                 double slope = 0.0;
                 for (TagObservation t : group) {
                     slope += (cell.tagIndex(t.id) - meanIdx) * (t.txDeg - meanTx);
@@ -167,7 +149,7 @@ public final class ClusterAnalyzer {
             }
         }
 
-        // Clue 2: tag height (needs 3D positions). The UP row is about 50 in high, the DOWN row about 36 in.
+        // Clue 2: tag height (needs 3D positions).
         ClusterView.Orientation byHeight = ClusterView.Orientation.UNKNOWN;
         boolean heights = true;
         double meanZ = 0.0;
@@ -183,11 +165,10 @@ public final class ClusterAnalyzer {
             if (Math.min(upErr, downErr) <= cfg.tagHeightToleranceIn) {
                 byHeight = upErr < downErr ? ClusterView.Orientation.UP : ClusterView.Orientation.DOWN;
             } else {
-                heightImplausible = true;     // fits neither row: bad reading
+                heightImplausible = true;
             }
         }
 
-        // Combine: a height that fits neither row = UNKNOWN; one clue = use it; two clues must agree, else UNKNOWN.
         if (heightImplausible) {
             return ClusterView.Orientation.UNKNOWN;
         }

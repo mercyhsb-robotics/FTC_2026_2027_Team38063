@@ -1431,21 +1431,6 @@ public class BioBuzzRobot extends OpMode {
         }
     }
 
-    /** Plain words for what last set the field pose. */
-    private static String sourceText(FieldPoseEstimator.Source source) {
-        switch (source) {
-            case CAMERA:
-                return "the camera (HIVE tags)";
-            case START_POSE:
-                return "the start pose chosen at INIT";
-            case DRIVER_HEADING:
-                return "your View hold (heading only)";
-            case NONE:
-            default:
-                return "nothing yet";
-        }
-    }
-
     /** STOP: switches the mechanisms off, stops the camera and the drive. */
     @Override
     public void stop() {

@@ -25,9 +25,8 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteValidator;
 import org.firstinspires.ftc.teamcode.logic.routes.ShovelClearance;
 
 /**
- * The shovel wall guard (user 2026-12-19, Shovel.WALL_GUARD_MARGIN_IN): the shovel left out after backing clear of a FLOWER is
- * stowed before it, or its swing in, can reach a field wall, the HIVE or a FLOWER; and no route plans a stay-out inside the margin.
- * Every test runs with the CURRENT and the V2 shovel.
+ * The shovel wall guard: the shovel left out after backing clear of a FLOWER is stowed before it, or its swing in, can reach a field wall,
+ * the HIVE or a FLOWER; and no route plans a stay-out inside the margin.
  */
 public class ShovelWallGuardTest {
     private static final AllianceField RED = new AllianceField(new FieldModel(), Alliance.RED);
@@ -46,9 +45,8 @@ public class ShovelWallGuardTest {
     }
 
     /**
-     * A robot with the shovel out moves from {@code start} at a steady field velocity (in/s, rad/s) for up to 4 s; the guard runs every
-     * 20 ms loop. Once it stows, the shovel swings in for Shovel.extendSec() while the robot keeps going. The gap of the swing envelope
-     * (it holds the extended shovel) to everything but FLOWER {@code skip} is recorded until the swing has ended.
+     * A robot with the shovel out moves from {@code start} at a steady field velocity for up to 4 s; the guard runs every 20 ms loop. Once
+     * it stows, the shovel swings in for Shovel.extendSec while the robot keeps going.
      */
     private static Run drive(Pose2 start, double vx, double vy, double omega, int skip) {
         ShovelWallGuard guard = new ShovelWallGuard(RED);
@@ -80,12 +78,7 @@ public class ShovelWallGuardTest {
         return out;
     }
 
-    /**
-     * Situation: the shovel still out after a FLOWER, the robot drives at 20 in/s straight at the red wall, facing it (as a leg that
-     * leaves a FLOWER toward the wall would). Expected: the guard stows it early, with the line "shovel stowed early: ... from the
-     * field wall", and neither the out shovel nor its swing in ever reaches the wall; without the guard it would (the robot gets
-     * within the reach).
-     */
+    /** The guard stows it early, with the line "shovel stowed early". */
     @Test
     public void drivingAtTheWallStowsTheShovelBeforeItCanReachIt() {
         for (BioBuzzConstants.Shovel.Version v : versions()) {
@@ -101,10 +94,7 @@ public class ShovelWallGuardTest {
         }
     }
 
-    /**
-     * Situation: the same, toward the HIVE: facing it, 30 in short of its frame, at 20 in/s. Expected: stowed early ("... from the
-     * HIVE"), never into it.
-     */
+    /** The same, toward the HIVE: facing it, 30 in short of its frame, at 20 in/s: stowed early ("... from the HIVE"), never into it. */
     @Test
     public void drivingAtTheHiveStowsTheShovelBeforeItCanReachIt() {
         Rect hive = RED.hiveFrame();
@@ -118,11 +108,7 @@ public class ShovelWallGuardTest {
         }
     }
 
-    /**
-     * Situation: backed clear of the red-wall FLOWER (front CLEAR_BEFORE_STOW_IN from its plate), the robot backs on out or strafes
-     * along the wall at 10 in/s (the side-to-side wiggle), the collected FLOWER left out as the runners do. Expected: the guard never
-     * stows the shovel: moving away or along a wall does not close the gap (only the velocity toward it counts).
-     */
+    /** The guard never stows the shovel: moving away or along a wall does not close the gap (only the velocity toward it counts). */
     @Test
     public void backingAwayOrStrafingAlongTheWallKeepsTheShovelOut() {
         for (BioBuzzConstants.Shovel.Version v : versions()) {
@@ -144,11 +130,8 @@ public class ShovelWallGuardTest {
     }
 
     /**
-     * Situation: the robot stands with the shovel out at the red-wall FLOWER's spot (front COLLECT_STANDOFF_IN from the plate).
-     * Expected: counted, that FLOWER's plate is the nearest obstacle, the standoff minus the swing past the front away, and a margin
-     * past that gap stows the shovel; left out (the runners leave out the FLOWER they watch the shovel at), only the field wall behind
-     * it counts and the shovel stays. (The runners never call the guard in the drive in itself: there the shovel is meant to be at the
-     * FLOWER, next to its wall.)
+     * Counted, that FLOWER's plate is the nearest obstacle, the standoff minus the swing past the front away, and a margin past that gap
+     * stows the shovel; left out, only the field wall behind it counts and the shovel stays.
      */
     @Test
     public void theCollectedFlowerIsLeftOut() {
@@ -171,9 +154,8 @@ public class ShovelWallGuardTest {
     }
 
     /**
-     * Situation: every AUTO route, RED and BLUE, with the CURRENT and the V2 shovel, with the shipped stay-down (0 s) and with
-     * Kinetic's longest (2 s). Expected: no ERROR at all, so none of the shovel ones: the swing in on the next leg, the side-to-side
-     * wiggle inside the wall guard margin, a stay-down the plan cannot end in time.
+     * No ERROR at all, so none of the shovel ones: the swing in on the next leg, the side-to-side wiggle inside the wall guard margin, a
+     * stay-down the plan cannot end in time.
      */
     @Test
     public void everyRouteKeepsTheShovelOffTheWallsWithEitherShovel() {
@@ -201,10 +183,7 @@ public class ShovelWallGuardTest {
         }
     }
 
-    /**
-     * Situation: route 12's "up the wall" leg, from the side-wall FLOWER's clear pose diagonally toward the red wall. Expected: the
-     * plan's longest stay-down there is short of Kinetic's 2 s (the leg brings the swing inside the margin), and 0 s for V2.
-     */
+    /** The plan's longest stay-down there is short of Kinetic's 2 s (the leg brings the swing inside the margin), and 0 s for V2. */
     @Test
     public void thePlanEndsTheStayDownBeforeALegTowardTheWall() {
         for (BioBuzzConstants.Shovel.Version v : versions()) {

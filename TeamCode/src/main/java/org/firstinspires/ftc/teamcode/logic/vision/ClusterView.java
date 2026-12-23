@@ -3,40 +3,36 @@ package org.firstinspires.ftc.teamcode.logic.vision;
 import org.firstinspires.ftc.teamcode.logic.field.CellSpec;
 
 /**
- * One HIVE cell's AprilTag cluster (up to four tags) in one frame. Built by {@link ClusterAnalyzer}.
- * Fields are NaN unless {@link #hasGeometry} or {@link #hasBearing} says they are valid.
+ * One HIVE cell's AprilTags (up to four) in one frame, from {@link ClusterAnalyzer}. Fields are NaN unless hasGeometry or hasBearing says
+ * they are valid.
  */
 public final class ClusterView {
-    /** Whether the cell looks UP (scorable) or DOWN as seen from the robot. */
     public enum Orientation {
-        /** Tipped up toward the robot: its opening can be shot into. */
+        /** Tipped up toward the robot: can be shot into. */
         UP,
-        /** Tipped down: do not shoot at it (the other cell of the HIVE is up). */
+        /** Do not shoot at it (the other cell is up). */
         DOWN,
-        /** No clear answer: too few tags, too close together in the image, or conflicting clues. */
+        /** Too few tags, too close together, or conflicting clues. */
         UNKNOWN
     }
 
-    /** Which cell (alliance, side, tag IDs, field position) these tags belong to. */
     public final CellSpec cell;
-    /** How many of the cell's four tags were seen in this frame (1 to 4). */
     public final int tagCount;
-    /** The UP/DOWN verdict for this cell from this one frame. */
     public final Orientation orientation;
 
-    /** True if the tag-row center, range and implied position are valid (UP cluster with 3D positions). */
+    /** True if the tag-row center, range and implied position are valid (UP, with 3D positions). */
     public final boolean hasGeometry;
-    /** Tag-row center in the robot frame, inches: forward (+ = where the intake faces) and left (+ = left). */
+    /** Tag-row center in the robot frame (in). */
     public final double centerForwardIn;
     public final double centerLeftIn;
-    /** Horizontal range from the ball exit to the aim point, inches (NaN without geometry). */
+    /** Horizontal range from the ball exit to the aim point (in). */
     public final double rangeIn;
-    /** Turn that points the shooter at the aim point, radians: positive = counter-clockwise (left), 0 = aimed (NaN without a bearing). */
+    /** Turn that points the shooter at the aim point (rad, + = counter-clockwise). */
     public final double aimErrorRad;
-    /** Robot rotation center implied by this cluster and the heading, in field inches (NaN without geometry). */
+    /** Robot center implied by this cluster and the heading (field, in). */
     public final double impliedX;
     public final double impliedY;
-    /** True if {@link #aimErrorRad} is valid: needs an UP verdict, not 3D positions. */
+    /** True if {@link #aimErrorRad} is valid: needs UP, not 3D positions. */
     public final boolean hasBearing;
 
     ClusterView(CellSpec cell, int tagCount, Orientation orientation, boolean hasGeometry,
@@ -55,7 +51,6 @@ public final class ClusterView {
         this.impliedY = impliedY;
     }
 
-    // One-line summary for telemetry (aim error in degrees, range and position in inches).
     @Override
     public String toString() {
         return cell + " " + orientation + " tags=" + tagCount

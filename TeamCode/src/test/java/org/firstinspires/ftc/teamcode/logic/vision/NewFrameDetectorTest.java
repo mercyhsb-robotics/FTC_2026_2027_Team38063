@@ -65,10 +65,7 @@ public class NewFrameDetectorTest {
 
     // ------------------------------------------------------------------ ts works: nothing changes
 
-    /**
-     * Situation: ts works and the robot loop is five times faster than the camera.
-     * Expected: a new ts is a new frame, a repeat is not; rule is ts; never stalled.
-     */
+    /** Ts works and the robot loop is five times faster than the camera: a new ts is a new frame, a repeat is not; rule is ts; never stalled. */
     @Test
     public void whenTsWorksANewTsIsANewFrameAndARepeatIsNot() {
         int newFrames = 0;
@@ -89,7 +86,7 @@ public class NewFrameDetectorTest {
         assertFalse(detector.tsDistrusted());
     }
 
-    /** Situation: the very first result. Expected: a new frame, decided by ts. */
+    /** The very first result: a new frame, decided by ts. */
     @Test
     public void theFirstResultIsANewFrame() {
         NewFrameDetector.Verdict v = loop(0, tsOf(0));
@@ -99,10 +96,7 @@ public class NewFrameDetectorTest {
         assertEquals(NewFrameDetector.Rule.TS, v.rule);
     }
 
-    /**
-     * Situation: ts works, then the camera freezes while the hub keeps getting replies.
-     * Expected: stalled after 0.4 s without a new ts; rule stays ts.
-     */
+    /** Ts works, then the camera freezes while the hub keeps getting replies: stalled after 0.4 s without a new ts; rule stays ts. */
     @Test
     public void aFrozenCameraWhoseTsWorksIsStillCaught() {
         int freezeAt = 100;                                   // loop 100 = 1.0 s
@@ -127,10 +121,7 @@ public class NewFrameDetectorTest {
         assertFalse(detector.tsDistrusted());
     }
 
-    /**
-     * Situation: 20000 random loops with a working ts, also fed to the OLD rule (new if ts changed; stalled after the stall time).
-     * Expected: both agree on new frame and stalled at every loop; rule is ts.
-     */
+    /** Both agree on new frame and stalled at every loop; rule is ts. */
     @Test
     public void whenTsWorksTheAnswerIsTheSameAsTheOldRuleInEveryLoop() {
         Random random = new Random(38063);
@@ -171,10 +162,7 @@ public class NewFrameDetectorTest {
 
     // ------------------------------------------------------------------ nothing from the camera yet
 
-    /**
-     * Situation: empty result (ts 0.0, both latencies 0.0).
-     * Expected: no data, not new, not stalled, NO_DATA; the first real result is still new.
-     */
+    /** Empty result (ts 0.0, both latencies 0.0): no data, not new, not stalled, NO_DATA; the first real result is still new. */
     @Test
     public void anEmptyResultHasNoDataAndChangesNothing() {
         for (int i = 0; i < 100; i++) {
@@ -191,10 +179,7 @@ public class NewFrameDetectorTest {
 
     // ------------------------------------------------------------------ ts is missing
 
-    /**
-     * Situation: no ts (SDK says 0.0) but latencies arrive with every reply.
-     * Expected: a new reply is a new frame, a repeat is not; hub clock rule; never stalled.
-     */
+    /** No ts (SDK says 0.0) but latencies arrive with every reply: a new reply is a new frame, a repeat is not; hub clock rule; never stalled. */
     @Test
     public void whenTsIsMissingTheHubClockDecides() {
         int newFrames = 0;
@@ -212,7 +197,7 @@ public class NewFrameDetectorTest {
         assertFalse("ts was never there, so it was never 'given up on'", detector.tsDistrusted());
     }
 
-    /** Situation: ts missing, no tag in view, flat latencies for two seconds. Expected: every reply is a new frame, nothing is stalled. */
+    /** Ts missing, no tag in view, flat latencies for two seconds: every reply is a new frame, nothing is stalled. */
     @Test
     public void whenTsIsMissingFlatLatencyIsNotAStall() {
         for (int i = 0; i < 200; i++) {
@@ -222,10 +207,7 @@ public class NewFrameDetectorTest {
         }
     }
 
-    /**
-     * Situation: ts is missing and the replies stop after one second.
-     * Expected: not stalled up to 0.4 s after the last reply, stalled after that.
-     */
+    /** Ts is missing and the replies stop after one second: not stalled up to 0.4 s after the last reply, stalled after that. */
     @Test
     public void whenTsIsMissingAndTheRepliesStopItStallsAfterTheStallTime() {
         int lastReplyLoop = 100;
@@ -246,10 +228,7 @@ public class NewFrameDetectorTest {
         }
     }
 
-    /**
-     * Situation: ts missing; hub asks 50 times a second, camera makes 20 pictures a second.
-     * Expected: every reply counts as a frame, even when it repeats a picture (the hub clock cannot tell).
-     */
+    /** Ts missing: every reply counts as a frame, even when it repeats a picture (the hub clock cannot tell). */
     @Test
     public void inHubClockModeARepeatedPictureStillCountsAsAFrame() {
         int newFrames = 0;
@@ -263,10 +242,7 @@ public class NewFrameDetectorTest {
 
     // ------------------------------------------------------------------ ts only changes when a tag is in view
 
-    /**
-     * Situation: ts changes only while a tag is in view (first two seconds); latencies still change later.
-     * Expected: gives up on ts within a few pictures, never stalled.
-     */
+    /** Ts changes only while a tag is in view (first two seconds): gives up on ts within a few pictures, never stalled. */
     @Test
     public void aTsThatOnlyChangesWithATagIsGivenUpOn() {
         int tagLeavesAt = 200;                                // 2.0 s
@@ -292,10 +268,7 @@ public class NewFrameDetectorTest {
         assertTrue(loop(800, lastTs).newFrame);
     }
 
-    /**
-     * Situation: ts stuck at one non-zero value while latencies change.
-     * Expected: the detector gives up on ts; every reply is a new frame; never stalled.
-     */
+    /** Ts stuck at one non-zero value while latencies change: the detector gives up on ts; every reply is a new frame; never stalled. */
     @Test
     public void aConstantNonZeroTsIsGivenUpOnToo() {
         int stuckFrames = 0;
@@ -310,10 +283,7 @@ public class NewFrameDetectorTest {
         assertTrue("replies counted as frames once ts was given up on: " + stuckFrames, stuckFrames > 200);
     }
 
-    /**
-     * Situation: ts and latencies both stay the same while replies keep coming.
-     * Expected: ts is not given up on, rule stays ts, the repeat is not new.
-     */
+    /** Ts and latencies both stay the same while replies keep coming: ts is not given up on, rule stays ts, the repeat is not new. */
     @Test
     public void repeatsOfTheSamePictureDoNotMakeTheDetectorDistrustTs() {
         for (int i = 0; i < 300; i++) {
@@ -324,10 +294,7 @@ public class NewFrameDetectorTest {
         assertFalse(detector.tsDistrusted());
     }
 
-    /**
-     * Situation: ts works, but now and then two results in a row show a new latency with the same ts.
-     * Expected: ts is never given up on.
-     */
+    /** Ts works, but now and then two results in a row show a new latency with the same ts: ts is never given up on. */
     @Test
     public void rareOddResultsDoNotMakeTheDetectorDistrustTs() {
         double ts = 9000.0;
@@ -342,10 +309,7 @@ public class NewFrameDetectorTest {
         assertFalse(detector.tsDistrusted());
     }
 
-    /**
-     * Situation: ts stays while latency changes, result after result.
-     * Expected: still ts after {@code DISTRUST_AFTER - 1} results; the {@code DISTRUST_AFTER}th switches.
-     */
+    /** Still ts after {@code DISTRUST_AFTER - 1} results; the {@code DISTRUST_AFTER}th switches. */
     @Test
     public void tsIsGivenUpOnAfterExactlyTheConfiguredNumberOfContradictions() {
         detector.check(0.00, 500.0, HUB_START_MS, 10.0, 5.0);
@@ -359,10 +323,7 @@ public class NewFrameDetectorTest {
         assertTrue("the result that caused the switch is a new frame by the hub clock", v.newFrame);
     }
 
-    /**
-     * Situation: ts was given up on, then moves again.
-     * Expected: the detector keeps using the hub clock (decided once, so the rule does not flip).
-     */
+    /** Ts was given up on, then moves again: the detector keeps using the hub clock (decided once, so the rule does not flip). */
     @Test
     public void onceTsIsGivenUpOnTheHubClockStaysInCharge() {
         for (int i = 0; i < 100; i++) {
@@ -378,10 +339,7 @@ public class NewFrameDetectorTest {
 
     // ------------------------------------------------------------------ odd moments
 
-    /**
-     * Situation: ts works but one single result has ts missing (0.0).
-     * Expected: that result uses the hub clock; the next one is back to ts; ts is not given up on.
-     */
+    /** Ts works but one single result has ts missing (0.0): that result uses the hub clock; the next one is back to ts; ts is not given up on. */
     @Test
     public void aSingleMissingTsDoesNotDisturbTheTsRule() {
         for (int i = 0; i < 50; i++) {
@@ -401,10 +359,7 @@ public class NewFrameDetectorTest {
 
     // ------------------------------------------------------------------ what the Diagnostic shows
 
-    /**
-     * Situation: Diagnostic text for a working and a missing ts.
-     * Expected: it names the raw ts (or says missing), the hub clock and the rule.
-     */
+    /** Diagnostic text for a working and a missing ts: it names the raw ts (or says missing), the hub clock and the rule. */
     @Test
     public void theDiagnosticTextNamesTheTsTheHubClockAndTheRule() {
         NewFrameDetector.Verdict working = detector.check(0.0, 5123.456, HUB_START_MS, 11.0, 6.0);

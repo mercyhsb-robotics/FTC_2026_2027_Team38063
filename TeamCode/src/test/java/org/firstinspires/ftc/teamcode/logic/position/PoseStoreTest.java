@@ -28,10 +28,7 @@ public class PoseStoreTest {
         PoseStore.clear();
     }
 
-    /**
-     * Situation: saved at t = 100 s, loaded 30 s later, 400 s later, and at t = 50 s (before the save), with a 300 s age limit.
-     * Expected: the 30 s load returns the same pose, alliance, up side and flag; the others (too old, clock went backwards) return null.
-     */
+    /** The 30 s load returns the same pose, alliance, up side and flag; the others (too old, clock went backwards) return null. */
     @Test
     public void aFreshSnapshotComesBackAndAnOldOneDoesNot() {
         Pose2 p = Pose2.ofDegrees(60, 20, -90);
@@ -47,10 +44,7 @@ public class PoseStoreTest {
         assertNull("a clock that went backwards is never trusted", PoseStore.load(50 * SEC, 300.0));
     }
 
-    /**
-     * Situation: AUTO saves what the UP cell holds (3 NECTAR, 2 of our POLLEN); then an old-style save without it.
-     * Expected: the first comes back with the fill; the second has none (-1), so the TeleOp shows "?".
-     */
+    /** AUTO saves what the UP cell holds: the first comes back with the fill; the second has none (-1), so the TeleOp shows "?". */
     @Test
     public void theHiveFillComesBackOnlyWhenSaved() {
         PoseStore.save(Pose2.ofDegrees(60, 20, -90), Alliance.RED, Side.AUDIENCE, true, 3, 2, 100 * SEC);
@@ -66,10 +60,7 @@ public class PoseStoreTest {
         assertEquals(-1, s.hivePollenOurs);
     }
 
-    /**
-     * Situation: nothing saved; then a snapshot is saved and clear() is called.
-     * Expected: load gives null both times (nothing carries over).
-     */
+    /** Nothing saved; then a snapshot is saved and clear() is called: load gives null both times (nothing carries over). */
     @Test
     public void nothingSavedAndClearBothGiveNull() {
         assertNull(PoseStore.load(1, 300.0));
@@ -78,11 +69,7 @@ public class PoseStoreTest {
         assertNull(PoseStore.load(1, 300.0));
     }
 
-    /**
-     * Situation: a snapshot saved at t = 100 s; a TeleOp starts from it (markStartUsed); later a new save; then clear().
-     * Expected: loadStart gives it before the TeleOp starts and null after (a restart must not start from it again), while load
-     * still gives it (the alliance carries over). The next save is offered again; clear() forgets the mark.
-     */
+    /** A snapshot saved at t = 100 s: loadStart gives it before the TeleOp starts and null after, while load still gives it. */
     @Test
     public void aStartPoseIsOfferedUntilATeleOpStartsFromIt() {
         Pose2 p = Pose2.ofDegrees(60, 20, -90);
@@ -100,5 +87,34 @@ public class PoseStoreTest {
         PoseStore.clear();
         PoseStore.save(p, Alliance.RED, Side.AUDIENCE, true, 300 * SEC);
         assertNotNull(PoseStore.loadStart(301 * SEC, 30.0));
+    }
+
+    // ---- the note that AUTO left the shovel out in a FLOWER ----
+
+    /** AUTO stopped with the shovel out: a TeleOp 10 s later sees it; not after 40 s (limit 30 s). */
+    @Test
+    public void aFreshNoteIsSeen() {
+        PoseStore.saveShovelOut(true, 100 * SEC);
+        assertTrue(PoseStore.shovelLeftOut(110 * SEC, 30.0));
+        assertFalse(PoseStore.shovelLeftOut(140 * SEC, 30.0));
+        assertFalse("saved in the future", PoseStore.shovelLeftOut(90 * SEC, 30.0));
+    }
+
+    /** AUTO stopped with the shovel stowed, or a TeleOp already backed clear: no note. */
+    @Test
+    public void stowedOrClearedIsNoNote() {
+        PoseStore.saveShovelOut(false, 100 * SEC);
+        assertFalse(PoseStore.shovelLeftOut(101 * SEC, 30.0));
+        PoseStore.saveShovelOut(true, 100 * SEC);
+        PoseStore.clearShovelOut();
+        assertFalse(PoseStore.shovelLeftOut(101 * SEC, 30.0));
+    }
+
+    /** A new pose is saved after the shovel note: the note stays (the pose save does not touch it). */
+    @Test
+    public void aPoseSaveKeepsTheNote() {
+        PoseStore.saveShovelOut(true, 100 * SEC);
+        PoseStore.save(null, Alliance.RED, null, false, 100 * SEC);
+        assertTrue(PoseStore.shovelLeftOut(101 * SEC, 30.0));
     }
 }

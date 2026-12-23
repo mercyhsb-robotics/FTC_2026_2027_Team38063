@@ -5,15 +5,9 @@ import java.util.Locale;
 import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
 
 /**
- * Decides if one odometry reading may be used, before Pedro acts on it. Pure Java (no FTC SDK).
- * <p>
- * Why: on Pinpoint firmware 3 or newer the SDK 12.0 driver (default LOCAL_TEST check) saves a failed I2C read, which the hub returns
- * as all zero bytes, as the pose (0, 0, 0). A Pinpoint that restarts (static, a loose cable, a low battery) also comes back at
- * (0, 0, 0). Pedro reads the pose and drives on it in the same {@code follower.update()}, so one such reading is a full-power turn
- * toward heading 0. This guard keeps the last good reading instead.
- * <p>
- * A reading is refused if it is not a number, the Pinpoint is not READY, it is exactly (0, 0, 0), or it is farther from the last good
- * reading than the robot can move in the time since: {@code maxSpeed x dt + slack} inches, {@code maxTurnRate x dt + slack} radians.
+ * Decides if one odometry reading may be used, before Pedro acts on it; the caller keeps the last good one instead. A failed I2C read or a
+ * Pinpoint restart shows as exactly (0, 0, 0): Pedro would turn at full power toward heading 0. Also refused: not a number, not READY, or
+ * farther than the robot can move since the last good reading.
  */
 public final class PoseGuard {
     /** The time since the last good reading counts at most this much (s). */
@@ -32,12 +26,7 @@ public final class PoseGuard {
     private String rejection = "";
     private int rejectedInARow;
 
-    /**
-     * @param maxSpeedInS fastest the robot can drive (in/s), with a margin
-     * @param maxTurnDegS fastest the robot can turn (deg/s), with a margin
-     * @param slackIn     extra distance allowed per reading (in)
-     * @param slackDeg    extra turn allowed per reading (deg)
-     */
+    /** Fastest the robot can drive (in/s) and turn (deg/s), and the extra allowed per reading (in, deg). */
     public PoseGuard(double maxSpeedInS, double maxTurnDegS, double slackIn, double slackDeg) {
         if (!(maxSpeedInS > 0) || !(maxTurnDegS > 0) || slackIn < 0 || slackDeg < 0) {
             throw new IllegalArgumentException("PoseGuard: speeds above 0, slack 0 or more");
@@ -48,24 +37,11 @@ public final class PoseGuard {
         this.slackRad = Math.toRadians(slackDeg);
     }
 
-    /**
-     * @param x       inches
-     * @param y       inches
-     * @param heading radians (any range)
-     * @param ready   true if the Pinpoint status is READY for this reading
-     * @param nowSec  a steady clock (s)
-     * @return true if the reading may be used (it becomes the last good one); false to keep the last good one
-     */
+    /** One reading (in, rad). True if it may be used (it becomes the last good one). */
     public boolean check(double x, double y, double heading, boolean ready, double nowSec) {
         String why = why(x, y, heading, ready, nowSec);
         if (why == null) {
-            haveGood = true;
-            goodX = x;
-            goodY = y;
-            goodHeading = heading;
-            goodSec = nowSec;
-            rejection = "";
-            rejectedInARow = 0;
+            reset(x, y, heading, nowSec);
             return true;
         }
         rejection = why;
@@ -73,7 +49,7 @@ public final class PoseGuard {
         return false;
     }
 
-    /** The robot was told it stands here (setPose): this is the last good reading from now on. */
+    /** The robot was told it stands here (setPose): the last good reading from now on. */
     public void reset(double x, double y, double heading, double nowSec) {
         haveGood = true;
         goodX = x;
@@ -89,14 +65,13 @@ public final class PoseGuard {
         return rejection;
     }
 
-    /** Readings refused in a row (0 = the last one was used). */
+    /** Readings refused in a row. */
     public int rejectedInARow() {
         return rejectedInARow;
     }
 
     private String why(double x, double y, double heading, boolean ready, double nowSec) {
-        if (Double.isNaN(x) || Double.isNaN(y) || Double.isNaN(heading) || Double.isInfinite(x) || Double.isInfinite(y)
-                || Double.isInfinite(heading)) {
+        if (!FieldPoseEstimator.isFinite(x) || !FieldPoseEstimator.isFinite(y) || !FieldPoseEstimator.isFinite(heading)) {
             return "pose is not a number";
         }
         if (!ready) {

@@ -27,8 +27,8 @@ import org.firstinspires.ftc.teamcode.logic.routes.RouteShotGeometry;
 import org.firstinspires.ftc.teamcode.logic.routes.RouteValidator;
 
 /**
- * Closed-loop test of a partner-tips-first route: the robot waits at the HIVE rear; the partner tips at 4 s, 12 s, 20 s or never.
- * Asserts: no POLLEN before the camera confirms the cell UP (G417); a late or no tip skips the volley but still ends in AUTO.
+ * Closed-loop test of a partner-tips-first route: the robot waits at the HIVE rear; the partner tips at 4 s, 12 s, 20 s or never. Asserts:
+ * no POLLEN before the camera confirms the cell UP.
  */
 public class PartnerTipSimulationTest {
     /** Time the cell must be seen UP and steady before the tip counts, in s. */
@@ -91,6 +91,7 @@ public class PartnerTipSimulationTest {
         double safeAfterVolley = plan.totalSeconds() - volleyStep.endSec();
         double safeAfterGiveUp = giveUpPlan.totalSeconds() - giveUpPlan.step(2).endSec();
         TipWait wait = new TipWait(confirmation, deadline);
+        TipWait.Outcome outcome = TipWait.Outcome.WAITING;
 
         CellSpec rear = field.cell(Alliance.RED, Side.REAR);
         Pose2 pose = RouteShotGeometry.nominalPose(rear);              // where the camera looks from
@@ -135,16 +136,16 @@ public class PartnerTipSimulationTest {
             tracker.update(t, frame, views, Side.REAR);
 
             // ---- the robot: wait, volley only if the tip was confirmed in time, then the safe step
-            if (wait.outcome() == TipWait.Outcome.WAITING) {
-                wait.update(t, frame, views);
-                if (wait.volleyMayStart()) {
+            if (outcome == TipWait.Outcome.WAITING) {
+                outcome = wait.update(t, frame, views);
+                if (outcome == TipWait.Outcome.CONFIRMED) {
                     out.confirmedAt = confirmation.confirmedAtSec();
                     volleyStartsAt = t + approachSec;
-                } else if (wait.gaveUp()) {
+                } else if (outcome == TipWait.Outcome.GAVE_UP) {
                     out.safeStepDoneAt = t + safeAfterGiveUp;
                 }
             }
-            if (wait.volleyMayStart() && !Double.isNaN(volleyStartsAt)) {
+            if (outcome == TipWait.Outcome.CONFIRMED && !Double.isNaN(volleyStartsAt)) {
                 // aim and spin-up, then one POLLEN per feed time
                 double next = volleyStartsAt + BioBuzzConstants.Auto.AIM_SPINUP_SEC + (fired + 1) * BioBuzzConstants.Auto.TIME_PER_SHOT_SEC;
                 if (fired < 4 && t >= next - 1e-9) {
@@ -162,17 +163,14 @@ public class PartnerTipSimulationTest {
                 break;
             }
         }
-        out.outcome = wait.outcome();
+        out.outcome = outcome;
         // the plan followed: normal after a confirmed tip, otherwise the give-up plan (no volley)
         RouteAnalysis followed = out.outcome == TipWait.Outcome.CONFIRMED ? plan : giveUpPlan;
         out.parked = followed.park() && followed.leave();
         return out;
     }
 
-    /**
-     * Situation: the test route with give-up times 16 s and 20 s.
-     * Expected: runnable, no "never confirmed" complaint; it parks with LEAVE, and the give-up plan earns the same points.
-     */
+    /** Runnable, no "never confirmed" complaint; it parks with LEAVE, and the give-up plan earns the same points. */
     @Test
     public void theRouteUnderTestIsLegalAndItsSafePointsDoNotDependOnTheTip() {
         // the route is valid: no ERROR, and no complaint about the tip never coming
@@ -190,10 +188,7 @@ public class PartnerTipSimulationTest {
 
     // ---- partner tips at 4 s, 12 s, 20 s or never ----
 
-    /**
-     * Situation: the partner tips at 4 s.
-     * Expected: confirmed within a few frames after tip + settle time; 4 POLLEN, all after it; safe step in time; parked.
-     */
+    /** The partner tips at 4 s: confirmed within a few frames after tip + settle time; 4 POLLEN, all after it; safe step in time; parked. */
     @Test
     public void aTipAt4SecondsIsConfirmedAfterTheSettleTimeAndOnlyThenTheVolleyStarts() {
         double tipAt = 4.0;
@@ -210,10 +205,7 @@ public class PartnerTipSimulationTest {
         assertTrue("parked in the zone with LEAVE too", r.parked);
     }
 
-    /**
-     * Situation: the partner tips at 12 s.
-     * Expected: confirmed after tip + settle time; 4 POLLEN, none early; safe step in time.
-     */
+    /** The partner tips at 12 s: confirmed after tip + settle time; 4 POLLEN, none early; safe step in time. */
     @Test
     public void aTipAt12SecondsIsHandledTheSameWay() {
         Result r = run(12.0, false, 0.0, 20.0);
@@ -224,10 +216,7 @@ public class PartnerTipSimulationTest {
         assertTrue(r.safeStepDoneAt <= BUDGET);
     }
 
-    /**
-     * Situation: the partner tips at 20 s; the wait deadline is a little before 20 s.
-     * Expected: GAVE_UP, no POLLEN; LEAVE and PARK still done inside AUTO.
-     */
+    /** The partner tips at 20 s; the wait deadline is a little before 20 s: GAVE_UP, no POLLEN; LEAVE and PARK still done inside AUTO. */
     @Test
     public void aTipAt20SecondsComesTooLateSoTheRobotSkipsTheVolleyAndStillFinishesItsSafeStep() {
         // the wait deadline is a little before 20 s (the rest of the route needs time before the AUTO limit)
@@ -238,10 +227,7 @@ public class PartnerTipSimulationTest {
         assertTrue("and the robot parks with LEAVE: it gave the volley up, not the points it can always earn", r.parked);
     }
 
-    /**
-     * Situation: the partner never tips.
-     * Expected: GAVE_UP, no POLLEN, never confirmed; safe step in time; parked.
-     */
+    /** The partner never tips: GAVE_UP, no POLLEN, never confirmed; safe step in time; parked. */
     @Test
     public void whenThePartnerNeverTipsTheRobotSkipsTheVolleyAndStillFinishesItsSafeStep() {
         Result r = run(Double.POSITIVE_INFINITY, false, 0.0, 20.0);
@@ -254,10 +240,7 @@ public class PartnerTipSimulationTest {
 
     // ---- no camera, no shot ----
 
-    /**
-     * Situation: the cell is up from 4 s but the camera is not connected.
-     * Expected: GAVE_UP, no POLLEN, never confirmed; safe step in time; parked.
-     */
+    /** The cell is up from 4 s but the camera is not connected: GAVE_UP, no POLLEN, never confirmed; safe step in time; parked. */
     @Test
     public void withADeadCameraTheRobotDoesNotShootEvenThoughTheCellReallyIsUp() {
         // the cell is up from 4 s; only the camera is missing
@@ -271,10 +254,7 @@ public class PartnerTipSimulationTest {
 
     // ---- a flaky camera: nothing is fired before the confirmation ----
 
-    /**
-     * Situation: 12 seeds x frame dropouts 10, 30, 60 % x tips at 3 s and 10 s.
-     * Expected: no POLLEN before tip + settle time; 4 POLLEN if confirmed, else 0; always in time and parked; both outcomes occur.
-     */
+    /** No POLLEN before tip + settle time; 4 POLLEN if confirmed, else 0; always in time and parked; both outcomes occur. */
     @Test
     public void aCameraThatDropsFramesNeverMakesTheRobotShootBeforeTheTipIsConfirmed() {
         int confirmed = 0;
@@ -305,8 +285,7 @@ public class PartnerTipSimulationTest {
     // ---- route analysis against the closed loop ----
 
     /**
-     * Situation: give-up 16, 20, 28 s; tips 0.15 s before and after the latest tip time the analysis promises.
-     * Expected: just before: confirmed, 4 POLLEN, plan and loop agree on the end; just after: GAVE_UP, no POLLEN; both park.
+     * Give-up 16, 20, 28 s: just before: confirmed, 4 POLLEN, plan and loop agree on the end; just after: GAVE_UP, no POLLEN; both park.
      */
     @Test
     public void theLatestPartnerTipTheAnalysisPromisesIsReallyTheLastOneTheClosedLoopCanUse() {
@@ -331,10 +310,7 @@ public class PartnerTipSimulationTest {
         }
     }
 
-    /**
-     * Situation: tip times from 0.5 s to 40 s in 1.7 s steps.
-     * Expected: never fires before the tip is done; 4 POLLEN only if confirmed; always finishes in time, parks, and leaves WAITING.
-     */
+    /** Never fires before the tip is done; 4 POLLEN only if confirmed; always finishes in time, parks, and leaves WAITING. */
     @Test
     public void aSweepOfTipTimesNeverFiresIntoACellThatIsNotAtRestAndAlwaysFinishesInTime() {
         for (double tipAt = 0.5; tipAt <= 40.0; tipAt += 1.7) {

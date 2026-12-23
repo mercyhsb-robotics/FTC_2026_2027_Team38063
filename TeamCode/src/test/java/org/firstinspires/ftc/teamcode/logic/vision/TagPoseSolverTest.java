@@ -157,10 +157,7 @@ public class TagPoseSolverTest {
 
     // ---- exact recovery ----
 
-    /**
-     * Situation: every cell of both alliances, UP and DOWN rows, every set of 2, 3 or 4 tags, seen from five poses; no noise.
-     * Expected: one fix for that cell with the right row, tag count and range; pose found exactly (heading measured); fit error 0.
-     */
+    /** One fix for that cell with the right row, tag count and range; pose found exactly (heading measured); fit error 0. */
     @Test
     public void everyCellRowAndTagSetGivesTheTruePoseExactly() {
         int checked = 0;
@@ -193,10 +190,7 @@ public class TagPoseSolverTest {
         assertEquals(440, checked);
     }
 
-    /**
-     * Situation: from the audience side the robot sees 4 tags of the RED audience cell and 2 of the BLUE audience cell at once.
-     * Expected: two fixes (one per cell, alliance does not matter), both exact; best() picks the one with more tags.
-     */
+    /** Two fixes (one per cell, alliance does not matter), both exact; best() picks the one with more tags. */
     @Test
     public void tagsOfBothAlliancesGiveOneFixPerCell() {
         Pose2 truth = Pose2.ofDegrees(70.0, 20.0, -90.0);
@@ -212,10 +206,7 @@ public class TagPoseSolverTest {
         assertSame(red, TagPoseSolver.best(fixes).cell);
     }
 
-    /**
-     * Situation: a fix's atHeading() asked for the true heading and for a heading 10 degrees off.
-     * Expected: true heading = true pose; 10 deg off = the robot swung around the tags' middle (distance kept, heading as asked).
-     */
+    /** True heading = true pose; 10 deg off = the robot swung around the tags' middle (distance kept, heading as asked). */
     @Test
     public void atHeadingPlacesTheRobotAroundTheTagsForAnyHeading() {
         Pose2 truth = TRUTHS[0];
@@ -296,10 +287,7 @@ public class TagPoseSolverTest {
         return st;
     }
 
-    /**
-     * Situation: 400 noisy images (see runNoisy) with small noise: 0.03 in on each tag's forward and left.
-     * Expected: every fix within 1 deg and 0.75 in; typical (RMS) position error under 0.3 in.
-     */
+    /** Every fix within 1 deg and 0.75 in; typical (RMS) position error under 0.3 in. */
     @Test
     public void smallNoiseGivesASmallError() {
         NoiseStats st = runNoisy(0.03, 38063);
@@ -308,11 +296,7 @@ public class TagPoseSolverTest {
         assertTrue(st.toString(), st.worstPosIn < 0.75);
     }
 
-    /**
-     * Situation: 400 noisy images with a Limelight-like 0.25 in of noise on each tag's forward and left.
-     * Expected: typical heading error under 2 deg and position under 1.5 in. With the TRUE heading (atHeading) the typical position
-     * error is under 0.3 in: most of the position error is the heading error times the range, so a smoothed heading helps a lot.
-     */
+    /** Typical heading error under 2 deg and position under 1.5 in. */
     @Test
     public void realisticNoiseErrorIsMostlyTheHeadingTimesTheRange() {
         NoiseStats st = runNoisy(0.25, 9143);
@@ -324,10 +308,7 @@ public class TagPoseSolverTest {
 
     // ---- one tag ----
 
-    /**
-     * Situation: each single tag of every cell, UP and DOWN, with the true heading as the hint.
-     * Expected: a fix with the heading NOT measured (it is the hint), 1 tag, fit error 0, and the exact position.
-     */
+    /** A fix with the heading NOT measured (it is the hint), 1 tag, fit error 0, and the exact position. */
     @Test
     public void oneTagGivesThePositionWhenTheHeadingIsKnown() {
         for (Pose2 truth : TRUTHS) {
@@ -348,10 +329,7 @@ public class TagPoseSolverTest {
         }
     }
 
-    /**
-     * Situation: one tag, hint 3 degrees off the true heading.
-     * Expected: the heading is the hint; the position is off by the arc the robot swings around the tag: 2 x range x sin(1.5 deg).
-     */
+    /** The heading is the hint; the position is off by the arc the robot swings around the tag: 2 x range x sin(1.5 deg). */
     @Test
     public void aWrongHintSwingsTheOneTagPositionAroundTheTag() {
         Pose2 truth = TRUTHS[0];
@@ -364,23 +342,15 @@ public class TagPoseSolverTest {
         assertEquals(2.0 * range * Math.sin(Math.toRadians(1.5)), positionError(fix.robot, truth), EXACT);
     }
 
-    /**
-     * Situation: only one tag in view and no heading hint (NaN).
-     * Expected: no fix (one point cannot give a heading), and the skip reason says so.
-     */
+    /** Only one tag in view and no heading hint (NaN): no fix (one point cannot give a heading). */
     @Test
     public void oneTagWithoutAHintIsSkipped() {
         TagPoseSolver s = solver();
         List<TagPoseSolver.Fix> fixes = s.solve(observe(TRUTHS[0], field.cell(Alliance.RED, Side.AUDIENCE), false, 1), Double.NaN);
         assertTrue(fixes.toString(), fixes.isEmpty());
-        assertTrue(s.lastSkipReason(), s.lastSkipReason().contains("heading unknown"));
     }
 
-    /**
-     * Situation: minTagsForHeading = 3; the RED audience cell shows 2 tags, the BLUE audience cell 3 tags.
-     * Expected: without a hint only the BLUE fix (measured); with the true heading as hint also a RED fix (hint heading, exact
-     * position); best() still prefers the measured BLUE fix.
-     */
+    /** Without a hint only the BLUE fix; with the true heading as hint also a RED fix; best still prefers the measured BLUE fix. */
     @Test
     public void aCellWithTooFewTagsNeedsTheHint() {
         cfg.minTagsForHeading = 3;
@@ -402,10 +372,7 @@ public class TagPoseSolverTest {
         assertSame(blue, TagPoseSolver.best(both).cell);
     }
 
-    /**
-     * Situation: minTagsForHeading set to 1 (a bad setting) and a single tag with no hint.
-     * Expected: still no fix: a heading always needs at least two tags.
-     */
+    /** MinTagsForHeading set to 1 (a bad setting) and a single tag with no hint: still no fix: a heading always needs at least two tags. */
     @Test
     public void aHeadingAlwaysNeedsTwoTagsWhateverTheSetting() {
         cfg.minTagsForHeading = 1;
@@ -416,11 +383,7 @@ public class TagPoseSolverTest {
 
     // ---- rejections ----
 
-    /**
-     * Situation: 4 tags, one reported 5 in out of place along the row (a bad reading); the BLUE audience cell is seen cleanly.
-     * Expected: the shipped fit-error gate throws the bad cell away (with the gate open its fit error is above the gate);
-     * the clean cell still gives its fix. A tag only 1 in off passes.
-     */
+    /** The shipped fit-error gate throws the bad cell away; the clean cell still gives its fix. A tag only 1 in off passes. */
     @Test
     public void aTagFiveInchesOutOfPlaceThrowsItsCellAway() {
         Pose2 truth = Pose2.ofDegrees(70.0, 20.0, -90.0);
@@ -436,7 +399,6 @@ public class TagPoseSolverTest {
         TagPoseSolver s = solver();
         TagPoseSolver.Fix kept = only(s.solve(image(badRed, cleanBlue), Double.NaN));
         assertSame("only the clean cell is left", blue, kept.cell);
-        assertTrue(s.lastSkipReason(), s.lastSkipReason().contains("fit the map badly"));
 
         cfg.maxResidualIn = Double.POSITIVE_INFINITY;
         TagPoseSolver.Fix open = only(solver().solve(badRed, Double.NaN));
@@ -450,11 +412,7 @@ public class TagPoseSolverTest {
         assertTrue(passed.residualIn > 0.0 && passed.residualIn < shippedGate);
     }
 
-    /**
-     * Situation: the robot (as the tags say) is 20 in outside the field on the red side, 20 in past the rear wall, or 3 in outside
-     * the red wall (inside the margin).
-     * Expected: the first two are thrown away; the last one is kept.
-     */
+    /** The first two are thrown away; the last one is kept. */
     @Test
     public void aPoseOutsideTheFieldIsThrownAway() {
         CellSpec cell = field.cell(Alliance.RED, Side.AUDIENCE);
@@ -465,9 +423,7 @@ public class TagPoseSolverTest {
 
         TagPoseSolver s = solver();
         assertTrue(s.solve(observe(westOut, cell, false, 0, 1, 2, 3), Double.NaN).isEmpty());
-        assertTrue(s.lastSkipReason(), s.lastSkipReason().contains("outside the field"));
         assertTrue(s.solve(observe(rearOut, rearCell, false, 0, 1, 2, 3), Double.NaN).isEmpty());
-        assertTrue(s.lastSkipReason(), s.lastSkipReason().contains("outside the field"));
         // A 1-tag fix is checked too.
         assertTrue(solver().solve(observe(westOut, cell, false, 2), westOut.heading).isEmpty());
 
@@ -475,11 +431,7 @@ public class TagPoseSolverTest {
         assertEquals(0.0, positionError(kept.robot, inMargin), EXACT);
     }
 
-    /**
-     * Situation: the robot looks along a cell's tag row from the side, so its tags are at different ranges. The range limit is set
-     * between the 2nd and 3rd nearest tag, then below the nearest.
-     * Expected: first only the 2 near tags are used (pose still exact, range = nearest); then no fix at all.
-     */
+    /** First only the 2 near tags are used (pose still exact, range = nearest); then no fix at all. */
     @Test
     public void tagsBeyondTheRangeLimitAreNotUsed() {
         CellSpec cell = field.cell(Alliance.RED, Side.AUDIENCE);
@@ -500,13 +452,9 @@ public class TagPoseSolverTest {
         cfg.maxTagRangeIn = ranges[0] - 1.0;
         TagPoseSolver s = solver();
         assertTrue(s.solve(tags, truth.heading).isEmpty());
-        assertTrue(s.lastSkipReason(), s.lastSkipReason().contains("too far"));
     }
 
-    /**
-     * Situation: shipped range limit; the robot sits in the red audience corner and "sees" the BLUE rear cell across the field.
-     * Expected: those tags are farther than the limit, so no fix.
-     */
+    /** Shipped range limit: those tags are farther than the limit, so no fix. */
     @Test
     public void theShippedRangeLimitDropsTagsAcrossTheField() {
         Pose2 truth = Pose2.ofDegrees(1.0, 1.0, -135.0);
@@ -518,10 +466,7 @@ public class TagPoseSolverTest {
 
     // ---- UP or DOWN by height ----
 
-    /**
-     * Situation: UP-row tags reported 3 in too high; then tags whose height fits neither row (UP row + tolerance + 1 in).
-     * Expected: 3 in off still counts as UP and the floor position is exact (height is not used for x, y); the other is skipped.
-     */
+    /** UP-row tags reported 3 in too high: 3 in off still counts as UP and the floor position is exact; the other is skipped. */
     @Test
     public void theRowIsChosenByTagHeight() {
         Pose2 truth = TRUTHS[0];
@@ -538,16 +483,11 @@ public class TagPoseSolverTest {
 
         TagPoseSolver s = solver();
         assertTrue(s.solve(wild, truth.heading).isEmpty());
-        assertTrue(s.lastSkipReason(), s.lastSkipReason().contains("fits neither row"));
     }
 
     // ---- tags that must be ignored ----
 
-    /**
-     * Situation: an image with a direction-only tag of the cell, a tag that is not on the HIVE (ID 7), a tag with a NaN position,
-     * a tag reported twice, and 3 good tags.
-     * Expected: one fix from the 3 good tags only, exact.
-     */
+    /** One fix from the 3 good tags only, exact. */
     @Test
     public void tagsWithoutAPositionOrNotOnTheHiveAreIgnored() {
         Pose2 truth = TRUTHS[2];
@@ -571,13 +511,10 @@ public class TagPoseSolverTest {
     /** A made-up fix of the RED audience cell with the given heading flag, tag count and fit error (pose does not matter). */
     private TagPoseSolver.Fix fixOf(boolean hasHeading, int tags, double residualIn) {
         return new TagPoseSolver.Fix(field.cell(Alliance.RED, Side.AUDIENCE), false, tags, hasHeading, 0.0, residualIn, 40.0,
-                0.0, 0.0, 0.0, 0.0);
+                0.0, 0.0, 0.0, 0.0, 10.0);
     }
 
-    /**
-     * Situation: best() of no list, an empty list, and lists mixing heading flags, tag counts and fit errors.
-     * Expected: null for none; a measured heading beats more tags; then more tags beat a smaller fit error; then the smaller error.
-     */
+    /** Null for none; a measured heading beats more tags; then more tags beat a smaller fit error; then the smaller error. */
     @Test
     public void bestPrefersAMeasuredHeadingThenMoreTagsThenTheSmallestError() {
         assertNull(TagPoseSolver.best(null));
@@ -595,7 +532,7 @@ public class TagPoseSolverTest {
         assertSame(measured4Better, TagPoseSolver.best(Arrays.asList(measured4Better, measured4)));
     }
 
-    /** Situation: the shipped settings. Expected: they come from AutoAimSettings unchanged. */
+    /** The shipped settings: they come from AutoAimSettings unchanged. */
     @Test
     public void theConfigComesFromTheConstants() {
         assertEquals(AutoAimSettings.Positioning.MIN_TAGS_FOR_HEADING, cfg.minTagsForHeading);

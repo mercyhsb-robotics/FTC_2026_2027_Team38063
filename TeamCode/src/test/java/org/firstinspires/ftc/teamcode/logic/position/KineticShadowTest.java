@@ -22,9 +22,8 @@ import org.firstinspires.ftc.teamcode.logic.vision.TagObservation;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
 /**
- * Kinetic's pose filter run next to ours ({@link KineticShadow}): it follows the odometry, an odometry reset or a gyro turn does
- * not look like the robot moved, and camera images pull it to where the tags put the robot. A perfect camera reports the RED
- * audience cell's tags. Inches, seconds.
+ * Kinetic's pose filter run next to ours ({@link KineticShadow}): it follows the odometry, an odometry reset or a gyro turn does not look
+ * like the robot moved, and camera images pull it to where the tags put the robot.
  */
 public class KineticShadowTest {
     /** Rounding only (in, rad). */
@@ -73,7 +72,7 @@ public class KineticShadowTest {
         assertEquals(what + " heading", 0.0, Angles.error(want.heading, got.heading), Math.max(EXACT, tolIn * 0.01));
     }
 
-    /** Situation: started at the AUTO start pose, the odometry drives 10 in, no camera. Expected: the filter moves the same 10 in. */
+    /** Started at the AUTO start pose, the odometry drives 10 in, no camera: the filter moves the same 10 in. */
     @Test
     public void followsTheOdometryWithoutCamera() {
         KineticShadow s = shadow();
@@ -87,10 +86,7 @@ public class KineticShadowTest {
         assertPose("10 in on", shifted(TRUTH, 10.0, 0.0), s.pose(), EXACT);
     }
 
-    /**
-     * Situation: AUTO's shooting-stop reset sets the odometry 5 in over while the robot stands still; the Pinpoint shows it one loop
-     * late. Expected: the filter does not move at all (the jump is not motion), and it follows the odometry from there.
-     */
+    /** The filter does not move at all (the jump is not motion), and it follows the odometry from there. */
     @Test
     public void anOdometryResetIsNotMotion() {
         KineticShadow s = shadow();
@@ -106,7 +102,7 @@ public class KineticShadowTest {
         assertPose("then 1 in on", shifted(TRUTH, 1.0, 0.0), s.pose(), EXACT);
     }
 
-    /** Situation: the gyro check turns our heading by 3 degrees. Expected: the filter turns the same, about the robot (no move). */
+    /** The gyro check turns our heading by 3 degrees: the filter turns the same, about the robot (no move). */
     @Test
     public void followsTheGyroCheckAboutTheRobot() {
         KineticShadow s = shadow();
@@ -127,11 +123,7 @@ public class KineticShadowTest {
         assertEquals(Math.toRadians(3.0), Angles.error(TRUTH.heading, p.heading), EXACT);
     }
 
-    /**
-     * Situation: TeleOp with no start pose; the odometry starts at (0, 0, 0). One-tag images, then 4-tag images (3 must agree,
-     * FIRST_LOCK_FRAMES), first while turning fast.
-     * Expected: one tag never starts it; 4 tags while turning 150 deg/s do not; standing still, the third agreeing one does.
-     */
+    /** One tag never starts it; 4 tags while turning 150 deg/s do not; standing still, the third agreeing one does. */
     @Test
     public void startsFromItsOwnAgreeingMultiTagImages() {
         KineticShadow s = shadow();
@@ -156,11 +148,7 @@ public class KineticShadowTest {
         assertPose("at the tags' pose", TRUTH, s.pose(), 0.05);
     }
 
-    /**
-     * Situation: TeleOp carried a start pose 5 deg and 3 in off (heading not trusted); the Pinpoint shows the new pose one loop
-     * late. Then 3 agreeing 4-tag images taken after the start.
-     * Expected: the stale first loop is not taken as the start; the images replace the carried pose whole (heading included).
-     */
+    /** The stale first loop is not taken as the start; the images replace the carried pose whole (heading included). */
     @Test
     public void aCarriedStartWaitsForTheOdometryAndTheCameraReplacesIt() {
         KineticShadow s = shadow();
@@ -177,11 +165,7 @@ public class KineticShadowTest {
         assertPose("the camera's pose, heading too", TRUTH, s.pose(), 0.05);
     }
 
-    /**
-     * Situation: started with the heading 3 deg off (trusted, as in AUTO), the camera corrects it while standing still, then the
-     * robot drives 60 in straight along its odometry with no camera.
-     * Expected: the drive goes along the corrected heading: within 1 in of where the robot really is (3 deg uncorrected = 3.1 in).
-     */
+    /** The drive goes along the corrected heading: within 1 in of where the robot really is (3 deg uncorrected = 3.1 in). */
     @Test
     public void aCameraHeadingCorrectionTurnsTheDriveToo() {
         KineticShadow s = shadow();
@@ -200,7 +184,7 @@ public class KineticShadowTest {
         assertEquals("along the corrected heading", 0.0, s.pose().distanceTo(real), 1.0);
     }
 
-    /** Situation: the driver's View hold says the robot faces 90 deg; it drives 10 in. Expected: the 10 in go along 90 deg. */
+    /** The driver's View hold says the robot faces 90 deg; it drives 10 in: the 10 in go along 90 deg. */
     @Test
     public void aDriverHeadingTurnsTheDriveToo() {
         KineticShadow s = shadow();
@@ -212,10 +196,7 @@ public class KineticShadowTest {
         assertPose("10 in along +y", new Pose2(0.0, 10.0, Math.toRadians(90.0)), s.pose(), 1e-6);
     }
 
-    /**
-     * Situation: started 4 in off (the odometry is off by that), the robot stands still and sees 4 tags every loop for 2 s.
-     * Expected: the filter moves to where the tags put the robot (within 0.5 in), and writes FIX lines with the decision.
-     */
+    /** The filter moves to where the tags put the robot (within 0.5 in), and writes FIX lines with the decision. */
     @Test
     public void cameraImagesPullItToTheTruth() {
         KineticShadow s = shadow();
@@ -225,7 +206,6 @@ public class KineticShadowTest {
             double t = i * DT;
             s.update(t, TRUTH, 0.0, 0.0, image(TRUTH, t, 0, 1, 2, 3), wrong);
         }
-        assertTrue("images taken", s.acceptedCount() > 0);
         assertEquals(0.0, s.pose().distanceTo(TRUTH), 0.5);
         boolean fix = false;
         for (String line : s.drainLines()) {
@@ -235,7 +215,7 @@ public class KineticShadowTest {
         assertTrue("drained", s.drainLines().isEmpty());
     }
 
-    /** Situation: 10 s of loops nobody drains. Expected: at most 200 lines are kept (the oldest go). */
+    /** 10 s of loops nobody drains: at most 200 lines are kept (the oldest go). */
     @Test
     public void theLogLinesAreCapped() {
         KineticShadow s = shadow();
@@ -247,10 +227,7 @@ public class KineticShadowTest {
         assertTrue(s.drainLines().size() <= 200);
     }
 
-    /**
-     * Situation: POSE_FILTER = KINETIC in TeleOp: our estimator follows the Kinetic pose (no camera lock of its own yet).
-     * Expected: its field pose is the Kinetic pose, and odometry motion after that maps on from there.
-     */
+    /** Its field pose is the Kinetic pose, and odometry motion after that maps on from there. */
     @Test
     public void ourEstimatorCanFollowTheKineticPose() {
         FieldPoseEstimator e = new FieldPoseEstimator(field, new org.firstinspires.ftc.teamcode.logic.vision.TagPoseSolver(field,
@@ -264,7 +241,7 @@ public class KineticShadowTest {
         assertEquals(TRUTH.x + 2.0 * Math.cos(TRUTH.heading), on.x, EXACT);
     }
 
-    /** Situation: bad inputs (null or NaN odometry, time going back). Expected: ignored, no exception, the pose stays. */
+    /** Bad inputs (null or NaN odometry, time going back): ignored, no exception, the pose stays. */
     @Test
     public void badInputsAreIgnored() {
         KineticShadow s = shadow();

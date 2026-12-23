@@ -30,10 +30,8 @@ import org.firstinspires.ftc.teamcode.logic.vision.TagPoseSolver;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
 /**
- * Tests {@link FieldPoseEstimator}: the robot's field pose from odometry, gyros and the camera's HIVE tags.
- * A simulated robot has a TRUE pose; its odometry starts in its own frame (not the field's) and drifts; the camera reports the tags
- * it can see from the true pose at the moment the image was taken (the image arrives a few loops late), with noise.
- * The estimator never gets a way to write the odometry: it only reads poses, so every correction lives in its odom-to-field T.
+ * Tests {@link FieldPoseEstimator}: the robot's field pose from odometry, gyros and the camera's HIVE tags. A simulated robot has a TRUE
+ * pose; its odometry starts in its own frame and drifts.
  */
 public class FieldPoseEstimatorTest {
     /** Loop time (s). */
@@ -56,9 +54,7 @@ public class FieldPoseEstimatorTest {
         cfg = FieldPoseEstimator.Config.fromConstants();
     }
 
-    // =========================================================================================
     // The simulated robot
-    // =========================================================================================
 
     /** A robot: true pose, odometry with errors in its own frame, a hub IMU, and a camera with age and noise. */
     private final class Sim {
@@ -208,8 +204,8 @@ public class FieldPoseEstimatorTest {
     }
 
     /**
-     * The HIVE tags a camera on a robot at {@code from} sees (each alliance: its start-UP cell on the UP row, the other on the DOWN
-     * row), with noise on forward, left and height. A tag is seen if it faces the camera and is inside the field of view.
+     * The HIVE tags a camera on a robot at {@code from} sees, with noise on forward, left and height. A tag is seen if it faces the camera
+     * and is inside the field of view.
      */
     private List<TagObservation> view(Pose2 from, Random rng, double noiseIn, double noiseZIn, int onlyTagId) {
         List<TagObservation> out = new ArrayList<TagObservation>();
@@ -255,15 +251,10 @@ public class FieldPoseEstimatorTest {
         return sim;
     }
 
-    // =========================================================================================
     // (a) no start pose
-    // =========================================================================================
 
     /**
-     * Situation: no start pose; the odometry starts at (0, 0, 0) while the robot really faces -90 deg (odometry frame not field-true);
-     * the camera sees 4 tags of the RED audience cell.
-     * Expected: pose unknown for the first FIRST_LOCK_FRAMES - 1 images; known on image FIRST_LOCK_FRAMES, within 0.5 in and 1 deg;
-     * source CAMERA. The odometry pose is untouched (still the wheels' own frame): the correction lives in T.
+     * No start pose: pose unknown for the first FIRST_LOCK_FRAMES - 1 images; known on image FIRST_LOCK_FRAMES, within 0.5 in and 1 deg.
      */
     @Test
     public void noStartPoseTheCameraLocksAfterFirstLockFramesImages() {
@@ -271,8 +262,6 @@ public class FieldPoseEstimatorTest {
         assertFalse(sim.est.headingKnown());
         assertNull(sim.est.fieldPose());
         assertTrue(Double.isNaN(sim.est.fieldHeading()));
-        assertSame(FieldPoseEstimator.Source.NONE, sim.est.source());
-        assertTrue(sim.est.status(), sim.est.status().contains("UNKNOWN"));
         assertEquals(Double.POSITIVE_INFINITY, sim.est.secondsSinceCamera(sim.t()), 0.0);
 
         for (int n = 1; n < cfg.firstLockFrames; n++) {
@@ -284,7 +273,6 @@ public class FieldPoseEstimatorTest {
         sim.holdUntilImages(cfg.firstLockFrames);
         assertTrue(sim.est.poseKnown());
         assertTrue(sim.est.cameraConfirmed());
-        assertSame(FieldPoseEstimator.Source.CAMERA, sim.est.source());
         assertTrue("error " + sim.posErr(), sim.posErr() < 0.5);
         assertTrue("error " + sim.headErrDeg(), sim.headErrDeg() < 1.0);
         assertEquals(0.0, sim.est.secondsSinceCamera(sim.t()), 1e-9);
@@ -294,11 +282,7 @@ public class FieldPoseEstimatorTest {
         assertEquals(90.0, Math.toDegrees(Angles.distance(sim.odom.heading, sim.est.fieldHeading())), 1.0);
     }
 
-    /**
-     * Situation: after the lock, 4 s of Limelight-like noise (0.25 in on each tag) while standing still; 5 runs.
-     * Expected: the smoothing keeps the typical (RMS) error under 0.4 in and 0.7 deg (one image alone is about 1.4 deg off, see
-     * TagPoseSolverTest), and the worst under 1 in and 2 deg.
-     */
+    /** The smoothing keeps the typical error under 0.4 in and 0.7 deg, and the worst under 1 in and 2 deg. */
     @Test
     public void realisticNoiseIsSmoothedAfterTheLock() {
         double worstPos = 0.0;
@@ -328,16 +312,9 @@ public class FieldPoseEstimatorTest {
         assertTrue(st, worstHead < 2.0);
     }
 
-    // =========================================================================================
     // (b) a wrong (held-over) start pose
-    // =========================================================================================
 
-    /**
-     * Situation: a start pose that is wrong: 20 in and 30 deg off; a pose held over from an earlier run (far side of the field,
-     * turned 180 deg); and one only 2 in and 3 deg off. The camera sees 4 tags.
-     * Expected: until image FIRST_LOCK_FRAMES the start pose is kept exactly (no jump on one image); on that image the camera takes
-     * over, within 0.5 in and 1 deg, with no outlier gate against the start pose (that would need more images); source CAMERA.
-     */
+    /** A start pose that is wrong: 20 in and 30 deg off: until image FIRST_LOCK_FRAMES the start pose is kept exactly. */
     @Test
     public void aWrongStartPoseIsReplacedByTheCameraAfterFirstLockFramesImages() {
         Pose2[] wrongStarts = {
@@ -351,32 +328,23 @@ public class FieldPoseEstimatorTest {
             sim.est.seedStart(start, sim.odom);
             assertTrue(sim.est.poseKnown());
             assertFalse(sim.est.cameraConfirmed());
-            assertSame(FieldPoseEstimator.Source.START_POSE, sim.est.source());
             assertEquals(0.0, sim.est.fieldPose().distanceTo(start), 1e-9);
 
             for (int n = 1; n < cfg.firstLockFrames; n++) {
                 sim.holdUntilImages(n);
                 assertEquals("start " + start + " image " + n, 0.0, sim.est.fieldPose().distanceTo(start), 1e-9);
                 assertEquals(0.0, Angles.distance(sim.est.fieldHeading(), start.heading), 1e-9);
-                assertSame(FieldPoseEstimator.Source.START_POSE, sim.est.source());
             }
             sim.holdUntilImages(cfg.firstLockFrames);
-            assertSame(FieldPoseEstimator.Source.CAMERA, sim.est.source());
             assertTrue(sim.est.cameraConfirmed());
             assertTrue("start " + start + " error " + sim.posErr(), sim.posErr() < 0.5);
             assertTrue("start " + start + " error " + sim.headErrDeg(), sim.headErrDeg() < 1.0);
         }
     }
 
-    // =========================================================================================
     // (c) a wrong driver heading
-    // =========================================================================================
 
-    /**
-     * Situation: the driver sets the heading 180 deg wrong (View held with the robot facing the wrong way); no start pose.
-     * Expected: the camera's heading is ignored for HEADING_OUTLIER_FRAMES - 1 images (still 180 off, position unknown); on image
-     * HEADING_OUTLIER_FRAMES the camera's heading is taken (within 1.5 deg); the position follows FIRST_LOCK_FRAMES - 1 images later.
-     */
+    /** The driver sets the heading 180 deg wrong: the camera's heading is ignored for HEADING_OUTLIER_FRAMES - 1 images. */
     @Test
     public void aDriverHeading180WrongLosesToTheCamera() {
         Sim sim = new Sim(P0, ODOM0, 3);
@@ -386,7 +354,6 @@ public class FieldPoseEstimatorTest {
         assertTrue(sim.est.headingKnown());
         assertFalse(sim.est.positionKnown());
         assertNull(sim.est.fieldPose());
-        assertSame(FieldPoseEstimator.Source.DRIVER_HEADING, sim.est.source());
         assertEquals(180.0, sim.headErrDeg(), 1e-6);
 
         sim.cameraOn = true;
@@ -397,7 +364,6 @@ public class FieldPoseEstimatorTest {
         }
         sim.holdUntilImages(cfg.headingOutlierFrames);
         assertTrue("error " + sim.headErrDeg(), sim.headErrDeg() < 1.5);
-        assertSame(FieldPoseEstimator.Source.CAMERA, sim.est.source());
 
         sim.holdUntilImages(cfg.headingOutlierFrames + cfg.firstLockFrames - 2);
         assertFalse(sim.est.positionKnown());
@@ -406,11 +372,7 @@ public class FieldPoseEstimatorTest {
         assertTrue("error " + sim.posErr(), sim.posErr() < 1.0);
     }
 
-    /**
-     * Situation: the driver's heading is 8 deg off (inside the outlier gate).
-     * Expected: the camera pulls it in smoothly (not all at once): after one image the error is between 4 and 7.9 deg; after 1 s
-     * under 1 deg. The position locks on image FIRST_LOCK_FRAMES from the images' own headings, within 1.5 in.
-     */
+    /** The driver's heading is 8 deg off: the camera pulls it in smoothly: after one image the error is between 4 and 7.9 deg. */
     @Test
     public void aSlightlyWrongDriverHeadingIsSmoothedIn() {
         Sim sim = new Sim(P0, ODOM0, 4);
@@ -429,9 +391,8 @@ public class FieldPoseEstimatorTest {
     }
 
     /**
-     * Situation: the AUTO hand-off says the robot faces 10 deg off its true heading; the camera then sees the HIVE for 2 s.
-     * Expected: auto-aim's heading follows the camera (within 1 deg of the truth), but the drive heading for field-centric drive keeps
-     * the hand-off heading exactly: an auto-shoot never turns the driver's "up".
+     * Auto-aim's heading follows the camera, but the drive heading for field-centric drive keeps the hand-off heading exactly: an auto-
+     * shoot never turns the driver's "up".
      */
     @Test
     public void theCameraNeverChangesTheDriveHeading() {
@@ -445,10 +406,7 @@ public class FieldPoseEstimatorTest {
         assertEquals(0.0, Angles.distance(sim.est.driveHeading(), handOff.heading), 1e-9);
     }
 
-    /**
-     * Situation: no start pose; the driver holds View 180 deg wrong; the camera then wins auto-aim's heading.
-     * Expected: the drive heading stays what the driver set (the driver must hold View again); before any View hold it is unknown.
-     */
+    /** No start pose: the drive heading stays what the driver set (the driver must hold View again); before any View hold it is unknown. */
     @Test
     public void theDriveHeadingIsWhatTheDriverSetEvenWhenTheCameraDisagrees() {
         Sim sim = new Sim(P0, ODOM0, 22);
@@ -464,14 +422,9 @@ public class FieldPoseEstimatorTest {
         assertEquals(0.0, Angles.distance(sim.est.driveHeading(), set), 1e-9);
     }
 
-    // =========================================================================================
     // (d) wild images and outlier persistence
-    // =========================================================================================
 
-    /**
-     * Situation: locked and settled; one image as if the robot stood 25 in to the side; later one image as if it faced 20 deg away.
-     * Expected: both are ignored: the pose stays within 0.5 in and 1 deg.
-     */
+    /** Locked and settled: both are ignored: the pose stays within 0.5 in and 1 deg. */
     @Test
     public void aSingleWildImageIsIgnored() {
         Sim sim = lockedAtP0(5);
@@ -480,7 +433,6 @@ public class FieldPoseEstimatorTest {
         sim.wildFrom = new Pose2(P0.x + 25.0, P0.y, P0.heading);
         int seen = sim.images;
         sim.holdUntilImages(seen + 1);
-        assertTrue(sim.est.status(), sim.est.status().contains("ignored"));
         assertTrue("moved " + sim.est.fieldPose().distanceTo(before), sim.est.fieldPose().distanceTo(before) < 0.5);
         assertTrue("error " + sim.posErr(), sim.posErr() < 0.5);
 
@@ -494,10 +446,7 @@ public class FieldPoseEstimatorTest {
         assertTrue("error " + sim.posErr(), sim.posErr() < 0.5);
     }
 
-    /**
-     * Situation: locked; then wild images that do NOT agree with each other (20 deg left, 20 deg right, in turn), 12 of them.
-     * Expected: never taken (outliers must agree with each other to win): heading within 1 deg throughout.
-     */
+    /** Locked: never taken (outliers must agree with each other to win): heading within 1 deg throughout. */
     @Test
     public void wildImagesThatDisagreeWithEachOtherNeverWin() {
         Sim sim = lockedAtP0(6);
@@ -513,10 +462,7 @@ public class FieldPoseEstimatorTest {
     }
 
     /**
-     * Situation: locked; the odometry stops tracking (a loose Pinpoint cable) while the robot is pushed 20 in; then the camera sees
-     * the tags again.
-     * Expected: the first POSITION_OUTLIER_FRAMES - 1 images are ignored (still about 20 in off); on image POSITION_OUTLIER_FRAMES the
-     * camera's position is taken (within 1 in).
+     * Locked: the first POSITION_OUTLIER_FRAMES - 1 images are ignored; on image POSITION_OUTLIER_FRAMES the camera's position is taken.
      */
     @Test
     public void agreeingOutliersWinAfterPositionOutlierFrames() {
@@ -534,15 +480,11 @@ public class FieldPoseEstimatorTest {
         assertTrue("error " + sim.posErr(), sim.posErr() < 1.0);
     }
 
-    // =========================================================================================
     // (e) a moving robot and old images
-    // =========================================================================================
 
     /**
-     * Situation: locked; the robot swings back and forth on a 36 in arc around the RED audience cell (up to 30 in/s and 48 deg/s),
-     * camera still on the tags; every image is 0.1 s old.
-     * Expected: no lag: the pose error stays under 0.5 in and 1 deg, its mean along the direction of travel is under 0.15 in,
-     * while an estimate that ignored the image age would trail by the robot's move in 0.1 s (checked to be over 1.5 in on average).
+     * No lag: the pose error stays under 0.5 in and 1 deg, its mean along the direction of travel is under 0.15 in, while an estimate that
+     * ignored the image age would trail by the robot's move in 0.1 s.
      */
     @Test
     public void oldImagesOfAMovingRobotGiveNoLag() {
@@ -593,16 +535,9 @@ public class FieldPoseEstimatorTest {
         return new Pose2(cell.axisX + r * Math.cos(phi), cell.tagRowY + r * Math.sin(phi), phi);
     }
 
-    // =========================================================================================
     // (f) tags lost, odometry carries the pose
-    // =========================================================================================
 
-    /**
-     * Situation: locked; then the odometry drifts (wheels 5 % long, Pinpoint heading 1 deg/s) while the robot turns away from the
-     * HIVE and drives about 90 in with no tag in view (west, north, east, south), then turns back to the tags 15 in east of where it was.
-     * Expected: the pose stays known the whole time (odometry carries it) and the drift shows (over 1.5 in and 5 deg off); when the
-     * tags are back it converges to within 0.75 in and 1 deg in 2 s.
-     */
+    /** The pose stays known the whole time and the drift shows; when the tags are back it converges to within 0.75 in and 1 deg in 2 s. */
     @Test
     public void withoutTagsTheOdometryCarriesThePoseAndTheCameraPullsItBack() {
         Sim sim = lockedAtP0(9);
@@ -627,16 +562,9 @@ public class FieldPoseEstimatorTest {
         assertTrue("error " + sim.headErrDeg(), sim.headErrDeg() < 1.0);
     }
 
-    // =========================================================================================
     // (g) the gyro watchdog
-    // =========================================================================================
 
-    /**
-     * Runs the gyro story with one heading-source setting: a correct start pose, camera off, hub IMU on. The robot spins a full turn
-     * (gyros agree), then the Pinpoint heading drifts 10 deg in 1 s while standing, then drifts 10 deg more while the robot drives
-     * 24 in along +x. Returns {heading error after the first drift (deg), position move across the drift (in), final heading error
-     * (deg), final position error (in)}; {@code imu} false runs it without an IMU.
-     */
+    /** Runs the gyro story with one heading-source setting: a correct start pose, camera off, hub IMU on. */
     private double[] gyroStory(HeadingSource src, boolean imu, Sim[] out) {
         cfg.headingSource = src;
         Sim sim = new Sim(P0, ODOM0, 11);
@@ -657,18 +585,13 @@ public class FieldPoseEstimatorTest {
         return new double[]{headAfterDrift, moved, sim.headErrDeg(), sim.posErr()};
     }
 
-    /**
-     * Situation: AUTO (the shipped setting).
-     * Expected: the gyros disagree, the heading follows the hub IMU (within 0.5 deg, the Pinpoint's error taken back), the position
-     * never jumps (under 0.01 in while standing), and the 24 in drive goes the right way (within 0.5 in).
-     */
+    /** AUTO: the gyros disagree, the heading follows the hub IMU, the position never jumps, and the 24 in drive goes the right way. */
     @Test
     public void autoSwitchesToTheHubImuWhenThePinpointDrifts() {
         Sim[] s = new Sim[1];
         double[] r = gyroStory(HeadingSource.AUTO, true, s);
         assertTrue(s[0].est.gyrosDisagree());
-        assertEquals("hub IMU", s[0].est.usingGyro());
-        assertTrue(s[0].est.status(), s[0].est.status().contains("hub IMU"));
+        assertTrue(s[0].est.followsImu());
         // The drive heading gets the same IMU corrections (no camera here, so it matches the field heading).
         assertEquals(0.0, Angles.distance(s[0].est.driveHeading(), s[0].est.fieldHeading()), 1e-9);
         assertTrue("heading after drift " + r[0], r[0] < 0.5);
@@ -677,10 +600,7 @@ public class FieldPoseEstimatorTest {
         assertTrue("final position " + r[3], r[3] < 0.5);
     }
 
-    /**
-     * Situation: AUTO, both gyros healthy: the IMU reads turns 1.5 % long and 15 ms late. The robot spins 360 deg in 2 s, then stands.
-     * Expected: no disagreement (the limit grows with the turn, and fast spins are not compared): the Pinpoint stays in use, exact.
-     */
+    /** AUTO, both gyros healthy: the IMU reads turns 1.5 % long and 15 ms late: no disagreement: the Pinpoint stays in use, exact. */
     @Test
     public void healthyGyrosWithScaleErrorAndLagDoNotDisagree() {
         Sim sim = new Sim(P0, ODOM0, 21);
@@ -693,15 +613,12 @@ public class FieldPoseEstimatorTest {
         sim.hold(2.0);
         sim.drive(0.0, 0.0, -180.0, 2.0);
         sim.hold(2.0);
-        assertFalse("gap " + sim.est.gyroDisagreeDeg(), sim.est.gyrosDisagree());
-        assertEquals("Pinpoint", sim.est.usingGyro());
+        assertFalse(sim.est.gyrosDisagree());
+        assertFalse(sim.est.followsImu());
         assertTrue("error " + sim.headErrDeg(), sim.headErrDeg() < 0.01);
     }
 
-    /**
-     * Situation: AUTO; the hub IMU turns the wrong way (HUB_USB_FACING set wrong). The robot turns 30 deg one way, then 60 deg back.
-     * Expected: the gyros disagree, but the IMU is never followed: the Pinpoint heading stays exact and the screen names the mount.
-     */
+    /** AUTO: the gyros disagree, but the IMU is never followed: the Pinpoint heading stays exact. */
     @Test
     public void anImuTurningTheWrongWayIsNeverFollowed() {
         Sim sim = new Sim(P0, ODOM0, 22);
@@ -711,20 +628,15 @@ public class FieldPoseEstimatorTest {
         sim.est.seedStart(P0, sim.odom);
         sim.drive(0.0, 0.0, 30.0, 1.0);
         assertTrue(sim.est.gyrosDisagree());
-        assertEquals("Pinpoint", sim.est.usingGyro());
+        assertFalse(sim.est.followsImu());
         assertTrue("error " + sim.headErrDeg(), sim.headErrDeg() < 0.01);
         sim.drive(0.0, 0.0, -60.0, 1.0);
         sim.hold(1.0);
-        assertEquals("Pinpoint", sim.est.usingGyro());
+        assertFalse(sim.est.followsImu());
         assertTrue("error " + sim.headErrDeg(), sim.headErrDeg() < 0.01);
-        assertTrue(sim.est.status(), sim.est.status().contains("HUB_USB_FACING"));
     }
 
-    /**
-     * Situation: AUTO, locked on 2+ tags; then the camera sees only ONE tag while the Pinpoint drifts 10 deg/s, so the gyros disagree.
-     * Expected: after the switch the heading is unchecked, so the 1-tag images wait for a camera heading (screen says so). When 2+
-     * tags are back, the heading comes back within 1 deg and the position within 1 in.
-     */
+    /** AUTO, locked on 2+ tags: after the switch the heading is unchecked, so the 1-tag images wait for a camera heading. */
     @Test
     public void afterTheGyrosDisagreeOneTagWaitsForACameraHeading() {
         Sim sim = new Sim(P0, ODOM0, 23);
@@ -738,7 +650,7 @@ public class FieldPoseEstimatorTest {
         sim.pinpointDriftDegS = 0.0;
         assertTrue(sim.est.gyrosDisagree());
         sim.holdUntilImages(sim.images + 10);
-        assertTrue(sim.est.status(), sim.est.status().contains("one tag needs a camera-checked heading"));
+        assertTrue("the 1-tag images are not used", sim.est.secondsSinceCamera(sim.t()) > 0.3);
 
         sim.onlyTagId = -1;
         sim.hold(3.0);
@@ -746,17 +658,13 @@ public class FieldPoseEstimatorTest {
         assertTrue("error " + sim.posErr(), sim.posErr() < 1.0);
     }
 
-    /**
-     * Situation: PINPOINT (IMU only watched), and AUTO with no IMU (NaN).
-     * Expected: PINPOINT says the gyros disagree but keeps the Pinpoint: heading about 20 deg off and the drive ends over 3 in off.
-     * Without an IMU nothing is compared: no disagreement, "Pinpoint", same errors.
-     */
+    /** PINPOINT says the gyros disagree but keeps the Pinpoint: heading about 20 deg off and the drive ends over 3 in off. */
     @Test
     public void pinpointOnlyOrNoImuKeepsThePinpointHeading() {
         Sim[] s = new Sim[1];
         double[] r = gyroStory(HeadingSource.PINPOINT, true, s);
         assertTrue(s[0].est.gyrosDisagree());
-        assertEquals("Pinpoint", s[0].est.usingGyro());
+        assertFalse(s[0].est.followsImu());
         assertEquals(10.0, r[0], 0.5);
         assertEquals(20.0, r[2], 0.5);
         assertTrue("final position " + r[3], r[3] > 3.0);
@@ -764,17 +672,11 @@ public class FieldPoseEstimatorTest {
         cfg = FieldPoseEstimator.Config.fromConstants();
         r = gyroStory(HeadingSource.AUTO, false, s);
         assertFalse(s[0].est.gyrosDisagree());
-        assertTrue(Double.isNaN(s[0].est.gyroDisagreeDeg()));
-        assertEquals("Pinpoint", s[0].est.usingGyro());
+        assertFalse(s[0].est.followsImu());
         assertEquals(20.0, r[2], 0.5);
     }
 
-    /**
-     * Situation: AUTO, the gyros agree (the heading follows the Pinpoint). BioBuzzRobot skips the IMU read for 3 s (auto-aim aligns or
-     * feeds: NaN every loop) while the robot turns 30 deg, then reads it again; later the Pinpoint drifts 10 deg/s.
-     * Expected: during the gap the Pinpoint carries the heading; when the IMU is back nothing jumps; the gyro comparison starts over
-     * and still trips on the drift, and the heading then follows the IMU, within 0.5 deg.
-     */
+    /** AUTO, the gyros agree: during the gap the Pinpoint carries the heading; when the IMU is back nothing jumps. */
     @Test
     public void skipBeforeTheWatchdogTripsIsHarmless() {
         cfg.headingSource = HeadingSource.AUTO;
@@ -786,7 +688,7 @@ public class FieldPoseEstimatorTest {
         assertFalse("a full turn with both gyros agreeing", sim.est.gyrosDisagree());
         sim.imuOn = false;
         sim.drive(0.0, 0.0, 10.0, 3.0);
-        assertEquals("no IMU this loop: the Pinpoint", "Pinpoint", sim.est.usingGyro());
+        assertFalse("no IMU this loop: the Pinpoint", sim.est.followsImu());
         assertTrue("heading during the gap " + sim.headErrDeg(), sim.headErrDeg() < 0.5);
         Pose2 before = sim.est.fieldPose();
         sim.imuOn = true;
@@ -795,15 +697,11 @@ public class FieldPoseEstimatorTest {
         sim.pinpointDriftDegS = 10.0;
         sim.hold(2.0);
         assertTrue("the comparison started over and still trips", sim.est.gyrosDisagree());
-        assertEquals("hub IMU", sim.est.usingGyro());
+        assertTrue(sim.est.followsImu());
         assertTrue("heading after the drift " + sim.headErrDeg(), sim.headErrDeg() < 0.5);
     }
 
-    /**
-     * Situation: AUTO after the gyros disagreed (the heading follows the hub IMU), then a 3 s volley while the Pinpoint keeps drifting
-     * 10 deg/s and the robot turns 30 deg. The IMU is read as BioBuzzRobot does: skipped only while the gyros have NOT disagreed.
-     * Expected: the IMU is read every loop of the volley and the heading stays within 0.5 deg (a skip here would leave it 30 deg off).
-     */
+    /** The IMU is read every loop of the volley and the heading stays within 0.5 deg (a skip here would leave it 30 deg off). */
     @Test
     public void afterTheGyrosDisagreeTheVolleyStillReadsTheImu() {
         Sim[] s = new Sim[1];
@@ -816,15 +714,11 @@ public class FieldPoseEstimatorTest {
             sim.drive(0.0, 0.0, 10.0, 0.02);
         }
         assertTrue("the IMU was read: still tripped", sim.est.gyrosDisagree());
-        assertEquals("hub IMU", sim.est.usingGyro());
+        assertTrue(sim.est.followsImu());
         assertTrue("heading right after the volley " + sim.headErrDeg(), sim.headErrDeg() < 0.5);
     }
 
-    /**
-     * Situation (bug from the review): HUB_IMU chosen, the gyros agree so far, then a 3 s volley while the Pinpoint drifts 1.5 deg/s
-     * (too slow to trip the watchdog) and the robot turns 30 deg. The IMU is read as BioBuzzRobot does during ALIGN / FEED.
-     * Expected: HUB_IMU means the IMU is read every loop, so the heading stays within 0.5 deg (a skip would leave the drift in it).
-     */
+    /** HUB_IMU, the Pinpoint drifts during a volley: the IMU is still read every loop and the heading stays within 0.5 deg. */
     @Test
     public void hubImuStillReadsTheImuDuringAVolley() {
         cfg.headingSource = HeadingSource.HUB_IMU;
@@ -840,11 +734,11 @@ public class FieldPoseEstimatorTest {
             sim.imuOn = sim.est.needsImuEveryLoop();   // BioBuzzRobot.skipImuRead during ALIGN / FEED
             sim.drive(0.0, 0.0, 10.0, 0.02);
         }
-        assertEquals("hub IMU", sim.est.usingGyro());
+        assertTrue(sim.est.followsImu());
         assertTrue("heading right after the volley " + sim.headErrDeg(), sim.headErrDeg() < 0.5);
     }
 
-    /** Situation: AUTO or PINPOINT before any disagreement. Expected: the IMU read may be skipped while aiming. */
+    /** AUTO or PINPOINT before any disagreement: the IMU read may be skipped while aiming. */
     @Test
     public void autoAndPinpointMaySkipTheImuBeforeADisagreement() {
         for (HeadingSource src : new HeadingSource[] {HeadingSource.AUTO, HeadingSource.PINPOINT}) {
@@ -854,39 +748,31 @@ public class FieldPoseEstimatorTest {
         }
     }
 
-    /**
-     * Situation: HUB_IMU.
-     * Expected: the heading follows the IMU from the start (the Pinpoint drift never shows), position within 0.5 in.
-     */
+    /** HUB_IMU: the heading follows the IMU from the start (the Pinpoint drift never shows), position within 0.5 in. */
     @Test
     public void hubImuFollowsTheImuAllTheTime() {
         Sim[] s = new Sim[1];
         double[] r = gyroStory(HeadingSource.HUB_IMU, true, s);
-        assertEquals("hub IMU", s[0].est.usingGyro());
+        assertTrue(s[0].est.followsImu());
         assertTrue("heading after drift " + r[0], r[0] < 0.01);
         assertTrue("moved " + r[1], r[1] < 0.01);
         assertTrue("final heading " + r[2], r[2] < 0.01);
         assertTrue("final position " + r[3], r[3] < 0.5);
     }
 
-    // =========================================================================================
     // (h) odometry <-> field
-    // =========================================================================================
 
     /**
-     * Situation: a start pose sets T; random field poses and odometry poses are converted both ways.
-     * Expected: toOdom(toField(p)) == p and toField(toOdom(f)) == f; fieldPose() == toField(the newest odometry pose);
-     * before any heading both give null; with a heading but no position, toOdom works but fieldPose() is null.
+     * A start pose sets T: toOdom(toField(p)) == p and toField(toOdom(f)) == f; fieldPose == toField; null before any heading.
      */
     @Test
     public void toOdomAndToFieldUndoEachOther() {
         FieldPoseEstimator est = new FieldPoseEstimator(field, null, cfg);
         Pose2 odomNow = Pose2.ofDegrees(-12.0, 7.0, -20.0);
         assertNull(est.toField(odomNow));
-        assertNull(est.toOdom(P0));
 
         est.setHeading(Math.toRadians(45.0), odomNow);
-        assertNotNull(est.toOdom(P0));
+        assertNotNull(est.toField(P0));
         assertNull(est.fieldPose());
         assertEquals(45.0, Math.toDegrees(est.fieldHeading()), 1e-9);
 
@@ -894,8 +780,8 @@ public class FieldPoseEstimatorTest {
         Random rng = new Random(12);
         for (int i = 0; i < 200; i++) {
             Pose2 p = new Pose2(rng.nextDouble() * 300.0 - 150.0, rng.nextDouble() * 300.0 - 150.0, rng.nextDouble() * 10.0);
-            Pose2 a = est.toOdom(est.toField(p));
-            Pose2 b = est.toField(est.toOdom(p));
+            Pose2 a = OdomTargets.toOdom(est.toField(p), est.correction());
+            Pose2 b = est.toField(OdomTargets.toOdom(p, est.correction()));
             for (Pose2 q : new Pose2[]{a, b}) {
                 assertEquals(p.x, q.x, 1e-9);
                 assertEquals(p.y, q.y, 1e-9);
@@ -911,15 +797,9 @@ public class FieldPoseEstimatorTest {
         assertEquals(Math.toRadians(155.0), t[2], 1e-9);
     }
 
-    // =========================================================================================
     // (i) one tag and no heading
-    // =========================================================================================
 
-    /**
-     * Situation: the camera only ever sees ONE tag; first nobody gave a heading, then the driver sets the TRUE heading.
-     * Expected: the pose stays unknown both times: one tag needs a heading the camera checked (a driver heading may be half a turn
-     * wrong, which one tag cannot tell), and the screen says to show it 2+ tags.
-     */
+    /** The pose stays unknown both times: one tag needs a heading the camera checked. */
     @Test
     public void oneTagAndNoHeadingKeepsThePoseUnknown() {
         Sim sim = new Sim(P0, ODOM0, 13);
@@ -928,20 +808,14 @@ public class FieldPoseEstimatorTest {
         assertFalse(sim.est.headingKnown());
         assertFalse(sim.est.poseKnown());
         assertNull(sim.est.fieldPose());
-        assertTrue(sim.est.status(), sim.est.status().contains("UNKNOWN"));
 
         sim.est.setHeading(P0.heading, sim.odom);
         sim.holdUntilImages(80);
         assertFalse(sim.est.positionKnown());
         assertFalse(sim.est.cameraConfirmed());
-        assertTrue(sim.est.status(), sim.est.status().contains("2+ tags"));
     }
 
-    /**
-     * Situation: a start pose 30 deg and 10 in wrong, and the camera only ever sees ONE tag.
-     * Expected: one tag cannot check a heading, so it never "confirms" the start pose: after 40 images the start pose is still used
-     * unchanged (source START_POSE, not camera-confirmed). Locking it would have placed the robot by the wrong start heading.
-     */
+    /** One tag cannot check a heading, so it never "confirms" the start pose: after 40 images the start pose is still used unchanged. */
     @Test
     public void oneTagCannotConfirmAStartPose() {
         Sim sim = new Sim(P0, ODOM0, 16);
@@ -949,16 +823,13 @@ public class FieldPoseEstimatorTest {
         Pose2 start = new Pose2(P0.x + 10.0, P0.y, P0.heading + Math.toRadians(30.0));
         sim.est.seedStart(start, sim.odom);
         sim.holdUntilImages(40);
-        assertSame(FieldPoseEstimator.Source.START_POSE, sim.est.source());
         assertFalse(sim.est.cameraConfirmed());
         assertEquals(0.0, sim.est.fieldPose().distanceTo(start), 1e-9);
-        assertTrue(sim.est.status(), sim.est.status().contains("2+ tags"));
     }
 
     /**
-     * Situation: the driver holds View with the robot facing the wrong way (heading 180 deg off) and the camera only ever sees ONE tag.
-     * Expected: the one-tag fix would mirror the robot through the tag, behind the HIVE, so it is thrown away: after 40 images the
-     * position is still unknown and not camera-confirmed (only 2+ tags of a cell can correct a heading).
+     * The one-tag fix would mirror the robot through the tag, behind the HIVE, so it is thrown away: after 40 images the position is still
+     * unknown and not camera-confirmed.
      */
     @Test
     public void aHeading180WrongWithOneTagNeverLocksTheMirroredPose() {
@@ -971,10 +842,7 @@ public class FieldPoseEstimatorTest {
         assertNull(sim.est.fieldPose());
     }
 
-    /**
-     * Situation: the pose is locked on the camera, then the driver sets a heading 180 deg wrong, and the camera sees only ONE tag.
-     * Expected: the mirrored one-tag fix never replaces the good position: after 40 more images it is still within 1 in of the truth.
-     */
+    /** The mirrored one-tag fix never replaces the good position: after 40 more images it is still within 1 in of the truth. */
     @Test
     public void aLockedPoseSurvivesAWrongViewHoldAndOneTagImages() {
         Sim sim = lockedAtP0(18);
@@ -985,11 +853,7 @@ public class FieldPoseEstimatorTest {
         assertTrue("error " + sim.posErr(), sim.posErr() < 1.0);
     }
 
-    /**
-     * Situation: the pose is locked on 2+ tags (the camera checked the heading); then the camera sees only ONE tag while the wheels
-     * read 30 % long and the robot drives 8 in sideways (the odometry alone would be 2.4 in off).
-     * Expected: the single-tag images are still used (one tag per image, camera time fresh) and keep the position within 1 in.
-     */
+    /** The pose is locked on 2+ tags: the single-tag images are still used and keep the position within 1 in. */
     @Test
     public void oneTagStillCorrectsThePositionAfterACameraCheckedHeading() {
         Sim sim = lockedAtP0(19);
@@ -1002,15 +866,9 @@ public class FieldPoseEstimatorTest {
         assertTrue("error " + sim.posErr(), sim.posErr() < 1.0);
     }
 
-    // =========================================================================================
     // Heading changes turn T about the robot
-    // =========================================================================================
 
-    /**
-     * Situation: locked; the driver sets a heading 30 deg wrong; the camera then wins it back after HEADING_OUTLIER_FRAMES images.
-     * Expected: the driver's heading change does not move the position at all; across the whole story the position never moves
-     * more than 0.3 in in one loop, while the heading jumps 30 deg twice; it ends within 1 deg.
-     */
+    /** Locked: the driver's heading change does not move the position at all. */
     @Test
     public void headingChangesNeverMoveThePosition() {
         Sim sim = lockedAtP0(14);
@@ -1035,15 +893,9 @@ public class FieldPoseEstimatorTest {
         assertTrue("error " + sim.headErrDeg(), sim.headErrDeg() < 1.0);
     }
 
-    // =========================================================================================
     // When images are not used
-    // =========================================================================================
 
-    /**
-     * Situation: a standing robot with 4 tags in view; images arrive marked as moving fast (50 in/s), turning fast (2 rad/s),
-     * speed unknown (NaN), camera status STALLED, not new, 1.5 s old, or with no tags; 10 of each.
-     * Expected: none of them is used (pose stays unknown); then FIRST_LOCK_FRAMES good images lock it.
-     */
+    /** A standing robot with 4 tags in view: none of them is used (pose stays unknown); then FIRST_LOCK_FRAMES good images lock it. */
     @Test
     public void imagesAreUsedOnlyWhenNewFreshAndTheRobotIsSlow() {
         FieldPoseEstimator est = new FieldPoseEstimator(field, new TagPoseSolver(field, TagPoseSolver.Config.fromConstants()), cfg);
@@ -1081,7 +933,7 @@ public class FieldPoseEstimatorTest {
         assertTrue("error " + est.fieldPose().distanceTo(P0), est.fieldPose().distanceTo(P0) < 0.5);
     }
 
-    /** Situation: the shipped settings. Expected: they come from AutoAimSettings.Positioning unchanged. */
+    /** The shipped settings: they come from AutoAimSettings.Positioning unchanged. */
     @Test
     public void theConfigComesFromTheConstants() {
         assertSame(AutoAimSettings.Positioning.HEADING_SOURCE, cfg.headingSource);
@@ -1100,5 +952,17 @@ public class FieldPoseEstimatorTest {
         assertEquals(AutoAimSettings.Positioning.FIRST_LOCK_FRAMES, cfg.firstLockFrames);
         assertEquals(AutoAimSettings.Positioning.FIRST_LOCK_AGREE_IN, cfg.firstLockAgreeIn, 0.0);
         assertEquals(AutoAimSettings.Positioning.FIRST_LOCK_AGREE_DEG, cfg.firstLockAgreeDeg, 0.0);
+    }
+
+    /** A start pose only, then the AprilTag reset at 12 s: the position is camera-checked now and the camera age starts at 12 s. */
+    @Test
+    public void aTagResetIsACameraFix() {
+        FieldPoseEstimator est = new FieldPoseEstimator(field, null, cfg);
+        Pose2 odom = new Pose2(10.0, 5.0, 0.3);
+        est.seedStart(Pose2.ofDegrees(58.0, 22.0, -90.0), odom);
+        assertFalse(est.cameraConfirmed());
+        est.snapPosition(new Pose2(61.0, 20.0, 0.0), odom, 12.0);
+        assertTrue(est.cameraConfirmed());
+        assertEquals(0.5, est.secondsSinceCamera(12.5), 1e-9);
     }
 }

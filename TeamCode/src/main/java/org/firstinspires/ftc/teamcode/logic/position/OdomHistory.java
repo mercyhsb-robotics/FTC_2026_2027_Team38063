@@ -6,13 +6,9 @@ import java.util.List;
 import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 
-/**
- * The odometry poses of the last {@code spanSec} seconds, so a camera image can be matched to where the robot was when the image
- * was taken (the image is a little old when it arrives). Times in seconds, poses in the odometry frame. Pure Java (no FTC SDK).
- */
+/** The odometry poses of the last {@code spanSec} seconds, to match a camera image to where the robot was when it was taken. */
 public final class OdomHistory {
 
-    /** One saved pose and its time (s). */
     private static final class Sample {
         final double t;
         final Pose2 pose;
@@ -27,15 +23,11 @@ public final class OdomHistory {
     // Oldest first.
     private final List<Sample> samples = new ArrayList<Sample>();
 
-    /** Keeps at least {@code spanSec} seconds of poses. */
     public OdomHistory(double spanSec) {
         this.spanSec = spanSec;
     }
 
-    /**
-     * Saves the pose at time {@code t} (s). The same time again replaces the newest pose; an older time means the clock started
-     * over, so everything is forgotten first. A null pose or NaN time is ignored.
-     */
+    /** Saves the pose at time {@code t} (s). The same time replaces the newest pose; an older time means the clock started over. */
     public void add(double t, Pose2 pose) {
         if (pose == null || Double.isNaN(t)) {
             return;
@@ -49,7 +41,7 @@ public final class OdomHistory {
             }
         }
         samples.add(new Sample(t, pose));
-        // Drop the oldest while the next one still covers the whole span (so at(t - span) still has a pose before it).
+        // Drop the oldest while the next one still covers the whole span.
         int drop = 0;
         while (drop + 1 < samples.size() && samples.get(drop + 1).t <= t - spanSec) {
             drop++;
@@ -60,8 +52,8 @@ public final class OdomHistory {
     }
 
     /**
-     * The pose at time {@code t} (s): a straight line between the two saved poses around it (heading turned the short way).
-     * Before the oldest pose gives the oldest, after the newest gives the newest. Null if nothing is saved.
+     * The pose at time {@code t} (s), on a straight line between the saved poses around it; clamped to the oldest and newest. Null if
+     * empty.
      */
     public Pose2 at(double t) {
         if (samples.isEmpty()) {
@@ -75,7 +67,6 @@ public final class OdomHistory {
         if (t <= first.t) {
             return first.pose;
         }
-        // Newest first: camera images are usually only a few loops old.
         for (int i = samples.size() - 1; i > 0; i--) {
             Sample a = samples.get(i - 1);
             Sample b = samples.get(i);
@@ -88,7 +79,6 @@ public final class OdomHistory {
         return first.pose;
     }
 
-    /** How many poses are saved. */
     public int size() {
         return samples.size();
     }
@@ -98,12 +88,6 @@ public final class OdomHistory {
         return samples.isEmpty() ? Double.NaN : samples.get(0).t;
     }
 
-    /** Time (s) of the newest saved pose; NaN if none. */
-    public double newestTime() {
-        return samples.isEmpty() ? Double.NaN : samples.get(samples.size() - 1).t;
-    }
-
-    /** Forgets every pose. */
     public void clear() {
         samples.clear();
     }

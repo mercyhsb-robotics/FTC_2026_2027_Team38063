@@ -21,7 +21,7 @@ public class OdomHistoryTest {
         assertEquals("heading of " + got, 0.0, Angles.distance(want.heading, got.heading), EXACT);
     }
 
-    /** Situation: nothing saved. Expected: null for any time. */
+    /** Nothing saved: null for any time. */
     @Test
     public void emptyGivesNull() {
         OdomHistory h = new OdomHistory(1.0);
@@ -31,7 +31,7 @@ public class OdomHistoryTest {
         assertTrue(Double.isNaN(h.oldestTime()));
     }
 
-    /** Situation: one pose saved. Expected: that pose for any time (before, at, after). */
+    /** One pose saved: that pose for any time (before, at, after). */
     @Test
     public void onePoseIsUsedForEveryTime() {
         OdomHistory h = new OdomHistory(1.0);
@@ -42,10 +42,7 @@ public class OdomHistoryTest {
         assertSame(p, h.at(6.0));
     }
 
-    /**
-     * Situation: poses at 0.0 s and 0.1 s; times between them, before the first and after the last.
-     * Expected: straight-line mix of x, y and heading; clamped to the first / last pose outside.
-     */
+    /** Poses at 0.0 s and 0.1 s: straight-line mix of x, y and heading; clamped to the first / last pose outside. */
     @Test
     public void betweenTwoPosesItDrawsAStraightLine() {
         OdomHistory h = new OdomHistory(1.0);
@@ -58,10 +55,7 @@ public class OdomHistoryTest {
         assertPose(Pose2.ofDegrees(4.0, -2.0, 30.0), h.at(Double.NaN));
     }
 
-    /**
-     * Situation: the heading goes from +170 to -170 deg (20 deg counter-clockwise across the +/-180 line).
-     * Expected: half way is 180 deg (the short way), not 0 deg.
-     */
+    /** The heading goes from +170 to -170 deg (20 deg counter-clockwise across the +/-180 line): half way is 180 deg (the short way), not 0 deg. */
     @Test
     public void theHeadingTurnsTheShortWayAcrossTheWrap() {
         OdomHistory h = new OdomHistory(1.0);
@@ -72,11 +66,7 @@ public class OdomHistoryTest {
         assertEquals(0.0, Angles.distance(Math.toRadians(-175.0), h.at(0.75).heading), EXACT);
     }
 
-    /**
-     * Situation: a 0.02 s loop for 3 s with a 1 s span; the robot drives at 10 in/s along x.
-     * Expected: only about 1 s of poses is kept, yet a time exactly 1 s back is still between two saved poses (right x);
-     * older times give the oldest pose.
-     */
+    /** Only about 1 s of poses is kept, yet a time exactly 1 s back is still between two saved poses; older times give the oldest pose. */
     @Test
     public void oldPosesAreDroppedButTheWholeSpanStaysCovered() {
         OdomHistory h = new OdomHistory(1.0);
@@ -89,18 +79,13 @@ public class OdomHistoryTest {
         double now = loops * dt;
         assertTrue("kept " + h.size(), h.size() <= 1.0 / dt + 2);
         assertTrue(h.oldestTime() <= now - 1.0 + EXACT);
-        assertEquals(now, h.newestTime(), EXACT);
         assertEquals(10.0 * (now - 1.0), h.at(now - 1.0).x, 1e-6);
         assertEquals(10.0 * (now - 0.1), h.at(now - 0.1).x, 1e-6);
         assertEquals(10.0 * (now - 0.013), h.at(now - 0.013).x, 1e-6);
         assertEquals(10.0 * h.oldestTime(), h.at(now - 5.0).x, 1e-6);
     }
 
-    /**
-     * Situation: a pose with the same time as the newest; then a time older than the newest (the clock started over);
-     * then a null pose and a NaN time.
-     * Expected: the same time replaces the newest pose; the older time forgets everything else; null and NaN change nothing.
-     */
+    /** The same time replaces the newest pose; the older time forgets everything else; null and NaN change nothing. */
     @Test
     public void sameTimeReplacesAndAnOlderTimeStartsOver() {
         OdomHistory h = new OdomHistory(1.0);

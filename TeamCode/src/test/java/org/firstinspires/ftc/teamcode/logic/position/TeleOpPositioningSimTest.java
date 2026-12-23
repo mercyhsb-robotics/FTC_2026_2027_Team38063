@@ -31,9 +31,9 @@ import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 import org.junit.Test;
 
 /**
- * BioBuzzRobot's loop in a simulation, end to end: the odometry counts in its OWN frame (not the field's), the estimator finds the
- * field pose from the camera, auto-aim plans in the field frame, and its targets are turned into odometry targets that the drive
- * carries out. A mistake in any frame shows up as the robot driving to the wrong place, which these tests would catch.
+ * BioBuzzRobot's loop in a simulation, end to end: the odometry counts in its OWN frame, the estimator finds the field pose from the
+ * camera, auto-aim plans in the field frame, and its targets are turned into odometry targets that the drive carries out. A mistake in any
+ * frame shows up as the robot driving to the wrong place, which these tests would catch.
  */
 public class TeleOpPositioningSimTest {
     private static final AutoShootController.State APPROACH = AutoShootController.State.APPROACH;
@@ -285,12 +285,7 @@ public class TeleOpPositioningSimTest {
         return s.plannerCfg.preferredRangeIn;
     }
 
-    /**
-     * Situation: no start pose. Odometry starts at (0, 0, away from the driver) although the robot really faces the audience wall
-     * (about 175 degrees off). The camera sees the UP cell; then the driver turns the robot to face the HIVE (no tags) and presses.
-     * Expected: the position is found from the camera (under 1 in, 2 deg); then auto-aim drives a route by the field pose, the camera
-     * takes over at the arc, DONE, 4 balls in the UP cell, final true range within 2.5 in of the arc, nothing clipped. Both alliances.
-     */
+    /** No start pose: the camera finds the position, then auto-aim scores 4 balls from the arc, nothing clipped. Both alliances. */
     @Test
     public void withoutAStartPoseTheCameraFindsThePositionAndItScoresFacingAway() {
         for (Alliance a : Alliance.values()) {
@@ -315,11 +310,7 @@ public class TeleOpPositioningSimTest {
         }
     }
 
-    /**
-     * Situation: the position was found on the scoring side; the driver then takes the robot to the far (DOWN) side of the HIVE, where
-     * no tag is in view, and presses. Odometry in its own frame (no start pose). Both alliances, two places.
-     * Expected: a route around the HIVE that never clips it, then DONE with 4 balls.
-     */
+    /** The position was found on the scoring side: a route around the HIVE that never clips it, then DONE with 4 balls. */
     @Test
     public void onTheFarSideItDrivesAroundTheHiveByTheFieldPose() {
         double c = FieldGeometry.CENTER_IN;
@@ -344,12 +335,7 @@ public class TeleOpPositioningSimTest {
         }
     }
 
-    /**
-     * Situation: a held-over start pose 20 in and 30 deg wrong (the robot was not put where the start choice says). The camera sees the
-     * UP cell. Then the driver turns away and presses.
-     * Expected: the start pose is used at once (pose known, not camera-confirmed), the camera replaces it within a second (under 1 in),
-     * then the robot scores from the TRUE position.
-     */
+    /** The start pose is used at once, the camera replaces it within a second, then the robot scores from the TRUE position. */
     @Test
     public void aWrongHeldOverStartPoseIsReplacedByTheCamera() {
         Pose2 truth = seesTheCell();
@@ -370,12 +356,7 @@ public class TeleOpPositioningSimTest {
         assertInArc("final range", r.s, r.trueRange());
     }
 
-    /**
-     * Situation: a start pose 8 in off, no tag in view at the press (facing the HIVE): auto-aim starts its route from the wrong
-     * belief; the camera sees the cell on the way.
-     * Expected: the camera corrects the pose (a route planned on the wrong belief is planned again, or the camera steers), DONE with
-     * 4 balls at the right range, nothing clipped.
-     */
+    /** The camera corrects the pose, DONE with 4 balls at the right range, nothing clipped. */
     @Test
     public void aStartPoseCorrectedOnTheWayStillEndsOnTheArc() {
         Pose2 truth = facingTheHive();
@@ -392,10 +373,7 @@ public class TeleOpPositioningSimTest {
         assertInArc("final range", r.s, r.trueRange());
     }
 
-    /**
-     * Situation: no start pose and no tag ever in view (facing the HIVE), button held.
-     * Expected: FAULT NO_POSE ("position unknown"), the robot did not move more than 1 in, nothing fired.
-     */
+    /** No start pose and no tag ever in view, button held: FAULT NO_POSE, the robot did not move more than 1 in, nothing fired. */
     @Test
     public void withNoPositionAndNoTagsItStopsAndDoesNotMove() {
         Pose2 start = facingTheHive();
@@ -410,12 +388,7 @@ public class TeleOpPositioningSimTest {
         assertEquals(0, r.s.shotsFired);
     }
 
-    /**
-     * Situation: tags in view and the button pressed on the first loop (before the camera has found the position), odometry in its own
-     * frame. Compared with camera-only mode from the same place.
-     * Expected: no route (the camera steers straight in, as it does today), DONE with 4 balls, final range within 2.5 in, ending
-     * within 1.5 in of camera-only mode.
-     */
+    /** No route, DONE with 4 balls, final range within 2.5 in, ending within 1.5 in of camera-only mode. */
     @Test
     public void withTagsInViewTheCameraSteersAsToday() {
         ShootWorld camOnly = new ShootWorld(Alliance.RED, seesTheCell());
@@ -436,11 +409,8 @@ public class TeleOpPositioningSimTest {
     }
 
     /**
-     * Situation: the camera finds the position; the driver holds the shoot button (RT) near the anchor, so the camera steers straight in. 0.3 s into
-     * ALIGN another robot drives between the camera and the HIVE: 0.7 s, or 1 s, of healthy images with no tags (nothing tipped).
-     * Then the tags are back.
-     * Expected: no tip is guessed (the belief stays on the UP cell), no route around the HIVE, the robot stays within 6 in of where the
-     * tags vanished (the Pinpoint carries the aim through the gap), DONE with 4 balls in the UP cell.
+     * No tip is guessed, no route around the HIVE, the robot stays within 6 in of where the tags vanished, DONE with 4 balls in the UP
+     * cell.
      */
     @Test
     public void aBlockedCameraWhileAligningIsNotATip() {

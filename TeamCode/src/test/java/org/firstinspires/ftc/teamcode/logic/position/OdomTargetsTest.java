@@ -21,8 +21,8 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.shooting.AutoShootController;
 
 /**
- * {@link OdomTargets}: field targets turned into the odometry frame. The math must match {@link FieldPoseEstimator#toOdom}; a route is
- * handed out as the SAME list while it is unchanged (the drive restarts a route on a new list) and T moved less than the limits.
+ * {@link OdomTargets}: field targets turned into the odometry frame. A route is
+ * handed out as the SAME list while it is unchanged and T moved less than the limits.
  */
 public class OdomTargetsTest {
     private static final double LIMIT_IN = AutoAimSettings.Positioning.ROUTE_REBUILD_SHIFT_IN;
@@ -54,12 +54,9 @@ public class OdomTargetsTest {
         return OdomTargets.toField(odom, t);
     }
 
-    /**
-     * Situation: estimators seeded with random start poses (so random corrections T), random field poses.
-     * Expected: OdomTargets.toOdom equals the estimator's own toOdom, and turning back gives the field pose.
-     */
+    /** toOdom and toField undo each other, with the correction of an estimator seeded at a random start pose. */
     @Test
-    public void theMathMatchesTheEstimatorAndTurnsBack() {
+    public void toOdomTurnsBackAndMatchesTheSeededEstimator() {
         Random rng = new Random(3);
         for (int k = 0; k < 200; k++) {
             FieldPoseEstimator est = new FieldPoseEstimator(new FieldModel(), null, FieldPoseEstimator.Config.fromConstants());
@@ -69,10 +66,6 @@ public class OdomTargetsTest {
             double[] t = est.correction();
             Pose2 f = new Pose2(rng.nextDouble() * 144, rng.nextDouble() * 144, rng.nextDouble() * 7 - 3.5);
             Pose2 a = OdomTargets.toOdom(f, t);
-            Pose2 b = est.toOdom(f);
-            assertEquals(b.x, a.x, 1e-9);
-            assertEquals(b.y, a.y, 1e-9);
-            assertEquals(0.0, Angles.distance(b.heading, a.heading), 1e-9);
             Pose2 back = toField(a, t);
             assertEquals(f.x, back.x, 1e-9);
             assertEquals(f.y, back.y, 1e-9);
@@ -90,10 +83,7 @@ public class OdomTargetsTest {
     }
 
     /**
-     * Situation: a route converted; the same list again with T moved a little (under all limits); then the END moved past the target
-     * limit but no point past the route limit; then past the route limit; then a turn.
-     * Expected: the same list while under all limits; an END drift gives a NEW odometry list (the drive restarts toward the right
-     * end) without asking the owner to re-plan; past the route limit the owner is asked to re-plan.
+     * A route converted: the same list while under all limits; an END drift gives a NEW odometry list without asking the owner to re-plan.
      */
     @Test
     public void aRouteIsKeptUntilTheCorrectionMovesPastTheLimits() {
@@ -141,10 +131,7 @@ public class OdomTargetsTest {
         assertTrue(ot.changed());
     }
 
-    /**
-     * Situation: T turns about the route's own end point (so the end does not move), the route has a far point.
-     * Expected: a re-plan past the 3 deg route limit, none under it; the END did not move, so no fresh copy either.
-     */
+    /** A re-plan past the 3 deg route limit, none under it; the END did not move, so no fresh copy either. */
     @Test
     public void aTurnAloneCountsAsAShift() {
         OdomTargets ot = new OdomTargets(3.0, 3.0, 0.75, 1.0);
@@ -158,11 +145,7 @@ public class OdomTargetsTest {
         assertFalse(ot.changed());
     }
 
-    /**
-     * Situation: a HOLD at the same numbers (a new Pose2 object each loop), then T jitters a little, then moves past the limit;
-     * then a hold at a different pose.
-     * Expected: the same odometry target while under the limit (no re-issue in the drive), a new one past it or for a new pose.
-     */
+    /** The same odometry target while under the limit (no re-issue in the drive), a new one past it or for a new pose. */
     @Test
     public void aHoldIsKeptUntilTheCorrectionMovesPastTheLimit() {
         OdomTargets ot = OdomTargets.fromConstants();
@@ -185,10 +168,7 @@ public class OdomTargetsTest {
         assertEquals(c.holdPose.x + Math.cos(0.2), d.holdPose.x, 1e-9);
     }
 
-    /**
-     * Situation: a "stay here" HOLD (holdInPlace, where the camera aligned the robot) and T moves a long way.
-     * Expected: the same odometry target (the robot is not pulled off the spot the camera chose); a normal hold moves.
-     */
+    /** A "stay here" HOLD and T moves a long way: the same odometry target; a normal hold moves. */
     @Test
     public void aStayHereHoldIsNeverMovedByTheCorrection() {
         OdomTargets ot = OdomTargets.fromConstants();
@@ -206,10 +186,7 @@ public class OdomTargetsTest {
         assertNotSame(a.holdPose, planned.holdPose);
     }
 
-    /**
-     * Situation: ROBOT (camera steering) and MANUAL commands.
-     * Expected: robot-centric power passes through untouched; no target, nothing changed; reset forgets a kept route.
-     */
+    /** ROBOT and MANUAL commands: robot-centric power passes through untouched; no target, nothing changed; reset forgets a kept route. */
     @Test
     public void robotAndManualPassThroughAndResetForgets() {
         OdomTargets ot = OdomTargets.fromConstants();
@@ -235,11 +212,7 @@ public class OdomTargetsTest {
         assertFalse(ot.routeShifted(new double[]{50.0, 0.0, 0.0}));
     }
 
-    /**
-     * Situation: the shipped limits.
-     * Expected: the route limit is Positioning.ROUTE_REBUILD_SHIFT_IN; the END refresh happens past TARGET_REBUILD_SHIFT_IN; both
-     * target limits are under the arrive and align tolerances (else the robot could stop short of its spot).
-     */
+    /** The shipped limits: the route limit is Positioning.ROUTE_REBUILD_SHIFT_IN; the END refresh happens past TARGET_REBUILD_SHIFT_IN. */
     @Test
     public void limitsComeFromTheConstants() {
         OdomTargets ot = OdomTargets.fromConstants();

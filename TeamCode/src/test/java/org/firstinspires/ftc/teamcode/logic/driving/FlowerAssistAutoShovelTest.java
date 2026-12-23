@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.AllianceField;
 
 /**
  * The shovel AUTO left out in a FLOWER ({@link FlowerAssist#holdShovelFromAuto}) and the hand shovel: it stays out until the robot is
- * clear, with no time limit. FLOWER 0 is on the left wall at y = 47.3 in; facing the wall (180 deg), x = the distance from the wall.
+ * clear, with no time limit. FLOWER 0 is on the left wall at y = 47.3 in.
  */
 public class FlowerAssistAutoShovelTest {
     private static final double FLOWER_Y = 47.281;
@@ -35,8 +35,7 @@ public class FlowerAssistAutoShovelTest {
     }
 
     /**
-     * Situation: AUTO left the shovel out with the front 1 in from the plate; the drivers wait 10 s, then back out.
-     * Expected: the shovel stays out the whole wait (no 3 s time limit), and stows once the front is clear (CLEAR_BEFORE_STOW_IN).
+     * AUTO left the shovel out with the front 1 in from the plate: the shovel stays out the whole wait, and stows once the front is clear.
      */
     @Test
     public void autoShovelStaysOutUntilClearWithNoTimeLimit() {
@@ -54,7 +53,7 @@ public class FlowerAssistAutoShovelTest {
         assertFalse(a.waitingToStow());
     }
 
-    /** Situation: no AUTO pose (FLOWER not known) and no field pose. Expected: out until the OpMode says clear (odometry). */
+    /** No AUTO pose (FLOWER not known) and no field pose: out until the OpMode says clear (odometry). */
     @Test
     public void unknownFlowerWaitsForTheOpMode() {
         FlowerAssist a = new FlowerAssist(field, FlowerAssist.Config.fromConstants());
@@ -66,10 +65,7 @@ public class FlowerAssistAutoShovelTest {
         assertFalse(step(a, 6.0, false, null, false).shovelOut);
     }
 
-    /**
-     * Situation: AUTO's shovel held out, no field pose; the driver taps LT (HAND) and lets go, then waits 6 s.
-     * Expected: still out (the tap must not start the 3 s stow timer that would swing the shovel in inside the FLOWER).
-     */
+    /** AUTO's shovel held out, no field pose: still out. */
     @Test
     public void anLtTapDoesNotStartATimer() {
         FlowerAssist a = new FlowerAssist(field, FlowerAssist.Config.fromConstants());
@@ -82,10 +78,7 @@ public class FlowerAssistAutoShovelTest {
         }
     }
 
-    /**
-     * Situation: LT pressed with no field pose: HAND, the shovel out by hand. Then RT is pressed while LT is still held.
-     * Expected: the hand shovel counts as out (BioBuzzRobot must not start auto-score and swing it in): HAND, then handOutNow().
-     */
+    /** LT pressed with no field pose: HAND, the shovel out by hand: the hand shovel counts as out: HAND, then handOutNow. */
     @Test
     public void theHandShovelIsReportedOut() {
         FlowerAssist a = new FlowerAssist(field, FlowerAssist.Config.fromConstants());

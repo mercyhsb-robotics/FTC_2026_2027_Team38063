@@ -11,31 +11,27 @@ import org.firstinspires.ftc.teamcode.logic.vision.TagPoseSolver;
 import org.firstinspires.ftc.teamcode.logic.vision.VisionFrame;
 
 /**
- * AUTO: the robot's field position from the HIVE AprilTags while it stands still to shoot, to reset the odometry. Each new camera
- * image with 2+ tags of one cell gives a position (at the odometry's heading: the Pinpoint heading is trusted, but only if the tags'
- * own heading agrees within {@code headingDeg}: a wrong heading moves the position about 0.7 in per deg at 40 in). Once
- * {@code frames} images in a row agree within {@code agreeIn}, {@link #add} returns their mean. Pure Java. Inches, radians.
- * The TeleOp builds it with {@link #OdometryFix(FieldModel)}: then all Auto.ODOMETRY_FIX_* settings are read live, so a Kinetic edit
- * counts at once (as MAX_IN and STILL_* already do there). The AUTO passes the values it copied at the start (all six).
+ * The robot's field position from the HIVE AprilTags while it stands still to shoot, to reset the odometry. Uses images with 2+ tags of
+ * one cell whose own heading agrees with the odometry's (a wrong heading moves the position about 0.7 in per deg at 40 in). Once {@code
+ * frames} images in a row agree, {@link #add} returns their mean. Inches, radians.
  */
 public final class OdometryFix {
-    /** 2+ tags of one cell: one tag alone leans too much on the heading. */
     private static final int MIN_TAGS = 2;
 
     private final TagPoseSolver solver;
     private final int frames;
     private final double agreeIn;
     private final double headingRad;
-    /** True = frames, agreeIn and headingRad come from Auto.ODOMETRY_FIX_* at every image (not the copies above). */
+    /** True = the settings are read from Auto.ODOMETRY_FIX_* at every image, so live tuning counts at once. */
     private final boolean live;
     private final List<Pose2> run = new ArrayList<Pose2>();
 
-    /** Fixed settings, copied now (AUTO, tests). */
+    /** Fixed settings (AUTO). */
     public OdometryFix(FieldModel field, int frames, double agreeIn, double headingDeg) {
         this(field, frames, agreeIn, headingDeg, false);
     }
 
-    /** Live settings: reads Auto.ODOMETRY_FIX_FRAMES, AGREE_IN and HEADING_DEG at every image (TeleOp). */
+    /** Live settings (TeleOp). */
     public OdometryFix(FieldModel field) {
         this(field, 1, 0.0, 0.0, true);
     }
@@ -60,15 +56,11 @@ public final class OdometryFix {
         return live ? Math.toRadians(BioBuzzConstants.Auto.ODOMETRY_FIX_HEADING_DEG) : headingRad;
     }
 
-    /** Starts over (a new stop). */
     public void reset() {
         run.clear();
     }
 
-    /**
-     * One loop while the robot stands still: {@code odom} = odometry pose now (field frame). Returns the camera's position (with the
-     * odometry heading) once enough images agree, else null.
-     */
+    /** One loop while the robot stands still. The camera's position (with the odometry heading) once enough images agree, else null. */
     public Pose2 add(VisionFrame frame, Pose2 odom) {
         if (frame == null || odom == null || !frame.usable() || !frame.newFrame) {
             return null;

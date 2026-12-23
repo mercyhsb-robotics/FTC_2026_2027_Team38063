@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.logic.position;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -32,14 +32,13 @@ public class StartChoiceTest {
         PoseStore.clear();
     }
 
-    /** Situation: no autonomous pose. Expected: NONE, no pose; presses go NONE, START_PLACE, NONE (AUTO is skipped). */
+    /** No autonomous pose: NONE, no pose; presses go NONE, START_PLACE, NONE (AUTO is skipped). */
     @Test
     public void withoutAnAutonomousPoseTheDefaultIsNoneAndAutoIsSkipped() {
         StartChoice c = new StartChoice();
         c.update(null, PLACE);
         assertEquals(StartChoice.Option.NONE, c.option());
         assertNull(c.pose());
-        assertFalse(c.autoAvailable());
         c.next();
         assertEquals(StartChoice.Option.START_PLACE, c.option());
         assertSame(PLACE, c.pose());
@@ -49,7 +48,7 @@ public class StartChoiceTest {
         assertTrue(c.describe(), c.describe().contains("no autonomous pose"));
     }
 
-    /** Situation: a fresh autonomous pose. Expected: AUTO by default with that pose; presses go START_PLACE, NONE, AUTO. */
+    /** A fresh autonomous pose: AUTO by default with that pose; presses go START_PLACE, NONE, AUTO. */
     @Test
     public void withAnAutonomousPoseTheDefaultIsAutoAndPressesGoRound() {
         StartChoice c = new StartChoice();
@@ -66,10 +65,7 @@ public class StartChoiceTest {
         assertEquals(StartChoice.Option.AUTO, c.option());
     }
 
-    /**
-     * Situation: the alliance changes at INIT (the autonomous pose belongs to the other alliance).
-     * Expected: untouched, the default follows (AUTO, NONE, AUTO); a driver's AUTO falls back to NONE; a driver's START_PLACE stays.
-     */
+    /** The alliance changes at INIT: untouched, the default follows; a driver's AUTO falls back to NONE; a driver's START_PLACE stays. */
     @Test
     public void anAllianceChangeKeepsTheChoiceValid() {
         StartChoice c = new StartChoice();
@@ -99,13 +95,7 @@ public class StartChoiceTest {
         assertSame(blue, e.pose());
     }
 
-    /**
-     * Situation: the Auto Route Picker saved a RED pose at t = 100 s. INIT reads it 5 s later; INIT then lasts long and PLAY comes when
-     * the pose is older than START_CARRYOVER_MAX_AGE_SEC (the robot may have been carried elsewhere meanwhile). Also with the driver's
-     * own AUTO pick.
-     * Expected: AUTO (default) at INIT with the saved pose and HIVE belief; at PLAY the store is read again: NONE, no start pose, no
-     * snapshot. An INIT loop that late also drops AUTO, so the screen stops offering it.
-     */
+    /** The Auto Route Picker saved a RED pose at t = 100 s: AUTO at INIT, but NONE at PLAY once it is too old. */
     @Test
     public void anAutonomousPoseThatGetsTooOldDuringInitIsNotUsedAtPlay() {
         PoseStore.save(AUTO, Alliance.RED, Side.REAR, true, 100 * SEC);
@@ -115,10 +105,9 @@ public class StartChoiceTest {
         c.refresh(105 * SEC, MAX_AGE, Alliance.RED, PLACE);
         assertEquals(StartChoice.Option.AUTO, c.option());
         assertSame(AUTO, c.pose());
-        assertEquals(Side.REAR, c.autoSnapshot().hiveUpSide);
+        assertEquals(Side.REAR, c.autoSnapshotAnyOption().hiveUpSide);
         assertNull("too old at PLAY", c.atPlay(late, MAX_AGE, Alliance.RED, PLACE));
         assertEquals(StartChoice.Option.NONE, c.option());
-        assertNull(c.autoSnapshot());
 
         PoseStore.save(AUTO, Alliance.RED, Side.REAR, true, 100 * SEC);     // the next autonomous (a PLAY used the last one up)
         StartChoice d = new StartChoice();
@@ -133,9 +122,7 @@ public class StartChoiceTest {
     }
 
     /**
-     * Situation: a fresh RED autonomous pose; a BLUE INIT reads it; then a RED INIT, and PLAY 10 s after the save (a normal match:
-     * 8 s transition).
-     * Expected: BLUE: the RED pose is never offered (NONE). RED: AUTO is used at PLAY with the autonomous' HIVE belief.
+     * A fresh RED autonomous pose: BLUE: the RED pose is never offered (NONE). RED: AUTO is used at PLAY with the autonomous' HIVE belief.
      */
     @Test
     public void aFreshAutonomousPoseIsUsedAtPlayForItsOwnAllianceOnly() {
@@ -143,22 +130,15 @@ public class StartChoiceTest {
         StartChoice b = new StartChoice();
         b.refresh(102 * SEC, MAX_AGE, Alliance.BLUE, PLACE);
         assertEquals(StartChoice.Option.NONE, b.option());
-        assertFalse(b.autoAvailable());
-        assertNull(b.autoSnapshot());
 
         StartChoice c = new StartChoice();
         c.refresh(102 * SEC, MAX_AGE, Alliance.RED, PLACE);
         assertSame(AUTO, c.atPlay(110 * SEC, MAX_AGE, Alliance.RED, PLACE));
         assertEquals(StartChoice.Option.AUTO, c.option());
-        assertEquals(Side.AUDIENCE, c.autoSnapshot().hiveUpSide);
+        assertEquals(Side.AUDIENCE, c.autoSnapshotAnyOption().hiveUpSide);
     }
 
-    /**
-     * Situation: the autonomous saves at t = 100 s. TeleOp INIT at 105 s, PLAY at 110 s (AUTO used); it is restarted (a crash or a
-     * quick STOP) and INIT again at 125 s, still inside START_CARRYOVER_MAX_AGE_SEC. Then the same with a first run that chose NONE.
-     * Expected: the first run gets AUTO; the restart gets NONE (the robot moved during the first run: the autonomous' end pose is a
-     * held-over pose now). Any PLAY uses it up. A new autonomous save is offered again.
-     */
+    /** The first run gets AUTO; the restart gets NONE. Any PLAY uses it up. A new autonomous save is offered again. */
     @Test
     public void aRestartedTeleOpIsNotOfferedTheAutonomousPoseAgain() {
         PoseStore.save(AUTO, Alliance.RED, Side.AUDIENCE, true, 100 * SEC);
@@ -169,7 +149,6 @@ public class StartChoiceTest {
         StartChoice restart = new StartChoice();
         restart.refresh(125 * SEC, MAX_AGE, Alliance.RED, PLACE);
         assertEquals(StartChoice.Option.NONE, restart.option());
-        assertFalse(restart.autoAvailable());
         assertNull(restart.atPlay(127 * SEC, MAX_AGE, Alliance.RED, PLACE));
 
         PoseStore.save(AUTO, Alliance.RED, Side.AUDIENCE, true, 200 * SEC);
@@ -186,5 +165,45 @@ public class StartChoiceTest {
         StartChoice next = new StartChoice();
         next.refresh(305 * SEC, MAX_AGE, Alliance.RED, PLACE);
         assertEquals("a new autonomous save is offered", StartChoice.Option.AUTO, next.option());
+    }
+
+    // ---- the HIVE belief reaches the TeleOp whatever start pose is chosen ----
+
+    /** No AUTO start option, but the HIVE snapshot is still there for the TeleOp. */
+    @Test
+    public void noAutoPoseStillHandsOverTheHive() {
+        PoseStore.save(null, Alliance.RED, Side.REAR, true, 3, 2, 100 * SEC);
+        StartChoice c = new StartChoice();
+        c.refresh(101 * SEC, MAX_AGE, Alliance.RED, PLACE);
+        assertEquals(StartChoice.Option.NONE, c.option());
+        PoseStore.Snapshot s = c.autoSnapshotAnyOption();
+        assertNotNull(s);
+        assertEquals(Side.REAR, s.hiveUpSide);
+        assertEquals(2, s.hivePollenOurs);
+    }
+
+    /** AUTO left a pose, the driver stepped to START PLACE, then NONE: the HIVE snapshot each time. */
+    @Test
+    public void anotherStartChoiceKeepsTheHive() {
+        PoseStore.save(AUTO, Alliance.RED, Side.REAR, true, 3, 2, 100 * SEC);
+        StartChoice c = new StartChoice();
+        c.refresh(101 * SEC, MAX_AGE, Alliance.RED, PLACE);
+        c.next();
+        c.refresh(102 * SEC, MAX_AGE, Alliance.RED, PLACE);
+        assertEquals(StartChoice.Option.START_PLACE, c.option());
+        assertNotNull(c.autoSnapshotAnyOption());
+        c.next();
+        c.refresh(103 * SEC, MAX_AGE, Alliance.RED, PLACE);
+        assertEquals(StartChoice.Option.NONE, c.option());
+        assertEquals(Side.REAR, c.autoSnapshotAnyOption().hiveUpSide);
+    }
+
+    /** The AUTO was BLUE, the TeleOp is RED: no HIVE snapshot (another alliance's HIVE). */
+    @Test
+    public void otherAllianceGetsNothing() {
+        PoseStore.save(AUTO, Alliance.BLUE, Side.REAR, true, 3, 2, 100 * SEC);
+        StartChoice c = new StartChoice();
+        c.refresh(101 * SEC, MAX_AGE, Alliance.RED, PLACE);
+        assertNull(c.autoSnapshotAnyOption());
     }
 }

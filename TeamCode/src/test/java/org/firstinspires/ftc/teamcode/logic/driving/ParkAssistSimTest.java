@@ -28,7 +28,7 @@ import org.firstinspires.ftc.teamcode.logic.shooting.ShotTable;
 
 /**
  * Closed-loop test of the park assist: a simulated robot starts in many places and the REAL {@link ParkAssist} and {@link ScoringPlanner}
- * drive it. Every tick (20 ms) its outline is checked against the walls, HIVE and FLOWER plates. "Clip" = the outline goes through one.
+ * drive it. Every tick its outline is checked against the walls, HIVE and FLOWER plates.
  */
 public class ParkAssistSimTest {
 
@@ -250,10 +250,7 @@ public class ParkAssistSimTest {
         return alliance.fromRed(Pose2.ofDegrees(row[0], row[1], row[2]), new FieldModel().size());
     }
 
-    /**
-     * Situation: 12 start poses, both alliances, button held.
-     * Expected: ends PARKED in the own zone, never clips anything, never exceeds the follower's top speed.
-     */
+    /** 12 start poses, both alliances, button held: ends PARKED in the own zone, never clips anything, never exceeds the follower's top speed. */
     @Test
     public void fromEveryStartBothAlliancesParkInTheOwnZoneWithoutClipping() {
         List<String> problems = new ArrayList<String>();
@@ -287,10 +284,7 @@ public class ParkAssistSimTest {
         assertTrue("problems: " + problems, problems.isEmpty());
     }
 
-    /**
-     * Situation: default start, button held until Parked.
-     * Expected: messages "Parking: driving to the LOADING ZONE", then "Parked: release the button".
-     */
+    /** Default start, button held until Parked: messages "Parking: driving to the LOADING ZONE", then "Parked: release the button". */
     @Test
     public void theScreenSaysParkingThenParked() {
         Sim s = new Sim(Alliance.RED, startFor(Alliance.RED, STARTS[0]));
@@ -304,10 +298,7 @@ public class ParkAssistSimTest {
         assertEquals(AutoShootController.Cue.NONE, new Sim(Alliance.RED, startFor(Alliance.RED, STARTS[1])).last.cue);
     }
 
-    /**
-     * Situation: button released while driving, and while parked.
-     * Expected: that same loop gives MANUAL drive and state IDLE; the robot coasts to a stop.
-     */
+    /** Button released while driving, and while parked: that same loop gives MANUAL drive and state IDLE; the robot coasts to a stop. */
     @Test
     public void releasingTheButtonHandsControlBackInTheSameLoop() {
         Sim s = new Sim(Alliance.RED, startFor(Alliance.RED, STARTS[3]));
@@ -333,10 +324,7 @@ public class ParkAssistSimTest {
         assertEquals(ParkAssist.State.IDLE, s.last.state);
     }
 
-    /**
-     * Situation: no trusted pose (odometry not set), button pressed.
-     * Expected: FAULT with NO_POSE, manual drive, a fix-it message and cue; the robot does not move.
-     */
+    /** No trusted pose (odometry not set), button pressed: FAULT with NO_POSE, manual drive, a fix-it message and cue; the robot does not move. */
     @Test
     public void withoutATrustedPoseItRefusesAndTheRobotDoesNotMove() {
         Sim s = new Sim(Alliance.RED, startFor(Alliance.RED, STARTS[1]));
@@ -355,10 +343,7 @@ public class ParkAssistSimTest {
         assertEquals(ParkAssist.State.FAULT, s.assist.state());
     }
 
-    /**
-     * Situation: every place near the zone is blocked (huge FLOWER plates).
-     * Expected: NO_SAFE_ROUTE with a message, sticks handed back, robot does not move.
-     */
+    /** Every place near the zone is blocked (huge FLOWER plates): NO_SAFE_ROUTE with a message, sticks handed back, robot does not move. */
     @Test
     public void whenNoSafeRouteExistsItRefusesWithAReason() {
         FieldModel.Params p = new FieldModel.Params();
@@ -374,10 +359,7 @@ public class ParkAssistSimTest {
         assertNull(s.assist.plan());
     }
 
-    /**
-     * Situation: driver pushes the left stick fully past the override time.
-     * Expected: FAULT with DRIVER_OVERRIDE and manual drive; a shorter push changes nothing.
-     */
+    /** Driver pushes the left stick fully past the override time: FAULT with DRIVER_OVERRIDE and manual drive; a shorter push changes nothing. */
     @Test
     public void aHardStickPushCancelsItButABriefBumpDoesNot() {
         Sim s = new Sim(Alliance.RED, startFor(Alliance.RED, STARTS[3]));
@@ -408,10 +390,7 @@ public class ParkAssistSimTest {
         assertEquals(ParkAssist.State.DRIVING, s.assist.state());
     }
 
-    /**
-     * Situation: park button held while shoot, a jam button or auto-shoot is active.
-     * Expected: IDLE, manual drive, priority message; a running drive stops in that same loop; a restart needs release and a new press.
-     */
+    /** IDLE, manual drive, priority message; a running drive stops in that same loop; a restart needs release and a new press. */
     @Test
     public void shootingAndJamClearingHavePriorityAndNeedAFreshPress() {
         Sim s = new Sim(Alliance.RED, startFor(Alliance.RED, STARTS[3]));
@@ -441,10 +420,7 @@ public class ParkAssistSimTest {
         assertEquals(ParkAssist.State.IDLE, s.assist.state());
     }
 
-    /**
-     * Situation: the priority rule as the TeleOp calls it.
-     * Expected: true if shoot, a jam button or auto-shoot is active; false only when none is.
-     */
+    /** The priority rule as the TeleOp calls it: true if shoot, a jam button or auto-shoot is active; false only when none is. */
     @Test
     public void thePriorityRuleCoversEveryOtherFeature() {
         assertFalse(ParkAssist.otherFeatureActive(false, false, false));
@@ -453,7 +429,7 @@ public class ParkAssistSimTest {
         assertTrue(ParkAssist.otherFeatureActive(false, false, true));
     }
 
-    /** Situation: park button already down on the first loop (held through INIT). Expected: nothing starts, however long it is held. */
+    /** Park button already down on the first loop (held through INIT): nothing starts, however long it is held. */
     @Test
     public void aButtonHeldFromTheFirstLoopNeverStarts() {
         FieldModel field = new FieldModel();
@@ -471,10 +447,7 @@ public class ParkAssistSimTest {
         }
     }
 
-    /**
-     * Situation: parked, nudged 3 in, then shoved 24 in away (clear of the HIVE frame).
-     * Expected: nudge: still PARKED at the same spot; shove: new road, ends PARKED, nothing clipped.
-     */
+    /** Parked, nudged 3 in, then shoved 24 in away: nudge: still PARKED at the same spot; shove: new road, ends PARKED, nothing clipped. */
     @Test
     public void aShoveWhileParkedIsFoughtOrReplanned() {
         Sim s = new Sim(Alliance.RED, startFor(Alliance.RED, STARTS[1]));
@@ -502,10 +475,7 @@ public class ParkAssistSimTest {
         assertEquals("no clip: " + s.firstClip, 0, s.clipTicks);
     }
 
-    /**
-     * Situation: outputs of a drive turned into the drive class command.
-     * Expected: same mode, same waypoint list INSTANCE, turn window and hold pose.
-     */
+    /** Outputs of a drive turned into the drive class command: same mode, same waypoint list INSTANCE, turn window and hold pose. */
     @Test
     public void theDriveCommandIsTheOneHoldToShootUses() {
         Sim s = new Sim(Alliance.RED, startFor(Alliance.RED, STARTS[3]));

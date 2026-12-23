@@ -14,7 +14,6 @@ import java.util.Random;
 import org.junit.Test;
 
 import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
-import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.logic.field.FieldModel;
 import org.firstinspires.ftc.teamcode.logic.geometry.BruteForceFootprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
@@ -24,8 +23,8 @@ import org.firstinspires.ftc.teamcode.logic.geometry.RobotShape;
 import org.firstinspires.ftc.teamcode.logic.geometry.WallStarts;
 
 /**
- * Tests {@link RouteSweep}: the robot's turning rectangle must stay off walls, the HIVE frame and FLOWER plates along a route.
- * Gap = free space (in), 0 = touching. Clearance = gap a route must keep. {@link BruteForceFootprint} is the slow referee.
+ * Tests {@link RouteSweep}: the robot's turning rectangle must stay off walls, the HIVE frame and FLOWER plates along a route. Gap = free
+ * space, 0 = touching. Clearance = gap a route must keep. {@link BruteForceFootprint} is the slow referee.
  */
 public class RouteSweepTest {
     private static final double EPS = 1e-6;
@@ -56,19 +55,13 @@ public class RouteSweepTest {
 
     // ---------------------------------------------------------------- walls
 
-    /**
-     * Situation: the robot drives 40 in down the middle of the field at the same heading.
-     * Expected: safe (nothing nearby to report).
-     */
+    /** The robot drives 40 in down the middle of the field at the same heading: safe (nothing nearby to report). */
     @Test
     public void aRouteThroughTheMiddleOfTheFieldIsSafe() {
         assertNull(plain().check(route(Pose2.ofDegrees(30, 50, 0), 0, 70, 50)));
     }
 
-    /**
-     * Situation: starts 0.25 in off the audience wall (y = 0) facing -90, drives 40 in along it while turning 25 degrees.
-     * Expected: a wall violation early on (a corner swings into the wall; the referee agrees). Without the turn it is safe.
-     */
+    /** A wall violation early on (a corner swings into the wall; the referee agrees). Without the turn it is safe. */
     @Test
     public void turningWhileDrivingAlongAWallSwingsACornerThroughIt() {
         Pose2 start = Pose2.ofDegrees(20, HALF + CLEAR, -90);
@@ -86,10 +79,7 @@ public class RouteSweepTest {
         assertNull(plain().check(route(Pose2.ofDegrees(20, 30, -90), -65, 60, 30)));
     }
 
-    /**
-     * Situation: in a field corner (9.15 in from both walls) the robot turns 90 degrees during a 0.6 in nudge.
-     * Expected: a violation, though the first and last footprints fit: mid-turn the corners swing out toward the walls.
-     */
+    /** A violation, though the first and last footprints fit: mid-turn the corners swing out toward the walls. */
     @Test
     public void turningInAPlaceNextToAWallSweepsTheCorners() {
         double c = HALF + CLEAR;
@@ -99,10 +89,7 @@ public class RouteSweepTest {
         assertNull(plain().check(route(Pose2.ofDegrees(14, 14, 0), 90, 14.6, 14)));
     }
 
-    /**
-     * Situation: starts touching the audience wall (gap 0), drives 40 in along it (a) at gap 0, (b) sinking 0.9 in toward it.
-     * Expected: (a) safe, (b) a violation: touching is allowed, squeezing harder than at the start is not.
-     */
+    /** (a) safe, (b) a violation: touching is allowed, squeezing harder than at the start is not. */
     @Test
     public void aRobotThatStartsTouchingAWallMayStayTouchingButNotPushThrough() {
         Pose2 start = Pose2.ofDegrees(20, HALF, -90);
@@ -112,10 +99,7 @@ public class RouteSweepTest {
         assertTrue(v.what, v.what.startsWith("wall y = 0.0"));
     }
 
-    /**
-     * Situation: the robot starts 20 in from the wall and drives to 0.1, 0.25 (the clearance), 0.21 and 0.19 in from it.
-     * Expected: 0.1 and 0.19 in are violations; 0.25 and 0.21 in are safe (0.05 in tolerance).
-     */
+    /** 0.1 and 0.19 in are violations; 0.25 and 0.21 in are safe (0.05 in tolerance). */
     @Test
     public void aRobotThatStartsClearMustKeepTheWallClearance() {
         Pose2 start = Pose2.ofDegrees(20, 20, -90);
@@ -125,10 +109,7 @@ public class RouteSweepTest {
         assertNotNull(plain().check(route(start, -90, 60, HALF + CLEAR - 0.06)));
     }
 
-    /**
-     * Situation: a route whose ONLY problem is its final pose, 4 in from the wall.
-     * Expected: a violation at the very end of the route (the last pose is always checked).
-     */
+    /** A route whose ONLY problem is its final pose, 4 in from the wall: a violation at the very end of the route. */
     @Test
     public void theFinalPoseIsAlwaysChecked() {
         HeadingProfile p = route(Pose2.ofDegrees(50, 50, 0), 0, 50, 20, 50, 4);
@@ -137,10 +118,7 @@ public class RouteSweepTest {
         assertTrue("the violation starts at the end: " + v, v.distanceIn > p.length() - 6.0);
     }
 
-    /**
-     * Situation: an empty route (nothing to drive) that asks for no turn.
-     * Expected: null (safe): the robot cannot hit anything new.
-     */
+    /** An empty route (nothing to drive) that asks for no turn: null (safe): the robot cannot hit anything new. */
     @Test
     public void anEmptyRouteThatDoesNotTurnIsSafe() {
         HeadingProfile none = HeadingProfile.build(Pose2.ofDegrees(5, 5, 0), Collections.<double[]>emptyList(), 0.0);
@@ -149,10 +127,7 @@ public class RouteSweepTest {
         assertNull(plain().check(route(Pose2.ofDegrees(5, 5, 0), 0, 5.3, 5)));
     }
 
-    /**
-     * Situation: the real robot, 0.33 in off the wall, turns to -90 degrees at a point 0.4 in away (no legs: a spin in place).
-     * Expected: a wall violation (a corner swings through the wall); the referee agrees. No turn, or far from a wall: safe.
-     */
+    /** A wall violation (a corner swings through the wall); the referee agrees. No turn, or far from a wall: safe. */
     @Test
     public void anEmptyRouteThatTurnsTheRobotNextToTheWallSwingsACornerThroughIt() {
         FieldModel field = new FieldModel();
@@ -181,10 +156,7 @@ public class RouteSweepTest {
         assertNull(BruteForceFootprint.firstClip(farFromTheWall, real, field.fieldRect(), field.hardObstacles(), TOL));
     }
 
-    /**
-     * Situation: the real robot, front against the audience wall, turns 180 degrees in place (no waypoint).
-     * Expected: a violation: staying that close is allowed, but a spin swinging a corner through the wall is not.
-     */
+    /** A violation: staying that close is allowed, but a spin swinging a corner through the wall is not. */
     @Test
     public void aSpinThatStartsTouchingTheWallMayNotPushThroughIt() {
         FieldModel field = new FieldModel();
@@ -204,8 +176,7 @@ public class RouteSweepTest {
     // ---------------------------------------------------------------- obstacles
 
     /**
-     * Situation: a 20 x 20 in box mid-field; the robot passes 1.1 in from it (a) keeping its heading, (b) turning 45 degrees.
-     * Expected: (a) safe, (b) a violation naming the obstacle: a turned square's corners reach 12.6 in from its center.
+     * A 20 x 20 in box mid-field: (a) safe, (b) a violation naming the obstacle: a turned square's corners reach 12.6 in from its center.
      */
     @Test
     public void turningPastAnObstacleSwingsACornerIntoIt() {
@@ -219,10 +190,7 @@ public class RouteSweepTest {
         assertNotNull(BruteForceFootprint.firstClip(route(start, 45, 88, 30), SQUARE, BOX, box, TOL));
     }
 
-    /**
-     * Situation: the same box with a 1.5 in margin; the robot passes without turning at a gap of 1.1 in, then 2 in.
-     * Expected: 1.1 in is a violation, 2 in is safe (obstacles keep a margin like walls keep a clearance).
-     */
+    /** The same box with a 1.5 in margin: 1.1 in is a violation, 2 in is safe (obstacles keep a margin like walls keep a clearance). */
     @Test
     public void theObstacleMarginIsKept() {
         List<Rect> box = Collections.singletonList(new Rect(40, 60, 40, 60));
@@ -231,10 +199,7 @@ public class RouteSweepTest {
         assertNull(s.check(route(Pose2.ofDegrees(12, 29, 0), 0, 88, 29)));           // gap 2.1 in
     }
 
-    /**
-     * Situation: a robot drives up the left wall through the left-wall FLOWER plate; a second robot drives 10 in further out.
-     * Expected: the first is a violation naming an obstacle (the plate); the second stays beyond the plate's margin: safe.
-     */
+    /** The first is a violation naming an obstacle (the plate); the second stays beyond the plate's margin: safe. */
     @Test
     public void aFlowerPlateIsAnObstacle() {
         FieldModel field = new FieldModel();
@@ -245,10 +210,7 @@ public class RouteSweepTest {
         assertNull(s.check(route(Pose2.ofDegrees(20, 20, 90), 90, 20, 80)));
     }
 
-    /**
-     * Situation: a robot drives up past the HIVE frame 2.4 in away: (a) heading 90 degrees, (b) turning from 90 to 45 degrees.
-     * Expected: (a) safe (2.4 in beats the 1.5 in margin); (b) a violation naming the obstacle; the referee agrees.
-     */
+    /** (a) safe (2.4 in beats the 1.5 in margin); (b) a violation naming the obstacle; the referee agrees. */
     @Test
     public void turningPastTheRealHiveFrameSwingsACornerIntoItsMargin() {
         FieldModel field = new FieldModel();
@@ -270,10 +232,7 @@ public class RouteSweepTest {
                 Collections.singletonList(grown), TOL));
     }
 
-    /**
-     * Situation: a tiny 2 x 2 in robot, a coarse look (every 5 in) and a 0.1 in thick wall that falls between two samples.
-     * Expected: the check still finds it; a thin wall off the path is not reported.
-     */
+    /** The check still finds it; a thin wall off the path is not reported. */
     @Test
     public void aThinObstacleCannotSlipBetweenSamples() {
         RouteSweep.Settings coarse = RouteSweep.Settings.fromConstants();
@@ -291,10 +250,7 @@ public class RouteSweepTest {
         assertNull(elsewhere.check(p));
     }
 
-    /**
-     * Situation: a route that sinks into the wall.
-     * Expected: the violation has the distance along the route, a pose, the wall name and gap numbers.
-     */
+    /** A route that sinks into the wall: the violation has the distance along the route, a pose, the wall name and gap numbers. */
     @Test
     public void aViolationSaysWhereAndWhat() {
         RouteSweep.Violation v = plain().check(route(Pose2.ofDegrees(20, 20, -90), -90, 60, 20, 60, 5));
@@ -308,10 +264,7 @@ public class RouteSweepTest {
 
     // ---------------------------------------------------------------- the signed gap
 
-    /**
-     * Situation: gaps between a square and a box at known poses, worked out by hand.
-     * Expected: 4 in apart: 4; touching: 0; overlapping by 3 in: -3; turned 45 degrees and 4 in away: still 4.
-     */
+    /** 4 in apart: 4; touching: 0; overlapping by 3 in: -3; turned 45 degrees and 4 in away: still 4. */
     @Test
     public void theGapIsPositiveApartZeroTouchingAndNegativeOverlapping() {
         Rect box = new Rect(20, 40, 0, 20);
@@ -326,10 +279,7 @@ public class RouteSweepTest {
 
     // ---------------------------------------------------------------- agreement with the slow referee
 
-    /**
-     * Situation: 400 random routes (1 to 3 waypoints, random final heading) on a 100 in field with two boxes, no margins.
-     * Expected: SAFE = the referee finds no clip; UNSAFE with a gap worse than -0.2 in = it finds one. Both occur often.
-     */
+    /** SAFE = the referee finds no clip; UNSAFE with a gap worse than -0.2 in = it finds one. Both occur often. */
     @Test
     public void agreesWithTheSlowRefereeOnRandomRoutes() {
         List<Rect> boxes = Arrays.asList(new Rect(40, 60, 40, 60), new Rect(75, 80, 10, 30));

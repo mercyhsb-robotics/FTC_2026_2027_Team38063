@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.logic.position;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -17,7 +18,7 @@ public class HeadingCrossCheckTest {
             double noise = Math.toRadians(0.5 * Math.sin(i));
             assertFalse("loop " + i, check.update(turn, imuZero + turn + noise));
         }
-        assertTrue(check.active());
+        assertEquals("", check.note());
     }
 
     @Test
@@ -38,7 +39,7 @@ public class HeadingCrossCheckTest {
         check.update(Math.toRadians(90), Math.toRadians(70));
         check.update(Math.toRadians(91), Math.toRadians(71));
         assertFalse(check.update(Math.toRadians(92), 0.0));   // the BHI260AP reset after static: yaw back to 0
-        assertFalse(check.active());
+        assertFalse(check.note().isEmpty());
         for (int i = 0; i < 50; i++) {
             assertFalse(check.update(Math.toRadians(92 + i), 0.0));
         }
@@ -48,7 +49,7 @@ public class HeadingCrossCheckTest {
     public void aHubImuResetNearZeroTurnsTheCheckOffToo() {
         check.update(Math.toRadians(90), Math.toRadians(20));
         assertFalse(check.update(Math.toRadians(90), 0.0));     // 20 deg back to exactly 0: under the jump limit, still a reset
-        assertFalse(check.active());
+        assertFalse(check.note().isEmpty());
     }
 
     @Test
@@ -57,7 +58,7 @@ public class HeadingCrossCheckTest {
         for (int i = 1; i < 30; i++) {
             assertFalse("loop " + i, check.update(Math.toRadians(6.0 * i), 0.5));   // the robot turns 300 deg/s, the IMU is stuck
         }
-        assertFalse(check.active());
+        assertFalse(check.note().isEmpty());
     }
 
     @Test
@@ -66,6 +67,6 @@ public class HeadingCrossCheckTest {
         for (int i = 1; i < 50; i++) {
             assertFalse(check.update(Math.toRadians(i), i % 2 == 0 ? Double.NaN : Math.toRadians(i)));
         }
-        assertTrue(check.active());
+        assertEquals("", check.note());
     }
 }

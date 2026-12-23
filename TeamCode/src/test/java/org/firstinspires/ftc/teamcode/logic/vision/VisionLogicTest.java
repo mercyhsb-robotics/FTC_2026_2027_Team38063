@@ -20,8 +20,8 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.shooting.ShotGeometry;
 
 /**
- * Tests Limelight vision logic: {@link CameraModel}, {@link ClusterAnalyzer} (cell UP or DOWN, range), {@link HiveTracker} (belief).
- * Cluster = four tags of a cell; tx/ty = tag angle (deg) from crosshair; azimuth = direction (rad) from the robot's front, CCW positive.
+ * Tests Limelight vision logic: {@link CameraModel}, {@link ClusterAnalyzer}, {@link HiveTracker}. Cluster = four tags of a cell; tx/ty =
+ * tag angle from crosshair; azimuth = direction from the robot's front, CCW positive.
  */
 public class VisionLogicTest {
     /** Allowed rounding error when comparing decimals (in or rad). */
@@ -78,10 +78,7 @@ public class VisionLogicTest {
 
     // ------------------------------------------------------------------ CameraModel
 
-    /**
-     * Situation: 50 random points (fixed seed) are converted robot-to-camera and back.
-     * Expected: each point returns to where it started, within 1e-6 in.
-     */
+    /** 50 random points (fixed seed) are converted robot-to-camera and back: each point returns to where it started, within 1e-6 in. */
     @Test
     public void cameraAndRobotFramesRoundTrip() {
         Random rng = new Random(7);
@@ -97,10 +94,7 @@ public class VisionLogicTest {
         }
     }
 
-    /**
-     * Situation: a camera at the robot center, 10 in up, looking out the BACK (yaw 180 deg), tilted up 30 deg.
-     * Expected: a point 10 in right in the image is 10 in to the robot's LEFT; a point 100 in along the optical axis is behind and above.
-     */
+    /** A point 10 in right in the image is 10 in to the robot's LEFT; a point 100 in along the optical axis is behind and above. */
     @Test
     public void aRearCameraSeesImageRightAsRobotLeftAndTheOpticalAxisPointsBackAndUp() {
         CameraModel rear = new CameraModel(0, 0, 10, 180, 30);
@@ -113,10 +107,7 @@ public class VisionLogicTest {
         assertEquals(10 + 100 * Math.sin(Math.toRadians(30)), ahead[2], EPS); // and up
     }
 
-    /**
-     * Situation: the real camera mount; a tag at the image center, then one 10 deg right of the crosshair.
-     * Expected: the center tag is straight behind (azimuth +180 or -180 deg); the right tag is back-and-LEFT (between 90 and 180 deg).
-     */
+    /** The real camera mount: the center tag is straight behind; the right tag is back-and-LEFT. */
     @Test
     public void txOnARearCameraTurnsIntoABearingTowardTheRobotsLeft() {
         double straightBack = camera.azimuthOf(0, 0);
@@ -126,10 +117,7 @@ public class VisionLogicTest {
                 a > Math.PI / 2 && a < Math.PI);
     }
 
-    /**
-     * Situation: a camera tilted up 50 deg and a tag 40 in high, 40 in behind and 10 in to the side.
-     * Expected: tx is smaller than the true floor bearing, atan(10/40) = 14 deg: a steeply tilted camera sees fewer degrees sideways.
-     */
+    /** Tx is smaller than the true floor bearing, atan(10/40) = 14 deg: a steeply tilted camera sees fewer degrees sideways. */
     @Test
     public void txScaleShrinksWithCameraPitch() {
         CameraModel pitched = new CameraModel(0, 0, 0, 180, 50);
@@ -140,10 +128,7 @@ public class VisionLogicTest {
 
     // ------------------------------------------------------------------ ClusterAnalyzer
 
-    /**
-     * Situation: robot at (55, 14) facing -97 deg at the RED audience cell; the camera shows any subset of its four tags, no noise.
-     * Expected: one view of that cell, UP with full geometry; range, aim error and implied robot position all equal the true values.
-     */
+    /** One view of that cell, UP with full geometry; range, aim error and implied robot position all equal the true values. */
     @Test
     public void anUpClusterGivesExactRangeBearingAndImpliedPositionFromAnyVisibleSubset() {
         Pose2 robot = Pose2.ofDegrees(55.0, 14.0, -97.0);
@@ -168,10 +153,7 @@ public class VisionLogicTest {
         }
     }
 
-    /**
-     * Situation: a robot at (62, 124) facing 84 deg, behind the RED rear cell, seeing all four of its tags.
-     * Expected: same results as on the audience side (the rear sticker is turned half a turn, so its IDs run the other way).
-     */
+    /** A robot at (62, 124) facing 84 deg, behind the RED rear cell, seeing all four of its tags: same results as on the audience side. */
     @Test
     public void theFarSideClusterWorksTheSameWayFromTheRearOfTheHive() {
         Pose2 robot = Pose2.ofDegrees(62.0, 124.0, 84.0);
@@ -186,10 +168,7 @@ public class VisionLogicTest {
                 v.rangeIn, 1e-6);
     }
 
-    /**
-     * Situation: the BLUE robot sees BLUE's rear cluster and, in the same frame, an opponent (RED audience) cluster.
-     * Expected: analyzing for BLUE returns only BLUE's cell (UP, true implied position); for RED it returns exactly one view.
-     */
+    /** Analyzing for BLUE returns only BLUE's cell (UP, true implied position); for RED it returns exactly one view. */
     @Test
     public void blueClustersAreHandledIdenticallyAndRedTagsAreIgnoredForBlue() {
         Pose2 red = Pose2.ofDegrees(55.0, 14.0, -97.0);
@@ -207,10 +186,7 @@ public class VisionLogicTest {
         assertEquals(1, analyzer.analyze(Alliance.RED, red.heading, tags).size());
     }
 
-    /**
-     * Situation: the robot is on the audience side; the RED rear cell is DOWN and its sticker is seen across the gap.
-     * Expected: one view reading DOWN, no geometry. Tags give it away: IDs run right to left and sit lower (about 36 in, not 50 in).
-     */
+    /** The robot is on the audience side: one view reading DOWN, no geometry. Tags give it away: IDs run right to left and sit lower. */
     @Test
     public void aDownClusterSeenAcrossTheGapReadsDownByOrderAndHeight() {
         Pose2 robot = Pose2.ofDegrees(59.0, 15.0, -90.0);
@@ -221,10 +197,7 @@ public class VisionLogicTest {
         assertFalse(views.get(0).hasGeometry);
     }
 
-    /**
-     * Situation: only tag 1 of a cell is visible (once UP, once DOWN).
-     * Expected: with no second tag to judge the order, height alone decides: UP reads UP, DOWN reads DOWN.
-     */
+    /** Only tag 1 of a cell is visible: with no second tag to judge the order, height alone decides: UP reads UP, DOWN reads DOWN. */
     @Test
     public void aSingleTagIsClassifiedByItsHeightAlone() {
         Pose2 robot = Pose2.ofDegrees(59.0, 15.0, -90.0);
@@ -236,10 +209,7 @@ public class VisionLogicTest {
         assertEquals(ClusterView.Orientation.DOWN, down.orientation);
     }
 
-    /**
-     * Situation: tags whose left-to-right ORDER looks UP but whose measured HEIGHT is the DOWN height.
-     * Expected: UNKNOWN. When the two clues disagree the robot does not guess; UNKNOWN never counts as UP (G417).
-     */
+    /** UNKNOWN. When the two clues disagree the robot does not guess; UNKNOWN never counts as UP (G417). */
     @Test
     public void disagreementBetweenOrderAndHeightMeansUnknown() {
         Pose2 robot = Pose2.ofDegrees(59.0, 15.0, -90.0);
@@ -257,10 +227,7 @@ public class VisionLogicTest {
         assertEquals(ClusterView.Orientation.UNKNOWN, v.orientation);
     }
 
-    /**
-     * Situation: four tags measured 5 in high, far from both the UP row (about 50 in) and the DOWN row (about 36 in).
-     * Expected: UNKNOWN (a tag that low is probably a reflection and must not locate the robot or approve a shot).
-     */
+    /** Four tags measured 5 in high, far from both the UP row (about 50 in) and the DOWN row (about 36 in): UNKNOWN. */
     @Test
     public void implausibleTagHeightsAreRejected() {
         Pose2 robot = Pose2.ofDegrees(59.0, 15.0, -90.0);
@@ -276,10 +243,7 @@ public class VisionLogicTest {
         assertEquals(ClusterView.Orientation.UNKNOWN, analyzer.analyze(Alliance.RED, robot.heading, tags).get(0).orientation);
     }
 
-    /**
-     * Situation: 40 runs with different random noise (standard deviation 0.5 in) on every tag position (fixed seeds, so repeatable).
-     * Expected: every run reads UP and the worst range error is under 1.5 in.
-     */
+    /** 40 runs with different random noise on every tag position: every run reads UP and the worst range error is under 1.5 in. */
     @Test
     public void halfAnInchOfMeasurementNoiseGivesAnInchOfRangeAccuracy() {
         Pose2 robot = Pose2.ofDegrees(55.0, 14.0, -97.0);
@@ -295,10 +259,7 @@ public class VisionLogicTest {
         assertTrue("worst range error " + worst, worst < 1.5);
     }
 
-    /**
-     * Situation: a robot at (52, 14) facing -90 deg sees all four RED audience tags, reduced to angles only (no 3D position).
-     * Expected: still UP (from the tag order), hasGeometry false, hasBearing true, aim error under 20 deg.
-     */
+    /** Still UP (from the tag order), hasGeometry false, hasBearing true, aim error under 20 deg. */
     @Test
     public void bearingOnlyTagsStillGiveAnAimErrorButNoRange() {
         Pose2 robot = Pose2.ofDegrees(52.0, 14.0, -90.0);
@@ -333,10 +294,7 @@ public class VisionLogicTest {
         return new HiveTracker(field, Alliance.RED, HiveTracker.Config.fromConstants());
     }
 
-    /**
-     * Situation: a new RED tracker, then one new frame in which the AUDIENCE cell reads UP.
-     * Expected: before the frame it believes AUDIENCE (match-start state), unconfirmed; the sighting returns CONFIRMED, still on AUDIENCE.
-     */
+    /** Before the frame it believes AUDIENCE (match-start state), unconfirmed; the sighting returns CONFIRMED, still on AUDIENCE. */
     @Test
     public void theTrackerStartsFromTheSetupFigureAndGetsConfirmedByTheFirstSighting() {
         HiveTracker t = tracker();
@@ -348,10 +306,7 @@ public class VisionLogicTest {
         assertEquals(Side.AUDIENCE, t.upSide());
     }
 
-    /**
-     * Situation: tracker says AUDIENCE, frames say REAR is UP: new frames at 1.00 s and 1.05 s, repeat at 1.06 s, new frame at 1.20 s.
-     * Expected: no change until the third new frame; then CHANGED_BY_VISION, REAR, confirmed, changeCount 1 (one bad frame must not flip).
-     */
+    /** No change until the third new frame; then CHANGED_BY_VISION, REAR, confirmed, changeCount 1 (one bad frame must not flip). */
     @Test
     public void disagreementNeedsSeveralNewFramesAndTimeBeforeTheBeliefChanges() {
         HiveTracker t = tracker();
@@ -366,10 +321,7 @@ public class VisionLogicTest {
         assertEquals(1, t.changeCount());
     }
 
-    /**
-     * Situation: three new frames in which AUDIENCE reads DOWN while the tracker believes AUDIENCE is up.
-     * Expected: after the third frame the belief switches to REAR (CHANGED_BY_VISION): DOWN on one cell means the other is UP.
-     */
+    /** After the third frame the belief switches to REAR (CHANGED_BY_VISION): DOWN on one cell means the other is UP. */
     @Test
     public void aDownReadingOfOneCellMeansTheOtherCellIsUp() {
         HiveTracker t = tracker();
@@ -380,10 +332,7 @@ public class VisionLogicTest {
         assertEquals(Side.REAR, t.upSide());
     }
 
-    /**
-     * Situation: ten new frames in which BOTH cells read UP (impossible).
-     * Expected: no event; the belief stays AUDIENCE, unconfirmed (contradictory evidence is thrown away).
-     */
+    /** Ten new frames in which BOTH cells read UP (impossible): no event; the belief stays AUDIENCE, unconfirmed. */
     @Test
     public void conflictingClustersInOneFrameAreIgnored() {
         HiveTracker t = tracker();
@@ -397,10 +346,7 @@ public class VisionLogicTest {
         assertFalse(t.confirmed());
     }
 
-    /**
-     * Situation: the UP cluster is seen steadily for about 0.6 s, then every frame is empty; the robot stays on that side, camera healthy.
-     * Expected: within 0.8 s SUSPECTED_TIP, the belief flips to REAR, unconfirmed (a tipping HIVE's tags vanish; G417, G409).
-     */
+    /** Within 0.8 s SUSPECTED_TIP, the belief flips to REAR, unconfirmed (a tipping HIVE's tags vanish; G417, G409). */
     @Test
     public void tagsSeenSteadilyThenLostFromTheUpSideSuggestATip() {
         HiveTracker t = tracker();
@@ -421,10 +367,7 @@ public class VisionLogicTest {
         assertFalse(t.confirmed());
     }
 
-    /**
-     * Situation: three trackers lose a steady UP cluster: (1) robot on the OTHER side, (2) camera stalled, (3) tags missing only 0.2 s.
-     * Expected: no tip is suspected in any case; the belief stays AUDIENCE (these losses are harmless).
-     */
+    /** No tip is suspected in any case; the belief stays AUDIENCE (these losses are harmless). */
     @Test
     public void lossIsNotATipFromTheWrongSideOrWithADeadCameraOrAfterABriefGlitch() {
         List<ClusterView> seen = Collections.singletonList(view(field.cell(Alliance.RED, Side.AUDIENCE), ClusterView.Orientation.UP));
@@ -469,11 +412,7 @@ public class VisionLogicTest {
         assertEquals(Side.AUDIENCE, glitch.upSide());
     }
 
-    /**
-     * Situation: TeleOp (updateNoTipGuess): the UP cluster is seen steadily, then 3 s of healthy new frames with none of our tags (the
-     * camera turned away, or a robot in front of it); then new frames in which the AUDIENCE cell reads DOWN (a real tip, seen).
-     * Expected: no tip is guessed from the missing tags (still AUDIENCE, no event); the DOWN reading flips the belief to REAR.
-     */
+    /** No tip is guessed from the missing tags (still AUDIENCE, no event); the DOWN reading flips the belief to REAR. */
     @Test
     public void teleOpNeverGuessesATipFromVanishedTagsButStillReadsTheCamera() {
         CellSpec audience = field.cell(Alliance.RED, Side.AUDIENCE);
@@ -503,20 +442,17 @@ public class VisionLogicTest {
         assertEquals(Side.REAR, t.upSide());
     }
 
-    /**
-     * Situation: driver toggles belief (toggle button); "cell never seen" flips it; driver forces AUDIENCE; sideOf gets y = 20 and y = 110.
-     * Expected: REAR (CHANGED_BY_DRIVER, confirmed); then AUDIENCE, unconfirmed; forceUp keeps AUDIENCE; sideOf says AUDIENCE, then REAR.
-     */
+    /** A belief set by hand counts as confirmed; "cell never seen" flips it, unconfirmed; sideOf splits the field at its middle. */
     @Test
-    public void theDriverCanForceOrToggleTheBelief() {
+    public void aSetBeliefAndACellNeverSeen() {
         HiveTracker t = tracker();
-        assertEquals(HiveTracker.Event.CHANGED_BY_DRIVER, t.toggle());
+        t.reset(Side.REAR, true);
         assertEquals(Side.REAR, t.upSide());
-        assertTrue("the driver's word counts as confirmed", t.confirmed());
+        assertTrue("set as confirmed", t.confirmed());
         t.flipBecauseUnseen();
         assertEquals(Side.AUDIENCE, t.upSide());
         assertFalse(t.confirmed());
-        t.forceUp(Side.AUDIENCE);
+        t.reset(Side.AUDIENCE, true);
         assertEquals(Side.AUDIENCE, t.upSide());
         assertEquals(Side.AUDIENCE, HiveTracker.sideOf(Pose2.ofDegrees(60, 20, 0), field));
         assertEquals(Side.REAR, HiveTracker.sideOf(Pose2.ofDegrees(60, 110, 0), field));

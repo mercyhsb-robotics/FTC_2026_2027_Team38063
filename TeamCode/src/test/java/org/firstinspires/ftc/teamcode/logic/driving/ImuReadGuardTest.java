@@ -31,7 +31,7 @@ public class ImuReadGuardTest {
         }
     }
 
-    /** Situation: robot turned 180 deg, then one failed read (NaN). Expected: heading stays 180 deg, not 0; one failure counted. */
+    /** Robot turned 180 deg, then one failed read (NaN): heading stays 180 deg, not 0; one failure counted. */
     @Test
     public void aFailedReadKeepsTheLastGoodHeading() {
         ImuReadGuard g = guard(10);
@@ -42,7 +42,7 @@ public class ImuReadGuardTest {
         assertFalse(g.lost());
     }
 
-    /** Situation: an infinite read. Expected: counted as failed, the heading is kept. */
+    /** An infinite read: counted as failed, the heading is kept. */
     @Test
     public void anInfiniteReadIsAFailedRead() {
         ImuReadGuard g = guard(10);
@@ -51,7 +51,7 @@ public class ImuReadGuardTest {
         assertEquals(1.0, g.headingRad(), TOL);
     }
 
-    /** Situation: 3 failed reads in a row with a limit of 3. Expected: LOST after the 3rd, not before. */
+    /** 3 failed reads in a row with a limit of 3: LOST after the 3rd, not before. */
     @Test
     public void tooManyFailedReadsInARowMeansLost() {
         ImuReadGuard g = guard(3);
@@ -64,7 +64,7 @@ public class ImuReadGuardTest {
         assertEquals(0.5, g.headingRad(), TOL);
     }
 
-    /** Situation: failed reads with good reads in between. Expected: the streak restarts, so never LOST; all failures counted. */
+    /** Failed reads with good reads in between: the streak restarts, so never LOST; all failures counted. */
     @Test
     public void aGoodReadRestartsTheStreak() {
         ImuReadGuard g = guard(3);
@@ -78,8 +78,7 @@ public class ImuReadGuardTest {
     }
 
     /**
-     * Situation: a short outage (2 failed reads, below the limit of 3), then good reads.
-     * Expected: never LOST, never "just back", heading follows the good reads; field-centric is never turned off.
+     * A short outage, then good reads: never LOST, never "just back", heading follows the good reads; field-centric is never turned off.
      */
     @Test
     public void aShortOutageThenGoodReadsIsNeverLost() {
@@ -97,11 +96,7 @@ public class ImuReadGuardTest {
         assertFalse(g.jumped());
     }
 
-    /**
-     * Situation: a long outage (50 failed reads) at 0.5 rad, then the IMU answers again at 0.6 rad (about 6 deg moved).
-     * Expected: LOST until the 4th good read in a row, "just back" for that read only, no jump, so field-centric comes back
-     * (if it was on before the loss); robot-centric before stays robot-centric.
-     */
+    /** LOST until the 4th good read in a row, "just back" for that read only, no jump, so field-centric comes back. */
     @Test
     public void aLongOutageThenRecovery() {
         ImuReadGuard g = guard(LOST_AFTER);
@@ -122,7 +117,7 @@ public class ImuReadGuardTest {
         assertEquals(50, g.failures());
     }
 
-    /** Situation: LOST, then good reads with a failed read in the middle. Expected: the good-read count restarts, so still LOST. */
+    /** LOST, then good reads with a failed read in the middle: the good-read count restarts, so still LOST. */
     @Test
     public void aFailedReadRestartsTheGoodReadCount() {
         ImuReadGuard g = guard(LOST_AFTER);
@@ -135,11 +130,7 @@ public class ImuReadGuardTest {
         assertFalse(g.lost());
     }
 
-    /**
-     * Situation: heading 0.5 rad, LOST, then the IMU comes back at 0 rad (a restarted IMU starts at 0: about 29 deg jump, limit 20).
-     * Expected: LOST ends (the mode button works again), but jumped, so field-centric does NOT come back by itself.
-     * Zeroing the heading clears the jump.
-     */
+    /** LOST ends, but jumped, so field-centric does NOT come back by itself. Zeroing the heading clears the jump. */
     @Test
     public void aRecoveryWithAHeadingJumpStaysRobotCentric() {
         ImuReadGuard g = guard(LOST_AFTER);
@@ -154,7 +145,7 @@ public class ImuReadGuardTest {
         assertFalse(g.jumped());
     }
 
-    /** Situation: heading 3.1 rad, LOST, back at -3.1 rad (only about 5 deg apart across +-180). Expected: not a jump. */
+    /** Heading 3.1 rad, LOST, back at -3.1 rad (only about 5 deg apart across +-180): not a jump. */
     @Test
     public void aJumpIsMeasuredTheShortWayRound() {
         ImuReadGuard g = guard(LOST_AFTER);
@@ -165,7 +156,7 @@ public class ImuReadGuardTest {
         assertFalse(g.jumped());
     }
 
-    /** Situation: heading 2 rad, the driver zeroes it, then a read fails. Expected: the kept heading is 0, not the old 2 rad. */
+    /** Heading 2 rad, the driver zeroes it, then a read fails: the kept heading is 0, not the old 2 rad. */
     @Test
     public void zeroingResetsTheKeptHeading() {
         ImuReadGuard g = guard(10);
@@ -175,7 +166,7 @@ public class ImuReadGuardTest {
         assertEquals(0.0, g.headingRad(), TOL);
     }
 
-    /** Situation: the shipped limits and bad ones go through ConstantsCheck. Expected: shipped passes, 0 and 500 reads fail, 0 and 200 deg fail. */
+    /** The shipped limits and bad ones go through ConstantsCheck: shipped passes, 0 and 500 reads fail, 0 and 200 deg fail. */
     @Test
     public void theLimitsAreChecked() {
         ConstantsCheck.Report ok = new ConstantsCheck.Report();
@@ -197,7 +188,7 @@ public class ImuReadGuardTest {
         }
     }
 
-    /** Situation: the shipped limit. Expected: about 1 s of loops (40 to 100 reads at 10 to 25 ms a loop), not the old 10 (0.2 s). */
+    /** The shipped limit: about 1 s of loops (40 to 100 reads at 10 to 25 ms a loop), not the old 10 (0.2 s). */
     @Test
     public void theShippedLimitIsAboutOneSecond() {
         int n = BioBuzzConstants.Driving.IMU_LOST_AFTER_FAILED_READS;

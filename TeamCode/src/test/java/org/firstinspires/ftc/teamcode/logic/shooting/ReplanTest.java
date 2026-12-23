@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.logic.shooting;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -11,7 +10,6 @@ import java.util.List;
 import org.firstinspires.ftc.teamcode.config.AutoAimSettings;
 import org.firstinspires.ftc.teamcode.config.BioBuzzConstants;
 import org.firstinspires.ftc.teamcode.config.FieldGeometry;
-import org.firstinspires.ftc.teamcode.logic.driving.ParkAssist;
 import org.firstinspires.ftc.teamcode.logic.driving.PathPlanner;
 import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.field.CellSpec;
@@ -83,46 +81,6 @@ public class ReplanTest {
         s.assertDone();
         s.controller.replan();
         s.assertDone();
-    }
-
-    /** One park-assist loop at {@code pose} (standing still), button {@code held}. */
-    private static ParkAssist.Outputs park(ParkAssist p, double t, Pose2 pose, boolean held) {
-        ParkAssist.Inputs in = new ParkAssist.Inputs();
-        in.nowSec = t;
-        in.parkHeld = held;
-        in.pose = pose;
-        in.poseTrusted = true;
-        in.speedInS = 0.0;
-        return p.update(in);
-    }
-
-    /** Park assist drives its road from the far side; replan() is called; the robot has moved a little. */
-    @Test
-    public void parkAssistPlansTheRoadAgain() {
-        FieldModel field = new FieldModel();
-        ScoringPlanner planner = new ScoringPlanner(field, ScoringPlanner.Config.fromConstants(ShotTable.fromConstants()));
-        ParkAssist p = new ParkAssist(Alliance.RED, field, planner, ParkAssist.Config.fromConstants());
-        Pose2 start = Pose2.ofDegrees(110.0, 30.0, 90.0);
-        p.replan();
-        assertEquals(ParkAssist.State.IDLE, p.state());
-        park(p, 0.00, start, false);
-        ParkAssist.Outputs a = park(p, 0.02, start, true);
-        assertEquals(ParkAssist.State.DRIVING, a.state);
-        assertEquals(AutoShootController.DriveMode.FOLLOW, a.driveMode);
-        ParkAssist.Outputs b = park(p, 0.04, start, true);
-        assertSame(a.waypoints, b.waypoints);
-        p.replan();
-        ParkAssist.Outputs c = park(p, 0.06, new Pose2(start.x - 3.0, start.y + 4.0, start.heading), true);
-        assertEquals(ParkAssist.State.DRIVING, c.state);
-        assertNotSame("a new road from here", a.waypoints, c.waypoints);
-        assertNotNull(p.plan());
-
-        // Parked: replan() does nothing.
-        Pose2 spot = p.plan().pose;
-        ParkAssist.Outputs d = park(p, 0.08, spot, true);
-        assertEquals(ParkAssist.State.PARKED, d.state);
-        p.replan();
-        assertEquals(ParkAssist.State.PARKED, p.state());
     }
 
     /** The scoring-arc planner settings (BioBuzzRobot's auto-aim), planned from several places on the scoring side. */

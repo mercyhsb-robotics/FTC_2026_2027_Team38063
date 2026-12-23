@@ -24,7 +24,7 @@ import org.firstinspires.ftc.teamcode.logic.shooting.ShotTable;
 
 /**
  * Tests the park-spot choice ({@link ParkAssist#choose}): which LOADING ZONE spot the assist picks; {@link BruteForceFootprint} judges it.
- * Spot = pose the robot is sent to; overlap = how far the outline reaches into the zone (in); cost = road length plus turning (in).
+ * Spot = pose the robot is sent to; overlap = how far the outline reaches into the zone.
  */
 public class ParkPoseChoiceTest {
     private static final double EPS = 1e-6;
@@ -36,10 +36,7 @@ public class ParkPoseChoiceTest {
         return new ParkAssist(alliance, field, planner, ParkAssist.Config.fromConstants());
     }
 
-    /**
-     * Situation: the zone the assist uses, both alliances.
-     * Expected: exactly {@code AllianceField.ownLoadingZone}: red x 0 to 11.573 in, y 94.584 to 117.274 in; blue is its half turn.
-     */
+    /** Exactly {@code AllianceField.ownLoadingZone}: red x 0 to 11.573 in, y 94.584 to 117.274 in; blue is its half turn. */
     @Test
     public void theZoneIsTheOneTheRouteFrameworkUses() {
         FieldModel field = new FieldModel();
@@ -56,10 +53,7 @@ public class ParkPoseChoiceTest {
         assertEquals(FieldGeometry.RED_LOADING_ZONE_X_MAX_IN, red.maxX, EPS);
     }
 
-    /**
-     * Situation: facing +x, BACK against the red wall (0.25 in clearance), mid-zone, so the answer is easy to calculate.
-     * Expected: overlap = zone depth minus the clearance (11.32 in); the blue twin gives the same.
-     */
+    /** Overlap = zone depth minus the clearance (11.32 in); the blue twin gives the same. */
     @Test
     public void theOverlapMeasureAgreesWithAHandCalculation() {
         double clearance = AutoAimSettings.AutoShoot.WALL_CLEARANCE_IN;
@@ -76,10 +70,7 @@ public class ParkPoseChoiceTest {
         assertEquals(depth, assist(Alliance.RED).overlapIn(facing), EPS);
     }
 
-    /**
-     * Situation: robots on legal floor on a grid over the whole field (every 12 in, four headings), both alliances.
-     * Expected: each gets a legal spot (clear of HIVE and FLOWER, overlap at least {@code Park.MIN_OVERLAP_IN}) and a road that ends on it.
-     */
+    /** Each gets a legal spot (clear of HIVE and FLOWER, overlap at least {@code Park.MIN_OVERLAP_IN}) and a road that ends on it. */
     @Test
     public void everyLegalStartGetsALegalSpotFromAnywhereOnTheField() {
         FieldModel field = new FieldModel();
@@ -150,10 +141,7 @@ public class ParkPoseChoiceTest {
         return out;
     }
 
-    /**
-     * Situation: eight starts; a test search tries EVERY legal spot on a grid of 2 in and 5 headings.
-     * Expected: no spot costs less than the one the assist chose.
-     */
+    /** Eight starts; a test search tries EVERY legal spot on a grid of 2 in and 5 headings: no spot costs less than the one the assist chose. */
     @Test
     public void theChosenSpotIsTheCheapestOfAllLegalSpots() {
         double[][] starts = {{30, 30, 0}, {58.9, 9.8, -90}, {100, 110, 180}, {110, 30, 90}, {70.7, 100, 0}, {40, 125, 45}, {20, 70, 90}, {130, 130, -135}};
@@ -189,10 +177,7 @@ public class ParkPoseChoiceTest {
         }
     }
 
-    /**
-     * Situation: the same trips for RED and BLUE (each BLUE start is the half turn of the RED one).
-     * Expected: same road cost, spot overlap and distance from the start.
-     */
+    /** The same trips for RED and BLUE (each BLUE start is the half turn of the RED one): same road cost, spot overlap and distance from the start. */
     @Test
     public void blueIsTheHalfTurnOfRed() {
         double[][] starts = {{30, 30, 0}, {58.9, 9.8, -90}, {100, 110, 180}, {110, 30, 90}, {70.7, 100, 0}, {40, 125, 45}, {20, 70, 90}};
@@ -215,10 +200,7 @@ public class ParkPoseChoiceTest {
         }
     }
 
-    /**
-     * Situation: robot deep inside its zone on legal floor, heading 30 degrees.
-     * Expected: the spot is where it already stands, no road, zero cost (it just holds).
-     */
+    /** Robot deep inside its zone on legal floor, heading 30 degrees: the spot is where it already stands, no road, zero cost (it just holds). */
     @Test
     public void aRobotAlreadyInTheZoneStaysWhereItIs() {
         for (Alliance alliance : Alliance.values()) {
@@ -235,10 +217,7 @@ public class ParkPoseChoiceTest {
         }
     }
 
-    /**
-     * Situation: robot facing +x (back to the red wall), 23 in from the zone, nothing in the way.
-     * Expected: the spot keeps the current heading; the road is one straight leg.
-     */
+    /** Robot facing +x, 23 in from the zone, nothing in the way: the spot keeps the current heading; the road is one straight leg. */
     @Test
     public void itKeepsItsHeadingWhenThatIsTheNearestWay() {
         ParkAssist assist = assist(Alliance.RED);
@@ -249,10 +228,7 @@ public class ParkPoseChoiceTest {
         assertEquals(1, plan.waypoints.size());
     }
 
-    /**
-     * Situation: start facing the red wall, 12 in from it, where keeping the heading is the longer way in.
-     * Expected: chosen cost is not above the best same-heading spot (total time, not least turning).
-     */
+    /** Chosen cost is not above the best same-heading spot (total time, not least turning). */
     @Test
     public void theChoiceWeighsTravelAndTurningTogether() {
         FieldModel field = new FieldModel();

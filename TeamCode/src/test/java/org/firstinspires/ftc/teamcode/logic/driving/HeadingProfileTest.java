@@ -17,8 +17,8 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Angles;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 
 /**
- * Pins which way the robot faces along a route ({@link HeadingProfile}), used by {@code PedroDrive} and {@code RouteSweep}.
- * Vertex = a route corner (start or kept waypoint). Heading in rad, 0 = +x, counter-clockwise positive. Seam = the +180/-180 deg jump.
+ * Pins which way the robot faces along a route ({@link HeadingProfile}), used by {@code PedroDrive} and {@code RouteSweep}. Vertex = a
+ * route corner. Heading in rad, 0 = +x, counter-clockwise positive. Seam = the +180/-180 deg jump.
  */
 public class HeadingProfileTest {
     /** Allowed rounding error when comparing decimal numbers: one millionth. */
@@ -32,10 +32,7 @@ public class HeadingProfileTest {
         return out;
     }
 
-    /**
-     * Situation: start (0, 0) facing 0, waypoints (10, 0) and (30, 0), final heading 90 degrees.
-     * Expected: corner headings 0, 30 and 90 degrees (the turn is proportional to distance).
-     */
+    /** Start (0, 0) facing 0, waypoints (10, 0) and (30, 0), final heading 90 degrees: corner headings 0, 30 and 90 degrees. */
     @Test
     public void theTurnIsSpreadInProportionToTheDistanceDriven() {
         HeadingProfile p = HeadingProfile.build(Pose2.ofDegrees(0, 0, 0), route(10, 0, 30, 0), Math.toRadians(90));
@@ -47,10 +44,7 @@ public class HeadingProfileTest {
         assertEquals(10.0, p.distanceAtVertex(1), EPS);
     }
 
-    /**
-     * Situation: two legs of very different length, 5 in then 45 in, and a 100 degree turn.
-     * Expected: the heading at the middle corner is 10 degrees (the first leg is a tenth of the route), NOT 50 degrees.
-     */
+    /** The heading at the middle corner is 10 degrees (the first leg is a tenth of the route), NOT 50 degrees. */
     @Test
     public void aShortFirstLegGetsOnlyItsShareOfTheTurnNotAnEqualShare() {
         HeadingProfile p = HeadingProfile.build(Pose2.ofDegrees(0, 0, 0), route(5, 0, 50, 0), Math.toRadians(100));
@@ -58,10 +52,7 @@ public class HeadingProfileTest {
         assertEquals(100.0, Math.toDegrees(p.headingAtVertex(2)), EPS);
     }
 
-    /**
-     * Situation: start heading 170, final heading -170 degrees (across the seam), a 40 in route.
-     * Expected: a +20 degree turn (the short way, not 340); 180 degrees half way.
-     */
+    /** Start heading 170, final heading -170 degrees (across the seam), a 40 in route: a +20 degree turn; 180 degrees half way. */
     @Test
     public void theTurnTakesTheShortWayRoundAcrossTheSeam() {
         HeadingProfile p = HeadingProfile.build(Pose2.ofDegrees(0, 0, 170), route(40, 0), Math.toRadians(-170));
@@ -72,10 +63,7 @@ public class HeadingProfileTest {
         assertEquals(-20.0, Math.toDegrees(Angles.error(q.startHeading(), q.endHeading())), EPS);
     }
 
-    /**
-     * Situation: the original algorithm (copied below) on 300 random routes and headings, some with waypoints under the 0.5 in limit.
-     * Expected: the same corners are kept and every corner has the same heading (to a millionth of a radian).
-     */
+    /** The same corners are kept and every corner has the same heading (to a millionth of a radian). */
     @Test
     public void matchesTheOriginalPedroDriveRuleOnRandomRoutes() {
         Random rng = new Random(5);
@@ -139,10 +127,7 @@ public class HeadingProfileTest {
         return out;
     }
 
-    /**
-     * Situation: waypoints 0.3 in, 0.45 in and 0.6 in from the start along a line, then one 20 in away.
-     * Expected: 0.3 and 0.45 in are dropped (limit 0.5 in), 0.6 in and exactly the limit are kept; distance is from the last KEPT corner.
-     */
+    /** 0.3 and 0.45 in are dropped (limit 0.5 in), 0.6 in and exactly the limit are kept; distance is from the last KEPT corner. */
     @Test
     public void shortLegsAreDroppedMeasuredFromTheLastKeptCorner() {
         double limit = AutoAimSettings.AutoShoot.PATH_MIN_LEG_IN;
@@ -159,10 +144,7 @@ public class HeadingProfileTest {
         assertTrue(r.isEmpty());
     }
 
-    /**
-     * Situation: an empty waypoint list, and a list whose only waypoint sits on the start.
-     * Expected: the profile is empty (nothing to follow), has no legs and zero length; poseAt still answers with the start pose.
-     */
+    /** The profile is empty (nothing to follow), has no legs and zero length; poseAt still answers with the start pose. */
     @Test
     public void aRouteWithNothingFarEnoughAwayIsEmpty() {
         Pose2 start = Pose2.ofDegrees(10, 20, 30);
@@ -178,10 +160,7 @@ public class HeadingProfileTest {
         assertFalse(HeadingProfile.build(start, route(30, 20), 1.0).isEmpty());
     }
 
-    /**
-     * Situation: a robot facing 15 degrees is asked for a point 0.4 in away (under the 0.5 in limit) and a final heading of -90 degrees.
-     * Expected: empty profile, but it remembers the -105 degree turn in place (short way) and the point; with a leg there is no such turn.
-     */
+    /** Empty profile, but it remembers the -105 degree turn in place (short way) and the point; with a leg there is no such turn. */
     @Test
     public void anEmptyProfileStillRemembersTheTurnAndThePointItWasAskedFor() {
         Pose2 start = Pose2.ofDegrees(58.0, 11.0, 15);
@@ -204,10 +183,7 @@ public class HeadingProfileTest {
         assertEquals(0.0, HeadingProfile.build(start, route(57.92, 10.63), start.heading).turnInPlaceRad(), EPS);
     }
 
-    /**
-     * Situation: the robot already faces the final heading.
-     * Expected: the heading is the same at every corner and everywhere in between.
-     */
+    /** The robot already faces the final heading: the heading is the same at every corner and everywhere in between. */
     @Test
     public void noTurnWhenTheRobotAlreadyFacesTheEndHeading() {
         HeadingProfile p = HeadingProfile.build(Pose2.ofDegrees(5, 5, -90), route(5, 40, 50, 40), Math.toRadians(-90));
@@ -216,10 +192,7 @@ public class HeadingProfileTest {
         }
     }
 
-    /**
-     * Situation: a two-leg route (10 in east, then 10 in north) asked at 5 in, 15 in, below 0 and past the end.
-     * Expected: 5 and 15 in are half way along leg 1 and leg 2 (position and heading blended); below 0 = start, past the end = end.
-     */
+    /** 5 and 15 in are half way along leg 1 and leg 2 (position and heading blended); below 0 = start, past the end = end. */
     @Test
     public void poseAtBlendsPositionAndHeadingAlongEachLegAndClamps() {
         HeadingProfile p = HeadingProfile.build(Pose2.ofDegrees(0, 0, 0), route(10, 0, 10, 10), Math.toRadians(40));
@@ -237,10 +210,7 @@ public class HeadingProfileTest {
         assertEquals(p.headingAt(7.0), p.poseAt(7.0).heading, EPS);
     }
 
-    /**
-     * Situation: the same route built with the short-leg limit given as the constant, and with 3 in.
-     * Expected: the plain 3-argument version equals the one given the constant; a bigger limit drops more corners.
-     */
+    /** The plain 3-argument version equals the one given the constant; a bigger limit drops more corners. */
     @Test
     public void theDefaultShortLegLimitIsTheConstant() {
         List<double[]> wps = route(1.0, 0, 2.0, 0, 20.0, 0);
@@ -256,10 +226,7 @@ public class HeadingProfileTest {
 
     // ---- Turn window ----
 
-    /**
-     * Situation: a 100 in route east with a 90 degree turn: keep the start heading for 30 in, finish turning 20 in before the end.
-     * Expected: corners at 30 and 80 in; heading 0 to 30 in, climbs evenly to 90 degrees at 80 in, then stays 90; position unchanged.
-     */
+    /** Corners at 30 and 80 in; heading 0 to 30 in, climbs evenly to 90 degrees at 80 in, then stays 90; position unchanged. */
     @Test
     public void aTurnWindowHoldsTheStartHeadingTurnsEvenlyThenHoldsTheEndHeading() {
         HeadingProfile p = HeadingProfile.build(Pose2.ofDegrees(0, 0, 0), route(100, 0), Math.toRadians(90), 30.0, 20.0);
@@ -277,10 +244,7 @@ public class HeadingProfileTest {
         }
     }
 
-    /**
-     * Situation: the same route with no window (hold 0, settle 0), and with the 3-argument version.
-     * Expected: both equal the ordinary rule (27 degrees at 30 in); with a window (hold 30 in) it is 0 there, so a window is opt-in.
-     */
+    /** Both equal the ordinary rule (27 degrees at 30 in); with a window (hold 30 in) it is 0 there, so a window is opt-in. */
     @Test
     public void noWindowIsTheOrdinaryRule() {
         Pose2 start = Pose2.ofDegrees(0, 0, 0);
@@ -293,10 +257,7 @@ public class HeadingProfileTest {
         assertEquals(0.0, Math.toDegrees(windowed.headingAt(30.0)), EPS);
     }
 
-    /**
-     * Situation: a corner at 30 in; a window edge at 30.3 in (inside the 0.5 in short-leg limit) and another at 31 in.
-     * Expected: 30.3 moves onto the corner (Pedro cannot follow a 0.3 in leg); 31 gets its own new corner.
-     */
+    /** A corner at 30 in: 30.3 moves onto the corner (Pedro cannot follow a 0.3 in leg); 31 gets its own new corner. */
     @Test
     public void aWindowEdgeNearACornerMovesOntoTheCorner() {
         Pose2 start = Pose2.ofDegrees(0, 0, 0);
@@ -308,10 +269,7 @@ public class HeadingProfileTest {
         assertEquals(31.0, own.distanceAtVertex(2), EPS);
     }
 
-    /**
-     * Situation: a hold and a settle together longer than the 100 in route (90 + 90), and a hold of 500 in.
-     * Expected: the settle is cut to what is left (10 in): heading steps from start to end at 90 in; a hold past the end steps at the end.
-     */
+    /** The settle is cut to what is left (10 in): heading steps from start to end at 90 in; a hold past the end steps at the end. */
     @Test
     public void aWindowLongerThanTheRouteIsClamped() {
         Pose2 start = Pose2.ofDegrees(0, 0, 0);
@@ -326,10 +284,7 @@ public class HeadingProfileTest {
         assertEquals(90.0, Math.toDegrees(q.headingAtVertex(1)), EPS);
     }
 
-    /**
-     * Situation: a 100 in route turning 90 degrees: spread out, squeezed into a window (hold 50 in, settle 30 in), or not turning.
-     * Expected: the fastest turn (steepest leg, not the average): 0.9 deg/in, 4.5 deg/in (90 degrees over 20 in) and 0.
-     */
+    /** The fastest turn (steepest leg, not the average): 0.9 deg/in, 4.5 deg/in (90 degrees over 20 in) and 0. */
     @Test
     public void theFastestTurnRateIsReadFromTheSteepestLeg() {
         Pose2 start = Pose2.ofDegrees(0, 0, 0);
@@ -339,10 +294,7 @@ public class HeadingProfileTest {
         assertEquals(0.0, HeadingProfile.build(start, route(100, 0), 0.0).maxTurnRateDegPerIn(), EPS);
     }
 
-    /**
-     * Situation: 300 random routes with random windows.
-     * Expected: same route line as without a window; no leg under the limit; every heading between start and end (only WHEN it turns).
-     */
+    /** Same route line as without a window; no leg under the limit; every heading between start and end (only WHEN it turns). */
     @Test
     public void aWindowOnlyChangesWhenTheRobotTurns() {
         Random rng = new Random(9);
