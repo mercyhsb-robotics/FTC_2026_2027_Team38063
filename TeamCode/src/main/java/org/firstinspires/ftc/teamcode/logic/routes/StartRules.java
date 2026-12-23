@@ -13,10 +13,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 import org.firstinspires.ftc.teamcode.logic.geometry.RobotShape;
 
-/**
- * Rule G304 (where a robot may be set up before AUTO) in ONE place, used by the validator, {@link StartPoseSearch} and the diagrams.
- * Judged with the real robot outline {@link Footprint#of(Pose2)} (NOT centered on the rotation point). Parts A to E: see {@link Part}.
- */
+/** Rule G304 (where a robot may be set up before AUTO) in one place. */
 public final class StartRules {
     private static final double EPS = 1e-9;
     private static final int ERROR_BIT = 1;
@@ -25,24 +22,17 @@ public final class StartRules {
     private StartRules() {
     }
 
-    /** The parts of G304 that depend on where the robot stands. */
     public enum Part {
-        /** A: the robot overhangs a field wall. */
         FIELD("G304.A"),
-        /** A: the robot reaches over the center line into the other alliance's half. */
         OWN_SIDE("G304.A"),
-        /** C: the robot touches no perimeter wall. */
         TOUCH_WALL("G304.C"),
-        /** E: the robot is in its own LOADING ZONE. */
         LOADING_ZONE("G304.E"),
-        /** D: the robot touches a FLOWER plate. */
         FLOWER("G304.D"),
-        /** D (WARNING): the robot is over the wall bracket of a FLOWER. */
+        /** WARNING: over the wall bracket of a FLOWER. */
         FLOWER_BRACKET("G304.D"),
-        /** B: the robot is attached to the HIVE frame. */
         HIVE("G304.B");
 
-        /** Rule name in the manual, e.g. {@code "G304.C"}. */
+        /** Rule name in the manual. */
         public final String rule;
 
         Part(String rule) {
@@ -50,7 +40,6 @@ public final class StartRules {
         }
     }
 
-    /** One problem with a start: the G304 part, ERROR (false = WARN) and a message. */
     public static final class Finding {
         public final Part part;
         public final boolean error;
@@ -68,24 +57,24 @@ public final class StartRules {
         }
     }
 
-    /** Every finding for a start, in the order A, C, E, D, B (empty = legal). */
+    /** Every finding, in the order A, C, E, D, B (empty = legal). */
     public static List<Finding> check(AllianceField field, Pose2 start) {
         List<Finding> out = new ArrayList<Finding>();
         scan(field, start, out);
         return Collections.unmodifiableList(out);
     }
 
-    /** True if the start has no ERROR (a WARN does not make it illegal). */
+    /** No ERROR (a WARN is allowed). */
     public static boolean isLegal(AllianceField field, Pose2 start) {
         return (scan(field, start, null) & ERROR_BIT) == 0;
     }
 
-    /** True if the start has no finding at all, not even a WARN. The start search uses this. */
+    /** No finding at all; the start search uses this. */
     public static boolean isLegalAndClear(AllianceField field, Pose2 start) {
         return scan(field, start, null) == 0;
     }
 
-    /** Runs every test once. Findings go into {@code sink} (if not null). Returns a mask of {@link #ERROR_BIT} and {@link #WARN_BIT}. */
+    /** Findings go to {@code sink} if not null; returns a mask of the parts found. */
     private static int scan(AllianceField f, Pose2 start, List<Finding> sink) {
         int found = 0;
         Footprint fp = Footprint.of(start);
@@ -134,7 +123,7 @@ public final class StartRules {
                     sink.add(new Finding(Part.FLOWER, true, at + " touches FLOWER " + (i + 1) + "; a start may not contact a FLOWER (G304.D)"));
                 }
             } else if (BioBuzzConstants.Robot.HEIGHT_IN > FieldGeometry.FLOWER_BRACKET_BOTTOM_Z_IN && fp.overlaps(f.flowerBracket(i))) {
-                // The bracket sticks out past the plate, so a robot can be clear of the plate but over the bracket.
+                // the bracket sticks out past the plate
                 found |= WARN_BIT;
                 if (sink != null) {
                     sink.add(new Finding(Part.FLOWER_BRACKET, false, at + " is over the wall bracket of FLOWER " + (i + 1) + " (it sticks out "
@@ -155,9 +144,9 @@ public final class StartRules {
         return found;
     }
 
-    /** Hint for a start poking through a wall: the center's distance (in) to it and the distance the edge needs. Empty if none. */
+    /** Hint for a start through a wall. */
     private static String wallHint(Pose2 start, Rect field) {
-        double[] direction = {Math.PI, 0.0, -Math.PI / 2.0, Math.PI / 2.0};       // toward the wall at x = min, x = max, y = min, y = max
+        double[] direction = {Math.PI, 0.0, -Math.PI / 2.0, Math.PI / 2.0};
         double[] distance = {start.x - field.minX, field.maxX - start.x, start.y - field.minY, field.maxY - start.y};
         double[] wallAt = {field.minX, field.maxX, field.minY, field.maxY};
         String[] axis = {"x", "x", "y", "y"};

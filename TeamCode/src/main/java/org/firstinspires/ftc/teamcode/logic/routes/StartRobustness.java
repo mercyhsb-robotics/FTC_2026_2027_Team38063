@@ -14,22 +14,17 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 
-/**
- * Placement check for a start set down by hand, a little off: moves it by the placement margin (in, deg) every way and validates each.
- * An ERROR means the margin is too small. A wall start is pushed back against the wall (G304.C): only the slide along it and the turn stay.
- */
+/** Placement check: is a start set down by hand a little off still safe? */
 public final class StartRobustness {
     private StartRobustness() {
     }
 
-    /** One way the robot may be set down away from the start. */
     public static final class Move {
-        /** Hand move in x and y before the wall stopped it, in. */
+        /** Hand move before the wall stopped it (in). */
         public final double dxIn;
         public final double dyIn;
-        /** Hand turn, deg (counter-clockwise positive). */
+        /** Hand turn (deg, CCW). */
         public final double dHeadingDeg;
-        /** Where the robot ends up, pushed back against the wall. */
         public final Pose2 start;
 
         Move(double dxIn, double dyIn, double dHeadingDeg, Pose2 start) {
@@ -44,12 +39,9 @@ public final class StartRobustness {
         }
     }
 
-    /** Validator result for one placement. */
     public static final class Case {
         public final Move move;
-        /** ERRORs for this start (empty = fine). */
         public final List<Issue> errors;
-        /** Time estimate, s. */
         public final double seconds;
 
         Case(Move move, List<Issue> errors, double seconds) {
@@ -63,13 +55,11 @@ public final class StartRobustness {
         }
     }
 
-    /** Result for one start. */
     public static final class Report {
         public final Pose2 start;
-        /** ERRORs of the unmoved start. */
         public final List<Issue> nominalErrors;
         public final double nominalSeconds;
-        /** One case per different end pose (the start itself is not included). */
+        /** One case per different end pose (the start itself not included). */
         public final List<Case> cases;
 
         Report(Pose2 start, List<Issue> nominalErrors, double nominalSeconds, List<Case> cases) {
@@ -89,12 +79,11 @@ public final class StartRobustness {
             return out;
         }
 
-        /** True if the start and every placement are free of ERRORs. */
         public boolean placementSafe() {
             return nominalErrors.isEmpty() && failedCases().isEmpty();
         }
 
-        /** ERRORs that appear only after moving the robot: the margin is too small. */
+        /** ERRORs that appear only after moving the robot. */
         public List<Issue> newErrors() {
             Set<String> known = new HashSet<String>();
             for (Issue i : nominalErrors) {
@@ -129,19 +118,17 @@ public final class StartRobustness {
             return m;
         }
 
-        /** Difference between the best and the worst time estimate, s. */
         public double spreadSeconds() {
             return maxSeconds() - minSeconds();
         }
 
-        /** One line: placements tried, failed, and the time spread. */
         public String summary() {
             return String.format(Locale.ROOT, "%d placements tried, %d with an ERROR (%d new), time %.1f to %.1f s (spread %.2f s)",
                     cases.size(), failedCases().size(), newErrors().size(), minSeconds(), maxSeconds(), spreadSeconds());
         }
     }
 
-    /** Every pose when the robot is set down off by {@code marginIn} (in) and {@code marginDeg} (deg), pushed back against its walls. */
+    /** Every pose when set down off by up to the margins. */
     public static List<Move> moves(AllianceField field, Pose2 start, double marginIn, double marginDeg) {
         double size = field.fieldRect().maxX;
         Rect home = Footprint.of(start).bounds();
@@ -173,12 +160,11 @@ public final class StartRobustness {
         return Collections.unmodifiableList(out);
     }
 
-    /** {@link #moves} with the default placement margins. */
     public static List<Move> moves(AllianceField field, Pose2 start) {
         return moves(field, start, AutoPlanning.Checker.START_PLACEMENT_MARGIN_IN, AutoPlanning.Checker.START_PLACEMENT_MARGIN_DEG);
     }
 
-    /** Quick check without a route: the start and every {@link #moves} pose are legal and clear ({@link StartRules}). */
+    /** The start and every move are legal and clear. */
     public static boolean startsStayLegal(AllianceField field, Pose2 start, double marginIn, double marginDeg) {
         if (!StartRules.isLegalAndClear(field, start)) {
             return false;
@@ -191,18 +177,16 @@ public final class StartRobustness {
         return true;
     }
 
-    /** Checks a finished route with the default margin and timing. */
     public static Report check(AutoRoute route) {
         return check(route, new TimingModel());
     }
 
-    /** As {@link #check(AutoRoute)} with other timing numbers. */
     public static Report check(AutoRoute route, TimingModel timing) {
         return check(RouteTemplate.keeping(route), route.startPose(), route.alliance(), timing, AutoPlanning.Checker.START_PLACEMENT_MARGIN_IN,
                 AutoPlanning.Checker.START_PLACEMENT_MARGIN_DEG);
     }
 
-    /** Builds and validates the template at the start and at every placement off it; collects ERRORs and times. */
+    /** Builds and validates the template at the start and every placement off it. */
     public static Report check(RouteTemplate template, Pose2 start, Alliance alliance, TimingModel timing, double marginIn, double marginDeg) {
         FieldModel model = new FieldModel();
         RouteValidator validator = new RouteValidator(model, timing);
@@ -216,7 +200,7 @@ public final class StartRobustness {
         return new Report(start, errorsOf(validator, home), RouteAnalysis.of(home, model, timing).totalSeconds(), cases);
     }
 
-    /** Fast yes or no: valid from every placement? Stops at the first ERROR; use {@link #check} for the report. */
+    /** Yes or no, stopping at the first ERROR. */
     public static boolean passes(RouteTemplate template, Pose2 start, Alliance alliance, TimingModel timing, double marginIn, double marginDeg) {
         FieldModel model = new FieldModel();
         RouteValidator validator = new RouteValidator(model, timing);
@@ -241,12 +225,12 @@ public final class StartRobustness {
         return out;
     }
 
-    /** Same rule at the same step = the same ERROR. */
+    /** same rule at the same step = the same ERROR */
     private static String errorKey(Issue i) {
         return i.rule + "/" + i.stepIndex;
     }
 
-    /** Equal for poses that match to 1e-6 (heading as cos and sin, so -180 and 180 deg match). */
+    /** Heading as cos and sin, so -180 and 180 deg match. */
     private static String key(Pose2 p) {
         return String.format(Locale.ROOT, "%.6f/%.6f/%.6f/%.6f", p.x, p.y, Math.cos(p.heading), Math.sin(p.heading));
     }

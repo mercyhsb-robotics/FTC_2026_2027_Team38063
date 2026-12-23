@@ -28,11 +28,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
 import org.junit.Test;
 
-/**
- * Tests the TIP 2 routes of the menu (the partner tips first, since 2026-12-16: the merged partner FLOWER route and the side-FLOWER
- * route of {@code PartnerTipRoutes}): we shoot 4 into the REAR cell, collect a FLOWER, shoot its 4 (our tip), then park. Each route must
- * be valid for both alliances, placeable (1 in, 3 degree margin), have slack for a late partner, and differ.
- */
+/** Tests the TIP 2 routes of the menu: we shoot 4 into the REAR cell, collect a FLOWER, shoot its 4 (our tip), then park. */
 public class PartnerTipRoutesTest {
     private static final double EPS = 1e-9;
     private static final double SIZE = FieldGeometry.SIZE_IN;
@@ -68,7 +64,7 @@ public class PartnerTipRoutesTest {
         return r.id().equals(PartnerTipRoutes.B6_RED_FLOWER_TIP_PARK) || r.id().equals(PartnerTipRoutes.B6_GARDEN_TIP_PARK);
     }
 
-    /** Situation: routes 4 and 5. Expected: every planned volley fires from one pose, the reason isSideFlower() groups them. */
+    /** Routes 4 and 5: every planned volley fires from one pose, the reason isSideFlower() groups them. */
     @Test
     public void routesFourAndFiveShootFromTheSamePose() {
         Pose2 first = null;
@@ -88,7 +84,7 @@ public class PartnerTipRoutesTest {
         assertTrue("both routes have volleys", volleys >= 2);
     }
 
-    /** Situation: the TIP 2 routes. Expected: the merged FLOWER route and the side-FLOWER route, both partnerTipsFirst(), unique lowercase ids. */
+    /** The TIP 2 routes: the merged FLOWER route and the side-FLOWER route, both partnerTipsFirst(), unique lowercase ids. */
     @Test
     public void theTipTwoRoutesAreTheTwoFlowerRoutesAllPartnerFirstWithUniqueLowercaseIds() {
         List<String> ids = new ArrayList<String>();
@@ -108,7 +104,7 @@ public class PartnerTipRoutesTest {
         }
     }
 
-    /** Situation: every title. Expected: it starts with the menu group "PARTNER TIP:" once and says that it parks. */
+    /** Every title: it starts with the menu group "PARTNER TIP:" once and says that it parks. */
     @Test
     public void everyTitleStartsWithTheGroupWordAndSaysItParks() {
         for (AutoRoute r : routes()) {
@@ -119,7 +115,7 @@ public class PartnerTipRoutesTest {
         }
     }
 
-    /** Situation: every route, for RED and BLUE. Expected: no ERROR; a WARN is allowed only if its step carries a note that explains it. */
+    /** Every route, for RED and BLUE: no ERROR; a WARN is allowed only if its step carries a note that explains it. */
     @Test
     public void everyRouteValidatesWithNoErrorForBothAlliances() {
         for (AutoRoute r : routes()) {
@@ -132,7 +128,7 @@ public class PartnerTipRoutesTest {
         }
     }
 
-    /** Situation: robot set down 1 in and 3 degrees off, in all combinations. Expected: every placement is legal and valid. */
+    /** Robot set down 1 in and 3 degrees off, in all combinations: every placement is legal and valid. */
     @Test
     public void everyRouteSurvivesThePlacementMargin() {
         for (AutoRoute r : routes()) {
@@ -143,10 +139,7 @@ public class PartnerTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: every SHOOT at the cell that comes up.
-     * Expected: a WAIT_FOR_TIP before it ends at tip + settle time; no shot at a cell still down; two volleys, both tip-dependent.
-     */
+    /** A WAIT_FOR_TIP before it ends at tip + settle time; no shot at a cell still down; two volleys, both tip-dependent. */
     @Test
     public void everyShotAtTheCellThatComesUpWaitsForTheCameraFirst() {
         for (AutoRoute r : routes()) {
@@ -176,12 +169,7 @@ public class PartnerTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: the side-FLOWER route's switch and give-up times (the merged route's are checked in LateBranchTest).
-     * Expected (2026-12-16, it has a LATE branch now): the switch is the full plan's latest give-up less the runner's late-volley park
-     * margin, rounded down to a tenth; the give-up is the LATE branch's latest (rounded down to a tenth), after the switch; both count to
-     * the end of AUTO; the text quotes both.
-     */
+    /** The switch is the full plan's latest give-up less the runner's late-volley park margin, rounded down to a tenth. */
     @Test
     public void theGiveUpTimeIsTheLatestTheRouteAllowsAndTheTextQuotesIt() {
         AutoRoute r = RouteCatalog.byId(PartnerTipRoutes.B6_RED_FLOWER_TIP_PARK);
@@ -203,11 +191,7 @@ public class PartnerTipRoutesTest {
         assertTrue(r.id() + " says the give-up time", r.description().contains(String.format(Locale.ROOT, "NOT SEEN by %.1f s", giveUp)));
     }
 
-    /**
-     * Situation: each route's partner slack.
-     * Expected: the assumed tip is no later than our own anchor tip; a finite latest partner tip with at least the minimum slack (3 s)
-     * after the assumed one; a partner the minimum slack slower still gets the 4-shot volley before the give-up (the LATE branch).
-     */
+    /** The assumed tip is no later than our own anchor tip. */
     @Test
     public void everyRouteReportsAPositiveSlackForTheAssumedPartnerTime() {
         for (AutoRoute r : routes()) {
@@ -226,11 +210,7 @@ public class PartnerTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: the side-FLOWER route with the partner tip at the latest reported time, then 0.5 s later.
-     * Expected: at the latest time the robot still shoots and ends by its give-up limit (the end of AUTO: its give-up counts to 30 s);
-     * a tip 0.5 s later is confirmed after the switch, so the robot takes the LATE branch (no second volley).
-     */
+    /** At the latest time the robot still shoots and ends by its give-up limit (the end of AUTO: its give-up counts to 30 s). */
     @Test
     public void theLatestPartnerTipReallyIsTheLatest() {
         AutoRoute r = RouteCatalog.byId(PartnerTipRoutes.B6_RED_FLOWER_TIP_PARK);
@@ -247,11 +227,7 @@ public class PartnerTipRoutesTest {
         assertTrue(r.id() + ": the full plan would end after AUTO", tooLate.totalSeconds() > GameRules.AUTO_DURATION_SEC - AutoPlanning.Run.LATE_VOLLEY_PARK_MARGIN_SEC);
     }
 
-    /**
-     * Situation: what each route can claim.
-     * Expected: 3 + 5 + 20 = 28 points (LEAVE + PARK + our tip with the FLOWER's 4); the first 4 do not tip the empty cell; the
-     * partner's 20 is not ours; the robot ends empty.
-     */
+    /** 3 + 5 + 20 = 28 points (LEAVE + PARK + our tip with the FLOWER's 4). */
     @Test
     public void everyRouteIsWorthTwentyEightPointsWithItsOwnTip() {
         int leave = GameRules.LEAVE_POINTS;
@@ -276,14 +252,7 @@ public class PartnerTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: the volley clock by hand.
-     * Expected: the merged route fires when the camera confirms the tip; the flywheel spun up during the drive and the wait, so the
-     * volley costs only the aim time after a pre-spin, plus the part of the gate opening not hidden behind the robot standing still,
-     * plus the shots. Routes 4 and 5 (side FLOWER, GARDEN) shoot from a turned pose and are not held to that clock. The full plan ends inside
-     * the AUTO budget with the minimum slack. Both count their give-up to the end of AUTO (30 s): with the latest tip the full plan ends
-     * the runner's late-volley park margin before it; the LATE branch and the no-tip plan end by 30 s.
-     */
+    /** The merged route fires when the camera confirms the tip. */
     @Test
     public void theVolleyStartsWhenTheCameraConfirmsAndEveryRouteFinishesInTheBudget() {
         for (AutoRoute r : routes()) {
@@ -306,7 +275,7 @@ public class PartnerTipRoutesTest {
         }
     }
 
-    /** Situation: the robot while the partner shoots. Expected: at its shooting pose 1 s or more before the assumed tip. */
+    /** The robot while the partner shoots: at its shooting pose 1 s or more before the assumed tip. */
     @Test
     public void everyRouteIsReadyBeforeThePartnerTips() {
         for (AutoRoute r : routes()) {
@@ -316,11 +285,7 @@ public class PartnerTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: where each route shoots from.
-     * Expected: in the range band, back to the cell, inside the shooting cone ({@code AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG}, 50 degrees
-     * each side); the turned shot of routes 4 and 5 is exempt from the cone (it is checked in PartnerRouteDataTest).
-     */
+    /** In the range band, back to the cell, inside the shooting cone (AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG, 50 degrees each side). */
     @Test
     public void everyRouteShootsInsideTheBandAndTheConeOfTheSolver() {
         CellSpec cell = rearCell();
@@ -343,17 +308,13 @@ public class PartnerTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: the old partner shooting pose 1 (the A6 to B1 routes until 2026-12-16), now WATER BEARS' first shot.
-     * Expected: 38.7 in from the aim point (wedge tips 1.5 in off the rear wall), 0.75 in past the FLOWER keep-out, 1.18 in short of the
-     * center line (bumpers).
-     */
+    /** 38.7 in from the aim point (wedge tips 1.5 in off the rear wall), 0.75 in past the FLOWER keep-out, 1.18 in short of the center line (bumpers). */
     @Test
     public void theQuotedShootingPoseNumbersAreRight() {
         CellSpec cell = rearCell();
         Rect plate = new AllianceField(new FieldModel(), Alliance.RED).flowerPlate(1);
         double keepOutRight = plate.maxX + AutoPlanning.Checker.FLOWER_KEEPOUT_MARGIN_IN;
-        Pose2 one = PartnerTeamRoutes.WB_SHOT;
+        Pose2 one = WaterBearsRoute.WB_SHOT;
         assertEquals(60.5, one.x, 1e-9);
         // facing +y the robot's left is -x, so the launch point is right of the middle, toward +x
         double dx = (one.x - BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN) - cell.originX;
@@ -368,7 +329,7 @@ public class PartnerTipRoutesTest {
         assertTrue("WATER BEARS shoots its first 4 from it", used.distanceTo(one) < 1e-9);
     }
 
-    /** Situation: each route's park note. Expected: it quotes the real LOADING ZONE overlap, wall gap and free zone length; the gap keeps LEAVE. */
+    /** Each route's park note: it quotes the real LOADING ZONE overlap, wall gap and free zone length; the gap keeps LEAVE. */
     @Test
     public void theParkNotesQuoteTheRealOverlapAndWallGap() {
         for (AutoRoute r : routes()) {
@@ -385,7 +346,7 @@ public class PartnerTipRoutesTest {
         }
     }
 
-    /** Situation: the routes side by side. Expected: no two routes drive the same poses; each has a description and a start tile. */
+    /** The routes side by side: no two routes drive the same poses; each has a description and a start tile. */
     @Test
     public void theRoutesAreDifferentFromEachOtherAndEachIsDescribed() {
         Set<String> shapes = new HashSet<String>();
@@ -400,11 +361,7 @@ public class PartnerTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: 4 into the rear cell, the rear FLOWER collect (the empty robot takes its 4), a second volley of those 4, partner tip at 12 s.
-     * Expected: the plan ends after the AUTO budget. The TIP 2 routes assume a partner no slower than our anchor tip (about 9.75 s); a
-     * tip at 12 s gets only their LATE branch (no second tip).
-     */
+    /** The plan ends after the AUTO budget. */
     @Test
     public void aSecondTipDoesNotFitWithAPartnerTipAtTwelveSeconds() {
         double[] flower = FieldGeometry.FLOWER_CENTERS_IN[1];

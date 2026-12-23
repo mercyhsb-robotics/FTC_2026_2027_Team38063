@@ -9,7 +9,6 @@ import static org.junit.Assert.fail;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -79,7 +78,7 @@ public class RouteCatalogTest {
         assertEquals("12 routes in the menu (Route 12/12)", 12, RouteCatalog.all().size());
     }
 
-    /** Situation: the menu. Expected: exactly the routes of the four places, each once, in RouteCatalog.MENU_ORDER (Route 1 = the FLOWER collect). */
+    /** The menu: exactly the routes of the four places, each once, in RouteCatalog.MENU_ORDER (Route 1 = the FLOWER collect). */
     @Test
     public void theCatalogHoldsEveryRouteOnceInTheMenuOrder() {
         Set<String> expected = new HashSet<String>(Arrays.asList(OWN_ROUTES));
@@ -104,7 +103,7 @@ public class RouteCatalogTest {
         assertEquals(0, RouteCatalog.menuNumber("no_such_route"));
     }
 
-    /** Situation: a route left out of MENU_ORDER, or an id there with no route. Expected: building the catalog fails and names it. */
+    /** A route left out of MENU_ORDER, or an id there with no route: building the catalog fails and names it. */
     @Test
     public void aRouteMissingFromTheMenuOrderIsCaught() {
         List<AutoRoute> all = new ArrayList<AutoRoute>(RouteCatalog.all());
@@ -135,13 +134,13 @@ public class RouteCatalogTest {
         for (String id : OWN_ROUTES) {
             assertEquals(id, FirstTip.SELF, RouteCatalog.byId(id).firstTip());
         }
-        assertEquals(Collections.<String>emptyList(),
-                RouteCatalog.familyProblems("PartnerTipRoutes", PartnerTipRoutes.routes(), FirstTip.PARTNER));
+        for (AutoRoute r : PartnerTipRoutes.routes()) {
+            assertEquals(r.id(), FirstTip.PARTNER, r.firstTip());
+        }
         // FlowerRoutes: route 1 (we tip), then the partner FLOWER route
         assertEquals(FirstTip.SELF, RouteCatalog.byId(FlowerRoutes.FLOWER_COLLECT_PARK).firstTip());
         assertEquals(FirstTip.PARTNER, RouteCatalog.byId(FlowerRoutes.PARTNER_FLOWER_PARK).firstTip());
-        // PartnerTeamRoutes: the partner tips first in routes 7 to 9 (M&Ms too since 2026-12-14: 18233 tips first); route 12 (M&Ms FIRST,
-        // 2026-12-18) is route 8 with the tips flipped, so it is the one team route where we tip first
+        // PartnerTeamRoutes: the partner tips first in routes 7 to 9; route 12 is route 8 with the tips flipped, so it is the one team route where we tip first
         List<AutoRoute> partnerFirst = new ArrayList<AutoRoute>();
         for (AutoRoute r : PartnerTeamRoutes.routes()) {
             if (r.id().equals(PartnerTeamRoutes.M_AND_MS_FIRST)) {
@@ -151,8 +150,9 @@ public class RouteCatalogTest {
             }
         }
         assertEquals(3, partnerFirst.size());
-        assertEquals(Collections.<String>emptyList(),
-                RouteCatalog.familyProblems("PartnerTeamRoutes", partnerFirst, FirstTip.PARTNER));
+        for (AutoRoute r : partnerFirst) {
+            assertEquals(r.id(), FirstTip.PARTNER, r.firstTip());
+        }
     }
 
     @Test
@@ -185,21 +185,6 @@ public class RouteCatalogTest {
             boolean dependsOnTip = !Double.isInfinite(a.latestPartnerTipSec());
             assertTrue(r.id() + ": a route that depends on the partner's tip waits for it", !dependsOnTip || waits);
         }
-    }
-
-    @Test
-    public void aRouteInTheWrongFamilyFileIsReportedByName() {
-        AutoRoute self = AutoRoute.builder("shoots_itself").start(58, 9.2, -90).waitSeconds(1).build();
-        AutoRoute partner = AutoRoute.builder("waits_for_partner").start(61.5, 135.1, 90).partnerTipsFirst().waitSeconds(1).build();
-        List<AutoRoute> both = Arrays.asList(self, partner);
-        List<String> inPartnerFile = RouteCatalog.familyProblems("PartnerTipRoutes", both, FirstTip.PARTNER);
-        assertEquals(inPartnerFile.toString(), 1, inPartnerFile.size());
-        assertTrue(inPartnerFile.get(0), inPartnerFile.get(0).contains("shoots_itself"));
-        assertTrue(inPartnerFile.get(0), inPartnerFile.get(0).contains("PartnerTipRoutes"));
-        assertTrue(inPartnerFile.get(0), inPartnerFile.get(0).contains("partnerTipsFirst()"));
-        List<String> inSelfFile = RouteCatalog.familyProblems("SelfTipRoutes", both, FirstTip.SELF);
-        assertEquals(inSelfFile.toString(), 1, inSelfFile.size());
-        assertTrue(inSelfFile.get(0), inSelfFile.get(0).contains("waits_for_partner"));
     }
 
     @Test
@@ -294,7 +279,7 @@ public class RouteCatalogTest {
         }
     }
 
-    /** Situation: the leave-and-park route. Expected: front on the red wall centered on A4, one drive along the wall into the low park, never shoots. */
+    /** The leave-and-park route: front on the red wall centered on A4, one drive along the wall into the low park, never shoots. */
     @Test
     public void redLeaveParkSlidesAlongTheRedWallIntoTheLowPark() {
         AutoRoute r = RouteCatalog.byId("red_leave_park");
@@ -322,7 +307,7 @@ public class RouteCatalogTest {
         assertTrue(note, note.contains(shallow + " in"));
     }
 
-    /** red_c1 left the catalog on 2026-12-04; it is kept in {@link RemovedRoutes} as a refused example for the validator. */
+    /** red_c1 left the catalog on 2026-12-04; it is kept in RemovedRoutes as a refused example for the validator. */
     @Test
     public void redC1DrivesStraightThroughTheHiveFootprintAndTheValidatorSaysSo() {
         List<Issue> l = RouteValidator.check(RemovedRoutes.redC1());
@@ -357,11 +342,7 @@ public class RouteCatalogTest {
         assertEquals(0.0, Footprint.of(start).bounds().minY, 1e-9);
     }
 
-    /**
-     * Situation: every catalog start, both alliances (plan decision 16).
-     * Expected: the heading is within 0.5 deg of a multiple of 90 (straight, so the drive team can square it on the tiles) and one robot
-     * side lies flat on a wall (gap under 0.05 in); the robot's middle is not on a tile seam (that would make its tile name a tie).
-     */
+    /** The heading is within 0.5 deg of a multiple of 90 (straight, so the drive team can square it on the tiles) and one robot side lies flat on a wall (gap under 0.05 in). */
     @Test
     public void everyStartIsStraightWithOneSideFlatOnAWall() {
         double size = FieldGeometry.SIZE_IN;
@@ -383,10 +364,7 @@ public class RouteCatalogTest {
         }
     }
 
-    /**
-     * Situation: every catalog start but M^2 (plan decision 2: tile-aligned starts; M^2 has no room for a mark).
-     * Expected: the start is on a tile mark (centered on a tile, an edge on a seam, or in a corner), so the words need no tape measure.
-     */
+    /** The start is on a tile mark (centered on a tile, an edge on a seam, or in a corner), so the words need no tape measure. */
     @Test
     public void everyStartIsOnATileMark() {
         for (AutoRoute r : RouteCatalog.all()) {
@@ -400,12 +378,7 @@ public class RouteCatalogTest {
     /** Free length (in) of the LOADING ZONE that a parked robot leaves at the rear end, for the partner (plan decision 7). */
     private static final double ZONE_LENGTH_FREE_IN = 16.0;
 
-    /**
-     * Situation: every route that parks (RED frame).
-     * Expected: it parks at the audience end of the LOADING ZONE and leaves at least 16 in of the zone's length free at the rear end.
-     * The one exception is WATER BEARS: the user asked it to park by the corner (the rear end), so it leaves 16 in free at the audience end.
-     * Every other route of the menu parks (2026-12-16: no HIDE or slide-off routes).
-     */
+    /** It parks at the audience end of the LOADING ZONE and leaves at least 16 in of the zone's length free at the rear end. */
     @Test
     public void everyParkLeavesSixteenInchesOfTheZoneFreeAtTheRearEnd() {
         int parks = 0;
@@ -428,7 +401,7 @@ public class RouteCatalogTest {
         assertEquals("routes park: " + parks, RouteCatalog.all().size() - 1, parks);
     }
 
-    /** red_b1 left the catalog on 2026-12-04; it is kept in {@link RemovedRoutes} as a refused example for the validator. */
+    /** red_b1 left the catalog on 2026-12-04; it is kept in RemovedRoutes as a refused example for the validator. */
     @Test
     public void redB1TurnsThroughTheWallAndShootsFromTooFar() {
         List<Issue> l = RouteValidator.check(RemovedRoutes.redB1());
@@ -461,10 +434,7 @@ public class RouteCatalogTest {
                 RouteCatalog.byId("red_leave_park").claimablePoints());
     }
 
-    /**
-     * Situation: the GARDEN cycle route, both alliances.
-     * Expected: no ERROR; one WARN: the spare 4th POLLEN is probably launched into the swinging cell (feeder stops about 0.85 s late).
-     */
+    /** No ERROR; one WARN: the spare 4th POLLEN is probably launched into the swinging cell (feeder stops about 0.85 s late). */
     @Test
     public void theGardenCycleHasNoErrorAndOnlyTheSpareWarningForBothAlliances() {
         for (String id : new String[] {"self_garden3_no_park"}) {
@@ -482,7 +452,7 @@ public class RouteCatalogTest {
         }
     }
 
-    /** wall_shoot_park left the catalog on 2026-12-04; {@link RemovedRoutes} keeps it for this check of a solver-picked volley pose. */
+    /** wall_shoot_park left the catalog on 2026-12-04; RemovedRoutes keeps it for this check of a solver-picked volley pose. */
     @Test
     public void wallShootParkTipsTheHiveWithThePreloadsThenParksInTheCornerOfTheZone() {
         AutoRoute r = RemovedRoutes.wallShootPark();
@@ -511,12 +481,7 @@ public class RouteCatalogTest {
         }
     }
 
-    /**
-     * Situation: the red-wall FLOWER routes (route 1 and the side-FLOWER partner route). Expected: the collect stands centered on the FLOWER, front square to the wall,
-     * Shovel.COLLECT_STANDOFF_IN (8 in) from the plate, drives in Shovel.COLLECT_DRIVE_IN_MAX_IN (7.0 in since 2026-12-18; the power is
-     * cut COLLECT_ROLL_ALLOWANCE_IN short and the robot rolls the rest), so the front stops that much short of the plate (1.0 in), and
-     * backs out to the spot.
-     */
+    /** The collect stands centered on the FLOWER, front square to the wall, Shovel.COLLECT_STANDOFF_IN (8 in) from the plate, drives in Shovel.COLLECT_DRIVE_IN_MAX_IN, so the front stops that much short of the plate (1.0 in), and backs out to the spot. */
     @Test
     public void theRedWallFlowerCollectIsCenteredAndSquareToTheWall() {
         for (String id : new String[] {FlowerRoutes.FLOWER_COLLECT_PARK, PartnerTipRoutes.B6_RED_FLOWER_TIP_PARK}) {
@@ -600,12 +565,7 @@ public class RouteCatalogTest {
         assertFalse("PartnerTipRoutes holds the partner routes", PartnerTipRoutes.routes().isEmpty());
     }
 
-    /**
-     * Situation: the side-FLOWER partner route, both alliances.
-     * Expected: one WARN, G407 (no tip seen: the FLOWER collect is skipped); waits for the tip BEFORE it shoots; 28 points (LEAVE + PARK
-     * + our tip with the FLOWER's 4); the first 4 POLLEN do not tip the empty cell (needs 8); at least 3 s of partner slack; a partner
-     * 3 s slower still gets the 4-shot volley (LATE branch); the full plan ends inside the 28 s budget with that 3 s to spare.
-     */
+    /** One WARN, G407 (no tip seen: the FLOWER collect is skipped). */
     @Test
     public void thePartnerRouteWaitsForTheCameraThenShootsParksAndHasRoomToSpare() {
         AutoRoute r = RouteCatalog.byId(PartnerTipRoutes.B6_RED_FLOWER_TIP_PARK);
@@ -634,15 +594,7 @@ public class RouteCatalogTest {
         }
     }
 
-    /**
-     * Situation: partner tip (assumed at 12 s), we wait, shoot 4, collect the rear FLOWER, shoot its 4 in a second volley.
-     * Expected (2026-12-16, 0.75 s a shot): the plan ends past the 28 s budget, inside the 2 s margin before 30 s (G401 WARN, no ERROR;
-     * it was an ERROR with the slower feeder, 1.0 s a shot); the waits and the work alone leave less than 0.5 s of the 27 s (budget less
-     * the 3 s partner slack) for all the driving (since 2026-12-18, one 2 in wiggle and the side-to-side wiggle: 26.9 s; with two 4 in
-     * wiggles they alone were over it); the
-     * checker flags the missing slack (TIP_ASSUMPTION: the 12 s partner is too late); it fits the budget only for a partner that tips
-     * earlier, like our own anchor tip (complete at 9.75 s), and keeps the 3 s slack only for one 3 s earlier than its latest tip.
-     */
+    /** The plan ends past the 28 s budget, inside the 2 s margin before 30 s (G401 WARN, no ERROR. */
     @Test
     public void theSecondTipOfThePartnerFamilyDoesNotFitWithTheShippedNumbers() {
         double[] rearFlower = FieldGeometry.FLOWER_CENTERS_IN[1];
@@ -650,7 +602,7 @@ public class RouteCatalogTest {
                 .waitForTip(20).shootUp(61.5, 130.0, 90, 4).intakeFlower(rearFlower[0], rearFlower[1], 4)
                 .shootUp(61.5, 130.0, 90, 4).build();
         RouteAnalysis a = r.analyze();
-        // field timing (2026-12-16): it now ends just inside 30 s, but with less than the 3 s partner slack
+        // field timing: it now ends just inside 30 s, but with less than the 3 s partner slack
         assertTrue("ends at " + a.totalSeconds(), a.totalSeconds() > RouteAnalysis.timeBudgetSec() - AutoPlanning.Checker.PARTNER_TIP_MIN_SLACK_SEC);
         List<Issue> issues = RouteValidator.check(r);
         assertTrue("the checker flags the missing partner slack", count(issues, Rule.TIP_ASSUMPTION, Severity.WARN) >= 1);

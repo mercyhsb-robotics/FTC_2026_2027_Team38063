@@ -24,10 +24,7 @@ import org.firstinspires.ftc.teamcode.logic.field.Side;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.junit.Test;
 
-/**
- * Tests the best-start search ({@link StartPoseSearch#bestStart}) and its shortcuts ({@link StartShortcuts}) on a coarse grid
- * (every inch, every 5 degrees); {@code tools/start-shortcuts.sh} runs the full grid.
- */
+/** Tests the best-start search (StartPoseSearch#bestStart) and its shortcuts (StartShortcuts) on a coarse grid (every inch, every 5 degrees); tools/start-shortcuts.sh runs the full grid. */
 public class StartBestSearchTest {
     private static final double SIZE = FieldGeometry.SIZE_IN;
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
@@ -63,10 +60,7 @@ public class StartBestSearchTest {
         return MADE.get(key);
     }
 
-    /**
-     * Situation: the best start for four families.
-     * Expected: legal, clear, no validator ERROR, keeps the margin, never slower than the standard; BLUE the same.
-     */
+    /** Legal, clear, no validator ERROR, keeps the margin, never slower than the standard; BLUE the same. */
     @Test
     public void theBestStartIsLegalValidAndKeepsItsMarginAndIsNeverSlowerThanTheStandardStart() {
         for (String id : new String[] {"shoot_park", "shoot_garden", "partner_park", "leave_park"}) {
@@ -108,10 +102,7 @@ public class StartBestSearchTest {
         }
     }
 
-    /**
-     * Situation: every legal coarse-grid start FASTER than the best (the first 40 are checked).
-     * Expected: each is really unusable by the full report, so nothing better was skipped.
-     */
+    /** Each is really unusable by the full report, so nothing better was skipped. */
     @Test
     public void everyStartThatIsFasterThanTheBestOneReallyIsUnusable() {
         for (String id : new String[] {"shoot_park", "partner_park", "leave_park"}) {
@@ -137,7 +128,7 @@ public class StartBestSearchTest {
         }
     }
 
-    /** Situation: the quick yes/no ({@link StartRobustness#passes}) and the full report for several starts. Expected: they agree. */
+    /** The quick yes/no (StartRobustness#passes) and the full report for several starts: they agree. */
     @Test
     public void theQuickPlacementCheckAgreesWithTheFullReport() {
         StartShortcuts.Shortcut partner = family("partner_park");
@@ -158,10 +149,7 @@ public class StartBestSearchTest {
         }
     }
 
-    /**
-     * Situation: the partner route from the rear wall, searched with and without the margin.
-     * Expected: no margin is at least as fast; the catalog's partner start (x = 61.1 in) fails the margin.
-     */
+    /** No margin is at least as fast; the catalog's partner start (x = 61.1 in) fails the margin. */
     @Test
     public void theMarginCostsSomeTimeButNeverMakesTheAnswerIllegal() {
         StartShortcuts.Shortcut s = family("partner_park");
@@ -176,10 +164,7 @@ public class StartBestSearchTest {
         assertTrue(StartRules.isLegalAndClear(RED, without.start));
     }
 
-    /**
-     * Situation: a route so long (a 40 s wait) that it never fits in 30 s.
-     * Expected: no start is found, the reason names the validator's finding, and the search stops at its check limit.
-     */
+    /** No start is found, the reason names the validator's finding, and the search stops at its check limit. */
     @Test
     public void aRouteThatCanNeverFitHasNoBestStartAndSaysWhy() {
         RouteTemplate tooLong = start -> AutoRoute.builder("long").start(start.x, start.y, start.headingDegrees())
@@ -193,10 +178,7 @@ public class StartBestSearchTest {
         assertTrue(Double.isNaN(best.secondsSaved()));
     }
 
-    /**
-     * Situation: a template valid only near the LOADING ZONE (a straight drive to its park pose).
-     * Expected: a start with a short drive, faster than the invalid audience-wall start.
-     */
+    /** A start with a short drive, faster than the invalid audience-wall start. */
     @Test
     public void aShortDriveBeatsALongOneAndAnInvalidStandardStartIsLeftOut() {
         StartShortcuts.Shortcut s = family("leave_park");
@@ -208,11 +190,7 @@ public class StartBestSearchTest {
         assertTrue("and its drive is short: the start is near the LOADING ZONE", best.start.distanceTo(15.0, 108.0) < 30.0);
     }
 
-    /**
-     * Situation: shortcuts of {@link StartPoseSearch#nearestSafeStart}: front on the audience wall, and front on the rear wall.
-     * Expected: the audience start keeps the full margin and shoots at the anchor start range (40.14 in with the wedge front); on the rear wall only 0.65 of it fits
-     * (0.7 did with the frame as the edge; the bumpers made the robot 0.2 in wider, 2026-12-09).
-     */
+    /** The audience start keeps the full margin and shoots at the anchor start range (40.14 in with the wedge front). */
     @Test
     public void theTwoShootingPoseShortcutsAreConfirmedAndTheRearOneNeedsASmallerMargin() {
         Pose2 audience = StartPoseSearch.nearestSafeStart(Alliance.RED, Wall.AUDIENCE, -90.0, AXIS, M_IN, M_DEG);
@@ -247,10 +225,7 @@ public class StartBestSearchTest {
         return p != null && Math.abs(p.x - AXIS) < 6.0 ? p : null;
     }
 
-    /**
-     * Situation: the fastest shoot-and-park start on the coarse grid.
-     * Expected: at least 0.3 s better than the in-line start, and turned off the straight headings.
-     */
+    /** At least 0.3 s better than the in-line start, and turned off the straight headings. */
     @Test
     public void aTurnedStartBeatsTheStraightOneForShootAndPark() {
         StartShortcuts.Shortcut s = family("shoot_park");
@@ -261,7 +236,7 @@ public class StartBestSearchTest {
         assertTrue("turned off the straight headings by " + offStraight + " degrees: " + best.start, offStraight > 10.0);
     }
 
-    /** Situation: a setting changed with a with-method. Expected: a new object; the original and the other values stay the same. */
+    /** A setting changed with a with-method: a new object; the original and the other values stay the same. */
     @Test
     public void settingsAreChangedByCopying() {
         StartPoseSearch.Settings a = StartPoseSearch.Settings.standard();
@@ -277,7 +252,7 @@ public class StartBestSearchTest {
         assertEquals(a.timing, b.timing);
     }
 
-    /** Situation: a wall that is not the alliance's own. Expected: an IllegalArgumentException that names the wall. */
+    /** A wall that is not the alliance's own: an IllegalArgumentException that names the wall. */
     @Test
     public void aWallOfTheOtherAllianceIsRefused() {
         IllegalArgumentException e = assertThrows("a red robot cannot start against the blue wall", IllegalArgumentException.class,
@@ -285,10 +260,7 @@ public class StartBestSearchTest {
         assertTrue(e.getMessage(), e.getMessage().contains("blue wall"));
     }
 
-    /**
-     * Situation: the shortcut table for two families (leave-and-park, partner) on the coarse grid.
-     * Expected: the standard, best (with and without margin) and named starts, in plain words with units.
-     */
+    /** The standard, best (with and without margin) and named starts, in plain words with units. */
     @Test
     public void theTablePrintsTheStandardStartsTheBestStartsAndTheNamedOnes() {
         StringBuilder all = new StringBuilder();
@@ -308,7 +280,7 @@ public class StartBestSearchTest {
         System.out.println(all);
     }
 
-    /** Situation: an unknown family id. Expected: a table with the header and no family (a typo gives an empty table, not a crash). */
+    /** An unknown family id: a table with the header and no family (a typo gives an empty table, not a crash). */
     @Test
     public void anUnknownFamilyGivesAnEmptyTable() {
         String text = StartShortcuts.table(StartPoseSearch.Settings.standard().withResolution(5.0, 45.0), "no_such_family");

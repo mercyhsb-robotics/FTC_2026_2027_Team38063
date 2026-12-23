@@ -22,10 +22,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.junit.Test;
 
-/**
- * Tests {@link StartRobustness}: a robot placed an inch off or a few degrees turned.
- * Covers how a start moves, what the report finds, and every catalog route.
- */
+/** Tests StartRobustness: a robot placed an inch off or a few degrees turned. */
 public class StartRobustnessTest {
     private static final double SIZE = FieldGeometry.SIZE_IN;
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
@@ -35,10 +32,7 @@ public class StartRobustnessTest {
     private static final double M_IN = AutoPlanning.Checker.START_PLACEMENT_MARGIN_IN;
     private static final double M_DEG = AutoPlanning.Checker.START_PLACEMENT_MARGIN_DEG;
 
-    /**
-     * Situation: a robot on the audience wall, 1 in and 3 degrees off every way.
-     * Expected: the wall removes moves toward or away from it (G304.C): 8 places besides the start, pushed back to the wall.
-     */
+    /** The wall removes moves toward or away from it (G304.C): 8 places besides the start, pushed back to the wall. */
     @Test
     public void aStartOnAWallSlidesAlongItAndTurnsAndStaysAgainstTheWall() {
         Pose2 start = Pose2.ofDegrees(58.0, FRONT, -90);
@@ -58,10 +52,7 @@ public class StartRobustnessTest {
         assertTrue(turned && slid);
     }
 
-    /**
-     * Situation: a robot in the audience/red corner and a robot touching no wall.
-     * Expected: the corner robot can only turn (2 moves); the free robot has all 26 margin combinations.
-     */
+    /** The corner robot can only turn (2 moves); the free robot has all 26 margin combinations. */
     @Test
     public void aCornerStartOnlyTurnsAndAStartAwayFromTheWallsMovesEveryWay() {
         Pose2 corner = Pose2.ofDegrees(FRONT, SIDE, 180);
@@ -75,16 +66,13 @@ public class StartRobustnessTest {
         assertEquals(26, StartRobustness.moves(RED, Pose2.ofDegrees(35.0, 20.0, -90), M_IN, M_DEG).size());
     }
 
-    /** Situation: the margin 0. Expected: nothing moves, so there are no moves. */
+    /** The margin 0: nothing moves, so there are no moves. */
     @Test
     public void aMarginOfNothingMovesNothing() {
         assertEquals(0, StartRobustness.moves(RED, Pose2.ofDegrees(58.0, FRONT, -90), 0.0, 0.0).size());
     }
 
-    /**
-     * Situation: a robot on the red wall facing it, 0.5 in and 2.0 in beyond the red-wall FLOWER bracket.
-     * Expected: with the real margin the first is too close, the second is fine; with 0.2 in both pass.
-     */
+    /** With the real margin the first is too close, the second is fine; with 0.2 in both pass. */
     @Test
     public void aStartTooCloseToAFlowerFailsTheQuickCheckAndOneWithRoomPasses() {
         double bracketEnd = RED.flowerPlate(0).maxY + 0.36;           // the bracket, which the search also keeps clear of
@@ -102,10 +90,7 @@ public class StartRobustnessTest {
                 .driveConstant(x, 112.0, 90).driveLinear(12.0, 108.0, 0.0).park(12.0, 108.0, 0.0);
     }
 
-    /**
-     * Situation: the partner start at x = 61.1 in (0.58 in from the center line, just past the 0.5 in margin) and a start with room all round.
-     * Expected: the first is legal but 1 in off puts it in the other half (new START ERROR); the second passes.
-     */
+    /** The first is legal but 1 in off puts it in the other half (new START ERROR); the second passes. */
     @Test
     public void aStartNextToTheCenterLineIsFlaggedAndOneWithRoomIsNot() {
         StartRobustness.Report tight = StartRobustness.check(partnerStyle(61.1).build());
@@ -130,10 +115,7 @@ public class StartRobustnessTest {
         assertEquals(roomy.maxSeconds() - roomy.minSeconds(), roomy.spreadSeconds(), 1e-12);
     }
 
-    /**
-     * Situation: a robot facing the rear wall between the rear FLOWER and the center line (gap 20.42 in, robot 17.992 in wide).
-     * Expected: full margin (1 in, 3 degrees): NO position (17.992 + 2 x (1.0 + 0.51) exceeds 20.42 in); a smaller one fits (x about 60.5).
-     */
+    /** Full margin (1 in, 3 degrees): NO position (17.992 + 2 x (1.0 + 0.51) exceeds 20.42 in); a smaller one fits (x about 60.5). */
     @Test
     public void theSlotBetweenTheRearFlowerAndTheCenterLineIsTooNarrowForTheFullMargin() {
         TimingModel timing = new TimingModel();
@@ -149,7 +131,7 @@ public class StartRobustnessTest {
         assertTrue(easier.summary() + easier.newErrors(), easier.placementSafe());
     }
 
-    /** Situation: the same two routes for BLUE. Expected: the same verdicts and number of failed placements. */
+    /** The same two routes for BLUE: the same verdicts and number of failed placements. */
     @Test
     public void theBlueAllianceGetsTheSameVerdicts() {
         for (AutoRoute route : new AutoRoute[] {partnerStyle(61.1).build(), RouteAnalysisTest.corridorPark().build()}) {
@@ -162,10 +144,7 @@ public class StartRobustnessTest {
         }
     }
 
-    /**
-     * Situation: a start with an ERROR of its own (0.54 in through the audience wall).
-     * Expected: not placement safe, and {@code newErrors} does not list its own ERRORs.
-     */
+    /** Not placement safe, and newErrors does not list its own ERRORs. */
     @Test
     public void anErrorTheStartAlreadyHasIsNotBlamedOnThePlacement() {
         AutoRoute old = AutoRoute.builder("old").start(35.0, 8.1, -90).waitSeconds(1).build();
@@ -182,10 +161,7 @@ public class StartRobustnessTest {
         assertTrue("the start has its own G304 ERROR: " + r.nominalErrors, ownRule);
     }
 
-    /**
-     * Situation: a template that changes the route with the start.
-     * Expected: the route is built again for every placement (the shot pose follows the start); no ERROR.
-     */
+    /** The route is built again for every placement (the shot pose follows the start); no ERROR. */
     @Test
     public void aTemplateIsBuiltAgainForEveryPlacement() {
         final int[] built = {0};
@@ -203,22 +179,15 @@ public class StartRobustnessTest {
         }
     }
 
-    /**
-     * Known placement findings (ERRORs caused only by moving the robot); delete a route here when it is fixed. One at the moment: M^2 (route 9).
-     */
+    /** Known placement findings (ERRORs caused only by moving the robot); delete a route here when it is fixed. */
     private static Map<String, Set<Rule>> knownPlacementFindings() {
         Map<String, Set<Rule>> known = new HashMap<String, Set<Rule>>();
-        // M^2 (user, 2026-12-05): the right edge is set ON the center line (G304.A allows touching it from our side). Set down 1 in or
-        // 3 degrees toward the line, a corner is over it (G304.A) and the first move starts over it (G402). The FLOWER side has 2.1 in
-        // to spare: no FLOWER finding.
+        // M^2: the right edge is set ON the center line (G304.A allows touching it from our side).
         known.put(PartnerTeamRoutes.M2, EnumSet.of(Rule.START_G304, Rule.SIDE_G402));
         return known;
     }
 
-    /**
-     * Situation: every catalog route, both alliances, moved by the margin and validated.
-     * Expected: ERRORs caused only by the move are the known ones above; the alliances agree; the time spread is under a second.
-     */
+    /** ERRORs caused only by the move are the known ones above; the alliances agree; the time spread is under a second. */
     @Test
     public void theCatalogsPlacementFindingsAreTheKnownOnesAndBothAlliancesAgree() {
         Map<String, Set<Rule>> known = knownPlacementFindings();

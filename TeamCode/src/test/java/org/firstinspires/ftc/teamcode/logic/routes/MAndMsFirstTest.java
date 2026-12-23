@@ -17,12 +17,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 import org.firstinspires.ftc.teamcode.logic.render.RouteStepList;
 
-/**
- * Route 12, M&Ms FIRST (user, 2026-12-18): route 8's sibling for TEAM 18233 MERCY MECHS with the tips flipped. We shoot the FIRST tip from
- * the anchor start, collect our side-wall FLOWER and park at route 8's park end; MERCY MECHS (timers only, no failsafes) shoot the SECOND
- * tip into the rear cell and park at the corner end, as in route 8. Their timer cannot react, so the route tells them a fixed clock time
- * before which they must not fire: our tip complete plus 1.0 s.
- */
+/** Route 12, M&Ms FIRST: route 8's sibling for TEAM 18233 MERCY MECHS with the tips flipped. */
 public class MAndMsFirstTest {
     private static final double EPS = 1e-9;
 
@@ -30,7 +25,7 @@ public class MAndMsFirstTest {
         return RouteCatalog.byId(PartnerTeamRoutes.M_AND_MS_FIRST);
     }
 
-    /** Situation: the menu. Expected: route 12, a TEAM ROUTE named for MERCY MECHS' route, the one team route where we tip first. */
+    /** The menu: route 12, a TEAM ROUTE named for MERCY MECHS' route, the one team route where we tip first. */
     @Test
     public void itIsRouteTwelveATeamRouteWhereWeTipFirst() {
         AutoRoute r = route();
@@ -44,10 +39,7 @@ public class MAndMsFirstTest {
         assertTrue(r.description(), r.description().startsWith("MADE FOR MERCY MECHS, ROUTE 8 WITH THE TIPS FLIPPED"));
     }
 
-    /**
-     * Situation: the plan, both alliances. Expected: no ERROR; our 4 pre-loads tip the HIVE from the anchor start, the side-wall FLOWER
-     * is collected and kept (no second volley: the rear cell is MERCY MECHS' second tip), LEAVE and PARK: 28 points, well inside 30 s.
-     */
+    /** No ERROR. */
     @Test
     public void weTipFirstCollectOurFlowerAndPark() {
         for (Alliance al : Alliance.values()) {
@@ -74,11 +66,7 @@ public class MAndMsFirstTest {
         }
     }
 
-    /**
-     * Situation: MERCY MECHS' robot in route 8's corner-end park, and their way in from the rear (the rear part of our half). Expected:
-     * our outline never comes within 3 in of their parked robot, never reaches up to it along the wall, and never enters the rear cell's
-     * spill zone (their second tip has no latest time from our side).
-     */
+    /** Our outline never comes within 3 in of their parked robot, never reaches up to it along the wall, and never enters the rear cell's spill zone (their second tip has no latest time from our side). */
     @Test
     public void ourRobotStaysOutOfMercyMechsWayAndTheRearSpillZone() {
         for (Alliance al : Alliance.values()) {
@@ -101,10 +89,7 @@ public class MAndMsFirstTest {
                 >= AutoPlanning.Checker.PARK_MIN_OVERLAP_IN);
     }
 
-    /**
-     * Situation: MERCY MECHS' brief. Expected: the earliest time they may fire into the rear cell is our tip complete plus
-     * T18233_SAFETY_MARGIN_SEC (1.0 s), a tenth up; the route description, its step list (the render) and the brief all quote it.
-     */
+    /** The earliest time they may fire into the rear cell is our tip complete plus T18233_SAFETY_MARGIN_SEC (1.0 s), a tenth up. */
     @Test
     public void theBriefTellsMercyMechsWhenTheyMayFire() {
         RouteAnalysis a = route().analyze();
@@ -122,7 +107,7 @@ public class MAndMsFirstTest {
         }
     }
 
-    /** Situation: the two parks. Expected: route 8's, ours at the HIVE end below MERCY MECHS' (4 in gap: 3 in clearance + 1 in). */
+    /** The two parks: route 8's, ours at the HIVE end below MERCY MECHS' (4 in gap: 3 in clearance + 1 in). */
     @Test
     public void theParksAreRouteEightsParks() {
         RouteAnalysis a = route().analyze();

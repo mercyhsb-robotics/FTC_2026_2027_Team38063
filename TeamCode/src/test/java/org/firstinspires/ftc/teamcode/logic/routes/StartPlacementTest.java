@@ -21,16 +21,13 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 import org.junit.Test;
 
-/**
- * Tests the words that tell a student where to put the robot ({@link StartPlacement}): exact sentences,
- * the same for the other alliance, and that following them gives back the start.
- */
+/** Tests the words that tell a student where to put the robot (StartPlacement): exact sentences, the same for the other alliance, and that following them gives back the start. */
 public class StartPlacementTest {
     private static final double SIZE = FieldGeometry.SIZE_IN;
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double REAR = BioBuzzConstants.Robot.REAR_EXTENT_IN;
     private static final double SIDE = BioBuzzConstants.Robot.LEFT_EXTENT_IN;
-    /** Corner names in {@link Footprint#corner} order. */
+    /** Corner names in Footprint#corner order. */
     private static final String[] CORNER_NAMES = {"Front-left", "Back-left", "Back-right", "Front-right"};
     private static final Pattern STRAIGHT_ONE_WALL = Pattern.compile("^(Front|Back|Left side|Right side) on the (\\w+) wall\\. "
             + "(Front|Back|Left|Right) edge ([0-9.]+) in from the (\\w+) wall(?: \\(not on a tile mark: measure it\\))?\\. Facing the (\\w+) wall\\.$");
@@ -49,10 +46,7 @@ public class StartPlacementTest {
         return StartPlacement.placementText(p, Alliance.RED);
     }
 
-    /**
-     * Situation: front on the audience wall, centered on tile C1, with an edge on a seam, and off the tile marks (x = 60.3 in).
-     * Expected: tile words on the tile marks; off them the manual's tape words (edge distance from the red wall) and a note to measure.
-     */
+    /** Tile words on the tile marks; off them the manual's tape words (edge distance from the red wall) and a note to measure. */
     @Test
     public void frontOnTheAudienceWall() {
         assertEquals("Front on the audience wall. Centered on tile C1. Facing the audience wall.", red(Pose2.ofDegrees(TileGrid.centerX(2), FRONT, -90)));
@@ -64,7 +58,7 @@ public class StartPlacementTest {
                 red(Pose2.ofDegrees(35.0, 9.2, -90)));
     }
 
-    /** Situation: each side of the robot on a wall (audience, red or rear). Expected: the matching words. */
+    /** Each side of the robot on a wall (audience, red or rear): the matching words. */
     @Test
     public void everySideCanBeOnTheWall() {
         assertEquals("Back on the audience wall. Left edge " + one(35.0 - SIDE) + " in from the red wall" + TAPE + ". Facing the rear wall.",
@@ -79,10 +73,7 @@ public class StartPlacementTest {
                 red(Pose2.ofDegrees(61.5, SIZE - FRONT, 90)));
     }
 
-    /**
-     * Situation: the same starts for BLUE (turned half a turn).
-     * Expected: the same words with the walls turned the same way (red to blue, audience to rear); the numbers stay.
-     */
+    /** The same words with the walls turned the same way (red to blue, audience to rear); the numbers stay. */
     @Test
     public void theBlueWordsAreTheRedWordsTurnedHalfWayRound() {
         Pose2 start = Pose2.ofDegrees(60.3, FRONT, -90);
@@ -94,7 +85,7 @@ public class StartPlacementTest {
                 StartPlacement.placementText(Alliance.BLUE.fromRed(onSide, SIZE), Alliance.BLUE));
     }
 
-    /** Situation: the robot straight in the audience/red corner. Expected: the corner tile and both walls are named, nothing to measure. */
+    /** The robot straight in the audience/red corner: the corner tile and both walls are named, nothing to measure. */
     @Test
     public void aStraightRobotInACornerNamesBothWalls() {
         assertEquals("In the A1 corner: front on the red wall and left side on the audience wall. Facing the red wall.",
@@ -103,10 +94,7 @@ public class StartPlacementTest {
                 red(Pose2.ofDegrees(REAR, SIDE, 0)));
     }
 
-    /**
-     * Situation: the robot turned 40 degrees clockwise from facing the audience wall, one corner on the wall at x about 35.
-     * Expected: the corner name, its distance from the red wall and the clockwise turn.
-     */
+    /** The corner name, its distance from the red wall and the clockwise turn. */
     @Test
     public void aTurnedRobotIsDescribedByItsCornerAndTheAngle() {
         double heading = Math.toRadians(-130.0);
@@ -129,7 +117,7 @@ public class StartPlacementTest {
         assertTrue(red(Pose2.ofDegrees(40.0, 11.0, -77.5)).contains("Turned 12.5 degrees counter-clockwise"));
     }
 
-    /** Situation: a robot turned 30 degrees in the audience/red corner. Expected: a sentence for each wall. */
+    /** A robot turned 30 degrees in the audience/red corner: a sentence for each wall. */
     @Test
     public void aTurnedRobotInACornerGivesAFixForEachWall() {
         double heading = Math.toRadians(150.0);
@@ -140,7 +128,7 @@ public class StartPlacementTest {
         assertTrue(text, text.contains("Turned 30 degrees clockwise") && text.endsWith("from facing the red wall."));
     }
 
-    /** Situation: a robot 10.9 in from the audience wall. Expected: the words say it is not a legal start and give the wall distance. */
+    /** A robot 10.9 in from the audience wall: the words say it is not a legal start and give the wall distance. */
     @Test
     public void aStartThatTouchesNoWallSaysSo() {
         // facing the audience wall, the front edge 10.9 in off it
@@ -149,10 +137,7 @@ public class StartPlacementTest {
                 + " Its nearest edge is 10.9 in from the audience wall.", text);
     }
 
-    /**
-     * Situation: a robot 0.8 and then 2 degrees off straight at the audience wall.
-     * Expected: 0.8 counts as straight (tolerance 1 degree); 2 is described as a turn.
-     */
+    /** 0.8 counts as straight (tolerance 1 degree); 2 is described as a turn. */
     @Test
     public void straightMeansWithinTheTolerance() {
         assertTrue(red(Pose2.ofDegrees(60.0, FRONT, -90.8)).endsWith("Facing the audience wall."));
@@ -161,7 +146,7 @@ public class StartPlacementTest {
         assertTrue(red(Pose2.ofDegrees(60.0, 8.9, -92.0)).contains("Turned 2 degrees clockwise"));
     }
 
-    /** Situation: a RED route and its BLUE version. Expected: the words describe the route's start pose in the route's own alliance. */
+    /** A RED route and its BLUE version: the words describe the route's start pose in the route's own alliance. */
     @Test
     public void aRouteGetsTheWordsOfItsStart() {
         AutoRoute route = AutoRoute.builder("x").start(60.3, FRONT, -90).waitSeconds(1).build();
@@ -171,7 +156,7 @@ public class StartPlacementTest {
         assertTrue(StartPlacement.placementText(blue).contains("blue wall"));
     }
 
-    /** Situation: every catalog route, both alliances. Expected: words for each; printed so the team can read them. */
+    /** Every catalog route, both alliances: words for each; printed so the team can read them. */
     @Test
     public void everyRouteOfTheCatalogHasWords() {
         StringBuilder all = new StringBuilder("\nWHERE TO PUT THE ROBOT, route by route\n");
@@ -195,10 +180,7 @@ public class StartPlacementTest {
         throw new AssertionError("no wall " + name);
     }
 
-    /**
-     * Situation: every legal coarse-grid start straight at one wall.
-     * Expected: following the words (side on the wall, edge distance from the other wall, facing) lands on the start, within 0.05 in.
-     */
+    /** Following the words (side on the wall, edge distance from the other wall, facing) lands on the start, within 0.05 in. */
     @Test
     public void followingTheWordsPutsTheRobotOnTheStart() {
         int checked = 0;
@@ -224,12 +206,7 @@ public class StartPlacementTest {
         assertTrue("checked " + checked + " starts", checked > 100);
     }
 
-    /**
-     * Situation: every catalog start but M^2 (no room for a mark), both alliances.
-     * Expected: tile words only (no tape, no turn); the tile mark they name is where the robot is: "Centered on tile C1" puts the
-     * middle of the robot's outline on the middle of C1 along the wall, "edge on the A6/B6 seam" puts an edge on that seam with the
-     * robot inside the tile named last, and "In the A6 corner" puts the robot inside A6.
-     */
+    /** Tile words only (no tape, no turn). */
     @Test
     public void followingTheTileWordsPutsEveryCatalogStartOnItsTileMark() {
         Pattern centered = Pattern.compile("Centered on tile ([A-F][1-6])[.]");
@@ -293,7 +270,7 @@ public class StartPlacementTest {
         }
     }
 
-    /** Situation: the corner a turned start names. Expected: it is a real corner of the outline, touching the wall. */
+    /** The corner a turned start names: it is a real corner of the outline, touching the wall. */
     @Test
     public void theCornerNamedIsTheOneOnTheWall() {
         int checked = 0;

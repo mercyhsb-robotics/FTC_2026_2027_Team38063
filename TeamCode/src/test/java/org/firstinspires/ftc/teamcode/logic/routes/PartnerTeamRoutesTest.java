@@ -24,10 +24,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 import org.junit.Test;
 
-/**
- * The two PARTNER TEAMS routes: M^2 (for TEAM M) and WATER BEARS (for COASTSIDE CIRCUITS) do what the user asked, in that order, legally,
- * in time, and fit the partners' real match timelines (user's match videos, 2026-12-05).
- */
+/** The partner team routes do what the user asked: in that order, legal, in time, and around the partners' timelines. */
 public class PartnerTeamRoutesTest {
     private static final double SIZE = FieldGeometry.SIZE_IN;
     private static final double SEAM_3 = TileGrid.seamIn(3);
@@ -86,10 +83,7 @@ public class PartnerTeamRoutesTest {
         return out;
     }
 
-    /**
-     * Situation: the menu. Expected: the team routes are 7 to 9 (WATER BEARS, M&Ms, M^2) and, since 2026-12-18, 12 (M&Ms FIRST, added at the
-     * end so routes 1 to 9 keep their numbers), each named for its route.
-     */
+    /** Team routes 7-9 and 12, each named for its route. */
     @Test
     public void bothRoutesAreTheLastTwoOfTheMenuAndNamedForTheirTeam() {
         assertEquals(7, RouteCatalog.menuNumber(PartnerTeamRoutes.WATER_BEARS));
@@ -114,12 +108,7 @@ public class PartnerTeamRoutesTest {
         assertTrue(waterBears().description().startsWith("MADE FOR COASTSIDE CIRCUITS,"));
     }
 
-    /**
-     * Situation: the M^2 start (the user's "inside of the FLOWER on the audience wall" = our END-wall FLOWER: rear wall for RED; user,
-     * 2026-12-05: "start on the field midline"). Expected: front flat ON the rear wall facing it, right edge ON the C6/D6 seam (the center
-     * line), never over it, the left edge clear of the rear FLOWER's bracket; a legal start (G304.A), only a WARN for the line margin, and
-     * the first move ends 0.5 in or more off the line; the words say which wall it is for each alliance and to never go over the line.
-     */
+    /** Front on the rear wall, right edge on the C6/D6 seam, never over it, clear of the rear FLOWER bracket. */
     @Test
     public void m2StartsFrontOnTheEndWallInsideItsFlowerWithTheRightEdgeOnTheCenterSeam() {
         AutoRoute r = m2();
@@ -131,7 +120,7 @@ public class PartnerTeamRoutesTest {
         assertEquals("C6", r.startTile());
         Rect bracket = new AllianceField(new org.firstinspires.ftc.teamcode.logic.field.FieldModel(), Alliance.RED).flowerBracket(1);
         assertTrue("inside (right of) the rear FLOWER", b.minX > bracket.maxX + 2.0);
-        assertEquals(PartnerTeamRoutes.m2StartRoom(), b.minX - bracket.maxX, EPS);
+        assertEquals(TeamMRoute.m2StartRoom(), b.minX - bracket.maxX, EPS);
         for (Alliance a : Alliance.values()) {
             AutoRoute ra = r.forAlliance(a);
             RouteAnalysis an = ra.analyze();
@@ -148,7 +137,7 @@ public class PartnerTeamRoutesTest {
         assertTrue(r.step(0).note(), r.step(0).note().contains("right edge on the center line (C6/D6 seam), never over it"));
     }
 
-    /** Situation: the WATER BEARS start. Expected: front flat ON the red wall facing it, right edge ON the A3/A4 seam, above the red-wall FLOWER plate. */
+    /** The WATER BEARS start: front flat ON the red wall facing it, right edge ON the A3/A4 seam, above the red-wall FLOWER plate. */
     @Test
     public void waterBearsStartsFrontOnTheSideWallJustInsideItsFlower() {
         AutoRoute r = waterBears();
@@ -165,13 +154,7 @@ public class PartnerTeamRoutesTest {
         }
     }
 
-    /**
-     * Situation: the steps. Expected: M^2: tiny settle move, wait, shoot 2, creep to the hold above the HIVE, hold until 14.5 s, one curve across,
-     * down the side and into the zone (square to the rear wall until it is past the HIVE: a rotation target; the end slow: a speed zone;
-     * 2026-12-18, was a stop below the zone and a separate slow slide), park (no FLOWER: it holds 2). WATER
-     * BEARS (2026-12-16, 28 points): up the side and across early, up to the wall, wait, shoot ALL 4 (decision 27), hold until a clock
-     * time (Coastside parked), rear FLOWER, back to the rear shot, shoot its 4 (our tip), park.
-     */
+    /** M^2: settle, wait, shoot 2, creep to the hold above the HIVE, hold to 14.5 s, one curve into the zone, park. */
     @Test
     public void theStepsComeInTheOrderTheUserGave() {
         // M^2: a WAIT until a clock time above the HIVE, until Team M is in its spot
@@ -182,7 +165,7 @@ public class PartnerTeamRoutesTest {
         assertEquals("the slow end", 1, corner.plan().speedZones().size());
         assertEquals("START DRIVE DRIVE DRIVE WAIT_FOR_TIP SHOOT WAIT DRIVE INTAKE DRIVE SHOOT DRIVE PARK", kinds(waterBears()));
         RouteAnalysis a = m2().analyze();
-        assertTrue(a.step(3).shootPose.distanceTo(PartnerTeamRoutes.M2_SHOT) < EPS);
+        assertTrue(a.step(3).shootPose.distanceTo(TeamMRoute.M2_SHOT) < EPS);
         assertEquals(PartnerTeamRoutes.M2_VOLLEY, ((Step.Shoot) m2().step(3)).count());
         assertEquals("2 of the 4 pre-loads: 3 end too late to leave Team M's spot in time", 2, PartnerTeamRoutes.M2_VOLLEY);
         Step.Wait m2Hold = (Step.Wait) m2().step(5);
@@ -194,7 +177,7 @@ public class PartnerTeamRoutesTest {
         // WATER BEARS shoots first from its spot at the rear wall (above Coastside's crossing), then from the rear shot right of the
         // rear FLOWER, inside the range band and aimed at the cell, so the second volley needs no step and no camera turn
         RouteAnalysis w = waterBears().analyze();
-        assertTrue(w.step(5).shootPose.distanceTo(PartnerTeamRoutes.WB_SHOT) < EPS);
+        assertTrue(w.step(5).shootPose.distanceTo(WaterBearsRoute.WB_SHOT) < EPS);
         assertTrue(w.step(10).shootPose.distanceTo(FlowerRoutes.REAR_FLOWER_SHOT) < EPS);
         assertEquals(FlowerRoutes.REAR_FLOWER_SHOT.heading, w.step(10).shootPose.heading, 1e-9);
         assertFalse(w.step(10).cameraTurnsAfterWait);
@@ -205,10 +188,7 @@ public class PartnerTeamRoutesTest {
         assertTrue(w.step(6).endSec() + "", w.step(6).endSec() >= PartnerTeamRoutes.COASTSIDE_PARKED_SEC - EPS);
     }
 
-    /**
-     * Situation: every FLOWER collect, both alliances.
-     * Expected: the robot comes empty (G407), takes the FLOWER's 4 POLLEN with the shovel, and stands centered on the FLOWER.
-     */
+    /** The robot comes empty (G407), takes the FLOWER's 4 POLLEN with the shovel, and stands centered on the FLOWER. */
     @Test
     public void everyFlowerIsCollectedEmptyAndCentered() {
         for (Alliance al : Alliance.values()) {
@@ -231,11 +211,7 @@ public class PartnerTeamRoutesTest {
         return Math.hypot(p.x - q.x, p.y - q.y);
     }
 
-    /**
-     * Situation (user, 2026-12-05: stay on the proper half in AUTO), both routes, both alliances. Expected: the WHOLE robot outline stays
-     * at least SIDE_LINE_MARGIN_IN on our side of the center line at every pose, and neither route drives under the HIVE: on our half
-     * the lane between the HIVE's legs is too narrow for the robot plus the lane margin on both sides.
-     */
+    /** Both routes, both alliances. */
     @Test
     public void bothRoutesStayOnOurHalfAndNeverDriveUnderTheHive() {
         for (Alliance al : Alliance.values()) {
@@ -252,7 +228,7 @@ public class PartnerTeamRoutesTest {
                         assertTrue(r.id() + " " + al + ": " + past + " at " + p, past <= allowed + 1e-6);
                     }
                 }
-                assertTrue(r.id() + " " + al + ": never under the HIVE", Double.isNaN(PartnerTeamRoutes.underHiveWindow(a)[0]));
+                assertTrue(r.id() + " " + al + ": never under the HIVE", Double.isNaN(underHiveWindow(a)[0]));
                 for (Step s : r.steps()) {
                     assertFalse(r.id() + " " + al + ": no allowUnderHive", s instanceof Step.Drive && ((Step.Drive) s).allowsUnderHive());
                 }
@@ -260,15 +236,12 @@ public class PartnerTeamRoutesTest {
         }
         // the lane on our half, from the leaning leg to the center line, is less than the robot plus the lane margin plus the line margin
         RouteAnalysis a = m2().analyze();
-        double need = PartnerTeamRoutes.ownLaneNeedIn();
+        double need = ownLaneNeedIn();
         assertTrue(PartnerTeamRoutes.ownLaneWidth(a) + " vs " + need, PartnerTeamRoutes.ownLaneWidth(a) < need);
         assertTrue(m2().description().contains("It does NOT drive under the HIVE"));
     }
 
-    /**
-     * Situation: the M^2 park (the user: "leave as much room as possible open in the LOADING ZONE for the partner team").
-     * Expected: at the zone's HIVE end (RED: audience end), overlapping it only a little (3 to 4 in, PARK needs 3), LEAVE kept, most of the zone free.
-     */
+    /** At the zone's HIVE end, 3 to 4 in into it (PARK needs 3), LEAVE kept, most of the zone free. */
     @Test
     public void m2ParksWithASmallOverlapAtTheHiveEndOfTheZone() {
         RouteAnalysis a = m2().analyze();
@@ -282,12 +255,7 @@ public class PartnerTeamRoutesTest {
         assertEquals("only a slide along the wall after the FLOWER: still facing it", 180.0, Math.abs(a.endPose().headingDegrees()), EPS);
     }
 
-    /**
-     * Situation (user, 2026-12-07): M^2 "slides into the LOADING ZONE too quickly". Expected: the end of the one curve into the zone
-     * (2026-12-18: a speed zone from PartnerTeamRoutes.M2_SLIDE_FROM_SHARE to the end; was a separate slide leg) drives at
-     * Auto.M2_SLIDE_SPEED_FRACTION (0.4) of full speed, so the curve takes longer than with no zone; the texts say so; the route still fits
-     * the 30 s time budget.
-     */
+    /** The end of the one curve into the zone drives at Auto.M2_SLIDE_SPEED_FRACTION (0.4) of full speed, so the curve takes longer than with no zone. */
     @Test
     public void m2SlidesSlowlyIntoTheZone() {
         AutoRoute r = m2();
@@ -296,7 +264,7 @@ public class PartnerTeamRoutesTest {
         assertEquals(0.4, BioBuzzConstants.Auto.M2_SLIDE_SPEED_FRACTION, EPS);
         assertEquals("full speed until the slow end", 1.0, leg.speedFraction(), EPS);
         PathPlan.SpeedZone zone = leg.plan().speedZones().get(0);
-        assertEquals(PartnerTeamRoutes.M2_SLIDE_FROM_SHARE, zone.from, EPS);
+        assertEquals(TeamMRoute.M2_SLIDE_FROM_SHARE, zone.from, EPS);
         assertEquals(1.0, zone.to, EPS);
         assertEquals(BioBuzzConstants.Auto.M2_SLIDE_SPEED_FRACTION, zone.speedFraction, EPS);
         RouteAnalysis a = r.analyze();
@@ -314,13 +282,7 @@ public class PartnerTeamRoutesTest {
         assertTrue("total " + a.totalSeconds(), a.totalSeconds() <= GameRules.AUTO_DURATION_SEC);
     }
 
-    /**
-     * Situation (user, 2026-12-07): "M^2 should shoot from the back wall where it starts". Turning ON the start would push a front
-     * corner into the wall and the right corner over the center line (G402). Expected: the shooting spot is the smallest settle move
-     * that fixes both: back on the rear cell, front corners exactly WALL_CLEARANCE_IN (0.25 in) off the wall and the outline exactly
-     * 0.5 in from the line at the worst heading the camera may stop at (aim +/- 2 deg, its ALIGN tolerance), a standoff in the band
-     * near the 39 in anchor, and a turn far inside the camera's 15 deg leash. The texts say so.
-     */
+    /** The smallest settle move that gets back on the rear cell, 0.25 in off the wall and 0.5 in from the line at the worst aim heading. */
     @Test
     public void m2ShootsByTheRearWallWhereItStarts() {
         RouteAnalysis a = m2().analyze();
@@ -336,11 +298,11 @@ public class PartnerTeamRoutesTest {
         assertTrue("on the start: a front corner in the rear wall " + turnedOnStart.maxY, turnedOnStart.maxY > SIZE + AutoPlanning.Checker.FIELD_BOUNDS_TOLERANCE_IN);
         assertTrue("on the start: a corner over the center line " + turnedOnStart.maxX, turnedOnStart.maxX > SEAM_3);
         // the shooting spot: aimed, and legal at every heading the camera may stop at, with no room to spare (the least move)
-        Pose2 shot = PartnerTeamRoutes.M2_SHOT;
+        Pose2 shot = TeamMRoute.M2_SHOT;
         assertTrue("aimed", Math.toDegrees(RouteShotGeometry.aimError(shot, rear)) < 0.01);
         assertTrue("the band covers the camera's ALIGN tolerance",
                 PartnerTeamRoutes.M2_AIM_BAND_DEG >= AutoAimSettings.AutoShoot.ALIGN_HEADING_TOL_DEG);
-        assertEquals(AutoAimSettings.AutoShoot.WALL_CLEARANCE_IN, PartnerTeamRoutes.M2_SHOT_WALL_GAP_IN, 0.0);
+        assertEquals(AutoAimSettings.AutoShoot.WALL_CLEARANCE_IN, TeamMRoute.M2_SHOT_WALL_GAP_IN, 0.0);
         double maxX = Double.NEGATIVE_INFINITY;
         double maxY = Double.NEGATIVE_INFINITY;
         for (double d = -PartnerTeamRoutes.M2_AIM_BAND_DEG; d <= PartnerTeamRoutes.M2_AIM_BAND_DEG + 1e-9; d += 0.1) {
@@ -348,7 +310,7 @@ public class PartnerTeamRoutesTest {
             maxX = Math.max(maxX, b.maxX);
             maxY = Math.max(maxY, b.maxY);
         }
-        assertEquals("front corners just off the wall", SIZE - PartnerTeamRoutes.M2_SHOT_WALL_GAP_IN, maxY, 1e-3);
+        assertEquals("front corners just off the wall", SIZE - TeamMRoute.M2_SHOT_WALL_GAP_IN, maxY, 1e-3);
         assertEquals("0.5 in from the line", SEAM_3 - AutoPlanning.Checker.SIDE_LINE_MARGIN_IN, maxX, 1e-3);
         double move = s.distanceTo(shot);
         double turnDeg = s.headingDegrees() - shot.headingDegrees();
@@ -366,11 +328,7 @@ public class PartnerTeamRoutesTest {
         assertTrue(m2().step(1).note(), m2().step(1).note().startsWith("A tiny settle move (" + PartnerTipRoutes.oneDecimal(move) + " in)"));
     }
 
-    /**
-     * Situation (user, 2026-12-07): after the volley M^2 should CREEP to the hold instead of jerking. Expected: the drive to the hold
-     * runs at Auto.M2_CREEP_SPEED_FRACTION (0.35) of full speed and stops gently, so it takes longer than at full speed; it is still
-     * 3 in clear of Team M's spot by 13.5 s, also with the latest tip, and reaches the hold before 14.5 s; the texts say so.
-     */
+    /** The drive to the hold runs at Auto.M2_CREEP_SPEED_FRACTION (0.35) of full speed and stops gently, so it takes longer than at full speed. */
     @Test
     public void m2CreepsSlowlyToTheHold() {
         AutoRoute r = m2();
@@ -385,8 +343,8 @@ public class PartnerTeamRoutesTest {
         assertTrue(info.durationSec + " s vs " + fullSpeed + " s at full speed", info.durationSec > fullSpeed + 0.25);
         assertTrue("at the hold before it ends: " + info.endSec(), info.endSec() < PartnerTeamRoutes.M2_HOLD_UNTIL_SEC);
         for (RouteAnalysis plan : new RouteAnalysis[] {a, RouteAnalysis.ofWithPartnerTipAt(r, a.latestPartnerTipSec())}) {
-            assertTrue("out of Team M's spot at " + PartnerTeamRoutes.m2SpotClearSec(plan),
-                    PartnerTeamRoutes.m2SpotClearSec(plan) <= PartnerTeamRoutes.M2_SPOT_CLEAR_BY_SEC + 1e-9);
+            assertTrue("out of Team M's spot at " + TeamMRoute.m2SpotClearSec(plan),
+                    TeamMRoute.m2SpotClearSec(plan) <= PartnerTeamRoutes.M2_SPOT_CLEAR_BY_SEC + 1e-9);
             assertEquals("the full volley", PartnerTeamRoutes.M2_VOLLEY, plan.pollenShot());
         }
         PartnerTeamRoutes.TeamMGap gap = PartnerTeamRoutes.teamMGapOfAllPlans(r);
@@ -395,11 +353,7 @@ public class PartnerTeamRoutesTest {
         assertTrue(creep.note(), creep.note().startsWith("Creeps slowly (35% of full speed)"));
     }
 
-    /**
-     * Situation: the WATER BEARS park ("PARK in corner"), with Coastside parked across from the lane exit (assumed 18 x 18 in against the
-     * red wall, centered at y 104). Expected: at the zone's corner end, PARK (3 in or more), LEAVE kept, clear of the parked Coastside with
-     * the biggest gap the chosen park depth leaves (within 0.2 in), below the POLLEN released along the rear wall.
-     */
+    /** At the zone's corner end: PARK and LEAVE kept, clear of the parked Coastside, below the POLLEN along the rear wall. */
     @Test
     public void waterBearsParksAtTheCornerEndClearOfTheParkedCoastside() {
         for (Alliance al : Alliance.values()) {
@@ -422,14 +376,7 @@ public class PartnerTeamRoutesTest {
         assertTrue(waterBears().description().contains(String.format(Locale.ROOT, "%.1f in above the parked Coastside", gap)));
     }
 
-    /**
-     * Situation: both routes, both alliances. Expected: no ERROR, inside the 28 s budget, LEAVE and PARK. WATER BEARS (outside the
-     * HIVE, 28 points with our tip) has one WARN, G407 (the rear FLOWER is skipped if the tip is never seen: it still holds 4); the
-     * faster feeder (0.75 s a shot) gives it the full 3 s of partner-tip slack again. M^2 (8 points) has three WARNs: the start ON the center line
-     * (G304.A allows it; the first move leaves the line), the small slack (its give-up keeps the robot 3 in clear of Team M's spot by
-     * 13.5 s, so Team M must tip on time) and the hold inside the opponent HIVE's spill zone (G409). Neither takes the side-wall FLOWER
-     * now (2026-12-16): it would be collected while holding POLLEN.
-     */
+    /** Both routes, both alliances: no ERROR, inside the 28 s budget, LEAVE and PARK. */
     @Test
     public void bothRoutesAreLegalAndFitTheBudget() {
         double budget = GameRules.AUTO_DURATION_SEC - AutoPlanning.Checker.TIME_SAFETY_MARGIN_SEC;
@@ -459,11 +406,7 @@ public class PartnerTeamRoutesTest {
         }
     }
 
-    /**
-     * Situation: the wait for the partner's tip. Expected: WATER BEARS gives up at the latest the time budget allows (rounded down to a
-     * tenth) with at least the minimum slack; M^2 gives up at the latest tip confirm that still has it out of Team M's spot by 13.5 s;
-     * the texts quote the real numbers.
-     */
+    /** WATER BEARS gives up at the latest the time budget allows (rounded down to a tenth) with at least the minimum slack. */
     @Test
     public void theGiveUpTimesAreTheLatestThatStillWorkAndTheTextsQuoteThem() {
         RouteAnalysis w = waterBears().analyze();
@@ -474,15 +417,15 @@ public class PartnerTeamRoutesTest {
 
         RouteAnalysis m = m2().analyze();
         double mGiveUp = ((Step.WaitForTip) waitStep(m).step).giveUpSec();
-        assertEquals(PartnerTeamRoutes.m2GiveUp(m), mGiveUp, EPS);
+        assertEquals(TeamMRoute.m2GiveUp(m), mGiveUp, EPS);
         assertTrue("inside the time budget too", mGiveUp <= m.latestGiveUpSec(waitStep(m)) + 1e-9);
         // a tip confirmed right at the give-up time still has the robot out of Team M's spot by 13.5 s; 0.1 s later would not
         RouteAnalysis atGiveUp = RouteAnalysis.ofWithPartnerTipAt(m2(), mGiveUp - m.tipSettleSec());
         assertEquals(PartnerTeamRoutes.M2_VOLLEY, atGiveUp.pollenShot());
-        double spotClear = PartnerTeamRoutes.m2SpotClearSec(atGiveUp);
+        double spotClear = TeamMRoute.m2SpotClearSec(atGiveUp);
         assertTrue(spotClear + "", spotClear <= PartnerTeamRoutes.M2_SPOT_CLEAR_BY_SEC + 1e-9);
         // past the give-up plus its cushion (the real volley may be slower than the plan) Team M's spot is not clear in time
-        double late = PartnerTeamRoutes.m2SpotClearSec(m) + (mGiveUp + PartnerTeamRoutes.M2_VOLLEY_CUSHION_SEC + 0.1 - waitStep(m).endSec());
+        double late = TeamMRoute.m2SpotClearSec(m) + (mGiveUp + TeamMRoute.M2_VOLLEY_CUSHION_SEC + 0.1 - waitStep(m).endSec());
         assertTrue(late + "", late > PartnerTeamRoutes.M2_SPOT_CLEAR_BY_SEC);
 
         for (AutoRoute r : both()) {
@@ -509,16 +452,12 @@ public class PartnerTeamRoutesTest {
         assertEquals(PartnerTeamRoutes.WATER_BEARS_TIP_SEC, waterBears().partnerTipSec(), EPS);
         assertTrue(m2().title().contains(PartnerTipRoutes.seconds(PartnerTeamRoutes.M2_TIP_SEC)));
         assertTrue(waterBears().title().contains(PartnerTipRoutes.seconds(PartnerTeamRoutes.WATER_BEARS_TIP_SEC)));
-        // WATER BEARS is at the wall long before the 8 s tip (2026-12-16: it crosses early) and waits until the camera saw it steady
+        // WATER BEARS is at the wall long before the 8 s tip and waits until the camera saw it steady
         assertTrue(waitStep(w).startSec + "", waitStep(w).startSec < w.partnerTipSec());
         assertEquals(w.partnerTipSec() + w.tipSettleSec(), waitStep(w).endSec(), EPS);
     }
 
-    /**
-     * Situation (2026-12-18): M^2 drives from the hold to the park in ONE leg. Expected: no stop between (one DRIVE after the hold, then the
-     * PARK), parked sooner than the old two legs (18.8 s), and Team M's approach window (the TELL TEAM M text) still ends when our robot
-     * reaches our LOADING ZONE, not at the start of that leg (the hold's end): the old cut at the last leg's start would now say 14.5 s.
-     */
+    /** No stop between hold and park, and Team M's approach window still ends when we reach our LOADING ZONE. */
     @Test
     public void m2DrivesFromTheHoldToTheParkInOneLegAndTheApproachWindowEndsAtTheZone() {
         for (Alliance al : Alliance.values()) {
@@ -526,7 +465,7 @@ public class PartnerTeamRoutesTest {
             assertTrue(al + ": the leg after the hold ends at the park", a.step(7).step instanceof Step.Park);
             assertEquals(al + ": the leg starts when the hold ends", PartnerTeamRoutes.M2_HOLD_UNTIL_SEC, a.step(6).startSec, 1e-6);
             assertTrue(al + ": parked at " + a.totalSeconds(), a.totalSeconds() < 18.0);
-            double[] window = PartnerTeamRoutes.m2ApproachWindow(a);
+            double[] window = TeamMRoute.m2ApproachWindow(a);
             double inZone = PartnerTeamRoutes.timesInOwnLoadingZone(a)[0];
             assertTrue(al + ": in Team M's way after the volley", !Double.isNaN(window[0]) && window[0] < PartnerTeamRoutes.M2_HOLD_UNTIL_SEC);
             assertTrue(al + ": the window ends " + window[1] + " s, after the hold " + PartnerTeamRoutes.M2_HOLD_UNTIL_SEC,
@@ -535,23 +474,17 @@ public class PartnerTeamRoutesTest {
         }
     }
 
-    /**
-     * Situation: M^2 with TEAM M (tip 8.0 s; Team M drives up our side corridor and into its spot in front of the rear FLOWER by 14 s,
-     * its earliest 4th rear shot at 16.0 s). Expected, both alliances: the robot shoots in column C (standoff band, back at the cell),
-     * leaves Team M's spot by 13.5 s, holds above the HIVE until 14.5 s (14.0 + 0.5 to spare), reaches the side corridor only after Team M, and is out of
-     * the rear cell's spill zone by 15.5 s. 3 shots would leave Team M's spot with under 1 s to spare (about 0.5 s since the 56 in/s
-     * cruise, 2026-12-16; the simulation runs about 0.4 s behind the plan), so it shoots 2; the text says what 3 would do.
-     */
+    /** M^2 with Team M: tip 8.0 s, Team M in its spot by 14 s, its earliest 4th rear shot at 16.0 s. */
     @Test
     public void m2KeepsClearOfTeamM() {
         for (Alliance al : Alliance.values()) {
             RouteAnalysis a = m2().forAlliance(al).analyze();
-            double spotClear = PartnerTeamRoutes.m2SpotClearSec(a);
+            double spotClear = TeamMRoute.m2SpotClearSec(a);
             assertTrue(al + ": out of Team M's spot at " + spotClear, spotClear <= PartnerTeamRoutes.M2_SPOT_CLEAR_BY_SEC + 1e-9);
-            assertFalse(al + ": not back in Team M's spot", PartnerTeamRoutes.inBetween(a, PartnerTeamRoutes.TEAM_M_SPOT,
+            assertFalse(al + ": not back in Team M's spot", inBetween(a, PartnerTeamRoutes.TEAM_M_SPOT,
                     PartnerTeamRoutes.M2_SPOT_CLEAR_BY_SEC, Double.POSITIVE_INFINITY));
             assertTrue(al + ": shooting spot reached long before the tip", PartnerTeamRoutes.waitStart(a) < PartnerTeamRoutes.M2_TIP_SEC);
-            double outBy = PartnerTeamRoutes.m2OutBy(a);
+            double outBy = TeamMRoute.m2OutBy(a);
             assertTrue(al + ": out of the rear spill zone by " + outBy, outBy <= PartnerTeamRoutes.M2_SAFE_BY_SEC + 1e-9);
             double corridor = PartnerTeamRoutes.firstTimeIn(a, PartnerTeamRoutes.TEAM_M_CORRIDOR);
             assertTrue(al + ": side corridor at " + corridor, corridor >= PartnerTeamRoutes.TEAM_M_AT_REAR_FLOWER_SEC);
@@ -559,58 +492,47 @@ public class PartnerTeamRoutesTest {
         }
         // the hold: above the HIVE keep-out, below Team M's spot, outside the corridor
         RouteAnalysis a = m2().analyze();
-        Rect hold = Footprint.of(PartnerTeamRoutes.M2_HOLD).bounds();
+        Rect hold = Footprint.of(TeamMRoute.M2_HOLD).bounds();
         assertTrue("above the HIVE keep-out", hold.minY > a.field().hiveKeepOut().maxY);
         assertTrue("below Team M's spot", hold.maxY < PartnerTeamRoutes.TEAM_M_SPOT.minY);
         assertTrue("right of the corridor", hold.minX > PartnerTeamRoutes.TEAM_M_CORRIDOR.maxX);
         // the planner's shooting band (31.5 to 41.5 in) and the back pointed at the cell
-        double standoff = RouteShotGeometry.standoff(PartnerTeamRoutes.M2_SHOT, a.field().cell(a.step(3).targetSide));
+        double standoff = RouteShotGeometry.standoff(TeamMRoute.M2_SHOT, a.field().cell(a.step(3).targetSide));
         assertTrue("standoff " + standoff, standoff >= 31.5 && standoff <= 41.5);
-        assertTrue(Math.toDegrees(RouteShotGeometry.aimError(PartnerTeamRoutes.M2_SHOT, a.field().cell(a.step(3).targetSide))) < 2.0);
-        assertTrue("column C", PartnerTeamRoutes.M2_SHOT.x > TileGrid.seamIn(2) && PartnerTeamRoutes.M2_SHOT.x < SEAM_3);
+        assertTrue(Math.toDegrees(RouteShotGeometry.aimError(TeamMRoute.M2_SHOT, a.field().cell(a.step(3).targetSide))) < 2.0);
+        assertTrue("column C", TeamMRoute.M2_SHOT.x > TileGrid.seamIn(2) && TeamMRoute.M2_SHOT.x < SEAM_3);
         // our 2 + Team M's 4 = 6: no tip (their next 2 tip it); 3 would leave Team M's spot with less than 1 s to spare
         assertEquals(6, PartnerTeamRoutes.M2_VOLLEY + 4);
         assertTrue(PartnerTeamRoutes.M2_VOLLEY + 4 < GameRules.TIP_POLLEN_EQUIVALENT_THRESHOLD);
-        RouteAnalysis more = PartnerTeamRoutes.m2WithVolley(PartnerTeamRoutes.M2_VOLLEY + 1).analyze();
-        assertTrue("3 shots: out of the spot at " + PartnerTeamRoutes.m2SpotClearSec(more),
-                PartnerTeamRoutes.m2SpotClearSec(more) > PartnerTeamRoutes.M2_SPOT_CLEAR_BY_SEC - 1.0);
-        assertTrue("2 shots leave more room", PartnerTeamRoutes.m2SpotClearSec(a) < PartnerTeamRoutes.m2SpotClearSec(more));
-        assertTrue(m2().description().contains(PartnerTeamRoutes.m2MoreText(more)));
+        RouteAnalysis more = TeamMRoute.m2WithVolley(PartnerTeamRoutes.M2_VOLLEY + 1).analyze();
+        assertTrue("3 shots: out of the spot at " + TeamMRoute.m2SpotClearSec(more),
+                TeamMRoute.m2SpotClearSec(more) > PartnerTeamRoutes.M2_SPOT_CLEAR_BY_SEC - 1.0);
+        assertTrue("2 shots leave more room", TeamMRoute.m2SpotClearSec(a) < TeamMRoute.m2SpotClearSec(more));
+        assertTrue(m2().description().contains(TeamMRoute.m2MoreText(more)));
         assertTrue(m2().description().contains("their next 2 tip it (about 20 s)"));
     }
 
-    /**
-     * Situation: WATER BEARS with COASTSIDE CIRCUITS (tip 8 s; Coastside crosses from the top of the HIVE lane into the zone about 9 to
-     * 11 s, then stays parked against the red wall across from the lane exit). Expected, both alliances: the robot is never in that
-     * crossing band from 9.0 to 11.0 s, never in the spill zone of the cell Coastside tipped while its POLLEN fall (G409), and passes the parked
-     * Coastside with at least 3 in to spare.
-     */
+    /** WATER BEARS with Coastside: tip 8 s, Coastside crosses into the zone about 9 to 11 s and stays parked. */
     @Test
     public void waterBearsObeysTheCoastsideRules() {
         for (Alliance al : Alliance.values()) {
             RouteAnalysis a = waterBears().forAlliance(al).analyze();
-            assertFalse(al + ": in Coastside's crossing", PartnerTeamRoutes.inBetween(a, PartnerTeamRoutes.COASTSIDE_CROSSING,
+            assertFalse(al + ": in Coastside's crossing", inBetween(a, PartnerTeamRoutes.COASTSIDE_CROSSING,
                     PartnerTeamRoutes.COASTSIDE_CROSSING_FROM_SEC, PartnerTeamRoutes.COASTSIDE_PARKED_SEC));
-            assertFalse(al + "", PartnerTeamRoutes.inPartnerSpill(a));
-            double passing = PartnerTeamRoutes.gapBetween(a, PartnerTeamRoutes.COASTSIDE_PARKED, PartnerTeamRoutes.COASTSIDE_PARKED_SEC,
+            assertFalse(al + "", inPartnerSpill(a));
+            double passing = gapBetween(a, PartnerTeamRoutes.COASTSIDE_PARKED, PartnerTeamRoutes.COASTSIDE_PARKED_SEC,
                     PartnerTeamRoutes.waitStart(a));
             assertTrue(al + ": passing gap " + passing, passing >= 3.0);
-            assertTrue(al + "", PartnerTeamRoutes.hiveFrameGap(a) > AutoPlanning.Checker.HIVE_KEEPOUT_MARGIN_IN - 1e-6);
+            assertTrue(al + "", hiveFrameGap(a) > AutoPlanning.Checker.HIVE_KEEPOUT_MARGIN_IN - 1e-6);
         }
         RouteAnalysis m = m2().analyze();
-        assertFalse(PartnerTeamRoutes.inPartnerSpill(m));
+        assertFalse(inPartnerSpill(m));
     }
 
-    /**
-     * Situation: the user asked whether the path outside the HIVE (PATH B) is more time efficient than the one under it (PATH A); checked
-     * again with the falling-POLLEN rule and the own-half rule (PATH A now goes up the lane in our column C). Expected: PATH A breaks the
-     * HIVE lane margin (our half of the lane is too narrow) and is not 0.5 s or more faster (its G409 finding, if any, only adds to
-     * that). Both do the same work (8 shot, our tip), so the times compare fairly. PATH B fits with no finding, so it
-     * is route 5, and the text quotes both times.
-     */
+    /** PATH A breaks the HIVE lane margin (our half of the lane is too narrow) and is not 0.5 s or more faster (its G409 finding, if any, only adds to that). */
     @Test
     public void theOutsidePathIsKeptBecauseTheHivePathDoesNotFitOnOurHalf() {
-        AutoRoute pathA = PartnerTeamRoutes.waterBearsUnderHive();
+        AutoRoute pathA = WaterBearsRoute.waterBearsUnderHive();
         assertFalse(issuesOf(pathA, Issue.Rule.HIVE_KEEPOUT).isEmpty());
         assertTrue(issuesOf(pathA, Issue.Rule.SIDE_G402).isEmpty());
         RouteAnalysis a = pathA.analyze();
@@ -625,18 +547,14 @@ public class PartnerTeamRoutesTest {
                 Math.abs(b.totalSeconds() - a.totalSeconds()), a.totalSeconds() < b.totalSeconds() ? "faster" : "slower")));
     }
 
-    /**
-     * Situation: what the drive team tells TEAM M. Expected: their first rear volley of 4 is fine, but no 8th POLLEN before our robot is
-     * out of the rear cell's spill zone (on plan); a late first tip is no danger (the robot never enters that cell's spill zone, even
-     * after a give-up); the hold above the HIVE is named.
-     */
+    /** Their first rear volley of 4 is fine, but no 8th POLLEN before our robot is out of the rear cell's spill zone (on plan). */
     @Test
     public void m2TellsTeamMWhenNotToFeedOurHive() {
         RouteAnalysis a = m2().analyze();
         RouteAnalysis g = a.giveUpPlan();
         String d = m2().description();
         assertTrue(d, d.contains(String.format(Locale.ROOT, "put no 8th POLLEN into that cell before about %.1f s",
-                Math.ceil(PartnerTeamRoutes.m2OutBy(a) * 10.0 - 1e-9) / 10.0)));
+                Math.ceil(TeamMRoute.m2OutBy(a) * 10.0 - 1e-9) / 10.0)));
         assertTrue(d, d.contains("Your first rear volley of 4 is fine (with our 2 it makes 6)"));
         for (RouteAnalysis r : new RouteAnalysis[] {a, g}) {
             assertTrue("never in the spill zone of the cell Team M tips", Double.isNaN(PartnerTeamRoutes.unsafeTipWindow(r, a.field().initialUpSide())[0]));
@@ -644,11 +562,7 @@ public class PartnerTeamRoutesTest {
         assertTrue(d, d.contains("A late tip is no danger to it"));
     }
 
-    /**
-     * Situation: the robot reaches its WAIT_FOR_TIP after the partner's tip (the camera starts a new 0.5 s steady count when the wait
-     * starts). Expected: the plan charges that count, and the give-up time leaves the arrival plus the count plus 0.2 s for the camera's
-     * frame timing.
-     */
+    /** The plan charges that count, and the give-up time leaves the arrival plus the count plus 0.2 s for the camera's frame timing. */
     @Test
     public void theGiveUpTimeLeavesTheCameraTimeToSeeTheTipAfterTheRobotArrives() {
         for (AutoRoute r : both()) {
@@ -662,7 +576,7 @@ public class PartnerTeamRoutesTest {
         }
     }
 
-    /** Situation: every DRIVE of both routes. Expected: none starts with a turn on the spot (each turns while it drives, or not at all). */
+    /** Every DRIVE of both routes: none starts with a turn on the spot (each turns while it drives, or not at all). */
     @Test
     public void noLegTurnsOnTheSpot() {
         TimingModel t = new TimingModel();
@@ -676,11 +590,7 @@ public class PartnerTeamRoutesTest {
         }
     }
 
-    /**
-     * Situation: the tip never comes (give-up plan). Expected: the volley is left out, so the robot still holds its pre-loads and skips
-     * every FLOWER collect (G407: it must come empty), and it still parks with its LEAVE inside the budget; M^2 still crosses above the
-     * HIVE at 14.0 s.
-     */
+    /** The volley is left out, so the robot still holds its pre-loads and skips every FLOWER collect (G407: it must come empty), and it still parks with its LEAVE inside the budget. */
     @Test
     public void withoutATipTheRobotSkipsTheVolleyAndTheCollectsButStillParks() {
         for (AutoRoute r : both()) {
@@ -702,10 +612,7 @@ public class PartnerTeamRoutesTest {
         assertEquals("across after the hold", holdUntil, g.step(6).startSec, 1e-6);
     }
 
-    /**
-     * Situation: M^2 after a give-up (the tip never came). Expected: the robot holds above the HIVE until 14.5 s (Team M in its spot by 14.0),
-     * reaches the side corridor only after Team M, and still parks in time; on plan the hold is short.
-     */
+    /** The robot holds above the HIVE until 14.5 s (Team M in its spot by 14.0), reaches the side corridor only after Team M, and still parks in time. */
     @Test
     public void m2HoldsAboveTheHiveUntilTeamMHasPassed() {
         for (Alliance al : Alliance.values()) {
@@ -727,40 +634,32 @@ public class PartnerTeamRoutesTest {
         assertTrue(d, d.contains(String.format(Locale.ROOT, "waits there until %.1f s on the route clock", PartnerTeamRoutes.M2_HOLD_UNTIL_SEC)));
     }
 
-    /**
-     * Situation (review): a slow flywheel stretches the M^2 volley. Expected: the volley has its own end-by time: a volley that ends then
-     * still has the robot out of Team M's spot by 13.5 s; the plan's volley ends before it.
-     */
+    /** The volley has its own end-by time: a volley that ends then still has the robot out of Team M's spot by 13.5 s. */
     @Test
     public void theM2VolleyEndsInTimeToLeaveTeamMsSpot() {
         RouteAnalysis a = m2().analyze();
         Step.Shoot shoot = (Step.Shoot) m2().step(3);
         assertTrue(shoot.hasEndBy());
-        assertEquals(PartnerTeamRoutes.m2VolleyEndBy(a), shoot.endBySec(), 1e-9);
+        assertEquals(TeamMRoute.m2VolleyEndBy(a), shoot.endBySec(), 1e-9);
         RouteAnalysis.StepInfo info = a.step(3);
         assertTrue("the plan's volley ends first", info.endSec() < shoot.endBySec());
-        double outIfCut = PartnerTeamRoutes.m2SpotClearSec(a) + (shoot.endBySec() - info.endSec());
+        double outIfCut = TeamMRoute.m2SpotClearSec(a) + (shoot.endBySec() - info.endSec());
         assertTrue("out by " + outIfCut, outIfCut <= PartnerTeamRoutes.M2_SPOT_CLEAR_BY_SEC + 1e-9);
         assertTrue("0.1 s later would not be", outIfCut + 0.1 > PartnerTeamRoutes.M2_SPOT_CLEAR_BY_SEC);
         assertEquals("kept for BLUE", shoot.endBySec(), ((Step.Shoot) m2().forAlliance(Alliance.BLUE).step(3)).endBySec(), 1e-9);
         assertTrue(m2().description().contains(String.format(Locale.ROOT, "it stops at %.1f s at the latest", shoot.endBySec())));
     }
 
-    /**
-     * Situation (2026-12-16, WATER BEARS goes to the rear early; the hold below Coastside's path is gone): Coastside may turn as soon as it
-     * is clear of the HIVE frame (y 90.1). Expected: the crossing starts at the HIVE frame's top edge; at the first shooting spot the robot's
-     * back edge is above the crossing and its outline is clear of the spill zone of the cell Coastside tips; the robot has left the
-     * crossing more than 3 s before Coastside may come (9 s) and is back in it only after Coastside must be parked (11 s).
-     */
+    /** The crossing starts at the HIVE frame's top edge. */
     @Test
     public void theWaterBearsShotIsAboveWhereCoastsideCanCross() {
         RouteAnalysis a = waterBears().analyze();
         Rect frame = a.field().hiveFrame();
         assertEquals(frame.maxY, PartnerTeamRoutes.COASTSIDE_CROSSING.minY, 1e-9);
-        Rect shot = Footprint.of(PartnerTeamRoutes.WB_SHOT).bounds();
+        Rect shot = Footprint.of(WaterBearsRoute.WB_SHOT).bounds();
         assertTrue("back edge " + shot.minY, shot.minY > PartnerTeamRoutes.COASTSIDE_CROSSING.maxY);
         Rect tipSpill = a.field().spillZone(a.field().alliance(), a.field().initialUpSide());
-        assertFalse("clear of the spill", Footprint.of(PartnerTeamRoutes.WB_SHOT).overlaps(tipSpill));
+        assertFalse("clear of the spill", Footprint.of(WaterBearsRoute.WB_SHOT).overlaps(tipSpill));
         double[] early = PartnerTeamRoutes.timesIn(a, PartnerTeamRoutes.COASTSIDE_CROSSING, 0.0, PartnerTeamRoutes.COASTSIDE_CROSSING_FROM_SEC);
         assertTrue("out of the crossing by " + early[1], early[1] <= PartnerTeamRoutes.COASTSIDE_CROSSING_FROM_SEC - 3.0);
         double backIn = PartnerTeamRoutes.coastsideCrossingAfterParkedSec(a);
@@ -768,11 +667,7 @@ public class PartnerTeamRoutesTest {
         assertTrue(waterBears().description().contains(String.format(Locale.ROOT, "It is back in Coastside's crossing only from %.1f s", backIn)));
     }
 
-    /**
-     * Situation (review): WATER BEARS gave up 0.24 s after a robot on plan reaches the rear FLOWER plus the camera's 0.5 s, so a
-     * quarter-second stall cost all 4 shots. Expected: its give-up counts to the end of AUTO (a late volley skips the FLOWER collect after it),
-     * leaving at least 1.5 s for a late arrival; the route still fits the 28 s budget on plan.
-     */
+    /** Its give-up counts to the end of AUTO (a late volley skips the FLOWER collect after it), leaving at least 1.5 s for a late arrival. */
     @Test
     public void waterBearsGivesUpByTheEndOfAutoSoALateArrivalStillShoots() {
         RouteAnalysis a = waterBears().analyze();
@@ -789,10 +684,7 @@ public class PartnerTeamRoutesTest {
         assertTrue(waterBears().description().contains("The give-up time counts to the end of AUTO"));
     }
 
-    /**
-     * Situation (review): "no higher than the middle of the zone" let an 18 in Coastside overlap our park. Expected: the text gives the
-     * real limit: Coastside reaches no more than 16.4 in into the zone (our park is 5.1 in deep, past the tape), and that leaves a gap.
-     */
+    /** The text gives the real limit: Coastside reaches no more than 16.4 in into the zone (our park is 5.1 in deep, past the tape), and that leaves a gap. */
     @Test
     public void coastsideIsToldHowFarIntoTheZoneItMayReach() {
         double depth = PartnerTeamRoutes.coastsideZoneDepth();
@@ -807,14 +699,7 @@ public class PartnerTeamRoutesTest {
         assertFalse(d, d.contains("middle of the zone"));
     }
 
-    /**
-     * Situation: M&Ms (2026-12-16 rework for TEAM 18233, who tips first), both alliances, on plan and when the tip never comes.
-     * Expected: the plan assumes 18233's tip no later than our own anchor tip (9.75 s), with at least 3 s of slack (Checker); the
-     * full plan ends inside the 28 s budget with that 3 s to spare; a tip seen after the switch takes the LATE branch (first volley,
-     * collect, park: 4 shot, 8 points), the switch leaves the runner's park margin; no ERROR, 8 shot, 28 points, inside AUTO; our
-     * outline stays 3 in or more from 18233's parked robot;
-     * it holds until 21.0 s (18233 parked by 20.0 s + 1.0 s) and touches 18233's way in only after that; the text says it NEEDS 18233's OK.
-     */
+    /** The plan assumes 18233's tip no later than our own anchor tip (9.75 s), with at least 3 s of slack (Checker). */
     @Test
     public void mAndMsWaitsFor18233AndKeepsClearOfItsParkAndWayIn() {
         AutoRoute red = RouteCatalog.byId(PartnerTeamRoutes.M_AND_MS);
@@ -860,14 +745,14 @@ public class PartnerTeamRoutesTest {
                 double gap = PartnerTeamRoutes.t18233Gap(p);
                 assertTrue(what + ": gap to 18233's park " + gap, gap >= PartnerTeamRoutes.T18233_CLEARANCE_IN - EPS);
                 assertFalse(what + ": in 18233's way in before the hold ends",
-                        PartnerTeamRoutes.inBetween(p, PartnerTeamRoutes.T18233_WAY, 0.0, PartnerTeamRoutes.MM_HOLD_UNTIL_SEC - 1e-6));
+                        inBetween(p, PartnerTeamRoutes.T18233_WAY, 0.0, PartnerTeamRoutes.MM_HOLD_UNTIL_SEC - 1e-6));
                 assertTrue(what + ": it does slide in across that way after the hold",
-                        PartnerTeamRoutes.inBetween(p, PartnerTeamRoutes.T18233_WAY, PartnerTeamRoutes.MM_HOLD_UNTIL_SEC, Double.POSITIVE_INFINITY));
+                        inBetween(p, PartnerTeamRoutes.T18233_WAY, PartnerTeamRoutes.MM_HOLD_UNTIL_SEC, Double.POSITIVE_INFINITY));
             }
         }
     }
 
-    /** Situation: a WAIT until a route clock time. Expected: it ends at that time whenever it starts, and takes no time if it starts later. */
+    /** A WAIT until a route clock time: it ends at that time whenever it starts, and takes no time if it starts later. */
     @Test
     public void aWaitUntilEndsAtItsClockTime() {
         AutoRoute r = AutoRoute.builder("until").start(58, org.firstinspires.ftc.teamcode.config.BioBuzzConstants.Robot.FRONT_EXTENT_IN, -90)
@@ -880,4 +765,64 @@ public class PartnerTeamRoutesTest {
         assertEquals(5.0, ((Step.Wait) r.forAlliance(Alliance.BLUE).step(2)).untilSec(), EPS);
     }
 
+    /** First and last route time (s) the robot is under the HIVE frame; NaN if never. */
+    private static double[] underHiveWindow(RouteAnalysis a) {
+        return PartnerTeamRoutes.timesIn(a, a.field().hiveFrame());
+    }
+
+    /** Lane width (in) the robot needs on our half: margin at the leg + robot width + margin at the center line. */
+    private static double ownLaneNeedIn() {
+        return AutoPlanning.Checker.HIVE_LANE_MARGIN_IN + PartnerTeamRoutes.robotWidth() + AutoPlanning.Checker.SIDE_LINE_MARGIN_IN;
+    }
+
+    /** True if the robot touches the RED-frame rectangle at any time from fromSec to toSec. */
+    private static boolean inBetween(RouteAnalysis a, Rect red, double fromSec, double toSec) {
+        Rect zone = PartnerTeamRoutes.inFrame(a, red);
+        for (RouteAnalysis.StepInfo info : a.steps()) {
+            for (Pose2 p : a.posesDuring(info, fromSec, toSec)) {
+                if (Footprint.of(p).overlaps(zone)) {
+                    return true;
+                }
+            }
+        }
+        return toSec > a.totalSeconds() && Footprint.of(a.endPose()).overlaps(zone);
+    }
+
+    /** True if the robot is in the spill zone of the cell the partner tips while its POLLEN fall (G409). */
+    private static boolean inPartnerSpill(RouteAnalysis a) {
+        Rect zone = a.field().spillZone(a.field().alliance(), a.field().initialUpSide());
+        double from = a.partnerTipSec() - GameRules.TIP_FALL_WINDOW_SEC;
+        double to = a.partnerTipSec() + GameRules.TIP_FALL_WINDOW_SEC;
+        for (RouteAnalysis.StepInfo info : a.steps()) {
+            for (Pose2 p : a.posesDuring(info, from, to)) {
+                if (Footprint.of(p).overlaps(zone)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Smallest gap (in) between the robot's box and the RED-frame rectangle from fromSec to toSec. */
+    private static double gapBetween(RouteAnalysis a, Rect red, double fromSec, double toSec) {
+        Rect zone = PartnerTeamRoutes.inFrame(a, red);
+        double best = Double.POSITIVE_INFINITY;
+        for (RouteAnalysis.StepInfo info : a.steps()) {
+            for (Pose2 p : a.posesDuring(info, fromSec, toSec)) {
+                best = Math.min(best, PartnerTeamRoutes.gap(Footprint.of(p).bounds(), zone));
+            }
+        }
+        return best;
+    }
+
+    /** Smallest gap (in) between the robot's box and the HIVE frame over the whole route. */
+    private static double hiveFrameGap(RouteAnalysis a) {
+        double best = Double.POSITIVE_INFINITY;
+        for (RouteAnalysis.StepInfo info : a.steps()) {
+            for (Pose2 p : a.posesDuring(info, 0.0, Double.POSITIVE_INFINITY)) {
+                best = Math.min(best, PartnerTeamRoutes.gap(Footprint.of(p).bounds(), a.field().hiveFrame()));
+            }
+        }
+        return best;
+    }
 }

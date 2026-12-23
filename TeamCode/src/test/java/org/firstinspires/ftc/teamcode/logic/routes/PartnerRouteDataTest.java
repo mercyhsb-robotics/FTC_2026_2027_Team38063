@@ -26,7 +26,7 @@ public class PartnerRouteDataTest {
         return new AllianceField(new FieldModel(), Alliance.RED).cell(Side.REAR);
     }
 
-    /** Situation: partner route placed 1 in and 3 degrees off, both alliances. Expected: every placement is legal and valid (G304.A). */
+    /** Partner route placed 1 in and 3 degrees off, both alliances: every placement is legal and valid (G304.A). */
     @Test
     public void theStartKeepsThePlacementMarginForBothAlliances() {
         for (Alliance a : Alliance.values()) {
@@ -36,12 +36,7 @@ public class PartnerRouteDataTest {
         }
     }
 
-    /**
-     * Situation: the partner-tip wait.
-     * Expected: give-up time = latest the route allows, rounded down to a tenth of a second (later overruns AUTO; earlier misses a tip).
-     * Since 2026-12-16 that is the LATE branch's latest (shoot 4, collect, park): a partner the minimum slack (3 s) slower than assumed
-     * still gets that volley.
-     */
+    /** Give-up time = latest the route allows, rounded down to a tenth of a second (later overruns AUTO; earlier misses a tip). */
     @Test
     public void theGiveUpTimeIsTheLatestTheRouteAllows() {
         AutoRoute r = route();
@@ -58,11 +53,7 @@ public class PartnerRouteDataTest {
         assertTrue("the text says the give-up time", r.description().contains(String.format(Locale.ROOT, "%.1f s", giveUp)));
     }
 
-    /**
-     * Situation: where the robot shoots from.
-     * Expected: the start is straight (heading 90, front on the rear wall); one short leg of a few inches, turning on the way, brings the
-     * launch point to the anchor range (39.0 in); the start is outside that range; the note quotes the real numbers.
-     */
+    /** The start is straight (heading 90, front on the rear wall). */
     @Test
     public void theShotIsFiredAtTheAnchorRangeAfterOneShortStep() {
         AutoRoute r = route();
@@ -84,7 +75,7 @@ public class PartnerRouteDataTest {
         assertTrue(note, note.contains(String.format(Locale.ROOT, "Steps about %.0f in toward the cell", move)));
     }
 
-    /** Situation: the park note's LOADING ZONE overlap and wall gap. Expected: the quoted numbers match the analysis. */
+    /** The park note's LOADING ZONE overlap and wall gap: the quoted numbers match the analysis. */
     @Test
     public void theParkNoteQuotesTheRealOverlap() {
         AutoRoute r = route();

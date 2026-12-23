@@ -18,83 +18,59 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Footprint;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 
-/**
- * Routes where the alliance PARTNER shoots the first HIVE tip ({@link FirstTip#PARTNER}, menu group PARTNER TIP) and we shoot the OTHER cell,
- * then LEAVE and PARK. That cell holds no NECTAR, so our tip needs 8 POLLEN ({@link TipModel}). Agree the tip time with the partner.
- * The rear-FLOWER route is in {@link FlowerRoutes}; this one is for a partner that takes the rear FLOWER itself. Route ids must be unique.
- */
+/** Routes where the alliance PARTNER shoots the first HIVE tip (menu set PARTNER TIP). */
 public final class PartnerTipRoutes {
-    /** Id of the route that turns toward the cell from the rear wall, shoots 4, collects the side-wall FLOWER, shoots its 4 (our tip), parks. */
+    /** Rear wall start: shoot 4, side-wall FLOWER, park (route 3). */
     public static final String B6_RED_FLOWER_TIP_PARK = "partner_b6_red_flower_tip_park";
-    /** The same with the GARDEN instead of the side-wall FLOWER: for a partner that takes both FLOWERs. */
+    /** The same with the GARDEN instead: for a partner that takes both FLOWERs (route 4). */
     public static final String B6_GARDEN_TIP_PARK = "partner_b6_garden_tip_park";
-    /**
-     * The same with a GARDEN SWEEP (2026-12-18): along the GARDEN row, the left side on the audience wall. For a side-by-side field
-     * comparison with {@link #B6_GARDEN_TIP_PARK}; the funnel (4 POLLEN past one wedge face) is unproven.
-     */
+    /** The same with a GARDEN SWEEP along the row (route 11). */
     public static final String B6_GARDEN_SIDE_TIP_PARK = "partner_b6_garden_side_tip_park";
 
-    /** Y (in) of a robot whose front edge is on the rear wall. */
     static final double REAR_WALL_FRONT_ON_Y = FieldGeometry.SIZE_IN - BioBuzzConstants.Robot.FRONT_EXTENT_IN;
-    /**
-     * The rear-wall start (x in): front on the rear wall, the robot's left edge on the A6/B6 seam, left of the rear FLOWER.
-     * The straight start nearest the FLOWER that a hand 1 in and 3 degrees off still places clear of it.
-     */
+    /** Start x (in): front on the rear wall, left edge on the A6/B6 seam. */
     static final double REAR_WALL_START_X = TileGrid.seamIn(1) + BioBuzzConstants.Robot.LEFT_EXTENT_IN;
 
-    /** Heading of the turned-shot route at the shot (deg): turned 35 degrees left of the cell's axis. */
+    /** Heading (deg) at the turned shot: 35 left of the cell's axis, so the next leg starts toward the FLOWER. */
     private static final double SHOOT_HEADING_DEG = 125.0;
-    /**
-     * How far the ball exit sits beside the cell's axis, seen from the aim point (deg). The solver allows 30.
-     * 25.7 puts the ball exit 39.0 in from the aim point and keeps the turn off the rear wall inside the field.
-     */
+    /** Ball exit off the cell's axis (deg), seen from the aim point. */
     private static final double SHOT_OFF_AXIS_DEG = 25.7;
-    /** Ball exit at the shot (x, y in): the anchor range (39.0 in) from the rear cell's aim point, {@link #SHOT_OFF_AXIS_DEG} beside its axis. */
+    /** Ball exit at the shot (in): the anchor range from the rear cell's aim point. */
     private static final double BALL_EXIT_X_IN = rearAimX() - AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN * Math.sin(Math.toRadians(SHOT_OFF_AXIS_DEG));
     private static final double BALL_EXIT_Y_IN = rearAimY() + AutoAimSettings.AutoShoot.PREFERRED_RANGE_IN * Math.cos(Math.toRadians(SHOT_OFF_AXIS_DEG));
-    /**
-     * Shooting pose of the turned-shot route (x, y in): the robot center that puts the ball exit at ({@link #BALL_EXIT_X_IN}, {@link #BALL_EXIT_Y_IN}).
-     * It follows LAUNCH_POINT_FORWARD_IN and LAUNCH_POINT_LEFT_IN, so a new launch point moves the robot, not the shot.
-     */
+    /** Robot center that puts the ball exit there. */
     private static final double SHOOT_X_IN = BALL_EXIT_X_IN - launchOffsetX(SHOOT_HEADING_DEG);
     private static final double SHOOT_Y_IN = BALL_EXIT_Y_IN - launchOffsetY(SHOOT_HEADING_DEG);
 
-    /**
-     * Give-up time (s, route clock) of the wait for the partner's tip: the latest the route allows ({@code RouteAnalysis.latestGiveUpSec}).
-     * A later tip gets no volley.
-     */
+    /** Give-up (s, route clock): the latest at which the no-tip branch still ends in time. */
     static final double GIVE_UP_SEC = 19.5;
 
-    /** Y (in) where the drive away from the rear wall ends: low enough that the straight leg to the zone passes clear of the rear FLOWER. */
+    /** Y (in) the drive away from the rear wall ends. */
     static final double EXIT_Y = 120.0;
-    /** Park after the volleys at the rear FLOWER: the HIVE end of the zone, facing +x ({@link ParkPoses}; {@link ParkPoses#at} moves it to the chosen end). */
+    /** Park after the volleys at the rear FLOWER. */
     static final Pose2 PARK_1 = ParkPoses.LOW_FACING_FIELD;
-    /** Park of the side-wall FLOWER route: the HIVE end of the zone, front toward the red wall ({@link ParkPoses#at} moves it to the chosen end). */
+    /** Park of the side-wall FLOWER route: front toward the red wall. */
     private static final Pose2 PARK_FACING_WALL = ParkPoses.LOW_FACING_WALL;
-    /** Robot center x (in) of the leg down and up the left corridor to the side-wall FLOWER: wide of the HIVE keep-out and the LOADING ZONE. */
+    /** Robot x (in) of the leg down and up the left corridor to the side-wall FLOWER. */
     private static final double RED_FLOWER_CORRIDOR_X = 26.0;
-    /** Y (in) of the two bends of that leg: below the rear band, and above the side-wall FLOWER. */
+    /** Y (in) of the two bends of that leg: below the rear band, above the side-wall FLOWER. */
     private static final double RED_FLOWER_TOP_Y = 110.0;
-    /** Route 11: the curve down the corridor to the GARDEN SWEEP line-up bends at this y (in) at the corridor's x before it turns along the wall. */
+    /** Route 11: y (in) where the curve to the sweep line-up bends. */
     private static final double SWEEP_LINEUP_LOW_Y = 24.0;
     private static final double RED_FLOWER_LOW_Y = 60.0;
-    /** Gap (in) between the front and the audience wall at the no-tip shot: the drive there never pushes on the wall. */
+    /** Gap (in) off the audience wall at the no-tip shot. */
     private static final double NO_TIP_WALL_GAP_IN = 1.0;
-    /**
-     * GARDEN route, no tip seen: the shot at our start UP cell (x, y in, heading deg). Tile C1 like the anchor start, facing the
-     * audience wall, {@link #NO_TIP_WALL_GAP_IN} off it.
-     */
+    /** GARDEN route, no tip seen: the shot at our own start cell from tile C1. */
     static final Pose2 NO_TIP_SHOT = Pose2.ofDegrees(SelfTipRoutes.ANCHOR_START.x, SelfTipRoutes.ANCHOR_START.y + NO_TIP_WALL_GAP_IN, -90.0);
 
     private PartnerTipRoutes() {
     }
 
-    /** The same, parking at the planned end of the zone ({@code RouteCatalog.PLANNED_PARK_SIDE}). */
     public static List<AutoRoute> routes() {
         return routes(RouteCatalog.PLANNED_PARK_SIDE);
     }
 
-    /** Every route of this family, written for RED (BLUE is the half turn), parking at the {@code side} end of the LOADING ZONE. */
+    /** Every route of this family (RED), parking at the {@code side} end of the zone. */
     public static List<AutoRoute> routes(ParkSide side) {
         List<AutoRoute> routes = new ArrayList<AutoRoute>();
         routes.add(redFlowerTip(side, false, false));
@@ -103,23 +79,18 @@ public final class PartnerTipRoutes {
         return routes;
     }
 
-    // ---- the partner tips first and takes the rear FLOWER: turned shot, shoot 4, side-wall FLOWER, shoot its 4 (our tip), park ----
-    // A tip seen too late for the second volley takes the LATE branch: shoot 4, collect, park holding 4. No tip: park holding 4.
+    // ---- route 3: turned shot, side-wall FLOWER ----
 
-    /**
-     * Built in passes like the merged FLOWER route: a draft finds the switch time (the latest tip confirm that still lets the full plan
-     * park by the end of AUTO), a second draft the latest give-up of the late branch, then the text quotes the real numbers. The plan
-     * assumes a partner early enough to keep the checker's slack ({@link #plannedPartnerTipSec}).
-     */
+    /** Built in passes: a draft finds the switch time, then the route is built with it. */
     private static AutoRoute redFlowerTip(ParkSide side, boolean garden, boolean sweep) {
-        // the steps after the wait do not depend on the tip time, so any draft tip finds the same switch time
+        // any draft tip finds the same switch time
         RouteAnalysis draft = redFlowerTip(side, BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC, GameRules.AUTO_DURATION_SEC, Double.NaN, "", garden, sweep).analyze();
         double settle = draft.tipSettleSec();
         double switchSec = switchSec(draft);
         double latestTip = switchSec - settle;
         double tipSec = plannedPartnerTipSec(latestTip, draft);
         RouteAnalysis lateDraft = redFlowerTip(side, tipSec, GameRules.AUTO_DURATION_SEC, switchSec, "", garden, sweep).analyze();
-        // the give-up must let the late branch and the no-tip branch (GARDEN route) both end in time
+        // the late and no-tip branches must both end in time
         double latest = Math.min(latestGiveUp(lateDraft.latePlan()), lateDraft.giveUpBranchLatestSec(waitStep(lateDraft)));
         double giveUp = Math.max(Math.floor(latest * 10.0) / 10.0, switchSec + 0.1);
         RouteAnalysis a = redFlowerTip(side, tipSec, giveUp, switchSec, "", garden, sweep).analyze();
@@ -163,7 +134,7 @@ public final class PartnerTipRoutes {
         double[] flower = FieldGeometry.FLOWER_CENTERS_IN[FlowerRoutes.RED_WALL_FLOWER];
         Pose2 lineUp = FlowerRoutes.RED_FLOWER_LINE_UP;
         Pose2 park = ParkPoses.at(side, PARK_FACING_WALL);
-        // the title quotes the latest tip that still gets the full plan (the drafts have no switch yet)
+        // the title quotes the latest tip that still gets the full plan
         double byTip = Double.isNaN(switchSec) ? tipSec : switchSec - AutoAimSettings.Tags.HIVE_STABLE_SEEN_SEC;
         AutoRoute.Builder b = AutoRoute.builder(sweep ? B6_GARDEN_SIDE_TIP_PARK : garden ? B6_GARDEN_TIP_PARK : B6_RED_FLOWER_TIP_PARK)
                 .partnerTipsFirst(tipSec)
@@ -213,7 +184,7 @@ public final class PartnerTipRoutes {
                 .build();
     }
 
-    /** The GARDEN variant after the wait: shoot 4, down the corridor to the GARDEN, take its POLLEN, back up, shoot them, park. */
+    /** Route 4 and 11 after the wait: shoot 4, GARDEN, bank the 4 at the rear cell. */
     private static AutoRoute gardenAfterTheTip(AutoRoute.Builder b, Pose2 park, boolean sweep) {
         int garden = BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN;
         b.shootUp(SHOOT_X_IN, SHOOT_Y_IN, SHOOT_HEADING_DEG, 4)
@@ -223,7 +194,7 @@ public final class PartnerTipRoutes {
                     .note("ONLY IF NO TIP IS SEEN. Down the left corridor beside the HIVE, wide of its keep-out, the LOADING ZONE and the side-wall FLOWER, "
                             + "turning on the way to face the audience wall.");
         if (sweep) {
-            // one curve from the shot to the GARDEN SWEEP line-up
+            // one curve from the shot to the sweep line-up
             b.driveLinear(SelfTipRoutes.GARDEN_SWEEP_LINEUP_X, SelfTipRoutes.GARDEN_SWEEP_ROBOT_Y, 180.0).via(RED_FLOWER_CORRIDOR_X, RED_FLOWER_TOP_Y)
                         .via(RED_FLOWER_CORRIDOR_X, SWEEP_LINEUP_LOW_Y).label("down the corridor to the GARDEN").skippedOnGiveUp()
                     .note("One curve with no stop: down the left corridor beside the HIVE, wide of its keep-out, the LOADING ZONE and the side-wall FLOWER, "
@@ -231,14 +202,14 @@ public final class PartnerTipRoutes {
                             + "the POLLEN row. Skipped with no tip seen.");
             SelfTipRoutes.sweepTheGarden(b, true);
         } else {
-            // one curve from the shot to the GARDEN line-up (2026-12-18: was "down the corridor" and "line up in front of the GARDEN", a stop between)
+            // one curve from the shot to the GARDEN line-up
             b.driveLinear(SelfTipRoutes.GARDEN_ROBOT_X, SelfTipRoutes.GARDEN_LINEUP_Y, -90.0).via(RED_FLOWER_CORRIDOR_X, RED_FLOWER_TOP_Y)
                         .via(RED_FLOWER_CORRIDOR_X, SelfTipRoutes.GARDEN_EXIT_Y).label("down the corridor to the GARDEN").skippedOnGiveUp()
                     .note("One curve with no stop: down the left corridor beside the HIVE, wide of its keep-out, the LOADING ZONE and the side-wall FLOWER, "
                             + "turning on the way to face the audience wall, then across to the spot IN FRONT of the GARDEN, the side bumper at the red wall, "
                             + "the front edge " + oneDecimal(SelfTipRoutes.GARDEN_LINEUP_Y - BioBuzzConstants.Robot.FRONT_EXTENT_IN)
                             + " in off the wall, above the POLLEN. Skipped with no tip seen.");
-            // no tip seen: the GARDEN is skipped (no drive, no time) and the 4 pre-loads go into the start UP cell instead
+            // no tip seen: skip the GARDEN and put the 4 pre-loads into the start cell
             SelfTipRoutes.pickUpTheGarden(b, true);
         }
         Pose2 s = NO_TIP_SHOT;
@@ -257,7 +228,7 @@ public final class PartnerTipRoutes {
                             + "facing the wall." : "Sideways along the audience wall back to the bottom of the corridor, still facing the wall, clear of the side-wall FLOWER. "
                             + "With no tip seen it starts at the anchor shot spot instead of the GARDEN.");
         if (sweep) {
-            b.giveUpOnly();     // from the sweep line-up the full plan and the LATE branch go on directly
+            b.giveUpOnly();
         }
         return b.driveLinear(SHOOT_X_IN, SHOOT_Y_IN, SHOOT_HEADING_DEG).via(RED_FLOWER_CORRIDOR_X, RED_FLOWER_TOP_Y + 2.0)
                         .label("back up the corridor").fullPlanOnly()
@@ -271,13 +242,12 @@ public final class PartnerTipRoutes {
                 .build();
     }
 
-    /** For the partner of the GARDEN route: with no tip seen by the give-up (s, route clock) our robot shoots from tile C1. */
     private static String noTipPartnerText(double giveUp) {
         return String.format(Locale.ROOT, " If no tip is seen by %.1f s, our robot drives along the audience wall to tile C1 and shoots from "
                 + "there: be clear of C1 and of the audience wall on our side by then.", giveUp);
     }
 
-    /** The NOT SEEN sentence of the GARDEN route: what the give-up plan {@code g} does, with its real numbers. */
+    /** The NOT SEEN sentence of the GARDEN route. */
     private static String noTipGardenText(double giveUp, RouteAnalysis g) {
         RouteAnalysis.StepInfo shot = null;
         for (RouteAnalysis.StepInfo info : g.steps()) {
@@ -298,7 +268,7 @@ public final class PartnerTipRoutes {
                 giveUp, NO_TIP_WALL_GAP_IN, audienceStandoffText(NO_TIP_SHOT), shot.launchSec, g.points(), withoutShot, g.totalSeconds());
     }
 
-    /** Route time (s) the first volley ends (the robot then leaves the rear band). */
+    /** Route time (s) the first volley ends. */
     private static double firstShootEnd(RouteAnalysis a) {
         for (RouteAnalysis.StepInfo info : a.steps()) {
             if (info.step instanceof Step.Shoot) {
@@ -310,7 +280,6 @@ public final class PartnerTipRoutes {
 
     // ---- shared pieces ----
 
-    /** The route's WAIT_FOR_TIP step. */
     private static RouteAnalysis.StepInfo waitStep(RouteAnalysis a) {
         for (RouteAnalysis.StepInfo info : a.steps()) {
             if (info.step instanceof Step.WaitForTip) {
@@ -324,33 +293,22 @@ public final class PartnerTipRoutes {
         return a.latestGiveUpSec(waitStep(a));
     }
 
-    /**
-     * Route time (s) the partner's tip is planned COMPLETE: as fast as our own anchor tip at most, and early enough that the full plan
-     * keeps the checker's partner slack (Checker.PARTNER_TIP_MIN_SLACK_SEC, 3 s) both before {@code latestTipSec} and before the 28 s
-     * budget. {@code draft}: the full plan with any tip (its steps after the wait do not depend on the tip time). At least 0.1 s: with
-     * very slow timing values (Kinetic) nothing fits, and the checker says so.
-     */
+    /** Planned tip time (s): as fast as our own anchor tip, but never later than the latest. */
     static double plannedPartnerTipSec(double latestTipSec, RouteAnalysis draft) {
         double slack = AutoPlanning.Checker.PARTNER_TIP_MIN_SLACK_SEC;
-        // time (s) from the tip to the end of the full plan
+        // time from the tip to the end of the full plan
         double afterTip = draft.totalSeconds() - draft.partnerTipSec();
         double byBudget = RouteAnalysis.timeBudgetSec() - slack - afterTip;
         return Math.max(0.1, Math.min(FlowerRoutes.anchorTipDoneSec(), Math.min(latestTipSec - slack, byBudget)));
     }
 
-    /**
-     * Switch time (s) of a wait with a LATE branch: a tip confirmed by then still lets the full plan park by the end of AUTO with the
-     * runner's park margin, rounded down to a tenth. At least just after the camera's settle (with very slow timing values nothing fits).
-     */
+    /** Latest tip time (s) that still lets the full plan finish (the LATE branch switch). */
     static double switchSec(RouteAnalysis draft) {
         double s = Math.floor((latestGiveUp(draft) - AutoPlanning.Run.LATE_VOLLEY_PARK_MARGIN_SEC) * 10.0) / 10.0;
         return Math.max(s, Math.ceil((draft.tipSettleSec() + 0.1) * 10.0) / 10.0);
     }
 
-    /**
-     * One sentence: does a partner as fast as our own anchor tip get the full plan of a route whose latest full-plan tip is
-     * {@code latestTipSec}? {@code otherwise} says what a slower one gets ("gets only the LATE branch").
-     */
+    /** One sentence: does a partner as fast as our own anchor tip get the full plan? */
     static String anchorPartnerText(double latestTipSec, String otherwise) {
         double anchor = FlowerRoutes.anchorTipDoneSec();
         return anchor <= latestTipSec + 1e-9
@@ -365,11 +323,11 @@ public final class PartnerTipRoutes {
                 + "of the route allows rounded down to a tenth: a partner that tips later gets no volley from us, the robot skips it and goes on to LEAVE and PARK.";
     }
 
-    /** The park note: how far the pose reaches into the zone (the smaller of the two overlaps) and how far off the wall it stands (QA21: touching any wall at the end of AUTO loses LEAVE; we keep LEAVE_WALL_MARGIN_IN, 1.5 in, as a safety gap). */
+    /** The park note: how far the pose reaches into the zone. */
     static String parkNote(Pose2 park) {
         Rect bounds = Footprint.of(park).bounds();
         ParkSide side = ParkSide.of(park);
-        // the zone length (in) past our robot, at the other end
+        // zone length past our robot at the other end
         double free = side == ParkSide.RIGHT ? FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN - bounds.maxY : bounds.minY - FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN;
         return String.format(Locale.ROOT, "Parks at the %s of the LOADING ZONE (%s for the drive team), overlapping it by %.1f in (PARK needs %.0f), standing %.1f in "
                         + "off the wall so the LEAVE is kept too (QA21). %.1f in of the zone's length stays free at the %s for the partner.",
@@ -393,18 +351,17 @@ public final class PartnerTipRoutes {
         return new AllianceField(new FieldModel(), Alliance.RED);
     }
 
-    /** Distance in inches (one decimal) from the ball exit of a robot at this pose to the aim point of the RED REAR cell. */
+    /** Ball exit to the rear aim point, in, one decimal. */
     static String standoffText(double x, double y, double headingDeg) {
         CellSpec rear = redField().cell(Side.REAR);
         return oneDecimal(RouteShotGeometry.standoff(Pose2.ofDegrees(x, y, headingDeg), rear));
     }
 
-    /** Distance in inches (one decimal) from the ball exit of a robot at this pose to the aim point of the RED AUDIENCE cell. */
+    /** Ball exit to the audience aim point, in, one decimal. */
     static String audienceStandoffText(Pose2 p) {
         return oneDecimal(RouteShotGeometry.standoff(p, redField().cell(Side.AUDIENCE)));
     }
 
-    /** Aim point of the RED REAR cell, x and y (in). */
     private static double rearAimX() {
         return RouteShotGeometry.aimPoint(redField().cell(Side.REAR)).x;
     }
@@ -413,7 +370,7 @@ public final class PartnerTipRoutes {
         return RouteShotGeometry.aimPoint(redField().cell(Side.REAR)).y;
     }
 
-    /** Where the ball exit sits from the robot center at this heading, field x and y (in). */
+    /** Ball exit minus robot center at this heading, x and y (in). */
     private static double launchOffsetX(double headingDeg) {
         return Pose2.ofDegrees(0.0, 0.0, headingDeg).fieldX(BioBuzzConstants.Robot.LAUNCH_POINT_FORWARD_IN, BioBuzzConstants.Robot.LAUNCH_POINT_LEFT_IN);
     }

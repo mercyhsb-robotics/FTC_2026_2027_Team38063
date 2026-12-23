@@ -13,99 +13,75 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.field.Side;
 import org.firstinspires.ftc.teamcode.logic.field.TileGrid;
 
-/**
- * The pieces of the routes where OUR robot shoots the first tip ({@link FirstTip#SELF}): the anchor start, the first volley and the
- * bank volley at the rear cell. The SELF TIP routes themselves are in {@link FlowerRoutes} (2026-12-16: every route shoots 4 or more,
- * so the shoot-and-park, GARDEN and HIDE routes were dropped). Partner-first routes are in {@link PartnerTipRoutes}.
- */
+/** Pieces of the routes where OUR robot shoots the first tip (menu set SELF TIP), and the GARDEN routes. */
 public final class SelfTipRoutes {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
 
-    /** SELF TIP with the GARDEN instead of the side-wall FLOWER: shoot 4, GARDEN 4, bank them at the rear cell, park. */
+    /** GARDEN instead of the side-wall FLOWER (route 2). */
     public static final String GARDEN_BANK_PARK = "self_garden_bank_park";
-    /**
-     * The same with a GARDEN SWEEP (2026-12-18): the robot drives along the GARDEN row, its left side on the audience wall, instead of
-     * straight at the wall. For a side-by-side field comparison with {@link #GARDEN_BANK_PARK}; the funnel (4 POLLEN past one wedge face)
-     * is unproven.
-     */
+    /** The same with a GARDEN SWEEP along the row, left side on the audience wall (route 10). */
     public static final String GARDEN_SIDE_BANK_PARK = "self_garden_side_bank_park";
 
     // ---- starts and poses the routes share ----
-    // Anchor start: front on the audience wall, centered on tile C1, 1 in beside the HIVE's line.
-    // Keep every volley inside AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG of the cell direction: the validator does not check it.
 
-    /** Front edge (wedge tips) on the audience wall, centered on tile C1. A shooting pose (40.1 in from the aim point): no drive before the volley. */
+    /** Anchor start: front on the audience wall, tile C1; shoots from where it stands. */
     static final Pose2 ANCHOR_START = Pose2.ofDegrees(TileGrid.centerX(2), FRONT, -90.0);
-    /**
-     * Gap (in) from the front (wedge tips) to the rear wall at {@link #REAR_SHOT} (user 2026-12-18, "in between distance": was 4.7, which
-     * put the ball exit only 35.5 in from the aim point; 1.5 like the WATER BEARS spot gives 38.7 in, the closest to the 39 in benchmark
-     * that keeps route 1 with its rear FLOWER collect inside 30 s with the park guard's spare; 1.2 would give 39.0 with less wall room).
-     */
+    /** Gap (in) from the wedge tips to the rear wall at REAR_SHOT. */
     static final double REAR_SHOT_WALL_GAP_IN = 1.5;
-    /**
-     * Shooting pose at the rear cell: back toward it, about 38.7 in from the aim point, a few degrees off its axis, clear of the rear FLOWER,
-     * the front {@link #REAR_SHOT_WALL_GAP_IN} off the rear wall. x 60.3 (2026-12-18, was 60.2): the left side clears the rear FLOWER
-     * plate's keep-out (0.55 in to spare) now that the shot is nearer the rear wall, and the whole robot stays 0.5 in or more left of the
-     * center line, also while it still turns on the rise into the shot (route 1 in the simulation) and drives away (AUTO sides).
-     * No route shoots at the rear cell from the LOADING ZONE: its opening is seen edge-on there.
-     */
+    /** Shot at the rear cell: back toward it, about 38.7 in from the aim point. */
     static final Pose2 REAR_SHOT = Pose2.ofDegrees(60.3, FieldGeometry.SIZE_IN - FRONT - REAR_SHOT_WALL_GAP_IN, 90.0);
 
-    /**
-     * Robot x (in) at the GARDEN: the side bumper ON the red wall (FIXED 2026-12-18, was 9.3 = 0.3 in off it: on the field the robot
-     * stopped 1-2 in off and the wall-side wedge hit the corner POLLEN). The pick-up slides onto the wall from the line-up first (the
-     * seat, Auto.GARDEN_SEAT_*), so the wall-side wedge tip is outboard of the corner POLLEN and funnels it in. Used by the start shortcuts.
-     */
+    /** Robot x (in) at the GARDEN: side bumper ON the red wall (FIXED 2026-12-18). */
     static final double GARDEN_ROBOT_X = BioBuzzConstants.Robot.RIGHT_EXTENT_IN;
-    /** Robot y (in) at the GARDEN pick-up: the wedge tips GARDEN_FRONT_GAP_IN off the audience wall. */
+    /** Robot y (in) at the GARDEN pick-up. */
     private static final double GARDEN_ROBOT_Y = FRONT + BioBuzzConstants.Auto.GARDEN_FRONT_GAP_IN;
-    /** Robot y (in) of the line-up in front of the GARDEN: the pick-up backed off INTAKE_LINEUP_STANDOFF_IN. */
+    /** Line-up y (in) in front of the GARDEN. */
     static final double GARDEN_LINEUP_Y = GARDEN_ROBOT_Y + BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN;
     /** Y (in) of the leg along the audience wall from the GARDEN to the corridor. */
     static final double GARDEN_EXIT_Y = 22.0;
-    /** GARDEN SWEEP pick-up (in): the wedge tips GARDEN_FRONT_GAP_IN off the red wall, the left bumper on the audience wall, heading 180. */
+    /** GARDEN SWEEP pick-up x (in): wedge tips off the red wall. */
     static final double GARDEN_SWEEP_ROBOT_X = FRONT + BioBuzzConstants.Auto.GARDEN_FRONT_GAP_IN;
     static final double GARDEN_SWEEP_ROBOT_Y = BioBuzzConstants.Robot.LEFT_EXTENT_IN;
-    /** GARDEN SWEEP line-up x (in): the pick-up backed off Auto.GARDEN_SIDE_LINEUP_STANDOFF_IN along the row. */
+    /** GARDEN SWEEP line-up x (in). */
     static final double GARDEN_SWEEP_LINEUP_X = GARDEN_SWEEP_ROBOT_X + BioBuzzConstants.Auto.GARDEN_SIDE_LINEUP_STANDOFF_IN;
-    /** Route 10: control point (in) of the curve from the first volley to the GARDEN SWEEP line-up: it turns clear of the wall first. */
+    /** Route 10: control point (in) of the curve to the sweep line-up. */
     private static final double SWEEP_LINEUP_VIA_X = 34.0;
     private static final double SWEEP_LINEUP_VIA_Y = 20.0;
-    /** Route 10: the leg from the sweep line-up to the bottom of the corridor keeps heading 180 to this share (0-1), so it leaves the wall before it turns. */
+    /** Route 10: share of the leg to the corridor that keeps heading 180. */
     private static final double SWEEP_EXIT_SQUARE_TO = 0.3;
-    /** Control points (in) of the one curve from the bottom of the left corridor up to the rear shot: x of the corridor, then low and high y. */
+    /** Control point (in) of the curve from the left corridor up to the rear shot. */
     private static final double CORRIDOR_EXIT_X = 24.0;
     private static final double CORRIDOR_EXIT_LOW_Y = 104.0;
     private static final double CORRIDOR_EXIT_HIGH_Y = 122.0;
-    /** The curve rises into the rear shot from this y (in), straight up, past the rear FLOWER plate. */
+    /** The curve rises into the rear shot from this y (in), past the rear FLOWER plate. */
     private static final double REAR_SHOT_RISE_Y = 116.0;
-    /** The half turn on that curve starts at and is done by these shares (0-1) of the leg. */
+    /** Shares (0-1) of that leg where the half turn starts and is done. */
     private static final double REAR_TURN_START_AT = 0.35;
     private static final double REAR_TURN_DONE_AT = 0.75;
-    /** The curve ends this far (deg) past the shot heading so its half turn goes the way the front swings past the red wall. */
+    /** Overshoot (deg) past the shot heading so the half turn goes the right way. */
     private static final double REAR_TURN_PIN_DEG = 0.1;
-    /** The middle of the 4 GARDEN POLLEN (they lie along the audience wall). */
+    /** Middle of the 4 GARDEN POLLEN. */
     static final double GARDEN_TARGET_X = (FieldGeometry.RED_GARDEN_POLLEN_X_IN[0]
             + FieldGeometry.RED_GARDEN_POLLEN_X_IN[FieldGeometry.RED_GARDEN_POLLEN_X_IN.length - 1]) / 2.0;
-    /** Left corridor: robot center x (in); facing the audience, its left edge is 3.9 in clear of the HIVE keep-out (x 42.94). */
+    /** Left corridor: robot center x (in). */
     static final double CORRIDOR_X = 30.0;
-    /** Y (in) the robot drops to below the rear shot before it curves to the LOADING ZONE (clear of the rear FLOWER). */
+    /** Y (in) below the rear shot before the curve to the LOADING ZONE. */
     private static final double REAR_EXIT_Y = 112.0;
-    /** The leg from the rear shot to the zone keeps the shot heading to this share (0-1) of the leg, so it drops square away from the rear FLOWER. */
+    /** The leg from the rear shot to the zone keeps the shot heading to this share of it. */
     private static final double REAR_EXIT_SQUARE_TO = 0.2;
 
     private SelfTipRoutes() {
     }
 
-    // ---- numbers the texts quote, computed from the constants ----
+    // ---- numbers the texts quote ----
 
-    /** Distance in inches (one decimal) from the ball exit of the robot at this pose to the aim point of the REAR cell. */
+    /** Ball exit to the rear aim point, in, one decimal. */
     private static String rearStandoff(Pose2 p) {
         CellSpec cell = new AllianceField(new FieldModel(), Alliance.RED).cell(Side.REAR);
         return String.format(Locale.ROOT, "%.1f", RouteShotGeometry.standoff(p, cell));
     }
 
-    /** Gap in inches (one decimal) between the left edge of the robot at {@link #REAR_SHOT} and the rear-wall FLOWER plate. */
+    /** Gap (in) between the left edge at REAR_SHOT and the rear FLOWER plate. */
     static String rearPlateGapText() {
         double plateRight = FieldGeometry.FLOWER_CENTERS_IN[1][0] + FieldGeometry.FLOWER_PLATE_ALONG_WALL_IN / 2.0;
         return String.format(Locale.ROOT, "%.1f", (REAR_SHOT.x - BioBuzzConstants.Robot.LEFT_EXTENT_IN) - plateRight);
@@ -118,7 +94,7 @@ public final class SelfTipRoutes {
                 .start(s.x, s.y, s.headingDegrees()).note(startNote);
     }
 
-    /** The first volley, fired from the start itself (no drive first). */
+    /** First volley, fired from the start itself. */
     static AutoRoute.Builder firstVolley(AutoRoute.Builder b, Pose2 s) {
         return b.shootUp(s.x, s.y, s.headingDegrees(), 4)
                 .note("The first tip. The UP cell holds 3 NECTAR, so 3 POLLEN can tip the HIVE (+20) and 4 make it reliable (3 tip only if the NECTAR sit right). "
@@ -127,18 +103,15 @@ public final class SelfTipRoutes {
                         + "landed when measured (2026-12-15), so the plan counts on this tip; a miss costs it.");
     }
 
-    /** Spare time (s) a bank volley must leave inside the time budget; a bigger volley that leaves less is not planned. */
+    /** Spare time (s) a bank volley must leave inside the budget. */
     static final double BANK_SPARE_SEC = 0.0;
 
-    /** A route with a bank volley of {@code shots} POLLEN at the rear cell (the rest stay in the robot). */
+    /** A route with a bank volley of {@code shots} POLLEN at the rear cell. */
     interface Bank {
         AutoRoute build(int shots);
     }
 
-    /**
-     * POLLEN the bank volley fires: the first of {@code tries} whose route still ends {@link #BANK_SPARE_SEC} or more inside the time
-     * budget; the last one if none does (the validator then says why).
-     */
+    /** The first of {@code tries} shot counts whose route still fits, else 0. */
     static int bankShots(Bank bank, int... tries) {
         for (int n : tries) {
             if (bank.build(n).analyze().totalSeconds() <= RouteAnalysis.timeBudgetSec() - BANK_SPARE_SEC + 1e-9) {
@@ -148,11 +121,7 @@ public final class SelfTipRoutes {
         return tries[tries.length - 1];
     }
 
-    /**
-     * From the bottom of the left corridor ({@link #CORRIDOR_X}, {@link #GARDEN_EXIT_Y}, facing the audience wall) one curve with no stop
-     * up the corridor, across above the HIVE and up into {@link #REAR_SHOT} (2026-12-18: was "up the left corridor" backwards, a stop and
-     * a half turn in place; routes 2 and 10 share this exit so their side-by-side comparison is fair).
-     */
+    /** From the bottom of the left corridor, facing the audience, up to the rear shot. */
     static AutoRoute.Builder upTheCorridorToTheRearShot(AutoRoute.Builder b) {
         Pose2 shot = REAR_SHOT;
         return b.driveLinear(shot.x, shot.y, shot.headingDegrees() + REAR_TURN_PIN_DEG)
@@ -164,17 +133,16 @@ public final class SelfTipRoutes {
                         + "the HIVE. It rises into the shot only once the robot is past the rear FLOWER plate. The flywheel spins up on the way.");
     }
 
-    /** True if the route ends inside the time budget with BANK_SPARE_SEC to spare. */
+    /** The route ends inside the budget with BANK_SPARE_SEC to spare. */
     static boolean fits(AutoRoute route) {
         return route.analyze().totalSeconds() <= RouteAnalysis.timeBudgetSec() - BANK_SPARE_SEC + 1e-9;
     }
 
-    /** "fires all 4" or "fires 3 and keeps 1 for TELEOP": the bank volley in words. */
     static String bankWords(int shots, int held) {
         return shots >= held ? "fires all " + held : "fires " + shots + " and keeps " + (held - shots) + " for TELEOP (all " + held + " do not fit in the time)";
     }
 
-    /** The bank volley of {@code shots} at {@link #REAR_SHOT} while holding {@code held} (camera-gated: only after the camera has seen the rear cell UP and steady). */
+    /** The bank volley at REAR_SHOT while holding {@code held} POLLEN. */
     static AutoRoute.Builder rearBankVolley(AutoRoute.Builder b, int shots, int held) {
         return b.shootUp(REAR_SHOT.x, REAR_SHOT.y, REAR_SHOT.headingDegrees(), shots)
                 .note("THE BANK. After our own tip the REAR cell is the one that is UP, and it is empty, so these " + shots + " POLLEN do not tip it (it needs 8): they wait in it for TELEOP. "
@@ -183,7 +151,7 @@ public final class SelfTipRoutes {
                         + "its axis.");
     }
 
-    /** After the bank: one curved drive down and round the top of the HIVE keep-out to {@code park}, then park. */
+    /** After the bank: one curve down around the HIVE keep-out to the park. */
     static AutoRoute.Builder parkAfterTheRearBank(AutoRoute.Builder b, Pose2 park, String parkNote) {
         return b.driveLinear(park.x, park.y, park.headingDegrees()).via(REAR_SHOT.x, REAR_EXIT_Y).via(REAR_SHOT.x, REAR_EXIT_Y)
                 .rotationTarget(REAR_EXIT_SQUARE_TO, REAR_SHOT.headingDegrees()).label("to the zone")
@@ -192,9 +160,9 @@ public final class SelfTipRoutes {
                 .note(parkNote);
     }
 
-    // ---- SELF TIP with the GARDEN: shoot 4 (first tip), take the 4 GARDEN POLLEN, bank them at the rear cell, park ----
+    // ---- SELF TIP with the GARDEN: shoot 4, GARDEN 4, bank at the rear cell, park ----
 
-    /** The SELF TIP GARDEN routes, written for RED (BLUE is the half turn), parking at the {@code side} end of the LOADING ZONE. */
+    /** The SELF TIP GARDEN routes (RED), parking at the {@code side} end of the zone. */
     public static List<AutoRoute> routes(ParkSide side) {
         List<AutoRoute> routes = new ArrayList<AutoRoute>();
         routes.add(gardenBank(side, false));
@@ -202,10 +170,7 @@ public final class SelfTipRoutes {
         return routes;
     }
 
-    /**
-     * The GARDEN SWEEP pick-up from its line-up ({@link #GARDEN_SWEEP_LINEUP_X}, {@link #GARDEN_SWEEP_ROBOT_Y}, heading 180, RED): seat the
-     * left bumper on the audience wall, sweep along the row toward the red wall, wiggle, back out along the row.
-     */
+    /** GARDEN SWEEP pick-up from its line-up. */
     static AutoRoute.Builder sweepTheGarden(AutoRoute.Builder b, boolean skipIfNoTip) {
         b.intakeGarden(GARDEN_TARGET_X, FieldGeometry.RED_GARDEN_POLLEN_Y_IN, GARDEN_SWEEP_ROBOT_X, GARDEN_SWEEP_ROBOT_Y, 180.0,
                         BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN)
@@ -223,7 +188,7 @@ public final class SelfTipRoutes {
         return b;
     }
 
-    /** "WIGGLES once ..." for the GARDEN pick-up, from Auto.GARDEN_WIGGLE_COUNT and GARDEN_WIGGLE_BACK_IN. */
+    /** "WIGGLES once ..." from the wiggle constants. */
     static String gardenWiggleWords() {
         int n = BioBuzzConstants.Auto.GARDEN_WIGGLE_COUNT;
         double back = Math.min(BioBuzzConstants.Auto.GARDEN_WIGGLE_BACK_IN, BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN);
@@ -235,12 +200,7 @@ public final class SelfTipRoutes {
                 + " in and drives in again until it hits the wall, and waits " + wait + " s again, to knock the POLLEN off the wall into the intake.";
     }
 
-    /** Lines up in front of the GARDEN, drives straight in and takes its POLLEN (the wedges funnel the corner one in). */
-    static AutoRoute.Builder takeTheGarden(AutoRoute.Builder b) {
-        return takeTheGarden(b, false);
-    }
-
-    /** As {@link #takeTheGarden(AutoRoute.Builder)}; {@code skipIfNoTip}: both steps are skipped when no tip is seen ({@link AutoRoute.Builder#skippedOnGiveUp()}). */
+    /** Line up in front of the GARDEN, drive straight in and take its POLLEN; {@code skipIfNoTip}: the give-up plan leaves both out. */
     static AutoRoute.Builder takeTheGarden(AutoRoute.Builder b, boolean skipIfNoTip) {
         b.driveConstant(GARDEN_ROBOT_X, GARDEN_LINEUP_Y, -90.0).label("line up in front of the GARDEN")
                 .note("Drives to the spot IN FRONT of the GARDEN, facing the audience wall with the intake toward it, the side bumper at the red wall: "
@@ -251,7 +211,7 @@ public final class SelfTipRoutes {
         return pickUpTheGarden(b, skipIfNoTip);
     }
 
-    /** The GARDEN pick-up from the spot in front of it ({@link #GARDEN_ROBOT_X}, {@link #GARDEN_LINEUP_Y}, facing the audience wall). */
+    /** The pick-up from the line-up spot. */
     static AutoRoute.Builder pickUpTheGarden(AutoRoute.Builder b, boolean skipIfNoTip) {
         b.intakeGarden(GARDEN_TARGET_X, FieldGeometry.RED_GARDEN_POLLEN_Y_IN, GARDEN_ROBOT_X, GARDEN_ROBOT_Y, -90.0,
                         BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN)
@@ -270,7 +230,7 @@ public final class SelfTipRoutes {
 
     private static AutoRoute gardenBank(final ParkSide side, final boolean sweep) {
         final int held = BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN;
-        // the rear volley only if the whole route still ends inside the time budget with spare; else it parks holding them
+        // bank only if the whole route still fits with spare
         int shots = bankShots(new Bank() {
             @Override
             public AutoRoute build(int n) {
@@ -320,7 +280,7 @@ public final class SelfTipRoutes {
                     .note("Off the audience wall to the bottom of the left corridor, turning a quarter turn to face the audience wall once it is clear of "
                             + "the wall (the same corridor curve as route 2 starts there).");
         } else {
-            b = takeTheGarden(opening);
+            b = takeTheGarden(opening, false);
             b.driveConstant(CORRIDOR_X, GARDEN_EXIT_Y, -90.0).label("along the wall")
                     .note("From the spot in front of the GARDEN along the audience wall to the bottom of the left corridor, still facing the wall.");
         }

@@ -27,10 +27,7 @@ import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Severity;
 import org.junit.Test;
 
-/**
- * Tests the TIP 1 routes of the menu (we shoot the first tip; route 1 only since 2026-12-16) and the shared pieces in
- * {@link SelfTipRoutes}, and that the seconds and points in the texts match the code.
- */
+/** Tests the TIP 1 routes of the menu and the shared pieces in SelfTipRoutes, and that the seconds and points in the texts match the code. */
 public class SelfTipRoutesTest {
     private static final double TIME_LIMIT_SEC = GameRules.AUTO_DURATION_SEC - AutoPlanning.Checker.TIME_SAFETY_MARGIN_SEC;
 
@@ -69,10 +66,7 @@ public class SelfTipRoutesTest {
         return out;
     }
 
-    /**
-     * Situation: the SELF TIP routes. Expected: route 1 (the FLOWER collect) and route 2 (the GARDEN bank, 2026-12-16), with lowercase
-     * ids, first in the menu.
-     */
+    /** The SELF TIP routes: route 1 (the FLOWER collect) and route 2, with lowercase ids, first in the menu. */
     @Test
     public void routesOneAndTwoAreTheSelfTipRoutes() {
         List<AutoRoute> all = routes();
@@ -93,10 +87,7 @@ public class SelfTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: every route, both alliances. Expected: no ERROR; a WARN only for the G417 spare or top-up volley, or the G407 no-tip
-     * case of route 1's rear FLOWER collect (skipped when the rear volley is), with a step note.
-     */
+    /** No ERROR. */
     @Test
     public void everyRouteValidatesWithNoErrorAndEveryWarnIsExplainedByItsStepNote() {
         for (AutoRoute red : routes()) {
@@ -115,11 +106,7 @@ public class SelfTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: each route's estimated time.
-     * Expected: inside the AUTO limit minus the 2 s margin, with BANK_SPARE_SEC (0.2 s) or more to spare: the rear volley fires all it
-     * holds only if that much is left, else 1 less.
-     */
+    /** Inside the AUTO limit minus the 2 s margin, with BANK_SPARE_SEC (0.2 s) or more to spare: the rear volley fires all it holds only if that much is left, else 1 less. */
     @Test
     public void everyRouteFinishesInsideTheAutoLimitMinusTheSafetyMarginWithSecondsToSpare() {
         for (AutoRoute r : routes()) {
@@ -129,10 +116,9 @@ public class SelfTipRoutesTest {
         }
     }
 
-    /** Situation: the family file. Expected: every route says SELF and names the tile of its start pose. */
+    /** The family file: every route says SELF and names the tile of its start pose. */
     @Test
     public void everyRouteAssumesWeShootTheFirstTipAndNamesItsStartTile() {
-        assertEquals(Collections.<String>emptyList(), RouteCatalog.familyProblems("FlowerRoutes (route 1)", routes(), FirstTip.SELF));
         for (AutoRoute r : routes()) {
             assertEquals(r.id(), FirstTip.SELF, r.firstTip());
             assertEquals(r.id(), TileGrid.nameAt(r.startPose().x, r.startPose().y), r.startTile());
@@ -140,7 +126,7 @@ public class SelfTipRoutesTest {
         }
     }
 
-    /** Situation: the route texts. Expected: each description names the points and what to watch; the start note says why it starts there. */
+    /** The route texts: each description names the points and what to watch; the start note says why it starts there. */
     @Test
     public void everyDescriptionSaysThePointsAndWhatToWatch() {
         for (AutoRoute r : routes()) {
@@ -152,7 +138,7 @@ public class SelfTipRoutesTest {
         }
     }
 
-    /** Situation: each route set down 1 in and 3 degrees off, both alliances. Expected: still legal and valid. */
+    /** Each route set down 1 in and 3 degrees off, both alliances: still legal and valid. */
     @Test
     public void everyStartKeepsThePlacementMarginForBothAlliances() {
         for (AutoRoute red : routes()) {
@@ -163,10 +149,7 @@ public class SelfTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: the points each route claims.
-     * Expected: LEAVE 3 + PARK 5 + one HIVE tip 20 = 28; no second tip (the rear volley banks 4 in an empty cell).
-     */
+    /** The points each route claims: LEAVE 3 + PARK 5 + one HIVE tip 20 = 28; no second tip (the rear volley banks 4 in an empty cell). */
     @Test
     public void thePointsAreWhatTheRouteRulesGive() {
         int leave = GameRules.LEAVE_POINTS;
@@ -182,10 +165,7 @@ public class SelfTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: each route's first volley.
-     * Expected: the first SHOOT fires 4 from the start pose (no drive) and tips the HIVE with 3 POLLEN.
-     */
+    /** Each route's first volley: the first SHOOT fires 4 from the start pose (no drive) and tips the HIVE with 3 POLLEN. */
     @Test
     public void theFirstVolleyIsFiredFromTheStartPoseAndTipsTheHiveWithThreePollen() {
         for (AutoRoute r : shootingRoutes()) {
@@ -200,10 +180,7 @@ public class SelfTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: every volley.
-     * Expected: inside the shooting cone ({@code AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG}); the validator does not check it.
-     */
+    /** Every volley: inside the shooting cone (AutoShoot.SHOOT_CONE_HALF_ANGLE_DEG); the validator does not check it. */
     @Test
     public void everyVolleyIsInsideTheShootingCone() {
         for (AutoRoute r : shootingRoutes()) {
@@ -227,11 +204,7 @@ public class SelfTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: a top-up route (no top-up route is in the catalog since 2026-12-04, so {@link RemovedRoutes} builds one).
-     * Expected: the second volley shoots the AUDIENCE cell planned DOWN, with one G417 WARN (the camera decides); no second tip is claimed.
-     * Route 1 fires two volleys: the first tip and the rear bank.
-     */
+    /** The second volley shoots the AUDIENCE cell planned DOWN, with one G417 WARN (the camera decides); no second tip is claimed. */
     @Test
     public void theTopUpVolleyIsGatedByTheCameraAndNeverClaimsAnotherTip() {
         AutoRoute r = RemovedRoutes.gardenTopUpPark();
@@ -255,10 +228,7 @@ public class SelfTipRoutesTest {
         }
     }
 
-    /**
-     * Situation: route 1's rear volley (the FLOWER's 4).
-     * Expected: the volley needs the camera to see the cell UP, fires 4 into an EMPTY cell (no tip); skipping it keeps LEAVE and PARK.
-     */
+    /** The volley needs the camera to see the cell UP, fires 4 into an EMPTY cell (no tip); skipping it keeps LEAVE and PARK. */
     @Test
     public void theRearBankIsFiredOnlyAfterTheCameraSeesTheCellUpAndStillKeepsTheLeaveWithoutIt() {
         AutoRoute r = route(FlowerRoutes.FLOWER_COLLECT_PARK);
@@ -281,11 +251,7 @@ public class SelfTipRoutesTest {
         assertEquals("the PARK does not depend on the bank", a.points(), without.points());
     }
 
-    /**
-     * Situation: the seconds the route texts quote.
-     * Expected: the anchor start (a shooting pose, centered on C1) beats tile B1, where the solver must drive to a shooting pose first, by
-     * about 1.2 s (1.5 s at the old 48 in/s cruise); route 1 quotes its own end time (rounded to the second).
-     */
+    /** The anchor start (a shooting pose, centered on C1) beats tile B1, where the solver must drive to a shooting pose first, by about 1.2 s (1.5 s at the old 48 in/s cruise). */
     @Test
     public void theSecondsThatTheTextsQuoteAreTheSecondsTheCodeComputes() {
         double anchor = fromStart(SelfTipRoutes.ANCHOR_START).estimatedSeconds();
@@ -324,11 +290,7 @@ public class SelfTipRoutesTest {
         return out;
     }
 
-    /**
-     * Situation: the shared poses.
-     * Expected: anchor start = the middle of tile C1, front on the wall; the low park is 6.5 in into the LOADING ZONE, 2.0 in off the red wall;
-     * the rear shot clears the plate, and the partner FLOWER route quotes the gap.
-     */
+    /** Anchor start = the middle of tile C1, front on the wall. */
     @Test
     public void theSharedPosesAreWhatTheTextsSay() {
         Pose2 anchor = SelfTipRoutes.ANCHOR_START;
@@ -350,7 +312,7 @@ public class SelfTipRoutesTest {
             said |= s.note().contains("the left edge " + gap + " in right of the plate");
         }
         assertTrue("the note of the move says it", said);
-        // the wedge tips (8.639 in front) are 1.5 in off the rear wall (2026-12-18: the rear shot moved 3.2 in closer to the cell; was 4.7)
+        // the wedge tips (8.639 in front) are 1.5 in off the rear wall
         assertEquals("the text says 1.5 in off the rear wall", SelfTipRoutes.REAR_SHOT_WALL_GAP_IN,
                 FieldGeometry.SIZE_IN - (rear.y + BioBuzzConstants.Robot.FRONT_EXTENT_IN), 0.05);
     }

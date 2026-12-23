@@ -20,10 +20,7 @@ public class FlowerRouteTextTest {
         return n;
     }
 
-    /**
-     * Situation (audit): route 1 collects the rear FLOWER after its rear volley. Expected: its text never tells the partner they
-     * may take that FLOWER; it says not to. Without the rear collect it may still offer it.
-     */
+    /** Its text never tells the partner they may take that FLOWER; it says not to. */
     @Test
     public void route1DoesNotOfferThePartnerTheRearFlowerItCollects() {
         int withRearCollect = 0;

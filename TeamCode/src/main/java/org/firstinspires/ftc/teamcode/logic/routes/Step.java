@@ -9,10 +9,7 @@ import org.firstinspires.ftc.teamcode.logic.field.Alliance;
 import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 
-/**
- * One immutable AUTO step, written in the RED frame; {@link AutoRoute#forAlliance} makes BLUE by a half turn ({@link Alliance#fromRed}).
- * Pure Java (no FTC or Pedro imports). Create steps with {@link AutoRoute#builder(String)}; the constructors are public only for tests.
- */
+/** One immutable AUTO step in the RED frame. Create steps with AutoRoute.builder. */
 public abstract class Step {
     private final StepKind kind;
     private final String note;
@@ -26,18 +23,15 @@ public abstract class Step {
         return kind;
     }
 
-    /** Free text for people ("" if none, never null). */
     public final String note() {
         return note;
     }
 
-    /** The same step with a different note. */
     public abstract Step withNote(String note);
 
-    /** The half-turn image of this step about the field center (red <-> blue). */
+    /** The half-turn image about the field center (red <-> blue). */
     abstract Step halfTurn(double fieldSize);
 
-    /** One-line description for lists and tooltips. */
     public abstract String describe();
 
     private static String fmt(double v) {
@@ -56,7 +50,7 @@ public abstract class Step {
         return p.fromRed(Alliance.BLUE, size);
     }
 
-    /** Where the robot is placed before the match (rule G304 decides which places are legal). */
+    /** Where the robot is placed before the match (G304). */
     public static final class Start extends Step {
         private final Pose2 pose;
 
@@ -88,7 +82,7 @@ public abstract class Step {
         }
     }
 
-    /** Follow a path to {@link #target()} (line or Bezier curve). Via points pull the robot toward them but are NOT passed through. */
+    /** Follow a path to the target (line or Bezier curve); via points pull it but are not passed through. */
     public static final class Drive extends Step {
         private final List<Point2> via;
         private final Pose2 target;
@@ -102,24 +96,12 @@ public abstract class Step {
         private final LegStop stop;
         private final PathPlan plan;
 
-        public Drive(List<Point2> via, Pose2 target, HeadingMode mode, Point2 facePoint, boolean faceWithBack,
-                     double speedFraction, String label, boolean wallContact, String note) {
-            this(via, target, mode, facePoint, faceWithBack, speedFraction, label, wallContact, false, note);
-        }
-
-        /** @param allowUnderHive true if this leg may drive UNDER the HIVE between its two foot bars (see {@link #allowsUnderHive()}) */
-        public Drive(List<Point2> via, Pose2 target, HeadingMode mode, Point2 facePoint, boolean faceWithBack,
-                     double speedFraction, String label, boolean wallContact, boolean allowUnderHive, String note) {
-            this(via, target, mode, facePoint, faceWithBack, speedFraction, label, wallContact, allowUnderHive, LegStop.AUTO, note);
-        }
-
-        /** @param stop how the leg brakes at its end (see {@link #stop()}) */
+        /** A leg without PathPlanner extras. */
         public Drive(List<Point2> via, Pose2 target, HeadingMode mode, Point2 facePoint, boolean faceWithBack,
                      double speedFraction, String label, boolean wallContact, boolean allowUnderHive, LegStop stop, String note) {
             this(via, target, mode, facePoint, faceWithBack, speedFraction, label, wallContact, allowUnderHive, stop, PathPlan.NONE, note);
         }
 
-        /** @param plan PathPlanner extras: rotation targets, point-towards zones, speed zones, event markers (see {@link #plan()}) */
         public Drive(List<Point2> via, Pose2 target, HeadingMode mode, Point2 facePoint, boolean faceWithBack,
                      double speedFraction, String label, boolean wallContact, boolean allowUnderHive, LegStop stop, PathPlan plan,
                      String note) {
@@ -139,14 +121,14 @@ public abstract class Step {
             this.facePoint = facePoint;
             this.faceWithBack = faceWithBack;
             this.speedFraction = speedFraction;
-            this.label = label == null ? "" : label;
+            this.label = label;
             this.wallContact = wallContact;
             this.allowUnderHive = allowUnderHive;
-            this.stop = stop == null ? LegStop.AUTO : stop;
-            this.plan = plan == null ? PathPlan.NONE : plan;
+            this.stop = stop;
+            this.plan = plan;
         }
 
-        /** PathPlanner extras of the leg: where to face on the way, where to slow down, what to start on the way. */
+        /** PathPlanner extras of the leg. */
         public PathPlan plan() {
             return plan;
         }
@@ -155,12 +137,12 @@ public abstract class Step {
             return new Drive(via, target, mode, facePoint, faceWithBack, speedFraction, label, wallContact, allowUnderHive, stop, newPlan, note());
         }
 
-        /** Bezier control points between the previous end pose and the target (empty = straight line). */
+        /** Bezier control points (empty = straight line). */
         public List<Point2> via() {
             return via;
         }
 
-        /** Where the leg ends. The heading is used only by LINEAR and CONSTANT; the other modes derive it (Pedro ignores it too). */
+        /** Where the leg ends; the heading is used only by LINEAR and CONSTANT. */
         public Pose2 target() {
             return target;
         }
@@ -169,40 +151,35 @@ public abstract class Step {
             return mode;
         }
 
-        /** The point to keep facing, for FACE_POINT only (else null). */
+        /** FACE_POINT only, else null. */
         public Point2 facePoint() {
             return facePoint;
         }
 
-        /** FACE_POINT only: true when the robot's BACK (shooter) keeps pointing at the point. */
+        /** FACE_POINT only: the back (shooter) points at the point. */
         public boolean faceWithBack() {
             return faceWithBack;
         }
 
-        /** Fraction (0, 1] of the cruise speed to drive at. */
+        /** Fraction (0, 1] of cruise speed. */
         public double speedFraction() {
             return speedFraction;
         }
 
-        /** Optional name of the leg ("" if none). */
         public String label() {
             return label;
         }
 
-        /** True if the leg touches a field wall on purpose (a note only; the wall rule is the same for every leg). */
+        /** The leg touches a wall on purpose (a note only). */
         public boolean isWallContact() {
             return wallContact;
         }
 
-        /**
-         * True if the leg may drive UNDER the HIVE between its foot bars (default false). Never in a spill zone while POLLEN fall (G409).
-         * Checked against the exact solid ({@code Checker.HIVE_LANE_MARGIN_IN} to spare). Under a tipping HIVE is fine (user, 2026-12-05).
-         */
+        /** The leg may drive under the HIVE, never in a spill zone while POLLEN fall (G409). */
         public boolean allowsUnderHive() {
             return allowUnderHive;
         }
 
-        /** How the leg brakes at its end: AUTO (gently if it backs with POLLEN), GENTLE (M^2's creep to its hold) or QUICK (out of a partner's way). */
         public LegStop stop() {
             return stop;
         }
@@ -256,12 +233,7 @@ public abstract class Step {
         }
     }
 
-    /**
-     * Take POLLEN from a source. GARDEN or floor: line up in front of {@link #robotPose()}, drive straight in with the intake on (a GARDEN
-     * pick-up of all 4 backs up and drives in again at the wall, no stop), back straight out ({@link StraightPickup}). FLOWER: the
-     * shovel COLLECT ({@link FlowerCollectPlan}): centered on the FLOWER, shovel out, straight in, wait with the intake on, straight out.
-     * The program derives the FLOWER poses. A FLOWER collect needs an EMPTY robot (G407).
-     */
+    /** Take POLLEN from a GARDEN, the floor or a FLOWER (shovel collect; needs an empty robot, G407). */
     public static final class Intake extends Step {
         private final IntakeSource source;
         private final Point2 target;
@@ -269,10 +241,6 @@ public abstract class Step {
         private final double dwellSec;
         private final int expectedCount;
 
-        /**
-         * @param robotPose GARDEN or floor: where the robot stands to take the POLLEN. FLOWER: ignored (derived, {@link FlowerCollectPlan})
-         * @param dwellSec  GARDEN or floor: seconds at the pose with the intake on. FLOWER: ignored (Shovel.COLLECT_SEC)
-         */
         public Intake(IntakeSource source, Point2 target, Pose2 robotPose, double dwellSec, int expectedCount,
                       String note) {
             super(StepKind.INTAKE, note);
@@ -295,7 +263,6 @@ public abstract class Step {
             this.expectedCount = expectedCount;
         }
 
-        /** A FLOWER collect at the FLOWER center {@code target}, expecting {@code expectedCount} POLLEN. */
         public static Intake flower(Point2 target, int expectedCount, String note) {
             return new Intake(IntakeSource.FLOWER, target, null, 0.0, expectedCount, note);
         }
@@ -304,25 +271,22 @@ public abstract class Step {
             return source;
         }
 
-        /** The point being taken from: a POLLEN, the FLOWER center, or the middle of the GARDEN POLLEN line. */
+        /** A POLLEN, the FLOWER center or the middle of the GARDEN line. */
         public Point2 target() {
             return target;
         }
 
-        /** GARDEN or floor: the robot pose to take it from. FLOWER: null (derived, {@link FlowerCollectPlan}). */
+        /** GARDEN or floor: where to take it from. FLOWER: null (derived by FlowerCollectPlan). */
         public Pose2 robotPose() {
             return robotPose;
         }
 
-        /** Seconds at the pose with the intake running (GARDEN or floor). 0 for a FLOWER: its time comes from the collect. */
+        /** Intake time (s) at the pose; 0 for a FLOWER. */
         public double dwellSec() {
             return dwellSec;
         }
 
-        /**
-         * How many POLLEN this step is expected to add to what the robot holds. A FLOWER collect takes what the FLOWER still holds,
-         * up to 4 ({@link RouteAnalysis}); this number only feeds the "too few left there" check.
-         */
+        /** POLLEN this step is expected to add. */
         public int expectedCount() {
             return expectedCount;
         }
@@ -347,19 +311,15 @@ public abstract class Step {
         }
     }
 
-    /** Launch POLLEN at a cell of the own HIVE. Pose null = AUTO: the runtime solver picks it (diagrams use the nominal standoff pose). */
+    /** Launch POLLEN at a cell of our HIVE. Pose null = the runtime solver picks it. */
     public static final class Shoot extends Step {
         private final ShootTarget target;
         private final Pose2 pose;
         private final int count;
         private final double fixedSeconds;
-        /** Route clock time (s) the volley must be over by, whatever is left to fire; NaN = only the usual limits. */
+        /** Route time (s) the volley must be over by; NaN = no limit. */
         private final double endBySec;
 
-        /**
-         * @param pose         the shooting pose, or null to let the solver choose (AUTO)
-         * @param fixedSeconds if not NaN, how long the whole step takes, s (overrides the timing model)
-         */
         public Shoot(ShootTarget target, Pose2 pose, int count, double fixedSeconds, String note) {
             this(target, pose, count, fixedSeconds, Double.NaN, note);
         }
@@ -389,7 +349,6 @@ public abstract class Step {
             return target;
         }
 
-        /** The explicit shooting pose, or null when the solver chooses it at runtime. */
         public Pose2 poseOrNull() {
             return pose;
         }
@@ -398,17 +357,15 @@ public abstract class Step {
             return pose == null;
         }
 
-        /** Number of POLLEN fired. */
         public int count() {
             return count;
         }
 
-        /** True if the step has a fixed duration that overrides the timing model. */
         public boolean hasFixedSeconds() {
             return !Double.isNaN(fixedSeconds);
         }
 
-        /** The fixed duration in seconds, or NaN if the timing model decides. */
+        /** Fixed duration (s), or NaN if the timing model decides. */
         public double fixedSeconds() {
             return fixedSeconds;
         }
@@ -417,17 +374,14 @@ public abstract class Step {
             return new Shoot(target, pose, count, seconds, endBySec, note());
         }
 
-        /** True if the volley has its own end-by time ({@link #endBySec()}). */
         public boolean hasEndBy() {
             return !Double.isNaN(endBySec);
         }
 
-        /** Route clock time (s) the robot stops this volley, even with POLLEN left to fire; NaN = none. */
         public double endBySec() {
             return endBySec;
         }
 
-        /** The same volley, stopped at {@code routeSec} on the route clock at the latest. */
         public Shoot withEndBy(double routeSec) {
             return new Shoot(target, pose, count, fixedSeconds, routeSec, note());
         }
@@ -439,7 +393,7 @@ public abstract class Step {
 
         @Override
         Step halfTurn(double fieldSize) {
-            // A fixed side flips (red audience cell <-> blue rear cell).
+            // a fixed side flips
             return new Shoot(target.halfTurn(), pose == null ? null : rotate(pose, fieldSize), count, fixedSeconds,
                     endBySec, note());
         }
@@ -451,10 +405,10 @@ public abstract class Step {
         }
     }
 
-    /** Do nothing for a while (e.g. to let the launcher finish). */
+    /** Do nothing for a while. */
     public static final class Wait extends Step {
         private final double seconds;
-        /** Route clock time (s) the wait ends at, or NaN for a plain wait of {@link #seconds}. */
+        /** Route time (s) a wait-until ends at; NaN for a plain wait. */
         private final double untilSec;
 
         public Wait(double seconds, String note) {
@@ -473,27 +427,23 @@ public abstract class Step {
             this.untilSec = untilSec;
         }
 
-        /** Waits until the route clock reads {@code routeSec} (s); no wait if it is already later. */
         public static Wait until(double routeSec, String note) {
             return new Wait(0.0, routeSec, note);
         }
 
-        /** Seconds of a plain wait (0 for a wait-until). */
         public double seconds() {
             return seconds;
         }
 
-        /** True if the wait ends at a route clock time ({@link #untilSec}), not after a number of seconds. */
         public boolean isUntil() {
             return !Double.isNaN(untilSec);
         }
 
-        /** Route clock time (s) a wait-until ends at; NaN for a plain wait. */
         public double untilSec() {
             return untilSec;
         }
 
-        /** Seconds this wait takes if it starts at route time {@code nowSec} (s). */
+        /** Seconds this wait takes if it starts at route time nowSec. */
         public double secondsFrom(double nowSec) {
             return isUntil() ? Math.max(0.0, untilSec - nowSec) : seconds;
         }
@@ -514,15 +464,12 @@ public abstract class Step {
         }
     }
 
-    /**
-     * Stand still until the camera sees the HIVE tip UP and steady (partner tips first, {@link FirstTip#PARTNER}).
-     * {@code giveUpSec} is a DEADLINE (s on the route clock): then it skips the volleys that need the tip. Time alone never shoots (G417).
-     */
+    /** Stand still until the camera sees the HIVE tipped UP and steady. Time alone never shoots (G417). */
     public static final class WaitForTip extends Step {
         private final double giveUpSec;
-        /** True = the latest give-up counts to the end of AUTO, not to the time budget (see {@link #giveUpByAutoEnd()}). */
+        /** The latest give-up counts to the end of AUTO, not the time budget. */
         private final boolean byAutoEnd;
-        /** Route time (s) after which a confirmed tip takes the LATE branch (see {@link #lateAfterSec()}); NaN = no late branch. */
+        /** A tip confirmed after this route time (s) takes the LATE branch; NaN = none. */
         private final double lateAfterSec;
 
         public WaitForTip(double giveUpSec, String note) {
@@ -543,41 +490,27 @@ public abstract class Step {
             this.lateAfterSec = lateAfterSec;
         }
 
-        /**
-         * Route-clock time (s) at which the robot stops waiting for the tip and skips the volleys that need it.
-         * The checker warns if it is later than {@link RouteAnalysis#latestGiveUpSec}.
-         */
+        /** Route time (s) the robot stops waiting and skips the volleys that need the tip. */
         public double giveUpSec() {
             return giveUpSec;
         }
 
-        /**
-         * True = the latest give-up counts to the end of AUTO (30 s), not to the 28 s budget. A late tip still gets the volley:
-         * the runner then skips the FLOWER collect after it if it no longer fits, so the robot still parks.
-         */
         public boolean giveUpByAutoEnd() {
             return byAutoEnd;
         }
 
-        /**
-         * Route time (s): a tip the camera confirms AFTER this takes the LATE branch: the runner skips the steps marked
-         * {@link AutoRoute.Builder#fullPlanOnly()} ({@link RouteAnalysis#latePlan()}), so the robot still parks. NaN = no late branch.
-         */
         public double lateAfterSec() {
             return lateAfterSec;
         }
 
-        /** True if this wait has a late branch ({@link #lateAfterSec()} is set). */
         public boolean hasLateBranch() {
             return !Double.isNaN(lateAfterSec);
         }
 
-        /** The same wait, with its latest give-up counted to the end of AUTO. */
         public WaitForTip withGiveUpByAutoEnd() {
             return new WaitForTip(giveUpSec, true, lateAfterSec, note());
         }
 
-        /** The same wait, with a late branch for a tip confirmed after {@code sec} (route clock, s). */
         public WaitForTip withLateAfter(double sec) {
             return new WaitForTip(giveUpSec, byAutoEnd, sec, note());
         }
@@ -599,7 +532,7 @@ public abstract class Step {
         }
     }
 
-    /** Finish partly inside the own LOADING ZONE (AUTO PARK, 5 points). */
+    /** Finish partly inside our LOADING ZONE. */
     public static final class Park extends Step {
         private final Pose2 pose;
 

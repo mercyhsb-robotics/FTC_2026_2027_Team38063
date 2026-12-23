@@ -17,10 +17,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Rect;
 
-/**
- * The field as one alliance sees it: its own half, LOADING ZONE, GARDEN, keep-outs and the other alliance's zones.
- * Numbers in {@link BioBuzzConstants} are for RED; BLUE is turned half a turn.
- */
+/** The field as one alliance sees it. Constants are for RED; BLUE is the half turn. */
 public final class AllianceField {
     private final FieldModel model;
     private final Alliance alliance;
@@ -57,48 +54,37 @@ public final class AllianceField {
         return model.hiveFrame();
     }
 
-    /**
-     * The HIVE frame grown by {@link AutoPlanning.Checker#HIVE_KEEPOUT_MARGIN_IN} on every side: no robot part may be there.
-     * The gap under the frame counts as solid.
-     */
+    /** The HIVE frame plus the keep-out margin; the gap under the frame counts as solid. */
     public Rect hiveKeepOut() {
         return model.hiveFrame().inflate(AutoPlanning.Checker.HIVE_KEEPOUT_MARGIN_IN);
     }
 
-    /**
-     * The four FLOWER plates (no margin) as boxes, in the order of {@code FieldGeometry.FLOWER_CENTERS_IN}: from the wall out to
-     * {@code FieldGeometry.FLOWER_PLATE_FAR_EDGE_FROM_WALL_IN}, {@code FLOWER_PLATE_ALONG_WALL_IN} long, centered on the FLOWER.
-     */
+    /** The four FLOWER plates (no margin), in FLOWER_CENTERS_IN order. */
     public List<Rect> flowerPlates() {
         return plates;
     }
 
-    /** One FLOWER plate. */
     public Rect flowerPlate(int index) {
         return plates.get(index);
     }
 
-    /** A FLOWER plate grown by {@link AutoPlanning.Checker#FLOWER_KEEPOUT_MARGIN_IN}: where the robot may not be. */
+    /** A FLOWER plate plus the keep-out margin. */
     public Rect flowerKeepOut(int index) {
         return plates.get(index).inflate(AutoPlanning.Checker.FLOWER_KEEPOUT_MARGIN_IN);
     }
 
-    /**
-     * The wall bracket of FLOWER {@code index}: from the wall out to {@code FieldGeometry.FLOWER_BRACKET_PROTRUSION_IN}, centered on it.
-     * It sits 11.44 to 11.84 in above the tile, so only a robot part taller than that can touch it.
-     */
+    /** A FLOWER's wall bracket, 11.44 to 11.84 in above the tile. */
     public Rect flowerBracket(int index) {
         return alongWallBox(flowerWallPoint(index), flowerInward(index), FieldGeometry.FLOWER_BRACKET_ALONG_WALL_IN / 2.0,
                 FieldGeometry.FLOWER_BRACKET_PROTRUSION_IN);
     }
 
-    /** The center of FLOWER {@code index} (inches). */
     public Point2 flowerCenter(int index) {
         double[] c = FieldGeometry.FLOWER_CENTERS_IN[index];
         return new Point2(c[0], c[1]);
     }
 
-    /** Unit vector into the field from FLOWER {@code index}'s wall: (1, 0) left, (-1, 0) right, (0, 1) audience, (0, -1) rear wall. */
+    /** Unit vector from the FLOWER's wall into the field. */
     public Point2 flowerInward(int index) {
         Point2 c = flowerCenter(index);
         double toLeft = c.x;
@@ -118,7 +104,7 @@ public final class AllianceField {
         return new Point2(0.0, -1.0);
     }
 
-    /** The wall point straight behind the FLOWER's center line (where its POLLEN stack stands). */
+    /** The wall point straight behind the FLOWER's POLLEN stack. */
     public Point2 flowerWallPoint(int index) {
         Point2 c = flowerCenter(index);
         Point2 n = flowerInward(index);
@@ -126,30 +112,27 @@ public final class AllianceField {
         return new Point2(c.x - n.x * out, c.y - n.y * out);
     }
 
-    /** Distance of a point from the FLOWER's wall, in inches (positive = field side). */
+    /** Distance (in) of a point from the FLOWER's wall. */
     public double flowerWallDistance(int index, Point2 p) {
         Point2 w = flowerWallPoint(index);
         Point2 n = flowerInward(index);
         return (p.x - w.x) * n.x + (p.y - w.y) * n.y;
     }
 
-    /** Distance along the wall from the FLOWER's center line, in inches (sign = direction along the wall; near 0 = lined up). */
+    /** Signed distance (in) along the wall from the FLOWER's center line. */
     public double flowerLateral(int index, Point2 p) {
         Point2 c = flowerCenter(index);
         Point2 n = flowerInward(index);
         return (p.x - c.x) * -n.y + (p.y - c.y) * n.x;
     }
 
-    /** Heading (radians) of a robot facing FLOWER {@code index}'s wall squarely, front toward the wall. */
+    /** Heading (rad) facing the FLOWER's wall squarely. */
     public double flowerFacingHeading(int index) {
         Point2 n = flowerInward(index);
         return Math.atan2(-n.y, -n.x);
     }
 
-    /**
-     * Turns a wall-frame pose of FLOWER {@code index} into a field pose. {@code depthIn}: inches out from the wall; {@code alongIn}:
-     * inches along it (+ = 90 deg counter-clockwise from inward); {@code wallHeadingRad}: rad from inward (180 deg = facing the wall).
-     */
+    /** Field pose from inches out from the FLOWER's wall, inches along it (+ = CCW) and a heading (rad) from inward. */
     public Pose2 flowerPose(int index, double depthIn, double alongIn, double wallHeadingRad) {
         Point2 n = flowerInward(index);
         Point2 w = flowerWallPoint(index);
@@ -158,7 +141,6 @@ public final class AllianceField {
         return new Pose2(x, y, Math.atan2(n.y, n.x) + wallHeadingRad);
     }
 
-    /** The box from the wall out to {@code depth} inches, {@code half} inches either side of the wall point. */
     private static Rect alongWallBox(Point2 wall, Point2 n, double half, double depth) {
         // n points into the field; (-n.y, n.x) runs along the wall
         double ax = wall.x - n.y * half;
@@ -168,52 +150,47 @@ public final class AllianceField {
         return new Rect(ax, bx, ay, by);
     }
 
-    /** True if the FLOWER is on this alliance's half (the other half is off limits in AUTO, rule G402). */
     public boolean isOwnFlower(int index) {
         return isOwnSide(flowerCenter(index).x);
     }
 
-    /** This alliance's half of the field. */
     public Rect ownHalf() {
         return alliance == Alliance.RED ? new Rect(0, center, 0, size) : new Rect(center, size, 0, size);
     }
 
-    /** This alliance's half, cut back {@code lineMarginIn} inches from the center line (where AUTO keeps the whole robot). */
+    /** Our half, cut back from the center line by the margin (in). */
     public Rect ownHalf(double lineMarginIn) {
         return alliance == Alliance.RED ? new Rect(0, center - lineMarginIn, 0, size) : new Rect(center + lineMarginIn, size, 0, size);
     }
 
-    /** True if x is on this alliance's side of the center line (the line itself counts as own). */
     public boolean isOwnSide(double x) {
         return alliance == Alliance.RED ? x <= center + 1e-9 : x >= center - 1e-9;
     }
 
-    /** Inches a point is past the center line into the opponent half (zero or negative on the own side). */
+    /** Inches past the center line into the opponent half (negative on our side). */
     public double pastCenterLine(double x) {
         return alliance == Alliance.RED ? x - center : center - x;
     }
 
-    /** Inches the robot outline reaches past the center line into the opponent half (zero or negative = whole robot on our side). */
+    /** Inches the robot outline reaches into the opponent half. */
     public double bodyPastCenterLine(Footprint fp) {
         Rect b = fp.bounds();
         return alliance == Alliance.RED ? b.maxX - center : center - b.minX;
     }
 
-    /** The LOADING ZONE of the given alliance. */
     public Rect loadingZone(Alliance a) {
         Rect red = new Rect(FieldGeometry.RED_LOADING_ZONE_X_MIN_IN, FieldGeometry.RED_LOADING_ZONE_X_MAX_IN,
                 FieldGeometry.RED_LOADING_ZONE_Y_MIN_IN, FieldGeometry.RED_LOADING_ZONE_Y_MAX_IN);
         return a == Alliance.RED ? red : red.rotated180(center, center);
     }
 
-    /** The GARDEN zone of the given alliance. */
     public Rect garden(Alliance a) {
         Rect red = new Rect(FieldGeometry.RED_GARDEN_X_MIN_IN, FieldGeometry.RED_GARDEN_X_MAX_IN,
                 FieldGeometry.RED_GARDEN_Y_MIN_IN, FieldGeometry.RED_GARDEN_Y_MAX_IN);
         return a == Alliance.RED ? red : red.rotated180(center, center);
     }
 
-    /** Centers of the 4 POLLEN in the GARDEN of the given alliance at match start. */
+    /** The 4 GARDEN POLLEN at match start. */
     public List<Point2> gardenPollen(Alliance a) {
         List<Point2> out = new ArrayList<Point2>();
         for (double x : FieldGeometry.RED_GARDEN_POLLEN_X_IN) {
@@ -231,7 +208,7 @@ public final class AllianceField {
         return garden(alliance);
     }
 
-    /** The middle of the own GARDEN POLLEN line: the target point of a GARDEN intake. */
+    /** The middle of our GARDEN POLLEN line. */
     public Point2 ownGardenPollenCenter() {
         List<Point2> p = gardenPollen(alliance);
         double sx = 0;
@@ -247,18 +224,14 @@ public final class AllianceField {
         return model.cell(alliance, side);
     }
 
-    /** The cell of this alliance's HIVE that is UP at match start. */
     public Side initialUpSide() {
         return model.initialUpSide(alliance);
     }
 
-    /**
-     * Plan view footprint of a cell: 21.06 in wide ({@code FieldGeometry.CELL_PLAN_WIDTH_X_IN}) on its HIVE axis, out from the pivot line.
-     * An UP cell is the long box out of the frame; a DOWN cell overhangs the frame the other way.
-     */
+    /** Plan view footprint of a cell. */
     public Rect cellPlan(Alliance a, Side side, boolean up) {
         if (a == Alliance.BLUE) {
-            // the blue cell on a side is the half-turn image of the red cell on the opposite side
+            // the half turn of the opposite red cell
             return cellPlan(Alliance.RED, side.opposite(), up).rotated180(center, center);
         }
         double near = up ? FieldGeometry.UP_CELL_PLAN_OUT_NEAR_IN : FieldGeometry.DOWN_CELL_PLAN_OUT_NEAR_IN;
@@ -270,10 +243,7 @@ public final class AllianceField {
         return new Rect(axis - half, axis + half, y0, y1);
     }
 
-    /**
-     * G409 SPILL ZONE of the cell of {@code a}'s HIVE that tips down on {@code side}: where POLLEN lands (31 to 35 in from the pivot line).
-     * Across: cell width plus {@code GameRules.TIP_SPILL_MARGIN_IN} each side. Along: out to {@code GameRules.TIP_SPILL_REACH_IN} (40 in).
-     */
+    /** Where POLLEN lands when the cell on this side tips down (G409). */
     public Rect spillZone(Alliance a, Side side) {
         if (a == Alliance.BLUE) {
             return spillZone(Alliance.RED, side.opposite()).rotated180(center, center);
@@ -286,7 +256,7 @@ public final class AllianceField {
         return new Rect(axis - half - margin, axis + half + margin, center + side.ySign() * nearOut, center + side.ySign() * farOut);
     }
 
-    /** The nearest FLOWER within the matching radius of the point, or -1. */
+    /** The FLOWER within the matching radius of the point, or -1. */
     public int nearestFlower(Point2 p) {
         int best = -1;
         double bestDist = AutoPlanning.Checker.INTAKE_TARGET_MATCH_RADIUS_IN;
@@ -300,7 +270,7 @@ public final class AllianceField {
         return best;
     }
 
-    /** The alliance whose GARDEN zone is within the matching radius of the point, or null. */
+    /** The alliance whose GARDEN is within the matching radius, or null. */
     public Alliance nearestGarden(Point2 p) {
         Alliance best = null;
         double bestDist = AutoPlanning.Checker.INTAKE_TARGET_MATCH_RADIUS_IN;
@@ -317,7 +287,6 @@ public final class AllianceField {
         return best;
     }
 
-    /** The nominal shooting pose in front of the given cell of this alliance's HIVE. */
     public Pose2 nominalShootPose(Side side) {
         return RouteShotGeometry.nominalPose(cell(side));
     }

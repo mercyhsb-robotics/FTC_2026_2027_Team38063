@@ -14,87 +14,64 @@ import org.firstinspires.ftc.teamcode.logic.field.TileGrid;
 import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 
-/**
- * The FLOWER routes: a FLOWER collect after our first tip (menu set SELF TIP) and one after the partner's tip (PARTNER TIP). The robot
- * comes EMPTY and COLLECTS the FLOWER's 4 POLLEN with the shovel ({@link FlowerCollectPlan}), then fires them at the rear cell. The
- * partner route decides in the match: for a late tip the robot decides at the FLOWER collect, and takes the LATE branch (collect, then
- * park holding 4) only if its second volley no longer fits there.
- * Route ids must be unique. Run {@code tools/render-autos.sh} after a change.
- */
+/** The FLOWER routes: one after our own first tip, one after the partner's. */
 public final class FlowerRoutes {
     public static final String FLOWER_COLLECT_PARK = "self_flower_collect_park";
     public static final String PARTNER_FLOWER_PARK = "partner_shoot_flower_park";
 
-    /** FLOWER indexes in {@code FieldGeometry.FLOWER_CENTERS_IN}: the red-wall one and the rear-wall one (both ours). */
+    /** Indexes in FieldGeometry.FLOWER_CENTERS_IN. */
     static final int RED_WALL_FLOWER = 0;
     static final int REAR_WALL_FLOWER = 1;
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
-    /** Park after the red-wall FLOWER: front toward the red wall (the HIVE end; {@link ParkPoses#at} moves it to the chosen end). */
+    /** Park after the red-wall FLOWER: front toward the red wall. */
     private static final Pose2 PARK_FACING_WALL = ParkPoses.LOW_FACING_WALL;
-    /** Start of the partner FLOWER route: front edge on the rear wall, left edge on the A6/B6 seam: the straight start nearest the rear FLOWER. */
+    /** Start of the partner FLOWER route: front on the rear wall, left edge on the A6/B6 seam. */
     static final Pose2 B6_START = Pose2.ofDegrees(PartnerTipRoutes.REAR_WALL_START_X, PartnerTipRoutes.REAR_WALL_FRONT_ON_Y, 90.0);
-    /** The collect spot at the rear FLOWER: centered on it, facing the rear wall, the shovel goes out here. */
+    /** Collect spot at the rear FLOWER. */
     static final Pose2 REAR_FLOWER_LINE_UP = collect(REAR_WALL_FLOWER).spot;
-    /** The collect spot at the red-wall FLOWER: centered on it, facing the red wall. */
+    /** Collect spot at the red-wall FLOWER. */
     static final Pose2 RED_FLOWER_LINE_UP = collect(RED_WALL_FLOWER).spot;
-    /**
-     * Shooting pose next to the rear FLOWER for the routes that wait for a tip there: the rear bank spot of the SELF TIP routes, right of the
-     * FLOWER, inside the range band, turned to aim straight at the rear cell (about 86.5 deg), so the camera need not turn after the wait
-     * and the gate may open while the robot waits still. The FLOWER's own centerline is too close to the cell and too far off its
-     * axis, so the robot drives down and over between the volley and the collect ({@link #REAR_SHOT_BEND_Y}).
-     */
+    /** Shot next to the rear FLOWER for routes that wait for a tip there. */
     static final Pose2 REAR_FLOWER_SHOT = aimedAtTheRearCell(SelfTipRoutes.REAR_SHOT);
-    /** Bezier control points (in) of route 1's one curve from the red-wall FLOWER to the rear shot: wide of the HIVE, then up into the shot. */
+    /** Control points (in) of route 1's curve from the red-wall FLOWER to the rear shot. */
     private static final double CORRIDOR_BEND_X = 24.0;
     private static final double CORRIDOR_BEND_Y = 120.0;
     private static final double REAR_SHOT_RISE_Y = 116.0;
-    /**
-     * Y (in) of the bend below {@link #REAR_FLOWER_SHOT} on every leg to or from it: the front stays below the rear FLOWER plate's
-     * keep-out until the robot's left edge is past the plate, then rises straight into the shot.
-     */
+    /** Y (in) of the bend below REAR_FLOWER_SHOT on legs to or from it. */
     static final double REAR_SHOT_BEND_Y = 120.0;
-    /**
-     * Every leg into or out of {@link #REAR_FLOWER_SHOT} bends with its control point there TWICE (a "double" via): the robot then moves
-     * nearly straight up or down while it is high, and goes sideways only once its front is below the rear FLOWER plate's keep-out
-     * (2026-12-18: the shot moved 3.2 in closer to the rear wall, so a single via let the front corner clip the keep-out).
-     * The leg back to the shot after the rear FLOWER collect bends lower, at this y (in): the shovel still swings in during its first
-     * inches (Shovel.EXTEND_SEC), so the robot keeps that swing off the rear wall until it is stowed.
-     */
+    /** Legs into or out of REAR_FLOWER_SHOT bend with this control point twice. */
     static final double BACK_TO_SHOT_BEND_Y = 116.0;
-    /** Exits from the rear shot keep the shot's heading to this share (0-1) of the leg, so they drop square away from the rear FLOWER. */
-    static final double EXIT_SQUARE_TO = 0.2;
-    /** The bend (in) of the leg from the anchor to the red-wall FLOWER: beside the left corridor, still low by the audience wall. */
+    /** X (in) of the bend from the anchor to the red-wall FLOWER. */
     static final double RED_FLOWER_BEND_X = SelfTipRoutes.CORRIDOR_X;
     static final double RED_FLOWER_BEND_Y = 14.0;
-    /** Fraction (0-1) of that leg after which the robot starts its quarter turn toward the red wall (it first leaves the wall straight). */
+    /** Share of that leg after which the quarter turn starts. */
     static final double RED_FLOWER_TURN_AT = 0.15;
 
     private FlowerRoutes() {
     }
 
-    /** {@code p} turned on the spot until the shooter points at the rear cell's aim point (RED frame). */
+    /** {@code p} turned until the shooter points at the rear cell. */
     private static Pose2 aimedAtTheRearCell(Pose2 p) {
         AllianceField f = new AllianceField(new FieldModel(), Alliance.RED);
         Point2 aim = RouteShotGeometry.aimPoint(f.cell(f.initialUpSide().opposite()));
         Pose2 aimed = p;
-        for (int i = 0; i < 30; i++) {      // the launch point moves a little with the heading
+        for (int i = 0; i < 30; i++) {    // the launch point moves a little with the heading
             Point2 l = RouteShotGeometry.launchPoint(aimed);
-            aimed = new Pose2(p.x, p.y, Math.atan2(l.y - aim.y, l.x - aim.x));      // back toward the aim point
+            aimed = new Pose2(p.x, p.y, Math.atan2(l.y - aim.y, l.x - aim.x));    // back toward the aim point
         }
         return aimed;
     }
 
-    /** The collect plan at one of our FLOWERs (RED frame). */
+    /** The collect plan at one of our FLOWERs (RED). */
     static FlowerCollectPlan collect(int flower) {
         return FlowerCollectPlan.plan(new AllianceField(new FieldModel(), Alliance.RED), flower);
     }
 
-    /** The same, parking at the planned end of the zone ({@code RouteCatalog.PLANNED_PARK_SIDE}). */
     public static List<AutoRoute> routes() {
         return routes(RouteCatalog.PLANNED_PARK_SIDE);
     }
 
-    /** Every FLOWER route, written for RED (BLUE is the half turn), parking at the {@code side} end of the LOADING ZONE. */
+    /** Every FLOWER route (RED), parking at the {@code side} end of the zone. */
     public static List<AutoRoute> routes(ParkSide side) {
         List<AutoRoute> routes = new ArrayList<AutoRoute>();
         routes.add(flowerRelease(side));
@@ -102,18 +79,18 @@ public final class FlowerRoutes {
         return routes;
     }
 
-    // ---- 1. SELF TIP: anchor start, shoot 4 (first tip), collect the red-wall FLOWER, shoot its 4 at the rear cell, park ----
+    // ---- 1. SELF TIP: shoot 4, red-wall FLOWER, bank, park ----
 
     private static AutoRoute flowerRelease(final ParkSide side) {
         final int held = GameRules.FLOWER_POLLEN;
-        // the rear volley only if the whole route still ends inside the time budget with spare; else it parks holding 4
+        // bank only if the whole route still fits with spare
         int shots = SelfTipRoutes.bankShots(new SelfTipRoutes.Bank() {
             @Override
             public AutoRoute build(int n) {
                 return flowerRelease(side, n, false, "");
             }
         }, held, 0);
-        // then the rear FLOWER too (4 more POLLEN for TELEOP) if it still fits the time budget with spare
+        // then the rear FLOWER too (4 POLLEN for TELEOP) if it still fits
         boolean rear = shots > 0 && SelfTipRoutes.fits(flowerRelease(side, shots, true, ""));
         double sec = flowerRelease(side, shots, rear, "").analyze().totalSeconds();
         String plan = shots > 0
@@ -158,7 +135,7 @@ public final class FlowerRoutes {
                 .note("The red-wall FLOWER, straight ahead: the robot " + collectText() + ".");
         if (shots > 0) {
             Pose2 shot = SelfTipRoutes.REAR_SHOT;
-            // one curve, one stop (2026-12-16: was two legs with a stop at the corridor top, 0.9 s slower)
+            // one curve, one stop
             b.driveLinear(shot.x, shot.y, shot.headingDegrees()).via(CORRIDOR_BEND_X, CORRIDOR_BEND_Y).via(shot.x, REAR_SHOT_RISE_Y).via(shot.x, REAR_SHOT_RISE_Y)
                     .label("up the corridor to the rear shot")
                     .note("One curve with no stop: up the left corridor beside the HIVE, across above it and up into the rear cell's shooting pose, turning "
@@ -189,7 +166,6 @@ public final class FlowerRoutes {
                 .build();
     }
 
-    /** The note of the park facing the red wall at one end of the LOADING ZONE (the other end stays free for the partner). */
     private static String parkNote(Pose2 park) {
         ParkSide side = ParkSide.of(park);
         return "Parks at the " + side.zoneEnd + " of the LOADING ZONE (" + side.label + " for the drive team), front toward the red wall, "
@@ -197,20 +173,14 @@ public final class FlowerRoutes {
                 + " of the zone stays free for the partner.";
     }
 
-    // ---- 2. PARTNER TIP: partner tips first, shoot 4 at the rear cell, collect the rear FLOWER, shoot its 4 (our tip), park ----
-    // A late tip is decided at the FLOWER collect: the LATE branch (shoot 4, collect, park holding 4) only if the second volley no
-    // longer fits there. No tip: park holding 4.
+    // ---- 2. PARTNER TIP: shoot 4 at the rear cell, rear FLOWER, shoot it, park ----
 
-    /**
-     * Built in passes like the partner routes: a draft finds the latest switch time of the full plan (with the runner's park margin),
-     * a second draft the latest give-up of the late branch, then the text quotes the real numbers. The plan assumes a partner early
-     * enough to keep the checker's slack ({@link PartnerTipRoutes#plannedPartnerTipSec}).
-     */
+    /** Built in passes: a draft finds the switch time, then the route is built with it. */
     private static AutoRoute partnerFlower(ParkSide side) {
-        // the steps after the wait do not depend on the tip time, so any draft tip finds the same switch time
+        // any draft tip finds the same switch time
         RouteAnalysis draft = partnerFlower(side, BioBuzzConstants.Auto.PARTNER_FIRST_TIP_DONE_SEC, GameRules.AUTO_DURATION_SEC, Double.NaN, "").analyze();
         double settle = draft.tipSettleSec();
-        // the full plan: the tip confirmed by this time still leaves the runner's park margin at the end of AUTO
+        // a tip confirmed by then leaves the runner's park margin
         double switchSec = PartnerTipRoutes.switchSec(draft);
         double tipSec = PartnerTipRoutes.plannedPartnerTipSec(switchSec - settle, draft);
         RouteAnalysis late = partnerFlower(side, tipSec, GameRules.AUTO_DURATION_SEC, switchSec, "").analyze().latePlan();
@@ -243,15 +213,12 @@ public final class FlowerRoutes {
         return partnerFlower(side, tipSec, giveUp, switchSec, text);
     }
 
-    /**
-     * Route time (s) our own anchor tip is complete: route 1 fires its 4 pre-loads from the anchor start at once (its second volley banks,
-     * so this is its only tip). A partner that tips like our robot is done then.
-     */
+    /** Route time (s) our own anchor tip is complete. */
     public static double anchorTipDoneSec() {
         return flowerRelease(RouteCatalog.PLANNED_PARK_SIDE).analyze().lastTipCompleteSec();
     }
 
-    /** One sentence if our own tip is complete after the 30 s buzzer (it then needs a head-referee ruling), else "". */
+    /** One sentence if our own tip completes after the 30 s buzzer. */
     static String headRefText(RouteAnalysis a) {
         double done = a.lastTipCompleteSec();
         if (Double.isNaN(done) || done <= GameRules.AUTO_DURATION_SEC) {
@@ -261,7 +228,7 @@ public final class FlowerRoutes {
                 + "a tip still swinging at the buzzer counts), else the route scores %d.", done, GameRules.AUTO_DURATION_SEC, a.points() - GameRules.TIP_POINTS);
     }
 
-    /** Where the front edge ends next to the plate's edge line: {@code belowIn} (in) below it, or past it (beside the plate) if negative. */
+    /** Where the front edge ends next to the plate's edge line. */
     private static String plateEdgeText(double belowIn) {
         return belowIn >= 0.0 ? PartnerTipRoutes.oneDecimal(belowIn) + " in below the plate's edge"
                 : PartnerTipRoutes.oneDecimal(-belowIn) + " in past the plate's edge, beside the plate";
@@ -271,7 +238,7 @@ public final class FlowerRoutes {
         double[] flower = FieldGeometry.FLOWER_CENTERS_IN[REAR_WALL_FLOWER];
         Pose2 shot = REAR_FLOWER_SHOT;
         Pose2 park = ParkPoses.at(side, PartnerTipRoutes.PARK_1);
-        // the title quotes the latest tip that still gets the full plan (the drafts have no switch yet)
+        // the title quotes the latest tip that still gets the full plan
         double byTip = Double.isNaN(switchSec) ? tipSec : switchSec - AutoAimSettings.Tags.HIVE_STABLE_SEEN_SEC;
         AutoRoute.Builder b = AutoRoute.builder(PARTNER_FLOWER_PARK)
                 .partnerTipsFirst(tipSec)
@@ -308,7 +275,7 @@ public final class FlowerRoutes {
                 .shootUp(shot.x, shot.y, shot.headingDegrees(), 4).fullPlanOnly()
                     .note("FULL PLAN ONLY. The FLOWER's 4 POLLEN into the same cell: with the first 4 it holds 8, so it TIPS (our tip, +20). If the first volley was skipped "
                             + "(no tip seen) the robot never collected, so this volley is skipped too.")
-                // the stop beside the HIVE stays (2026-12-18): a one-curve exit to the park reaches the spill zone before the tip's POLLEN are down (G409)
+                // the stop beside the HIVE stays: a one-curve exit reaches the spill zone
                 .driveConstant(SelfTipRoutes.CORRIDOR_X, PartnerTipRoutes.EXIT_Y, 90.0).via(shot.x, PartnerTipRoutes.EXIT_Y).via(shot.x, PartnerTipRoutes.EXIT_Y)
                         .label("above the spill").fullPlanOnly()
                     .note("FULL PLAN ONLY. One curved leg, facing the rear wall: straight down off the wall, then west above the spill zone of the cell that just tipped "
@@ -319,7 +286,6 @@ public final class FlowerRoutes {
                 .build();
     }
 
-    /** The route's first WAIT_FOR_TIP. */
     private static RouteAnalysis.StepInfo waitIn(RouteAnalysis a) {
         for (RouteAnalysis.StepInfo info : a.steps()) {
             if (info.step instanceof Step.WaitForTip) {
@@ -329,7 +295,7 @@ public final class FlowerRoutes {
         throw new IllegalStateException("a partner route needs a WAIT_FOR_TIP");
     }
 
-    /** The FLOWER collect in words, for the route texts. */
+    /** The FLOWER collect in words, for route texts. */
     static String collectText() {
         return "collects the POLLEN with the shovel: shovel out standing still, straight in slowly until the shovel stops, a short wait with "
                 + "the intake on, straight back out";

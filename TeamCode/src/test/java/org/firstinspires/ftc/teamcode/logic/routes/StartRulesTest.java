@@ -18,10 +18,7 @@ import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.routes.Issue.Rule;
 import org.junit.Test;
 
-/**
- * Tests rule G304 (where a robot may be set up) as ONE piece of code, {@link StartRules}:
- * a failing and a passing start for each part, the validator shows what the rule finds, and both alliances agree.
- */
+/** Tests rule G304 (where a robot may be set up) as ONE piece of code, StartRules: a failing and a passing start for each part, the validator shows what the rule finds, and both alliances agree. */
 public class StartRulesTest {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double REAR = BioBuzzConstants.Robot.REAR_EXTENT_IN;
@@ -49,7 +46,7 @@ public class StartRulesTest {
         return Alliance.BLUE.fromRed(red, SIZE);
     }
 
-    /** Situation: the starts the team really uses (front, back or side on a wall, a corner). Expected: no finding, for both alliances. */
+    /** The starts the team really uses (front, back or side on a wall, a corner): no finding, for both alliances. */
     @Test
     public void legalStartsHaveNoFindings() {
         Pose2[] legal = {
@@ -132,10 +129,7 @@ public class StartRulesTest {
         assertTrue(StartRules.isLegal(RED, Pose2.ofDegrees(plateMaxX + left + 0.5, SIZE - FRONT, 90)));
     }
 
-    /**
-     * Situation: standing over a FLOWER bracket (0.36 in past the plate, G304.D).
-     * Expected: a WARN (legal, not clear); the search refuses it.
-     */
+    /** Standing over a FLOWER bracket (0.36 in past the plate, G304.D): a WARN (legal, not clear); the search refuses it. */
     @Test
     public void standingOverAFlowerBracketIsAWarnThatTheSearchRefuses() {
         double bracketEnd = FieldGeometry.FLOWER_CENTERS_IN[0][1] + FieldGeometry.FLOWER_BRACKET_ALONG_WALL_IN / 2.0;
@@ -159,17 +153,14 @@ public class StartRulesTest {
         assertEquals(only(StartRules.Part.HIVE, StartRules.Part.TOUCH_WALL), parts(BLUE, blue(onHive)));
     }
 
-    /** Situation: a robot completely outside the field. Expected: part A is found (C is not raised for a robot past the wall). */
+    /** A robot completely outside the field: part A is found (C is not raised for a robot past the wall). */
     @Test
     public void aRobotOutsideTheFieldBreaksPartA() {
         assertTrue(parts(RED, Pose2.ofDegrees(-5.0, 70.0, 180)).contains(StartRules.Part.FIELD));
         assertTrue(StartRules.check(RED, Pose2.ofDegrees(-5.0, 70.0, 180)).get(0).message.contains("out of the field"));
     }
 
-    /**
-     * Situation: good and bad starts, both alliances, run through the route validator.
-     * Expected: its START findings equal those of {@link StartRules}, one for one.
-     */
+    /** Good and bad starts, both alliances, run through the route validator: its START findings equal those of StartRules, one for one. */
     @Test
     public void theValidatorShowsExactlyWhatTheRuleFinds() {
         Pose2[] starts = {

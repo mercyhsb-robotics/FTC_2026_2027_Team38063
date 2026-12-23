@@ -19,15 +19,12 @@ import org.firstinspires.ftc.teamcode.logic.field.TileGrid;
 import org.firstinspires.ftc.teamcode.logic.geometry.Point2;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 
-/**
- * Shortcuts that the free start of G304 offers, as routes with the START left open ({@link RouteTemplate}). Families: see {@link #all()}.
- * {@link StartPoseSearch#bestStart} says how many seconds a smarter start saves over the standard starts (tiles B1 and C1).
- */
+/** Dev table of the starts G304 allows per route family (tools/start-shortcuts.sh). */
 public final class StartShortcuts {
     private StartShortcuts() {
     }
 
-    /** A start worth naming: about this wall and heading; the search finds the exact spot. */
+    /** A start worth naming; the search finds the exact spot. */
     public static final class Named {
         public final String name;
         public final Wall wall;
@@ -42,7 +39,6 @@ public final class StartShortcuts {
         }
     }
 
-    /** One route family: the template, the standard starts to compare with and the named starts. */
     public static final class Shortcut {
         public final String id;
         public final String title;
@@ -69,10 +65,9 @@ public final class StartShortcuts {
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
     private static final double SIZE = FieldGeometry.SIZE_IN;
     private static final double HIVE_AXIS_X = FieldGeometry.RED_HIVE_AXIS_X_IN;
-    /** How far along the wall a start may be from a named spot and still count as "there", in. */
+    /** How far (in) from a named spot still counts as there. */
     private static final double THERE_IN = 3.0;
 
-    /** True if a robot at {@code p} may fire at the {@code side} cell of the red HIVE (standoff and aim, plus the placement margin). */
     static boolean isShootingPose(Pose2 p, Side side) {
         CellSpec cell = new AllianceField(new FieldModel(), Alliance.RED).cell(side);
         double standoff = RouteShotGeometry.standoff(p, cell);
@@ -90,15 +85,12 @@ public final class StartShortcuts {
         return b.start(s.x, s.y, s.headingDegrees());
     }
 
-    /** The volley of 4 at the cell on {@code side}: from the start if it is a shooting pose, else from the solver's pose after a drive. */
+    /** Volley of 4: from the start if it can shoot there. */
     private static AutoRoute.Builder shoot4(AutoRoute.Builder b, Pose2 s, Side side) {
         return isShootingPose(s, side) ? b.shootUp(s.x, s.y, s.headingDegrees(), 4) : b.shootUp(4);
     }
 
-    /**
-     * Fire pose for a start a bit too far: moved back until the ball exit is {@code AutoShoot.PREFERRED_RANGE_IN} (in) from the aim point.
-     * Null if the start is not too far, not aimed at the cell, or the step is longer than {@code Checker.IMPLICIT_MOVE_WARN_IN}.
-     */
+    /** Fire pose for a start a bit too far: backed toward the cell. */
     private static Pose2 stepIntoTheBand(Pose2 start, Side side) {
         CellSpec cell = new AllianceField(new FieldModel(), Alliance.RED).cell(side);
         double standoff = RouteShotGeometry.standoff(start, cell);
@@ -126,7 +118,6 @@ public final class StartShortcuts {
         return Math.toDegrees(RouteShotGeometry.aimError(moved, cell)) <= AutoPlanning.Checker.SHOOT_AIM_TOLERANCE_DEG ? moved : null;
     }
 
-    /** Fire pose when the robot may step toward the cell: the start if it is a shooting pose, else {@link #stepIntoTheBand}, else null. */
     private static Pose2 shootingPoseWithAStep(Pose2 s, Side side) {
         CellSpec cell = new AllianceField(new FieldModel(), Alliance.RED).cell(side);
         double standoff = RouteShotGeometry.standoff(s, cell);
@@ -154,7 +145,7 @@ public final class StartShortcuts {
         return new RouteTemplate() {
             @Override
             public AutoRoute build(Pose2 s) {
-                // the same pick-up as the GARDEN routes: all 4, the wedges funnel the corner one in (2026-12-16, was 3 from x 9.0)
+                // the GARDEN routes' pick-up, all 4
                 double x = SelfTipRoutes.GARDEN_ROBOT_X;
                 return shoot4(opening("shoot_garden", "Shoot 4, take 4 GARDEN POLLEN, step off the wall", s, false), s, Side.AUDIENCE)
                         .driveConstant(x, FRONT + BioBuzzConstants.Auto.GARDEN_FRONT_GAP_IN + BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN, -90).label("line up in front of the GARDEN")
@@ -166,7 +157,7 @@ public final class StartShortcuts {
     }
 
     private static RouteTemplate shootThenFlowerThenPark() {
-        final double[] flower = FieldGeometry.FLOWER_CENTERS_IN[0];            // the red-wall FLOWER
+        final double[] flower = FieldGeometry.FLOWER_CENTERS_IN[0];    // the red-wall FLOWER
         return new RouteTemplate() {
             @Override
             public AutoRoute build(Pose2 s) {
@@ -184,7 +175,7 @@ public final class StartShortcuts {
         return new RouteTemplate() {
             @Override
             public AutoRoute build(Pose2 s) {
-                // The short step is made BEFORE the wait, so the partner's shooting hides it.
+                // the short step is made before the wait
                 AutoRoute.Builder b = opening("partner_park", "Partner tips: wait, shoot 4 at the rear cell, park", s, true);
                 Pose2 at = shootingPoseWithAStep(s, Side.REAR);
                 if (at != null && at != s) {
@@ -200,8 +191,8 @@ public final class StartShortcuts {
     }
 
     private static RouteTemplate partnerShootThenFlower() {
-        final double[] flower = FieldGeometry.FLOWER_CENTERS_IN[1];            // the rear-wall FLOWER
-        // Give-up time 16 s (route clock); this longer route does not fit in 30 s whatever it is, so it stays.
+        final double[] flower = FieldGeometry.FLOWER_CENTERS_IN[1];    // the rear-wall FLOWER
+        // Give-up 16 s; this route does not fit 30 s whatever it is.
         return new RouteTemplate() {
             @Override
             public AutoRoute build(Pose2 s) {
@@ -225,12 +216,11 @@ public final class StartShortcuts {
         };
     }
 
-    /** Tiles B1 and C1 of the audience wall, front first: the usual starts, to compare with. */
     private static List<Pose2> audienceStandard() {
         return Arrays.asList(new Pose2(TileGrid.centerX(1), FRONT, -Math.PI / 2.0), new Pose2(TileGrid.centerX(2), FRONT, -Math.PI / 2.0));
     }
 
-    /** Every family. Route DATA like {@link RouteCatalog}: poses are typed by hand, so this file is not scanned for hidden constants. */
+    /** Every family; poses are typed by hand, so this is route data. */
     public static List<Shortcut> all() {
         List<String> audienceNames = Arrays.asList("tile B1, front on the audience wall", "tile C1, front on the audience wall");
         List<Named> audienceNamed = Collections.singletonList(
@@ -264,7 +254,6 @@ public final class StartShortcuts {
         return Collections.unmodifiableList(out);
     }
 
-    /** One start for a template: time, whether the validator accepts it, and whether it keeps the placement margin. */
     private static String describeStart(RouteTemplate template, Pose2 start, StartPoseSearch.Settings settings) {
         StartRobustness.Report r = StartRobustness.check(template, start, Alliance.RED, settings.timing, settings.marginIn, settings.marginDeg);
         String own = r.nominalErrors.isEmpty() ? "valid" : "INVALID (" + r.nominalErrors.get(0).message + ")";
@@ -279,12 +268,11 @@ public final class StartShortcuts {
         return String.format(Locale.ROOT, "(x %.2f, y %.2f, heading %.0f deg)", p.x, p.y, p.headingDegrees());
     }
 
-    /** The table as text. Per family: standard starts, best start (with and without margin) and named starts, with the time saved. */
+    /** The table as text. */
     public static String table(StartPoseSearch.Settings base) {
         return table(base, null);
     }
 
-    /** As {@link #table(StartPoseSearch.Settings)} for the family with this id only ({@code null} = all). */
     public static String table(StartPoseSearch.Settings base, String onlyId) {
         StringBuilder sb = new StringBuilder();
         sb.append(String.format(Locale.ROOT, "WHERE TO SET THE ROBOT UP (rule G304), red frame. Grid: a start every %.2f in along the walls, every %.0f degrees. Placement margin: %.1f in and %.0f degrees.%n",
@@ -310,7 +298,6 @@ public final class StartShortcuts {
         return sb.toString();
     }
 
-    /** A named start: the nearest spot that keeps the margin and gives a valid route. If none, says how much of the margin works. */
     private static void appendNamed(StringBuilder sb, Shortcut s, Named n, StartPoseSearch.Settings st, StartPoseSearch.Best best) {
         Pose2 at = StartPoseSearch.nearestSafeStart(Alliance.RED, n.wall, n.headingDeg, n.alongIn, st.marginIn, st.marginDeg);
         if (isThere(n, at) && StartRobustness.passes(s.template, at, Alliance.RED, st.timing, st.marginIn, st.marginDeg)) {
@@ -318,7 +305,7 @@ public final class StartShortcuts {
             if (!Double.isNaN(best.standardSeconds)) {
                 double sec = RouteAnalysis.of(s.template.build(at), new FieldModel(), st.timing).totalSeconds();
                 double difference = sec - best.standardSeconds;
-                // Prints "+0.0", never "-0.0".
+                // never "-0.0"
                 sb.append(String.format(Locale.ROOT, ", %+.1f s against the standard", Math.abs(difference) < 0.05 ? 0.0 : difference));
             }
             sb.append("\n");
@@ -354,7 +341,6 @@ public final class StartShortcuts {
         sb.append("\n      place it: ").append(StartPlacement.placementText(best.start, Alliance.RED)).append("\n");
     }
 
-    /** Prints the table (one family if its id is given); run {@code tools/start-shortcuts.sh [id]}. */
     public static void main(String[] args) {
         System.out.println(table(StartPoseSearch.Settings.standard(), args.length > 0 ? args[0] : null));
     }

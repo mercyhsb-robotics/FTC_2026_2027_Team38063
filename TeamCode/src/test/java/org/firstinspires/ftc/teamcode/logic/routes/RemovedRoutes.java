@@ -8,26 +8,19 @@ import org.firstinspires.ftc.teamcode.logic.field.Side;
 import org.firstinspires.ftc.teamcode.logic.geometry.Pose2;
 import org.firstinspires.ftc.teamcode.logic.field.TileGrid;
 
-/**
- * Routes that left the catalog on 2026-12-04, kept here so the tests that need them still run: two refused routes (a timed volley
- * that turns through the wall, and one that drives through the HIVE), two routes whose volley pose the solver picks, and a camera-gated
- * top-up. Not in the menu. Route 5 (GARDEN 3, no park) left the menu on 2026-12-05 (the GARDEN 4 routes do the same with one more POLLEN);
- * it is kept as the plain example route of the drawing tests. Route 7 (shoot 4, GARDEN 4, park) left the menu on 2026-12-16 (no GARDEN
- * routes any more); it is kept for the tests of the GARDEN pick-up, which the planner and the runner still have. Route 10 (the rear bank) left
- * then too; it is kept for the test of the half turn while driving.
- */
+/** Routes that left the catalog, kept so tests of refused and solver-picked volleys still run. */
 public final class RemovedRoutes {
     public static final String RED_B1 = "red_b1";
     public static final String RED_C1 = "red_c1";
     public static final String WALL_SHOOT_PARK = "wall_shoot_park";
     public static final String GARDEN_TOPUP_PARK = "self_garden_topup_park";
-    /** Route 5 as it was before 2026-12-04: from tile B1, the solver picks the volley pose (a nominal pose in the plan). */
+    /** Old route 5: from tile B1, the solver picks the volley pose. */
     public static final String GARDEN_THREE_B1 = "self_garden3_b1";
-    /** Route 5 until 2026-12-05: anchor start, shoot 4, take 3 GARDEN POLLEN, stop off the wall (no park). */
+    /** Old route 5: anchor start, shoot 4, take 3 GARDEN POLLEN, no park. */
     public static final String GARDEN_THREE = "self_garden3_no_park";
-    /** Route 7 until 2026-12-16: anchor start, shoot 4, take the 4 GARDEN POLLEN, park low in the LOADING ZONE holding them. */
+    /** Old route 7: shoot 4, take 4 GARDEN POLLEN, park holding them. */
     public static final String GARDEN_CARRY_PARK = "self_garden_carry_park";
-    /** Route 10 until 2026-12-16: shoot 4, GARDEN 4, backwards up the left corridor, a half turn to the rear shot, bank 4, park. */
+    /** Old route 10: shoot 4, GARDEN 4, bank them at the rear cell, park. */
     public static final String REAR_BANK = "self_rear_bank_park";
 
     private static final double FRONT = BioBuzzConstants.Robot.FRONT_EXTENT_IN;
@@ -35,13 +28,12 @@ public final class RemovedRoutes {
     private RemovedRoutes() {
     }
 
-    /** Every removed route kept here, in the order of the ids above. */
     public static java.util.List<AutoRoute> all() {
         return java.util.Arrays.asList(redB1(), redC1(), wallShootPark(), gardenTopUpPark(), gardenThreeFromB1(), gardenThree(),
                 gardenCarryPark(), rearBank());
     }
 
-    /** A removed route by its old id, or else the catalog route with that id. */
+    /** A removed route by its old id, else the catalog route. */
     public static AutoRoute byId(String id) {
         if (RED_B1.equals(id)) {
             return redB1();
@@ -70,7 +62,7 @@ public final class RemovedRoutes {
         return RouteCatalog.byId(id);
     }
 
-    /** Refused: a fixed-time volley whose turn swings through the audience wall, and a corridor leg that clips the HIVE keep-out (4 ERROR, 2 WARN). */
+    /** Refused: a fixed-time volley that turns through the audience wall. */
     public static AutoRoute redB1() {
         return AutoRoute.builder(RED_B1)
                 .title("Shoot 4 for a fixed time, then along the side wall to the LOADING ZONE (do not run)")
@@ -85,7 +77,7 @@ public final class RemovedRoutes {
                 .build();
     }
 
-    /** Refused: a fixed-time volley, then a straight leg through the HIVE footprint (2 ERROR, 1 WARN). */
+    /** Refused: a leg through the HIVE footprint. */
     public static AutoRoute redC1() {
         return AutoRoute.builder(RED_C1)
                 .title("Shoot 4 for a fixed time, then through the HIVE to the LOADING ZONE (do not run)")
@@ -101,7 +93,7 @@ public final class RemovedRoutes {
                 .build();
     }
 
-    /** Valid: shoots 4 from the pose the solver picks (a nominal pose in the plan), corridor, park. */
+    /** Valid: the solver picks the volley pose. */
     public static AutoRoute wallShootPark() {
         return AutoRoute.builder(WALL_SHOOT_PARK)
                 .title("Shoot 4 from the start wall (tips the HIVE), side corridor to the LOADING ZONE, park")
@@ -117,7 +109,7 @@ public final class RemovedRoutes {
                 .build();
     }
 
-    /** Valid: shoot 4, the GARDEN, back to the start and a camera-gated top-up volley at the same cell, then park. */
+    /** Valid: GARDEN, then a camera-gated top-up volley. */
     public static AutoRoute gardenTopUpPark() {
         double x = SelfTipRoutes.ANCHOR_START.x;
         double gardenY = FRONT + BioBuzzConstants.Auto.GARDEN_FRONT_GAP_IN;
@@ -137,7 +129,7 @@ public final class RemovedRoutes {
                 .build();
     }
 
-    /** Valid: from tile B1, shoots 4 from the pose the solver picks (about 25 degrees off the cell's line), takes 3 GARDEN POLLEN, steps off the wall. */
+    /** Valid: from B1, the solver picks the volley pose. */
     public static AutoRoute gardenThreeFromB1() {
         double x = TileGrid.centerX(1);
         double gardenY = FRONT + BioBuzzConstants.Auto.GARDEN_FRONT_GAP_IN;
@@ -155,7 +147,6 @@ public final class RemovedRoutes {
                 .build();
     }
 
-    /** Route 5 as it was until 2026-12-05 (built exactly as the catalog built it, shorter notes). */
     public static AutoRoute gardenThree() {
         double gardenRobotY = FRONT + BioBuzzConstants.Auto.GARDEN_FRONT_GAP_IN;
         double gardenLineUpY = gardenRobotY + BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN;
@@ -173,7 +164,6 @@ public final class RemovedRoutes {
                 .build();
     }
 
-    /** Route 7 as it was until 2026-12-16 (built exactly as the catalog built it, shorter texts). */
     public static AutoRoute gardenCarryPark() {
         double robotX = SelfTipRoutes.GARDEN_ROBOT_X;
         double robotY = FRONT + BioBuzzConstants.Auto.GARDEN_FRONT_GAP_IN;
@@ -198,14 +188,12 @@ public final class RemovedRoutes {
                 .build();
     }
 
-    /** Route 10 as it was until 2026-12-16 with a bank of 4 (built as the catalog built it, shorter texts): the one route with a half turn while it drives. */
     public static AutoRoute rearBank() {
         double robotX = SelfTipRoutes.GARDEN_ROBOT_X;
         double robotY = FRONT + BioBuzzConstants.Auto.GARDEN_FRONT_GAP_IN;
         double lineUpY = robotY + BioBuzzConstants.Auto.INTAKE_LINEUP_STANDOFF_IN;
         Pose2 anchor = SelfTipRoutes.ANCHOR_START;
-        // its own rear shot and exit, as written (2026-12-16): the shared SelfTipRoutes.REAR_SHOT moved on 2026-12-18 (nearer the rear
-        // wall) and its exit now turns for a park facing the wall; this test route parks facing the field
+        // its own rear shot and exit: SelfTipRoutes.REAR_SHOT moved since
         Pose2 rear = Pose2.ofDegrees(60.2, 128.0, 90.0);
         int held = BioBuzzConstants.Auto.GARDEN_REACHABLE_POLLEN;
         AutoRoute.Builder b = SelfTipRoutes.firstVolley(SelfTipRoutes.opening(REAR_BANK, anchor,
@@ -220,7 +208,7 @@ public final class RemovedRoutes {
                     .note("Along the audience wall to the left corridor.")
                 .driveReverseTangent(SelfTipRoutes.CORRIDOR_X, 112.0).label("up the left corridor")
                     .note("Backwards up the left corridor, past the HIVE and above it.")
-                // the half turn (180 deg) while it drives; the leg bends a little low so the front corner clears the plate
+                // the half turn while driving, bent a little low
                 .driveLinear(rear.x, rear.y, rear.headingDegrees()).via(47.0, 120.0).label("to the rear shot")
                     .note("Across above the HIVE to the rear shot, turning to face the rear wall on the way.");
         b.shootUp(rear.x, rear.y, rear.headingDegrees(), held)
