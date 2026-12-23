@@ -406,4 +406,51 @@ public class ScoringPlannerTest {
             assertTrue(al + " " + other + " right side: az " + sol.azimuthDeg + " at " + sol.rangeIn + " in", sol.azimuthDeg >= -1e-9);
         }
     }
+
+    /** 80 starts all over the field, both cells, TeleOp settings: the sorted search picks what checking every candidate picks. */
+    @Test
+    public void theSortedSearchFindsTheSameSpotAsCheckingThemAll() {
+        ScoringPlanner.Config c = ScoringPlanner.Config.scoringArc(table);
+        ScoringPlanner p = new ScoringPlanner(field, c);
+        java.util.Random rng = new java.util.Random(5);
+        int compared = 0;
+        while (compared < 80) {
+            Pose2 robot = Pose2.ofDegrees(10 + 124 * rng.nextDouble(), 10 + 124 * rng.nextDouble(), 360 * rng.nextDouble());
+            if (!p.standingPoseFree(robot)) {
+                continue;
+            }
+            CellSpec cell = field.cell(Alliance.values()[compared % 2], Side.values()[compared / 2 % 2]);
+            Pose2 best = null;
+            double bestCost = Double.POSITIVE_INFINITY;
+            int steps = (int) Math.floor(c.coneHalfAngleDeg / AutoAimSettings.AutoShoot.SHOOT_CONE_STEP_DEG + 1e-9);
+            for (double r = c.rangeMinIn; r <= c.rangeMaxIn + 1e-9; r += c.rangeStepIn) {
+                for (int k = 0; k <= 2 * steps; k++) {
+                    // 0, -1, +1, -2, +2 ... steps off the center line
+                    double az = Math.toRadians(AutoAimSettings.AutoShoot.SHOOT_CONE_STEP_DEG * ((k + 1) / 2)) * (k % 2 == 1 ? -1 : 1);
+                    double dir = cell.facingHeading + az;
+                    Pose2 pose = ShotGeometry.poseForLaunchPoint(cell.originX + r * Math.cos(dir), cell.originY + r * Math.sin(dir),
+                            cell.originX, cell.originY, c.launchForwardIn, c.launchLeftIn);
+                    double extra = AutoAimSettings.AutoShoot.PLAN_ROTATION_COST_IN_PER_DEG
+                            * Math.toDegrees(Angles.distance(robot.heading, pose.heading))
+                            + c.rangeCostPerIn * Math.abs(r - c.preferredRangeIn) + c.azimuthCostPerDeg * Math.toDegrees(Math.abs(az));
+                    if (robot.distanceTo(pose) + extra >= bestCost) {
+                        continue;       // cannot win even on a straight road
+                    }
+                    ScoringPlanner.Route road = p.routeTo(robot, pose);
+                    if (road != null && road.travelIn + extra < bestCost - 1e-9) {
+                        best = pose;
+                        bestCost = road.travelIn + extra;
+                    }
+                }
+            }
+            ScoringPlanner.Solution s = p.solve(robot, cell);
+            assertEquals("a spot from " + robot, best != null, s.ok());
+            if (best != null) {
+                assertEquals("cost from " + robot, bestCost, s.cost, 1e-6);
+                assertEquals("x from " + robot, best.x, s.pose.x, 1e-6);
+                assertEquals("y from " + robot, best.y, s.pose.y, 1e-6);
+            }
+            compared++;
+        }
+    }
 }

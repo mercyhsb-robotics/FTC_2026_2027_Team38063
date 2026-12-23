@@ -58,6 +58,8 @@ public final class Controls {
     /** TUNE: HOLD to park in the own LOADING ZONE. */
     @KineticTunable(exclude = true)
     public static Button PARK_BUTTON = Button.DPAD_DOWN;
+    /** TUNE: press when the HIVE tipped and the robot missed it: the OTHER cell is UP (either gamepad). The camera must still see it. */
+    public static final Button HIVE_FLIP_BUTTON = Button.X;
 
     // ---- INIT menus (gamepad 1) ----
     /** TUNE: press during INIT to choose RED. */

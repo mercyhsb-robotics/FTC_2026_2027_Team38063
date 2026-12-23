@@ -179,6 +179,7 @@ public final class ControllerBindings {
         t.play("PARK_BUTTON", Controls.PARK_BUTTON, Pad.ONE, Mode.HOLD, "Park assist: drive into own LOADING ZONE",
                 "Needs numbers on the `Position` line (not `UNKNOWN`). Let go to stop. Last "
                         + num(GameRules.TELEOP_DURATION_SEC - BioBuzzConstants.Light.END_GAME_FROM_SEC) + " s: `PARK: leave in X s`; one rumble = go now.");
+        t.play("HIVE_FLIP_BUTTON", Controls.HIVE_FLIP_BUTTON, Pad.EITHER, Mode.PRESS, "HIVE tipped, robot missed it: other cell is UP", "");
         t.play("HAND_SHOOT_BUTTON", Controls.HAND_SHOOT_BUTTON, Pad.EITHER, Mode.HOLD, "SHOOT by hand at " + BioBuzzConstants.Shooter.MANUAL_TARGET_TPS + " ticks/s",
                 "Feeds only while the robot stands still. Let go: the flywheel brakes.");
         t.play("INTAKE_BUTTON", Controls.INTAKE_BUTTON, Pad.EITHER, Mode.HOLD, "INTAKE: the roller pulls POLLEN in", "");

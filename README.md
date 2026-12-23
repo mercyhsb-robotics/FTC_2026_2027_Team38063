@@ -130,7 +130,8 @@ With the backup "Manual TeleOp", only for field-centric (Menu): face the robot a
 * Pre-spin: when the camera sees our UP cell 72 in away or closer, the flywheel spins up by itself before RT (gate closed, feeder off: nothing is shot). A spinning flywheel with RT up is normal.
 * Come EMPTY to a FLOWER (rule G407: at most 4 balls). Next to it, hold **LT** until one rumble: the robot collects the POLLEN with the shovel, backs out and stows it ([how it works](docs/CONTROLS.md#biobuzzrobot-the-competition-teleop)). Let go early: the shovel stays out until you have backed clear. RT and D-pad down wait while the shovel is out: let go and press again.
 * Driving and turning at once: the drive keeps most of the power, the turn gets the rest.
-* **Y** or **B** cancels auto-score. A hard push of the left stick cancels any automatic driving.
+* **Y** or **B** cancels auto-score. A hard push of the left stick cancels any automatic driving. If you press RT while still driving, let the stick go once first.
+* **X**: the HIVE tipped and the `HIVE up` line still names the old side. The robot then uses the other cell, once the camera sees it.
 * A jam: hold **Y** (feeder backward) or **B** (flywheel backward). A POLLEN stuck in the front: hold **A** (roller backward).
 
 ### After the match
@@ -215,7 +216,7 @@ The hub log also writes the code name behind each line (`auto-score code`), for 
 | `Waiting: flywheel speeding up` | The flywheel is not at speed yet (`FLYWHEEL_NOT_AT_SPEED`). | Wait. If it never feeds, fresh battery. |
 | `Waiting: gate opening` | The gate arm opens only once the robot stands still, then swings open; the feeder starts once it is fully open (`GATE_OPENING`). | Stand still (about a quarter second). |
 | `4 counted: let go when empty` | 4 shots counted (one buzz pattern). The feeder keeps running while you hold RT. | All shot: let go. |
-| `Stopped: position unknown`, `Stopped: camera sees no tags` | The camera sees no HIVE tags, so the position or the UP cell is not known (`NO_POSE`, `HIVE_NOT_VISIBLE`). | Let go of RT. Back of the robot toward the HIVE, press again. |
+| `Stopped: position unknown`, `Stopped: camera sees no tags` | The camera sees no HIVE tags, so the position or the UP cell is not known (`NO_POSE`, `HIVE_NOT_VISIBLE`). | Let go of RT. HIVE tipped? Press X. Back of the robot toward the HIVE, press again. |
 | `Stopped: no safe spot, open floor` | No safe spot to shoot from (`NO_FEASIBLE_POSE`). | Let go of RT. Open floor, press again. |
 | `Stopped: drive took too long`, `Stopped: robot blocked`, `Stopped: could not aim in time` | Blocked, or could not settle on the aim in time (`APPROACH_TIMEOUT`, `APPROACH_STALLED`, `ALIGN_TIMEOUT`). | Let go of RT. Clear the way. Camera check after the match. |
 | `Stopped: you pushed the left stick` | You pushed the left stick hard (`DRIVER_OVERRIDE`). | Let go of RT and press it again. |

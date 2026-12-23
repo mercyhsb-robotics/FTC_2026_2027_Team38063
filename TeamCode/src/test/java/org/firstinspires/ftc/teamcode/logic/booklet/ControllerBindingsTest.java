@@ -73,6 +73,7 @@ public class ControllerBindingsTest {
                 && src.contains("mechanisms.update(gamepad1, gamepad2"))
                 || Pattern.compile("mechanisms\\.update\\(gamepad1, gamepad2, [^;]*Controls\\." + field + "\\)").matcher(src).find();
         boolean viaHelpers = src.contains("pressedAny(Controls." + field + ")")
+                || src.contains("(ManualMechanisms.held(gamepad1, gamepad2, Controls." + field + ")")
                 || Pattern.compile("pressedOnEither\\([^;]*Controls\\." + field + "\\)").matcher(src).find();
         return viaMechanisms || viaHelpers;
     }
@@ -125,7 +126,7 @@ public class ControllerBindingsTest {
     /** Each has a row in the table. */
     @Test
     public void everyButtonTheOpModeReadsHasARow() throws IOException {
-        Pattern read = Pattern.compile("(?:GamepadButtons\\.pressed\\(gamepad[12], |pressedAny\\(|pressedOnEither\\([^;]*?|mechanisms\\.update\\(gamepad1, gamepad2, [^;]*?)Controls\\.(\\w+_BUTTON)\\)");
+        Pattern read = Pattern.compile("(?:GamepadButtons\\.pressed\\(gamepad[12], |pressedAny\\(|\\(ManualMechanisms\\.held\\(gamepad1, gamepad2, |pressedOnEither\\([^;]*?|mechanisms\\.update\\(gamepad1, gamepad2, [^;]*?)Controls\\.(\\w+_BUTTON)\\)");
         Pattern held = Pattern.compile("held\\(driver, operator, Controls\\.(\\w+_BUTTON)\\)");
         String mech = mechanisms();
         for (OpMode m : OpMode.values()) {

@@ -110,6 +110,13 @@ public final class HiveTracker {
         return Event.SUSPECTED_TIP;
     }
 
+    /** The driver says the other cell is UP. Unconfirmed: the camera must see it, and wins if it sees otherwise. */
+    public Event flipByDriver() {
+        changes++;
+        reset(upSide.opposite(), false);
+        return Event.CHANGED_BY_DRIVER;
+    }
+
     /** Call once per loop with the {@link ClusterAnalyzer} views. */
     public Event update(double nowSec, VisionFrame frame, List<ClusterView> views, Side robotSide) {
         if (!frame.usable() || !frame.newFrame) {

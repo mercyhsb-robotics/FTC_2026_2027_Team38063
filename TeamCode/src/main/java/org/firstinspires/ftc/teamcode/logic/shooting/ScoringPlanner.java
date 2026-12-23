@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.logic.shooting;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.PriorityQueue;
 
 import org.firstinspires.ftc.teamcode.config.AutoAimSettings.AutoShoot;
 import org.firstinspires.ftc.teamcode.config.AutoAimSettings.Positioning;
@@ -243,20 +244,92 @@ public final class ScoringPlanner {
         return true;
     }
 
-    /** The cheapest feasible shooting pose for the cell, or a Solution with status NO_FEASIBLE_POSE. */
+    /** One spot to shoot from. {@code cost} starts as the least it can cost (a straight road), then with its road once planned. */
+    private static final class Candidate implements Comparable<Candidate> {
+        final int order;
+        final Pose2 pose;
+        final double rangeIn, azimuthRad, extraCost;
+        double cost;
+        List<double[]> waypoints;
+
+        Candidate(int order, Pose2 pose, double rangeIn, double azimuthRad, double extraCost, double straightIn) {
+            this.order = order;
+            this.pose = pose;
+            this.rangeIn = rangeIn;
+            this.azimuthRad = azimuthRad;
+            this.extraCost = extraCost;
+            this.cost = straightIn + extraCost;
+        }
+
+        @Override
+        public int compareTo(Candidate o) {
+            int byCost = Double.compare(cost, o.cost);
+            return byCost != 0 ? byCost : Integer.compare(order, o.order);
+        }
+    }
+
+    /**
+     * The cheapest feasible shooting pose for the cell, or a Solution with status NO_FEASIBLE_POSE. Looks at the cheapest candidates
+     * first and stops once no other can win, so the slow road and wall checks run on few of them.
+     */
     public Solution solve(Pose2 robot, CellSpec cell) {
+        PriorityQueue<Candidate> queue = candidates(robot, cell);
         Solution best = null;
-        int coneSteps = (int) Math.floor(cfg.coneHalfAngleDeg / AutoShoot.SHOOT_CONE_STEP_DEG + 1e-9);
-        for (double r = cfg.rangeMinIn; r <= cfg.rangeMaxIn + 1e-9; r += cfg.rangeStepIn) {
-            // from the center line outward: on a tie the earliest candidate wins
-            best = better(robot, cell, r, 0.0, best);
-            for (int k = 1; k <= coneSteps; k++) {
-                double az = Math.toRadians(AutoShoot.SHOOT_CONE_STEP_DEG * k);
-                best = better(robot, cell, r, -az, best);
-                best = better(robot, cell, r, az, best);
+        int bestOrder = 0;
+        while (!queue.isEmpty()) {
+            Candidate c = queue.poll();
+            if (best != null && c.cost > best.cost + 1e-9) {
+                break;              // sorted: the rest cost more
+            }
+            if (c.waypoints == null) {
+                if (standingPoseFree(c.pose)) {
+                    c.waypoints = travel.plan(robot.x, robot.y, c.pose.x, c.pose.y);
+                }
+                if (c.waypoints != null) {
+                    c.cost = PathPlanner.length(robot.x, robot.y, c.waypoints) + c.extraCost;
+                    queue.add(c);   // back in line with its real road
+                }
+                continue;
+            }
+            Route route = repair.makeSafe(robot, c.pose, c.waypoints);
+            if (route == null) {
+                continue;
+            }
+            double cost = route.travelIn + c.extraCost;
+            // on a tie the earliest candidate (nearest the center line) wins
+            if (best == null || cost < best.cost - 1e-9 || (cost <= best.cost + 1e-9 && c.order < bestOrder)) {
+                best = new Solution(Status.OK, cell, c.pose, c.rangeIn, Math.toDegrees(c.azimuthRad), cost, route);
+                bestOrder = c.order;
             }
         }
         return best == null ? new Solution(cell) : best;
+    }
+
+    /** Every range and angle in front of the cell, from the center line outward. */
+    private PriorityQueue<Candidate> candidates(Pose2 robot, CellSpec cell) {
+        PriorityQueue<Candidate> out = new PriorityQueue<Candidate>();
+        int coneSteps = (int) Math.floor(cfg.coneHalfAngleDeg / AutoShoot.SHOOT_CONE_STEP_DEG + 1e-9);
+        for (double r = cfg.rangeMinIn; r <= cfg.rangeMaxIn + 1e-9; r += cfg.rangeStepIn) {
+            out.add(candidate(robot, cell, r, 0.0, out.size()));
+            for (int k = 1; k <= coneSteps; k++) {
+                double az = Math.toRadians(AutoShoot.SHOOT_CONE_STEP_DEG * k);
+                out.add(candidate(robot, cell, r, -az, out.size()));
+                out.add(candidate(robot, cell, r, az, out.size()));
+            }
+        }
+        return out;
+    }
+
+    /** Ball exit {@code rangeIn} from the aim point, {@code azimuthRad} off the opening's center line. */
+    private Candidate candidate(Pose2 robot, CellSpec cell, double rangeIn, double azimuthRad, int order) {
+        double dir = cell.facingHeading + azimuthRad;
+        double lx = cell.originX + rangeIn * Math.cos(dir);
+        double ly = cell.originY + rangeIn * Math.sin(dir);
+        Pose2 pose = ShotGeometry.poseForLaunchPoint(lx, ly, cell.originX, cell.originY, cfg.launchForwardIn, cfg.launchLeftIn);
+        double extraCost = AutoShoot.PLAN_ROTATION_COST_IN_PER_DEG * Math.toDegrees(Angles.distance(robot.heading, pose.heading))
+                + cfg.rangeCostPerIn * Math.abs(rangeIn - cfg.preferredRangeIn)
+                + cfg.azimuthCostPerDeg * Math.toDegrees(Math.abs(azimuthRad));
+        return new Candidate(order, pose, rangeIn, azimuthRad, extraCost, robot.distanceTo(pose));
     }
 
     /**
@@ -278,36 +351,6 @@ public final class ScoringPlanner {
     /** True if this range (in) is inside the band the planner searches. */
     public boolean inBand(double rangeIn) {
         return rangeIn >= cfg.rangeMinIn - 1e-6 && rangeIn <= cfg.rangeMaxIn + 1e-6;
-    }
-
-    /**
-     * Scores one candidate: ball exit {@code rangeIn} from the aim point, {@code azimuthRad} off the opening's center line. Returns it if
-     * it is feasible and cheaper than {@code best} (null = none yet), else {@code best}.
-     */
-    private Solution better(Pose2 robot, CellSpec cell, double rangeIn, double azimuthRad, Solution best) {
-        double dir = cell.facingHeading + azimuthRad;
-        double lx = cell.originX + rangeIn * Math.cos(dir);
-        double ly = cell.originY + rangeIn * Math.sin(dir);
-        Pose2 pose = ShotGeometry.poseForLaunchPoint(lx, ly, cell.originX, cell.originY, cfg.launchForwardIn, cfg.launchLeftIn);
-        if (!standingPoseFree(pose)) {
-            return best;
-        }
-        List<double[]> waypoints = travel.plan(robot.x, robot.y, pose.x, pose.y);
-        if (waypoints == null) {
-            return best;
-        }
-        double extraCost = AutoShoot.PLAN_ROTATION_COST_IN_PER_DEG * Math.toDegrees(Angles.distance(robot.heading, pose.heading))
-                + cfg.rangeCostPerIn * Math.abs(rangeIn - cfg.preferredRangeIn)
-                + cfg.azimuthCostPerDeg * Math.toDegrees(Math.abs(azimuthRad));
-        double limit = best == null ? Double.POSITIVE_INFINITY : best.cost - 1e-9;
-        if (PathPlanner.length(robot.x, robot.y, waypoints) + extraCost >= limit) {
-            return best;        // cannot win: skip the slower wall check
-        }
-        Route route = repair.makeSafe(robot, pose, waypoints);
-        if (route == null || route.travelIn + extraCost >= limit) {
-            return best;
-        }
-        return new Solution(Status.OK, cell, pose, rangeIn, Math.toDegrees(azimuthRad), route.travelIn + extraCost, route);
     }
 
     /** The same safe road {@link #solve} uses, but to any pose; null if the target does not fit there or no safe road exists. */

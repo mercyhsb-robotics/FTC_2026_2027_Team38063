@@ -402,4 +402,65 @@ public class FusedAutoAimTest {
         s.assertAllScored();
         assertTrue("off the axis " + trueOffAxisDeg(s) + " deg", trueOffAxisDeg(s) <= s.plannerCfg.coneHalfAngleDeg + 1.0);
     }
+
+    /**
+     * The HIVE tips unseen between two presses: the robot still believes the old side. It never shoots at the DOWN cell and stops; after
+     * the driver's flip button it drives to the other side and scores.
+     */
+    @Test
+    public void afterATipItMissedItNeverShootsTheDownCellAndTheFlipButtonFixesIt() {
+        for (Alliance a : Alliance.values()) {
+            ShootWorld s = fused(a, forAlliance(a, scoringSideFacingTheHive()), true);
+            s.shoot(25);
+            s.assertAllScored();
+            s.held = false;
+            s.run(0.2);
+            Side old = s.trueUp;
+            s.tipNow();
+            s.tracker.reset(old, true);         // missed: the belief is still the old side, confirmed
+            s.balls = 4;
+            s.shoot(25);
+            s.assertFault(AutoShootController.Fault.HIVE_NOT_VISIBLE);
+            assertEquals(a + ": nothing at the DOWN cell", 0, s.shotsAtDownCell);
+            assertEquals(a + ": no more shots", 4, s.shotsFired);
+            s.held = false;
+            s.step();
+            s.tracker.flipByDriver();
+            s.held = true;
+            String clip = runCheckingClips(s, 30.0);
+            assertNull(a + " clipped: " + clip, clip);
+            assertEquals(a + ": the 4 went into the new UP cell", 8, s.shotsIntoUpCell);
+            assertEquals(a + ": nothing at the DOWN cell", 0, s.shotsAtDownCell);
+        }
+    }
+
+    /** The HIVE tipped unseen and the camera drops out while the robot stands at the old side: still no shot at the DOWN cell. */
+    @Test
+    public void aCameraDropoutDoesNotOpenTheGateForAnUnseenCell() {
+        ShootWorld s = fused(Alliance.RED, scoringSideFacingTheHive(), true);
+        Side old = s.trueUp;
+        s.tipNow();
+        s.tracker.reset(old, true);
+        s.held = true;
+        s.run(25, ALIGN);
+        s.run(0.3);
+        s.cameraDeadFrom = s.t;
+        s.run(5.0);
+        assertEquals("nothing at the DOWN cell", 0, s.shotsFired);
+    }
+
+    /** The stick is still pushed when RT is pressed: no take-over. Let go once, then pushed again: the driver takes over. */
+    @Test
+    public void aStickStillPushedAtThePressDoesNotCancel() {
+        ShootWorld s = fused(Alliance.RED, scoringSideFacingTheHive(), true);
+        s.stick = 1.0;
+        s.held = true;
+        s.run(0.6, FAULT);
+        assertEquals("still driving itself", APPROACH, s.controller.state());
+        s.stick = 0.0;
+        s.run(0.1);
+        s.stick = 1.0;
+        s.run(0.5, FAULT);
+        s.assertFault(AutoShootController.Fault.DRIVER_OVERRIDE);
+    }
 }

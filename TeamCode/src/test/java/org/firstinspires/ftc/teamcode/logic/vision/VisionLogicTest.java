@@ -457,4 +457,21 @@ public class VisionLogicTest {
         assertEquals(Side.AUDIENCE, HiveTracker.sideOf(Pose2.ofDegrees(60, 20, 0), field));
         assertEquals(Side.REAR, HiveTracker.sideOf(Pose2.ofDegrees(60, 110, 0), field));
     }
+
+    /** The driver's flip button changes the belief, unconfirmed; the camera still seeing the old cell UP changes it back. */
+    @Test
+    public void theDriverCanFlipTheBeliefButTheCameraWins() {
+        HiveTracker t = tracker();
+        t.reset(Side.AUDIENCE, true);
+        assertEquals(HiveTracker.Event.CHANGED_BY_DRIVER, t.flipByDriver());
+        assertEquals(Side.REAR, t.upSide());
+        assertFalse(t.confirmed());
+        assertEquals(1, t.changeCount());
+        List<ClusterView> seen = Collections.singletonList(view(field.cell(Alliance.RED, Side.AUDIENCE), ClusterView.Orientation.UP));
+        for (int i = 0; i < 20; i++) {
+            t.updateNoTipGuess(i * 0.05, frame(i * 0.05, true), seen);
+        }
+        assertEquals(Side.AUDIENCE, t.upSide());
+        assertTrue(t.confirmed());
+    }
 }

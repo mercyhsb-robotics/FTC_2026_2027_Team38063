@@ -58,6 +58,7 @@ final class MatchPages {
         key(b, shoot, "hold: auto-score until you let go");
         key(b, buttonName(Controls.FLOWER_BUTTON), "hold at a FLOWER, robot EMPTY: shovel collect");
         key(b, park, "hold: park");
+        key(b, buttonName(Controls.HIVE_FLIP_BUTTON), "HIVE up line is wrong: the other cell");
         key(b, buttonName(Controls.HAND_SHOOT_BUTTON), "hold, robot still: shoot by hand");
         key(b, buttonName(Controls.INTAKE_BUTTON), "hold: intake");
         key(b, jam.replace(" or ", " / "), "cancel auto-score, clear a jam");
@@ -205,7 +206,8 @@ final class MatchPages {
         msg(b, "`Position` stays `UNKNOWN`", "Back of the robot toward the HIVE (2+ tags).");
         msg(b, "`Park refused`", "Position not known: show HIVE tags. `no safe route`: move to open floor. Then hold **"
                 + buttonName(Controls.PARK_BUTTON) + "** again.");
-        msg(b, "Wrong side after a tip", "Let go of **" + buttonName(Controls.SHOOT_BUTTON) + "**. Camera check after the match.");
+        msg(b, "Wrong side after a tip", "Let go of **" + buttonName(Controls.SHOOT_BUTTON) + "**, press **" + buttonName(Controls.HIVE_FLIP_BUTTON)
+                + "**, hold **" + buttonName(Controls.SHOOT_BUTTON) + "** again.");
         b.append("</table>\n<h2>Camera Check</h2>\n<ol class=\"flow\">\n");
         AutoPages.flow(b, "Robot at the start: RED tile C1, front on the audience wall (BLUE: D6, rear wall).");
         AutoPages.flow(b, "TeleOp <b>\"Limelight Diagnostic\"</b>. INIT, alliance, PLAY. It does not drive.");

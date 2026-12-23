@@ -118,6 +118,7 @@ public class BioBuzzRobot extends OpMode {
     private final ButtonPress startPress = new ButtonPress(true);   // held when INIT begins = needs a release first
     private boolean fieldCentric = BioBuzzConstants.Driving.FIELD_CENTRIC_START;
     private final ButtonPress fieldPress = new ButtonPress();
+    private final ButtonPress hivePress = new ButtonPress();
     // When the heading button was first held (s, NaN = not held), and whether it already fired for this hold.
     private double zeroHeldSinceSec = Double.NaN;
     private boolean zeroLatched;
@@ -411,6 +412,7 @@ public class BioBuzzRobot extends OpMode {
         double driveHeading = TeleOpRules.driveHeadingRad(odom, estimator);   // a reset counts from the next loop
         updateDriveMode();
         updateHeadingReset();
+        updateHiveSide();
         applyFieldCentric(driveHeading);
         TeleOpRules.mixTurn(sticks, BioBuzzConstants.Driving.BIOBUZZROBOT_TURN_WHILE_DRIVING);
         // A jam button cancels auto-score, as if RT was let go.
@@ -606,6 +608,15 @@ public class BioBuzzRobot extends OpMode {
         } else {
             zeroHeldSinceSec = Double.NaN;
             zeroLatched = false;
+        }
+    }
+
+    /** The flip button: the driver saw the HIVE tip and the robot did not, so the other cell is UP. One buzz. */
+    private void updateHiveSide() {
+        if (hivePress.pressed(ManualMechanisms.held(gamepad1, gamepad2, Controls.HIVE_FLIP_BUTTON))) {
+            tracker.flipByDriver();
+            gamepad1.rumble(Controls.RUMBLE_STARTED_MS);
+            ActionLog.log("driver: the " + tracker.upSide() + " cell is UP");
         }
     }
 
@@ -899,6 +910,7 @@ public class BioBuzzRobot extends OpMode {
             }
             ActionLog.changeWords("FLOWER says", flower.detail);
         }
+        telemetry.addLine("HIVE up: " + tracker.upSide() + (tracker.confirmed() ? "" : " ?") + " " + hiveFill.fill().text());
         if (out != null) {
             for (String line : ScreenText.wrap("Shoot: " + out.message + (preSpin.active() ? "  PRE-SPIN" : ""))) {
                 telemetry.addLine(line);
@@ -915,7 +927,6 @@ public class BioBuzzRobot extends OpMode {
         reportPosition();
         telemetry.addLine("Sticks: " + TeleOpRules.sticksLine(drive == null, fieldCentric, assistDriving(), estimator.driveHeadingKnown(),
                 pinpointLostNow, Controls.DRIVE_MODE_BUTTON, Controls.HEADING_RESET_BUTTON, Controls.SLOW_MODE_BUTTON));
-        telemetry.addLine("HIVE up: " + tracker.upSide() + (tracker.confirmed() ? "" : " ?") + " " + hiveFill.fill().text());
     }
 
     /** The position line; "?" = a start pose the camera has not checked yet. */

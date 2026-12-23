@@ -17,6 +17,9 @@ final class TagWatch {
     private final Alliance alliance;
     private final FieldModel field;
     private final HiveTracker tracker;
+    private final AutoShootController.Config cfg;
+    // TeleOp: the camera gave an image in this press.
+    private boolean cameraWorked;
     private boolean sawUpCell;
     private double upCellSeenSec;
     private boolean sawOurTags;
@@ -27,15 +30,17 @@ final class TagWatch {
     // The camera works but showed no tags at all: the match-start belief is trusted (AUTO's first volley).
     private boolean blindTrusted;
 
-    TagWatch(Alliance alliance, FieldModel field, HiveTracker tracker) {
+    TagWatch(Alliance alliance, FieldModel field, HiveTracker tracker, AutoShootController.Config cfg) {
         this.alliance = alliance;
         this.field = field;
         this.tracker = tracker;
+        this.cfg = cfg;
         reset();
     }
 
     /** A new press: forget everything. */
     void reset() {
+        cameraWorked = false;
         sawUpCell = false;
         upCellSeenSec = Double.NEGATIVE_INFINITY;
         sawOurTags = false;
@@ -47,6 +52,7 @@ final class TagWatch {
 
     /** Call once per loop while a press is running. {@code upCellInView}: this frame shows the UP cell we aim at. */
     void update(AutoShootController.Inputs in, CellSpec cell, boolean upCellInView) {
+        cameraWorked |= cfg.fused && in.frame.usable();
         if (cell == null || !in.frame.usable() || !in.frame.newFrame) {
             return;
         }
@@ -63,9 +69,15 @@ final class TagWatch {
         }
     }
 
-    /** True if the camera or the driver must still confirm which cell is UP. */
+    /** True if the camera must still confirm which cell is UP. TeleOp: in this press, the HIVE may have tipped unseen since the last one. */
     boolean unconfirmed() {
-        return AutoShoot.REQUIRE_HIVE_CONFIRMATION && !tracker.confirmed() && !blindTrusted;
+        boolean notThisPress = cfg.fused && !sawUpCell;
+        return AutoShoot.REQUIRE_HIVE_CONFIRMATION && (notThisPress || !tracker.confirmed()) && !blindTrusted;
+    }
+
+    /** True if the camera has a say on the UP cell: it works now or (TeleOp) worked in this press, so one lost image never opens the gate. */
+    boolean cameraDecides(AutoShootController.Inputs in) {
+        return in.frame.usable() || cameraWorked;
     }
 
     /** True if the UP cell's tags were seen but have been gone too long: it may be tipping. */
@@ -76,6 +88,18 @@ final class TagWatch {
     /** The target changed to the other cell: that one needs its own proof. */
     void newTarget() {
         blindTrusted = false;
+        if (cfg.fused) {
+            sawUpCell = false;
+            upCellSeenSec = Double.NEGATIVE_INFINITY;
+            unseenSince = Double.NaN;
+        }
+    }
+
+    /** TeleOp: the robot drives to a spot again, so the "tags unseen" time starts over there. */
+    void drivingAgain() {
+        if (cfg.fused) {
+            unseenSince = Double.NaN;
+        }
     }
 
     /** Call while standing at the pose. True once the tags stayed unseen too long: the HIVE may be tipped the other way. */

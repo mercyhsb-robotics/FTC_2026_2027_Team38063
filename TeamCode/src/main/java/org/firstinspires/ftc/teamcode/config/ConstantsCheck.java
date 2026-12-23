@@ -154,6 +154,10 @@ public final class ConstantsCheck {
                 Controls.HEADING_RESET_BUTTON, Controls.INTAKE_BUTTON, Controls.SLOW_MODE_BUTTON);
         checkDifferent(r, Controls.SHOOT_BUTTON, Controls.ALLIANCE_RED_BUTTON, Controls.ALLIANCE_BLUE_BUTTON);
         checkParkButton(r, Controls.PARK_BUTTON);
+        if (driving.contains(Controls.HIVE_FLIP_BUTTON) || Arrays.asList(Controls.UNJAM_INDEXER_BUTTON, Controls.UNJAM_SHOOTER_BUTTON,
+                Controls.INTAKE_BUTTON, Controls.REVERSE_INTAKE_BUTTON, Controls.SLOW_MODE_BUTTON).contains(Controls.HIVE_FLIP_BUTTON)) {
+            r.errors.add("Controls.HIVE_FLIP_BUTTON (" + Controls.HIVE_FLIP_BUTTON + ") is also used for something else in TeleOp.");
+        }
         checkManualSettings(r, true);
         checkParkOverlap(r, Park.MIN_OVERLAP_IN, Checker.PARK_MIN_OVERLAP_IN, Park.ARRIVE_IN,
                 FieldGeometry.RED_LOADING_ZONE_X_MAX_IN - FieldGeometry.RED_LOADING_ZONE_X_MIN_IN, AutoShoot.WALL_CLEARANCE_IN);
@@ -179,9 +183,10 @@ public final class ConstantsCheck {
     static void checkParkButton(Report r, Button park) {
         Button[] others = {Controls.SHOOT_BUTTON, Controls.FLOWER_BUTTON, Controls.HAND_SHOOT_BUTTON, Controls.DRIVE_MODE_BUTTON,
                 Controls.HEADING_RESET_BUTTON, Controls.ALLIANCE_RED_BUTTON, Controls.ALLIANCE_BLUE_BUTTON, Controls.UNJAM_INDEXER_BUTTON,
-                Controls.UNJAM_SHOOTER_BUTTON, Controls.INTAKE_BUTTON, Controls.REVERSE_INTAKE_BUTTON};
+                Controls.UNJAM_SHOOTER_BUTTON, Controls.INTAKE_BUTTON, Controls.REVERSE_INTAKE_BUTTON,
+                Controls.HIVE_FLIP_BUTTON};
         String[] names = {"SHOOT", "FLOWER", "HAND_SHOOT", "DRIVE_MODE", "HEADING_RESET", "ALLIANCE_RED", "ALLIANCE_BLUE", "UNJAM_INDEXER",
-                "UNJAM_SHOOTER", "INTAKE", "REVERSE_INTAKE"};
+                "UNJAM_SHOOTER", "INTAKE", "REVERSE_INTAKE", "HIVE_FLIP"};
         for (int i = 0; i < others.length; i++) {
             if (park == others[i]) {
                 r.errors.add("Controls.PARK_BUTTON (" + park + ") is also used by Controls." + names[i] + "_BUTTON: pick a button nothing else uses, or the robot would"

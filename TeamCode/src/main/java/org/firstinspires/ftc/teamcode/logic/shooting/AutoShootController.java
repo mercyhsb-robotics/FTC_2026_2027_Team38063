@@ -263,6 +263,8 @@ public final class AutoShootController {
     private Pose2 lastPose;
     // Timers (s); NaN = that condition is not true now.
     private double overrideSince = Double.NaN;
+    // The stick counts as "the driver takes over" only once it was let go in this press: RT is often pressed while still driving.
+    private boolean stickLetGo;
     private double stallSince = Double.NaN;
     private double settledSince = Double.NaN;
     private double aimLostSince = Double.NaN;
@@ -320,7 +322,7 @@ public final class AutoShootController {
         this.cfg = cfg;
         ready = new FlywheelReady(cfg.atBelow, cfg.atAbove, Shooter.AT_SPEED_FLOOR_TPS, Shooter.AT_SPEED_RISE_SEC, Shooter.AT_SPEED_FALL_SEC);
         volley = new VolleyCount(cfg);
-        tags = new TagWatch(alliance, field, tracker);
+        tags = new TagWatch(alliance, field, tracker, cfg);
         servo = new CameraServo(cfg.servo);
         carried = new CarriedAim(cfg.launchForwardIn, cfg.launchLeftIn);
     }
@@ -480,7 +482,10 @@ public final class AutoShootController {
             return false;
         }
         // a hard stick push held for a moment = the driver wants to drive; a brief bump is ignored
-        if (in.stickMagnitude > AutoShoot.DRIVER_OVERRIDE_STICK) {
+        if (in.stickMagnitude <= AutoShoot.DRIVER_OVERRIDE_STICK) {
+            stickLetGo = true;
+            overrideSince = Double.NaN;
+        } else if (stickLetGo) {
             if (Double.isNaN(overrideSince)) {
                 overrideSince = in.nowSec;
             }
@@ -488,8 +493,6 @@ public final class AutoShootController {
                 fail(Fault.DRIVER_OVERRIDE, in, out);
                 return false;
             }
-        } else {
-            overrideSince = Double.NaN;
         }
         tags.update(in, cell, upView(in) != null);
         // Fused mode: the field pose was just found (or lost), so the pose is in another frame now.
@@ -527,6 +530,7 @@ public final class AutoShootController {
         tags.reset();
         lastRefusal = Refusal.NONE;
         overrideSince = Double.NaN;
+        stickLetGo = false;
         headingTrimRad = 0.0;
         rangeTrimIn = 0.0;
         solution = null;
@@ -552,6 +556,9 @@ public final class AutoShootController {
         settledSince = Double.NaN;
         if (!reaim) {
             pendingCue = next == State.ALIGN ? Cue.ARRIVED : next == State.DONE ? Cue.DONE : next == State.FAULT ? Cue.FAULT : Cue.NONE;
+        }
+        if (next == State.APPROACH) {
+            tags.drivingAgain();
         }
         if (next != State.FEED) {
             feedHold = null;
@@ -1139,7 +1146,7 @@ public final class AutoShootController {
             return Refusal.POSE_UNTRUSTED;
         }
         // G417: launch only into an UP cell. With no usable camera the driver's button is the only word on it.
-        if (in.frame.usable() && tags.unconfirmed()) {
+        if (tags.cameraDecides(in) && tags.unconfirmed()) {
             return Refusal.HIVE_UNCONFIRMED;
         }
         if (tags.tagsLost(in.nowSec)) {

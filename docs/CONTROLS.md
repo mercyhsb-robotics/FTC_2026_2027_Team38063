@@ -63,6 +63,7 @@ Gamepad 2 is optional. It can do everything in the "Either" rows, so one person 
 | **RT** (hold) | 1 | **Auto-score:** the robot drives to the closest spot in front of the UP cell, aims and shoots until you let go: no time limit. It feeds only when it stands still, the gate is open and the flywheel is at speed. One buzz pattern when 4 shots are counted. Does not start while the shovel is out: let go and press again once it is stowed. | `Controls.SHOOT_BUTTON` |
 | **LT** (hold) | 1 | **FLOWER collect** (come EMPTY, next to a FLOWER). The robot centers on the FLOWER, puts the shovel out, drives in slowly, takes the POLLEN with the intake (the shovel jogs and the robot wiggles), backs out and stows the shovel. One rumble = done. **Let go early:** the robot stops, but the shovel STAYS OUT until you have backed 8 in clear (or 3 s passed). No position, or no FLOWER near: LT puts the shovel out by hand with the intake on, and you drive. | `Controls.FLOWER_BUTTON`, `Shovel.*` |
 | **D-pad down** (hold) | 1 | **Park assist:** the robot drives into its own LOADING ZONE and holds there. Let go to stop. Does not start while the shovel is out: let go and press again once it is stowed. | `Controls.PARK_BUTTON` |
+| **X** (press) | Either | **The other HIVE cell is UP.** Press it when the HIVE tipped and the `HIVE up` line still names the old side (one buzz). RT then drives to the new side; it shoots only once the camera sees that cell UP. If the camera sees otherwise, the camera wins. | `Controls.HIVE_FLIP_BUTTON` |
 | **D-pad up** (hold) | Either | **SHOOT by hand.** The flywheel spins up to 1125 ticks/s. The gate opens once the robot stands still, and the feeder runs once the flywheel is fast enough (822 ticks/s). Let go: the flywheel brakes and the gate closes. | `Controls.HAND_SHOOT_BUTTON`, `Shooter.MANUAL_TARGET_TPS`, `Shooter.MANUAL_MIN_TPS` |
 | **RB** (hold) | Either | **INTAKE.** The front roller pulls POLLEN in (passive wedges in the corners guide it). | `Controls.INTAKE_BUTTON` |
 | LB (hold) | 1 | Slow drive (40% speed), for careful aiming. | `Controls.SLOW_MODE_BUTTON`, `Driving.SLOW_MODE_SCALE` |
@@ -78,9 +79,9 @@ Gamepad 2 is optional. It can do everything in the "Either" rows, so one person 
 - If you hold several: Y or B (clear a jam) beats shooting, and shooting beats intake. A works at any time when you shoot by hand (not during auto-score).
 - **Pre-spin:** when the camera sees our UP cell 72 in away or closer, the flywheel spins up by itself so RT shoots sooner. Gate closed, feeder off: nothing is shot. It brakes 1 s after the camera lost the cell. The `Auto-shoot` line says `PRE-SPIN`. (`AutoAimSettings.AutoShoot.PRESPIN_ENABLED`)
 - **Wall guard:** once clear of a FLOWER, a shovel still out is stowed at once if its swing could hit a wall, the HIVE or another FLOWER.
-- A hard push of the left stick (pushed more than 60% of the way for 0.15 s) cancels automatic driving. (`AutoAimSettings.AutoShoot.DRIVER_OVERRIDE_STICK`, `DRIVER_OVERRIDE_SEC`)
+- A hard push of the left stick (pushed more than 60% of the way for 0.15 s) cancels automatic driving. RT pressed while you are still driving: let the stick go once first, then a push cancels. (`AutoAimSettings.AutoShoot.DRIVER_OVERRIDE_STICK`, `DRIVER_OVERRIDE_SEC`)
 - `NO ODOMETRY: legacy drive, no auto-shoot`: the sticks drive robot-centric only. No View, auto-score, FLOWER collect or park; LT puts the shovel out by hand. The other buttons still work.
-- Not used: X, left stick press, right stick press, and D-pad left and right after PLAY. The HIVE cell is chosen by the camera only (there is no flip button).
+- Not used: left stick press, right stick press, and D-pad left and right after PLAY. The camera chooses the HIVE cell; X is only for a tip it missed.
 
 **Park assist, in more detail.**
 
